@@ -60,6 +60,34 @@ void ReaderWorkflow::testDocumentation()
         std::string text; serializeJson(body, text); server.push(type, text); pump();
     };
     const auto scrollDown = [&] { lv_obj_scroll_by_bounded(lv_obj_get_child(lv_screen_active(), 2), 0, -2000, LV_ANIM_OFF); pump(); };
+    const std::string jpeg = fixture("picture.jpg");
+    const auto servePicture = [&] {
+        for (size_t offset = 0; offset < jpeg.size(); offset += 4000) {
+            assert(server.last(image)["data"]["payload"]["offset"].as<size_t>() == offset);
+            assert(server.last(image)["data"]["payload"]["image"].as<int>() == 0);
+            answer(*this, image, "\"image\":0,\"offset\":" + std::to_string(offset) + ",\"size\":" + std::to_string(jpeg.size()) +
+                                     ",\"width\":440,\"height\":239,\"data\":\"" + base64(jpeg.substr(offset, 4000)) + "\"");
+        }
+        pump(500);
+        assert(Display::documentationScreen.pictureCount() == 1);
+    };
+    const auto boxOf = [](const char *text) { return lv_obj_get_parent(requireLabel(lv_screen_active(), text)); };
+    const auto shownPicture = [] {
+        const std::function<lv_obj_t *(lv_obj_t *)> find = [&](lv_obj_t *object) -> lv_obj_t * {
+            if (lv_obj_check_type(object, &lv_image_class)) return object;
+            for (uint32_t i = 0; i < lv_obj_get_child_count(object); ++i)
+                if (auto *found = find(lv_obj_get_child(object, i))) return found;
+            return nullptr;
+        };
+        auto *picture = find(lv_obj_get_child(lv_screen_active(), 2));
+        assert(picture);
+        return picture;
+    };
+    // A picture is only looked at: a finger on it leaves the page as it is.
+    const auto touchDoesNothing = [&](lv_obj_t *object) {
+        touchCentre(object);
+        assert(reading() && shown("2. Vor dem Start") && !shown("Anleitung auf dem Handy"));
+    };
 
     // The button: with a session, without an introduction and under maintenance; alone or beside "Problem melden".
     login(false);
@@ -105,30 +133,49 @@ void ReaderWorkflow::testDocumentation()
     scrollDown();
     display.capture(output, "docs-07-chapter-end");
 
-    // The picture: its place is reserved, it comes in pieces, and a tap leads to the phone.
+    // The picture: its place is reserved, it comes in pieces, and a tap on it does nothing in any state.
     click("Weiter");
     serve();
     assert(shown("2. Vor dem Start"));
     scrollDown();
     assert(label(lv_screen_active(), "Bild wird geladen"));
     display.capture(output, "docs-08-picture-loading");
-    const std::string jpeg = fixture("picture.jpg");
-    for (size_t offset = 0; offset < jpeg.size(); offset += 4000) {
-        assert(server.last(image)["data"]["payload"]["offset"].as<size_t>() == offset);
-        assert(server.last(image)["data"]["payload"]["image"].as<int>() == 0);
-        answer(*this, image, "\"image\":0,\"offset\":" + std::to_string(offset) + ",\"size\":" + std::to_string(jpeg.size()) +
-                                 ",\"width\":440,\"height\":239,\"data\":\"" + base64(jpeg.substr(offset, 4000)) + "\"");
-    }
-    pump(500);
-    assert(Display::documentationScreen.pictureCount() == 1);
+    touchDoesNothing(boxOf("Bild wird geladen"));
+    servePicture();
     scrollDown();
     display.capture(output, "docs-09-picture");
-    assert(label(lv_screen_active(), "Bild: Schaltplan"));
-    click("Bild: Schaltplan");
+    touchDoesNothing(boxOf("Bild: Schaltplan")); // the server has no picture for the reader
+    touchDoesNothing(shownPicture());
+    display.capture(output, "docs-20-picture-touched");
+    // A finger that starts on the picture scrolls the page.
+    {
+        auto *scroller = lv_obj_get_child(lv_screen_active(), 2);
+        const int32_t before = lv_obj_get_scroll_y(scroller);
+        const auto area = areaOf(shownPicture());
+        const auto x = static_cast<int16_t>((area.x1 + area.x2) / 2);
+        const auto y = static_cast<int16_t>((area.y1 + area.y2) / 2);
+        for (int step = 0; step <= 8; ++step) { display.touch = {x, static_cast<int16_t>(y + 10 * step), true}; pump(40); }
+        display.touch.pressed = false;
+        pump(500);
+        assert(lv_obj_get_scroll_y(scroller) <= before - 40);
+        assert(reading() && shown("2. Vor dem Start"));
+    }
+    // The whole documentation opens on the phone from the header.
+    click("Aufs Handy");
     assert(shown("Anleitung auf dem Handy") && shown("werkstatt.example.org/resources/12/documentation"));
     display.capture(output, "docs-10-phone");
     click("Zurück");
     assert(shown("2. Vor dem Start"));
+    // A touch on a picture starts the reading time again, like one elsewhere on the page.
+    scrollDown();
+    servePicture();
+    pump(108000);
+    assert(visibleTexts(lv_screen_active()).find("Zum Weiterlesen tippen.") != std::string::npos && !shown("Weiter"));
+    touchDoesNothing(shownPicture());
+    assert(visibleTexts(lv_screen_active()).find("Zum Weiterlesen tippen.") == std::string::npos);
+    assert(shown("Weiter"));
+    pump(100000);
+    assert(reading() && shown("Weiter"));
 
     // Code, and a link that opens its own code.
     click("Weiter");
@@ -220,7 +267,7 @@ void ReaderWorkflow::testDocumentation()
     click("Zurück");
     assert(onDetails());
 
-    // A picture that cannot be shown says so and leads to the phone: refused, no answer, the wrong piece, no JPEG.
+    // A picture that cannot be shown shows its description and a tap on it does nothing: refused, no answer, the wrong piece, no JPEG.
     const std::string noJpeg(100, 'x');
     for (int failure = 0; failure < 4; ++failure) {
         click("Anleitung"); serve();
@@ -233,8 +280,10 @@ void ReaderWorkflow::testDocumentation()
                                       ",\"size\":100,\"width\":440,\"height\":239,\"data\":\"" + base64(noJpeg) + "\"");
         pump(500);
         assert(Display::documentationScreen.pictureCount() == 0 && !label(lv_screen_active(), "Bild wird geladen"));
-        assert(label(lv_screen_active(), "Antippen: auf dem Handy ansehen"));
+        auto *failed = boxOf("Bild: Nullpunkt-Taster auf dem Werkstück");
+        assert(lv_obj_get_child_count(failed) == 1); // nothing but the description
         if (failure == 0) display.capture(output, "docs-19-picture-refused");
+        touchDoesNothing(failed);
         click("Inhalt"); click("Zurück");
         assert(onDetails());
     }

@@ -21,8 +21,8 @@ public:
         uint32_t offset = 0;
     };
 
-    // `view` scrolls; `onTap` is empty when the documentation cannot be opened on the phone.
-    void begin(lv_obj_t *view, std::function<void()> onTap);
+    // `view` scrolls.
+    void begin(lv_obj_t *view);
     // Before the objects of the chapter are deleted.
     void clear();
 
@@ -57,7 +57,6 @@ private:
     static constexpr uint32_t DecodeBudgetMs = 12;
 
     lv_obj_t *view = nullptr;
-    std::function<void()> onTap;
     std::vector<Slot> slots;
 
     lv_obj_t *createBox(lv_obj_t *parent, int32_t height);

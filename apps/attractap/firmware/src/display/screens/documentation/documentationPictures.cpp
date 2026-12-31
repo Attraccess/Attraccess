@@ -6,11 +6,10 @@
 
 using FirmwareI18n::Message;
 
-void DocumentationPictures::begin(lv_obj_t *scrollingView, std::function<void()> tap)
+void DocumentationPictures::begin(lv_obj_t *scrollingView)
 {
     clear();
     view = scrollingView;
-    onTap = std::move(tap);
 }
 
 void DocumentationPictures::clear()
@@ -28,15 +27,6 @@ lv_obj_t *DocumentationPictures::createBox(lv_obj_t *parent, int32_t height)
     lv_obj_set_height(box, height);
     lv_obj_set_flex_align(box, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
     lv_obj_set_style_border_color(box, DisplayTheme::fieldBorder(), 0);
-    if (onTap)
-    {
-        lv_obj_add_flag(box, LV_OBJ_FLAG_CLICKABLE);
-        lv_obj_add_event_cb(box, [](lv_event_t *e) {
-            // A copy: the callback may leave the chapter.
-            const auto tap = static_cast<DocumentationPictures *>(lv_event_get_user_data(e))->onTap;
-            if (tap) tap();
-        }, LV_EVENT_CLICKED, this);
-    }
     return box;
 }
 
@@ -47,8 +37,6 @@ void DocumentationPictures::fillUnavailable(lv_obj_t *box, const char *descripti
         ? FirmwareI18n::Text::format(Message::PictureOf, {FirmwareI18n::Text::literal(description) /* i18n-data: Description of a picture in the documentation; preserve exact contents. */})
         : FirmwareI18n::Text(Message::PictureWithoutDescription);
     FlowPanel::createWrapped(box, text, &attractap_font_montserrat_latin1_16, DisplayTheme::muted());
-    if (onTap)
-        FlowPanel::createWrapped(box, Message::TapToSeeOnThePhone, &attractap_font_montserrat_latin1_16, DisplayTheme::primary());
 }
 
 void DocumentationPictures::showPlaceholder(Slot &slot)
