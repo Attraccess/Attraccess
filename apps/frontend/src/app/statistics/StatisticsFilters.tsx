@@ -20,6 +20,8 @@ interface StatisticsFiltersProps {
   /** Undefined for viewers who only see their own figures. */
   people?: { userIds: number[]; ownId: number; onChange: (ids: number[]) => void };
   resourceIds: number[];
+  /** Names from the figures: a selected resource need not be one the viewer may list. */
+  knownResources?: { resourceId: number; resourceName: string }[];
   onResourcesChange: (ids: number[]) => void;
   groups: { id: number; name: string }[] | undefined;
   groupId: number | undefined;
@@ -62,6 +64,7 @@ export function StatisticsFilters(props: Readonly<StatisticsFiltersProps>) {
       <ResourceFilter
         resourceIds={resourceIds}
         selected={selected ?? (resourceIds.length === 0 || selectedQuery.isError ? [] : undefined)}
+        knownResources={props.knownResources}
         groupId={groupId}
         onChange={props.onResourcesChange}
       />

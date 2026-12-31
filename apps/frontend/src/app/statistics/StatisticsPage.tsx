@@ -100,6 +100,7 @@ export function StatisticsPage() {
         people={canSeeOthers ? { userIds: filters.userIds, ownId, onChange: filters.setUserIds } : undefined}
         resourceIds={filters.resourceIds}
         onResourcesChange={filters.setResourceIds}
+        knownResources={data?.resources}
         groups={groups}
         groupId={filters.groupId}
         onGroupChange={filters.setGroup}

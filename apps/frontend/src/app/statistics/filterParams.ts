@@ -11,7 +11,7 @@ const MAX_ID = 2_147_483_647;
 export const isId = (value: string) => /^[1-9]\d*$/.test(value) && Number(value) <= MAX_ID;
 
 /**
- * A comma separated list of ids. A list that cannot be read in full is invalid: leaving out the bad part would show
+ * A comma separated list of ids; repeated params are joined the same way. A list that cannot be read in full is invalid: leaving out the bad part would show
  * figures that are broader than the link asks for.
  */
 export function readIds(value: string | null): { ids: number[]; isValid: boolean } {

@@ -1,6 +1,7 @@
 import { DataTable, DataTableColumn, useNumberFormatter, useTranslations } from '@attraccess/plugins-frontend-ui';
 import { MemberUsageStatisticsDto, UserSummaryDto } from '@attraccess/react-query-client';
 import { useHours } from './useHours';
+import { NarrowDetails } from './NarrowDetails';
 import de from './de.json';
 import en from './en.json';
 
@@ -25,7 +26,20 @@ export function MembersTable({ title, members, nameOf, getRowHref }: Readonly<Me
       sortable: true,
       searchable: true,
       sortValue: (row) => nameOf(row.user),
-      cell: (row) => nameOf(row.user),
+      cell: (row) => (
+        <>
+          {nameOf(row.user)}
+          <NarrowDetails
+            className="@[36rem]:hidden"
+            items={[
+              [t('columns.sessions'), formatNumber(row.sessions)],
+              [t('columns.activeDays'), formatNumber(row.activeDays)],
+              [t('columns.resourcesUsed'), formatNumber(row.resourcesUsed)],
+              [t('columns.longestSession'), formatHours(row.longestSessionMinutes)],
+            ]}
+          />
+        </>
+      ),
     },
     {
       id: 'hours',
@@ -36,6 +50,7 @@ export function MembersTable({ title, members, nameOf, getRowHref }: Readonly<Me
     },
     {
       id: 'sessions',
+      className: 'hidden @[36rem]:table-cell',
       header: t('columns.sessions'),
       sortable: true,
       sortValue: (row) => row.sessions,
@@ -43,6 +58,7 @@ export function MembersTable({ title, members, nameOf, getRowHref }: Readonly<Me
     },
     {
       id: 'activeDays',
+      className: 'hidden @[36rem]:table-cell',
       header: t('columns.activeDays'),
       sortable: true,
       sortValue: (row) => row.activeDays,
@@ -50,6 +66,7 @@ export function MembersTable({ title, members, nameOf, getRowHref }: Readonly<Me
     },
     {
       id: 'resources',
+      className: 'hidden @[36rem]:table-cell',
       header: t('columns.resourcesUsed'),
       sortable: true,
       sortValue: (row) => row.resourcesUsed,
@@ -57,6 +74,7 @@ export function MembersTable({ title, members, nameOf, getRowHref }: Readonly<Me
     },
     {
       id: 'longest',
+      className: 'hidden @[36rem]:table-cell',
       header: t('columns.longestSession'),
       sortable: true,
       sortValue: (row) => row.longestSessionMinutes,

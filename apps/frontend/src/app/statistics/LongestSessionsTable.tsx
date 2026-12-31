@@ -1,6 +1,8 @@
+import { ReactNode } from 'react';
 import { DataTable, DataTableColumn, useDateTimeFormatter, useTranslations } from '@attraccess/plugins-frontend-ui';
 import { LongestSessionDto, UserSummaryDto } from '@attraccess/react-query-client';
 import { useHours } from './useHours';
+import { NarrowDetails } from './NarrowDetails';
 import de from './de.json';
 import en from './en.json';
 
@@ -19,11 +21,39 @@ export function LongestSessionsTable({ sessions, nameOf, showMember }: Readonly<
 
   const columns: DataTableColumn<LongestSessionDto>[] = [
     { id: 'duration', header: t('columns.duration'), cell: (row) => formatHours(row.minutes) },
-    { id: 'resource', header: t('columns.resource'), isRowHeader: true, cell: (row) => row.resourceName },
+    {
+      id: 'resource',
+      header: t('columns.resource'),
+      isRowHeader: true,
+      cell: (row) => (
+        <>
+          {row.resourceName}
+          <NarrowDetails
+            className="@[30rem]:hidden"
+            items={[
+              ...(showMember ? [[t('columns.member'), nameOf(row.user)] as [string, ReactNode]] : []),
+              [t('columns.date'), formatDate(row.startTime)],
+            ]}
+          />
+        </>
+      ),
+    },
     ...(showMember
-      ? [{ id: 'member', header: t('columns.member'), cell: (row: LongestSessionDto) => nameOf(row.user) }]
+      ? [
+          {
+            id: 'member',
+            className: 'hidden @[30rem]:table-cell',
+            header: t('columns.member'),
+            cell: (row: LongestSessionDto) => nameOf(row.user),
+          },
+        ]
       : []),
-    { id: 'date', header: t('columns.date'), cell: (row) => formatDate(row.startTime) },
+    {
+      id: 'date',
+      className: 'hidden @[30rem]:table-cell',
+      header: t('columns.date'),
+      cell: (row) => formatDate(row.startTime),
+    },
   ];
 
   return (

@@ -14,7 +14,7 @@ export function StatisticsSection({ title, description, children }: Readonly<Sta
         <Card.Title>{title}</Card.Title>
         {description && <Card.Description>{description}</Card.Description>}
       </Card.Header>
-      <Card.Content>{children}</Card.Content>
+      <Card.Content className="@container">{children}</Card.Content>
     </Card>
   );
 }

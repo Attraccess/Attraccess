@@ -1,5 +1,6 @@
 import { DataTable, DataTableColumn, useNumberFormatter, useTranslations } from '@attraccess/plugins-frontend-ui';
 import { HelperStatisticsDto, UserSummaryDto } from '@attraccess/react-query-client';
+import { NarrowDetails } from './NarrowDetails';
 import de from './de.json';
 import en from './en.json';
 
@@ -19,10 +20,22 @@ export function HelpersTable({ helpers, nameOf }: Readonly<HelpersTableProps>) {
       isRowHeader: true,
       sortable: true,
       sortValue: (row) => nameOf(row.user),
-      cell: (row) => nameOf(row.user),
+      cell: (row) => (
+        <>
+          {nameOf(row.user)}
+          <NarrowDetails
+            className="@[28rem]:hidden"
+            items={(['introductions', 'supervisedSessions', 'maintenances'] as const).map((key) => [
+              t(`columns.${key}`),
+              formatNumber(row[key]),
+            ])}
+          />
+        </>
+      ),
     },
     ...(['introductions', 'supervisedSessions', 'maintenances'] as const).map((key) => ({
       id: key,
+      className: 'hidden @[28rem]:table-cell',
       header: t(`columns.${key}`),
       sortable: true,
       sortValue: (row: HelperStatisticsDto) => row[key],

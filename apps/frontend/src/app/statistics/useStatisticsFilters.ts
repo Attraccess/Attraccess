@@ -7,8 +7,8 @@ export function useStatisticsFilters(canSeeOthers: boolean) {
   const [searchParams, setSearchParams] = useSearchParams();
 
   return useMemo(() => {
-    const users = canSeeOthers ? readIds(searchParams.get('users')) : readIds(null);
-    const resources = readIds(searchParams.get('resources'));
+    const users = canSeeOthers ? readIds(searchParams.getAll('users').join()) : readIds(null);
+    const resources = readIds(searchParams.getAll('resources').join());
     const groupParam = searchParams.get('group');
     const maxHours = MAX_SESSION_HOURS.find((hours) => hours === searchParams.get('maxHours'));
     const update = (change: (params: URLSearchParams) => URLSearchParams) => setSearchParams(change, { replace: true });

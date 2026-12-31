@@ -1,6 +1,8 @@
+import { ReactNode } from 'react';
 import { DataTable, DataTableColumn, useNumberFormatter, useTranslations } from '@attraccess/plugins-frontend-ui';
 import { ResourceUsageStatisticsDto } from '@attraccess/react-query-client';
 import { useHours } from './useHours';
+import { NarrowDetails } from './NarrowDetails';
 import de from './de.json';
 import en from './en.json';
 
@@ -25,7 +27,19 @@ export function ResourcesTable({ title, resources, showMembers, getRowHref }: Re
       sortable: true,
       searchable: true,
       sortValue: (row) => row.resourceName,
-      cell: (row) => row.resourceName,
+      cell: (row) => (
+        <>
+          {row.resourceName}
+          <NarrowDetails
+            className="@[32rem]:hidden"
+            items={[
+              [t('columns.sessions'), formatNumber(row.sessions)],
+              ...(showMembers ? [[t('columns.members'), formatNumber(row.members)] as [string, ReactNode]] : []),
+              [t('columns.longestSession'), formatHours(row.longestSessionMinutes)],
+            ]}
+          />
+        </>
+      ),
     },
     {
       id: 'hours',
@@ -36,6 +50,7 @@ export function ResourcesTable({ title, resources, showMembers, getRowHref }: Re
     },
     {
       id: 'sessions',
+      className: 'hidden @[32rem]:table-cell',
       header: t('columns.sessions'),
       sortable: true,
       sortValue: (row) => row.sessions,
@@ -45,6 +60,7 @@ export function ResourcesTable({ title, resources, showMembers, getRowHref }: Re
       ? [
           {
             id: 'members',
+            className: 'hidden @[32rem]:table-cell',
             header: t('columns.members'),
             sortable: true,
             sortValue: (row: ResourceUsageStatisticsDto) => row.members,
@@ -54,6 +70,7 @@ export function ResourcesTable({ title, resources, showMembers, getRowHref }: Re
       : []),
     {
       id: 'longest',
+      className: 'hidden @[32rem]:table-cell',
       header: t('columns.longestSession'),
       sortable: true,
       sortValue: (row) => row.longestSessionMinutes,

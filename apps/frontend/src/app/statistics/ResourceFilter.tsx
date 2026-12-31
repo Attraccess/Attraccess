@@ -12,13 +12,20 @@ interface ResourceFilterProps {
   resourceIds: number[];
   /** The selected resources with their names, as far as the caller knows them. */
   selected: { id: number; name: string }[] | undefined;
+  knownResources?: { resourceId: number; resourceName: string }[];
   /** Offers only the resources of this group. */
   groupId: number | undefined;
   onChange: (ids: number[]) => void;
 }
 
 /** Picks the resources whose figures are shown, among those the viewer may see; none means all. */
-export function ResourceFilter({ resourceIds, selected, groupId, onChange }: Readonly<ResourceFilterProps>) {
+export function ResourceFilter({
+  resourceIds,
+  selected,
+  knownResources,
+  groupId,
+  onChange,
+}: Readonly<ResourceFilterProps>) {
   const { t } = useTranslations({ de, en });
   const [isOpen, setIsOpen] = useState(false);
   const [search, setSearch] = useState('');
@@ -44,7 +51,8 @@ export function ResourceFilter({ resourceIds, selected, groupId, onChange }: Rea
       (list.data?.pages ?? []).flatMap((page) => page.data).map(({ id, name }) => [id, { id, label: name }]),
     ).values(),
   ];
-  const names = new Map((selected ?? []).map(({ id, name }) => [id, name]));
+  const names = new Map((knownResources ?? []).map(({ resourceId, resourceName }) => [resourceId, resourceName]));
+  (selected ?? []).forEach(({ id, name }) => names.set(id, name));
   options.forEach(({ id, label }) => names.set(id, label));
 
   return (

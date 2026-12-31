@@ -1,5 +1,5 @@
 import '@testing-library/jest-dom/vitest';
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, useLocation, useNavigate } from 'react-router-dom';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
@@ -233,7 +233,7 @@ it('offers a retry when loading failed', async () => {
 
 it('selects the person or resource of a clicked row and keeps the other filters', async () => {
   renderPage('/statistics?period=lastYear&maxHours=48&members.q=a');
-  await userEvent.click(screen.getByRole('row', { name: /Ada/ }));
+  await userEvent.click(within(byCy('statistics-members') as HTMLElement).getByRole('row', { name: /Ada/ }));
   expect(url).toBe('/statistics?period=lastYear&maxHours=48&users=7');
   cleanup();
 
@@ -243,6 +243,13 @@ it('selects the person or resource of a clicked row and keeps the other filters'
   row.focus();
   await userEvent.keyboard('{Enter}');
   expect(url).toBe('/statistics?period=lastYear&resources=4');
+});
+
+it('keeps every id of a repeated param, so the figures are not narrower than the link asks', () => {
+  renderPage('/statistics?users=7&users=8');
+
+  expect(byCy('statistics-members')).toBeInTheDocument();
+  expect(state.allQuery.mock.lastCall).toMatchObject([{ query: { userIds: [7, 8] } }]);
 });
 
 it('hides every name, with the same number in each table, and makes people rows not clickable', async () => {
