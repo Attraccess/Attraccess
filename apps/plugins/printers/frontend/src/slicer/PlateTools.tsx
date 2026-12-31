@@ -152,8 +152,8 @@ export function PlateTools({
           </div>
         )}
       </div>
-      {/* On a phone there is only room for one of them. */}
-      {!(room.isSheet && isPanelShown) && (
+      {/* On a phone and in a low window there is only room for one of them. */}
+      {!((room.isSheet || room.toolColumns > 1) && isPanelShown) && (
         <ObjectsCard
           objects={objects}
           colors={colors}

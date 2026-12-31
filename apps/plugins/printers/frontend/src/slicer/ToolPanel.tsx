@@ -49,7 +49,7 @@ export function ToolPanel({
       ref={ref}
       label={title}
       dataCy="printers-slicer-tool-panel"
-      className={`pr:flex pr:max-h-full pr:flex-col pr:overflow-y-auto pr:p-3 ${isCompact ? 'pr:max-w-md pr:min-w-0 pr:flex-1 pr:gap-2' : 'pr:w-60 pr:min-w-0 pr:gap-3'}`}
+      className={`pr:flex pr:max-h-full pr:flex-col pr:overflow-y-auto pr:p-3 ${isCompact ? 'pr:max-w-md pr:min-w-0 pr:flex-1 pr:gap-2' : 'pr:w-68 pr:min-w-0 pr:gap-3'}`}
     >
       <div className="pr:flex pr:items-center pr:justify-between">
         <h2 className="pr:text-sm pr:font-medium">{title}</h2>
@@ -133,7 +133,7 @@ function Turn({
             <Button
               size="sm"
               variant="secondary"
-              className={isCompact ? 'pr:min-w-0 pr:px-1' : 'pr:shrink-0'}
+              className={isCompact ? 'pr:w-full pr:min-w-0 pr:px-1' : 'pr:shrink-0'}
               aria-label={t(`slicer.object.turn${axis}`)}
               onPress={() => turn(axis, 90)}
             >

@@ -41,6 +41,7 @@ export const canvasRoom: Room = {
   toolColumns: 1,
   insets: { left: 0, right: 0, top: 0, bottom: 0 },
   corner: 0,
+  cornerWidth: 0,
 };
 
 export const slicerContext: SlicerContext = {

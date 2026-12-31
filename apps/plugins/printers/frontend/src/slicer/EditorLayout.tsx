@@ -18,6 +18,8 @@ export interface Room {
   insets: Insets;
   /** How much the main action covers at the bottom right while the panel is closed. */
   corner: number;
+  /** How wide that is, where the canvas is so low that the plate has to stand beside it. */
+  cornerWidth: number;
 }
 
 const PANEL_WIDTH = 360;
@@ -77,6 +79,7 @@ export function EditorLayout({
     toolColumns: free >= TOOLS_HEIGHT ? 1 : free >= TWO_COLUMNS_HEIGHT ? 2 : 3,
     insets,
     corner: isSheet || isPanelOpen ? 0 : panelHeight + 12,
+    cornerWidth: isSheet || isPanelOpen || free >= TOOLS_HEIGHT ? 0 : panelWidth + 12,
   };
 
   const sheetView = () => (

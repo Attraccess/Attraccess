@@ -53,10 +53,9 @@ export function PlateArea({
   const [numbers, { width: numbersWidth, height: numbersHeight }] = useSize();
   const { insets } = room;
   const left = toolsWidth + GAP;
-  // Only what is on the page: the numbers go away with the tool. In a low window they lie above the plate, on a phone
-  // below it, else at its side where there is room for both.
-  const isBeside = !room.isSheet && room.toolColumns === 1;
-  const isRoomBeside = width - insets.right - left - numbersWidth >= LEAST_WIDTH;
+  // Only what is on the page: the numbers go away with the tool. On a phone they lie below the plate, elsewhere at its
+  // side, or above it in a window too low or too narrow for that.
+  const isBeside = !room.isSheet && room.toolColumns === 1 && width - insets.right - left - numbersWidth >= LEAST_WIDTH;
   const covered = numbersHeight ? numbersHeight + GAP : 0;
   const change = (id: string, to: (object: PlateObject) => PlateObject, step?: string) =>
     onObjects((list) => list.map((item) => (item.id === id ? to(item) : item)), step);
@@ -65,8 +64,8 @@ export function PlateArea({
       <PlateView
         volume={volume}
         insets={{
-          right: insets.right,
-          left: left + (isBeside && numbersWidth && isRoomBeside ? numbersWidth + GAP : 0),
+          right: insets.right + room.cornerWidth,
+          left: left + (isBeside && numbersWidth ? numbersWidth + GAP : 0),
           top: insets.top + (isBeside || room.isSheet ? 0 : covered),
           bottom: insets.bottom + (room.isSheet ? covered : 0),
         }}
