@@ -524,6 +524,7 @@ describe('audit admin workflows', () => {
     // Still open when a filter or the next page no longer lists it.
     list.mockResolvedValue({ items: [], nextCursor: null });
     await act(() => client.invalidateQueries());
+    await waitFor(() => expect(screen.getByText(/0 events/)).toBeInTheDocument());
     expect(within(dialog).getByText('No photo: the camera was in use.')).toBeInTheDocument();
   });
 

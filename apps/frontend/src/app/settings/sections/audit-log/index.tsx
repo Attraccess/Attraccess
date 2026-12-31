@@ -22,7 +22,8 @@ export function AuditLogSection() {
   const filterState = useAuditLogFilterState(columns);
   const [exportError, setExportError] = useState(false);
   // The list is read again meanwhile, and photos arrive after their entry. An entry that is not listed any more stays.
-  const shown = filterState.activity.data?.items.find(({ id }) => id === selected?.id) ?? selected;
+  const listed = selected && filterState.activity.data?.items.find(({ id }) => id === selected.id);
+  if (listed && listed !== selected) setSelected(listed);
 
   return (
     <div className="min-w-0 space-y-6">
@@ -57,7 +58,7 @@ export function AuditLogSection() {
         />
         {canManage && <AuditSettingsPanel />}
       </Tabs>
-      <AuditEntryDrawer selected={shown} onClose={() => setSelected(null)} />
+      <AuditEntryDrawer selected={selected} onClose={() => setSelected(null)} />
     </div>
   );
 }
