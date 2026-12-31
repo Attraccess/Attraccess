@@ -52,16 +52,33 @@ function unpack(value: number | null): number | null {
   return unit >= FIRST_AMS_HT ? unit : unit * 4 + (value & 0xff);
 }
 
-/** The slots whose filament is in a print head now (`snow`, `tray_now`), or is to be next (`star`, `tray_tar`). */
-function headSlots(print: Report, when: 'now' | 'next'): number[] {
+/** Whether filament has reached the print head: bit 1 of an extruder's `info`, bit 0 of the older `hw_switch_state`. */
+const hasFilament = (state: unknown, mask: number): boolean => {
+  const bits = asNumber(state);
+  return bits === null || (bits & mask) !== 0;
+};
+
+/**
+ * The slots whose filament is in a print head. A slot can be named without that: while its spool is read, and the
+ * external spool after it was taken out. The sensor in the head decides.
+ */
+function activeSlots(print: Report): number[] {
   const heads = extruders(print);
   if (heads.length)
-    return heads.map((head) => unpack(asNumber(head[when === 'now' ? 'snow' : 'star']))).filter((at) => at !== null);
-  const tray = asNumber(asObject(print['ams'])?.[when === 'now' ? 'tray_now' : 'tray_tar']);
-  if (tray === null || tray === NEW_EXTERNAL_ID) return [];
-  // Without an AMS the external spool stays named after it was taken out; the sensor in the print head knows better.
-  if (tray === EXTERNAL_SPOOL_SLOT && asNumber(print['hw_switch_state']) === 0) return [];
-  return [tray];
+    return heads
+      .filter((head) => hasFilament(head['info'], 0b10))
+      .map((head) => unpack(asNumber(head['snow'])))
+      .filter((at) => at !== null);
+  const tray = asNumber(asObject(print['ams'])?.['tray_now']);
+  return tray === null || tray === NEW_EXTERNAL_ID || !hasFilament(print['hw_switch_state'], 1) ? [] : [tray];
+}
+
+/** The slot a change of filament is for. */
+function nextSlot(print: Report): number | null {
+  const heads = extruders(print);
+  if (heads.length) return heads.map((head) => unpack(asNumber(head['star']))).find((at) => at !== null) ?? null;
+  const tray = asNumber(asObject(print['ams'])?.['tray_tar']);
+  return tray === NEW_EXTERNAL_ID ? null : tray;
 }
 
 const isTagged = (tray: Report): boolean =>
@@ -119,7 +136,7 @@ function externalTray(print: Report): Report | null {
 /** AMS trays (numbered unit * 4 + tray; an AMS HT by its own id) and then the external spool. */
 export function materials(print: Report): MaterialSlot[] {
   const ams = asObject(print['ams']);
-  const active = headSlots(print, 'now');
+  const active = activeSlots(print);
   const slots: MaterialSlot[] = [];
   for (const { id, unit, single } of units(print)) {
     for (const tray of list(unit['tray'])) {
@@ -217,14 +234,21 @@ const STEPS: Record<number, FilamentStep> = {
   11: 'working',
 };
 
+/** The slot whose tag is read: some firmware says so only here and leaves `ams_status` at 0. */
+function readingSlot(print: Report): number | null {
+  const bits = asObject(print['ams'])?.['tray_reading_bits'];
+  return materials(print).find(({ slot, changer }) => changer !== null && bit(bits, slot) === true)?.slot ?? null;
+}
+
 function operation(print: Report): FilamentOperation | null {
   const status = asNumber(print['ams_status']) ?? 0;
   const main = (status >> 8) & 0xff;
-  const slotNumber = headSlots(print, 'next')[0] ?? null;
-  if (main === READING_TAG) return { step: 'reading', slot: null };
+  const reading = readingSlot(print);
+  if (main === READING_TAG) return { step: 'reading', slot: reading };
   if (main === COLD_PULL) return { step: 'working', slot: null };
   const step = main === CHANGING ? STEPS[status & 0xff] : undefined;
-  return step ? { step, slot: slotNumber } : null;
+  if (step) return { step, slot: nextSlot(print) };
+  return reading === null ? null : { step: 'reading', slot: reading };
 }
 
 /** The parts of the printer whose errors are about filament, in the upper byte of `print_error`. */

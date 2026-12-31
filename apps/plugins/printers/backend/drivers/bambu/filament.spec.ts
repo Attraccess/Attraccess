@@ -7,6 +7,10 @@ const H2S = modelOfSerial('093');
 const A1 = modelOfSerial('039');
 const names = (print: Report) => materials(print).map(({ slot, name, loaded }) => [slot, name, loaded]);
 
+/** As an H2S reports its extruder while it reads slot 4, and with the filament of slot 4 in it. */
+const READ_ONLY = { id: 0, info: 0b10000001000, snow: 3, star: 65535 };
+const ARRIVED = { id: 0, info: 0b10000001110, snow: 3, star: 3 };
+
 describe('the material system of a Bambu Lab printer', () => {
   it('lists the slots of an AMS and what is known about their spools', () => {
     const slots = materials(SETUPS.pro);
@@ -37,6 +41,13 @@ describe('the material system of a Bambu Lab printer', () => {
     ['the external spool of older firmware', { ...SETUPS.spool, ams: { ams: [], tray_now: '254' } }, [254]],
     ['nothing on newer firmware', { ...SETUPS.pro, device: heads(65535) }, []],
     ['nothing in the sensor', { ...SETUPS.spool, ams: { ams: [], tray_now: '254' }, hw_switch_state: 0 }, []],
+    ['a slot only named while it is read', { ...SETUPS.pro, device: { extruder: { info: [READ_ONLY] } } }, []],
+    ['filament that arrived', { ...SETUPS.pro, device: { extruder: { info: [ARRIVED] } } }, [3]],
+    [
+      'an AMS slot without filament in the sensor',
+      { ...SETUPS.ams, ams: { ...SETUPS.ams.ams, tray_now: '3' }, hw_switch_state: 2 },
+      [],
+    ],
     ['two nozzles', { ...SETUPS.twoNozzles, device: heads(1, 3) }, [1, 3]],
   ])('knows which filament is in the print head: %s', (_what, print, active) => {
     expect(
@@ -95,6 +106,16 @@ describe('the material system of a Bambu Lab printer', () => {
   ])('reads the running step %i', (status, step) => {
     const print = { ...SETUPS.pro, ams_status: status, device: heads(1) };
     expect(filamentState(print, H2S).operation?.step).toBe(step);
+  });
+
+  it('reads a tag although the status says nothing', () => {
+    const print = (bits: string) => ({
+      ...SETUPS.pro,
+      ams_status: 0,
+      ams: { ...SETUPS.pro.ams, tray_reading_bits: bits },
+    });
+    expect(filamentState(print('8'), H2S).operation).toEqual({ step: 'reading', slot: 3 });
+    expect(filamentState(print('0'), H2S).operation).toBeNull();
   });
 
   it.each([0, 0x0100, 0x0300, 0x0402])('sees no operation in %i', (status) => {
