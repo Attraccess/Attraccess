@@ -87,7 +87,9 @@ describe('starting a file', () => {
     expect(rig.dispatch).toHaveBeenCalledTimes(1);
     expect(rig.dispatch.mock.calls[0][0]).toMatchObject({
       recipients: [USER],
+      title: 'Your print was not started',
       body: expect.stringContaining('could not be sent'),
+      email: { template: 'print-not-started' },
     });
     expect(JSON.stringify(rig.dispatch.mock.calls)).not.toContain('secret');
     expect(await pending()).toBeNull();

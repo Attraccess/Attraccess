@@ -68,6 +68,26 @@ export class PrinterNotifier {
     });
   }
 
+  async notStarted(userId: number, message: PrintMessage, reason: { en: string; de: string }): Promise<void> {
+    const de = await this.german(userId);
+    await this.dispatch({
+      category: CATEGORY_PROBLEM,
+      recipients: [userId],
+      title: de ? 'Ihr Druck wurde nicht gestartet' : 'Your print was not started',
+      body: `${message.fileName} · ${message.printerName}: ${de ? reason.de : reason.en}`,
+      url: message.url,
+      severity: 'warning',
+      dedupeKey: `${message.key}-not-started`,
+      email: {
+        template: 'print-not-started',
+        variables: {
+          printer: { name: message.printerName, path: message.url },
+          print: { fileName: message.fileName, reason: de ? reason.de : reason.en },
+        },
+      },
+    });
+  }
+
   async withoutSession(recipients: number[], message: PrintMessage, resourceName: string): Promise<void> {
     for (const userId of recipients) {
       const de = await this.german(userId);

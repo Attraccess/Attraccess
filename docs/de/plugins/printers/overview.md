@@ -114,6 +114,8 @@ Ein Drucker druckt geslicte Dateien: aus Ihrem eigenen Slicer oder in Attraccess
 
 Lehnt der Drucker ab, sagt der Dialog warum, mit der Fehlernummer des Druckers, wenn es eine gibt.
 
+Bestätigt der Drucker den Start nicht, sehen Sie am Drucker nach, bevor Sie es erneut versuchen: Vielleicht druckt er schon. Bis er einen Druck meldet, höchstens drei Minuten lang, startet Attraccess dort nichts anderes.
+
 Eine große Datei braucht Minuten bis zum Drucker. Sie können die Seite inzwischen verlassen: Der Druck startet von selbst, außer Ihre Sitzung ist bis dahin zu Ende. Sie bekommen eine Meldung, wenn er nicht gestartet werden konnte.
 
 Dauert der Druck länger, als Ihre Sitzung läuft, bevor sie [automatisch endet](resources/creating-resources.md), erscheint eine Warnung.
@@ -152,7 +154,9 @@ Ist die gewählte Düse nicht die, die der Drucker meldet, warnt die Seite: Wech
 
 Was das Modell beschreibt (Objekte, ihre Größe und Drehung, Qualität, Stabilität, Stützen und die weiteren Formeinstellungen), gilt für alle Drucker gleich. Was zu einem Drucker gehört (wo die Objekte stehen, Materialplätze, Düse, Platte, Filament- und Druckprofil, Einstellungen zu Material und Geschwindigkeit), wird für jeden Drucker für sich gespeichert. Ändert sich das Modell, muss für jeden Drucker neu geslict werden; eine Änderung für einen Drucker betrifft nur diesen. Zwei Drucker mit derselben Einrichtung teilen sich ein Slice-Ergebnis, solange an der Datei für den zweiten nichts geändert wurde. Kann ein Drucker eine Einstellung der Datei nicht nutzen, nennt die Seite sie, und sie wird dort nicht angewendet.
 
-In Bambu Studio oder OrcaSlicer auf eine 3MF gemalte Farben bleiben erhalten, und jedes Objekt kann einen eigenen Materialplatz bekommen. Ohne Materialwechsler wird ein farbiges Modell einfarbig gedruckt. Lassen sich Farben einer Datei nicht übernehmen, sagt die Seite das.
+In Bambu Studio oder OrcaSlicer auf eine 3MF gemalte Farben bleiben erhalten, und jedes Objekt kann einen eigenen Materialplatz bekommen. Ohne Materialwechsler wird ein farbiges Modell einfarbig gedruckt. Lassen sich Farben einer Datei nicht übernehmen oder werden mehrere davon in derselben Farbe gedruckt, sagt die Seite das.
+
+Was nicht zusammen gedruckt werden kann, lehnt die Seite schon vor dem Slicen ab: Materialien, die nicht zusammenpassen, etwa PLA und ABS, und bei einem Bambu-Drucker die externe Spule zusammen mit dem AMS. Dasselbe gilt für ein eingelegtes Material, das die Verwaltung nicht anbietet; legen Sie ein anderes ein oder wählen Sie das Filament selbst.
 
 Sie sehen nur Ihre eigenen Dateien. Personen mit **3D-Drucker verwalten** können mit dem Filter **Person** auch die aller anderen ansehen.
 
@@ -172,7 +176,7 @@ Der Reiter **Drucke** eines Druckers listet jeden Druck, den Attraccess gesehen 
 
 Ein Druck gehört der Person, die ihn in Attraccess gestartet hat. Ein am Drucker gestarteter Druck gehört der einzigen laufenden Sitzung der Ressource; läuft keine, übernimmt ihn die erste Sitzung, die innerhalb von 5 Minuten beginnt. Sonst steht er **Ohne Sitzung**.
 
-Die Person bekommt eine Meldung, wenn der Druck fertig ist, fehlgeschlagen ist oder vom Drucker pausiert wurde; hat jemand den Druck pausiert, gibt es keine Meldung. Wenn Sie das einstellen, werden Personen mit **3D-Drucker verwalten** und die Einweiser der Ressource über Drucke ohne Sitzung informiert. Sie erfahren es auch, wenn ein solcher Druck pausiert werden sollte, der Drucker das aber nicht getan hat. Die Kanäle wählt jede Person in ihren [Benachrichtigungseinstellungen](end-user/messages.md#wählen-was-sie-erreicht); Administratoren können die [E-Mail-Texte](settings/overview.md) anpassen.
+Die Person bekommt eine Meldung, wenn der Druck fertig ist, nach dem Verlassen der Seite nicht gestartet werden konnte, fehlgeschlagen ist oder vom Drucker pausiert wurde; hat jemand den Druck pausiert, gibt es keine Meldung. Wenn Sie das einstellen, werden Personen mit **3D-Drucker verwalten** und die Einweiser der Ressource über Drucke ohne Sitzung informiert. Sie erfahren es auch, wenn ein solcher Druck pausiert werden sollte, der Drucker das aber nicht getan hat. Die Kanäle wählt jede Person in ihren [Benachrichtigungseinstellungen](end-user/messages.md#wählen-was-sie-erreicht); Administratoren können die [E-Mail-Texte](settings/overview.md) anpassen.
 
 Das [Dashboard](end-user/dashboard.md) hat ein Widget **3D-Drucker**.
 

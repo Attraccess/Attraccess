@@ -114,6 +114,8 @@ A printer prints sliced files: from your own slicer, or made in Attraccess from 
 
 If the printer refuses, the dialog says why, with the error number of the printer where there is one.
 
+If the printer does not confirm the start, look at it before you try again: it may be printing. Until it reports a print, or for three minutes, Attraccess starts nothing else on it.
+
 A large file takes minutes to reach the printer. You can leave the page meanwhile: the print starts by itself, unless your session has ended by then. You get a message if it could not be started.
 
 A warning appears when the print takes longer than your session lasts before it [ends automatically](resources/creating-resources.md).
@@ -152,7 +154,9 @@ If the nozzle you choose is not the one the printer reports, the page warns you:
 
 What describes the model (objects, their size and rotation, quality, strength, supports and the other shape settings) is the same on every printer. What belongs to a printer (where the objects stand, material slots, nozzle, plate, filament and printing profile, material and speed settings) is kept for each printer by itself. A change to the model means that every printer has to slice again; a change for one printer only affects that one. Two printers with the same setup share one slice, as long as nothing of the file was changed for the second one. If a printer cannot use a setting of the file, the page names it, and it is not used there.
 
-Colours painted onto a 3MF in Bambu Studio or OrcaSlicer are kept, and every object can get its own slot. Without a material changer a coloured model prints in one colour. When colours of a file cannot be taken over, the page says so.
+Colours painted onto a 3MF in Bambu Studio or OrcaSlicer are kept, and every object can get its own slot. Without a material changer a coloured model prints in one colour. When colours of a file cannot be taken over, or several of them print in the same colour, the page says so.
+
+What cannot be printed together is refused before slicing: materials that do not go together, such as PLA and ABS, and on a Bambu printer the external spool together with the AMS. The same goes for a loaded material the manager does not offer; load another one or choose the filament yourself.
 
 You see only your own files. People with **Manage 3D printers** can also look at everybody's, with the filter **Person**.
 
@@ -172,7 +176,7 @@ The tab **Prints** of a printer lists every print Attraccess saw, with person, r
 
 A print belongs to the person who started it in Attraccess. A print started at the printer belongs to the only running session of the resource; if nobody has one, the first session started within 5 minutes takes it over. Otherwise it is **Without a session**.
 
-The person gets a message when the print is finished, or failed or was paused by the printer; a print that somebody paused causes no message. If you choose that, people with **Manage 3D printers** and the introducers of the resource are told about prints without a session. They are also told when such a print should have been paused but the printer did not do it. Everybody sets the channels under their [notification settings](end-user/messages.md#choose-what-reaches-you); administrators can edit the [email texts](settings/overview.md).
+The person gets a message when the print is finished, could not be started after the page was left, or failed or was paused by the printer; a print that somebody paused causes no message. If you choose that, people with **Manage 3D printers** and the introducers of the resource are told about prints without a session. They are also told when such a print should have been paused but the printer did not do it. Everybody sets the channels under their [notification settings](end-user/messages.md#choose-what-reaches-you); administrators can edit the [email texts](settings/overview.md).
 
 The [dashboard](end-user/dashboard.md) has a widget **3D printers**.
 

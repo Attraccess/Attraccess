@@ -279,6 +279,6 @@ export class PrinterControl {
       this.context.logger.warn?.(`A print was not started: ${error instanceof Error ? error.message : error}`);
     const message = { key: `start-${token}`, printerName: printer.name, fileName: file.name, url: pageOf(printer) };
     const reason = textOf(error instanceof PrinterFailure ? error : new PrinterFailure('rejected'));
-    await this.notifier.problem(actor.id, message, reason);
+    await this.notifier.notStarted(actor.id, message, reason);
   }
 }
