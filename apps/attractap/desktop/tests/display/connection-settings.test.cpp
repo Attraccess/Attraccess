@@ -1,0 +1,190 @@
+#include "fixtures.hpp"
+
+#include "settings/settings.hpp"
+
+// The on-screen keyboard of the connection settings (ATT-2020), driven by real touches: it opens
+// for every field between the tabs and the device footer, types into the tapped field, and gives
+// the tabs their full height back when it closes, also when the tab changes.
+namespace
+{
+    constexpr uint32_t FieldCount = 4;
+
+    struct Field
+    {
+        uint32_t tab;
+        uint32_t index; // among the text fields of its tab
+        const char *name;
+        lv_keyboard_mode_t mode;
+    };
+    constexpr Field fields[FieldCount] = {
+        {0, 0, "ssid", LV_KEYBOARD_MODE_TEXT_LOWER},
+        {0, 1, "password", LV_KEYBOARD_MODE_TEXT_LOWER},
+        {1, 0, "api-url", LV_KEYBOARD_MODE_TEXT_LOWER},
+        {2, 0, "device-pin", LV_KEYBOARD_MODE_NUMBER},
+    };
+
+    void settle(int rounds = 5)
+    {
+        for (int i = 0; i < rounds; ++i)
+        {
+            lv_timer_handler();
+            SDL_Delay(20);
+        }
+        lv_obj_update_layout(lv_screen_active());
+    }
+
+    // Coordinates are on the 480 x 480 panel, which starts at 10,70 in the device shell.
+    void touch(SdlDisplay &display, SDL_EventType type, int32_t x, int32_t y)
+    {
+        pointer(display, type, static_cast<float>(x + 10), static_cast<float>(y + 70));
+        settle(3);
+    }
+
+    void tap(SdlDisplay &display, int32_t x, int32_t y)
+    {
+        touch(display, SDL_EVENT_MOUSE_BUTTON_DOWN, x, y);
+        touch(display, SDL_EVENT_MOUSE_BUTTON_UP, x, y);
+    }
+
+    void tap(SdlDisplay &display, lv_obj_t *object)
+    {
+        const lv_area_t area = coordsOf(object);
+        tap(display, (area.x1 + area.x2) / 2, (area.y1 + area.y2) / 2);
+    }
+
+    bool sameArea(const lv_area_t &a, const lv_area_t &b)
+    {
+        return a.x1 == b.x1 && a.y1 == b.y1 && a.x2 == b.x2 && a.y2 == b.y2;
+    }
+
+    lv_obj_t *childOfType(lv_obj_t *parent, const lv_obj_class_t *type, int32_t index = 0)
+    {
+        auto *child = lv_obj_get_child_by_type(parent, index, type);
+        assert(child);
+        return child;
+    }
+}
+
+void testConnectionSettingsKeyboard(SdlDisplay &display, const std::filesystem::path &screenshots)
+{
+    auto &settings = Display::connectionConfigurationScreen;
+    for (const char *language : {"de", "en"})
+    {
+        State::setDefaultLanguage(language);
+        const std::filesystem::path directory = screenshots.empty() ? std::filesystem::path() : screenshots / "gallery" / language;
+        settings.disablePinLock();
+        Display::transitionToScreen(&settings);
+        settle();
+        // Direct children: the PIN lock overlay has a keyboard of its own.
+        auto *tabs = childOfType(settings.getScreen(), &lv_tabview_class);
+        auto *keyboard = childOfType(settings.getScreen(), &lv_keyboard_class);
+        const auto open = [&] { return !lv_obj_has_flag(keyboard, LV_OBJ_FLAG_HIDDEN); };
+        const auto fieldOf = [&](const Field &field) {
+            return childOfType(lv_obj_get_child(lv_tabview_get_content(tabs), field.tab), &lv_textarea_class, field.index);
+        };
+        const auto tapTab = [&](uint32_t tab) { tap(display, childOfType(lv_tabview_get_tab_bar(tabs), &lv_button_class, tab)); };
+        const auto capture = [&](const std::string &name) {
+            expectCleanLayout(name.c_str());
+            lv_refr_now(nullptr);
+            assert(display.pollEvents());
+            screenshotScreen(directory, name + ".png");
+        };
+
+        const lv_area_t closed = coordsOf(tabs);
+        assert(!open() && closed.x1 == 0 && closed.x2 == 479 && closed.y1 == ScreenChrome::Top && closed.y2 == 479);
+        const auto expectClosed = [&] {
+            assert(!open() && sameArea(coordsOf(tabs), closed));
+            // Nothing stays scrolled past the end of the content.
+            for (uint32_t tab = 0; tab < 3; ++tab)
+            {
+                auto *page = lv_obj_get_child(lv_tabview_get_content(tabs), tab);
+                assert(lv_obj_get_scroll_y(page) == 0 || lv_obj_get_scroll_bottom(page) >= 0);
+            }
+        };
+        const auto expectOpenFor = [&](const Field &field) {
+            settle(22); // the field scrolls into view with an animation
+            auto *input = fieldOf(field);
+            assert(open() && lv_keyboard_get_textarea(keyboard) == input && lv_keyboard_get_mode(keyboard) == field.mode);
+            const lv_area_t keys = coordsOf(keyboard), area = coordsOf(tabs), box = coordsOf(input);
+            assert(keys.x1 == 0 && keys.x2 == 479 && keys.y1 > area.y2 && keys.y2 < 480 - ScreenChrome::Bottom);
+            assert(area.y1 == closed.y1);
+            // The whole field is visible, between the tab bar and the keyboard.
+            const lv_area_t page = coordsOf(lv_obj_get_parent(input));
+            assert(LayoutCheck::inside(box, page) && box.y2 <= area.y2);
+        };
+
+        for (const Field &field : fields)
+        {
+            tapTab(field.tab);
+            auto *input = fieldOf(field);
+            const std::string before = lv_textarea_get_text(input);
+            std::string typed = before;
+            // The hide key and the check mark both close it, again and again.
+            for (const lv_event_code_t close : {LV_EVENT_CANCEL, LV_EVENT_READY, LV_EVENT_CANCEL})
+            {
+                tap(display, input);
+                expectOpenFor(field);
+                capture(std::string("settings-keyboard-") + field.name);
+                // The second key of the first row on the letters, the first one on the number pad.
+                const lv_area_t keys = coordsOf(keyboard);
+                tap(display, 64, keys.y1 + lv_area_get_height(&keys) / 8);
+                typed += field.mode == LV_KEYBOARD_MODE_NUMBER ? "1" : "q";
+                assert(lv_textarea_get_text(input) == typed);
+                lv_obj_send_event(keyboard, close, nullptr);
+                settle();
+                expectClosed();
+                assert(lv_textarea_get_text(input) == typed);
+            }
+            lv_textarea_set_text(input, before.c_str());
+        }
+
+        tapTab(0);
+        // Another field on the same tab: the keyboard stays and types there.
+        tap(display, fieldOf(fields[0]));
+        expectOpenFor(fields[0]);
+        lv_obj_send_event(fieldOf(fields[1]), LV_EVENT_CLICKED, nullptr);
+        expectOpenFor(fields[1]);
+
+        // Another tab, by its button: closed, full height, text kept.
+        lv_textarea_add_text(fieldOf(fields[1]), "kept");
+        const std::string kept = lv_textarea_get_text(fieldOf(fields[1]));
+        tapTab(1);
+        assert(lv_tabview_get_tab_active(tabs) == 1);
+        expectClosed();
+        capture("settings-keyboard-closed-by-tab");
+        assert(lv_textarea_get_text(fieldOf(fields[1])) == kept);
+
+        // Another tab, by a swipe over the shrunken page.
+        tap(display, fieldOf(fields[2]));
+        expectOpenFor(fields[2]);
+        const int32_t y = coordsOf(tabs).y2 - 6;
+        touch(display, SDL_EVENT_MOUSE_BUTTON_DOWN, 420, y);
+        for (int32_t x = 380; x >= 60; x -= 40) touch(display, SDL_EVENT_MOUSE_MOTION, x, y);
+        touch(display, SDL_EVENT_MOUSE_BUTTON_UP, 60, y);
+        settle(40);
+        assert(lv_tabview_get_tab_active(tabs) == 2);
+        expectClosed();
+        capture("settings-keyboard-closed-by-swipe");
+
+        // The PIN lock covers the settings, also over an open keyboard, and still unlocks.
+        tap(display, fieldOf(fields[3]));
+        expectOpenFor(fields[3]);
+        settings.enablePinLock();
+        settle();
+        auto *overlay = lv_obj_get_child(settings.getScreen(), -1);
+        assert(sameArea(coordsOf(overlay), closed));
+        capture("settings-keyboard-pin-lock");
+        lv_textarea_set_text(findWidget(overlay, &lv_textarea_class), Settings::getDeviceConfig().passCode.c_str());
+        lv_obj_send_event(findWidget(overlay, &lv_keyboard_class), LV_EVENT_READY, nullptr);
+        settle();
+        assert(lv_obj_has_flag(overlay, LV_OBJ_FLAG_HIDDEN));
+        lv_obj_send_event(keyboard, LV_EVENT_CANCEL, nullptr);
+        settle();
+        expectClosed();
+
+        Display::transitionToScreen(&Display::initScreen);
+        settle();
+        settings.enablePinLock();
+    }
+    State::setDefaultLanguage("de");
+}

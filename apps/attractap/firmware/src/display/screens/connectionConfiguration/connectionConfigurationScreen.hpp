@@ -82,6 +82,7 @@ private:
 
     static void onTextAreaEvent(lv_event_t *e);
     static void onKeyboardEvent(lv_event_t *e);
+    static void onTabScrollEnd(lv_event_t *e);
     static void onSaveButtonEvent(lv_event_t *e);
     static void onResetCertificateButtonEvent(lv_event_t *e);
     static void onWifiDropdownEvent(lv_event_t *e);

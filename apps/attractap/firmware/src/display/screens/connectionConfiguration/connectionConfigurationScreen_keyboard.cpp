@@ -75,12 +75,8 @@ void ConnectionConfigurationScreen::showKeyboardFor(lv_obj_t *targetTextArea)
       lv_keyboard_set_mode(this->keyboard, LV_KEYBOARD_MODE_NUMBER);
    }
 
-   // Show keyboard and shrink tabs
+   // Show keyboard; the tabs shrink to the space above it
    lv_obj_clear_flag(this->keyboard, LV_OBJ_FLAG_HIDDEN);
-   if (this->tabs)
-   {
-      lv_obj_set_height(this->tabs, lv_pct(50));
-   }
 
    // Ensure focused input is visible after layout changes
    lv_obj_update_layout(this->screen);
@@ -90,8 +86,18 @@ void ConnectionConfigurationScreen::showKeyboardFor(lv_obj_t *targetTextArea)
 void ConnectionConfigurationScreen::hideKeyboardIfNoFocus()
 {
    lv_obj_add_flag(this->keyboard, LV_OBJ_FLAG_HIDDEN);
-   if (this->tabs)
+}
+
+// Closes the keyboard once its field is no longer on the active tab.
+void ConnectionConfigurationScreen::onTabScrollEnd(lv_event_t *e)
+{
+   ConnectionConfigurationScreen *self = static_cast<ConnectionConfigurationScreen *>(lv_event_get_user_data(e));
+   if (!self || !self->keyboard || lv_obj_has_flag(self->keyboard, LV_OBJ_FLAG_HIDDEN))
+      return;
+
+   lv_obj_t *field = lv_keyboard_get_textarea(self->keyboard);
+   if (field && lv_obj_get_index(lv_obj_get_parent(field)) != static_cast<int32_t>(lv_tabview_get_tab_active(self->tabs)))
    {
-      lv_obj_set_height(this->tabs, lv_pct(100));
+      self->hideKeyboardIfNoFocus();
    }
 }

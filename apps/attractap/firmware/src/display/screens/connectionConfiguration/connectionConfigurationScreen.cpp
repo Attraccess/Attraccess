@@ -28,15 +28,19 @@ void ConnectionConfigurationScreen::init()
    // The tab bar starts below the drawer grabber and the network badge on the top layer.
    lv_obj_set_style_pad_top(this->screen, ScreenChrome::Top, LV_PART_MAIN);
    lv_obj_remove_flag(this->screen, LV_OBJ_FLAG_SCROLLABLE);
-   lv_obj_set_flex_flow(this->screen, LV_FLEX_FLOW_COLUMN_WRAP);
+   // The tab view takes the height the keyboard leaves. A wrapping column would move a keyboard that does not fit
+   // into a second column, off the display (ATT-2020).
+   lv_obj_set_flex_flow(this->screen, LV_FLEX_FLOW_COLUMN);
    lv_obj_set_flex_align(this->screen, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_START);
 
    this->tabs = lv_tabview_create(this->screen);
    lv_tabview_set_tab_bar_size(this->tabs, 50);
    lv_obj_set_width(this->tabs, lv_pct(100));
-   lv_obj_set_height(this->tabs, lv_pct(100));
+   lv_obj_set_flex_grow(this->tabs, 1);
    lv_obj_set_align(this->tabs, LV_ALIGN_CENTER);
    lv_obj_remove_flag(this->tabs, LV_OBJ_FLAG_SCROLLABLE);
+   // LV_EVENT_VALUE_CHANGED of the tab view reports swipes only, not taps on a tab button.
+   lv_obj_add_event_cb(lv_tabview_get_content(this->tabs), &ConnectionConfigurationScreen::onTabScrollEnd, LV_EVENT_SCROLL_END, this);
    DisplayTheme::applyScreen(this->tabs);
 
    this->createWifiTab(networkConfig);
@@ -251,7 +255,9 @@ void ConnectionConfigurationScreen::createDeviceTab(const DeviceConfig &deviceCo
    this->keyboard = lv_keyboard_create(this->screen);
    DisplayTheme::keyboard(this->keyboard);
    lv_obj_set_width(this->keyboard, lv_pct(100));
-   lv_obj_set_height(this->keyboard, lv_pct(48));
+   lv_obj_set_height(this->keyboard, lv_pct(45));
+   // Keeps the bottom keys clear of the device footer.
+   lv_obj_set_style_margin_bottom(this->keyboard, ScreenChrome::Bottom, LV_PART_MAIN);
    lv_obj_set_align(this->keyboard, LV_ALIGN_CENTER);
    lv_obj_add_flag(this->keyboard, LV_OBJ_FLAG_HIDDEN);
    lv_obj_add_event_cb(this->keyboard, &ConnectionConfigurationScreen::onKeyboardEvent, LV_EVENT_ALL, this);

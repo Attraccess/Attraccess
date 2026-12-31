@@ -4,6 +4,7 @@
 // - the power-off confirmation on V4 hardware: the real connection settings screen with its
 //   "Gerät" tab and the confirmation wiring Display::setup installs. Cancel hands the settings
 //   back exactly as they were (tab, PIN lock); confirming powers off through the callback;
+// - the keyboard on the "Gerät" tab with the power button;
 // - the demo variant's settings screen with its power button.
 // With a directory argument, the screens are written to <directory>/gallery/<language>/.
 #include "display/display.hpp"
@@ -169,7 +170,31 @@ int main(int argc, char **argv)
         assert(tabs);
         lv_tabview_set_active(tabs, 2, LV_ANIM_OFF);
         settle();
-        if (!locked) shot("settings-device-tab-power-button");
+        if (!locked)
+        {
+            shot("settings-device-tab-power-button");
+            // The keyboard for the device PIN fits above the footer with the power button on the tab too (ATT-2020).
+            lv_area_t closed, open, restored;
+            lv_obj_get_coords(tabs, &closed);
+            auto *keyboard = lv_obj_get_child_by_type(settings.getScreen(), 0, &lv_keyboard_class);
+            auto *pin = findWidget(lv_obj_get_child(lv_tabview_get_content(tabs), 2), &lv_textarea_class);
+            for (const char *language : {"de", "en"})
+            {
+                State::setDefaultLanguage(language);
+                lv_obj_send_event(pin, LV_EVENT_CLICKED, nullptr);
+                wait(400);
+                assert(!lv_obj_has_flag(keyboard, LV_OBJ_FLAG_HIDDEN));
+                shot("settings-device-tab-power-button-keyboard");
+                lv_obj_get_coords(keyboard, &open);
+                assert(open.x1 == 0 && open.x2 == 479 && open.y2 < 480 - ScreenChrome::Bottom);
+                lv_obj_send_event(keyboard, LV_EVENT_CANCEL, nullptr);
+                settle();
+                lv_obj_update_layout(settings.getScreen());
+                lv_obj_get_coords(tabs, &restored);
+                assert(restored.y1 == closed.y1 && restored.y2 == closed.y2);
+            }
+            State::setDefaultLanguage("de");
+        }
         if (locked)
         {
             // The PIN lock covers the tabs: nothing behind it can be reached until it is unlocked.
