@@ -1924,6 +1924,8 @@ route props (`path`, `element`, ...) with an `authRequired` field:
 
 Set `noLayout: true` for a page without sidebar and header, for example a wall display.
 
+Set `fullHeight: true` for a page that fills the area beside the sidebar, for example an editor. It gets no padding, and the area does not scroll: give your outer element `height: 100%` and let its parts scroll.
+
 See [Permissions](user-management/permissions.md) for the full list of available permission keys.
 
 The host wraps each plugin route in an error boundary and merges it with the
@@ -2737,6 +2739,26 @@ With `cssCodeSplit: false` and the `assetFileNames` shown above, the build
 emits a single `frontend/style.css` — point the `styles` field of your manifest at it.
 HeroUI _components_ need none of this (they are styled by the host), only the
 utility classes in your own markup do.
+
+## Start a session from your page
+
+A page or dialog of your plugin can let people start a session without leaving it. `PluginSessionStart` shows the same
+controls as the page of the resource: introductions, supervision, projects, notes, forms, the time estimate, price and
+balance, maintenance, taking over, parallel sessions and what other plugins ask before a start.
+
+```tsx
+import { PluginSessionStart } from '@attraccess/plugins-frontend-sdk';
+
+<PluginSessionStart
+  resourceId={resourceId}
+  onSession={() => setStep('print')}
+  fallback={<a href={`/resources/${resourceId}`}>Open the resource</a>}
+/>;
+```
+
+`onSession` is called once the signed-in person has a running session on the resource, also when it was running
+already. The host starts the session, not your plugin: your backend must still check for one before it does anything
+that needs it. Hosts without this feature show the `fallback`.
 
 ## Live updates
 

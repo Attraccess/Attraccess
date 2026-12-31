@@ -1935,6 +1935,8 @@ Lassen Sie `basePath` weg, um die API des Hosts direkt anzusprechen (`api.reques
 
 Setzen Sie `noLayout: true` für eine Seite ohne Seitenleiste und Kopfzeile, zum Beispiel für eine Anzeige an der Wand.
 
+Mit `fullHeight: true` füllt eine Seite den ganzen Bereich neben der Seitenleiste, zum Beispiel ein Editor. Sie hat keinen Innenabstand, und der Bereich scrollt nicht: Geben Sie Ihrem äußeren Element `height: 100%` und lassen Sie seine Teile scrollen.
+
 Alle Schlüssel finden Sie unter [Berechtigungen](user-management/permissions.md).
 
 Der Host umgibt jede Plugin-Route mit einer Error Boundary. Eine Route, die einen Fehler wirft, kann also den Rest der App nicht mitreißen. Eine Route schützt nur die Seite: Ihr Backend muss den Zugriff selbst prüfen.
@@ -2715,6 +2717,27 @@ Schreiben Sie dann jede Klasse mit dem Präfix; es steht ganz vorn, vor den Vari
 ```
 
 Mit `cssCodeSplit: false` und den `assetFileNames` von oben erzeugt der Build genau eine Datei `frontend/style.css`. Tragen Sie sie im Feld `styles` Ihres Manifests ein. HeroUI-_Komponenten_ brauchen das alles nicht, der Host gestaltet sie; es betrifft nur die Klassen in Ihrem eigenen Markup.
+
+## Sitzung auf Ihrer Seite starten
+
+Auf einer Seite oder in einem Dialog Ihres Plugins können Personen eine Sitzung starten, ohne die Seite zu verlassen.
+`PluginSessionStart` zeigt dieselben Bedienelemente wie die Seite der Ressource: Einweisungen, Aufsicht, Projekte,
+Notizen, Formulare, die geschätzte Dauer, Preis und Guthaben, Wartung, Übernahme, parallele Sitzungen und Rückfragen
+anderer Plugins vor dem Start.
+
+```tsx
+import { PluginSessionStart } from '@attraccess/plugins-frontend-sdk';
+
+<PluginSessionStart
+  resourceId={resourceId}
+  onSession={() => setStep('print')}
+  fallback={<a href={`/resources/${resourceId}`}>Ressource öffnen</a>}
+/>;
+```
+
+`onSession` wird aufgerufen, sobald die angemeldete Person eine laufende Sitzung auf der Ressource hat, auch wenn diese
+schon lief. Die Sitzung startet der Host, nicht Ihr Plugin: Ihr Backend muss trotzdem prüfen, ob eine läuft, bevor es
+etwas tut, das eine braucht. Hosts ohne diese Funktion zeigen `fallback`.
 
 ## Live-Updates
 

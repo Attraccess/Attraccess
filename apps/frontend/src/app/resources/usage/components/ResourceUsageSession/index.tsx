@@ -1,4 +1,4 @@
-import { HTMLAttributes, useCallback, useMemo } from 'react';
+import { HTMLAttributes, useCallback, useEffect, useMemo, useRef } from 'react';
 import { Spinner } from '@heroui/react';
 import { Clock } from 'lucide-react';
 import { useTranslations } from '@attraccess/plugins-frontend-ui';
@@ -59,6 +59,11 @@ type ResourceUsageSessionProps = Omit<HTMLAttributes<HTMLElement>, 'children' | 
   insufficientBalanceDesiredAmount?: number;
   /** The resource page frames the content in its own action card. */
   headerless?: boolean;
+  /**
+   * Only for starting a session, as part of something else: called once the person has one, which is then not shown
+   * here, and without the maintenance requests.
+   */
+  onOwnSession?: () => void;
 };
 
 export function ResourceUsageSession({
@@ -66,6 +71,7 @@ export function ResourceUsageSession({
   resource,
   insufficientBalanceDesiredAmount,
   headerless,
+  onOwnSession,
   ...rest
 }: ResourceUsageSessionProps) {
   const { t } = useTranslations({ en, de });
@@ -129,6 +135,12 @@ export function ResourceUsageSession({
     () => activeSessions.find((usage) => !!user && usage.userId === user.id),
     [activeSessions, user],
   );
+  const reportOwnSession = useRef(onOwnSession);
+  reportOwnSession.current = onOwnSession;
+  const hasOwnSession = !!mySession;
+  useEffect(() => {
+    if (hasOwnSession) reportOwnSession.current?.();
+  }, [hasOwnSession]);
   const otherSessions = useMemo(
     () => activeSessions.filter((usage) => usage !== mySession),
     [activeSessions, mySession],
@@ -190,7 +202,7 @@ export function ResourceUsageSession({
   };
 
   const renderContent = () => {
-    if (isLoading) {
+    if (isLoading || (onOwnSession && hasOwnSession)) {
       return (
         <div className="flex justify-center py-4">
           <Spinner color="accent" />
@@ -260,7 +272,7 @@ export function ResourceUsageSession({
         <FramedSessionContext.Provider value={!!headerless}>
           <RetrainingStatusBanner resourceId={resourceId} />
           {renderContent()}
-          {!isLoading && !isUnderMaintenance && (
+          {!isLoading && !isUnderMaintenance && !onOwnSession && (
             <div className="flex justify-end gap-2">
               <RequestMaintenanceButton resourceId={resourceId} />
               <InstantMaintenanceButton resourceId={resourceId} />
