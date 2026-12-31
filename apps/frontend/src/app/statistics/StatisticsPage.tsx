@@ -1,18 +1,10 @@
 // Usage statistics of yourself, of selected members or of everybody
-import {
-  DataTableLoadError,
-  PageHeader,
-  StatusAlert,
-  Button,
-  useDataTableQuery,
-  useTranslations,
-} from '@attraccess/plugins-frontend-ui';
+import { PageHeader, useDataTableQuery, useTranslations } from '@attraccess/plugins-frontend-ui';
 import {
   useGetMyUsageStatistics,
   useGetUsageStatistics,
   useResourceGroupsGetMany,
 } from '@attraccess/react-query-client';
-import { Skeleton } from '@heroui/react';
 import { FileSpreadsheetIcon } from 'lucide-react';
 import { useLayoutEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -23,6 +15,7 @@ import { selectionModeOf } from './selectionMode';
 import { PEOPLE_TABLE_SEARCH_PARAMS, selectionHref } from './filterParams';
 import { StatisticsFigures } from './StatisticsFigures';
 import { StatisticsFilters } from './StatisticsFilters';
+import { StatisticsStatus } from './StatisticsStatus';
 import { useStatisticsFilters } from './useStatisticsFilters';
 import { useStatisticsPeriod } from './useStatisticsPeriod';
 import de from './de.json';
@@ -112,18 +105,12 @@ export function StatisticsPage() {
         // Stays while names are hidden, so that one person's page does not show them without a way to see why.
         onHideNamesChange={canSeeOthers && (mode !== 'one' || hideNames) ? setHideNames : undefined}
       />
-      {filters.isInvalid && (
-        <div className="flex flex-col items-start gap-2">
-          <StatusAlert status="warning" title={t('invalidFilter.title')}>
-            {t('invalidFilter.description')}
-          </StatusAlert>
-          <Button variant="secondary" onPress={filters.removeInvalid} data-cy="statistics-remove-invalid">
-            {t('invalidFilter.remove')}
-          </Button>
-        </div>
-      )}
-      {!filters.isInvalid && error && <DataTableLoadError error={error} data-cy="statistics" />}
-      {!filters.isInvalid && !data && !error && <Skeleton className="h-64 w-full" />}
+      <StatisticsStatus
+        isInvalid={filters.isInvalid}
+        onRemoveInvalid={filters.removeInvalid}
+        error={error}
+        hasData={!!data}
+      />
       {data && (
         <StatisticsFigures
           data={data}
