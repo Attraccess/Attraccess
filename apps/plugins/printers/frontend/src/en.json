@@ -197,13 +197,14 @@
     "myFiles": "My files",
     "needSession": "Start a session on this resource to use the printer.",
     "startNeedsSession": "To start a print, start a session on this resource.",
-    "loaded": "Loaded: {{materials}}",
+    "loaded": "Loaded material",
     "unknownMaterial": "unknown material",
     "externalSpool": "External spool",
     "faultHelp": "What does this mean?",
     "statusOnly": "This printer only reports its status.",
     "unreachable": "The printer does not answer, so its current state is not known.",
     "starting": "The file is being sent to the printer. The print starts by itself.",
+    "unconfirmed": "The printer has not confirmed the start. Look at the printer. If it does not print, you can try again in a few minutes.",
     "watchOnly": "You can only watch this printer. Managers can change that in the printer settings.",
     "noControl": "You cannot pause or cancel this print.",
     "sliceModel": "Slice a model"
@@ -292,6 +293,7 @@
       "filaments": "Filament",
       "filament": "Filament profile",
       "filamentIn": "Filament profile, {{slot}}",
+      "otherSpool": "The printer reports {{loaded}}, but this profile is for {{chosen}}.",
       "choose": "Choose",
       "process": "Printing profile",
       "fromQuality": "From quality (Fine/Standard/Fast)",
@@ -329,7 +331,7 @@
       "layFlat": "Lay flat",
       "layFlatHint": "Tap the face of the model that shall lie on the plate.",
       "sizeHint": "Width, depth, height and size change together, so the shape stays.",
-      "sizeLimit": "The size can be {{min}} % to {{max}} %.",
+      "sizeLimit": "The size can be {{min}} % to {{max}} %.",
       "copy": "Copy",
       "copyLimit": "A plate holds at most {{max}} objects, so no more copies can be made.",
       "delete": "Delete",
@@ -344,7 +346,8 @@
       "oneMaterial": "This printer prints one material at a time: the model prints in one colour.",
       "noMaterials": "The printer names no loaded materials, so the model prints in one colour. To keep the colours, load materials or switch the printer on, then slice again.",
       "notOffered": "not offered for slicing",
-      "dropped": "Some colours of the file could not be taken over."
+      "dropped": "Some colours of the file could not be taken over.",
+      "merged": "Different colours of the model print in the same colour, because too few fitting colours are loaded."
     },
     "more": {
       "outOfRange": "Allowed: {{min}} to {{max}}. The value was not changed.",
@@ -433,6 +436,7 @@
     "check": {
       "view": "View",
       "truncated": "This picture ends early because the print has very many lines. The print itself is complete.",
+      "noPicture": "The preview cannot be shown. This does not affect the print.",
       "layers": "{{number}} layers",
       "waste": "{{grams}} of it for colour changes",
       "cannotStart": {
@@ -441,6 +445,7 @@
         "offline": "The printer is not reachable.",
         "unsupported": "This printer cannot be started from Attraccess.",
         "busy": "The printer is busy with a print.",
+        "unconfirmed": "The printer has not confirmed the last start. Look at the printer. If it does not print, you can try again in a few minutes.",
         "fault": "The printer reports an error.",
         "unknown": "The printer’s state is being read.",
         "gone": "The sliced file was deleted. Slice again."
@@ -449,6 +454,7 @@
       "kept": "In “My files” and ready for {{name}}.",
       "keptForOwner": "In that person’s files and ready for {{name}}.",
       "gone": "The sliced result was deleted. Slice again.",
+      "otherMaterial": "This result was sliced for {{sliced}}, but the printer has {{loaded}} loaded now. Load {{sliced}} before you print.",
       "colorBy": "Colour by",
       "byLineType": "Line type",
       "byFilament": "Filament",
@@ -483,6 +489,9 @@
       "off_bed": "{{name}} is outside the plate.",
       "too_tall": "{{name}} is too tall for this printer.",
       "not_offered": "{{slot}} holds {{type}}, which is not offered for slicing on this printer. Choose another slot for this colour or load another material.",
+      "spool_not_offered": "The printer has {{type}} loaded, which is not offered for slicing. Load another material, or choose the filament profile yourself.",
+      "mixed_materials": "{{types}} cannot be printed together. Choose slots with materials that go together.",
+      "mixed_spools": "A print takes either the external spool or the AMS, not both. Choose other slots.",
       "nozzleGone": "The chosen nozzle is not offered any more. Choose another one.",
       "plateGone": "The chosen build plate is not offered any more. Choose another one.",
       "processGone": "The chosen printing profile is not offered any more. Choose another one.",
@@ -561,6 +570,7 @@
         "fast": "Profile behind “Fast”"
       },
       "missing": "This printer cannot slice yet. Choose a printer model.",
+      "twoNozzles": "Printers with two nozzles cannot be sliced for yet. Files sliced elsewhere can still be uploaded and printed.",
       "incomplete": "Something is missing. Choose at least one nozzle, build plate and filament. Until then the stored settings stay.",
       "nozzles": "Nozzles people may choose",
       "usualNozzle": "Usual nozzle",
@@ -611,8 +621,9 @@
       "label": "Printer",
       "change": "Change",
       "newHere": "Quality and strength stay the same. Position, temperature and speed are kept for each printer.",
+      "otherShown": "The printer you asked for is not offered to you for slicing. The file is shown for {{name}}.",
       "sliceAgain": "Slice again for {{name}}: the model or the settings changed since the last slice.",
-      "ignored": "Not used on this printer: {{names}}. The values are kept for other printers.",
+      "ignored": "Not used with this printer and nozzle: {{names}}. The values are kept.",
       "settingsChanged": "Slice again for {{name}}: the printer's settings changed since the last slice.",
       "withheld": "Not available to you on this printer: {{names}}. The values are kept.",
       "notChanged": "The printer was not changed",
@@ -695,12 +706,13 @@
       "title": "Print {{name}}",
       "stepSession": "Start session",
       "stepCheck": "Check and print",
-      "needsSession": "Printing needs your own session on {{name}}. You do not have one yet.",
+      "needsSession": "Printing needs your own session on {{name}}.",
       "sessionElsewhere": "Start the session on the page of the resource. The file is then already chosen there.",
       "toResource": "Open resource",
       "doneAbout": "Done about {{time}}",
       "sessionRuns": "Your session is running. It keeps running if you do not start a print.",
       "started": "The print was started."
-    }
+    },
+    "fileOf": "This file belongs to {{name}}."
   }
 }

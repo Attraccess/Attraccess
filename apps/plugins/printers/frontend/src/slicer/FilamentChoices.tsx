@@ -17,7 +17,7 @@ export function FilamentChoices({
   onChange: (place: string, key: string) => void;
 }) {
   const { t } = usePrinterTranslations();
-  return used.map(({ place, slot, options, filament, gone }) => {
+  return used.map(({ place, slot, loaded: type, options, filament, gone }) => {
     const loaded = slot ?? spool;
     const label = slot
       ? t('slicer.choices.filamentIn', { slot: slotName(slot.name, t) })
@@ -36,6 +36,12 @@ export function FilamentChoices({
             options={options.map(({ key, name, type }) => ({ value: key, label: name, hint: type ?? undefined }))}
             onChange={(key) => onChange(place, key)}
             placeholder={t('slicer.choices.choose')}
+            // Only without a changer: there the profiles of a slot are those of its material.
+            description={
+              !slot && type && filament?.type && filament.type.toLowerCase() !== type.toLowerCase()
+                ? t('slicer.choices.otherSpool', { loaded: type, chosen: filament.type })
+                : undefined
+            }
             dataCy={`printers-slicer-filament-${place}`}
           />
         </div>

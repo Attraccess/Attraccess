@@ -139,6 +139,15 @@ describe('the layers of a sliced file', () => {
     expect([lines.at(4 * 2 + 2), lines.at(4 * 3 + 3), lines.at(4 * 4 + 3)]).toEqual([10, 5, 0]);
   });
 
+  it('merges walls also when a few bridges are high', () => {
+    const layers = Array.from({ length: 20 }, (_, index) => [';LAYER_CHANGE', `;Z:${(index + 1) / 5}`, ...SQUARE]);
+    const bridge = [';TYPE:Bridge', ';HEIGHT:2.4', 'G1 X0 Y5', 'G1 X10 Y5 E1'];
+    const path = read(['M83', ';HEIGHT:0.2', ...layers.flat(), ...bridge]).toolpath;
+    const small = reduced(path, 30);
+    expect(small.truncated).toBe(false);
+    expect(small.layers.at(-1)?.count).toBeGreaterThan(0);
+  });
+
   it('keeps walls closed by drawing fewer but higher layers, and the infill coarser than the walls', () => {
     const layers = Array.from({ length: 12 }, (_, index) => [';LAYER_CHANGE', `;Z:${(index + 1) / 5}`, ...SQUARE]);
     const path = read(['M83', ';HEIGHT:0.2', ...layers.flat()]).toolpath;

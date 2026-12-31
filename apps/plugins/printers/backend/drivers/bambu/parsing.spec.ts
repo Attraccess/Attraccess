@@ -36,7 +36,8 @@ describe('bambu parsing', () => {
     const found = discoverBambu(300, port);
     const sender = createSocket('udp4');
     const send = setInterval(() => sender.send(announcement, port, '127.0.0.1'), 50);
-    expect((await found).map((printer) => printer.serial)).toEqual(['030FAKE0000001']);
+    // A real printer in the network of this computer may answer too.
+    expect((await found).map((printer) => printer.serial)).toContain('030FAKE0000001');
     clearInterval(send);
     sender.close();
   });
@@ -47,8 +48,8 @@ describe('bambu parsing', () => {
       severity: 'serious',
       text: { en: 'Printer message 0300-0100-0001-0001', de: 'Meldung des Druckers 0300-0100-0001-0001' },
       url: {
-        en: 'https://wiki.bambulab.com/en/x1/troubleshooting/hmscode/0300_0100_0001_0001',
-        de: 'https://wiki.bambulab.com/de/x1/troubleshooting/hmscode/0300_0100_0001_0001',
+        en: 'https://wiki.bambulab.com/en/hms/home',
+        de: 'https://wiki.bambulab.com/de/hms/home',
       },
     });
     expect(hmsFault(0x0c00_0300, 0x0003_000b).severity).toBe('warning');

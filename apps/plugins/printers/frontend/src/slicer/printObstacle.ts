@@ -12,7 +12,8 @@ export function printObstacle(resourceId: number | null, view: MachineView | nul
   if (view === undefined) return 'unknown';
   if (!view.online) return 'offline';
   if (!view.controllable || !view.capabilities.includes('start')) return 'unsupported';
+  if (view.starting === 'unconfirmed') return 'unconfirmed';
   if (view.starting || isRunning(view.state)) return 'busy';
   if (view.state === 'error') return 'fault';
-  return view.rights.start || (!view.rights.hasSession && view.rights.sessionHelps !== false) ? null : 'notAllowed';
+  return view.rights.start || (!view.rights.hasSession && view.rights.mayPrint) ? null : 'notAllowed';
 }

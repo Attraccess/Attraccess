@@ -35,6 +35,12 @@ export const colorUses = (objects: Objects, meshOf: MeshColors): { chosen: numbe
     ];
   });
 
+/** Whether a print would take both the changer and the spool beside it, which no printer can. */
+export const mixesSpools = (mapping: readonly number[]): boolean => {
+  const used = mapping.filter((slot) => slot >= 0);
+  return used.includes(EXTERNAL_SPOOL_SLOT) && used.some((slot) => slot !== EXTERNAL_SPOOL_SLOT);
+};
+
 /** Two slots with the same colour print alike. */
 export const printedColor = (slot: FilamentSlot): string => slot.color?.toLowerCase() ?? `slot ${slot.slot}`;
 
@@ -91,4 +97,21 @@ export function slotPicker(
     loaded(chosen)?.slot ??
     (color ? assigned.get(color.toLowerCase()) : undefined) ??
     autoSlot(color, alike.length > 0 ? alike : candidates);
+}
+
+/** Whether different colours of the file print in the same colour. */
+export function mergesColors(
+  objects: Objects,
+  meshOf: MeshColors,
+  slots: readonly FilamentSlot[],
+  pick: (chosen: number | null, color: string | null) => number | null,
+): boolean {
+  const printed = new Map<string, string>();
+  return colorUses(objects, meshOf).some(({ chosen, color }) => {
+    const slot = slots.find((item) => item.slot === pick(chosen, color));
+    if (!slot || !color) return false;
+    const other = printed.get(printedColor(slot));
+    printed.set(printedColor(slot), color.toLowerCase());
+    return other !== undefined && other !== color.toLowerCase();
+  });
 }

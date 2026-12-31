@@ -61,8 +61,8 @@ export function SearchSelect({
     >
       <Label>{label}</Label>
       <Autocomplete.Trigger>
-        <Autocomplete.Value>
-          {() => <span className="pr:truncate">{chosen?.label ?? placeholder}</span>}
+        <Autocomplete.Value className="pr:min-w-0 pr:flex-1">
+          {() => <span className="pr:block pr:truncate">{chosen?.label ?? placeholder}</span>}
         </Autocomplete.Value>
         <Autocomplete.Indicator />
       </Autocomplete.Trigger>

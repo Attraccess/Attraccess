@@ -1,5 +1,5 @@
 // The tools for the parts on the plate, over the canvas at its left.
-import type { ReactNode } from 'react';
+import { useEffect, useRef, type ReactNode } from 'react';
 import { Separator, Toolbar } from '@heroui/react';
 import { ConfirmableButton } from '@attraccess/plugins-frontend-ui';
 import {
@@ -66,11 +66,28 @@ export function ToolCard({
   columns: Room['toolColumns'];
 }) {
   const { t } = usePrinterTranslations();
+  const box = useRef<HTMLDivElement>(null);
+  /** Pressed last: with its last step the button turns off and would let go of the focus. */
+  const pressed = useRef<'undo' | 'redo' | null>(null);
+  const { canUndo, canRedo } = actions;
+  useEffect(() => {
+    const last = pressed.current;
+    pressed.current = null;
+    const isOff = (last === 'undo' && !canUndo) || (last === 'redo' && !canRedo);
+    if (isOff)
+      box.current
+        ?.querySelector<HTMLElement>(`[data-cy=printers-slicer-${last === 'undo' ? 'redo' : 'undo'}]`)
+        ?.focus({ preventScroll: true });
+  }, [canUndo, canRedo]);
+  const step = (which: 'undo' | 'redo') => () => {
+    pressed.current = which;
+    actions[which]();
+  };
   const command = isApple() ? '⌘' : `${t('slicer.tools.ctrl')}+`;
   const shift = isApple() ? '⇧' : `${t('slicer.tools.shift')}+`;
   const line = columns === 1 && <Separator className="pr:mx-1 pr:my-0.5 pr:h-px pr:w-auto pr:self-stretch" />;
   return (
-    <FloatingCard className="pr:max-h-full pr:shrink-0 pr:overflow-y-auto pr:p-1.5">
+    <FloatingCard ref={box} className="pr:max-h-full pr:shrink-0 pr:overflow-y-auto pr:p-1.5">
       <Toolbar orientation="vertical" aria-label={t('slicer.tools.label')} className={COLUMNS[columns]}>
         <ModelButton isTool label={t('slicer.prepare.add')} onFile={actions.add} />
         {line}
@@ -122,15 +139,17 @@ export function ToolCard({
           label={t('slicer.tools.undo')}
           shortcut={`${command}Z`}
           icon={<Undo2Icon className="pr:size-4.5" />}
-          isDisabled={!actions.canUndo}
-          onPress={actions.undo}
+          isDisabled={!canUndo}
+          onPress={step('undo')}
+          dataCy="printers-slicer-undo"
         />
         <ToolButton
           label={t('slicer.tools.redo')}
           shortcut={`${shift}${command}Z`}
           icon={<Redo2Icon className="pr:size-4.5" />}
-          isDisabled={!actions.canRedo}
-          onPress={actions.redo}
+          isDisabled={!canRedo}
+          onPress={step('redo')}
+          dataCy="printers-slicer-redo"
         />
       </Toolbar>
     </FloatingCard>

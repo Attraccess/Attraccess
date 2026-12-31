@@ -52,7 +52,9 @@ describe('the filament of a slot', () => {
   it('is, without a changer, the chosen one whatever the spool says', () => {
     expect(singleFilament(slot('PETG'), 'Generic PLA', offer)?.name).toBe('Generic PLA');
     expect(singleFilament(slot('PETG'), undefined, offer)?.name).toBe('Generic PETG');
-    expect(singleFilament(slot('Unheard of'), undefined, offer)?.name).toBe('Bambu PLA Basic');
+    // Sliced as PLA it would print far too cold or too hot.
+    expect(singleFilament(slot('Unheard of'), undefined, offer)).toBeNull();
+    expect(singleFilament(slot('Unheard of'), 'Generic PLA', offer)?.name).toBe('Generic PLA');
     expect(singleFilament(null, 'gone', offer)?.name).toBe('Bambu PLA Basic');
   });
 });

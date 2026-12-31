@@ -24,6 +24,10 @@ export interface OfferedFilament extends MaterialProfile {
 /** PCTG prints like PETG, unlike the polycarbonates its name begins with. */
 export const HIGH_TEMPERATURE = /^(ABS|ASA|PC(?!TG)|PA|PPS|PPA)/i;
 
+/** Whether materials that need a hot chamber and ones that soften in it would be in one print. */
+export const mixesTemperatures = (types: readonly (string | null | undefined)[]): boolean =>
+  new Set(types.map((type) => HIGH_TEMPERATURE.test(type ?? ''))).size > 1;
+
 type Loaded = Pick<FilamentSlot, 'type' | 'filamentId'>;
 type Known = Pick<OfferedFilament, 'key' | 'name' | 'type' | 'filamentId'>;
 
@@ -82,18 +86,15 @@ export function filamentOf<T extends Known>(
 
 /**
  * The filament a plate is sliced in without a changer. The chosen one wins over what the spool says: nobody can load
- * another slot instead.
+ * another slot instead. Null when the printer names a material nothing offered fits: only a person can say what it
+ * prints like.
  */
 export function singleFilament<T extends Known>(
   spool: Loaded | null,
   chosen: string | undefined,
   { filaments, usualFilaments }: Offer<T>,
 ): T | null {
-  return (
-    filaments.find(({ key }) => key === chosen) ??
-    proposedFilament(spool, filaments, usualFilaments) ??
-    proposedFilament(null, filaments, usualFilaments)
-  );
+  return filaments.find(({ key }) => key === chosen) ?? proposedFilament(spool, filaments, usualFilaments);
 }
 
 /** Where a value of the materials on a plate has to hold for all of them: the lowest of their highest temperatures. */

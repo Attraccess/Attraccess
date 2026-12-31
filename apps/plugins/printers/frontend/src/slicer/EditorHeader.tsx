@@ -35,12 +35,13 @@ export function SideSwitch({
       onSelectionChange={(key) => onSide(key as EditorSide)}
     >
       <Tabs.List aria-label={t('slicer.check.view')}>
+        {/* On a phone the name of the printer needs the room of the icons. */}
         <Tabs.Tab id="prepare" className="pr:gap-2">
-          <BoxIcon aria-hidden className="pr:size-4" /> {t('slicer.tabs.prepare')}
+          <BoxIcon aria-hidden className="pr:size-4 pr:max-sm:hidden" /> {t('slicer.tabs.prepare')}
           <Tabs.Indicator />
         </Tabs.Tab>
         <Tabs.Tab id="preview" className="pr:gap-2">
-          <LayersIcon aria-hidden className="pr:size-4" /> {t('slicer.tabs.preview')}
+          <LayersIcon aria-hidden className="pr:size-4 pr:max-sm:hidden" /> {t('slicer.tabs.preview')}
           <Tabs.Indicator />
         </Tabs.Tab>
       </Tabs.List>
@@ -102,6 +103,35 @@ export function QuickHeader({
   );
 }
 
+/** The bar with the way back and the name; `isPlain`: on a phone both are in the bar of the app, and nothing is left. */
+export function TitleBar({
+  title,
+  backTo,
+  isPlain = false,
+  saved,
+  children,
+}: {
+  title: string;
+  backTo: string;
+  isPlain?: boolean;
+  saved?: ReactNode;
+  children?: ReactNode;
+}) {
+  return (
+    <div
+      className={`pr:flex pr:shrink-0 pr:items-center pr:gap-3 pr:bg-surface pr:px-4 ${isPlain ? 'pr:md:border-b pr:md:border-border pr:md:py-2' : 'pr:border-b pr:border-border pr:py-2 pr:max-md:py-1.5'}`}
+    >
+      <div className="pr:flex pr:min-w-0 pr:flex-1 pr:items-center pr:gap-3">
+        <div className="pr:min-w-0 pr:[&_h1]:text-lg pr:[&_h1]:truncate">
+          <PageHeader title={title} backTo={backTo} noMargin />
+        </div>
+        {saved}
+      </div>
+      {children}
+    </div>
+  );
+}
+
 export function EditorHeader({
   title,
   backTo,
@@ -121,16 +151,7 @@ export function EditorHeader({
   const { t } = usePrinterTranslations();
   const toggle = t(isPanelOpen ? 'slicer.panel.close' : 'slicer.panel.open');
   return (
-    // On a phone the title and the way back are in the bar of the app, and nothing is left for this one.
-    <div
-      className={`pr:flex pr:shrink-0 pr:items-center pr:gap-3 pr:bg-surface pr:px-4 ${switcher ? 'pr:border-b pr:border-border pr:py-2 pr:max-md:py-1.5' : 'pr:md:border-b pr:md:border-border pr:md:py-2'}`}
-    >
-      <div className="pr:flex pr:min-w-0 pr:flex-1 pr:items-center pr:gap-3">
-        <div className="pr:min-w-0 pr:[&_h1]:text-lg pr:[&_h1]:truncate">
-          <PageHeader title={title} backTo={backTo} noMargin />
-        </div>
-        {switcher && <Saved state={saveState} />}
-      </div>
+    <TitleBar title={title} backTo={backTo} isPlain={!switcher} saved={switcher && <Saved state={saveState} />}>
       {switcher}
       {switcher && (
         <div className="pr:flex pr:flex-1 pr:justify-end">
@@ -153,6 +174,6 @@ export function EditorHeader({
           </Tooltip>
         </div>
       )}
-    </div>
+    </TitleBar>
   );
 }

@@ -127,6 +127,8 @@ export interface Rights {
   mayStartSession: boolean;
   /** False: the printer settings leave a member nothing more to do with a session. */
   sessionHelps?: boolean;
+  /** Whether the person could start prints with a session. */
+  mayPrint: boolean;
 }
 
 export interface MaterialSlot {
@@ -142,8 +144,8 @@ export interface MachineView {
   name: string;
   online: boolean;
   state: PrinterState | null;
-  /** A start is under way: the file is being sent to the printer. */
-  starting: boolean;
+  /** A start is under way: the file is being sent to the printer, or the printer never confirmed the start. */
+  starting: 'sending' | 'unconfirmed' | null;
   progress: number | null;
   remainingSeconds: number | null;
   rights: Rights;

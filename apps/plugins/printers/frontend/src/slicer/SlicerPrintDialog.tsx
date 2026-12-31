@@ -27,7 +27,7 @@ function Steps({ isChecking }: { isChecking: boolean }) {
         <li
           key={name}
           aria-current={index === at ? 'step' : undefined}
-          className={`pr:flex pr:items-center pr:gap-2 ${index === at ? 'pr:font-medium' : 'pr:text-muted'}`}
+          className={`pr:flex pr:items-center pr:gap-2 ${index > 0 ? 'pr:before:mr-1 pr:before:h-px pr:before:w-6 pr:before:bg-border' : ''} ${index === at ? 'pr:font-medium' : 'pr:text-muted'}`}
         >
           <span
             aria-hidden
@@ -70,8 +70,9 @@ export function SlicerPrintDialog({
   const client = useQueryClient();
   const navigate = useNavigate();
   const printerId = view.printerId;
-  /** The session was missing when the dialog was opened. */
-  const [isSessionNeeded] = useState(!view.rights.hasSession);
+  /** The session was missing at some time while the dialog is open: when it was opened, or it ended since. */
+  const [isSessionNeeded, setSessionNeeded] = useState(!view.rights.hasSession);
+  if (!view.rights.hasSession && !isSessionNeeded) setSessionNeeded(true);
   const isChecking = view.rights.hasSession;
   const filesKey = ['printers', 'files', printerId];
   const files = useQuery({ queryKey: filesKey, queryFn: () => fetchFiles(printerId) });
@@ -120,7 +121,7 @@ export function SlicerPrintDialog({
     ].filter(Boolean);
     return (
       <>
-        <div className="pr:flex pr:flex-col pr:gap-1 pr:rounded-xl pr:bg-surface-secondary pr:p-3">
+        <div className="pr:flex pr:flex-col pr:gap-1 pr:rounded-xl pr:border pr:border-border pr:bg-surface-secondary pr:p-3">
           <p className="pr:font-medium" data-cy="printers-estimate">
             {amounts.join(' · ') || t('dialog.noEstimate')}
           </p>

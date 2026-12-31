@@ -60,4 +60,8 @@ const UNKNOWN: BambuModel = { name: '', camera: false, chamberSensor: false, sta
 export const modelOfSerial = (serial: string): BambuModel =>
   BY_SERIAL_PREFIX[serial.slice(0, 3).toUpperCase()] ?? UNKNOWN;
 
+/** Whether a printer of this name has two nozzles. */
+export const isDualNozzle = (name: string | null): boolean =>
+  Object.values(BY_SERIAL_PREFIX).some((model) => model.dualNozzle && model.name === name);
+
 export const announcedModel = (code: string): string => ANNOUNCED[code.toUpperCase()] ?? code;

@@ -8,7 +8,7 @@ import {
   slicerNozzle,
   slicerProject,
 } from '../slicer.test-utils';
-import { goneChoices, plateSettings } from './plateSettings';
+import { choiceObstacles, plateSettings } from './plateSettings';
 
 const matte = offeredFilament('PLA Matte', 'PLA', { filamentId: 'GFA01', maxNozzleTemperature: 230 });
 const profiles = {
@@ -28,7 +28,7 @@ const settings = (choices: Partial<SliceChoices>, on = context) =>
     profiles,
     () => 2,
   );
-const said = (choices: Partial<SliceChoices>) => goneChoices(settings(choices), (key) => key);
+const said = (choices: Partial<SliceChoices>) => choiceObstacles(settings(choices), (key) => key);
 
 describe('the settings of a plate', () => {
   it('are those of the slots in use only, and of the filament the printer names', () => {
@@ -51,6 +51,30 @@ describe('the settings of a plate', () => {
   it('have one filament without slots', () => {
     const { used } = settings({ filaments: { single: 'PETG' } }, { ...context, slots: [] });
     expect(used).toMatchObject([{ place: 'single', slot: null, filament: { key: 'PETG' } }]);
+  });
+
+  it('need a choice where the loaded spool is of a material nobody can slice for', () => {
+    const on = { ...context, slots: [], spool: { ...slot, type: 'TPU', filamentId: null } };
+    const problems = (filaments: Record<string, string>) => choiceObstacles(settings({ filaments }, on), (key) => key);
+    expect(problems({})).toEqual(['slicer.problem.spool_not_offered']);
+    // A person knows better what it prints like.
+    expect(problems({ single: 'PETG' })).toEqual([]);
+  });
+
+  it('refuse materials and spools that cannot be in one print', () => {
+    const two = [plateObject, { ...plateObject, id: 'o2', slot: 3 }];
+    const problems = (other: Partial<typeof slot>) =>
+      choiceObstacles(
+        plateSettings(
+          { objects: two, meshes: slicerProject.meshes, choices: DEFAULT_CHOICES },
+          { ...context, slots: [slot, { ...slot, ...other }] },
+          { ...profiles, filaments: [...profiles.filaments, offeredFilament('ABS', 'ABS')] },
+          (chosen) => chosen ?? 2,
+        ),
+        (key, values) => [key, values?.types].filter(Boolean).join(' '),
+      );
+    expect(problems({ slot: 3, type: 'PETG', filamentId: null })).toEqual([]);
+    expect(problems({ slot: 3, type: 'ABS', filamentId: null })).toEqual(['slicer.problem.mixed_materials PLA + ABS']);
   });
 
   it('name what is chosen but offered no more, and nothing else', () => {

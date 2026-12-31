@@ -88,6 +88,12 @@ export function createStage(host: HTMLElement, volume: BuildVolume): Stage {
   const draw = () => {
     frame ||= requestAnimationFrame(() => {
       frame = 0;
+      // From far away what lies on each other within the bed would flicker or vanish with a plane this near.
+      const near = Math.max(1, camera.position.distanceTo(controls.target) / 50);
+      if (near !== camera.near) {
+        camera.near = near;
+        camera.updateProjectionMatrix();
+      }
       renderer.render(scene, camera);
       over?.(renderer, camera);
     });

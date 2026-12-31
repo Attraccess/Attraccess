@@ -495,7 +495,7 @@ it.each([
 });
 
 it.each([
-  [true, /Not used on this printer: Walls/],
+  [true, /Not used with this printer and nozzle: Walls/],
   [false, /Not available to you on this printer: Walls/],
 ])('says why a setting is left out (may set it: %s)', async (advanced, text) => {
   // Out of the printer's range when the person may set it, merely not theirs to set when not.

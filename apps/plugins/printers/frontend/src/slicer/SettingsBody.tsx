@@ -51,26 +51,28 @@ export function SettingsBody({
       <SimpleChoices
         profiles={profiles}
         choices={choices}
-        processName={settings.process?.name ?? null}
+        processName={choices.process === null ? null : (settings.process?.name ?? null)}
         overhangs={overhangs}
         onQuality={actions.quality}
         onStrength={actions.strength}
         onSupports={actions.supports}
       />
-      <section className="pr:flex pr:flex-col pr:gap-3" aria-label={t('slicer.choices.filaments')}>
-        <h2 className="pr:text-sm pr:font-medium">{t('slicer.choices.filaments')}</h2>
-        {isColored && (
-          <ColorChoices
-            slots={context.slots}
-            filaments={profiles?.filaments}
-            pick={pick}
-            object={object}
-            mesh={mesh}
-            onChange={onObject}
-          />
-        )}
-        <FilamentChoices used={settings.used} spool={context.spool} onChange={actions.filament} />
-      </section>
+      {(isColored || settings.used.length > 0) && (
+        <section className="pr:flex pr:flex-col pr:gap-3" aria-label={t('slicer.choices.filaments')}>
+          <h2 className="pr:text-sm pr:font-medium">{t('slicer.choices.filaments')}</h2>
+          {isColored && (
+            <ColorChoices
+              slots={context.slots}
+              filaments={profiles?.filaments}
+              pick={pick}
+              object={object}
+              mesh={mesh}
+              onChange={onObject}
+            />
+          )}
+          <FilamentChoices used={settings.used} spool={context.spool} onChange={actions.filament} />
+        </section>
+      )}
       {context.advanced && profiles && (
         <>
           <ProcessChoice
@@ -79,12 +81,15 @@ export function SettingsBody({
             isGone={settings.isProcessGone}
             onChange={actions.process}
           />
-          <AllSettings
-            settings={settings}
-            advanced={choices.advanced}
-            onChange={actions.option}
-            onReset={actions.resetOptions}
-          />
+          {/* Without a profile there are no values to start from. */}
+          {!settings.isProcessGone && (
+            <AllSettings
+              settings={settings}
+              advanced={choices.advanced}
+              onChange={actions.option}
+              onReset={actions.resetOptions}
+            />
+          )}
         </>
       )}
     </div>

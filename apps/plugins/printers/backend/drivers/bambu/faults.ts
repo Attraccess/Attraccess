@@ -14,8 +14,10 @@ const hex = (value: number): string => (value >>> 0).toString(16).toUpperCase().
 const inBoth = (make: (language: 'en' | 'de') => string): DeviceText => ({ en: make('en'), de: make('de') });
 
 const WIKI = 'https://wiki.bambulab.com';
-/** Print errors have no pages of their own: this one lists them all. */
+/** Print errors have no pages of their own: this one lists them all. Most of the other messages have none either. */
 const ERROR_PAGE = inBoth((language) => `${WIKI}/${language}/hms/error-code`);
+
+const HMS_PAGE = inBoth((language) => `${WIKI}/${language}/hms/home`);
 
 const SEVERITY: Record<number, PrinterFault['severity']> = { 1: 'serious', 2: 'serious', 3: 'warning', 4: 'info' };
 
@@ -32,7 +34,7 @@ export function hmsFault(attr: number, code: number, errorText?: ErrorText): Pri
     // The upper half of `code` is the message's level: 1 fatal, 2 serious, 3 common, 4 information.
     severity: SEVERITY[code >>> 16] ?? 'warning',
     text: described(errorText?.(digits), groups.join('-'), { en: 'Printer message', de: 'Meldung des Druckers' }),
-    url: inBoth((language) => `${WIKI}/${language}/x1/troubleshooting/hmscode/${groups.join('_')}`),
+    url: HMS_PAGE,
   };
 }
 

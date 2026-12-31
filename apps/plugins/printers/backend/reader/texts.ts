@@ -45,6 +45,10 @@ const TEXTS = {
   bedEmpty: ['Bed is empty', 'Bett ist leer'],
   start: ['Start print', 'Druck starten'],
   sending: ['Sending to the printer...', 'Wird an den Drucker gesendet...'],
+  unconfirmed: [
+    'The printer did not confirm the start. Look at the printer.',
+    'Der Drucker hat den Start nicht bestätigt. Sehen Sie am Drucker nach.',
+  ],
   sent: ['The printer has started.', 'Der Drucker hat begonnen.'],
   needsSession: [
     'Start a session on this resource to use the printer.',

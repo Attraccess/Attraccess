@@ -1,4 +1,5 @@
 // What the closed sheet on a phone says: the settings, or what the finished slice takes.
+import { keepsProfileStrength } from '../../../shared/slicer/materials';
 import type { SliceChoices, SliceStats } from '../../../shared/slicer/types';
 import { usePrinterTranslations } from '../i18n';
 import { formatDuration, formatGrams } from '../shared/format';
@@ -27,7 +28,7 @@ export function SheetSummary({
     : [
         join([
           choices.process === null ? t(`slicer.quality.${choices.quality}`) : settings.process?.name,
-          t(`slicer.strength.${choices.strength}`),
+          !keepsProfileStrength(choices) && t(`slicer.strength.${choices.strength}`),
         ]),
         join([
           choices.supports && t('slicer.check.supportsOn'),

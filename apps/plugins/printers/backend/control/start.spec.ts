@@ -4,7 +4,7 @@ import type { MaterialSlot } from '../drivers/contract';
 import { actor, PrinterRig } from '../testing/rig.test-utils';
 import type { FileRow, PendingStart } from '../storage';
 import { PrinterFailure } from './failure';
-import { isStarting } from './starting';
+import { startState } from './starting';
 
 const USER = 7;
 
@@ -65,7 +65,7 @@ describe('starting a file', () => {
   it('answers while a large file still travels, and starts it afterwards', async () => {
     slowUpload();
     expect(await start()).toBe('sending');
-    expect(isStarting(await printer(), rig.now)).toBe(true);
+    expect(startState(await printer(), rig.now)).toBe('sending');
     expect(device.commands).toEqual([]);
     arrive();
     await soon();
@@ -98,6 +98,17 @@ describe('starting a file', () => {
     expect(await code(start(5000))).toBe('rejected');
     expect(rig.dispatch).not.toHaveBeenCalled();
     expect(await pending()).toBeNull();
+  });
+
+  it('says for a while that a start was never confirmed, and still knows whose it is', async () => {
+    device.result = { outcome: 'unconfirmed' };
+    expect(await code(start(5000))).toBe('unconfirmed');
+    expect(startState(await printer(), rig.now)).toBe('unconfirmed');
+    expect(await pending()).toMatchObject({ userId: USER, path: expect.any(String) });
+    expect(await code(start(5000))).toBe('start_open');
+    rig.passes(PENDING_START_MS / 1000);
+    device.result = { outcome: 'confirmed' };
+    expect(await code(start(5000))).toBeNull();
   });
 
   it('does not send a result that is outdated', async () => {

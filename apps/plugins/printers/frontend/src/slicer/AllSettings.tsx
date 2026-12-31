@@ -1,5 +1,5 @@
 // The settings for people who know what they do: by group in tabs, or found by name across all of them.
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { EmptyState, SearchField, Tabs } from '@heroui/react';
 import { Button, TabsListContainer } from '@attraccess/plugins-frontend-ui';
 import { limitsOf, OPTION_GROUPS, SLICE_OPTIONS, type OptionGroup } from '../../../shared/slicer/options';
@@ -27,6 +27,16 @@ export function AllSettings({
   const [search, setSearch] = useState('');
   const count = Object.keys(advanced).length;
   const isSearching = search.trim() !== '';
+  const box = useRef<HTMLElement>(null);
+  const isFirst = useRef(true);
+  // The tabs are drawn anew after a search, scrolled to their start.
+  useEffect(() => {
+    if (!isFirst.current && !isSearching)
+      box.current
+        ?.querySelector('[role=tab][aria-selected=true]')
+        ?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
+    isFirst.current = false;
+  }, [isSearching]);
   const nameOf = (item: OptionGroup) => t(`slicer.group.${item}`);
 
   const fields = (shown: OptionGroup, text = '') =>
@@ -55,6 +65,7 @@ export function AllSettings({
 
   return (
     <section
+      ref={box}
       className="pr:flex pr:flex-col pr:gap-3"
       aria-label={t('slicer.more.title')}
       data-cy="printers-all-settings"
@@ -64,7 +75,15 @@ export function AllSettings({
           {count ? t('slicer.more.titleChanged', { number: count }) : t('slicer.more.title')}
         </h2>
         {count > 0 && (
-          <Button size="sm" variant="ghost" onPress={onReset}>
+          <Button
+            size="sm"
+            variant="ghost"
+            onPress={() => {
+              onReset();
+              // The button goes away with the changes.
+              box.current?.querySelector('input')?.focus({ preventScroll: true });
+            }}
+          >
             {t('slicer.more.resetAll')}
           </Button>
         )}

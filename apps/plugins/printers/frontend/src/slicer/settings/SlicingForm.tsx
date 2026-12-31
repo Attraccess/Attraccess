@@ -117,6 +117,8 @@ export function SlicingForm({
   };
   const shown = { ...view, ...saving };
 
+  if (view.hasTwoNozzles && !view.setup) return <StatusAlert status="accent" title={t('slicer.setup.twoNozzles')} />;
+
   return (
     <Form
       className="pr:flex pr:flex-col pr:gap-4"

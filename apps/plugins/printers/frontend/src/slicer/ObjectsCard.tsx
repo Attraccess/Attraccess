@@ -1,7 +1,7 @@
 // The parts on the plate as a list, over the canvas at its bottom left.
 import { useEffect, useRef, useState } from 'react';
 import { Button, SelectableCardList } from '@attraccess/plugins-frontend-ui';
-import { ChevronDownIcon, ChevronUpIcon } from 'lucide-react';
+import { ChevronDownIcon, ChevronUpIcon, TriangleAlertIcon } from 'lucide-react';
 import type { PlateObject } from '../../../shared/slicer/types';
 import { usePrinterTranslations } from '../i18n';
 import { ColorDot } from '../shared/ColorDot';
@@ -36,7 +36,8 @@ export function ObjectsCard({
       box.current?.querySelector('[role=option][aria-selected=true]')?.scrollIntoView?.({ block: 'nearest' }),
     );
     return () => cancelAnimationFrame(frame);
-  }, [selected, objects.length, isOpen]);
+    // What is said about a part that does not fit makes the cards higher.
+  }, [selected, objects.length, marked.size, isOpen]);
 
   if (objects.length === 0) return null;
   return (
@@ -44,7 +45,7 @@ export function ObjectsCard({
       <Button
         variant="ghost"
         fullWidth
-        className="pr:shrink-0 pr:justify-between"
+        className="pr:shrink-0 pr:*:w-full pr:*:justify-between"
         aria-expanded={isOpen}
         onPress={() => setChosen(!isOpen)}
       >
@@ -75,7 +76,11 @@ export function ObjectsCard({
                   </span>
                 </span>
                 {marked.has(item.id) && (
-                  <span className="pr:text-xs pr:text-danger">{t('slicer.prepare.outside')}</span>
+                  // The words are not red: on a selected card in dark mode they could hardly be read.
+                  <span className="pr:flex pr:gap-1 pr:text-xs">
+                    <TriangleAlertIcon aria-hidden className="pr:size-3.5 pr:shrink-0 pr:text-danger" />
+                    {t('slicer.prepare.outside')}
+                  </span>
                 )}
               </span>
             )}

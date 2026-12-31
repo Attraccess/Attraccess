@@ -430,6 +430,8 @@ export interface PendingStart {
   /** Where the printer stored the file, once it is there. */
   path?: string;
   fileMg: number | null;
+  /** The printer was told to start and did not answer: it may print after all. */
+  unconfirmed?: boolean;
   /** When it was made or last renewed. */
   at: string;
 }

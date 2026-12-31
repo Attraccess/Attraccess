@@ -131,6 +131,8 @@ export interface ProjectHead {
   name: string;
   /** False for another person's file that the caller manages. */
   isOwn: boolean;
+  /** Whose file it is, for others who may know who uses the printers. */
+  owner: string | null;
   meshes: MeshInfo[];
   objects: CommonObject[];
   /** The printer to start with; null: the person chooses. */

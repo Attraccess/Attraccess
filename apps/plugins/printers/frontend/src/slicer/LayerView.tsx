@@ -5,7 +5,6 @@ import { Button, StatusAlert } from '@attraccess/plugins-frontend-ui';
 import { ChevronDownIcon, ChevronUpIcon } from 'lucide-react';
 import type { BuildVolume, SlicerContext, SliceStats } from '../../../shared/slicer/types';
 import { usePrinterTranslations } from '../i18n';
-import { errorText } from '../shared/errorText';
 import type { Room } from './EditorLayout';
 import { FloatingCard } from './FloatingCard';
 import { legendOf } from './layerColors';
@@ -15,6 +14,7 @@ import type { LayerPath } from './scene/meshData';
 import type { ColorBy } from './scene/trackMaterial';
 import { SceneNotice } from './SceneNotice';
 import { useScene } from './useScene';
+import { useSize } from './useSize';
 
 const NONE: ReadonlySet<number> = new Set();
 
@@ -37,7 +37,7 @@ export function LayerView({
   slots: SlicerContext['slots'];
   room: Room;
 }) {
-  const { t, language } = usePrinterTranslations();
+  const { t } = usePrinterTranslations();
   const host = useRef<HTMLDivElement>(null);
   const [layer, setLayer] = useState<number | null>(null);
   const [chosenBy, setBy] = useState<ColorBy | null>(null);
@@ -58,7 +58,10 @@ export function LayerView({
   const count = path?.layers.length ?? 0;
   const shown = Math.min(layer ?? count, count);
   const colors = entries.map((entry) => entry.color).join();
-  const { left, right, top, bottom } = room.insets;
+  const [legend, { width: legendWidth }] = useSize();
+  const { right, top, bottom } = room.insets;
+  // On a phone there is no room beside the legend; it is closed there.
+  const left = room.insets.left + (room.isSheet || !legendWidth ? 0 : legendWidth + 12);
   useEffect(
     () => scene?.setInsets({ left, right: right + SLIDER_WIDTH, top, bottom }),
     [scene, left, right, top, bottom],
@@ -72,7 +75,7 @@ export function LayerView({
         {problem ? (
           <SceneNotice problem={problem} />
         ) : (
-          <StatusAlert status="danger" title={errorText(error, language)} />
+          <StatusAlert status="warning" title={t('slicer.check.noPicture')} />
         )}
       </div>
     );
@@ -86,7 +89,7 @@ export function LayerView({
         style={{ left: 12, top: top + 12, right: right + 12, bottom: bottom + 12 }}
       >
         <div className="pr:flex pr:max-h-full pr:min-w-0 pr:flex-col pr:items-start pr:gap-2">
-          <FloatingCard className="pr:flex pr:max-h-full pr:min-h-0 pr:max-w-56 pr:flex-col">
+          <FloatingCard ref={legend} className="pr:flex pr:max-h-full pr:min-h-0 pr:max-w-56 pr:flex-col">
             {room.isSheet && (
               <Button
                 variant="ghost"

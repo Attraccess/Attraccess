@@ -17,7 +17,7 @@ import { PLUGIN_CONTEXT, PRINTERS_CLOCK, type Clock } from '../constants';
 import { PrinterControl, type ControlAction } from '../control/control.service';
 import { PrinterFailure } from '../control/failure';
 import { suggestedMapping } from '../control/materials';
-import { isStarting } from '../control/starting';
+import { startState } from '../control/starting';
 import { PrinterFiles } from '../files/file.service';
 import { platesOf } from '../files/plates-of';
 import { isActive } from '../drivers/contract';
@@ -248,7 +248,7 @@ export class PrinterReader implements OnModuleInit, OnModuleDestroy {
     return {
       screen: mainScreen(ctx.language, printer, this.connections.snapshot(printer.id), rights, {
         notice,
-        starting: isStarting(printer, this.clock()),
+        starting: startState(printer, this.clock()),
       }),
     };
   }

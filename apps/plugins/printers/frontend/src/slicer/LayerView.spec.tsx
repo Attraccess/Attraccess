@@ -95,10 +95,10 @@ it('tells two spools of one material apart by their slots', async () => {
   await waitFor(() => expect(scene.paint).toHaveBeenLastCalledWith('tool', ['#ffffff', '#000000'], new Set()));
 });
 
-it('says why there are no layers to see', async () => {
+it('says that there are no layers to see, and that the print is fine', async () => {
   vi.mocked(fetchToolpath).mockRejectedValue(new PrintersApiError('It is gone.', 404));
   mount(<Layers />);
-  expect(await screen.findByText('It is gone.')).toBeTruthy();
+  expect(await screen.findByText('The preview cannot be shown. This does not affect the print.')).toBeTruthy();
 });
 
 it('hides a kind of line and shows it again, and says which are hidden', async () => {

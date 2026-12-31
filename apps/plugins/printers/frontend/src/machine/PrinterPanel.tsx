@@ -80,7 +80,12 @@ export function PrinterPanel({ resourceId, compact = false }: { resourceId: numb
           <div className="pr:flex pr:flex-wrap pr:gap-2">
             <PrintControls view={view} onDone={reload} />
             {rights.start && printable && (
-              <Button variant="primary" onPress={dialog.show} isDisabled={view.starting} data-cy="printers-print-file">
+              <Button
+                variant="primary"
+                onPress={dialog.show}
+                isDisabled={view.starting !== null}
+                data-cy="printers-print-file"
+              >
                 <FileUpIcon className="pr:size-4" /> {t('card.printFile')}
               </Button>
             )}

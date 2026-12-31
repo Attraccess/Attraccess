@@ -19,7 +19,10 @@ export function EditorNotes({
   withheld,
   letGo,
   isColorLost,
+  areColorsMerged,
   areColorsDropped,
+  other,
+  owner,
 }: {
   context: SlicerContext;
   /** The file was changed elsewhere, or what is shown cannot be saved. */
@@ -43,8 +46,14 @@ export function EditorNotes({
   letGo: string[];
   /** A coloured model prints in one colour. */
   isColorLost: boolean;
+  /** Different colours of the file print in the same one. */
+  areColorsMerged: boolean;
   /** Colours of a file could not be taken over. */
   areColorsDropped: boolean;
+  /** The material of the finished slice and the one that is loaded instead. */
+  other: { sliced: string; loaded: string } | null;
+  /** Whose file it is, for a manager who looks at another person's. */
+  owner: string | null;
 }) {
   const { t } = usePrinterTranslations();
   const { printerName: name } = context;
@@ -86,7 +95,10 @@ export function EditorNotes({
           {t(context.noMaterials ? 'slicer.colors.noMaterials' : 'slicer.colors.oneMaterial')}
         </Note>
       )}
+      {areColorsMerged && <Note status="warning">{t('slicer.colors.merged')}</Note>}
       {areColorsDropped && <Note status="warning">{t('slicer.colors.dropped')}</Note>}
+      {other && <Note status="warning">{t('slicer.check.otherMaterial', other)}</Note>}
+      {owner && <Note status="info">{t('slicer.fileOf', { name: owner })}</Note>}
       {isNewHere && <Note status="info">{t('slicer.printer.newHere')}</Note>}
     </div>
   );

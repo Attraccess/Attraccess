@@ -90,3 +90,19 @@ it('brings a copy that was taken back again', async () => {
   await pickTool('Redo');
   await waitFor(() => expect(stored()).toHaveLength(2));
 });
+
+it('hands the focus to the other one when nothing is left to undo or redo', async () => {
+  await moveTo('60');
+  await pickTool('Undo');
+  await waitFor(() => expect(document.activeElement?.getAttribute('aria-label')).toBe('Redo'));
+  await pickTool('Redo');
+  await waitFor(() => expect(document.activeElement?.getAttribute('aria-label')).toBe('Undo'));
+});
+
+it.each(['Escape', 'the button'])('closes the numbers of a tool with %s and goes back to its button', async (how) => {
+  const input = await toolField('Position X (mm)');
+  if (how === 'Escape') fireEvent.keyDown(input, { key: 'Escape' });
+  else fireEvent.click(screen.getByRole('button', { name: 'Close' }));
+  expect(screen.queryByRole('textbox', { name: 'Position X (mm)' })).toBeNull();
+  expect(document.activeElement?.getAttribute('aria-label')).toBe('Move');
+});

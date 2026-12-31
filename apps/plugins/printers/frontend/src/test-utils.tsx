@@ -76,7 +76,7 @@ export const machineView: MachineView = {
   name: 'Ender',
   online: true,
   state: 'printing',
-  starting: false,
+  starting: null,
   progress: 62,
   remainingSeconds: 2880,
   rights: {
@@ -86,6 +86,7 @@ export const machineView: MachineView = {
     cancel: true,
     upload: true,
     start: true,
+    mayPrint: true,
     camera: true,
     details: true,
     mayStartSession: true,

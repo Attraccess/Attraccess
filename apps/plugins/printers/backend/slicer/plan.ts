@@ -1,13 +1,13 @@
 // From a project and a printer's settings to what the sidecar is asked: the plate, the profiles and the changed
 // settings. Everything that can be refused without slicing is refused here.
 import type { ProfileSelection, ProfileValues } from '@attraccess/slicer-contract';
-import { colorUses, printedColor, slotPicker } from '../../shared/slicer/colors';
+import { mergesColors, mixesSpools, slotPicker } from '../../shared/slicer/colors';
 import { around, placementIssue, towerPosition, type Rect } from '../../shared/slicer/geometry';
 import {
   filamentOf,
-  HIGH_TEMPERATURE,
   isOffered,
   keepsProfileStrength,
+  mixesTemperatures,
   nozzleLimit,
   singleFilament,
 } from '../../shared/slicer/materials';
@@ -22,7 +22,6 @@ import {
   type Vec3,
 } from '../../shared/slicer/types';
 import { PrinterFailure } from '../control/failure';
-import { mixesSpools } from '../control/materials';
 import type { StoredEntry } from './heavy/tasks';
 import type { ListedFilament, ListedProcess } from './offered';
 import type { NozzleOffer } from './profiles.service';
@@ -131,6 +130,7 @@ function inOneMaterial(input: PlanInput, meshOf: MeshOf): Coloured {
   const chosen = choices.filaments[SINGLE_MATERIAL];
   requireOffered(input.offer, chosen);
   const profile = singleFilament(spool, chosen, offerOf(input));
+  if (!profile && spool?.type) throw new PrinterFailure('spool_not_offered', { material: spool.type });
   if (!profile) throw new PrinterFailure('profile_unknown');
   const own = new Set(objects.map((object) => meshOf(object).color).filter(Boolean));
   return {
@@ -181,13 +181,6 @@ function inSlots(input: PlanInput, meshOf: MeshOf): Coloured {
   });
   if (mixesSpools(chosenSlots)) throw new PrinterFailure('mixed_spools');
 
-  /** The colours of the file each printed colour stands for. */
-  const printed = new Map<string, Set<string>>();
-  for (const { chosen, color } of colorUses(objects, (id) => meshes.get(id))) {
-    const slot = slots.find((item) => item.slot === pick(chosen, color));
-    if (!slot || !color) continue;
-    printed.set(printedColor(slot), (printed.get(printedColor(slot)) ?? new Set()).add(color.toLowerCase()));
-  }
   const filaments = chosenSlots.map((number) => {
     const slot = slots.find((item) => item.slot === number) as FilamentSlot;
     // Sliced as another material it would print too hot or too cold.
@@ -202,14 +195,13 @@ function inSlots(input: PlanInput, meshOf: MeshOf): Coloured {
     entries,
     filaments,
     colorsReduced: false,
-    colorsMerged: [...printed.values()].some((colors) => colors.size > 1),
+    colorsMerged: mergesColors(objects, (id) => meshes.get(id), slots, pick),
   };
 }
 
 /** Refuses materials, temperatures and plates that do not go together. */
 function requireSuitable({ choices, plate, offer }: PlanInput, filaments: readonly PlannedFilament[]): void {
-  if (new Set(filaments.map((filament) => HIGH_TEMPERATURE.test(filament.type ?? ''))).size > 1)
-    throw new PrinterFailure('mixed_materials');
+  if (mixesTemperatures(filaments.map((filament) => filament.type))) throw new PrinterFailure('mixed_materials');
   const profiles = filaments.map((filament) => filament.profile);
   // A changed temperature goes into every filament, so it has to suit each of them.
   const refused = invalidOption(choices.advanced, {

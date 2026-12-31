@@ -1,5 +1,5 @@
 // The active tool in numbers. Everything its handles do on the plate can be done here by keyboard too.
-import { useState, type ReactNode } from 'react';
+import { useState, type ReactNode, type Ref } from 'react';
 import { Button, StatusAlert } from '@attraccess/plugins-frontend-ui';
 import { ArrowDownToLineIcon, XIcon } from 'lucide-react';
 import { axisRotation, multiplyQuat } from '../../../shared/slicer/geometry';
@@ -25,7 +25,9 @@ export function ToolPanel({
   refusedSize,
   isCompact,
   onTool,
+  onClose,
   onChange,
+  ref,
 }: {
   tool: PlateTool;
   object: PlateObject;
@@ -34,21 +36,24 @@ export function ToolPanel({
   refusedSize: boolean;
   /** Wide and low, for the part to stay in sight on a phone. */
   isCompact: boolean;
-  onTool: (tool: PlateTool | null) => void;
+  onTool: (tool: PlateTool) => void;
+  onClose: () => void;
   /** Told as a patch of the object as it is then: a typed number takes effect after other changes. */
   onChange: Change;
+  ref: Ref<HTMLDivElement>;
 }) {
   const { t } = usePrinterTranslations();
   const title = t(`slicer.tools.${tool}`);
   return (
     <FloatingCard
+      ref={ref}
       label={title}
       dataCy="printers-slicer-tool-panel"
       className={`pr:flex pr:max-h-full pr:flex-col pr:overflow-y-auto pr:p-3 ${isCompact ? 'pr:max-w-md pr:min-w-0 pr:flex-1 pr:gap-2' : 'pr:w-60 pr:min-w-0 pr:gap-3'}`}
     >
       <div className="pr:flex pr:items-center pr:justify-between">
         <h2 className="pr:text-sm pr:font-medium">{title}</h2>
-        <Button isIconOnly size="sm" variant="ghost" aria-label={t('common.close')} onPress={() => onTool(null)}>
+        <Button isIconOnly size="sm" variant="ghost" aria-label={t('common.close')} onPress={onClose}>
           <XIcon className="pr:size-4" />
         </Button>
       </div>
@@ -108,7 +113,7 @@ function Turn({
     <>
       <Fields columns={isCompact ? 3 : null}>
         {AXES.map((axis) => (
-          <div key={axis} className={`pr:flex pr:gap-2 ${isCompact ? 'pr:flex-col' : 'pr:items-end'}`}>
+          <div key={axis} className={`pr:flex pr:min-w-0 pr:gap-2 ${isCompact ? 'pr:flex-col' : 'pr:items-end'}`}>
             {!isCompact && <span className="pr:mb-3">{dot(axis)}</span>}
             <NumberInput
               label={t(`slicer.object.turnBy${axis}`)}
@@ -128,7 +133,7 @@ function Turn({
             <Button
               size="sm"
               variant="secondary"
-              className="pr:shrink-0"
+              className={isCompact ? 'pr:min-w-0 pr:px-1' : 'pr:shrink-0'}
               aria-label={t(`slicer.object.turn${axis}`)}
               onPress={() => turn(axis, 90)}
             >

@@ -81,11 +81,18 @@ function standsFor(path: Toolpath, index: number, step: number): number {
   return index === path.layers.length - 1 ? (index % step) + 1 : 0;
 }
 
+/** So many layers of a kind can become one: a line is stored up to a certain height only. */
+function mostOf(path: Toolpath, kinds: readonly Kind[], kind: Kind): number {
+  let highest = 1;
+  // Only of this kind: a few high bridges must not keep the walls from being merged.
+  for (let i = 0; i < path.height.length; i++)
+    if (kinds[path.feature.at(i)] === kind) highest = Math.max(highest, path.height.at(i));
+  return Math.max(1, Math.floor(MAX_HUNDREDTHS / highest));
+}
+
 /** The fewest layers one must stand for to fit; 0 when even the highest allowed lines are too many. */
 function stepFor(path: Toolpath, kinds: readonly Kind[], kind: Kind, room: number): number {
-  let highest = 1;
-  for (let i = 0; i < path.height.length; i++) highest = Math.max(highest, path.height.at(i));
-  const most = Math.max(1, Math.floor(MAX_HUNDREDTHS / highest));
+  const most = mostOf(path, kinds, kind);
   for (let step = 1; step <= most; step++) if (leftOf(path, kinds, kind, step) <= room) return step;
   return 0;
 }
@@ -99,10 +106,13 @@ function merged(path: Toolpath, maxSegments: number): Toolpath {
   const surfaces = leftOf(path, kinds, 'surface', 1);
   // Room is kept for the inside, so a cut through a large print is not hollow.
   const shellRoom = maxSegments - surfaces;
-  const shell = stepFor(path, kinds, 'shell', shellRoom * 0.7) || stepFor(path, kinds, 'shell', shellRoom) || Infinity;
-  const walls = shell === Infinity ? 0 : leftOf(path, kinds, 'shell', shell);
-  const inside = stepFor(path, kinds, 'inside', shellRoom - walls);
-  const steps: Record<Kind, number> = { surface: 1, shell: shell === Infinity ? 1 : shell, inside };
+  const shell =
+    stepFor(path, kinds, 'shell', shellRoom * 0.7) ||
+    stepFor(path, kinds, 'shell', shellRoom) ||
+    // The picture ends early then, as late as possible.
+    mostOf(path, kinds, 'shell');
+  const inside = stepFor(path, kinds, 'inside', shellRoom - leftOf(path, kinds, 'shell', shell));
+  const steps: Record<Kind, number> = { surface: 1, shell, inside };
 
   const out = emptyPath(path.features, path.truncated);
   path.layers.forEach((layer, index) => {

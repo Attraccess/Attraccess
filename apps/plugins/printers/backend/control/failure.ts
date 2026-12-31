@@ -87,6 +87,11 @@ const FAILURES = {
     'The printer did not confirm it. Look at the printer before trying again.',
     'Der Drucker hat es nicht bestätigt. Sehen Sie am Drucker nach, bevor Sie es erneut versuchen.',
   ],
+  start_open: [
+    409,
+    'The printer has not confirmed the last start. Look at the printer. If it does not print, try again in a few minutes.',
+    'Der Drucker hat den letzten Start nicht bestätigt. Sehen Sie am Drucker nach. Wenn er nicht druckt, versuchen Sie es in einigen Minuten erneut.',
+  ],
   slicer_off: [409, 'No slicer is set up.', 'Es ist kein Slicer eingerichtet.'],
   slicer_unavailable: [503, 'The slicer is currently not available.', 'Der Slicer ist gerade nicht verfügbar.'],
   slicer_settings: [409, 'The slicer settings cannot be used.', 'Die Slicer-Einstellungen sind nicht verwendbar.'],
@@ -208,6 +213,11 @@ const FAILURES = {
     409,
     'This printer is not set up for slicing with {material}. Choose another slot, or ask a manager to add the material.',
     'Dieser Drucker ist nicht für das Slicen mit {material} eingerichtet. Wählen Sie einen anderen Materialplatz oder bitten Sie die Verwaltung, das Material hinzuzufügen.',
+  ],
+  spool_not_offered: [
+    409,
+    'The printer has {material} loaded, which is not offered for slicing. Load another material, or choose the filament profile yourself.',
+    'Im Drucker ist {material} eingelegt. Dieses Material wird nicht zum Slicen angeboten. Legen Sie ein anderes Material ein oder wählen Sie das Filamentprofil selbst.',
   ],
   mixed_materials: [
     400,

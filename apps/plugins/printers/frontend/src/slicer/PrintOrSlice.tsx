@@ -78,7 +78,8 @@ export function PrintOrSlice({
         isAgain={job?.state === 'done' || !!job?.previous}
         mayRetry={current?.state !== 'done' || fileId === null}
         isPending={isPending}
-        isDisabled={isDisabled}
+        // What is shown is not what would be sliced.
+        isDisabled={isDisabled || isStale}
         isStale={isStale}
         onSlice={onSlice}
         onCancel={onCancel}

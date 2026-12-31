@@ -21,6 +21,8 @@ export interface PrinterRights {
   mayStartSession: boolean;
   /** Whether a session gives members anything on this printer. */
   sessionHelps: boolean;
+  /** Whether the person could start prints once they have a session. */
+  mayPrint: boolean;
 }
 
 @Injectable()
@@ -55,6 +57,7 @@ export class PrinterAccess {
     const session = resourceId === null || hasSession ? null : await access.canStart(principal, resourceId);
     const mayStartSession = hasSession || !!session?.allowed || !!session?.requiresSupervision;
     const mayUseMachine = mayStartSession || (manager && resourceId !== null);
+    const mayPrint = manager || printer.membersUpload;
     return {
       manager,
       hasSession,
@@ -62,12 +65,13 @@ export class PrinterAccess {
       cancel: manager || (member && printer.membersControl),
       upload: manager || (printer.membersUpload && mayUseMachine),
       // Nobody starts without their own session, so no print lands on a machine somebody else is using.
-      start: hasSession && (manager || printer.membersUpload),
+      start: hasSession && mayPrint,
       camera: manager || (hasSession && printer.membersCamera),
       // Everybody may know the name of the file they print themselves.
       details: manager || (hasSession && (attribution || openPrint?.userId === userId)),
       mayStartSession,
       sessionHelps: printer.membersControl || printer.membersUpload || printer.membersCamera,
+      mayPrint,
     };
   }
 }

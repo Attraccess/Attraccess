@@ -1,15 +1,16 @@
 // The slicer page: the person's files, or one of them in the editor for one printer. Which printer is in the address,
 // as is the resource the person came from.
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Spinner } from '@heroui/react';
-import { PageHeader, StatusAlert } from '@attraccess/plugins-frontend-ui';
+import { StatusAlert } from '@attraccess/plugins-frontend-ui';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import type { ProjectHead, SlicerContext } from '../../../shared/slicer/types';
 import { PrintersApiError } from '../api';
 import { usePrinterTranslations } from '../i18n';
 import { errorText } from '../shared/errorText';
 import { RefreshNotice } from '../shared/RefreshNotice';
+import { TitleBar } from './EditorHeader';
 import { LibraryList } from './LibraryList';
 import { LibraryNotices } from './LibraryNotices';
 import { Note } from './Note';
@@ -50,13 +51,25 @@ export function SlicerPage() {
 
   if (params['fileId'] && fileId === null)
     return (
-      <div className="pr:p-4">
+      <PlainPage title={t('slicer.title')} backTo={slicerPath(undefined, printerId, from)}>
         <StatusAlert status="warning" title={t('slicer.notFound')} />
-      </div>
+      </PlainPage>
     );
   if (fileId === null) return <LibraryList printerId={printerId} from={from} />;
   return <FilePage key={fileId} fileId={fileId} named={search.get('printer')} from={from} />;
 }
+
+/** The page while there is no editor on it, with the same bar at its top. */
+function PlainPage({ title, backTo, children }: { title: string; backTo: string; children: ReactNode }) {
+  return (
+    <div className="pr:flex pr:h-full pr:flex-col">
+      <TitleBar title={title} backTo={backTo} isPlain />
+      <div className="pr:flex pr:min-h-0 pr:flex-1 pr:flex-col pr:gap-4 pr:overflow-y-auto pr:p-4">{children}</div>
+    </div>
+  );
+}
+
+const Waiting = () => <Spinner className="pr:m-auto" />;
 
 /**
  * What slicing needs to know about the printer. `known` stays when it is refused later: an open file must not vanish
@@ -105,9 +118,13 @@ function FilePage({ fileId, named, from }: { fileId: number; named: string | nul
   const printerId = isKept ? shown.on : found;
   // An address that names another printer than the one shown is put right.
   const isMisnamed = named !== null && printerId !== null && named !== String(printerId) && !standings.isFetching;
+  /** The address asked for a printer that is not offered; told until another one is chosen. */
+  const [isOtherShown, setOtherShown] = useState(false);
   useEffect(() => {
-    if (isMisnamed) navigate(slicerPath(fileId, printerId as number, from), { replace: true });
-  }, [isMisnamed, fileId, printerId, from, navigate]);
+    if (!isMisnamed) return;
+    if (asked !== null) setOtherShown(true);
+    navigate(slicerPath(fileId, printerId as number, from), { replace: true });
+  }, [isMisnamed, asked, fileId, printerId, from, navigate]);
   const context = useSlicerContext(printerId);
   const view = useQuery({
     queryKey: projectKey(fileId, printerId ?? 0),
@@ -131,7 +148,10 @@ function FilePage({ fileId, named, from }: { fileId: number; named: string | nul
   });
   const failure = head.error ?? standings.error ?? context.error ?? view.error;
   const list = slicerPath(undefined, from === null ? null : printerId, from);
-  const open = (next: number) => navigate(slicerPath(fileId, next, from), { replace: true });
+  const open = (next: number) => {
+    setOtherShown(false);
+    navigate(slicerPath(fileId, next, from), { replace: true });
+  };
 
   // What is open stays open whatever goes wrong with reading it again.
   if (context.known && view.data)
@@ -141,11 +161,15 @@ function FilePage({ fileId, named, from }: { fileId: number; named: string | nul
         project={view.data}
         context={context.known}
         isOwn={head.data?.isOwn !== false}
+        owner={head.data?.isOwn === false ? head.data.owner : null}
         isNewHere={view.data.isNew && before !== null && before !== view.data.printerId}
         isChanged={shown.before !== null}
         backTo={list}
         notes={
           <>
+            {isOtherShown && (
+              <Note status="warning">{t('slicer.printer.otherShown', { name: context.known.printerName })}</Note>
+            )}
             {context.data === null && <Note status="warning">{t('slicer.notOffered')}</Note>}
             <RefreshNotice error={failure} />
           </>
@@ -159,7 +183,7 @@ function FilePage({ fileId, named, from }: { fileId: number; named: string | nul
     if (failure) return <StatusAlert status="danger" title={errorText(failure, language)} />;
     if (standings.data?.length === 0) {
       if (overview.data && !overview.data.configured) return <LibraryNotices overview={overview.data} />;
-      if (overview.isLoading) return <Spinner />;
+      if (overview.isLoading) return <Waiting />;
       return <StatusAlert status="warning" title={t('slicer.noPrinter')} />;
     }
     if (context.data === null) return <StatusAlert status="warning" title={t('slicer.notOffered')} />;
@@ -173,13 +197,12 @@ function FilePage({ fileId, named, from }: { fileId: number; named: string | nul
           onClose={() => navigate(list)}
         />
       );
-    return <Spinner />;
+    return <Waiting />;
   };
 
   return (
-    <div className="pr:flex pr:h-full pr:flex-col pr:gap-4 pr:overflow-y-auto pr:p-4">
-      <PageHeader title={view.data?.name ?? head.data?.name ?? t('slicer.title')} backTo={list} noMargin />
+    <PlainPage title={view.data?.name ?? head.data?.name ?? t('slicer.title')} backTo={list}>
       {content()}
-    </div>
+    </PlainPage>
   );
 }

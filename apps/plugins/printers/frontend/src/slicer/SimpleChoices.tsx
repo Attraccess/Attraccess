@@ -26,7 +26,7 @@ export function SimpleChoices({
   /** Missing while they are read. */
   profiles: NozzleProfiles | undefined;
   choices: SliceChoices;
-  /** The printing profile that stands in for the one of the quality. */
+  /** The printing profile that stands in for the one of the quality; null also while that is not offered any more. */
   processName: string | null;
   /** Something on the plate likely needs supports. */
   overhangs: boolean;
@@ -47,6 +47,8 @@ export function SimpleChoices({
       <span className="pr:text-sm pr:font-medium">{label}</span>
       <SelectableCardList
         aria-label={label}
+        // Without the list's own padding, which holds the focus ring: the cards end where the fields do.
+        className="pr:-mx-1 pr:w-auto"
         selectionMode="single"
         minCardWidth={THIRD}
         selectedId={value}
@@ -77,7 +79,7 @@ export function SimpleChoices({
         QUALITIES,
         (item) => [t(`slicer.quality.${item}`), layer(item)],
         onQuality,
-        choices.process === null ? null : t('slicer.choices.qualityFrom', { name: processName ?? '' }),
+        processName === null ? null : t('slicer.choices.qualityFrom', { name: processName }),
       )}
       {cards<Strength>(
         t('slicer.choices.strength'),

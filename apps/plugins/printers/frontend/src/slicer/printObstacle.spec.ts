@@ -15,12 +15,13 @@ describe('what stands in the way of a print', () => {
     ['unsupported', { ...idle, controllable: false }],
     ['unsupported', { ...idle, capabilities: ['upload'] }],
     ['busy', { ...idle, state: 'paused' }],
-    ['busy', { ...idle, starting: true }],
+    ['busy', { ...idle, starting: 'sending' }],
+    ['unconfirmed', { ...idle, starting: 'unconfirmed' }],
     ['fault', { ...idle, state: 'error' }],
     ['notAllowed', rights({ start: false })],
     // The dialog starts the session that is missing.
     [null, rights({ start: false, hasSession: false })],
-    ['notAllowed', rights({ start: false, hasSession: false, sessionHelps: false })],
+    ['notAllowed', rights({ start: false, hasSession: false, mayPrint: false })],
   ])('is %s', (reason, view) => {
     expect(printObstacle(2, view)).toBe(reason);
   });

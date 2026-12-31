@@ -16,7 +16,8 @@ import { EditorPrinter } from './EditorPrinter';
 import { LayerView } from './LayerView';
 import { PlateArea } from './PlateArea';
 import { checkPlate, plateColors, plateObstacles } from './plateCheck';
-import { goneChoices, nozzleOf, plateSettings } from './plateSettings';
+import { otherMaterial } from './otherMaterial';
+import { choiceObstacles, nozzleOf, plateSettings } from './plateSettings';
 import type { TakePicture } from './PlateView';
 import { PrinterChooser } from './PrinterChooser';
 import { PrinterNotChanged } from './PrinterNotChanged';
@@ -49,6 +50,7 @@ export function ProjectEditor({
   project,
   context,
   isOwn,
+  owner = null,
   isNewHere,
   isChanged = false,
   backTo,
@@ -59,6 +61,8 @@ export function ProjectEditor({
   context: SlicerContext;
   /** False for a manager who looks at another person's file. */
   isOwn: boolean;
+  /** That person's name. */
+  owner?: string | null;
   /** The file was used with another printer and never stood on this one. */
   isNewHere: boolean;
   /** The person just changed to this printer. */
@@ -194,7 +198,7 @@ export function ProjectEditor({
     isElsewhere: slicing.isChanged || isForeign,
     isWanted: side === 'preview',
   });
-  const obstacles = [...plateObstacles(check, refused, t), ...goneChoices(settings, t)];
+  const obstacles = [...plateObstacles(check, refused, t), ...choiceObstacles(settings, t)];
   const isStale = slicing.isChanged || isForeign || file.isUnsavable;
   const { resourceId, slots } = context;
   const isSaved = saved.draft === draft && !isUploading;
@@ -314,7 +318,9 @@ export function ProjectEditor({
               ignored={usable.ignored}
               withheld={[...withheld, ...(draft.choices.process !== choices.process ? ['process'] : [])]}
               letGo={letGo}
-              {...colorNotes(objects, meshInfos, slots.length, !!result)}
+              {...colorNotes(objects, meshInfos, slots, pick, !!result)}
+              other={otherMaterial(result?.stats ?? null, context)}
+              owner={owner}
             />
             {/* A failure is told by its note. */}
             <p className="pr:sr-only" role="status">

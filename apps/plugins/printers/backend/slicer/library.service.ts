@@ -162,6 +162,12 @@ export class SlicerLibrary {
     return this.context.hostData.users.getDisplayNames([...new Set(ids)]);
   }
 
+  /** Whose file it is, when that is another person the caller may know about. */
+  async ownerOf(user: AuthenticatedUser, project: SliceProjectRow): Promise<string | null> {
+    if (project.userId === user.id) return null;
+    return (await this.names(user, await this.usable(user), [project.userId])).get(project.userId) ?? null;
+  }
+
   /** The files of the person, the last used first; `everybody` needs a manager. */
   async entries(user: AuthenticatedUser, everybody: boolean): Promise<LibraryEntry[]> {
     const all = everybody && (await this.isManager(user));

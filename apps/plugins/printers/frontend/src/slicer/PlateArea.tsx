@@ -7,12 +7,13 @@ import { scaledBy, turnedBy } from './objectEdits';
 import type { PlateCheck } from './plateCheck';
 import { PlateTools, type PlateHistory } from './PlateTools';
 import { PlateView, type TakePicture } from './PlateView';
+import { useSize } from './useSize';
 import type { PlateState, PlateTool } from './scene/plateScene';
 
-/** What the tools cover at the left, for the plate to stand clear of them. */
-const TOOLS_WIDTH = 64;
-/** What the numbers of a tool cover at the bottom of a phone. */
-const NUMBERS_HEIGHT = 210;
+/** The distance of what floats over the plate to the edge and to each other. */
+const GAP = 12;
+/** So much of the width is kept for the plate before it moves aside for the numbers of a tool. */
+const LEAST_WIDTH = 420;
 
 export function PlateArea({
   room,
@@ -47,16 +48,27 @@ export function PlateArea({
 }) {
   const [refusedSize, setRefusedSize] = useState<PlateObject | null>(null);
   const { objects, selected, tool } = state;
+  const [area, { width }] = useSize();
+  const [tools, { width: toolsWidth }] = useSize();
+  const [numbers, { width: numbersWidth, height: numbersHeight }] = useSize();
+  const { insets } = room;
+  const left = toolsWidth + GAP;
+  // Only what is on the page: the numbers go away with the tool. In a low window they lie above the plate, on a phone
+  // below it, else at its side where there is room for both.
+  const isBeside = !room.isSheet && room.toolColumns === 1;
+  const isRoomBeside = width - insets.right - left - numbersWidth >= LEAST_WIDTH;
+  const covered = numbersHeight ? numbersHeight + GAP : 0;
   const change = (id: string, to: (object: PlateObject) => PlateObject, step?: string) =>
     onObjects((list) => list.map((item) => (item.id === id ? to(item) : item)), step);
   return (
-    <div className="pr:absolute pr:inset-0" hidden={isHidden}>
+    <div ref={area} className="pr:absolute pr:inset-0" hidden={isHidden}>
       <PlateView
         volume={volume}
         insets={{
-          ...room.insets,
-          left: TOOLS_WIDTH,
-          bottom: room.insets.bottom + (room.isSheet && tool && selected ? NUMBERS_HEIGHT : 0),
+          right: insets.right,
+          left: left + (isBeside && numbersWidth && isRoomBeside ? numbersWidth + GAP : 0),
+          top: insets.top + (isBeside || room.isSheet ? 0 : covered),
+          bottom: insets.bottom + (room.isSheet ? covered : 0),
         }}
         picture={picture}
         state={{ ...state, marked: check.marked }}
@@ -79,6 +91,8 @@ export function PlateArea({
       {isLoading && <Spinner className="pr:absolute pr:inset-0 pr:m-auto" />}
       <PlateTools
         room={room}
+        toolsRef={tools}
+        numbersRef={numbers}
         objects={objects}
         meshes={state.meshes}
         colors={state.colors}

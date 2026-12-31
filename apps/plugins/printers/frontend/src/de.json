@@ -197,13 +197,14 @@
     "myFiles": "Meine Dateien",
     "needSession": "Starten Sie eine Sitzung an dieser Ressource, um den Drucker zu nutzen.",
     "startNeedsSession": "Zum Starten eines Drucks beginnen Sie eine Sitzung an dieser Ressource.",
-    "loaded": "Geladen: {{materials}}",
+    "loaded": "Eingelegtes Material",
     "unknownMaterial": "unbekanntes Material",
     "externalSpool": "Externe Spule",
     "faultHelp": "Was bedeutet das?",
     "statusOnly": "Dieser Drucker meldet nur seinen Status.",
     "unreachable": "Der Drucker antwortet nicht, sein aktueller Zustand ist daher nicht bekannt.",
     "starting": "Die Datei wird an den Drucker gesendet. Der Druck startet von selbst.",
+    "unconfirmed": "Der Drucker hat den Start nicht bestätigt. Sehen Sie am Drucker nach. Wenn er nicht druckt, können Sie es in einigen Minuten erneut versuchen.",
     "watchOnly": "Sie können diesen Drucker nur beobachten. Verantwortliche können das in den Druckereinstellungen ändern.",
     "noControl": "Sie können diesen Druck nicht pausieren oder abbrechen.",
     "sliceModel": "Modell slicen"
@@ -292,6 +293,7 @@
       "filaments": "Filament",
       "filament": "Filamentprofil",
       "filamentIn": "Filamentprofil, {{slot}}",
+      "otherSpool": "Der Drucker meldet {{loaded}}, dieses Profil ist aber für {{chosen}}.",
       "choose": "Auswählen",
       "process": "Druckprofil",
       "fromQuality": "Aus Qualität (Fein/Standard/Schnell)",
@@ -329,7 +331,7 @@
       "layFlat": "Flach hinlegen",
       "layFlatHint": "Tippen Sie auf die Fläche des Modells, die auf der Platte liegen soll.",
       "sizeHint": "Breite, Tiefe, Höhe und Größe ändern sich gemeinsam, damit die Form erhalten bleibt.",
-      "sizeLimit": "Die Größe kann {{min}} % bis {{max}} % betragen.",
+      "sizeLimit": "Die Größe kann {{min}} % bis {{max}} % betragen.",
       "copy": "Kopieren",
       "copyLimit": "Auf eine Platte passen höchstens {{max}} Objekte. Weitere Kopien sind nicht möglich.",
       "delete": "Löschen",
@@ -344,7 +346,8 @@
       "oneMaterial": "Dieser Drucker druckt nur ein Material: Das Modell wird einfarbig gedruckt.",
       "noMaterials": "Der Drucker nennt keine eingelegten Materialien, deshalb wird das Modell einfarbig gedruckt. Um die Farben zu behalten, legen Sie Materialien ein oder schalten Sie den Drucker ein, und slicen Sie dann neu.",
       "notOffered": "nicht zum Slicen angeboten",
-      "dropped": "Einige Farben der Datei konnten nicht übernommen werden."
+      "dropped": "Einige Farben der Datei konnten nicht übernommen werden.",
+      "merged": "Verschiedene Farben des Modells werden in derselben Farbe gedruckt, weil zu wenige passende Farben eingelegt sind."
     },
     "more": {
       "outOfRange": "Erlaubt: {{min}} bis {{max}}. Der Wert wurde nicht geändert.",
@@ -433,6 +436,7 @@
     "check": {
       "view": "Ansicht",
       "truncated": "Dieses Bild endet vorzeitig, weil der Druck sehr viele Linien hat. Der Druck selbst ist vollständig.",
+      "noPicture": "Die Vorschau kann nicht angezeigt werden. Auf den Druck hat das keinen Einfluss.",
       "layers": "{{number}} Schichten",
       "waste": "davon {{grams}} für Farbwechsel",
       "cannotStart": {
@@ -441,6 +445,7 @@
         "offline": "Der Drucker ist nicht erreichbar.",
         "unsupported": "Dieser Drucker lässt sich nicht aus Attraccess starten.",
         "busy": "Der Drucker druckt gerade.",
+        "unconfirmed": "Der Drucker hat den letzten Start nicht bestätigt. Sehen Sie am Drucker nach. Wenn er nicht druckt, können Sie es in einigen Minuten erneut versuchen.",
         "fault": "Der Drucker meldet einen Fehler.",
         "unknown": "Der Zustand des Druckers wird gelesen.",
         "gone": "Die geslicte Datei wurde gelöscht. Slicen Sie neu."
@@ -449,6 +454,7 @@
       "kept": "In „Meine Dateien“ und bereit für {{name}}.",
       "keptForOwner": "In den Dateien dieser Person und bereit für {{name}}.",
       "gone": "Das geslicte Ergebnis wurde gelöscht. Slicen Sie neu.",
+      "otherMaterial": "Dieses Ergebnis wurde für {{sliced}} geslict, im Drucker ist jetzt aber {{loaded}} eingelegt. Legen Sie vor dem Drucken {{sliced}} ein.",
       "colorBy": "Farbe nach",
       "byLineType": "Linientyp",
       "byFilament": "Filament",
@@ -483,6 +489,9 @@
       "off_bed": "{{name}} steht über die Platte hinaus.",
       "too_tall": "{{name}} ist für diesen Drucker zu hoch.",
       "not_offered": "{{slot}} enthält {{type}}. Dieses Material wird für diesen Drucker nicht zum Slicen angeboten. Wählen Sie für diese Farbe einen anderen Platz oder legen Sie ein anderes Material ein.",
+      "spool_not_offered": "Im Drucker ist {{type}} eingelegt. Dieses Material wird nicht zum Slicen angeboten. Legen Sie ein anderes Material ein oder wählen Sie das Filamentprofil selbst.",
+      "mixed_materials": "{{types}} können nicht zusammen gedruckt werden. Wählen Sie Plätze mit Materialien, die zusammenpassen.",
+      "mixed_spools": "Ein Druck verwendet entweder die externe Spule oder das AMS, nicht beides. Wählen Sie andere Plätze.",
       "nozzleGone": "Die gewählte Düse wird nicht mehr angeboten. Wählen Sie eine andere.",
       "plateGone": "Die gewählte Druckplatte wird nicht mehr angeboten. Wählen Sie eine andere.",
       "processGone": "Das gewählte Druckprofil wird nicht mehr angeboten. Wählen Sie ein anderes.",
@@ -561,6 +570,7 @@
         "fast": "Profil hinter „Schnell“"
       },
       "missing": "Dieser Drucker kann noch nicht slicen. Wählen Sie ein Druckermodell.",
+      "twoNozzles": "Für Drucker mit zwei Düsen kann noch nicht geslict werden. Anderswo geslicte Dateien können Sie weiterhin hochladen und drucken.",
       "incomplete": "Es fehlt noch etwas. Wählen Sie mindestens eine Düse, eine Druckplatte und ein Filament. Bis dahin bleiben die gespeicherten Einstellungen.",
       "nozzles": "Düsen zur Auswahl",
       "usualNozzle": "Übliche Düse",
@@ -611,8 +621,9 @@
       "label": "Drucker",
       "change": "Ändern",
       "newHere": "Qualität und Stabilität bleiben gleich. Position, Temperatur und Geschwindigkeit werden für jeden Drucker gemerkt.",
+      "otherShown": "Der gewünschte Drucker wird Ihnen nicht zum Slicen angeboten. Die Datei wird für {{name}} gezeigt.",
       "sliceAgain": "Für {{name}} neu slicen: Modell oder Einstellungen wurden seit dem letzten Slicen geändert.",
-      "ignored": "Auf diesem Drucker nicht verwendet: {{names}}. Für andere Drucker bleiben die Werte erhalten.",
+      "ignored": "Mit diesem Drucker und dieser Düse nicht verwendet: {{names}}. Die Werte bleiben erhalten.",
       "settingsChanged": "Für {{name}} neu slicen: Die Druckereinstellungen wurden seit dem letzten Slicen geändert.",
       "withheld": "Für Sie auf diesem Drucker nicht verfügbar: {{names}}. Die Werte bleiben erhalten.",
       "notChanged": "Der Drucker wurde nicht gewechselt",
@@ -695,12 +706,13 @@
       "title": "{{name}} drucken",
       "stepSession": "Sitzung starten",
       "stepCheck": "Prüfen und drucken",
-      "needsSession": "Zum Drucken brauchen Sie eine eigene Sitzung an {{name}}. Sie haben noch keine.",
+      "needsSession": "Zum Drucken brauchen Sie eine eigene Sitzung an {{name}}.",
       "sessionElsewhere": "Starten Sie die Sitzung auf der Seite der Ressource. Die Datei ist dort dann schon ausgewählt.",
       "toResource": "Ressource öffnen",
       "doneAbout": "Fertig etwa {{time}}",
       "sessionRuns": "Ihre Sitzung läuft. Sie läuft weiter, auch wenn Sie keinen Druck starten.",
       "started": "Der Druck wurde gestartet."
-    }
+    },
+    "fileOf": "Diese Datei gehört {{name}}."
   }
 }

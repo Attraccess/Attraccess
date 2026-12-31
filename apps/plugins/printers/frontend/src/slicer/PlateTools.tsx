@@ -1,5 +1,5 @@
 // What stands over the plate while it is worked on: the tools, the active one in numbers and the list of parts.
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type Ref } from 'react';
 import { MAX_OBJECTS } from '../../../shared/slicer/limits';
 import type { BuildVolume, PlateObject } from '../../../shared/slicer/types';
 import { usePrinterTranslations } from '../i18n';
@@ -16,6 +16,8 @@ export type PlateHistory = Pick<PlateActions, 'undo' | 'redo' | 'canUndo' | 'can
 
 export function PlateTools({
   room,
+  toolsRef,
+  numbersRef,
   objects,
   meshes,
   colors,
@@ -32,6 +34,9 @@ export function PlateTools({
   onRefused,
 }: {
   room: Room;
+  /** Get the tools and the numbers of the active one, to be measured. */
+  toolsRef: Ref<HTMLDivElement>;
+  numbersRef: Ref<HTMLDivElement>;
   objects: PlateObject[];
   /** The models that are loaded, by id. */
   meshes: ReadonlyMap<string, DisplayMesh>;
@@ -96,33 +101,48 @@ export function PlateTools({
     setDeleted((count) => count + 1);
   };
 
+  const close = () => {
+    const button = box.current?.querySelector<HTMLElement>(`[data-cy=printers-slicer-tool-${tool}]`);
+    onTool(null);
+    // It would be on nothing: what had the focus goes away.
+    button?.focus({ preventScroll: true });
+  };
+
   const { top, right, bottom } = room.insets;
   const isPanelShown = !!(tool && object && mesh);
   return (
     <div
       ref={box}
+      // On the way down: a text field keeps its keys to itself. Not for a dialog a tool opened, which is elsewhere.
+      onKeyDownCapture={(event) => {
+        if (event.key === 'Escape' && tool && box.current?.contains(event.target as Node)) close();
+      }}
       className="pr:pointer-events-none pr:absolute pr:left-3 pr:flex pr:flex-col pr:justify-between pr:gap-2"
       style={{ top: top + 12, right: right + 12, bottom: bottom + 12 }}
     >
       <div className="pr:flex pr:min-h-0 pr:flex-1 pr:items-start pr:gap-2">
-        <ToolCard
-          tool={tool}
-          onTool={onTool}
-          object={object}
-          mayCopy={!!mesh}
-          mayArrange={objects.length > 1}
-          actions={{ ...history, add: onAdd, arrange, copy, remove }}
-          columns={room.toolColumns}
-        />
+        <div ref={toolsRef} className="pr:flex pr:max-h-full pr:shrink-0">
+          <ToolCard
+            tool={tool}
+            onTool={onTool}
+            object={object}
+            mayCopy={!!mesh}
+            mayArrange={objects.length > 1}
+            actions={{ ...history, add: onAdd, arrange, copy, remove }}
+            columns={room.toolColumns}
+          />
+        </div>
         {tool && object && mesh && (
           <div className={`pr:flex pr:max-h-full pr:min-w-0 pr:flex-1 ${room.isSheet ? 'pr:self-end' : ''}`}>
             <ToolPanel
+              ref={numbersRef}
               tool={tool}
               object={object}
               size={placedSize(mesh, object)}
               refusedSize={refusedSize === object}
               isCompact={room.isSheet || room.toolColumns > 1}
               onTool={onTool}
+              onClose={close}
               onChange={(patch) =>
                 onObjects((current) =>
                   current.map((item) => (item.id === object.id ? { ...item, ...patch(item) } : item)),

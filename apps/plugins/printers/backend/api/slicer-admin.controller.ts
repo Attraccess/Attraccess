@@ -18,6 +18,7 @@ import {
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import { PrinterAudit } from '../audit';
 import { PrinterFailure } from '../control/failure';
+import { isDualNozzle } from '../drivers/bambu/models';
 import { MANAGE_PRINTERS } from '../permissions';
 import { PrinterAdmin } from '../printers/admin.service';
 import { SlicerClient, SlicerError } from '../slicer/client';
@@ -149,6 +150,8 @@ export class SlicerAdminController {
       membersAdvanced: row?.membersAdvanced ?? true,
       setup: row?.setup ?? null,
       suggestion,
+      /** Known to have two nozzles, which the slicer cannot be asked for yet. */
+      hasTwoNozzles: isDualNozzle(printer.model),
     };
   }
 

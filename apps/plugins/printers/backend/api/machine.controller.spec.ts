@@ -300,14 +300,14 @@ describe('the routes for members', () => {
       await controller.ofResource(1, request(user), response);
       return response.json.mock.lastCall?.[0];
     };
-    await expect(view(MEMBER)).resolves.toMatchObject({ progress: 30, fileName: null, materials: [], starting: false });
+    await expect(view(MEMBER)).resolves.toMatchObject({ progress: 30, fileName: null, materials: [], starting: null });
     rig.startSession(MEMBER);
     await expect(view(MEMBER)).resolves.toMatchObject({ progress: 30, fileName: 'secret.gcode' });
     const pendingStart = { userId: MEMBER, usageId: null, fileName: 'a', fileMg: null, at: rig.now.toISOString() };
     await rig.store.tables.printers.update({ id }, { pendingStart });
-    await expect(view(MEMBER)).resolves.toMatchObject({ starting: true });
+    await expect(view(MEMBER)).resolves.toMatchObject({ starting: 'sending' });
     rig.passes(3 * 60);
-    await expect(view(MEMBER)).resolves.toMatchObject({ starting: false });
+    await expect(view(MEMBER)).resolves.toMatchObject({ starting: null });
     await controller.ofResource(2, request(MEMBER), response);
     expect(response.json.mock.lastCall).toEqual([null]);
   });

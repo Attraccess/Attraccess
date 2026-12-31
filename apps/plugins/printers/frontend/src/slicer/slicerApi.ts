@@ -169,6 +169,8 @@ export interface SlicingView {
   membersAdvanced: boolean;
   setup: SlicingSetup | null;
   suggestion?: MachineProfile | null;
+  /** Nothing can be set up: slicing for two nozzles is not supported yet. */
+  hasTwoNozzles?: boolean;
 }
 
 export type { ProfileRef };
@@ -194,7 +196,7 @@ export const importProfile = (content: string) =>
   request<ImportedProfile>('/slicer/profiles', json('POST', { content }));
 export const deleteProfile = (id: number) => request<null>(`/slicer/profiles/${id}`, { method: 'DELETE' });
 export const fetchSlicing = (printerId: number) => request<SlicingView>(`/${printerId}/slicing`);
-export const saveSlicing = (printerId: number, patch: Partial<Omit<SlicingView, 'suggestion'>>) =>
+export const saveSlicing = (printerId: number, patch: Partial<Omit<SlicingView, 'suggestion' | 'hasTwoNozzles'>>) =>
   request<SlicingView>(`/${printerId}/slicing`, json('PUT', patch));
 
 /**

@@ -1,10 +1,11 @@
 // What the choices of a file come to on the printer it is shown for: nozzle, plate and profiles as the server takes them,
 // and what is chosen but no longer offered.
-import { colorUses } from '../../../shared/slicer/colors';
+import { colorUses, mixesSpools } from '../../../shared/slicer/colors';
 import { shownNozzle, shownPlate } from '../../../shared/slicer/choices';
 import {
   filamentOf,
   filamentsFor,
+  mixesTemperatures,
   nozzleLimit,
   processKeyOf,
   shownDefaults,
@@ -31,6 +32,8 @@ export interface UsedFilament {
   place: string;
   /** Null: everything prints in the one material. */
   slot: FilamentSlot | null;
+  /** The material the printer names for it. */
+  loaded: string | null;
   /** What it can be sliced as. */
   options: OfferedFilament[];
   filament: OfferedFilament | null;
@@ -73,7 +76,9 @@ function usedFilaments(
   if (slots.length === 0) {
     const filament = singleFilament(spool, choices.filaments[SINGLE_MATERIAL], profiles);
     const place = SINGLE_MATERIAL;
-    return [{ place, slot: null, options: profiles.filaments, filament, gone: gone(place) }];
+    return [
+      { place, slot: null, loaded: spool?.type ?? null, options: profiles.filaments, filament, gone: gone(place) },
+    ];
   }
   const meshOf = (id: string) => meshes.find((mesh) => mesh.id === id);
   const numbers = new Set(colorUses(objects, meshOf).map(({ chosen, color }) => pick(chosen, color)));
@@ -82,7 +87,14 @@ function usedFilaments(
     .map((slot) => {
       const place = String(slot.slot);
       const options = filamentsFor(slot, profiles.filaments);
-      return { place, slot, options, filament: filamentOf(slot, choices, profiles), gone: gone(place) };
+      return {
+        place,
+        slot,
+        loaded: slot.type,
+        options,
+        filament: filamentOf(slot, choices, profiles),
+        gone: gone(place),
+      };
     });
 }
 
@@ -113,15 +125,23 @@ export function plateSettings(
   };
 }
 
-/** What of the choices has to be chosen again before the plate can be sliced, in words. */
-export function goneChoices(
+/** What of the choices has to be chosen anew before the plate can be sliced, in words. */
+export function choiceObstacles(
   { isNozzleGone, isPlateGone, isProcessGone, used }: PlateSettings,
   t: (key: string, values?: Record<string, string>) => string,
 ): string[] {
+  // Only what one slot after the other is fine with; the server refuses the same.
+  const types = used.map(({ loaded, filament }) => loaded ?? filament?.type ?? null);
+  const unknown = used.find(({ slot, loaded, filament, gone }) => !slot && loaded && !filament && !gone);
   return [
     ...(isNozzleGone ? [t('slicer.problem.nozzleGone')] : []),
     ...(isPlateGone ? [t('slicer.problem.plateGone')] : []),
     ...(isProcessGone ? [t('slicer.problem.processGone')] : []),
     ...used.flatMap(({ gone }) => (gone ? [t('slicer.problem.filamentGone', { name: gone })] : [])),
+    ...(unknown?.loaded ? [t('slicer.problem.spool_not_offered', { type: unknown.loaded })] : []),
+    ...(mixesTemperatures(types)
+      ? [t('slicer.problem.mixed_materials', { types: [...new Set(types.filter(Boolean))].join(' + ') })]
+      : []),
+    ...(mixesSpools(used.flatMap(({ slot }) => slot?.slot ?? [])) ? [t('slicer.problem.mixed_spools')] : []),
   ];
 }

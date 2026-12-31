@@ -4,7 +4,9 @@ import { StatusAlert } from '@attraccess/plugins-frontend-ui';
 import type { MachineView } from '../api';
 import { usePrinterTranslations } from '../i18n';
 import { isRunning, localized } from '../shared/format';
+import { ColorDot } from '../shared/ColorDot';
 import { HelpLink } from '../shared/HelpLink';
+import { slotName } from '../shared/slotName';
 
 export function PrinterNotes({ view }: { view: MachineView }) {
   const { t, language } = usePrinterTranslations();
@@ -14,7 +16,7 @@ export function PrinterNotes({ view }: { view: MachineView }) {
     <>
       {view.starting && (
         <p className="pr:text-sm" role="status" data-cy="printers-starting">
-          {t('card.starting')}
+          {t(view.starting === 'unconfirmed' ? 'card.unconfirmed' : 'card.starting')}
         </p>
       )}
       {!view.online && (
@@ -23,11 +25,17 @@ export function PrinterNotes({ view }: { view: MachineView }) {
         </p>
       )}
       {view.online && !isRunning(view.state) && loaded.length > 0 && (
-        <p className="pr:text-sm pr:text-muted">
-          {t('card.loaded', {
-            materials: loaded.map((slot) => slot.type ?? t('card.unknownMaterial')).join(', '),
-          })}
-        </p>
+        <ul
+          className="pr:flex pr:flex-wrap pr:gap-x-4 pr:gap-y-1 pr:text-sm pr:text-muted"
+          aria-label={t('card.loaded')}
+        >
+          {loaded.map((slot) => (
+            <li key={slot.slot} className="pr:flex pr:items-center pr:gap-1.5">
+              <ColorDot color={slot.color} />
+              {slotName(slot.name, t)}: {slot.type ?? t('card.unknownMaterial')}
+            </li>
+          ))}
+        </ul>
       )}
       {/* The API drops the faults of an unreachable printer, except why it is not connected to (certificate). */}
       {view.faults.map((fault) => (

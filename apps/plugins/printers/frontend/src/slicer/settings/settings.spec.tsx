@@ -126,6 +126,13 @@ it('proposes the qualities of every nozzle from its own profiles, and offers eve
   expect(setupOf(draftOf(null, [], null))).toBeNull();
 });
 
+it('says that a printer with two nozzles cannot be sliced for, instead of a form that cannot be saved', async () => {
+  vi.mocked(fetchSlicing).mockResolvedValue({ ...view(null), hasTwoNozzles: true });
+  mount(<SlicingSettings printerId={3} />);
+  expect(await screen.findByText(/Printers with two nozzles cannot be sliced for yet/)).toBeTruthy();
+  expect(screen.queryByRole('button', { name: 'Save' })).toBeNull();
+});
+
 it('offers several nozzles and plates, with a usual one of each', async () => {
   vi.mocked(fetchSlicing).mockResolvedValue({ ...view(null), suggestion: machine });
   vi.mocked(saveSlicing).mockResolvedValue(view(stored));
