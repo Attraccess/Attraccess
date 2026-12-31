@@ -40,6 +40,7 @@ describe('the routes for members', () => {
     rig.host.starters.set(1, new Set([INTRODUCED]));
     ({ id, device } = await rig.addPrinter());
     device.report({});
+    device.report({ capabilities: new Set([...device.snapshot.capabilities, 'move']) });
     device.image = PNG;
     response = { setHeader: jest.fn(), json: jest.fn() };
     rig.audit.record.mockClear();
@@ -61,6 +62,7 @@ describe('the routes for members', () => {
   const routes = {
     camera: (user: number) => controller.picture(id, request(user), response),
     command: (user: number) => controller.command(id, { action: 'light', on: true }, request(user)),
+    operate: (user: number) => controller.operate(id, { action: 'home' }, request(user)),
     start: (user: number, fileId: number) => controller.start(id, { fileId, bedConfirmed: true }, request(user)),
     files: (user: number) => controller.listFiles(id, request(user)),
     upload: (user: number) => controller.upload(id, 'cube.gcode', request(user)),
@@ -93,6 +95,7 @@ describe('the routes for members', () => {
   it.each<[Route, string]>([
     ['camera', 'no_session'],
     ['command', 'no_session'],
+    ['operate', 'no_session'],
     ['start', 'no_session'],
     ['files', 'allowed'],
     ['upload', 'not_allowed'],
@@ -116,6 +119,7 @@ describe('the routes for members', () => {
   it.each<[Route, string]>([
     ['camera', 'membersCamera'],
     ['command', 'membersControl'],
+    ['operate', 'membersControl'],
     ['start', 'membersUpload'],
     ['upload', 'membersUpload'],
   ])('%s for a member with a session depends on the setting %s', async (route, setting) => {
