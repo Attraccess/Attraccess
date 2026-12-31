@@ -61,6 +61,12 @@ export const COMMON_COLORS = [
 
 export type CommonColor = (typeof COMMON_COLORS)[number]['key'];
 
+/** What is called blue is not only the dark one people can choose. */
+const NAMED_COLORS: readonly { key: CommonColor; color: string }[] = [
+  ...COMMON_COLORS,
+  { key: 'blue', color: '#1f6fd0' },
+];
+
 /** Lightness and the two colour axes of OKLab, where colours that look alike lie close together. */
 function perceived(color: string): number[] {
   const [r, g, b] = [1, 3, 5]
@@ -90,7 +96,7 @@ export function nearestColor(color: string | null): CommonColor | null {
   if (!color || !COLOR_PATTERN.test(color.toLowerCase())) return null;
   const wanted = perceived(color);
   // A pale blue is nearer to silver than to blue, but nobody calls it silver.
-  const candidates = COMMON_COLORS.map(({ key, color: common }) => ({ key, at: perceived(common) })).filter(
+  const candidates = NAMED_COLORS.map(({ key, color: common }) => ({ key, at: perceived(common) })).filter(
     ({ at }) => isGrey(at) === isGrey(wanted),
   );
   return candidates.reduce((best, item) => (apart(item.at, wanted) < apart(best.at, wanted) ? item : best)).key;

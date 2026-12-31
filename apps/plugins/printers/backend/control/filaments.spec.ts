@@ -11,6 +11,8 @@ describe('colours in words', () => {
     ['#ff0000', 'red'],
     ['#2850E0', 'blue'],
     ['#0000ff', 'blue'],
+    ['#1f79c1', 'blue'],
+    ['#87ceeb', 'lightblue'],
     ['#8000ff', 'purple'],
     ['#ffa500', 'orange'],
     ['#0b5d2e', 'green'],
