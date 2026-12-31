@@ -502,6 +502,31 @@ describe('audit admin workflows', () => {
     expect(screen.getByRole('switch', { name: 'Resources' })).toBeChecked();
   });
 
+  it('shows a photo that arrives while its entry is open', async () => {
+    const page = (state: 'waiting' | 'missing') => ({
+      items: [
+        {
+          ...entry,
+          at: new Date().toISOString(),
+          photos: [{ camera: 'front', state, reason: state === 'missing' ? 'in_use' : null }],
+        },
+      ],
+      nextCursor: null,
+    });
+    list.mockResolvedValue(page('waiting'));
+    mount();
+    await inspect(52);
+    const dialog = await screen.findByRole('dialog');
+    expect(within(dialog).getByText(/This photo has not arrived yet/)).toBeInTheDocument();
+    list.mockResolvedValue(page('missing'));
+    // Without anybody refreshing the list.
+    expect(await within(dialog).findByText('No photo: the camera was in use.')).toBeInTheDocument();
+    // Still open when a filter or the next page no longer lists it.
+    list.mockResolvedValue({ items: [], nextCursor: null });
+    await act(() => client.invalidateQueries());
+    expect(within(dialog).getByText('No photo: the camera was in use.')).toBeInTheDocument();
+  });
+
   it('allows photos on iPads and the notice about them, which means nothing without photos', async () => {
     mount();
     await userEvent.click(await screen.findByRole('tab', { name: 'Logging settings' }));
