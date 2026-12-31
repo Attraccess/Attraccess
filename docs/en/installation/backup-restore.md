@@ -13,11 +13,11 @@ flowchart LR
   B --> O[Kept in another place]
 ```
 
-| Part            | What is in it                                                                                           | How to save it                  |
-| --------------- | ------------------------------------------------------------------------------------------------------- | ------------------------------- |
-| **1. Database** | Nearly everything: users, resources, sessions, billing, settings, audit log and the data of all plugins | Every day, with `pg_dump`       |
-| **2. Storage**  | The [main secret](settings/security.md#main-secret), uploaded pictures and documents, installed plugins | Every day, together with part 1 |
-| **3. `.env`**   | Your variables with the database password                                                               | Once, and after every change    |
+| Part            | What is in it                                                                                                                                                                             | How to save it                  |
+| --------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------- |
+| **1. Database** | Nearly everything: users, resources, sessions, billing, settings, audit log and the data of all plugins                                                                                   | Every day, with `pg_dump`       |
+| **2. Storage**  | The [main secret](settings/security.md#main-secret), uploaded pictures and documents, [photos of the audit log](settings/audit-log.md#use-of-the-pin-on-pcs-and-ipads), installed plugins | Every day, together with part 1 |
+| **3. `.env`**   | Your variables with the database password                                                                                                                                                 | Once, and after every change    |
 
 > [!WARNING]
 > **A database backup alone is not enough.** License keys, sign-in data, card and reader keys are encrypted in the database. The [main secret](settings/security.md#main-secret) that opens them is the file `secrets/main-secret` in the storage. If you restore the database without it, Attraccess does not start. This also applies to backup functions that cover only the database, such as the one built into Coolify.
@@ -60,7 +60,7 @@ Check that both big files are there and not empty with `ls -lh backups`. The sto
 tar tzf backups/attraccess-storage-$(date +%Y%m%d).tar.gz | grep main-secret
 ```
 
-Whoever has both files can read the stored passwords. Keep them encrypted or in a protected place.
+Whoever has both files can read the stored passwords. Keep them encrypted or in a protected place. If iPads take photos after a wrong PIN, the storage file also contains photos of people, and a backup keeps them longer than the audit log does. So delete old backups in time.
 Then copy them to **another device**, for example a network drive or cloud storage.
 
 > [!NOTE]

@@ -1,0 +1,7 @@
+// Copy this file to Signing.xcconfig (ignored by Git) and fill it in with your own values.
+
+// The ID of your team: developer.apple.com → Account → Membership details.
+DEVELOPMENT_TEAM = ABCDE12345
+
+// Only if you cannot use the default ID with your team. The profile on the iPad has to name exactly this ID.
+// APP_BUNDLE_ID = org.example.attraccess-companion

@@ -56,6 +56,13 @@ describe('the Devices tile', () => {
     expect(state.summary).toEqual({ value: 'someUnknown', hint: 'count {"count":4}' });
   });
 
+  it('does not call an iPad reachable while its app is closed, but does not report a problem either', () => {
+    const closed = { state: 'sleeping', reason: 'ipad_app_closed', since: null };
+    const state = describeWith([device(), device({ id: 'b', name: 'iPad', health: closed })]);
+    expect(state.summary).toEqual({ value: 'appClosed {"count":1,"total":2}', hint: 'Plug, iPad' });
+    expect(state.attention).toEqual([]);
+  });
+
   it('reports a device that cannot be reached, less loudly when only switched-off flows use it', () => {
     const state = describeWith([device(down), device({ id: 'c', ...down, nodes: [node({ flowEnabled: false })] })]);
     expect(state.summary).toMatchObject({ value: 'notReachable {"count":2,"total":2}', count: 1, tone: 'danger' });

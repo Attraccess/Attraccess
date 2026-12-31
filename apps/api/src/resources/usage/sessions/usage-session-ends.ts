@@ -8,13 +8,10 @@ import type {
 
 import { optionalUserDisplayName } from '@attraccess/shared';
 import { Inject, Injectable, Logger } from '@nestjs/common';
-
 import { randomUUID } from 'node:crypto';
-
 import { AUDIT_RECORDER, AuditActor, AuditRecorder, SYSTEM_AUDIT_ACTOR } from '../../../audit/recorder/audit-event';
-
 import type { TransactionScope } from '../../../database/unit-of-work';
-
+import type { FailedFlowStep } from '../../flows/execution/flow-execution.types';
 import { ExternalEffectFailureError } from '../../flows/errors/external-effect-failure.error';
 import { flowRefusalBehind } from '../../flows/errors/flow-execution.error';
 import { NoUsageSessionError } from '../../flows/errors/no-usage-session.error';
@@ -278,6 +275,7 @@ export class UsageSessionEnds {
     let chargeTransactionId: number | undefined;
     let endedDespite: EndedDespiteDevice | undefined;
     let deviceFailure: ExternalEffectFailureError | null = null;
+    const failedSteps: FailedFlowStep[] = [];
     try {
       deviceFailure = await this.runStopFlow(
         resourceId,
@@ -288,10 +286,12 @@ export class UsageSessionEnds {
           activeSessions: activeSessionCounts,
         },
         // The requester stops it (maybe someone else's session); a flow end passes on the user who caused it.
-        { lifecycleAttemptId: attemptId, actorUserId: auditOrigin.id ?? options.triggeredByUserId },
+        { lifecycleAttemptId: attemptId, actorUserId: auditOrigin.id ?? options.triggeredByUserId, failedSteps },
       );
-      const plan = deviceFailure ? await this.failedEnds.planEnd(prepared.activeSession, dto.force === true) : null;
+      const plan = await this.failedEnds.planEnd(prepared.activeSession, dto.force === true, deviceFailure);
       if (deviceFailure && !plan) throw deviceFailure;
+      const isLast = !activeSessionCounts?.after;
+      if (plan === 'forced' && isLast) await this.failedEnds.lockUnreachedIpads(resourceId, failedSteps, attemptId);
       // Stop effects have run; only now read the final total. Failure leaves energy billing pending, not the stop undone.
       // The meter is often on the device that just failed, and a person waits for the answer: no long series of retries.
       const final: FinalCollection = await this.lifecycle.collectFinal(

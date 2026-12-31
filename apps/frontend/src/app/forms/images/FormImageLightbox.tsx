@@ -22,7 +22,7 @@ export function FormImageLightbox({ url, label, isOpen, onClose }: Readonly<Form
     <StandardModal
       isOpen={isOpen}
       onOpenChange={(open) => !open && onClose()}
-      size="lg"
+      size="cover"
       dialogProps={{ 'aria-label': label }}
     >
       <ModalHeader className="flex justify-end">

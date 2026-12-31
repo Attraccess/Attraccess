@@ -77,7 +77,7 @@ Ein Gerät, das die Maschine ausschalten soll, kann nicht erreichbar sein. Die S
 | **Beenden und Wartung anfragen** | Die Sitzung endet, und Sie erhalten eine Anfrage. Das ist voreingestellt |
 | **Sitzung laufen lassen**        | Nichts endet. Man kann es beliebig oft versuchen                         |
 
-Sie finden das unter **Einstellungen** → **Ressourcentyp und Verhalten** → **Wenn ein Gerät das Beenden einer Sitzung verhindert**. Mehr dazu: [Wenn sich eine Sitzung nicht beenden lässt](resources/usage-tracking.md#wenn-sich-eine-sitzung-nicht-beenden-lässt).
+Sie finden das unter **Einstellungen** → **Ressourcentyp und Verhalten** → **Wenn ein Gerät das Beenden einer Sitzung verhindert**. Solange ein Flow am Ende einer Sitzung ein [iPad](devices/companion-ipad.md) sperrt, steht die Auswahl fest auf **Sitzung laufen lassen**. Mehr dazu: [Wenn sich eine Sitzung nicht beenden lässt](resources/usage-tracking.md#wenn-sich-eine-sitzung-nicht-beenden-lässt).
 
 ## Wartungspläne
 

@@ -13,11 +13,11 @@ flowchart LR
   B --> O[An einem anderen Ort]
 ```
 
-| Teil             | Was darin steckt                                                                                                    | Wie Sie ihn sichern            |
-| ---------------- | ------------------------------------------------------------------------------------------------------------------- | ------------------------------ |
-| **1. Datenbank** | Fast alles: Benutzer, Ressourcen, Sitzungen, Abrechnung, Einstellungen, Audit-Protokoll und die Daten aller Plugins | Täglich, mit `pg_dump`         |
-| **2. Speicher**  | Das [Hauptgeheimnis](settings/security.md#hauptgeheimnis), hochgeladene Bilder und Dokumente, installierte Plugins  | Täglich, zusammen mit Teil 1   |
-| **3. `.env`**    | Ihre Variablen mit dem Datenbankpasswort                                                                            | Einmal und nach jeder Änderung |
+| Teil             | Was darin steckt                                                                                                                                                                                         | Wie Sie ihn sichern            |
+| ---------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------ |
+| **1. Datenbank** | Fast alles: Benutzer, Ressourcen, Sitzungen, Abrechnung, Einstellungen, Audit-Protokoll und die Daten aller Plugins                                                                                      | Täglich, mit `pg_dump`         |
+| **2. Speicher**  | Das [Hauptgeheimnis](settings/security.md#hauptgeheimnis), hochgeladene Bilder und Dokumente, [Fotos des Audit-Protokolls](settings/audit-log.md#nutzung-der-pin-an-pcs-und-ipads), installierte Plugins | Täglich, zusammen mit Teil 1   |
+| **3. `.env`**    | Ihre Variablen mit dem Datenbankpasswort                                                                                                                                                                 | Einmal und nach jeder Änderung |
 
 > [!WARNING]
 > **Ein Backup der Datenbank allein reicht nicht.** Lizenzschlüssel, Zugangsdaten sowie Karten- und Reader-Schlüssel liegen verschlüsselt in der Datenbank. Das [Hauptgeheimnis](settings/security.md#hauptgeheimnis), das sie öffnet, ist die Datei `secrets/main-secret` im Speicher. Stellen Sie die Datenbank ohne diese Datei wieder her, startet Attraccess nicht. Das gilt auch für Backup-Funktionen, die nur die Datenbank sichern, etwa die in Coolify eingebaute.
@@ -60,7 +60,7 @@ Prüfen Sie mit `ls -lh backups`, ob die beiden großen Dateien da und nicht lee
 tar tzf backups/attraccess-storage-$(date +%Y%m%d).tar.gz | grep main-secret
 ```
 
-Wer beide Dateien hat, kann die gespeicherten Passwörter lesen. Bewahren Sie sie verschlüsselt oder an einem geschützten Ort auf.
+Wer beide Dateien hat, kann die gespeicherten Passwörter lesen. Bewahren Sie sie verschlüsselt oder an einem geschützten Ort auf. Machen iPads nach einer falschen PIN Fotos, enthält die Speicher-Datei auch Fotos von Menschen, und ein Backup behält sie länger als das Audit-Protokoll. Löschen Sie alte Backups deshalb rechtzeitig.
 
 Kopieren Sie sie dann auf **ein anderes Gerät**, zum Beispiel ein Netzlaufwerk oder in einen Cloud-Speicher.
 

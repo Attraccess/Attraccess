@@ -9,7 +9,7 @@
     "description": "A device that talks over one of your MQTT servers"
   },
   "companion": {
-    "name": "Companion PC",
-    "description": "A PC with Windows, macOS or Linux that Attraccess locks and unlocks"
+    "name": "Companion PC or iPad",
+    "description": "A PC with Windows, macOS or Linux, or an iPad, that Attraccess locks and unlocks"
   }
 }

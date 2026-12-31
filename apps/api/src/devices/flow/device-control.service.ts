@@ -77,7 +77,7 @@ export class DeviceControlService {
     const result = await this.execute(device, parts, action, configuredArguments(config, compile), {
       origin: 'flow',
       correlationId: flowCorrelationId(run),
-      flow: { runId: run, nodeId },
+      flow: { runId: run, nodeId, ...(scope?.attemptId ? { sessionChangeId: scope.attemptId } : {}) },
       scope,
     });
     if (isDone(result.outcome)) return result;

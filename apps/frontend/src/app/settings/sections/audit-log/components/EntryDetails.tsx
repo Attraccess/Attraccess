@@ -1,8 +1,9 @@
 import { Card, Chip } from '@heroui/react';
 import { useDateTimeFormatter, useTranslations } from '@attraccess/plugins-frontend-ui';
 import { AuditEntryDto } from '@attraccess/react-query-client';
-import { changes } from '../audit-log-model';
+import { changes, lateHappenedAt } from '../audit-log-model';
 import { actor } from './actor';
+import { AuditPhotos } from './AuditPhotos';
 import { auditLabel } from './auditLabel';
 import { auditValue } from './auditValue';
 import { hasRecordNumber, target } from './target';
@@ -13,7 +14,14 @@ export function EntryDetails({ entry }: { entry: AuditEntryDto }) {
   const { t } = useTranslations({ en, de });
   const formatDateTime = useDateTimeFormatter({ showSeconds: true });
   const diff = changes(entry);
-  const metadata = Object.entries(entry.details).filter(([key]) => !['before', 'after'].includes(key));
+  const lateSince = lateHappenedAt(entry);
+  const metadata = Object.entries(entry.details)
+    // Shown with the time of the entry.
+    .filter(([key]) => !['before', 'after', 'happenedAt'].includes(key))
+    // For every other entry the provider is one people sign in with.
+    .map(
+      ([key, value]) => [key === 'provider' && entry.subjectType === 'device' ? 'deviceProvider' : key, value] as const,
+    );
   return (
     <div className="space-y-6">
       <Chip
@@ -25,7 +33,13 @@ export function EntryDetails({ entry }: { entry: AuditEntryDto }) {
       <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-5 gap-y-3 text-sm">
         <dt className="text-muted">{t('eventType')}</dt>
         <dd className="break-all">{entry.action}</dd>
-        <dt className="text-muted">{t('time')}</dt>
+        {lateSince && (
+          <>
+            <dt className="text-muted">{t('happenedAt')}</dt>
+            <dd>{formatDateTime(lateSince)}</dd>
+          </>
+        )}
+        <dt className="text-muted">{t(lateSince ? 'receivedAt' : 'time')}</dt>
         <dd>{formatDateTime(entry.at)}</dd>
         <dt className="text-muted">{t('actor')}</dt>
         <dd className="break-words">
@@ -69,6 +83,7 @@ export function EntryDetails({ entry }: { entry: AuditEntryDto }) {
           </>
         )}
       </dl>
+      {entry.photos && entry.photos.length > 0 && <AuditPhotos operationId={entry.operationId} photos={entry.photos} />}
       {diff.length > 0 && (
         <section className="space-y-3">
           <h3 className="font-semibold">{t('whatChanged')}</h3>

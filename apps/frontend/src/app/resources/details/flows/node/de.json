@@ -54,7 +54,7 @@
         "search": "Geräte suchen",
         "empty": "Kein Gerät gefunden.",
         "unknown": "Unbekanntes Gerät ({{deviceId}})",
-        "hint": "Geräte von Matter, Shelly und anderen Plugins, Companion-PCs und eigene HTTP/MQTT-Geräte."
+        "hint": "Geräte von Matter, Shelly und anderen Plugins, Companion-PCs und -iPads sowie eigene HTTP/MQTT-Geräte."
       },
       "template": {
         "use": "Wert aus dem Flow nutzen",

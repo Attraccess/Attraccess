@@ -1,11 +1,12 @@
 import type { AuditOutcome } from '@attraccess/application-models';
-import { Injectable } from '@nestjs/common';
+import { Injectable, Optional } from '@nestjs/common';
 import { getRegisteredPluginAuditDomains } from '../plugin-system/audit/audit-registry';
 import { SettingsStoreService } from '../settings/settings-store.service';
 import { readAuditSettings } from './audit.config';
 import { AuditService } from './audit.service';
 import { AuditQueryDto } from './dto/audit-query.dto';
 import { AuditMetaDto, AuditPageDto } from './dto/audit-response.dto';
+import { AuditPhotosService } from './photos/audit-photos.service';
 import { auditCutoff } from './persistence/audit-storage';
 import { CORE_AUDIT_DOMAINS } from './policies/domains';
 import { auditEntriesWithLabels } from './policies/labels';
@@ -17,6 +18,8 @@ export class AuditQueryService {
   constructor(
     private readonly audit: AuditService,
     private readonly settings: SettingsStoreService,
+    /** Missing in tests without photos. */
+    @Optional() private readonly photos?: AuditPhotosService,
   ) {}
 
   /** Current audit filter vocabulary: core values plus contributions from loaded plugins. */
@@ -58,7 +61,8 @@ export class AuditQueryService {
         },
         limit,
       );
-      const items = await auditEntriesWithLabels(reader, entries);
+      const labelled = await auditEntriesWithLabels(reader, entries);
+      const items = this.photos ? await this.photos.withPhotos(labelled) : labelled;
       return { items, nextCursor: hasMore ? items[items.length - 1].id : null };
     });
   }

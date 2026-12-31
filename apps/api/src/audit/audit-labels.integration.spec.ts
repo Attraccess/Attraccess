@@ -43,7 +43,7 @@ describe('persisted audit names', () => {
     const store = new SettingsStoreService(TypeOrmSettingsRows.forRepository(source.getRepository(Setting)), null);
     service = createPostgresAuditService(source, store, createTestAuditMetrics());
     await service.onModuleInit();
-    controller = new AuditController(new AuditQueryService(service, store));
+    controller = new AuditController(new AuditQueryService(service, store), {} as never);
     await source.getRepository(User).insert({
       id: 7,
       username: 'Current admin',

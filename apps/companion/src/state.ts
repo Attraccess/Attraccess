@@ -16,6 +16,8 @@ export const state = {
   pinHash: null as string | null,
   /** The PIN was entered in the setup window that is open now. */
   pinVerified: false,
+  /** What the PIN is asked for in that window. */
+  pinPurpose: 'settings' as 'settings' | 'quit',
   permissionWatch: undefined as ReturnType<typeof setInterval> | undefined,
   allowQuit: false,
   updateInProgress: false,

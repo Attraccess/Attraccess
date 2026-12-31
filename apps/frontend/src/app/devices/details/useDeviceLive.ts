@@ -33,12 +33,13 @@ const isNews = (device: DeviceDetailsDto, { name, health, readings }: ValuesUpda
     return known !== undefined && known.value !== reading.value;
   });
 
-/** Values and health pushed by the server, put into the loaded device. */
+/** Values, health and what needs attention, pushed by the server and put into the loaded device. */
 const withValues = (device: DeviceDetailsDto, update: ValuesUpdate) => {
   const readings = new Map(update.readings.map(({ part, state, reading }) => [`${part}/${state}`, reading]));
   return {
     ...device,
     health: update.health as DeviceDetailsDto['health'],
+    attention: update.attention ?? device.attention,
     parts: device.parts.map((part) => ({
       ...part,
       states: part.states.map((state) => ({
@@ -51,8 +52,9 @@ const withValues = (device: DeviceDetailsDto, update: ValuesUpdate) => {
 
 /**
  * The device of the page and what it reports while the page is open and visible: values and health go into the loaded
- * device at once, events are kept for the page. A live update carries no attention notes (such as a low battery), so
- * news also has the device asked again, a few seconds later. The device is asked again every few seconds while live
+ * device at once, events are kept for the page. A live update carries attention notes only when the provider described the
+ * device anew. Others (such as a low battery) may follow from a value, so news also has the device asked again, a few
+ * seconds later. The device is asked again every few seconds while live
  * updates are not connected; a hidden browser tab neither observes the device nor asks.
  */
 export function useDeviceLive(provider: string, deviceId: string) {

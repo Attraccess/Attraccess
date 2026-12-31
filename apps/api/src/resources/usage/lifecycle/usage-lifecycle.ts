@@ -428,7 +428,10 @@ export class UsageLifecycle {
     triggerNodeType: ResourceFlowNodeType,
     payload: object,
     description: string,
-    options: Pick<FlowExecutionOptions, 'lifecycleAttemptId' | 'lifecycleCandidateCancellation' | 'actorUserId'>,
+    options: Pick<
+      FlowExecutionOptions,
+      'lifecycleAttemptId' | 'lifecycleCandidateCancellation' | 'actorUserId' | 'failedSteps'
+    >,
   ): Promise<void> {
     try {
       await this.flowExecutorService.runFlow(resourceId, triggerNodeType, payload, scope, options);

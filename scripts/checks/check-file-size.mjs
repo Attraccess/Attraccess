@@ -4,7 +4,7 @@ import path from 'node:path';
 import { excludedDirectory, generatedClients, git, readBlobs } from '../lib/repo-files.mjs';
 
 const codeExtension =
-  /\.(?:[cm]?[jt]sx?|c|cc|cpp|cxx|h|hh|hpp|hxx|m|mm|py|sh|bash|zsh|sql|scad|css|scss|sass|less|html|mjml)$/i;
+  /\.(?:[cm]?[jt]sx?|c|cc|cpp|cxx|h|hh|hpp|hxx|m|mm|py|sh|bash|zsh|sql|scad|swift|css|scss|sass|less|html|mjml)$/i;
 
 function limitFor(file) {
   if (

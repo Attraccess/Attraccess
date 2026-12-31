@@ -15,6 +15,7 @@ import { useAuditDomainLabel } from '../useAuditDomainLabel';
 import { useAuditLogMeta } from '../useAuditLogMeta';
 import en from '../en.json';
 import de from '../de.json';
+import { PinPhotoSettingsSection } from './PinPhotoSettingsSection';
 
 export function AuditSettingsPanel() {
   const { t } = useTranslations({ en, de });
@@ -120,6 +121,13 @@ export function AuditSettingsPanel() {
               </NumberFieldGroup>
             </NumberField>
             <p className="text-sm text-muted">{t('retentionHint')}</p>
+            <PinPhotoSettingsSection
+              isAllowed={currentSettings.pin_photos_allowed}
+              isNoticeShown={currentSettings.pin_photos_notice}
+              isDisabled={saveSettings.isPending}
+              onAllowedChange={(pin_photos_allowed) => editSettings({ ...currentSettings, pin_photos_allowed })}
+              onNoticeChange={(pin_photos_notice) => editSettings({ ...currentSettings, pin_photos_notice })}
+            />
             {saveSettings.isError && <StatusAlert status="danger" title={t('saveError')} />}
             {saved && <StatusAlert status="success" title={t('saved')} />}
             <SettingsSaveBar
