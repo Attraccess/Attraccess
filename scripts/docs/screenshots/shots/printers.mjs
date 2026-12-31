@@ -36,12 +36,69 @@ const machine = (t) => ({
   fileName: t('halterung.bgcode', 'bracket.bgcode'),
   layer: 101,
   totalLayers: 164,
-  temperatures: { nozzle: 215, bed: 60, chamber: null },
+  temperatures: { nozzle: 215, nozzleTarget: 215, bed: 60, bedTarget: 60, chamber: null },
   light: true,
   materials: [],
+  filament: { operation: null, changers: [], problem: null },
+  homed: null,
+  bedAxis: 'y',
+  maxTemperatures: { nozzle: 300, bed: 100 },
   usedGrams: 21,
   estimated: true,
   faults: [],
+});
+
+const slot = (index, type, color, more) => ({
+  slot: index,
+  name: `Slot ${index + 1}`,
+  type,
+  color,
+  loaded: type !== null,
+  active: false,
+  remainingPercent: null,
+  identified: false,
+  changer: 0,
+  drying: null,
+  ...more,
+});
+
+/** A printer with a material changer that is ready to be operated by hand. */
+const withChanger = (t) => ({
+  ...machine(t),
+  name: 'Bambu Lab P1S',
+  state: 'idle',
+  progress: 0,
+  remainingSeconds: null,
+  capabilities: [
+    ...['pause', 'cancel', 'start', 'upload', 'files', 'light', 'materials', 'slot-settings', 'load', 'rfid'],
+    ...['drying', 'filament-retry', 'extrude', 'move', 'nozzle-heat', 'bed-heat'],
+  ],
+  fileName: null,
+  layer: null,
+  totalLayers: null,
+  temperatures: { nozzle: 187, nozzleTarget: 220, bed: 54, bedTarget: 60, chamber: null },
+  materials: [
+    slot(0, 'PLA', '#1f79c1', { active: true }),
+    slot(1, 'PLA', '#f4ee2a', { identified: true, remainingPercent: 64 }),
+    slot(2, 'PETG', '#161616'),
+    slot(3, null, null),
+  ],
+  filament: {
+    operation: null,
+    changers: [
+      {
+        id: 0,
+        name: 'AMS 2 Pro',
+        humidityPercent: 23,
+        temperature: 24,
+        drying: { active: false, minutesLeft: null, maxTemperature: 65, blocked: null },
+      },
+    ],
+    problem: null,
+  },
+  homed: true,
+  bedAxis: 'z',
+  usedGrams: null,
 });
 
 export default [
@@ -66,5 +123,28 @@ export default [
     run: (page) => page.locator(cy('printers-card')).waitFor(),
     clip: cy('printers-card'),
     padding: 6,
+  },
+  {
+    name: 'printers-filament',
+    path: withAnswers({ '/printers/resources/1': withChanger }, '/resources/1'),
+    run: async (page) => {
+      await page.locator(cy('printers-filament')).click();
+      await page.getByRole('dialog').waitFor();
+    },
+    clip: '[role="dialog"]',
+    padding: 0,
+  },
+  {
+    name: 'printers-move-heat',
+    path: withAnswers({ '/printers/resources/1': withChanger }, '/resources/1'),
+    run: async (page) => {
+      // Tall enough to show the whole window without scrolling.
+      await page.setViewportSize({ width: 1280, height: 1000 });
+      await page.locator(cy('printers-machine')).click();
+      await page.getByRole('dialog').waitFor();
+      await page.getByRole('dialog').getByRole('checkbox').check({ force: true });
+    },
+    clip: '[role="dialog"]',
+    padding: 0,
   },
 ];
