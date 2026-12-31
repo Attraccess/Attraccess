@@ -14,6 +14,8 @@ import { StateChip } from '../shared/StateChip';
 import { canSlice, fetchSlicer, slicerPath } from '../slicer/slicerApi';
 import { usePrinterLive } from '../shared/usePrinterLive';
 import { CameraPicture } from './CameraPicture';
+import { HandlingButtons } from './handling/HandlingButtons';
+import { LoadedMaterials } from './LoadedMaterials';
 import { PrintControls } from './PrintControls';
 import { PrintFileDialog } from './PrintFileDialog';
 import { PrinterNotes } from './PrinterNotes';
@@ -76,6 +78,7 @@ export function PrinterPanel({ resourceId, compact = false }: { resourceId: numb
             )}
           </div>
           <PrintStatus view={view} />
+          <LoadedMaterials view={view} />
           <PrinterNotes view={view} />
           <div className="pr:flex pr:flex-wrap pr:gap-2">
             <PrintControls view={view} onDone={reload} />
@@ -84,6 +87,7 @@ export function PrinterPanel({ resourceId, compact = false }: { resourceId: numb
                 <FileUpIcon className="pr:size-4" /> {t('card.printFile')}
               </Button>
             )}
+            <HandlingButtons view={view} onDone={reload} />
             {canSlice(slicer.data) && (
               <Button
                 variant="secondary"

@@ -1,10 +1,28 @@
 // The plugin's backend (`/api/printers/*`) and the few host reads the pages need.
 import { createPluginApiClient, PluginApiError } from '@attraccess/plugins-frontend-sdk';
+import type { Axis, Heater } from '../../shared/filament/limits';
 
 /** Open on purpose: the pages know no brand, everything about one comes from `/setup`. */
 export type DriverId = string;
 export type PrinterState = 'idle' | 'preparing' | 'printing' | 'paused' | 'finished' | 'cancelled' | 'failed' | 'error';
-export type Capability = 'pause' | 'cancel' | 'start' | 'upload' | 'files' | 'camera' | 'light' | 'materials';
+export type Capability =
+  | 'pause'
+  | 'cancel'
+  | 'start'
+  | 'upload'
+  | 'files'
+  | 'camera'
+  | 'light'
+  | 'materials'
+  | 'load'
+  | 'slot-settings'
+  | 'rfid'
+  | 'drying'
+  | 'filament-retry'
+  | 'extrude'
+  | 'move'
+  | 'nozzle-heat'
+  | 'bed-heat';
 export type NoSessionAction = 'none' | 'notify' | 'pause';
 export type TestResultCode = 'ok' | 'status_only' | 'auth_failed' | 'unreachable' | 'wrong_device';
 export type PrintResult = 'finished' | 'cancelled' | 'failed' | 'unknown';
@@ -134,7 +152,52 @@ export interface MaterialSlot {
   type: string | null;
   color: string | null;
   loaded: boolean;
+  /** Its filament is in the print head. */
+  active?: boolean;
+  remainingPercent?: number | null;
+  remainingGrams?: number | null;
+  /** The printer knows the spool by its tag: material and colour cannot be changed. */
+  identified?: boolean;
+  /** The changer it belongs to. */
+  changer?: number | null;
+  drying?: { temperature: number; hours: number } | null;
 }
+
+export type FilamentStep =
+  'heating' | 'cutting' | 'loading' | 'unloading' | 'purging' | 'reading' | 'switching' | 'homing' | 'working';
+
+export interface MaterialChanger {
+  id: number;
+  name: string;
+  humidityPercent: number | null;
+  temperature: number | null;
+  /** Null: it cannot dry. */
+  drying: {
+    active: boolean;
+    minutesLeft: number | null;
+    maxTemperature: number;
+    blocked: 'power' | 'filament' | 'other' | null;
+  } | null;
+}
+
+export interface FilamentState {
+  operation: { step: FilamentStep; slot: number | null } | null;
+  changers: MaterialChanger[];
+  /** `waiting`: the printer waits for somebody. `failed`: the last operation did not work. */
+  problem: { code: 'waiting' | 'failed'; text: string; url?: string } | null;
+}
+
+/** One command for filament, movement or temperature, as `POST /:id/operations` takes it. */
+export type PrinterOperation =
+  | { action: 'load'; slot?: number }
+  | { action: 'unload' | 'retry' | 'done' | 'home' }
+  | { action: 'slot'; slot: number; material: string; color: string }
+  | { action: 'rfid'; slot: number }
+  | { action: 'dry'; changer: number; celsius: number; hours: number }
+  | { action: 'dry-stop'; changer: number }
+  | { action: 'extrude'; millimetres: number }
+  | { action: 'move'; axis: Axis; millimetres: number }
+  | { action: 'temperature'; heater: Heater; celsius: number };
 
 export interface MachineView {
   printerId: number;
@@ -154,11 +217,19 @@ export interface MachineView {
   totalLayers: number | null;
   temperatures: {
     nozzle: number | null;
+    nozzleTarget: number | null;
     bed: number | null;
+    bedTarget: number | null;
     chamber: number | null;
   } | null;
   light: boolean | null;
   materials: MaterialSlot[];
+  filament: FilamentState;
+  /** Whether the printer knows where its axes are; null when it does not say. */
+  homed: boolean | null;
+  /** The axis along which the bed moves instead of the print head. */
+  bedAxis: 'y' | 'z' | null;
+  maxTemperatures: Record<Heater, number | null>;
   usedGrams: number | null;
   estimated: boolean;
   faults: { severity: 'info' | 'warning' | 'serious'; text: string; url?: string }[];
@@ -306,6 +377,9 @@ export const fetchOverview = (resourceIds?: number[]) =>
   request<OverviewEntry[]>(`/overview${resourceIds ? `?resourceIds=${resourceIds.join(',')}` : ''}`);
 export const sendCommand = (id: number, action: 'pause' | 'resume' | 'cancel' | 'light', on?: boolean) =>
   request<null>(`/${id}/commands`, json('POST', { action, on }));
+/** `sent`: it takes longer, the state of the printer tells the rest. */
+export const operatePrinter = (id: number, operation: PrinterOperation) =>
+  request<{ result: 'done' | 'sent' }>(`/${id}/operations`, json('POST', operation));
 export const startPrint = (
   id: number,
   body: { fileId: number; plate: number; materialMapping?: number[]; bedConfirmed: boolean },

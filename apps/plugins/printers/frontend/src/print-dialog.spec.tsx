@@ -99,7 +99,7 @@ it('starts a file only after the bed is confirmed and warns about the session en
     usage: { autoEndAt: new Date(Date.now() + 30 * 60_000).toISOString() },
   });
   mount(<PrinterPanel resourceId={1} />);
-  expect(await screen.findByText('Loaded: PLA')).toBeTruthy();
+  expect(await screen.findByRole('list', { name: 'Loaded material' })).toBeTruthy();
   fireEvent.click(screen.getByRole('button', { name: 'Print a file' }));
   fireEvent.click(await screen.findByText('cube.gcode'));
   expect(await screen.findByText('About 2 h 06 min · 34 g · PLA')).toBeTruthy();
