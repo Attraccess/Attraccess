@@ -400,7 +400,7 @@ describe('destructive runtime shell transaction and offline stream fixtures', ()
       expect({ status: result.status, stderr: result.stderr }).toEqual({ status: 0, stderr: '' });
       expect(fixture.containers()).toEqual([]);
       expect(existsSync(join(fixture.root, tx))).toBe(false);
-      expect(existsSync(join(fixture.root, config, 'install.lock'))).toBe(true);
+      expect(existsSync(join(fixture.root, config))).toBe(false);
     } finally {
       if (holder.exitCode === null) holder.kill();
       await completion;
