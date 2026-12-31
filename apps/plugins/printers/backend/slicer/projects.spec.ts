@@ -184,6 +184,7 @@ describe('slicing projects', () => {
         String(printerId),
         write,
         seen ?? undefined,
+        undefined,
         request(2, STL),
       );
     const first = await add('u1', project.writes.common);
@@ -313,6 +314,15 @@ describe('slicing projects', () => {
     await slicing.controller.addModel(printerId, project.id, 'more.stl', request(2, STL));
     const late = slicing.controller.update(printerId, project.id, { objects: project.objects }, request(2));
     await expect(late).rejects.toMatchObject({ code: 'invalid_project' });
+  });
+
+  it('keeps a deleted model its person may still put back', async () => {
+    const project = await slicing.createProject();
+    await slicing.controller.update(printerId, project.id, { objects: [] }, request(2));
+    const keep = project.meshes[0].id;
+    await slicing.controller.addModel(printerId, project.id, 'more.stl', request(2, STL), keep);
+    const back = slicing.controller.update(printerId, project.id, { objects: project.objects }, request(2));
+    await expect(back).resolves.toMatchObject({ objects: [{ meshId: keep }] });
   });
 
   it('leaves no files behind when an upload cannot be kept', async () => {

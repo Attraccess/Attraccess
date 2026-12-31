@@ -194,6 +194,16 @@ describe('a printer with several nozzles, plates and profiles', () => {
     expect(narrow.processes).toContainEqual(expect.objectContaining({ key: process, name: 'Our process' }));
     expect(wide.filaments).toContainEqual(expect.objectContaining({ key: pla }));
     expect(wide.processes).not.toContainEqual(expect.objectContaining({ key: process }));
+
+    // A manager who sets the printer up chooses from the same ones.
+    const admin = slicing.rig.slicerProfiles;
+    const fitting = await admin.fitting(builtin('machine'));
+    expect(fitting.diameter).toBe(0.4);
+    expect(fitting.filaments).toContainEqual({ key: pla, name: 'Our PLA', type: 'PLA' });
+    expect(fitting.processes.map(({ key }) => key)).toEqual(narrow.processes.map(({ key }) => key));
+    const machine = await admin.import(JSON.stringify({ type: 'machine', name: 'Our printer', inherits: 'machine' }));
+    const onOwn = await admin.fitting({ source: 'imported', id: machine.id });
+    expect(onOwn.processes).toContainEqual(expect.objectContaining({ key: 'strong', ref: builtin('strong') }));
     const { id } = await slicing.createProject();
     await choose(id, { process, profileStrength: true, filaments: { single: pla } });
     await slicing.slice(id);

@@ -36,6 +36,8 @@ export interface NozzleCache {
   limits: PrinterLimits;
   /** Keys of the filaments it names as its usual ones. */
   usualFilaments: string[];
+  /** The printing profile it names as its usual one. */
+  standardProcess: string | null;
   /** The built-in printer profile it is or inherits from, and the name of an own one. */
   system: string;
   own: string;
@@ -240,6 +242,24 @@ export class SlicerProfiles {
     };
   }
 
+  /** What a manager may choose from for a nozzle: everything that fits its printer profile. */
+  async fitting(ref: ProfileRef) {
+    const cache = await this.cacheOf(ref);
+    const [builtin, own] = [await this.builtin(cache), importedProfiles(await this.readImported(), cache)];
+    return {
+      diameter: cache.diameter,
+      standardProcess: cache.standardProcess,
+      usualFilaments: cache.usualFilaments,
+      processes: [...own.processes, ...builtin.processes].map(({ key, name, ref: profile, layerHeight }) => ({
+        key,
+        name,
+        ref: profile,
+        layerHeight,
+      })),
+      filaments: [...own.filaments, ...builtin.filaments].map(({ key, name, type }) => ({ key, name, type })),
+    };
+  }
+
   /* ----- the settings of a printer ----- */
 
   private async cacheOf(ref: ProfileRef): Promise<NozzleCache> {
@@ -260,6 +280,7 @@ export class SlicerProfiles {
       volume,
       limits: limitsOfMachine(values),
       usualFilaments: list(values['default_filament_profile']).map(filamentName),
+      standardProcess: first(values['default_print_profile']) ?? null,
       system,
       own,
       vendor,

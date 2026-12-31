@@ -172,6 +172,8 @@ export interface Joining<T> {
   prepare(added: readonly CommonObject[]): Promise<unknown>;
   /** What the file's write id becomes, told the one before. */
   stamp(before: string | null): string;
+  /** Models that stay although no object uses them: the sender may put their objects back. */
+  keep?: ReadonlySet<string>;
   /** Told the file as it is just before the model joins it. */
   before(row: SliceProjectRow, scope: PluginTransactionScope): Promise<void>;
   /** Reads the answer in the same transaction, so nobody else's change gets into it. */
@@ -321,7 +323,7 @@ export class SliceProjects {
     );
   }
 
-  /** Adds a model to the file as it is by then, and forgets the models that no object uses any more. */
+  /** Adds a model to the file as it is by then, and forgets the models that nothing needs any more. */
   addModel<T>(project: SliceProjectRow, fileName: string, body: Readable, joining: Joining<T>): Promise<T> {
     // Counts against the owner of the file, also when a manager adds it.
     return this.receive(project.userId, fileName, body, async (added) => {
@@ -333,7 +335,9 @@ export class SliceProjects {
         await joining.before(row, scope);
         const standing = row.objects as CommonObject[];
         const stored = row.meshes as MeshInfo[];
-        const kept = stored.filter((mesh) => standing.some((object) => object.meshId === mesh.id));
+        const kept = stored.filter(
+          (mesh) => joining.keep?.has(mesh.id) || standing.some((object) => object.meshId === mesh.id),
+        );
         const dropped = stored.filter((mesh) => !kept.includes(mesh));
         const meshes = [...kept, ...added];
         const objects = [...standing, ...fresh];

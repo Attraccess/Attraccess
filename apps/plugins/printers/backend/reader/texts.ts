@@ -77,7 +77,6 @@ export function failureLine(failure: PrinterFailure, lang: Lang): string {
     .replace(/[“”„]/g, '"')
     .replace(/[–—]/g, '-')
     .replace(/…/g, '...')
-    // eslint-disable-next-line no-control-regex
     .replace(/[^\u0020-\u00ff]/g, '?');
   if (full.length <= LINE_LENGTH) return full;
   const end = /\s\([\w-]+\)$/.exec(full)?.[0] ?? '';

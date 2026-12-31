@@ -337,6 +337,8 @@ export class SlicerController {
     @Query('write') write: string | undefined,
     /** The write of what all printers share that the sender knows of. */
     @Query('seen') seen: string | undefined,
+    /** Models no object uses any more that the sender may still put back, by id and separated by commas. */
+    @Query('keep') keep: string | undefined,
     @Req() request: AuthenticatedRequest,
   ): Promise<ProjectView> {
     const { project, printer, grant } = await this.onPrinter(request, fileId, printerId);
@@ -349,6 +351,7 @@ export class SlicerController {
         // All of them: where the printer has no places yet, the others are measured too.
         prepare: (added) => this.plates.extents([...(project.objects as CommonObject[]), ...added]),
         stamp: (before) => uploadStamp(writeId, before, seen || null),
+        keep: new Set(String(keep ?? '').split(',')),
         before: async (row, scope) => {
           const view = await this.plates.view(row, printer, grant.volume, scope);
           // The person sees the objects where this printer shows them: keep that, so only the new one looks for a place.

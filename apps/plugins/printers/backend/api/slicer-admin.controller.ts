@@ -22,7 +22,6 @@ import { MANAGE_PRINTERS } from '../permissions';
 import { PrinterAdmin } from '../printers/admin.service';
 import { SlicerClient, SlicerError } from '../slicer/client';
 import { ImportProfileDto, SlicerSettingsDto, SlicingSetupDto } from '../slicer/dto';
-import { filamentName } from '../slicer/offered';
 import { SlicerProfiles, suggestMachine } from '../slicer/profiles.service';
 import { SlicerSettings } from '../slicer/settings.service';
 import { PrinterErrorsInterceptor } from './errors.interceptor';
@@ -90,13 +89,19 @@ export class SlicerAdminController {
   }
 
   @Get('slicer/options')
-  @ApiOperation({ summary: 'The process and filament profiles made for a printer profile' })
-  async options(@Query('vendor') vendor: string | undefined, @Query('machine') machine: string | undefined) {
-    const { processes, filaments } = await this.ask(this.client.options(String(vendor ?? ''), String(machine ?? '')));
-    return {
-      processes: processes.map(({ name, layerHeight }) => ({ name, layerHeight })),
-      filaments: filaments.map(({ name, type }) => ({ key: filamentName(name), name: filamentName(name), type })),
-    };
+  @ApiOperation({ summary: 'The process and filament profiles that fit a built-in or an imported printer profile' })
+  options(
+    @Query('vendor') vendor: string | undefined,
+    @Query('machine') machine: string | undefined,
+    @Query('imported') imported: string | undefined,
+  ) {
+    return this.ask(
+      this.profiles.fitting(
+        imported
+          ? { source: 'imported', id: Number.parseInt(imported, 10) || 0 }
+          : { source: 'builtin', vendor: String(vendor ?? ''), name: String(machine ?? '') },
+      ),
+    );
   }
 
   @Get('slicer/profiles')
