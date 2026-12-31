@@ -210,20 +210,22 @@ void testConnectionSettingsKeyboard(SdlDisplay &display, const std::filesystem::
         settle();
         expectClosed();
 
-        // The chosen network in the opened list is readable: dark text on the brand color.
-        auto *networks = findWidget(lv_obj_get_child(lv_tabview_get_content(tabs), 0), &lv_dropdown_class);
-        lv_dropdown_open(networks);
-        settle();
-        auto *list = lv_dropdown_get_list(networks);
-        lv_obj_add_state(list, LV_STATE_CHECKED);
-        assert(lv_color_eq(lv_obj_get_style_bg_color(list, LV_PART_SELECTED), DisplayTheme::primary()));
-        assert(lv_color_eq(lv_obj_get_style_text_color(list, LV_PART_SELECTED), DisplayTheme::onPrimary()));
-        lv_obj_remove_state(list, LV_STATE_CHECKED);
-        lv_dropdown_close(networks);
-
         Display::transitionToScreen(&Display::initScreen);
         settle();
         settings.enablePinLock();
     }
+
+    // Last, because LVGL leaves the list as the last child of the screen, where the PIN lock overlay is looked up above.
+    // The chosen network in the opened list is readable: dark text on the brand color.
+    auto *networks = findWidget(lv_obj_get_child(lv_tabview_get_content(childOfType(settings.getScreen(), &lv_tabview_class)), 0), &lv_dropdown_class);
+    lv_dropdown_open(networks);
+    settle();
+    auto *list = lv_dropdown_get_list(networks);
+    lv_obj_add_state(list, LV_STATE_CHECKED);
+    assert(lv_color_eq(lv_obj_get_style_bg_color(list, LV_PART_SELECTED), DisplayTheme::primary()));
+    assert(lv_color_eq(lv_obj_get_style_text_color(list, LV_PART_SELECTED), DisplayTheme::onPrimary()));
+    lv_obj_remove_state(list, LV_STATE_CHECKED);
+    lv_dropdown_close(networks);
+    settle();
     State::setDefaultLanguage("de");
 }
