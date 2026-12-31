@@ -33,7 +33,8 @@ export function Sidebar({ isCollapsed, toggleCollapsed }: SidebarProps) {
 
         {/* DOM order follows the visual order, so Tab reaches the buttons in the order they are shown. */}
         <div className={`flex items-center gap-1 ${isCollapsed ? 'flex-col' : ''}`}>
-          {!isCollapsed && <SystemAlertIcon />}
+          {/* The header is just wide enough: closer to the bell and without a ring offset, the focus ring stays off the logo. */}
+          {!isCollapsed && <SystemAlertIcon className="-mr-1 [--ring-offset-width:0px]" />}
           {!isCollapsed && <NotificationBell />}
           <Button
             variant="ghost"

@@ -63,8 +63,10 @@ export function SystemAlertBanner() {
           )}
         </div>
       </AlertContent>
+      {/* The invisible ::before makes the touch target 44 px. */}
       <CloseButton
         ref={focusRestoredBanner}
+        className="before:absolute before:-inset-2.5 before:content-['']"
         aria-label={t('hide')}
         onPress={() => hideSystemAlerts(alerts)}
         data-cy="system-alert-hide"
