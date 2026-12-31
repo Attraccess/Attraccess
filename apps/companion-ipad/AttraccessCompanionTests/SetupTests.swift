@@ -90,6 +90,18 @@ import Testing
         #expect(rig.companion.phase == .running)
     }
 
+    @Test func saysThatThereIsNoCamera() async throws {
+        let rig = try withPin()
+        rig.camera.access = .none
+        await register(rig, photos: Self.open)
+        await rig.companion.choose(photos: true)
+        #expect(rig.companion.phase == .setup(.noCamera))
+        #expect(rig.camera.questions == 0)
+        rig.companion.checkLock()
+        await rig.settle()
+        #expect(rig.companion.phase == .running)
+    }
+
     @Test func dropsTheQuestionWhenAttraccessForbidsPhotosMeanwhile() async throws {
         let rig = try withPin()
         await register(rig, photos: Self.open)
@@ -118,6 +130,12 @@ import Testing
         await rig.answerSignIn(locked: false)
         #expect(rig.socket.data(of: "COMPANION_AUTHENTICATE").last?["canLock"] as? Bool == false)
         #expect(rig.companion.phase == .setup(.lockRefused))
+
+        // A second look says that nothing changed.
+        rig.companion.checkLock()
+        await rig.settle()
+        #expect(rig.companion.phase == .setup(.lockStillRefused))
+        await rig.answerSignIn(locked: false)
 
         rig.mode.answer = .allow
         rig.companion.checkLock()

@@ -13,8 +13,11 @@ final class Companion {
         case photos
         /// iPadOS does not let the app use the camera.
         case cameraRefused
+        case noCamera
         case checkingLock
         case lockRefused
+        /// Somebody had it checked again.
+        case lockStillRefused
     }
 
     enum Phase: Equatable {
@@ -274,7 +277,11 @@ final class Companion {
         audit.choose(photos: photos)
         if photos { await audit.askForCamera() }
         guard phase == .setup(.photos) else { return }
-        if photos, audit.access == .denied { phase = .setup(.cameraRefused) } else { checkLock() }
+        switch audit.access {
+        case .denied where photos: phase = .setup(.cameraRefused)
+        case .none where photos: phase = .setup(.noCamera)
+        default: checkLock()
+        }
     }
 
     /// Photos may be switched on in Attraccess at any time, but iPadOS never asks for the camera on a locked iPad.
@@ -288,16 +295,19 @@ final class Companion {
         }
     }
 
+    private var isLockRefused: Bool { phase == .setup(.lockRefused) || phase == .setup(.lockStillRefused) }
+
     /// Locks and unlocks the iPad once, to see whether iPadOS allows it, and tells the server.
     func checkLock() {
         let isSetup = phase != .running
+        let wasRefused = isLockRefused
         if isSetup { phase = .setup(.checkingLock) }
         isCheckingLock = true
         inTurn {
             let works = await self.tryLock()
             self.isCheckingLock = false
             self.note(canLock: works)
-            if isSetup { self.phase = works ? .running : .setup(.lockRefused) }
+            if isSetup { self.phase = works ? .running : .setup(wasRefused ? .lockStillRefused : .lockRefused) }
             // The server asks for the state again with the next sign-in, and hears then what was found out.
             if self.isOpen { self.connect() }
         }
@@ -313,7 +323,7 @@ final class Companion {
 
     /// The person wants to go on although the iPad cannot be locked; the page then says so.
     func continueWithoutLock() {
-        if phase == .setup(.lockRefused) { phase = .running }
+        if isLockRefused { phase = .running }
     }
 
     // MARK: PIN exit
@@ -463,7 +473,7 @@ final class Companion {
         }
         // Set up meanwhile, and locked by the server: the page is what people need now. Whoever stands there next must
         // not answer the questions of the setup.
-        if [.setup(.lockRefused), .setup(.photos), .setup(.cameraRefused)].contains(phase) {
+        if isLockRefused || [.setup(.photos), .setup(.cameraRefused), .setup(.noCamera)].contains(phase) {
             preferences.isPhotoQuestionOpen = false
             phase = .running
         }

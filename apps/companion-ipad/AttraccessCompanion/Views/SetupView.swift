@@ -19,11 +19,14 @@ struct SetupView: View {
                 case .photos:
                     PhotoQuestionView(answer: companion.choose)
                 case .cameraRefused:
-                    CameraRefusedView(proceed: companion.checkLock)
+                    NoPhotosView(problem: "camera.refused", advice: "camera.allow", proceed: companion.checkLock)
+                case .noCamera:
+                    NoPhotosView(problem: "camera.none", proceed: companion.checkLock)
                 case .checkingLock:
                     progress("setup.checkingLock")
-                case .lockRefused:
+                case .lockRefused, .lockStillRefused:
                     LockProblemView(
+                        problem: step == .lockStillRefused ? "lockProblem.still" : "lockProblem.text",
                         retry: companion.checkLock, proceed: companion.continueWithoutLock
                     )
                 }

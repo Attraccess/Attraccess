@@ -27,14 +27,16 @@ struct PhotoQuestionView: View {
     }
 }
 
-/// The person said yes, and then did not allow iPadOS to give the app the camera.
-struct CameraRefusedView: View {
+/// The person said yes, but the app cannot use a camera.
+struct NoPhotosView: View {
+    let problem: String
+    var advice: LocalizedStringKey?
     let proceed: () -> Void
 
     var body: some View {
         Form {
-            Section { ProblemLabel(key: "camera.refused") }
-            Section { Text("camera.allow") }
+            Section { ProblemLabel(key: problem) }
+            if let advice { Section { Text(advice) } }
             Button("setup.continue", action: proceed).accessibilityIdentifier("camera-continue")
         }
     }
