@@ -1,9 +1,10 @@
 // The messages of the printer's MQTT interface, and reading its answers.
+import { randomInt } from 'node:crypto';
 import { EXTERNAL_SPOOL_SLOT, PrinterError, type PrinterCommand } from '../contract';
 import { baseName, asNumber, asText } from '../shared/values';
 import { checkedPath, withoutExtension } from './files';
 import type { BambuModel } from './models';
-import type { Report } from './report';
+import { FIRST_AMS_HT, type Report } from './report';
 
 export interface Request {
   /** `print` or `system`. */
@@ -25,14 +26,49 @@ export interface StartedJob {
   filePath: string;
 }
 
+/** What the plugin calls slot 254 is, to the printer, the spool holder it reports. */
+const externalId = (external: number | null) => external ?? EXTERNAL_SPOOL_SLOT;
+
+/** Which unit and which tray of it a slot is: units of four, an AMS HT with an id of its own, the spool holder. */
+function trayOf(slot: number, external: number | null): { ams_id: number; slot_id: number } {
+  if (slot < 0) return { ams_id: 255, slot_id: 255 };
+  if (slot === EXTERNAL_SPOOL_SLOT) return { ams_id: externalId(external), slot_id: 0 };
+  return slot >= FIRST_AMS_HT ? { ams_id: slot, slot_id: 0 } : { ams_id: Math.floor(slot / 4), slot_id: slot % 4 };
+}
+
+/** What the P2S and the H2 series want to know beyond the others. */
+function modernStart(fileName: string, model: BambuModel, external: number | null, mapping: number[] | undefined) {
+  // Two spool holders are only told apart in `ams_mapping2`.
+  const flat = (slot: number) => (slot !== EXTERNAL_SPOOL_SLOT ? slot : model.dualNozzle ? -1 : externalId(external));
+  // The firmware takes a job with the ids of an earlier one for that one.
+  const id = String(randomInt(1, 2 ** 31 - 1));
+  return {
+    file: fileName,
+    project_id: id,
+    subtask_id: id,
+    task_id: id,
+    bed_leveling: 1,
+    auto_bed_leveling: 1,
+    flow_cali: 0,
+    extrude_cali_flag: 0,
+    vibration_cali: 1,
+    timelapse: 0,
+    layer_inspect: 0,
+    ...(mapping ? { ams_mapping: mapping.map(flat), ams_mapping2: mapping.map((slot) => trayOf(slot, external)) } : {}),
+  };
+}
+
 export function startRequest(
   command: StartCommand,
   model: BambuModel,
   hasAms: boolean,
+  /** The id of the spool holder, when the printer reports one. */
+  externalSpool: number | null = null,
 ): { request: Request; job: StartedJob } {
   const path = checkedPath(command.path);
-  const fileName = baseName(path);
-  if (fileName.toLowerCase().endsWith('.gcode')) {
+  const storedName = baseName(path);
+  const fileName = command.name ?? storedName;
+  if (storedName.toLowerCase().endsWith('.gcode')) {
     return {
       request: { group: 'print', body: { command: 'gcode_file', param: `/sdcard${path}` } },
       job: { fileName, filePath: path },
@@ -53,7 +89,7 @@ export function startRequest(
       body: {
         command: 'project_file',
         param: `Metadata/plate_${plate}.gcode`,
-        url: model.ftpUrl ? `ftp://${path}` : `file:///sdcard${path}`,
+        url: model.start === 'x1' ? `file:///sdcard${path}` : `ftp://${path}`,
         subtask_name: withoutExtension(fileName),
         project_id: '0',
         profile_id: '0',
@@ -68,6 +104,9 @@ export function startRequest(
         layer_inspect: false,
         use_ams: useAms,
         ...(useAms && mapping ? { ams_mapping: mapping } : {}),
+        ...(model.start === 'h2'
+          ? modernStart(storedName, model, externalSpool, mapping ?? (hasAms ? undefined : [EXTERNAL_SPOOL_SLOT]))
+          : {}),
       },
     },
     job: { fileName, filePath: path },
@@ -100,7 +139,8 @@ export interface Answer {
   accepted: boolean;
   /** Refused because the command was not signed. */
   unsigned: boolean;
-  reason: string | null;
+  /** The number of the error it was refused with. */
+  errorCode: number | null;
 }
 
 /** The printer's answer to the request with this command and sequence id; null for any other report. */
@@ -114,5 +154,5 @@ export function readAnswer(payload: Report, request: Request, sequenceId: string
   const reason = asText(body['reason'], 80);
   const unsigned =
     !accepted && (UNSIGNED_ERRORS.includes(errorCode ?? 0) || /verify failed|verification failed/i.test(reason ?? ''));
-  return { accepted, unsigned, reason: accepted ? null : (reason ?? (errorCode ? `error ${errorCode}` : null)) };
+  return { accepted, unsigned, errorCode: accepted ? null : errorCode || null };
 }

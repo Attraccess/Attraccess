@@ -29,6 +29,7 @@ import { SlicerSettings } from '../slicer/settings.service';
 import { Slicing } from '../slicer/slice.service';
 import { PrinterAdmin } from '../printers/admin.service';
 import { PrinterConnections } from '../printers/connections.service';
+import { PrinterErrorTexts } from '../printers/error-texts.service';
 import { PrinterHealth } from '../printers/health.service';
 import { PrinterStore } from '../printers/store';
 import { PrinterCounters } from '../prints/counters';
@@ -80,6 +81,7 @@ export class PrinterRig {
   private readonly handlers = new Map<string, Set<(payload: never) => unknown>>();
 
   readonly store: PrinterStore;
+  readonly errorTexts: PrinterErrorTexts;
   readonly connections: PrinterConnections;
   readonly notifier: PrinterNotifier;
   readonly recorder: PrintRecorder;
@@ -115,7 +117,8 @@ export class PrinterRig {
     this.context = this.createContext();
     const clock = () => this.now;
     this.store = new PrinterStore(this.context);
-    this.connections = new PrinterConnections(this.context, this.store);
+    this.errorTexts = new PrinterErrorTexts(this.context, this.store, clock);
+    this.connections = new PrinterConnections(this.context, this.store, this.errorTexts);
     // Tests see every change at once.
     this.connections.quietMs = 0;
     const audit = new PrinterAudit(this.context);

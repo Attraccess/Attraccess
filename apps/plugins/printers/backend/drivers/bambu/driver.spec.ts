@@ -126,7 +126,7 @@ describe('bambu driver', () => {
   it('tells a refused and an unanswered command apart', async () => {
     const opened = await ready();
     fake.answer = { result: 'fail', reason: 'busy' };
-    expect(await opened.execute({ type: 'pause' })).toEqual({ outcome: 'rejected', reason: 'busy' });
+    expect(await opened.execute({ type: 'pause' })).toEqual({ outcome: 'rejected' });
     fake.answer = null;
     expect((await opened.execute({ type: 'pause' })).outcome).toBe('unconfirmed');
     expect(fake.requests.filter((item) => item.body['command'] === 'pause')).toHaveLength(2);

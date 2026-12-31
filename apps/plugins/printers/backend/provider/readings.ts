@@ -45,7 +45,7 @@ function valueOf(key: string, snapshot: PrinterSnapshot, now: Date): DeviceValue
     case 'light':
       return snapshot.light;
     case 'error':
-      return snapshot.faults.find((fault) => fault.severity !== 'info')?.text ?? null;
+      return snapshot.faults.find((fault) => fault.severity !== 'info')?.text.en ?? null;
     default:
       return null;
   }

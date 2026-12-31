@@ -25,6 +25,7 @@ import { PrinterNotifier } from './notifications/notifier';
 import { PRINTERS_PERMISSIONS } from './permissions';
 import { PrinterAdmin } from './printers/admin.service';
 import { PrinterConnections } from './printers/connections.service';
+import { PrinterErrorTexts } from './printers/error-texts.service';
 import { PrinterHealth } from './printers/health.service';
 import { PrinterStore } from './printers/store';
 import { PrinterCounters } from './prints/counters';
@@ -65,6 +66,7 @@ const plugin: PluginBackendModule = {
         { provide: PRINTERS_CLOCK, useValue: () => new Date() },
         PrinterErrorsInterceptor,
         PrinterStore,
+        PrinterErrorTexts,
         PrinterConnections,
         PrinterAudit,
         PrinterNotifier,

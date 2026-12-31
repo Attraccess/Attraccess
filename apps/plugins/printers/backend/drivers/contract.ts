@@ -68,6 +68,8 @@ export interface MaterialSlot {
   /** `#rrggbb`; null when unknown. */
   color: string | null;
   loaded: boolean;
+  /** The maker's number of the filament (`GFA01`), when the printer reads or was told one. */
+  filamentId?: string;
 }
 
 /** The fault of a printer that is not reached because it shows another certificate; current while it is offline. */
@@ -77,10 +79,13 @@ export interface PrinterFault {
   code: string;
   /** `serious`: the printer stopped or cannot print until somebody acts. It blocks the machine. */
   severity: 'info' | 'warning' | 'serious';
-  text: string;
+  text: DeviceText;
   /** A page that explains the fault. */
-  url?: string;
+  url?: DeviceText;
 }
+
+/** What a printer or its firmware says in one language only. */
+export const sameText = (text: string): DeviceText => ({ en: text, de: text });
 
 export interface PrinterJob {
   /** Stable across reconnects when the printer has such an id, else null. */
@@ -109,6 +114,8 @@ export interface PrinterSnapshot {
   temperatures: PrinterTemperatures;
   light: boolean | null;
   materials: MaterialSlot[];
+  /** Diameter of the fitted nozzle in mm, when the printer tells it. */
+  nozzleDiameter?: number | null;
   /** Grams used by the current (or just ended) job as measured by the printer itself. Null when it cannot measure. */
   measuredGrams: number | null;
   /** `progress` also counts heating and calibrating, so material is estimated from where printing began. */
@@ -184,6 +191,8 @@ export type PrinterCommand =
       type: 'start';
       /** A path as `listFiles` or `uploadFile` gave it. */
       path: string;
+      /** The file's own name, when it is stored under another one. */
+      name?: string;
       /** Plate inside a 3MF, starting at 1. */
       plate?: number;
       /** Per filament of the file (in file order) the printer slot to take it from; -1 when unused. */
@@ -194,6 +203,17 @@ export interface CommandResult {
   outcome: DeviceActionOutcome;
   /** A code of `provider/reasons.ts` or a sentence; never a secret, address or credential. */
   reason?: string | null;
+  /** Which error the printer refused with, when it names one. */
+  refusal?: PrinterRefusal;
+}
+
+export interface PrinterRefusal {
+  /** As the printer shows it, for example `0500-4002`. */
+  code: string;
+  /** The maker's explanation; null when it is not known. */
+  text: DeviceText | null;
+  /** A page about the maker's error codes. */
+  url: DeviceText;
 }
 
 export interface FoundPrinter {
@@ -248,6 +268,8 @@ export const DEFAULT_TIMING: DriverTiming = {
 export interface DriverContext {
   logger: DriverLogger;
   timing: DriverTiming;
+  /** The maker's text for an error number in upper case hex, when Attraccess knows it. */
+  errorText?(code: string): DeviceText | null;
 }
 
 export interface PrinterConnection {

@@ -4,6 +4,7 @@ import {
   isActive,
   offlineSnapshot,
   PrinterError,
+  sameText,
   type CameraImage,
   type Capability,
   type CommandResult,
@@ -136,7 +137,7 @@ export class OctoPrintConnection implements PrinterConnection {
       job: job.job ?? null,
       progress: job.progress ?? null,
       state: printer?.state ?? {
-        text: asText(job.state) ?? 'Offline',
+        text: sameText(asText(job.state) ?? 'Offline'),
         error: job.error,
         flags: { closedOrError: true },
       },

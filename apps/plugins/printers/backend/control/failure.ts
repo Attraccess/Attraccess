@@ -69,7 +69,19 @@ const FAILURES = {
     'The file could not be sent to the printer.',
     'Die Datei konnte nicht an den Drucker gesendet werden.',
   ],
-  rejected: [502, 'The printer refused.', 'Der Drucker hat abgelehnt.'],
+  rejected: [
+    502,
+    'The printer refused. Look at the printer’s screen.',
+    'Der Drucker hat abgelehnt. Sehen Sie auf den Bildschirm des Druckers.',
+  ],
+  rejected_because: [502, 'The printer refused: {text} ({code})', 'Der Drucker hat abgelehnt: {text} ({code})'],
+  rejected_code: [502, 'The printer refused with error {code}.', 'Der Drucker hat mit Fehler {code} abgelehnt.'],
+  rejected_status: [502, 'The printer refused (HTTP {status}).', 'Der Drucker hat abgelehnt (HTTP {status}).'],
+  rejected_credentials: [
+    502,
+    'The printer refused the stored credentials.',
+    'Der Drucker hat die gespeicherten Zugangsdaten abgelehnt.',
+  ],
   unconfirmed: [
     502,
     'The printer did not confirm it. Look at the printer before trying again.',
@@ -234,13 +246,18 @@ const FAILURES = {
 
 export type FailureCode = keyof typeof FAILURES;
 
-/** What a text names, such as `{max}`. */
-export type FailureValues = Readonly<Record<string, string | number>>;
+/** What a text names, such as `{max}`; a text of its own when it differs by language. */
+export type FailureValues = Readonly<Record<string, string | number | DeviceText>>;
 
 export function failureText(code: FailureCode, values: FailureValues = {}): DeviceText {
-  const fill = (text: string) =>
-    Object.entries(values).reduce((result, [name, value]) => result.replace(`{${name}}`, String(value)), text);
-  return { en: fill(FAILURES[code][1]), de: fill(FAILURES[code][2]) };
+  const fill = (text: string, language: 'en' | 'de') =>
+    Object.entries(values).reduce(
+      (result, [name, value]) =>
+        // By function: a `$` in the value stands for itself.
+        result.replace(`{${name}}`, () => String(typeof value === 'object' ? value[language] : value)),
+      text,
+    );
+  return { en: fill(FAILURES[code][1], 'en'), de: fill(FAILURES[code][2], 'de') };
 }
 
 export const failureStatus = (code: FailureCode): number => FAILURES[code][0];
@@ -249,6 +266,8 @@ export class PrinterFailure extends Error {
   constructor(
     readonly code: FailureCode,
     readonly values?: FailureValues,
+    /** A page that explains it. */
+    readonly help?: DeviceText,
   ) {
     super(code);
     this.name = 'PrinterFailure';

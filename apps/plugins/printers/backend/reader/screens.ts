@@ -4,7 +4,7 @@ import type { PrinterRights } from '../control/access.service';
 import { isActive, type PrinterSnapshot } from '../drivers/contract';
 import { platesOf } from '../files/plates-of';
 import type { FileRow, PrinterRow } from '../storage';
-import { duration, stateText, text, type Lang } from './texts';
+import { duration, LINE_LENGTH, stateText, text, type Lang } from './texts';
 
 export const FILES_PER_PAGE = 4;
 
@@ -20,7 +20,7 @@ const shortName = (name: string) => (name.length <= 48 ? name : `${name.slice(0,
 
 const line = (value: string, style?: 'small' | 'large' | 'title'): ReaderUiNode => ({
   t: 'text',
-  text: value.slice(0, 160),
+  text: value.slice(0, LINE_LENGTH),
   ...(style ? { style } : {}),
 });
 

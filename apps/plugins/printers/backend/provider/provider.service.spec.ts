@@ -1,7 +1,7 @@
 import type { DeviceObserver } from '@attraccess/plugins-backend-sdk';
 import { PrinterRig } from '../testing/rig.test-utils';
 import { readingOf } from './readings';
-import { offlineSnapshot } from '../drivers/contract';
+import { sameText, offlineSnapshot } from '../drivers/contract';
 import { reachable } from '../testing/fake-brand.test-utils';
 
 const observer = () => ({
@@ -92,7 +92,7 @@ describe('the printer as a device', () => {
     await flush();
     expect(seen.snapshot).toHaveBeenCalledTimes(1);
 
-    const fault = { code: 'f1', severity: 'serious' as const, text: 'Jam' };
+    const fault = { code: 'f1', severity: 'serious' as const, text: sameText('Jam') };
     device.report({ faults: [fault], state: 'error' });
     await flush();
     expect(seen.device).toHaveBeenCalled();
@@ -131,7 +131,7 @@ describe('the printer as a device', () => {
       job: { id: null, fileName: 'a.gcode', filePath: null },
       temperatures: { nozzle: 200, nozzleTarget: null, bed: 60, bedTarget: null, chamber: 30 },
       light: false,
-      faults: [{ code: 'x', severity: 'warning', text: 'Low' }],
+      faults: [{ code: 'x', severity: 'warning', text: sameText('Low') }],
     });
     const read = (key: string) => readingOf(key, snapshot, counters, now);
     for (const key of [

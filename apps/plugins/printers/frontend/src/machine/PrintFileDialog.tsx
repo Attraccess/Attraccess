@@ -13,6 +13,7 @@ import {
 import { deleteFile, fetchFiles, startPrint, type MachineView, type PrinterFile } from '../api';
 import { usePrinterTranslations } from '../i18n';
 import { errorText } from '../shared/errorText';
+import { FailureAlert } from '../shared/FailureAlert';
 import { libraryKey } from '../slicer/projectCache';
 import { formatDuration, formatGrams } from '../shared/format';
 import { RefreshNotice } from '../shared/RefreshNotice';
@@ -54,7 +55,7 @@ export function PrintFileDialog({
   const [bedConfirmed, setBedConfirmed] = useState(false);
   const [busy, setBusy] = useState(false);
   const [uploading, setUploading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<unknown>(null);
   const files = useQuery({ queryKey: ['printers', 'files', id], queryFn: () => fetchFiles(id) });
   const endsAt = useAutomaticEnd(resourceId, view.rights.hasSession);
   // The start being sent makes the printer busy: the dialog must not change under it.
@@ -89,7 +90,7 @@ export function PrintFileDialog({
       await deleteFile(id, item.id);
       select(null);
     } catch (failure) {
-      setError(`${t('files.deleteFailed')}: ${errorText(failure, language)}`);
+      setError(new Error(`${t('files.deleteFailed')}: ${errorText(failure, language)}`));
     }
     await reload();
   };
@@ -110,7 +111,7 @@ export function PrintFileDialog({
       await onStarted();
       onClose();
     } catch (failure) {
-      setError(errorText(failure, language));
+      setError(failure);
     } finally {
       setBusy(false);
     }
@@ -207,7 +208,7 @@ export function PrintFileDialog({
             {t('dialog.sending')}
           </p>
         )}
-        {error && <StatusAlert role="alert" status="danger" title={error} data-cy="printers-start-error" />}
+        {error !== null && <FailureAlert failure={error} data-cy="printers-start-error" />}
       </ModalBody>
       <ModalFooter className="pr:flex-wrap">
         <Button variant="secondary" onPress={onClose} isDisabled={locked}>

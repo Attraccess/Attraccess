@@ -284,6 +284,20 @@ const sliceJobs = table(
   },
 );
 
+/** What a maker's error numbers mean, per language. */
+const errorTexts = table(
+  {
+    language: f.string({ length: 8 }),
+    /** `ErrorList`; null until it was downloaded once. */
+    entries: f.json().optional(),
+    fetchedAt: f.timestamp({ column: 'fetched_at' }).optional(),
+    attemptedAt: f.timestamp({ column: 'attempted_at' }),
+    /** Names the last attempt: of several API instances, one downloads. */
+    claim: f.uuid(),
+  },
+  { primaryKey: ['language'] },
+);
+
 export const printersStorage = definePluginStorage({
   tables: {
     printers,
@@ -297,6 +311,7 @@ export const printersStorage = definePluginStorage({
     slicePlates,
     sliceJobs,
     filePrinters,
+    errorTexts,
   },
   migrations: [
     {
@@ -341,6 +356,11 @@ export const printersStorage = definePluginStorage({
           after = batch.at(-1)?.id ?? after;
         } while (batch.length === 200);
       },
+    },
+    {
+      version: 3,
+      name: 'error texts',
+      steps: [step.createTable('errorTexts', errorTexts)],
     },
   ],
 });

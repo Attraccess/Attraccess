@@ -15,7 +15,7 @@ import {
 } from '@attraccess/plugins-backend-sdk';
 import { PLUGIN_CONTEXT, PRINTERS_CLOCK, type Clock } from '../constants';
 import { PrinterControl, type ControlAction } from '../control/control.service';
-import { failureText, PrinterFailure } from '../control/failure';
+import { PrinterFailure } from '../control/failure';
 import { suggestedMapping } from '../control/materials';
 import { isStarting } from '../control/starting';
 import { PrinterFiles } from '../files/file.service';
@@ -26,7 +26,7 @@ import { PrinterStore } from '../printers/store';
 import type { PrinterRow } from '../storage';
 import { publishReaderServices } from './runtime';
 import { cancelScreen, fileScreen, filesScreen, mainScreen, messageScreen } from './screens';
-import { duration, stateText, text, type Lang } from './texts';
+import { duration, failureLine, stateText, text, type Lang } from './texts';
 
 /** The host waits 4 s for an answer: slower work goes on and reports on the next tap. */
 const ANSWER_BUDGET_MS = 2500;
@@ -162,7 +162,7 @@ export class PrinterReader implements OnModuleInit, OnModuleDestroy {
       return await this.handle(ctx, printer);
     } catch (error) {
       if (!(error instanceof PrinterFailure)) throw error;
-      return { screen: messageScreen(lang, failureText(error.code)[lang]) };
+      return { screen: messageScreen(lang, failureLine(error, lang)) };
     }
   }
 
@@ -242,7 +242,7 @@ export class PrinterReader implements OnModuleInit, OnModuleDestroy {
     const late = stored && this.clock().getTime() - stored.at < NOTICE_MS ? stored : null;
     const notice = late
       ? late.failure
-        ? failureText(late.failure.code)[ctx.language]
+        ? failureLine(late.failure, ctx.language)
         : text(ctx.language, late.key)
       : null;
     return {

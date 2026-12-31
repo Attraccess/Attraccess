@@ -3,10 +3,11 @@
 import { StatusAlert } from '@attraccess/plugins-frontend-ui';
 import type { MachineView } from '../api';
 import { usePrinterTranslations } from '../i18n';
-import { isRunning } from '../shared/format';
+import { isRunning, localized } from '../shared/format';
+import { HelpLink } from '../shared/HelpLink';
 
 export function PrinterNotes({ view }: { view: MachineView }) {
-  const { t } = usePrinterTranslations();
+  const { t, language } = usePrinterTranslations();
   const loaded = view.materials.filter((slot) => slot.loaded);
   const { control, hasSession, mayStartSession } = view.rights;
   return (
@@ -30,12 +31,12 @@ export function PrinterNotes({ view }: { view: MachineView }) {
       )}
       {/* The API drops the faults of an unreachable printer, except why it is not connected to (certificate). */}
       {view.faults.map((fault) => (
-        <StatusAlert key={fault.text} status={fault.severity === 'serious' ? 'danger' : 'warning'} title={fault.text}>
-          {fault.url && (
-            <a className="pr:underline" href={fault.url} target="_blank" rel="noreferrer noopener">
-              {t('card.faultHelp')}
-            </a>
-          )}
+        <StatusAlert
+          key={fault.text.en}
+          status={fault.severity === 'serious' ? 'danger' : 'warning'}
+          title={localized(fault.text, language)}
+        >
+          <HelpLink url={fault.url} />
         </StatusAlert>
       ))}
       {view.online && !view.controllable && (control || hasSession || mayStartSession) && (

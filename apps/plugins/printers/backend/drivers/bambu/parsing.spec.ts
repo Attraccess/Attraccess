@@ -45,8 +45,11 @@ describe('bambu parsing', () => {
     expect(hmsFault(0x0300_0100, 0x0001_0001)).toEqual({
       code: 'HMS_0300-0100-0001-0001',
       severity: 'serious',
-      text: 'HMS_0300-0100-0001-0001',
-      url: 'https://wiki.bambulab.com/en/x1/troubleshooting/hmscode/0300_0100_0001_0001',
+      text: { en: 'Printer message 0300-0100-0001-0001', de: 'Meldung des Druckers 0300-0100-0001-0001' },
+      url: {
+        en: 'https://wiki.bambulab.com/en/x1/troubleshooting/hmscode/0300_0100_0001_0001',
+        de: 'https://wiki.bambulab.com/de/x1/troubleshooting/hmscode/0300_0100_0001_0001',
+      },
     });
     expect(hmsFault(0x0c00_0300, 0x0003_000b).severity).toBe('warning');
     expect(printFault(0x07008011).code).toBe('0700-8011');

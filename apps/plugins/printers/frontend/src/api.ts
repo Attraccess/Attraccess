@@ -161,7 +161,7 @@ export interface MachineView {
   materials: MaterialSlot[];
   usedGrams: number | null;
   estimated: boolean;
-  faults: { severity: 'info' | 'warning' | 'serious'; text: string; url?: string }[];
+  faults: { severity: 'info' | 'warning' | 'serious'; text: Localized; url?: Localized }[];
 }
 
 export interface OverviewEntry {
@@ -231,6 +231,8 @@ export class PrintersApiError extends PluginApiError {
     readonly code?: string,
     readonly result?: TestResultCode,
     readonly text?: Localized,
+    /** A page that explains it. */
+    readonly help?: Localized,
   ) {
     super(message, status);
     this.name = 'PrintersApiError';
@@ -242,7 +244,7 @@ const host = createPluginApiClient('');
 
 /** The refusal an answer that is not `ok` stands for. */
 export async function refusalOf(response: Response): Promise<PrintersApiError> {
-  let parsed: { message?: string; code?: string; result?: TestResultCode; text?: Localized } = {};
+  let parsed: { message?: string; code?: string; result?: TestResultCode; text?: Localized; help?: Localized } = {};
   try {
     parsed = JSON.parse(await response.text()) ?? {};
   } catch {
@@ -260,6 +262,7 @@ export async function refusalOf(response: Response): Promise<PrintersApiError> {
     parsed.result,
     // A fault of the server says nothing a person could use, and only in English.
     parsed.text ?? (parsed.message === undefined || (status >= 500 && !parsed.code) ? unexplained : undefined),
+    parsed.help,
   );
 }
 

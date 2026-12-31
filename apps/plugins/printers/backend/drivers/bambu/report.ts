@@ -116,17 +116,43 @@ const bit = (bits: unknown, index: number): boolean | null => {
   return ((BigInt(`0x${bits}`) >> BigInt(index)) & 1n) === 1n;
 };
 
+/** `GFA01` for PLA Matte: Bambu's number of a filament, also of the generic ones. */
+const filamentId = (tray: Report | null): string | null => {
+  const id = asText(tray?.['tray_info_idx'], 20);
+  return id && /^\w+$/.test(id) ? id : null;
+};
+
 function slot(number: number, name: string, tray: Report | null, loaded: boolean): MaterialSlot {
+  const id = loaded ? filamentId(tray) : null;
   return {
     slot: number,
     name,
     type: loaded ? asText(tray?.['tray_type'], 30) : null,
     color: loaded ? color(tray?.['tray_color']) : null,
     loaded,
+    ...(id ? { filamentId: id } : {}),
   };
 }
 
-const FIRST_AMS_HT = 128;
+export const FIRST_AMS_HT = 128;
+
+/** A single spool holder is 254 on older printers and 255 on the P2S and the H2S; an H2D has both. */
+const EXTERNAL_IDS = [EXTERNAL_SPOOL_SLOT, 255];
+
+function externalTray(print: Report): Report | null {
+  const virtual = Array.isArray(print['vir_slot']) ? print['vir_slot'].map(asObject) : [];
+  for (const id of EXTERNAL_IDS) {
+    const tray = virtual.find((item) => asNumber(item?.['id']) === id);
+    if (tray) return tray;
+  }
+  return asObject(print['vt_tray']);
+}
+
+/** The number the printer itself gives its spool holder; the plugin always says `EXTERNAL_SPOOL_SLOT`. */
+export function externalSpoolId(print: Report): number | null {
+  const id = asNumber(externalTray(print)?.['id']);
+  return id !== null && EXTERNAL_IDS.includes(id) ? id : null;
+}
 
 /** AMS trays (numbered unit * 4 + tray; an AMS HT by its own id) and then the external spool. */
 export function materials(print: Report): MaterialSlot[] {
@@ -147,11 +173,17 @@ export function materials(print: Report): MaterialSlot[] {
       slots.push(slot(number, `Slot ${slots.length + 1}`, tray, loaded));
     }
   }
-  const virtual = Array.isArray(print['vir_slot']) ? print['vir_slot'].map(asObject) : [];
-  const external =
-    virtual.find((tray) => asNumber(tray?.['id']) === EXTERNAL_SPOOL_SLOT) ?? asObject(print['vt_tray']) ?? null;
+  const external = externalTray(print);
   if (external) slots.push(slot(EXTERNAL_SPOOL_SLOT, 'External spool', external, Boolean(external['tray_type'])));
   return slots;
+}
+
+/** The fitted nozzle's diameter in mm; the H2 series tells it per nozzle, the first is the one a print uses. */
+export function nozzleDiameter(print: Report): number | null {
+  const nozzles = asObject(asObject(print['device'])?.['nozzle'])?.['info'];
+  const first = Array.isArray(nozzles) ? asObject(nozzles[0]) : null;
+  const diameter = asNumber(print['nozzle_diameter']) ?? asNumber(first?.['diameter']);
+  return diameter !== null && diameter > 0 && diameter < 3 ? diameter : null;
 }
 
 /**

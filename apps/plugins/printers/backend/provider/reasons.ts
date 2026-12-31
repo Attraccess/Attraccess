@@ -2,6 +2,7 @@
 // texts for, or a sentence.
 import type { DeviceActionResult } from '@attraccess/plugins-backend-sdk';
 import { failureText, type FailureCode } from '../control/failure';
+import { refusalFailure, textOf } from '../control/refusal';
 import type { CommandResult } from '../drivers/contract';
 
 const sentence = (code: FailureCode) => failureText(code).en;
@@ -12,7 +13,7 @@ const REASONS: Readonly<Record<string, string | null>> = {
   busy: sentence('busy'),
   no_job: sentence('not_printing'),
   not_supported: 'unsupported_feature',
-  auth_failed: 'The printer refused the stored credentials.',
+  auth_failed: sentence('rejected_credentials'),
   invalid: 'invalid_arguments',
   closed: 'device_unreachable',
   unreachable: 'device_unreachable',
@@ -24,10 +25,13 @@ const REASONS: Readonly<Record<string, string | null>> = {
 function reasonOf(reason: string): string | null {
   if (Object.hasOwn(REASONS, reason)) return REASONS[reason];
   const status = /^status_(\d+)$/.exec(reason);
-  return status ? `The printer refused (HTTP ${status[1]}).` : reason;
+  return status ? failureText('rejected_status', { status: status[1] }).en : reason;
 }
 
-export function deviceResult({ outcome, reason }: CommandResult): DeviceActionResult {
+export function deviceResult(result: CommandResult): DeviceActionResult {
+  const { outcome, reason } = result;
+  const failure = result.refusal && refusalFailure(result);
+  if (failure) return { outcome, reason: textOf(failure).en };
   const shown = outcome === 'unreachable' ? 'device_unreachable' : reason ? reasonOf(reason) : null;
   return shown ? { outcome, reason: shown } : { outcome };
 }

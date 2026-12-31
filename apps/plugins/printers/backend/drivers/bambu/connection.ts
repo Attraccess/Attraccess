@@ -31,15 +31,17 @@ import {
   type Answer,
 } from './commands';
 import type { BambuConfig } from './config';
-import { CERTIFICATE_CHANGED, faults } from './faults';
-import { PrinterStorage, printable, withoutExtension } from './files';
+import { CERTIFICATE_CHANGED, faults, refusalOf } from './faults';
+import { PrinterStorage, printable, storedName, withoutExtension } from './files';
 import { readJobMetadata } from './metadata';
 import { type BambuModel, modelOfSerial } from './models';
 import { type MqttSession, openMqttSession } from './mqtt-session';
 import {
   chamberLight,
+  externalSpoolId,
   materials,
   mergeReport,
+  nozzleDiameter,
   printState,
   progress,
   signatureRequired,
@@ -211,10 +213,11 @@ export class BambuConnection implements PrinterConnection {
       temperatures: temperatures(print, this.model),
       light: chamberLight(print),
       materials: slots,
+      nozzleDiameter: nozzleDiameter(print),
       measuredGrams: null,
       // Its percentage is one of time: the start routine is more than half of a small print.
       progressIncludesStart: true,
-      faults: faults(print, this.state),
+      faults: faults(print, this.state, this.context.errorText),
       controllable: signature !== true && !this.refusedUnsigned,
       capabilities,
       diagnostics: {
@@ -254,7 +257,7 @@ export class BambuConnection implements PrinterConnection {
       if (command.type === 'start') {
         if (isActive(snapshot.state)) return { outcome: 'refused', reason: 'busy' };
         const hasAms = snapshot.materials.some((slot) => slot.slot !== EXTERNAL_SPOOL_SLOT);
-        const start = startRequest(command, this.model, hasAms);
+        const start = startRequest(command, this.model, hasAms, externalSpoolId(this.report));
         this.starting = start.job;
         request = start.request;
       } else request = controlRequest(command);
@@ -300,7 +303,9 @@ export class BambuConnection implements PrinterConnection {
       if (this.session) this.update();
       return { outcome: 'rejected', reason: 'developer_mode_required' };
     }
-    return { outcome: 'rejected', reason: answer.reason };
+    // The printer's own words stay out of it: only the number says something for sure.
+    if (answer.errorCode === null) return { outcome: 'rejected' };
+    return { outcome: 'rejected', refusal: refusalOf(answer.errorCode, this.context.errorText) };
   }
 
   listFiles(): Promise<PrinterFile[]> {
@@ -312,7 +317,8 @@ export class BambuConnection implements PrinterConnection {
   }
 
   uploadFile(localPath: string, fileName: string): Promise<string> {
-    return this.storage.upload(localPath, fileName);
+    // The newer firmware refuses some paths: there the file travels under a plain name.
+    return this.storage.upload(localPath, this.model.start === 'h2' ? storedName(fileName) : fileName);
   }
 
   jobMetadata(job: PrinterJob): Promise<FileMetadata | null> {

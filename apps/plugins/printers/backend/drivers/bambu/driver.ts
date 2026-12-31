@@ -9,7 +9,7 @@ import { testBambu } from './test-connection';
 export const bambuDriver: PrinterDriver = {
   id: 'bambu',
   name: 'Bambu Lab',
-  description: { en: 'X1, P1, A1 and H2 series', de: 'X1-, P1-, A1- und H2-Serie' },
+  description: { en: 'X1, P1, P2, A1 and H2 series', de: 'X1-, P1-, P2-, A1- und H2-Serie' },
   steps: [
     {
       en: 'On the printer, switch on “LAN Only” and “Developer Mode”. The access code is shown there, the serial number under “Device”.',

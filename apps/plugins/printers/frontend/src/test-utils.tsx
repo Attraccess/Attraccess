@@ -101,7 +101,13 @@ export const machineView: MachineView = {
   materials: [{ slot: 0, name: 'Slot 1', type: 'PLA', color: '#ffffff', loaded: true }],
   usedGrams: 21,
   estimated: true,
-  faults: [{ severity: 'warning', text: 'Filament is running low', url: 'https://example.test/help' }],
+  faults: [
+    {
+      severity: 'warning',
+      text: { en: 'Filament is running low', de: 'Filament geht zur Neige' },
+      url: { en: 'https://example.test/help', de: 'https://example.test/hilfe' },
+    },
+  ],
 };
 
 export const printerFile: PrinterFile = {

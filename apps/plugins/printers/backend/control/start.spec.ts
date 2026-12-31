@@ -69,7 +69,7 @@ describe('starting a file', () => {
     expect(device.commands).toEqual([]);
     arrive();
     await soon();
-    expect(device.commands).toEqual([{ type: 'start', path: '/files/Wurfel.gcode', plate: 1 }]);
+    expect(device.commands).toEqual([{ type: 'start', path: '/files/Wurfel.gcode', name: 'Würfel.gcode', plate: 1 }]);
     // The printer names the file as it stored it; the print still belongs to the person.
     rig.startSession(8);
     device.printing('Wurfel.gcode');
