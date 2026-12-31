@@ -26,7 +26,8 @@ describe('the requests for filament and movement', () => {
   });
 
   it('names the external spool as older firmware does', () => {
-    expect(requested({ type: 'load', slot: 254 }, SETUPS.spool)).toMatchObject({ ams_id: 254, target: 254 });
+    const body = { ams_id: 255, slot_id: 254, target: 254 };
+    expect(requested({ type: 'load', slot: 254 }, SETUPS.spool)).toMatchObject(body);
   });
 
   it('unloads from the unit the filament came from', () => {
@@ -148,13 +149,15 @@ describe('filament and movement on a Bambu Lab printer', () => {
 
   it('goes on after a filament problem', async () => {
     await start({ setup: 'pro', serial: H2S });
-    fake.push({ ams_status: 0x0105, print_error: 0x07008011 });
+    fake.push({ ams_status: 0x0105, print_error: 0x07ff8007 });
     await until(() => snapshot().filament.problem !== null, 'the problem');
     await connection.execute({ type: 'retry' });
     expect(fake.requests.at(-1)?.body).toMatchObject({ command: 'ams_control', param: 'resume' });
     await until(() => snapshot().filament.problem === null, 'going on');
     await connection.execute({ type: 'done' });
     expect(fake.requests.at(-1)?.body).toMatchObject({ param: 'done' });
+    await connection.execute({ type: 'abort' });
+    expect(fake.requests.at(-1)?.body).toMatchObject({ param: 'abort' });
   });
 
   it('starts a print from the external spool with a mapping stored earlier', async () => {

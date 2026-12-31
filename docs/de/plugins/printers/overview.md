@@ -140,7 +140,7 @@ Die Karte listet, was eingelegt ist, und markiert, was im Druckkopf ist. Zum Wec
 - **Material ändern** setzt Material und Farbe eines Platzes, damit Attraccess zu einer Datei den richtigen Platz vorschlägt. Erkennt ein Bambu-Drucker eine Spule an ihrem Chip, setzt er beides selbst, und es lässt sich nicht ändern.
 - **Spule neu einlesen** lässt ein AMS den Chip einer Spule noch einmal lesen.
 - **Trocknen starten** gibt es für AMS 2 Pro und AMS HT. Temperatur und Stunden sind passend zum Material vorgeschlagen. Während des Trocknens lässt sich kein Filament laden; **Trocknen beenden** geht immer.
-- Hält der Drucker wegen eines Problems mit dem Filament an, beheben Sie es am Drucker und klicken Sie auf **Erneut versuchen** oder **Erledigt, weiter**. Klipper- und OctoPrint-Drucker machen mit **Fortsetzen** weiter.
+- Hält der Drucker wegen eines Problems mit dem Filament an, sagt das Fenster, was zu tun ist, zum Beispiel das Filament in den Druckkopf zu schieben. Ein Bambu-Drucker ohne AMS bittet immer so um Ihre Mithilfe. Klicken Sie danach auf **Erneut versuchen**, oder auf **Erledigt, weiter**, wenn gefragt wird, ob Filament ausgetreten ist. **Abbrechen** beendet den Wechsel und schaltet die Düse aus. Klipper- und OctoPrint-Drucker machen mit **Fortsetzen** weiter.
 
 Drucker, die nicht selbst laden können, zeigen, wie es mit **Bewegen und heizen** von Hand geht.
 
@@ -155,7 +155,7 @@ Unter **Bewegen und heizen** stellen Sie Temperaturen ein, extrudieren und beweg
 > [!WARNING]
 > Bewegen und heizen Sie nur einen Drucker, neben dem Sie stehen, und beginnen Sie mit dem kleinsten Schritt. Die Heizungen **bleiben an, bis jemand sie ausschaltet**, auch wenn Ihre Sitzung endet. Klicken Sie auf **Aus**, bevor Sie gehen.
 
-- **Temperaturen:** Wählen Sie ein Material oder geben Sie die Grad ein. Die Düse nimmt 150 bis 300 °C an, das Bett 30 bis 110 °C, oder weniger, wenn der Drucker weniger erlaubt; 0 schaltet aus.
+- **Temperaturen:** Wählen Sie ein Material oder geben Sie die Grad ein. Während eines Filamentwechsels stellt der Drucker sie selbst ein. Die Düse nimmt 150 bis 300 °C an, das Bett 30 bis 110 °C, oder weniger, wenn der Drucker weniger erlaubt; 0 schaltet aus.
 - **Filament bewegen:** 5, 10 oder 50 mm extrudieren oder zurückziehen. Die Düse muss mindestens 170 °C heiß sein.
 - **Bewegung:** Bestätigen Sie, dass nichts im Weg ist, klicken Sie auf **Grundstellung anfahren** und bewegen Sie dann um 1, 10 oder 50 mm. Der Abstand zwischen Düse und Bett ändert sich um höchstens 10 mm auf einmal. Die Schaltflächen nennen, was sich wohin bewegt, wie Sie es von vorn am Drucker sehen.
 

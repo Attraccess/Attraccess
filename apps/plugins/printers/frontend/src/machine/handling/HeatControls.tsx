@@ -4,6 +4,7 @@ import { HEATERS, HEAT_PRESETS, heatRange, mayHeat, type Heater } from '../../..
 import type { MachineView } from '../../api';
 import { usePrinterTranslations } from '../../i18n';
 import { TextInput } from '../../shared/TextInput';
+import { isChanging } from './canHandle';
 import { OperateButton } from './OperateButton';
 import type { Operate } from './useOperate';
 
@@ -21,7 +22,7 @@ function HeaterInput({ view, heater, operate }: { view: MachineView; heater: Hea
       className="pr:flex pr:flex-col pr:gap-2"
       onSubmit={(event) => {
         event.preventDefault();
-        if (mayHeat(heater, celsius, reported))
+        if (!isChanging(view) && mayHeat(heater, celsius, reported))
           void operate.run(`heat-${heater}`, { action: 'temperature', heater, celsius });
       }}
     >
@@ -47,7 +48,7 @@ function HeaterInput({ view, heater, operate }: { view: MachineView; heater: Hea
           <OperateButton
             operate={operate}
             name={`heat-${heater}`}
-            isDisabled={!mayHeat(heater, celsius, reported)}
+            isDisabled={isChanging(view) || !mayHeat(heater, celsius, reported)}
             operations={[{ action: 'temperature', heater, celsius }]}
             aria-label={t('machine.setLabel', { heater: name })}
             onDone={() => setTyped(null)}
@@ -74,7 +75,10 @@ export function HeatControls({ view, operate }: { view: MachineView; operate: Op
             key={preset.name}
             operate={operate}
             name={`preset-${index}`}
-            isDisabled={!heaters.every((heater) => mayHeat(heater, preset[heater], view.maxTemperatures[heater]))}
+            isDisabled={
+              isChanging(view) ||
+              !heaters.every((heater) => mayHeat(heater, preset[heater], view.maxTemperatures[heater]))
+            }
             operations={heaters.map((heater) => ({ action: 'temperature', heater, celsius: preset[heater] }))}
           >
             {preset.nozzle ? `${preset.name} ${heaters.map((heater) => preset[heater]).join('/')} °C` : preset.name}
@@ -86,7 +90,7 @@ export function HeatControls({ view, operate }: { view: MachineView; operate: Op
           <HeaterInput key={heater} view={view} heater={heater} operate={operate} />
         ))}
       </div>
-      <p className="pr:text-sm pr:text-muted">{t('machine.staysOn')}</p>
+      <p className="pr:text-sm pr:text-muted">{t(isChanging(view) ? 'machine.changing' : 'machine.staysOn')}</p>
     </section>
   );
 }

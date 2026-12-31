@@ -191,13 +191,29 @@ describe('the filament dialog', () => {
     await waitFor(() => expect(sent()).toHaveLength(2));
   });
 
-  it('asks what the printer asks, with its own words', async () => {
+  it('heats only when the printer does not set the nozzle itself', async () => {
+    show({ filament: { operation: { step: 'loading', slot: 1 }, changers: [], problem: null } });
+    await press('Move and heat');
+    expect(await screen.findByRole('button', { name: 'Off' })).toHaveProperty('disabled', true);
+    expect(screen.getByText(/^The filament is being changed/)).toBeTruthy();
+  });
+
+  it('asks what the printer asks, with the answers it understands', async () => {
+    const advice = { en: 'Pull out the filament.', de: 'Ziehen Sie das Filament heraus.' };
     show({
       state: 'paused',
-      filament: { operation: null, changers: [], problem: { code: 'waiting', text: 'Pull out the filament.' } },
+      filament: {
+        operation: null,
+        changers: [],
+        problem: { code: 'waiting', text: 'Print error 07FF-C003', advice, answers: ['retry', 'abort'] },
+      },
     });
     await press('Filament');
     expect(await screen.findByText('Pull out the filament.')).toBeTruthy();
+    expect(screen.getByText('Print error 07FF-C003')).toBeTruthy();
+    // Nothing the printer would not understand.
+    expect(screen.getByRole('button', { name: 'Cancel' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Done, continue' })).toBeNull();
     await press('Retry');
     await waitFor(() => expect(sent()).toEqual([{ action: 'retry' }]));
   });

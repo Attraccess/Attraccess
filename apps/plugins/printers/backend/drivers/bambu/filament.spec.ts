@@ -133,4 +133,18 @@ describe('the material system of a Bambu Lab printer', () => {
     // Another part of the printer.
     expect(filamentState({ ...print, print_error: 0x03008011 }, H2S).problem).toBeNull();
   });
+
+  it.each([
+    ['to pull the filament out', 0x07ffc003, 'IDLE', /^Pull the filament out/, ['retry', 'abort']],
+    ['to push the filament in', 0x07ff8006, 'IDLE', /^Push the filament/, ['retry', 'abort']],
+    ['whether filament came out', 0x07ff8007, 'IDLE', /^Look at the nozzle/, ['retry', 'done', 'abort']],
+    ['for a spool during a print', 0x07008011, 'PAUSE', /run out/, ['retry']],
+    ['for the changer to be freed', 0x12008006, 'IDLE', /does not reach/, ['retry', 'abort']],
+    ['for something the plugin does not know', 0x07008099, 'IDLE', undefined, ['retry', 'abort']],
+  ])('asks %s', (_what, error, state, advice, answers) => {
+    const { problem } = filamentState({ ams_status: 0x0105, print_error: error, gcode_state: state }, H2S);
+    expect(problem?.answers).toEqual(answers);
+    if (advice) expect(problem?.advice?.en).toMatch(advice);
+    else expect(problem?.advice).toBeUndefined();
+  });
 });

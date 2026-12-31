@@ -214,6 +214,7 @@ const OPERATIONS: readonly Operation['type'][] = [
   'dry-stop',
   'retry',
   'done',
+  'abort',
   'extrude',
   'home',
   'move',

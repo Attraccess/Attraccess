@@ -134,6 +134,11 @@ const FAILURES = {
   ],
   drying_blocked: [409, 'The changer cannot dry now.', 'Der Materialwechsler kann gerade nicht trocknen.'],
   not_drying: [409, 'Nothing is being dried.', 'Es wird nichts getrocknet.'],
+  filament_waiting: [
+    409,
+    'The printer waits for help with the filament. Answer it in the filament window first.',
+    'Der Drucker wartet auf Hilfe beim Filament. Antworten Sie ihm zuerst im Filamentfenster.',
+  ],
   no_filament_problem: [409, 'The printer is not waiting for anything.', 'Der Drucker wartet auf nichts.'],
   nozzle_cold: [
     409,

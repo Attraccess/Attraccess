@@ -78,6 +78,7 @@ const TEXTS = {
   problem: ['The printer needs help with the filament.', 'Der Drucker braucht Hilfe beim Filament.'],
   retry: ['Retry', 'Erneut versuchen'],
   problemDone: ['Done, continue', 'Erledigt, weiter'],
+  problemAbort: ['Cancel', 'Abbrechen'],
   dryer: ['Dry filament', 'Filament trocknen'],
   dryStart: ['Dry for {h} h at {c} °C', '{h} h bei {c} °C trocknen'],
   dryStop: ['Stop drying', 'Trocknen beenden'],

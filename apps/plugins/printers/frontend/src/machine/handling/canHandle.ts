@@ -14,9 +14,13 @@ export const canHandle = (view: MachineView): boolean =>
   !view.starting &&
   (isFree(view) || view.state === 'paused');
 
+/** A change of filament runs or waits for an answer: the printer sets the nozzle itself and takes nothing else. */
+export const isChanging = ({ filament }: MachineView): boolean =>
+  filament.operation !== null || !!filament.problem?.answers.includes('abort');
+
 /** The changer or the filament path is at work: further filament and movement commands would be refused. */
-export const isWorking = ({ filament }: MachineView): boolean =>
-  filament.operation !== null || filament.changers.some((changer) => changer.drying?.active);
+export const isWorking = (view: MachineView): boolean =>
+  isChanging(view) || view.filament.changers.some((changer) => changer.drying?.active);
 
 export const offersFilament = ({ capabilities }: MachineView): boolean =>
   (['load', 'slot-settings', 'rfid', 'drying', 'filament-retry', 'extrude'] as const).some((name) =>

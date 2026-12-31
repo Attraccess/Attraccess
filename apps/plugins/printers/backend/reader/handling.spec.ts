@@ -213,15 +213,18 @@ describe.each(['en', 'de'] as const)('filament, movement and heat at the reader 
   });
 
   it('says what the printer waits for and answers it', async () => {
+    const advice = { en: 'Look at the nozzle.', de: 'Sehen Sie auf die Düse.' };
+    const answers = ['retry', 'done', 'abort'] as const;
     report({
       state: 'paused',
-      filament: { operation: null, changers: [], problem: { code: 'waiting', text: 'Pull out the filament.' } },
+      filament: { operation: null, changers: [], problem: { code: 'waiting', text: '07FF-8007', advice, answers } },
     });
     await rig.settle(id);
-    expect(await press('filament')).toContain('Pull out the filament.');
+    expect(await press('filament')).toContain(advice[language]);
     await press('retry');
     await press('done');
-    expect(device.commands).toEqual([{ type: 'retry' }, { type: 'done' }]);
+    await press('abort');
+    expect(device.commands).toEqual([{ type: 'retry' }, { type: 'done' }, { type: 'abort' }]);
   });
 
   it('heats by preset and in steps, also when tapped faster than the printer reports', async () => {

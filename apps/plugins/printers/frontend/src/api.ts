@@ -184,13 +184,20 @@ export interface FilamentState {
   operation: { step: FilamentStep; slot: number | null } | null;
   changers: MaterialChanger[];
   /** `waiting`: the printer waits for somebody. `failed`: the last operation did not work. */
-  problem: { code: 'waiting' | 'failed'; text: string; url?: string } | null;
+  problem: {
+    code: 'waiting' | 'failed';
+    text: string;
+    url?: string;
+    advice?: { en: string; de: string };
+    /** What the printer can be told about it. */
+    answers: ('retry' | 'done' | 'abort')[];
+  } | null;
 }
 
 /** One command for filament, movement or temperature, as `POST /:id/operations` takes it. */
 export type PrinterOperation =
   | { action: 'load'; slot?: number }
-  | { action: 'unload' | 'retry' | 'done' | 'home' }
+  | { action: 'unload' | 'retry' | 'done' | 'abort' | 'home' }
   | { action: 'slot'; slot: number; material: string; color: string }
   | { action: 'rfid'; slot: number }
   | { action: 'dry'; changer: number; celsius: number; hours: number }

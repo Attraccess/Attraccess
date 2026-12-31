@@ -1,7 +1,7 @@
 import { SETUPS } from '../drivers/bambu/fake-ams.test-utils';
 import { filamentState, materials } from '../drivers/bambu/filament';
 import { modelOfSerial } from '../drivers/bambu/models';
-import type { Capability, PrinterSnapshot, PrinterState } from '../drivers/contract';
+import type { Capability, FilamentAnswer, PrinterSnapshot, PrinterState } from '../drivers/contract';
 import { reachable } from '../testing/fake-brand.test-utils';
 import { PrinterFailure } from './failure';
 import { auditOf, checkOperation, type Operation } from './operations';
@@ -74,12 +74,11 @@ describe('when a command for filament or movement is taken', () => {
     for (const operation of ALL) expect(refusal(h2s({ capabilities: new Set() }), operation)).toBe('not_supported');
   });
 
-  it('waits for a change of filament, but heats beside it', () => {
+  it('waits for a change of filament, also with the temperatures', () => {
     const { filament } = h2s();
     const changing = h2s({ filament: { ...filament, operation: { step: 'loading', slot: 1 } } });
-    for (const operation of ALL.filter((item) => item !== HEAT))
-      expect(refusal(changing, operation)).toBe('filament_running');
-    expect(refusal(changing, HEAT)).toBeNull();
+    // Also with heating: the printer sets the nozzle itself and would ignore it.
+    for (const operation of ALL) expect(refusal(changing, operation)).toBe('filament_running');
   });
 
   it('can only stop drying while filament is dried', () => {
@@ -96,13 +95,28 @@ describe('when a command for filament or movement is taken', () => {
     expect(refusal(h2s(), { type: 'dry-stop', changer: 0 })).toBe('not_drying');
   });
 
+  it('only takes an answer while a change of filament waits for one', () => {
+    const { filament } = h2s();
+    const problem = { code: 'waiting', text: 'Pull it out' } as const;
+    const waiting = h2s({ filament: { ...filament, problem: { ...problem, answers: ['retry', 'abort'] } } });
+    for (const operation of ALL) expect(refusal(waiting, operation)).toBe('filament_waiting');
+    // A paused print waits too, but there is no change to be cancelled.
+    const paused = h2s({ state: 'paused', filament: { ...filament, problem: { ...problem, answers: ['retry'] } } });
+    for (const operation of ALLOWED_PAUSED) expect(refusal(paused, operation)).toBeNull();
+  });
+
   it('goes on only when the printer waits for it', () => {
     const { filament } = h2s();
-    const waiting = h2s({ filament: { ...filament, problem: { code: 'waiting', text: 'Jam' } } });
-    for (const type of ['retry', 'done'] as const) {
-      expect(refusal(waiting, { type })).toBeNull();
+    const answers = ['retry', 'done', 'abort'] as const;
+    const waiting = (some: readonly FilamentAnswer[]) =>
+      h2s({ filament: { ...filament, problem: { code: 'waiting', text: 'Jam', answers: some } } });
+    for (const type of answers) {
+      expect(refusal(waiting([type]), { type })).toBeNull();
       expect(refusal(h2s(), { type })).toBe('no_filament_problem');
     }
+    // Not an answer to this question.
+    expect(refusal(waiting(['retry']), { type: 'done' })).toBe('no_filament_problem');
+    expect(refusal(waiting(['retry', 'abort']), { type: 'done' })).toBe('filament_waiting');
   });
 });
 

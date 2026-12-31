@@ -40,7 +40,7 @@ export type Capability =
   /** Read the tag of a spool again. */
   | 'rfid'
   | 'drying'
-  /** Go on after a filament problem with "retry" and "done". */
+  /** Go on after a filament problem with "retry", "done" and "abort". */
   | 'filament-retry'
   | 'extrude'
   /** Home and move the axes. */
@@ -145,7 +145,13 @@ export interface FilamentProblem {
   code: 'waiting' | 'failed';
   text: string;
   url?: string;
+  /** What to do, where the plugin knows it. */
+  advice?: { en: string; de: string };
+  /** What can be answered: another try, that filament has come out, or the end of the change. */
+  answers: readonly FilamentAnswer[];
 }
+
+export type FilamentAnswer = 'retry' | 'done' | 'abort';
 
 export interface FilamentState {
   operation: FilamentOperation | null;
@@ -288,6 +294,7 @@ export type HandlingCommand =
   | { type: 'dry-stop'; changer: number }
   | { type: 'retry' }
   | { type: 'done' }
+  | { type: 'abort' }
   /** Negative: back out of the nozzle. */
   | { type: 'extrude'; millimetres: number }
   | { type: 'home' }

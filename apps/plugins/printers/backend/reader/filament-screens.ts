@@ -36,7 +36,7 @@ export const slotLabel = (lang: Lang, slot: MaterialSlot): string =>
 
 /** What the printer does with the filament at the moment, or what it waits for. */
 function progressNodes(lang: Lang, { operation, problem }: FilamentState, materials: MaterialSlot[]): ReaderUiNode[] {
-  if (problem) return [line(problem.text || text(lang, 'problem'))];
+  if (problem) return [line(problem.advice?.[lang] ?? (problem.text || text(lang, 'problem')))];
   if (!operation) return [];
   const slot = materials.find((item) => item.slot === operation.slot);
   return [line([text(lang, operation.step), slot && slotName(lang, slot)].filter(Boolean).join(' · '))];
@@ -87,6 +87,7 @@ export function filamentScreen({ lang, snapshot, state, notice }: HandlingView):
     body: column([
       ...notice,
       ...progressNodes(lang, filament, materials),
+      ...possible(snapshot, { type: 'abort' }, button('abort', text(lang, 'problemAbort'))),
       ...grid(singleSpool(lang, snapshot), 2),
       ...slots,
       ...paging,

@@ -140,7 +140,7 @@ The card lists what is loaded and marks what is in the print head. Press **Filam
 - **Change material** sets the material and colour of a slot, so that Attraccess suggests the right slot for a file. If a Bambu printer knows a spool by its tag, it sets both by itself and they cannot be changed.
 - **Read spool again** makes an AMS read the tag of a spool once more.
 - **Start drying** is offered for the AMS 2 Pro and AMS HT. Temperature and hours are suggested for the material. While it dries, no filament can be loaded; **Stop drying** always works.
-- If the printer stops because of a filament problem, solve it at the printer and press **Retry** or **Done, continue**. Klipper and OctoPrint printers go on with **Resume**.
+- If the printer stops because of a filament problem, the window says what to do, for example to push the filament into the print head. A Bambu printer without an AMS always asks for your hands like this. Do it and press **Retry**, or **Done, continue** if you are asked whether filament has come out. **Cancel** ends the change and switches the nozzle off. Klipper and OctoPrint printers go on with **Resume**.
 
 Printers that cannot load by themselves show how to do it by hand with **Move and heat**.
 
@@ -155,7 +155,7 @@ Press **Move and heat** for the temperatures, for extruding and for moving the a
 > [!WARNING]
 > Only move and heat a printer you stand next to, and begin with the smallest step. The heaters **stay on until somebody switches them off**, also when your session ends. Press **Off** before you leave.
 
-- **Temperatures:** choose a material or enter the degrees. The nozzle takes 150 to 300 °C and the bed 30 to 110 °C, or less if the printer allows less; 0 switches off.
+- **Temperatures:** choose a material or enter the degrees. During a change of filament the printer sets them itself. The nozzle takes 150 to 300 °C and the bed 30 to 110 °C, or less if the printer allows less; 0 switches off.
 - **Push filament:** extrude or retract 5, 10 or 50 mm. The nozzle has to be at least 170 °C hot.
 - **Movement:** tick that nothing is in the way, press **Home all axes**, then move by 1, 10 or 50 mm. The distance between nozzle and bed changes by at most 10 mm at a time. The buttons name what moves and where to as you see it from the front of the printer.
 

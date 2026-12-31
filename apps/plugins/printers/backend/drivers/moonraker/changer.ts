@@ -96,7 +96,7 @@ function happyHare(mmu: Record<string, unknown>): Changer {
     kind: 'happy-hare',
     slots,
     operation: step && !paused ? { step, slot: gate !== null && gate >= 0 ? gate : null } : null,
-    problem: paused ? { code: 'waiting', text: asText(mmu['reason_for_pause'], 200) ?? '' } : null,
+    problem: paused ? { code: 'waiting', text: asText(mmu['reason_for_pause'], 200) ?? '', answers: [] } : null,
   };
 }
 
@@ -148,7 +148,9 @@ function afc(objects: ObjectStatus): Changer {
     kind: 'afc',
     slots,
     operation: step && !failed ? { step, slot: slot < 0 ? null : slot } : null,
-    problem: failed ? { code: 'waiting', text: asText(asObject(state['message'])?.['message'], 200) ?? '' } : null,
+    problem: failed
+      ? { code: 'waiting', text: asText(asObject(state['message'])?.['message'], 200) ?? '', answers: [] }
+      : null,
   };
 }
 

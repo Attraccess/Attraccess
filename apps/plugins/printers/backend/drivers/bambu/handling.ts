@@ -30,11 +30,13 @@ const externalUnit = (print: Report): number => (countsExternalAs255(print) ? 25
 
 function load(print: Report, slot: number, active: number | null): Request {
   const external = slot === EXTERNAL_SPOOL_SLOT;
-  const place = external ? { ams_id: externalUnit(print), slot_id: 0 } : placeOf(slot);
+  const unit = externalUnit(print);
+  // With slot 0, an A1 mini waits for slot 1 of an AMS it does not have, whatever the target is.
+  const holder = { ams_id: 255, slot_id: unit === EXTERNAL_SPOOL_SLOT ? EXTERNAL_SPOOL_SLOT : 0 };
   return request({
     command: 'ams_change_filament',
-    ...place,
-    target: external ? place.ams_id : slot,
+    ...(external ? holder : placeOf(slot)),
+    target: external ? unit : slot,
     curr_temp: celsiusOf(print, active ?? slot),
     tar_temp: celsiusOf(print, slot),
   });
@@ -134,6 +136,8 @@ export function handlingRequest(command: HandlingCommand, print: Report, active:
       return request({ command: 'ams_control', param: 'resume' });
     case 'done':
       return request({ command: 'ams_control', param: 'done' });
+    case 'abort':
+      return request({ command: 'ams_control', param: 'abort' });
     case 'extrude':
       return gcode('M83', `G0 E${command.millimetres.toFixed(1)} F900`);
     case 'home':

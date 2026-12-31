@@ -12,6 +12,7 @@ import {
 } from '../contract';
 import { asNumber, asObject, asText } from '../shared/values';
 import { printFault } from './faults';
+import { adviceFor, answersTo } from './filament-problems';
 import type { BambuModel } from './models';
 import { bit, type Report } from './report';
 
@@ -257,10 +258,10 @@ const FILAMENT_ERRORS = [0x07, 0x12, 0x18];
 function problem(print: Report): FilamentProblem | null {
   const error = asNumber(print['print_error']);
   if (!error || !FILAMENT_ERRORS.includes(error >>> 24)) return null;
-  const waits = asText(print['gcode_state'])?.toUpperCase() === 'PAUSE' || (asNumber(print['ams_status']) ?? 0) >> 8;
-  if (!waits) return null;
+  const paused = asText(print['gcode_state'])?.toUpperCase() === 'PAUSE';
+  if (!paused && !((asNumber(print['ams_status']) ?? 0) >> 8)) return null;
   const { text, url } = printFault(error);
-  return { code: 'waiting', text, url };
+  return { code: 'waiting', text, url, advice: adviceFor(error), answers: answersTo(error, paused) };
 }
 
 export function filamentState(print: Report, model: BambuModel): FilamentState {

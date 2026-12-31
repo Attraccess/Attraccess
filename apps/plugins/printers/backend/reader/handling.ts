@@ -127,6 +127,7 @@ function filamentStep({ action, value, state }: Tap, snapshot: PrinterSnapshot):
     case 'unload':
     case 'retry':
     case 'done':
+    case 'abort':
       return then('filament', { type: action });
     case 'rfid':
       return slot ? then('slot', { type: 'rfid', slot: slot.slot }) : then('filament');

@@ -32,6 +32,7 @@ const NEEDS: Record<Exclude<Operation['type'], 'temperature'>, Capability> = {
   'dry-stop': 'drying',
   retry: 'filament-retry',
   done: 'filament-retry',
+  abort: 'filament-retry',
   extrude: 'extrude',
   home: 'move',
   move: 'move',
@@ -56,12 +57,15 @@ function checkState(state: PrinterState | null, operation: Operation): void {
   if (NOT_WHILE_PAUSED.includes(operation.type)) throw new PrinterFailure('not_while_paused');
 }
 
-/** Heating goes on beside a change of filament, and drying can always be stopped. */
-const BESIDE_OTHERS: readonly Operation['type'][] = ['temperature', 'dry-stop'];
-
 function checkBusy({ filament }: PrinterSnapshot, operation: Operation): void {
-  if (BESIDE_OTHERS.includes(operation.type)) return;
+  if (operation.type === 'dry-stop') return;
+  // The printer sets the nozzle itself during a change of filament, and ignores what others tell it.
   if (filament.operation) throw new PrinterFailure('filament_running');
+  // A change that waits for an answer is not over: the printer would ignore anything else.
+  const answers = filament.problem?.answers ?? [];
+  if (answers.includes('abort') && !(answers as readonly string[]).includes(operation.type))
+    throw new PrinterFailure('filament_waiting');
+  if (operation.type === 'temperature') return;
   if (filament.changers.some((changer) => changer.drying?.active)) throw new PrinterFailure('drying_running');
 }
 
@@ -139,7 +143,8 @@ function checkDetails(snapshot: PrinterSnapshot, operation: Operation): void {
       return;
     case 'retry':
     case 'done':
-      if (snapshot.filament.problem?.code !== 'waiting') throw new PrinterFailure('no_filament_problem');
+    case 'abort':
+      if (!snapshot.filament.problem?.answers.includes(operation.type)) throw new PrinterFailure('no_filament_problem');
       return;
     case 'extrude':
       if (!(EXTRUDE_LENGTHS as readonly number[]).includes(Math.abs(operation.millimetres)))
@@ -210,6 +215,7 @@ export function auditOf(operation: Operation) {
       return { action: 'drying_stopped', detail: { changer: operation.changer } } as const;
     case 'retry':
     case 'done':
+    case 'abort':
       return { action: 'filament_continued', detail: { answer: operation.type } } as const;
     case 'extrude':
       return { action: 'extruded', detail: { millimetres: operation.millimetres } } as const;
