@@ -2,30 +2,25 @@
 // settings beside it and what comes next always in reach.
 import { useRef, useState, type ReactNode } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Spinner } from '@heroui/react';
-import { Button } from '@attraccess/plugins-frontend-ui';
-import { useNavigate } from 'react-router-dom';
 import { pinned } from '../../../shared/slicer/choices';
 import { applicableOptions } from '../../../shared/slicer/options';
 import type { PlateObject, ProjectView, SlicerContext } from '../../../shared/slicer/types';
 import { usePrinterTranslations } from '../i18n';
 import { errorText } from '../shared/errorText';
 import { useIsMounted } from '../shared/useIsMounted';
+import { colorNotes } from './colorNotes';
 import { EditorHeader, QuickHeader, SideSwitch, type EditorSide, type SaveState } from './EditorHeader';
-import { EditorLayout, type Room } from './EditorLayout';
+import { EditorLayout } from './EditorLayout';
 import { EditorNotes } from './EditorNotes';
+import { EditorPrinter } from './EditorPrinter';
 import { LayerView } from './LayerView';
-import { MainAction } from './MainAction';
-import { Note } from './Note';
-import { scaledBy, turnedBy } from './objectEdits';
+import { PlateArea } from './PlateArea';
 import { checkPlate, plateColors, plateObstacles } from './plateCheck';
 import { goneChoices, nozzleOf, plateSettings } from './plateSettings';
-import { PlateTools } from './PlateTools';
-import { PlateView, type TakePicture } from './PlateView';
-import { PrinterBox } from './PrinterBox';
+import type { TakePicture } from './PlateView';
 import { PrinterChooser } from './PrinterChooser';
 import { PrinterNotChanged } from './PrinterNotChanged';
-import { printObstacle } from './printObstacle';
+import { PrintOrSlice } from './PrintOrSlice';
 import { profilesQuery } from './profilesQuery';
 import { libraryKey, standingsKey } from './projectCache';
 import { ResultPanel } from './ResultPanel';
@@ -40,15 +35,15 @@ import { useDraft, type Draft } from './useDraft';
 import { useMeshes } from './useMeshes';
 import { usePanelOpen } from './usePanelOpen';
 import { usePrinterView } from './usePrinterView';
+import { useShownResult } from './useShownResult';
 import { useSliceEnd } from './useSliceEnd';
 import { useSlicing } from './useSlicing';
-import { useToolpath } from './useToolpath';
 import { useUndoKeys } from './useUndoKeys';
 
-/** What the tools cover at the left, for the plate to stand clear of them. */
-const TOOLS_WIDTH = 64;
-/** What the numbers of a tool cover at the bottom of a phone. */
-const NUMBERS_HEIGHT = 210;
+const saveStateOf = (isRefused: boolean, isSaved: boolean): SaveState => {
+  if (isRefused) return 'failed';
+  return isSaved ? 'saved' : 'saving';
+};
 
 export function ProjectEditor({
   project,
@@ -77,7 +72,6 @@ export function ProjectEditor({
 }) {
   const { t, language } = usePrinterTranslations();
   const client = useQueryClient();
-  const navigate = useNavigate();
   const isMounted = useIsMounted();
   const { printerId } = project;
   const [choosing, setChoosing] = useState(false);
@@ -97,7 +91,6 @@ export function ProjectEditor({
   const { meshes, isLoading, error: meshError } = useMeshes(project, objects);
   const [selected, setSelected] = useState<string | null>(objects[0]?.id ?? null);
   const [tool, setTool] = useState<PlateTool | null>(null);
-  const [refusedSize, setRefusedSize] = useState<PlateObject | null>(null);
   const printer = usePrinterView(printerId, context.resourceId);
   const slicing = useSlicing(project, draft, {
     saved,
@@ -133,8 +126,6 @@ export function ProjectEditor({
   };
   const setObjects = (next: (current: PlateObject[]) => PlateObject[], step?: string) =>
     edit((now) => ({ objects: next(now.objects) }), step);
-  const setObject = (next: PlateObject, step?: string) =>
-    setObjects((list) => list.map((item) => (item.id === next.id ? next : item)), step);
   const { actions, letGo } = useChoiceActions({
     context,
     profiles: profiles.data,
@@ -196,80 +187,20 @@ export function ProjectEditor({
     await slicing.reload();
   };
 
-  const done = current?.state === 'done' ? current : slicing.previous;
-  const result = done?.stats ? { job: done, stats: done.stats } : null;
-  const isPreview = side === 'preview' && !!result;
-  const path = useToolpath(printerId, project.id, result?.job.id ?? null, isPreview);
-  const isOutdated = job?.state === 'done' && !current && !slicing.isChanged && !isForeign;
+  const { result, fileId, isPreview, path, outdated } = useShownResult(project, {
+    job,
+    current,
+    previous: slicing.previous,
+    isElsewhere: slicing.isChanged || isForeign,
+    isWanted: side === 'preview',
+  });
   const obstacles = [...plateObstacles(check, refused, t), ...goneChoices(settings, t)];
   const isStale = slicing.isChanged || isForeign || file.isUnsavable;
-  const inUse = meshInfos.filter((item) => objects.some(({ meshId }) => meshId === item.id));
-
-  const fileId = result?.job.fileId ?? null;
-  const obstacle = fileId === null ? 'gone' : printObstacle(context.resourceId, printer.view);
-  const isStarted = started !== null && started === fileId;
-  const toResource = context.resourceId !== null && (
-    <Button size="sm" variant="secondary" onPress={() => navigate(`/resources/${context.resourceId}`)}>
-      {t('slicer.print.toResource')}
-    </Button>
-  );
+  const { resourceId, slots } = context;
   const isSaved = saved.draft === draft && !isUploading;
-  const saveState: SaveState = file.error || isForeign ? 'failed' : isSaved ? 'saved' : 'saving';
-
-  const plate = (room: Room) => (
-    // Only hidden behind the layers: slicing takes the picture for the file list from it.
-    <div className="pr:absolute pr:inset-0" hidden={isPreview}>
-      <PlateView
-        volume={nozzle.volume}
-        insets={{
-          ...room.insets,
-          left: TOOLS_WIDTH,
-          bottom: room.insets.bottom + (room.isSheet && tool && selected ? NUMBERS_HEIGHT : 0),
-        }}
-        picture={picture}
-        state={{ objects, meshes, colors, marked: check.marked, selected, tool }}
-        events={{
-          onSelect: select,
-          onChange: (next, gesture) => {
-            // Laying flat is meant once; a later tap selects again.
-            if (tool === 'flat') setTool(null);
-            setObject(next, `drag:${gesture}`);
-          },
-          onTurn: (id, by) => setObjects((list) => list.map((item) => (item.id === id ? turnedBy(item, by) : item))),
-          onSize: (id, factor) => {
-            const object = objects.find((item) => item.id === id);
-            const scale = object && scaledBy(object, factor);
-            setRefusedSize(object && !scale ? object : null);
-            if (scale) setObject({ ...object, scale });
-          },
-        }}
-      />
-      {isLoading && <Spinner className="pr:absolute pr:inset-0 pr:m-auto" />}
-      <PlateTools
-        room={room}
-        objects={objects}
-        meshes={meshes}
-        colors={colors}
-        volume={nozzle.volume}
-        check={check}
-        selected={selected}
-        onSelect={select}
-        tool={tool}
-        onTool={setTool}
-        refusedSize={refusedSize}
-        history={{ undo, redo, canUndo: file.canUndo, canRedo: file.canRedo }}
-        onAdd={add}
-        onObjects={setObjects}
-        onRefused={setError}
-      />
-    </div>
-  );
-
+  const saveState = saveStateOf(!!file.error || isForeign, isSaved);
+  const failures = [meshError, profiles.data ? null : profiles.error, result ? printer.error : null];
   const selectedObject = objects.find((item) => item.id === selected) ?? null;
-  const stateName =
-    printer.view && t(printer.view.online ? `state.${printer.view.state ?? 'unknown'}` : 'state.offline');
-  const progress = printer.view?.online && printer.view.state === 'printing' ? printer.view.progress : null;
-
   return (
     <>
       <SaveGuard isUnsaved={file.isUnsaved} save={flush} isLeaving={isLeaving} />
@@ -297,35 +228,41 @@ export function ProjectEditor({
         )}
         canvas={(room) => (
           <>
-            {plate(room)}
+            <PlateArea
+              room={room}
+              volume={nozzle.volume}
+              state={{ objects, meshes, colors, selected, tool }}
+              check={check}
+              picture={picture}
+              history={{ undo, redo, canUndo: file.canUndo, canRedo: file.canRedo }}
+              isHidden={isPreview}
+              isLoading={isLoading}
+              onSelect={select}
+              onTool={setTool}
+              onAdd={add}
+              onObjects={setObjects}
+              onRefused={setError}
+            />
             {isPreview && (
               <LayerView
                 path={path.data}
                 error={path.error}
                 volume={nozzle.volume}
                 filaments={result.stats.filaments}
-                slots={context.slots}
+                slots={slots}
                 room={room}
               />
             )}
           </>
         )}
         top={
-          <PrinterBox
-            name={context.printerName}
-            detail={[
-              stateName,
-              progress !== null && `${Math.round(progress)} %`,
-              context.mountedDiameter !== null &&
-                t('dialog.nozzle', { size: context.mountedDiameter.toLocaleString(language) }),
-            ]
-              .filter(Boolean)
-              .join(' · ')}
-            onChange={() => setChoosing(true)}
-            // Another printer would not have the model that is on its way.
-            isDisabled={isUploading}
-            isPending={switching}
+          <EditorPrinter
+            context={context}
+            view={printer.view}
+            isUploading={isUploading}
+            isSwitching={switching}
             isFocused={isChanged}
+            onChange={() => setChoosing(true)}
           />
         }
         body={
@@ -334,7 +271,7 @@ export function ProjectEditor({
               <ResultPanel
                 job={result.job}
                 stats={result.stats}
-                slots={context.slots}
+                slots={slots}
                 choices={choices}
                 changedCount={Object.keys(usable.applied).length - withheld.length}
                 onChange={() => setSide('prepare')}
@@ -370,46 +307,28 @@ export function ProjectEditor({
               onSaveAgain={() => void flush().catch(() => undefined)}
               problems={[
                 ...sliceProblems(current, obstacles, slicing.error, language),
-                ...[meshError, profiles.data ? null : profiles.error, result ? printer.error : null].flatMap(
-                  (failure) => (failure ? [errorText(failure, language)] : []),
-                ),
+                ...failures.filter(Boolean).map((failure) => errorText(failure, language)),
               ]}
               isNewHere={isNewHere}
-              outdated={isOutdated ? (job.outdatedReason ?? 'model') : null}
+              outdated={outdated}
               ignored={usable.ignored}
               withheld={[...withheld, ...(draft.choices.process !== choices.process ? ['process'] : [])]}
               letGo={letGo}
-              // A result says in its notes what happened to the colours.
-              isColorLost={!result && context.slots.length === 0 && inUse.some((mesh) => mesh.paintColors.length > 0)}
-              areColorsDropped={!result && inUse.some((mesh) => mesh.colorsDropped)}
+              {...colorNotes(objects, meshInfos, slots.length, !!result)}
             />
             {/* A failure is told by its note. */}
             <p className="pr:sr-only" role="status">
               {sliceEnd.ended?.state === 'done' && t('slicer.check.ready')}
             </p>
-            {result && fileId !== null && !isStarted && (
-              <Note status="success">
-                {t(isOwn ? 'slicer.check.kept' : 'slicer.check.keptForOwner', { name: context.printerName })}
-              </Note>
-            )}
-            {isStarted && (
-              <Note status="info" role="status">
-                {t('slicer.print.started')}
-                {toResource}
-              </Note>
-            )}
-            <MainAction
+            <PrintOrSlice
+              context={context}
+              view={printer.view}
               job={job}
-              print={
-                result && {
-                  why: obstacle && t(`slicer.check.cannotStart.${obstacle}`),
-                  // After a start its note has the way there already.
-                  more: obstacle === 'busy' && !isStarted ? toResource : null,
-                  onPress: () => setPrinting(true),
-                }
-              }
-              isAgain={job?.state === 'done' || !!job?.previous}
-              mayRetry={current?.state !== 'done' || fileId === null}
+              current={current}
+              hasResult={!!result}
+              fileId={fileId}
+              isStarted={started !== null && started === fileId}
+              isOwn={isOwn}
               isPending={slicing.busy}
               isDisabled={isSliceBlocked({
                 context,
@@ -417,9 +336,10 @@ export function ProjectEditor({
                 objectCount: objects.length,
                 meshCount: meshes.size,
                 // Before a model is loaded nobody knows whether it fits, and before the profiles are, what it takes.
-                isBusy: isUploading || switching || isLoading || !profiles.data || actions.isChangingNozzle,
+                isBusy: [isUploading, switching, isLoading, !profiles.data, actions.isChangingNozzle].some(Boolean),
               })}
               isStale={isStale}
+              onPrint={() => setPrinting(true)}
               onSlice={slice}
               onCancel={() => void slicing.cancel()}
             />
@@ -436,9 +356,9 @@ export function ProjectEditor({
         />
       )}
       {stayed !== null && <PrinterNotChanged reason={stayed} onReload={loadAgain} onClose={() => setStayed(null)} />}
-      {isPrinting && fileId !== null && printer.view && context.resourceId !== null && (
+      {isPrinting && fileId !== null && printer.view && resourceId !== null && (
         <SlicerPrintDialog
-          resourceId={context.resourceId}
+          resourceId={resourceId}
           view={printer.view}
           fileId={fileId}
           fileName={project.name}

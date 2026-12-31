@@ -16,7 +16,15 @@ import { Note } from './Note';
 import { PrinterChooser } from './PrinterChooser';
 import { AWAY_MS, projectKey, savesDone, slicerOverviewKey, standingsKey } from './projectCache';
 import { ProjectEditor } from './ProjectEditor';
-import { fetchFileOn, fetchHead, fetchOverview, fetchSlicer, fetchStandings, slicerPath } from './slicerApi';
+import {
+  fetchFileOn,
+  fetchHead,
+  fetchOverview,
+  fetchSlicer,
+  fetchStandings,
+  slicerPath,
+  type PrinterStanding,
+} from './slicerApi';
 
 /** The id in the address, or null for anything that is none. */
 const idOf = (value: string | null | undefined): number | null =>
@@ -67,6 +75,12 @@ function useSlicerContext(printerId: number | null) {
   return { ...query, known: query.data ?? (last?.printerId === printerId ? last : null) };
 }
 
+/** The printer asked for, else the one last used, else the only one; null when none of them is offered. */
+function printerToOpen(offered: PrinterStanding[], asked: number | null, last: number | null): number | null {
+  const known = [asked, last].find((id) => offered.some((item) => item.id === id));
+  return known ?? (offered.length === 1 ? offered[0].id : null);
+}
+
 function FilePage({ fileId, named, from }: { fileId: number; named: string | null; from: number | null }) {
   const asked = idOf(named);
   const { t, language } = usePrinterTranslations();
@@ -79,18 +93,15 @@ function FilePage({ fileId, named, from }: { fileId: number; named: string | nul
     gcTime: 0,
   });
   const standings = useQuery({ queryKey: standingsKey(fileId), queryFn: () => fetchStandings(fileId), retry });
-  const offered = (id: number | null | undefined) => standings.data?.find((item) => item.id === id)?.id;
   /** The printer the editor is open for, and the one the file was shown on before that. */
   const [shown, setShown] = useState<{ on: number | null; before: number | null }>({ on: null, before: null });
-  // What is open stays open when its printer is no longer offered. Else from the address, else the one last used, else
-  // the only one.
+  // What is open stays open when its printer is no longer offered.
   const isKept = shown.on !== null && (asked === null || asked === shown.on);
   // A printer that is offered since the list was kept: the new list knows it.
-  const isLearning = asked !== null && !offered(asked) && standings.isFetching;
+  const isOffered = !!standings.data?.some((item) => item.id === asked);
+  const isLearning = asked !== null && !isOffered && standings.isFetching;
   const found =
-    head.data && standings.data && !isLearning
-      ? (offered(asked) ?? offered(head.data.printerId) ?? (standings.data.length === 1 ? standings.data[0].id : null))
-      : null;
+    head.data && standings.data && !isLearning ? printerToOpen(standings.data, asked, head.data.printerId) : null;
   const printerId = isKept ? shown.on : found;
   // An address that names another printer than the one shown is put right.
   const isMisnamed = named !== null && printerId !== null && named !== String(printerId) && !standings.isFetching;
