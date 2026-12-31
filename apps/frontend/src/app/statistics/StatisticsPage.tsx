@@ -74,7 +74,7 @@ export function StatisticsPage() {
     // A name typed into the search of the members table would stay visible.
     if (hide) filters.clearParams('members.q', 'members.page');
   };
-  const subtitle = !canSeeOthers || isSelf ? 'own' : mode;
+  const subtitle = !canSeeOthers || isSelf ? 'own' : mode === 'one' ? 'onePerson' : mode;
 
   return (
     <div className="mx-auto w-full max-w-5xl px-4 md:px-6 lg:px-8 py-6 flex flex-col gap-6">

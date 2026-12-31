@@ -88,7 +88,7 @@
   "subtitle": {
     "own": "Ihre Nutzung und wie sie zu der aller anderen steht.",
     "everyone": "Nutzung aller Mitglieder und Ressourcen, zum Beispiel für die Mitgliederversammlung.",
-    "one": "Nutzung eines Mitglieds.",
+    "onePerson": "Nutzung eines Mitglieds.",
     "several": "Nutzung der ausgewählten Mitglieder."
   },
   "csvExport": "CSV-Export",

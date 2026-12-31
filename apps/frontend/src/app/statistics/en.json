@@ -88,7 +88,7 @@
   "subtitle": {
     "own": "Your usage and how it compares with everybody else's.",
     "everyone": "Usage of all members and resources, for example for the annual members' meeting.",
-    "one": "Usage of one member.",
+    "onePerson": "Usage of one member.",
     "several": "Usage of the selected members."
   },
   "csvExport": "CSV export",
