@@ -22,6 +22,17 @@ const ACTIONS = [
   'cancelled',
   'light',
   'slicing_changed',
+  'filament_loaded',
+  'filament_unloaded',
+  'slot_changed',
+  'spool_read',
+  'drying_started',
+  'drying_stopped',
+  'filament_continued',
+  'extruded',
+  'homed',
+  'moved',
+  'temperature_set',
 ] as const;
 /** What concerns the slicer as a whole, not one printer. */
 const SLICER_ACTIONS = ['slicer_changed', 'slicer_profile_imported', 'slicer_profile_removed'] as const;
@@ -35,6 +46,17 @@ const details = {
   on: { type: 'boolean' },
   profileName: { type: 'string', maxLength: 255 },
   viaReader: { type: 'boolean' },
+  /** As the printer counts them, from 0. */
+  slot: { type: 'number', integer: true, min: 0 },
+  changer: { type: 'number', integer: true, min: 0 },
+  material: { type: 'string', maxLength: 30 },
+  color: { type: 'string', maxLength: 7 },
+  answer: { type: 'string', maxLength: 10 },
+  axis: { type: 'string', maxLength: 1 },
+  millimetres: { type: 'number' },
+  heater: { type: 'string', maxLength: 10 },
+  celsius: { type: 'number', integer: true, min: 0 },
+  hours: { type: 'number', integer: true, min: 1 },
 } as const;
 
 export const PRINTERS_AUDIT_DOMAIN: PluginAuditDomainDeclaration = {
@@ -62,6 +84,16 @@ export interface AuditDetails {
   fileName?: string;
   on?: boolean;
   profileName?: string;
+  slot?: number;
+  changer?: number;
+  material?: string;
+  color?: string;
+  answer?: string;
+  axis?: string;
+  millimetres?: number;
+  heater?: string;
+  celsius?: number;
+  hours?: number;
 }
 
 @Injectable()

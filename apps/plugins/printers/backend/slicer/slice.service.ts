@@ -68,8 +68,15 @@ const NOTICES = {
   },
 } satisfies Record<string, Localized>;
 
-/** The loaded slots as the planner needs them: the changer's, and without one the spool. */
-export function slotsOf(materials: readonly MaterialSlot[]): { slots: FilamentSlot[]; spool: FilamentSlot | null } {
+/**
+ * The loaded slots as the planner needs them: the changer's, and without one the spool. Only for Bambu Lab: other
+ * printers with a changer are sliced for in one material, whatever their slots hold.
+ */
+export function slotsOf(
+  printer: Pick<PrinterRow, 'driver'>,
+  materials: readonly MaterialSlot[],
+): { slots: FilamentSlot[]; spool: FilamentSlot | null } {
+  if (printer.driver !== 'bambu') return { slots: [], spool: null };
   const loaded = materials
     .filter((item) => item.loaded)
     .map(({ slot, name, type, color }) => ({ slot, name, type, color }));
@@ -79,7 +86,7 @@ export function slotsOf(materials: readonly MaterialSlot[]): { slots: FilamentSl
 
 /**
  * Whether a printer that prints several materials names none: its changer is empty, or it was not heard since the
- * server started. Only Bambu Lab printers tell what they have loaded.
+ * server started. Only Bambu Lab printers are sliced for in the materials they have loaded.
  */
 export function namesNoMaterials(printer: Pick<PrinterRow, 'driver'>, snapshot: PrinterSnapshot): boolean {
   if (printer.driver !== 'bambu' || snapshot.materials.some((item) => item.loaded)) return false;
@@ -178,7 +185,7 @@ export class Slicing {
       choices,
       setup,
       machine,
-      ...slotsOf(snapshot.materials),
+      ...slotsOf(printer, snapshot.materials),
     });
     return { plan, choices, setup, machine, noMaterials: namesNoMaterials(printer, snapshot) };
   }

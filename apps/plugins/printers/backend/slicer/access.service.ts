@@ -68,7 +68,7 @@ export class SlicerAccess {
     if (!grant) return null;
     const { setup, machine, advanced } = grant;
     const snapshot = this.connections.snapshot(printer.id);
-    const { slots, spool } = slotsOf(snapshot.materials);
+    const { slots, spool } = slotsOf(printer, snapshot.materials);
     const used = importedIds(setup);
     const profileMissing = (await this.profiles.existing(used)).size < new Set(used).size;
     const { maxModelMb } = await this.settings.limits();

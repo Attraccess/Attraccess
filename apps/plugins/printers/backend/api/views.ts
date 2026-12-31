@@ -2,7 +2,7 @@
 // administrator's connection view.
 import type { PrinterRights } from '../control/access.service';
 import { driverById } from '../drivers/registry';
-import { CERTIFICATE_CHANGED_FAULT, currentFaults, type PrinterSnapshot } from '../drivers/contract';
+import { CERTIFICATE_CHANGED_FAULT, currentFaults, NO_FILAMENT_STATE, type PrinterSnapshot } from '../drivers/contract';
 import { isStarting } from '../control/starting';
 import type { PrinterRow, PrintRow } from '../storage';
 
@@ -36,6 +36,10 @@ export function machineView(
     temperatures: seen && live ? snapshot.temperatures : null,
     light: rights.control && live ? snapshot.light : null,
     materials: seen ? snapshot.materials : [],
+    filament: seen && live ? snapshot.filament : NO_FILAMENT_STATE,
+    homed: seen && live ? snapshot.homed : null,
+    bedAxis: snapshot.bedAxis,
+    maxTemperatures: snapshot.maxTemperatures,
     usedGrams: seen && live && open && open.usedMg !== null ? open.usedMg / 1000 : null,
     estimated: open ? !open.measured : false,
     faults: seen ? currentFaults(snapshot).map(({ severity, text, url }) => ({ severity, text, url })) : [],

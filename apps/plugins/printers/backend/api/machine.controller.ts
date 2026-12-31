@@ -31,7 +31,7 @@ import { platesOf, type StoredPlate } from '../files/plates-of';
 import type { Offered, Whose } from '../slicer/readiness.service';
 import { PrinterConnections } from '../printers/connections.service';
 import type { FileRow, PrinterRow } from '../storage';
-import { PrinterCommandDto, StartPrintDto } from './dto';
+import { operationOf, PrinterCommandDto, PrinterOperationDto, StartPrintDto } from './dto';
 import { PrinterErrorsInterceptor } from './errors.interceptor';
 import { PRINT_RESULTS, PRINT_SORT_FIELDS, PrinterQueries, type PrintQuery } from './queries.service';
 
@@ -122,6 +122,20 @@ export class PrinterMachineController {
   ): Promise<void> {
     const printer = await this.queries.visible(request.user, id);
     await this.control.command(request.user, printer, body.action, body.on);
+  }
+
+  @Post(':id/operations')
+  @HttpCode(200)
+  @ApiOperation({
+    summary: 'Filament, movement and temperatures; `sent`: it takes longer, the state of the printer tells the rest',
+  })
+  async operate(
+    @Param('id', ParseIntPipe) id: number,
+    @Body() body: PrinterOperationDto,
+    @Req() request: AuthenticatedRequest,
+  ): Promise<{ result: 'done' | 'sent' }> {
+    const printer = await this.queries.visible(request.user, id);
+    return { result: await this.control.operate(request.user, printer, operationOf(body)) };
   }
 
   @Post(':id/start')

@@ -1,4 +1,4 @@
-// Pause, resume, cancel, light and start, checked, sent once and audited. Web and reader call the same methods.
+// Pause, resume, cancel, light, start, and filament, movement and temperatures: checked, sent once and audited. Web and reader call the same methods.
 import { randomUUID } from 'node:crypto';
 import { Inject, Injectable } from '@nestjs/common';
 import type { PluginContext } from '@attraccess/plugins-backend-sdk';
@@ -19,6 +19,7 @@ import type { FileRow, PendingStart, PrinterRow, PrintRow } from '../storage';
 import { PrinterAccess, type PrinterRights } from './access.service';
 import { failureText, PrinterFailure } from './failure';
 import { checkedMapping, mixesSpools, suggestedMapping } from './materials';
+import { auditOf, checkOperation, type Operation } from './operations';
 import { isStarting } from './starting';
 
 export type ControlAction = 'pause' | 'resume' | 'cancel' | 'light';
@@ -45,8 +46,14 @@ interface Start {
   token: string;
 }
 
+/** Reasons of a driver that have a text of their own. */
+const OWN_REASONS = ['developer_mode_required', 'mapping_failed', 'not_done'] as const;
+
 @Injectable()
 export class PrinterControl {
+  /** Printers a command for filament or movement is on its way to: a second press is not a second command. */
+  private readonly operating = new Set<number>();
+
   constructor(
     @Inject(PLUGIN_CONTEXT) private readonly context: PluginContext,
     @Inject(PrinterStore) private readonly store: PrinterStore,
@@ -104,12 +111,41 @@ export class PrinterControl {
     });
   }
 
-  private async send(printerId: number, command: PrinterCommand): Promise<void> {
+  /** Filament, movement and temperatures. `sent`: it takes longer, and the printer's reports tell how it goes. */
+  async operate(actor: PrinterActor, printer: PrinterRow, operation: Operation): Promise<'done' | 'sent'> {
+    const rights = await this.rightsOf(actor, printer);
+    if (!rights.control)
+      throw new PrinterFailure(
+        rights.hasSession || (rights.manager && !actor.viaReader) ? 'not_allowed' : 'no_session',
+      );
+    const snapshot = this.requireOnline(printer.id);
+    if (!snapshot.controllable) throw new PrinterFailure('status_only');
+    checkOperation(snapshot, operation);
+    if (isStarting(printer, this.clock()) || this.operating.has(printer.id)) throw new PrinterFailure('busy');
+    this.operating.add(printer.id);
+    let result: 'done' | 'sent';
+    try {
+      result = await this.send(printer.id, operation);
+    } finally {
+      this.operating.delete(printer.id);
+    }
+    const { action, detail } = auditOf(operation);
+    await this.audit.record(action, actor, printer.id, {
+      printerName: printer.name,
+      resourceId: printer.resourceId ?? undefined,
+      ...detail,
+    });
+    return result;
+  }
+
+  private async send(printerId: number, command: PrinterCommand): Promise<'done' | 'sent'> {
     const connection = this.connections.connection(printerId);
     if (!connection) throw new PrinterFailure('offline');
     const { outcome, reason } = await connection.execute(command);
-    if (outcome === 'confirmed' || outcome === 'sent') return;
-    if (reason === 'developer_mode_required') throw new PrinterFailure('developer_mode_required');
+    if (outcome === 'confirmed') return 'done';
+    if (outcome === 'sent') return 'sent';
+    const own = OWN_REASONS.find((code) => code === reason);
+    if (own) throw new PrinterFailure(own);
     if (outcome === 'unreachable') throw new PrinterFailure('offline');
     throw new PrinterFailure(outcome === 'unconfirmed' ? 'unconfirmed' : 'rejected');
   }
@@ -145,6 +181,7 @@ export class PrinterControl {
     if (!snapshot.capabilities.has('start') || !snapshot.capabilities.has('upload'))
       throw new PrinterFailure('not_supported');
     if (isActive(snapshot.state) || snapshot.state === 'error') throw new PrinterFailure('busy');
+    if (snapshot.filament.operation) throw new PrinterFailure('filament_running');
     if (request.bedConfirmed !== true) throw new PrinterFailure('bed_not_confirmed');
     if (isOtherModel(file.printerModel, printer.model)) throw new PrinterFailure('wrong_model');
     const plates = platesOf(file);
