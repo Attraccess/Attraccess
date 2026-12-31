@@ -40,8 +40,21 @@ export function mergeReport(state: Report, delta: Report): Report {
 
 const TERMINAL: readonly PrinterState[] = ['finished', 'cancelled', 'failed'];
 
-/** `previous` keeps a finished, cancelled or failed job until the next one. */
-export function printState(print: Report, previous: PrinterState | null): PrinterState | null {
+/** Codes of the serious messages on the printer right now. */
+export const seriousMessages = (print: Report): string[] =>
+  hmsFaults(print)
+    .filter((fault) => fault.severity === 'serious')
+    .map((fault) => fault.code);
+
+/**
+ * `previous` keeps a finished, cancelled or failed job until the next one. `standing` are the serious messages the job
+ * began with: they did not end it. An H2S says `FAILED` about a second before it says that the print was cancelled.
+ */
+export function printState(
+  print: Report,
+  previous: PrinterState | null,
+  standing: readonly string[] = [],
+): PrinterState | null {
   const gcodeState = asText(print['gcode_state'])?.toUpperCase();
   switch (gcodeState) {
     case 'IDLE':
@@ -62,7 +75,7 @@ export function printState(print: Report, previous: PrinterState | null): Printe
     case 'FAILED': {
       const error = asNumber(print['print_error']) ?? 0;
       // Reminders and notes stay in the list for weeks; only a serious message is a reason to stop.
-      const stopped = hmsFaults(print).some((fault) => fault.severity === 'serious');
+      const stopped = seriousMessages(print).some((code) => !standing.includes(code));
       return CANCEL_ERRORS.includes(error) || (error === 0 && !stopped) ? 'cancelled' : 'failed';
     }
     default:

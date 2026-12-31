@@ -77,6 +77,28 @@ describe('bambu driver', () => {
     expect(snapshot().remainingSeconds).toBeNull();
   });
 
+  it('calls a cancelled print cancelled although an old serious message still stands', async () => {
+    const old = { attr: 0x0c00_0100, code: 0x0002_001b };
+    await ready();
+    fake.push({ hms: [old] });
+    fake.print({ fileName: 'a.gcode' });
+    await until(() => snapshot().state === 'printing', 'printing');
+    fake.push({ gcode_state: 'FAILED', print_error: 0 });
+    await until(() => snapshot().state === 'cancelled' || snapshot().state === 'failed', 'ended');
+    expect(snapshot().state).toBe('cancelled');
+  });
+
+  it('calls a print failed when a serious message came up while it ran', async () => {
+    await ready();
+    fake.print({ fileName: 'a.gcode' });
+    await until(() => snapshot().state === 'printing', 'printing');
+    fake.push({ gcode_state: 'FAILED', print_error: 0, hms: [{ attr: 0x0300_0100, code: 0x0001_0001 }] });
+    await until(() => snapshot().state === 'cancelled' || snapshot().state === 'failed', 'ended');
+    fake.push({ mc_percent: 1 });
+    await until(() => snapshot().progress === 1, 'next report');
+    expect(snapshot().state).toBe('failed');
+  });
+
   it('keeps a finished job until the next one', async () => {
     await ready();
     fake.print({ fileName: 'a.gcode' });

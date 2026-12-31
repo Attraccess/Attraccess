@@ -44,6 +44,7 @@ import {
   nozzleDiameter,
   printState,
   progress,
+  seriousMessages,
   signatureRequired,
   startsJob,
   temperatures,
@@ -67,6 +68,8 @@ export class BambuConnection implements PrinterConnection {
   private session: MqttSession | null = null;
   private report: Report = {};
   private state: PrinterState | null = null;
+  /** Serious messages that were there when the running job began. */
+  private standing: string[] = [];
   /** The last start sent, until the printer reports the job; then it is `started`. */
   private starting: StartedJob | null = null;
   private started: StartedJob | null = null;
@@ -190,7 +193,8 @@ export class BambuConnection implements PrinterConnection {
   private update(): void {
     const print = this.report;
     const before = this.state;
-    this.state = printState(print, before);
+    this.state = printState(print, before, this.standing);
+    if (isActive(this.state) && !isActive(before)) this.standing = seriousMessages(print);
     const signature = signatureRequired(print);
     if (signature === false) this.refusedUnsigned = false;
     const slots = materials(print);
