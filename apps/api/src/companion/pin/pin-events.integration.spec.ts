@@ -131,6 +131,13 @@ describe('PIN events', () => {
     expect(await rig.entries()).toEqual([]);
   });
 
+  it('does not record that somebody quit the app of an iPad, which has no such thing', async () => {
+    await start();
+    const ipad = await rig.device('ipados');
+    expect(await ipad.report(pinEvent('pin_quit'))).toMatchObject({ status: 'ignored' });
+    expect(await rig.entries()).toEqual([]);
+  });
+
   it('takes an ID only from the device that used it first', async () => {
     await start();
     const [one, other] = [await rig.device('linux'), await rig.device('linux')];

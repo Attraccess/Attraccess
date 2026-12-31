@@ -1,4 +1,5 @@
 import { HTTP_DEVICE_PROVIDER, MQTT_DEVICE_PROVIDER } from '@attraccess/application-models';
+import { COMPANION_PROVIDER, companionDescription } from '../../companion/devices/companion-description';
 import { DeviceFlowRig } from '../testing/device-flow-rig.test-fixture';
 import { FakeDeviceProvider, plugDescription } from '../testing/fake-device-provider.test-fixture';
 import type { DeviceNodeKind } from './device-node-kind';
@@ -137,6 +138,24 @@ describe('settings of the device nodes', () => {
     });
     expect(required).toContain('arg_level');
     expect(required).not.toContain('arg_note');
+  });
+
+  it('says for the lock of an iPad only that a session waits for it on "Fail flow" alone', async () => {
+    const companion = (id: number, platform: string) =>
+      companionDescription(
+        { id, name: platform, platform, canLock: true },
+        { state: 'reachable', reason: null, since: null },
+      );
+    rig.offer(COMPANION_PROVIDER, new FakeDeviceProvider(companion(1, 'ipados'), companion(2, 'win32')));
+    const noticeOf = async (deviceId: string, action: string) =>
+      (await schema('control', { provider: COMPANION_PROVIDER, deviceId, parts: ['main'], action })).properties
+        .notice_action;
+    expect(await noticeOf('1', 'lock')).toMatchObject({
+      controlKind: 'notice',
+      title: expect.stringContaining('Fail flow'),
+    });
+    expect(await noticeOf('1', 'unlock')).toBeUndefined();
+    expect(await noticeOf('2', 'lock')).toBeUndefined();
   });
 
   it('takes for several parts only what every part takes', async () => {

@@ -77,6 +77,8 @@ export class PinEventsService {
     try {
       const device = await this.devices.findDevice(deviceId);
       if (!device) return answer('later');
+      // Nobody can quit an app on an iPad.
+      if (event.kind === 'pin_quit' && isIpad(device.platform)) return answer('ignored');
       const settings = await this.photoSettings.of(device);
       if (!settings.recorded) return answer('ignored');
       const result = await this.events.recordOnce({ operationId, deviceId }, PIN_EVENTS_PER_HOUR, (scope) =>

@@ -3,6 +3,7 @@
 import type { DeviceAction, DeviceDescription, DevicePart, DeviceText } from '@attraccess/plugins-backend-sdk';
 import { MAIN_DEVICE_PART } from '@attraccess/plugins-backend-sdk';
 import { Injectable } from '@nestjs/common';
+import { COMPANION_PROVIDER } from '../core-providers';
 import { deviceKeyOf } from '../directory/node-use';
 import { within } from '../model/deadline';
 import { RecentLists } from '../model/recent-lists';
@@ -126,6 +127,18 @@ function defaultPart(parts: readonly DevicePart[]): DevicePart | null {
 }
 
 const isImplicit = (device: DeviceDescription) => device.parts.length === 1 && device.parts[0].key === MAIN_DEVICE_PART;
+
+/** Of the Companions, only an iPad can say that it is locked. */
+const confirms = (part: DevicePart, action: string) =>
+  part.actions.some((candidate) => candidate.key === action && candidate.confirms);
+
+const IPAD_LOCK: [title: DeviceText, description: DeviceText] = [
+  { en: 'Leave “On failure” on “Fail flow”', de: '„Bei Fehler“ auf „Flow abbrechen“ lassen' },
+  {
+    en: 'An iPad can only lock itself while its app is open. With any other choice, a session can end although the iPad is still open.',
+    de: 'Ein iPad kann sich nur sperren, solange seine App geöffnet ist. Bei jeder anderen Auswahl kann eine Sitzung enden, obwohl das iPad noch offen ist.',
+  },
+];
 
 const partChoices = (parts: readonly DevicePart[]) => parts.map(({ key, name }) => ({ const: key, ...titled(name) }));
 
@@ -426,6 +439,8 @@ function addControl(
   required.push('action');
   const key = actionKeyOf(config) ?? only;
   if (!actions.some((action) => action.key === key)) return key === undefined;
+  if (deviceRefOf(config)?.provider === COMPANION_PROVIDER && key === 'lock' && confirms(chosen[0], key))
+    properties.notice_action = notice('info', ...IPAD_LOCK);
   const fields = argumentFields(
     chosen.map((part) => part.actions.find((action) => action.key === key) as DeviceAction),
   );
