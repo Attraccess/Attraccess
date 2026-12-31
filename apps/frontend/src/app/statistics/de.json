@@ -1,6 +1,5 @@
 {
   "title": "Statistik",
-  "tabs": { "mine": "Meine Nutzung", "workshop": "Alle Mitglieder" },
   "period": {
     "label": "Zeitraum",
     "last30d": "Letzte 30 Tage",
@@ -10,13 +9,24 @@
     "lastYear": "Letztes Jahr",
     "custom": "Benutzerdefiniert"
   },
-  "group": { "label": "Ressourcengruppe", "all": "Alle Ressourcen" },
-  "maxHours": { "label": "Sitzungsdauer", "all": "Alle Sitzungen", "upTo": "Nur bis {{hours}} Stunden" },
+  "group": {
+    "label": "Ressourcengruppe",
+    "all": "Alle Gruppen",
+    "unknown": "Unbekannte Gruppe (#{{id}})"
+  },
+  "maxHours": {
+    "label": "Sitzungsdauer",
+    "all": "Alle Sitzungen",
+    "upTo": "Nur bis {{hours}} Stunden"
+  },
   "hideNames": "Namen ausblenden",
   "anonymousMember": "Mitglied {{number}}",
   "empty": "Keine Nutzung in diesem Zeitraum",
   "loadError": "Die Statistik konnte nicht geladen werden",
-  "sessionCount": { "one": "{{count}} Sitzung", "many": "{{count}} Sitzungen" },
+  "sessionCount": {
+    "one": "{{count}} Sitzung",
+    "many": "{{count}} Sitzungen"
+  },
   "columns": {
     "member": "Mitglied",
     "members": "Mitglieder",
@@ -39,35 +49,74 @@
     "newcomersHint": "Erste Sitzung überhaupt",
     "resourcesUsed": "Genutzte Ressourcen"
   },
-  "mine": {
-    "subtitle": "Ihre Nutzung und der Vergleich mit allen anderen.",
-    "resources": "Ihre Ressourcen"
-  },
-  "workshop": { "subtitle": "Nutzung aller Mitglieder und Ressourcen, zum Beispiel für die Mitgliederversammlung." },
   "community": {
     "title": "Im Vergleich",
     "description": "Alle Werte sind anonym und gerundet. Andere Mitglieder sehen Ihre Werte nicht.",
+    "otherDescription": "Alle Angaben über die anderen sind anonym und gerundet.",
     "comparison": "Sie haben mehr Stunden als rund {{hours}} % und mehr Sitzungen als rund {{sessions}} % der anderen aktiven Mitglieder.",
+    "otherComparison": "Dieses Mitglied hat mehr Stunden als etwa {{hours}} % und mehr Sitzungen als etwa {{sessions}} % der anderen aktiven Mitglieder.",
     "medianHours": "Mittlerer Wert (Stunden)",
     "medianSessions": "Mittlerer Wert (Sitzungen)",
-    "unavailable": "Ein Vergleich ist erst ab 28 Tagen und mindestens 5 anderen aktiven Mitgliedern möglich, damit niemand erkennbar ist."
+    "unavailable": "Ein Vergleich ist erst ab 28 Tagen und mindestens 5 anderen aktiven Mitgliedern möglich, damit niemand erkennbar ist.",
+    "filtered": "Solange nach Ressourcen, Ressourcengruppe oder Sitzungsdauer gefiltert wird, gibt es keinen Vergleich, damit niemand erkennbar ist."
   },
   "members": {
     "title": "Aktivste Mitglieder",
-    "description": "Klicken Sie auf eine Spalte, um danach zu sortieren. Gelöschte Konten fehlen hier."
+    "selectedTitle": "Ausgewählte Mitglieder",
+    "description": "Wählen Sie eine Spalte, um danach zu sortieren, oder ein Mitglied, um nur dessen Zahlen zu sehen. Gelöschte Konten werden nicht aufgeführt."
   },
   "longest": {
     "title": "Längste Sitzungen",
     "description": "Eine sehr lange Sitzung kann auch eine vergessene sein, die niemand beendet hat. Unter „Sitzungsdauer“ können Sie solche ausblenden."
   },
-  "resources": { "title": "Beliebteste Ressourcen" },
-  "months": { "title": "Stunden pro Monat" },
+  "resources": {
+    "title": "Beliebteste Ressourcen",
+    "own": "Ihre Ressourcen"
+  },
+  "months": {
+    "title": "Stunden pro Monat"
+  },
   "heatmap": {
     "title": "Wann ist am meisten los?",
     "description": "Beginn der Sitzungen nach Wochentag und Uhrzeit. Je kräftiger die Farbe, desto mehr Sitzungen."
   },
   "helpers": {
     "title": "Engagement",
-    "description": "Wer Einweisungen gegeben, Sitzungen beaufsichtigt oder Wartungen erledigt hat."
+    "description": "Wer Einweisungen gegeben, Sitzungen beaufsichtigt oder Wartungen erledigt hat.",
+    "ownDescription": "Gegebene Einweisungen, beaufsichtigte Sitzungen und erledigte Wartungen."
+  },
+  "subtitle": {
+    "own": "Ihre Nutzung und wie sie zu der aller anderen steht.",
+    "everyone": "Nutzung aller Mitglieder und Ressourcen, zum Beispiel für die Mitgliederversammlung.",
+    "one": "Nutzung eines Mitglieds.",
+    "several": "Nutzung der ausgewählten Mitglieder."
+  },
+  "csvExport": "CSV-Export",
+  "people": {
+    "label": "Personen",
+    "everyone": "Alle",
+    "onlyMe": "Nur ich",
+    "clear": "Alle anzeigen",
+    "unknown": "Unbekannte Person (#{{id}})"
+  },
+  "resourceFilter": {
+    "label": "Ressourcen",
+    "all": "Alle Ressourcen",
+    "clear": "Alle Ressourcen anzeigen",
+    "unknown": "Unbekannte Ressource (#{{id}})"
+  },
+  "selectedCount": {
+    "one": "{{count}} ausgewählt",
+    "many": "{{count}} ausgewählt"
+  },
+  "search": "Suchen",
+  "loading": "Wird geladen…",
+  "noMatches": "Nichts gefunden",
+  "listError": "Die Liste konnte nicht geladen werden",
+  "retry": "Erneut versuchen",
+  "invalidFilter": {
+    "title": "Dieser Link enthält einen Filter, der nicht gelesen werden kann",
+    "description": "Es werden keine Zahlen angezeigt, weil sie nicht so eingeschränkt wären, wie der Link es verlangt.",
+    "remove": "Diesen Filter entfernen"
   }
 }

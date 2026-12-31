@@ -5,7 +5,6 @@ import {
   ChartColumnIcon,
   CreditCardIcon,
   DatabaseIcon,
-  FileSpreadsheetIcon,
   FolderIcon,
   LayoutDashboardIcon,
   MessageSquareIcon,
@@ -214,18 +213,10 @@ export const SIDEBAR_ITEMS: (SidebarItem | SidebarItemGroup)[] = [
     licenseModule: 'billing',
   },
   {
-    // Everybody sees their own figures; the figures of all members are a tab inside, for resources.reports.export.
+    // Everybody sees their own figures; resources.reports.export adds those of others and the CSV export.
     path: '/statistics',
     translationKey: 'statistics',
     icon: ChartColumnIcon,
-  },
-  {
-    // Sits next to Billing rather than in a group: it is resources.reports.export while every other
-    // admin page here is system.settings.manage, and a group spanning two permissions shows
-    // different operators different, incoherent versions of itself.
-    path: '/csv-export',
-    translationKey: 'csvExport',
-    icon: FileSpreadsheetIcon,
   },
   {
     // Who can log in. What they're allowed to do — roles, login security, SSO — is configuration,

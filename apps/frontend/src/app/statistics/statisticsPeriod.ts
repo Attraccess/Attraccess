@@ -1,4 +1,4 @@
-// Time ranges of the statistics pages and their form in the URL
+// Time ranges of the statistics page and their form in the URL
 import { DateValue, RangeValue } from '@heroui/react';
 import { CalendarDate, getLocalTimeZone, parseDate, today } from '@internationalized/date';
 import { computeRange } from '../csv-export/date-range-section/compute-range';

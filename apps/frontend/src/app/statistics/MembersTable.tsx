@@ -5,11 +5,14 @@ import de from './de.json';
 import en from './en.json';
 
 interface MembersTableProps {
+  title: string;
   members: MemberUsageStatisticsDto[];
   nameOf: (user: UserSummaryDto) => string;
+  /** Where a row leads; without it the rows are not clickable. */
+  getRowHref?: (user: UserSummaryDto) => string | undefined;
 }
 
-export function MembersTable({ members, nameOf }: Readonly<MembersTableProps>) {
+export function MembersTable({ title, members, nameOf, getRowHref }: Readonly<MembersTableProps>) {
   const { t } = useTranslations({ de, en });
   const formatNumber = useNumberFormatter();
   const formatHours = useHours();
@@ -63,7 +66,7 @@ export function MembersTable({ members, nameOf }: Readonly<MembersTableProps>) {
 
   return (
     <DataTable<MemberUsageStatisticsDto>
-      aria-label={t('members.title')}
+      aria-label={title}
       columns={columns}
       rows={members}
       getRowId={(row) => row.user.id}
@@ -72,7 +75,8 @@ export function MembersTable({ members, nameOf }: Readonly<MembersTableProps>) {
       urlPrefix="members"
       defaultSort={{ column: 'hours', direction: 'descending' }}
       emptyMessage={t('empty')}
-      dependencies={[nameOf]}
+      getRowHref={getRowHref && ((row) => getRowHref(row.user))}
+      dependencies={[nameOf, getRowHref]}
       data-cy="statistics-members"
     />
   );

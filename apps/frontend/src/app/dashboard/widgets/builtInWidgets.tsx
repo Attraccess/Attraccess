@@ -1,5 +1,6 @@
 import { ComponentType } from 'react';
 import type { DashboardWidgetRenderProps } from '@attraccess/plugins-frontend-sdk';
+import type { SystemPermission } from '@attraccess/shared';
 import {
   ActivityIcon,
   ChartColumnIcon,
@@ -33,6 +34,10 @@ export interface BuiltInWidget {
   icon: ComponentType<LucideProps>;
   /** The page the widget stands for and its header links to. It is offered to users who may open it, license included. */
   page: string;
+  /** Needed on top of the page: the widget shows what only some viewers of the page may see. */
+  permission?: SystemPermission;
+  /** The query the header link opens the page with. */
+  search?: (viewer: { id: number; canSeeOthers: boolean }) => string;
   group: BuiltInGalleryGroupId;
   sizes: TileSize[];
   defaultSize: TileSize;
@@ -99,6 +104,7 @@ export const BUILT_IN_WIDGETS: readonly BuiltInWidget[] = [
     id: 'my-usage',
     icon: ChartColumnIcon,
     page: '/statistics',
+    search: ({ id, canSeeOthers }) => `period=thisYear${canSeeOthers ? `&users=${id}` : ''}`,
     group: 'resources',
     sizes: ALL_SIZES,
     defaultSize: 'medium',
@@ -107,7 +113,9 @@ export const BUILT_IN_WIDGETS: readonly BuiltInWidget[] = [
   {
     id: 'total-usage',
     icon: ChartNoAxesCombinedIcon,
-    page: '/statistics/workshop',
+    page: '/statistics',
+    permission: 'resources.reports.export',
+    search: () => 'period=thisYear',
     group: 'resources',
     sizes: ALL_SIZES,
     defaultSize: 'medium',

@@ -1,0 +1,80 @@
+import { useTranslations } from '@attraccess/plugins-frontend-ui';
+import { UsageStatisticsDto, UserSummaryDto } from '@attraccess/react-query-client';
+import { CommunitySection } from './CommunitySection';
+import { EngagementSection } from './EngagementSection';
+import { LongestSessionsTable } from './LongestSessionsTable';
+import { MembersTable } from './MembersTable';
+import { MonthlyHoursChart } from './MonthlyHoursChart';
+import { ResourcesTable } from './ResourcesTable';
+import { SelectionMode } from './selectionMode';
+import { StatisticsSection } from './StatisticsSection';
+import { SummaryTiles } from './SummaryTiles';
+import { useMemberName } from './useMemberName';
+import { WeekdayHourHeatmap } from './WeekdayHourHeatmap';
+import de from './de.json';
+import en from './en.json';
+
+interface StatisticsFiguresProps {
+  data: UsageStatisticsDto;
+  mode: SelectionMode;
+  isSelf: boolean;
+  hideNames: boolean;
+  /** A resource, group or session length filter is set. */
+  isFiltered: boolean;
+  hasOneResource: boolean;
+  /** Where a click on a person or resource leads; undefined rows are not clickable. */
+  userHref?: (userId: number) => string;
+  resourceHref: (resourceId: number) => string;
+}
+
+export function StatisticsFigures(props: Readonly<StatisticsFiguresProps>) {
+  const { data, mode, hideNames, hasOneResource } = props;
+  const { t } = useTranslations({ de, en });
+  const nameOf = useMemberName(data, hideNames);
+  const membersTitle = t(mode === 'everyone' ? 'members.title' : 'members.selectedTitle');
+  const resourcesTitle = t(mode === 'one' && props.isSelf ? 'resources.own' : 'resources.title');
+
+  return (
+    <>
+      <SummaryTiles summary={data.summary} mode={mode} showResourcesUsed={!hasOneResource} />
+      {mode === 'one' && (
+        <CommunitySection
+          community={data.community}
+          hasSessions={data.summary.sessions > 0}
+          isSelf={props.isSelf}
+          isFiltered={props.isFiltered}
+        />
+      )}
+      {mode !== 'one' && (
+        <StatisticsSection title={membersTitle} description={t('members.description')}>
+          <MembersTable
+            title={membersTitle}
+            members={data.members}
+            nameOf={nameOf}
+            getRowHref={props.userHref && ((user: UserSummaryDto) => props.userHref?.(user.id))}
+          />
+        </StatisticsSection>
+      )}
+      <StatisticsSection title={t('longest.title')} description={t('longest.description')}>
+        <LongestSessionsTable sessions={data.longestSessions} nameOf={nameOf} showMember={mode !== 'one'} />
+      </StatisticsSection>
+      {!hasOneResource && (
+        <StatisticsSection title={resourcesTitle}>
+          <ResourcesTable
+            title={resourcesTitle}
+            resources={data.resources}
+            showMembers={mode !== 'one'}
+            getRowHref={props.resourceHref}
+          />
+        </StatisticsSection>
+      )}
+      <StatisticsSection title={t('months.title')}>
+        <MonthlyHoursChart months={data.months} />
+      </StatisticsSection>
+      <StatisticsSection title={t('heatmap.title')} description={t('heatmap.description')}>
+        <WeekdayHourHeatmap entries={data.weekdayHours} />
+      </StatisticsSection>
+      <EngagementSection mode={mode} summary={data.summary} helpers={data.helpers} nameOf={nameOf} />
+    </>
+  );
+}

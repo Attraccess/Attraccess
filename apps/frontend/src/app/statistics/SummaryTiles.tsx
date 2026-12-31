@@ -1,11 +1,19 @@
 import { useNumberFormatter, useTranslations } from '@attraccess/plugins-frontend-ui';
 import { UsageStatisticsSummaryDto } from '@attraccess/react-query-client';
+import { SelectionMode } from './selectionMode';
 import { StatTile } from './StatTile';
 import { useHours } from './useHours';
 import de from './de.json';
 import en from './en.json';
 
-export function SummaryTiles({ summary }: Readonly<{ summary: UsageStatisticsSummaryDto }>) {
+interface SummaryTilesProps {
+  summary: UsageStatisticsSummaryDto;
+  mode: SelectionMode;
+  /** With exactly one resource selected there is nothing to count. */
+  showResourcesUsed: boolean;
+}
+
+export function SummaryTiles({ summary, mode, showResourcesUsed }: Readonly<SummaryTilesProps>) {
   const { t } = useTranslations({ de, en });
   const formatNumber = useNumberFormatter();
   const formatHours = useHours();
@@ -23,19 +31,32 @@ export function SummaryTiles({ summary }: Readonly<{ summary: UsageStatisticsSum
         value={formatNumber(summary.sessions)}
         hint={before(formatNumber(summary.previous.sessions))}
       />
-      <StatTile
-        label={t('summary.activeMembers')}
-        value={formatNumber(summary.activeMembers)}
-        hint={before(formatNumber(summary.previous.activeMembers))}
-      />
-      <StatTile
-        label={t('summary.newcomers')}
-        value={formatNumber(summary.newcomers)}
-        hint={t('summary.newcomersHint')}
-      />
-      <StatTile label={t('summary.resourcesUsed')} value={formatNumber(summary.resourcesUsed)} />
-      <StatTile label={t('columns.introductions')} value={formatNumber(summary.introductions)} />
-      <StatTile label={t('columns.maintenances')} value={formatNumber(summary.maintenances)} />
+      {mode !== 'one' && (
+        <StatTile
+          label={t('summary.activeMembers')}
+          value={formatNumber(summary.activeMembers)}
+          hint={before(formatNumber(summary.previous.activeMembers))}
+        />
+      )}
+      {mode === 'everyone' && (
+        <StatTile
+          label={t('summary.newcomers')}
+          value={formatNumber(summary.newcomers ?? 0)}
+          hint={t('summary.newcomersHint')}
+        />
+      )}
+      {showResourcesUsed && <StatTile label={t('summary.resourcesUsed')} value={formatNumber(summary.resourcesUsed)} />}
+      {mode === 'one' ? (
+        <>
+          <StatTile label={t('columns.activeDays')} value={formatNumber(summary.activeDays)} />
+          <StatTile label={t('columns.longestSession')} value={formatHours(summary.longestSessionMinutes)} />
+        </>
+      ) : (
+        <>
+          <StatTile label={t('columns.introductions')} value={formatNumber(summary.introductions)} />
+          <StatTile label={t('columns.maintenances')} value={formatNumber(summary.maintenances)} />
+        </>
+      )}
     </div>
   );
 }

@@ -1,46 +1,23 @@
 import { DataTable, DataTableColumn, useNumberFormatter, useTranslations } from '@attraccess/plugins-frontend-ui';
+import { ResourceUsageStatisticsDto } from '@attraccess/react-query-client';
 import { useHours } from './useHours';
 import de from './de.json';
 import en from './en.json';
 
-/** One machine; the last two values exist only in the figures of all members. */
-export interface ResourceStatisticsRow {
-  resourceId: number;
-  resourceName: string;
-  sessions: number;
-  minutes: number;
-  members?: number;
-  longestSessionMinutes?: number;
-}
-
 interface ResourcesTableProps {
   title: string;
-  resources: ResourceStatisticsRow[];
-  showMembers?: boolean;
+  resources: ResourceUsageStatisticsDto[];
+  /** How many people used a resource; not for the figures of one person. */
+  showMembers: boolean;
+  getRowHref: (resourceId: number) => string;
 }
 
-export function ResourcesTable({ title, resources, showMembers = false }: Readonly<ResourcesTableProps>) {
+export function ResourcesTable({ title, resources, showMembers, getRowHref }: Readonly<ResourcesTableProps>) {
   const { t } = useTranslations({ de, en });
   const formatNumber = useNumberFormatter();
   const formatHours = useHours();
 
-  const memberColumns: DataTableColumn<ResourceStatisticsRow>[] = [
-    {
-      id: 'members',
-      header: t('columns.members'),
-      sortable: true,
-      sortValue: (row) => row.members,
-      cell: (row) => formatNumber(row.members ?? 0),
-    },
-    {
-      id: 'longest',
-      header: t('columns.longestSession'),
-      sortable: true,
-      sortValue: (row) => row.longestSessionMinutes,
-      cell: (row) => formatHours(row.longestSessionMinutes ?? 0),
-    },
-  ];
-  const columns: DataTableColumn<ResourceStatisticsRow>[] = [
+  const columns: DataTableColumn<ResourceUsageStatisticsDto>[] = [
     {
       id: 'name',
       header: t('columns.resource'),
@@ -64,11 +41,28 @@ export function ResourcesTable({ title, resources, showMembers = false }: Readon
       sortValue: (row) => row.sessions,
       cell: (row) => formatNumber(row.sessions),
     },
-    ...(showMembers ? memberColumns : []),
+    ...(showMembers
+      ? [
+          {
+            id: 'members',
+            header: t('columns.members'),
+            sortable: true,
+            sortValue: (row: ResourceUsageStatisticsDto) => row.members,
+            cell: (row: ResourceUsageStatisticsDto) => formatNumber(row.members),
+          },
+        ]
+      : []),
+    {
+      id: 'longest',
+      header: t('columns.longestSession'),
+      sortable: true,
+      sortValue: (row) => row.longestSessionMinutes,
+      cell: (row) => formatHours(row.longestSessionMinutes),
+    },
   ];
 
   return (
-    <DataTable<ResourceStatisticsRow>
+    <DataTable<ResourceUsageStatisticsDto>
       aria-label={title}
       columns={columns}
       rows={resources}
@@ -78,6 +72,8 @@ export function ResourcesTable({ title, resources, showMembers = false }: Readon
       urlPrefix="resources"
       defaultSort={{ column: 'hours', direction: 'descending' }}
       emptyMessage={t('empty')}
+      getRowHref={(row) => getRowHref(row.resourceId)}
+      dependencies={[getRowHref]}
       data-cy="statistics-resources"
     />
   );

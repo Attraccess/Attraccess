@@ -1,0 +1,100 @@
+import { LabeledSwitch, useTranslations } from '@attraccess/plugins-frontend-ui';
+import { PaginatedResourceResponseDto, useGetAllResources } from '@attraccess/react-query-client';
+import { DateValue, RangeValue } from '@heroui/react';
+import { Select } from '../../components/select';
+import { PeopleFilter } from './PeopleFilter';
+import { PeriodPicker } from './PeriodPicker';
+import { ResourceFilter } from './ResourceFilter';
+import { MAX_SELECTION, MAX_SESSION_HOURS } from './filterParams';
+import { StatisticsPeriod } from './statisticsPeriod';
+import de from './de.json';
+import en from './en.json';
+
+const ALL = 'all';
+
+interface StatisticsFiltersProps {
+  period: StatisticsPeriod;
+  range: RangeValue<DateValue>;
+  onPeriodChange: (period: StatisticsPeriod) => void;
+  onRangeChange: (range: RangeValue<DateValue>) => void;
+  /** Undefined for viewers who only see their own figures. */
+  people?: { userIds: number[]; ownId: number; onChange: (ids: number[]) => void };
+  resourceIds: number[];
+  onResourcesChange: (ids: number[]) => void;
+  groups: { id: number; name: string }[] | undefined;
+  groupId: number | undefined;
+  onGroupChange: (groupId: number | undefined, keptResourceIds: number[]) => void;
+  maxHours: string | undefined;
+  onMaxHoursChange: (hours: string | undefined) => void;
+  hideNames: boolean;
+  /** Undefined where there are no names of others to hide. */
+  onHideNamesChange?: (hideNames: boolean) => void;
+}
+
+export function StatisticsFilters(props: Readonly<StatisticsFiltersProps>) {
+  const { t } = useTranslations({ de, en });
+  const { resourceIds, groups, groupId, people } = props;
+  const selectedQuery = useGetAllResources({ query: { ids: resourceIds, limit: MAX_SELECTION } }, undefined, {
+    enabled: resourceIds.length > 0,
+  });
+  const selected = (selectedQuery.data as PaginatedResourceResponseDto | undefined)?.data;
+  const isKnownGroup = groupId === undefined || !!groups?.some((group) => group.id === groupId);
+
+  const changeGroup = (key: string) => {
+    const next = key === ALL ? undefined : Number(key);
+    const kept =
+      next === undefined
+        ? resourceIds
+        : resourceIds.filter((id) =>
+            selected?.find((resource) => resource.id === id)?.groups?.some((group) => group.id === next),
+          );
+    props.onGroupChange(next, kept);
+  };
+
+  return (
+    <PeriodPicker
+      period={props.period}
+      range={props.range}
+      onPeriodChange={props.onPeriodChange}
+      onRangeChange={props.onRangeChange}
+    >
+      {people && <PeopleFilter {...people} hideNames={props.hideNames} />}
+      <ResourceFilter
+        resourceIds={resourceIds}
+        selected={selected ?? (resourceIds.length === 0 || selectedQuery.isError ? [] : undefined)}
+        groupId={groupId}
+        onChange={props.onResourcesChange}
+      />
+      <Select
+        label={t('group.label')}
+        value={groupId === undefined ? ALL : String(groupId)}
+        onChange={changeGroup}
+        // Which of the selected resources the new group has is only known once they are loaded.
+        isDisabled={resourceIds.length > 0 && selectedQuery.isLoading}
+        items={[
+          { key: ALL, label: t('group.all') },
+          ...(groups ?? []).map(({ id, name }) => ({ key: String(id), label: name, textValue: name })),
+          ...(isKnownGroup ? [] : [{ key: String(groupId), label: t('group.unknown', { id: groupId }) }]),
+        ]}
+        className="w-full sm:w-56"
+        data-cy="statistics-group"
+      />
+      <Select
+        label={t('maxHours.label')}
+        value={props.maxHours ?? ALL}
+        onChange={(key) => props.onMaxHoursChange(key === ALL ? undefined : key)}
+        items={[
+          { key: ALL, label: t('maxHours.all') },
+          ...MAX_SESSION_HOURS.map((hours) => ({ key: hours, label: t('maxHours.upTo', { hours }) })),
+        ]}
+        className="w-full sm:w-56"
+        data-cy="statistics-max-hours"
+      />
+      {props.onHideNamesChange && (
+        <LabeledSwitch isSelected={props.hideNames} onChange={props.onHideNamesChange} data-cy="statistics-hide-names">
+          {t('hideNames')}
+        </LabeledSwitch>
+      )}
+    </PeriodPicker>
+  );
+}

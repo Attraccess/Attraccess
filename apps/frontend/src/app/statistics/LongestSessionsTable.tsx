@@ -7,10 +7,12 @@ import en from './en.json';
 interface LongestSessionsTableProps {
   sessions: LongestSessionDto[];
   nameOf: (user: UserSummaryDto) => string;
+  /** Not needed when all sessions are one person's. */
+  showMember: boolean;
 }
 
 /** Not sortable: the order is the ranking. */
-export function LongestSessionsTable({ sessions, nameOf }: Readonly<LongestSessionsTableProps>) {
+export function LongestSessionsTable({ sessions, nameOf, showMember }: Readonly<LongestSessionsTableProps>) {
   const { t } = useTranslations({ de, en });
   const formatDate = useDateTimeFormatter({ showTime: false });
   const formatHours = useHours();
@@ -18,7 +20,9 @@ export function LongestSessionsTable({ sessions, nameOf }: Readonly<LongestSessi
   const columns: DataTableColumn<LongestSessionDto>[] = [
     { id: 'duration', header: t('columns.duration'), cell: (row) => formatHours(row.minutes) },
     { id: 'resource', header: t('columns.resource'), isRowHeader: true, cell: (row) => row.resourceName },
-    { id: 'member', header: t('columns.member'), cell: (row) => nameOf(row.user) },
+    ...(showMember
+      ? [{ id: 'member', header: t('columns.member'), cell: (row: LongestSessionDto) => nameOf(row.user) }]
+      : []),
     { id: 'date', header: t('columns.date'), cell: (row) => formatDate(row.startTime) },
   ];
 

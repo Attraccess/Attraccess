@@ -40,7 +40,8 @@
     "deleteError": {
       "title": "Failed to delete resource",
       "description": "An error occurred while deleting the resource. Please try again."
-    }
+    },
+    "statistics": "Statistics"
   },
   "loading": "Loading resource"
 }

@@ -5,7 +5,7 @@ import { useSearchParams } from 'react-router-dom';
 import { rangeToDateBounds } from '../csv-export/date-range-section/compute-range';
 import { readPeriod, StatisticsPeriod, writePeriod } from './statisticsPeriod';
 
-/** The selected time range, kept in the URL, and the query params both statistics endpoints take. */
+/** The selected time range, kept in the URL, and the query params the statistics endpoints take. */
 export function useStatisticsPeriod() {
   const [searchParams, setSearchParams] = useSearchParams();
 
