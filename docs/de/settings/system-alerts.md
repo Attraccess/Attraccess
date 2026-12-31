@@ -24,7 +24,7 @@ Gelb ist eine Warnung, Rot ist kritisch. Bei mehreren Warnungen zeigt es die wic
 
 ### Das Banner ausblenden
 
-Sie können das Problem gerade nicht beheben? Klicken Sie rechts im Banner auf das **X**. An seine Stelle tritt ein kleines Warnsymbol neben der Glocke, in derselben Farbe; bei mehreren Warnungen zeigt es, wie viele offen sind. Ein Klick auf das Symbol holt das Banner zurück.
+Sie können das Problem gerade nicht beheben? Klicken Sie rechts im Banner auf das **X**. An seine Stelle tritt ein kleines Warnsymbol neben der Glocke. Es ist rot, sobald eine offene Warnung kritisch ist; bei mehreren Warnungen zeigt es, wie viele offen sind. Ein Klick auf das Symbol holt das Banner zurück.
 
 Das Banner kommt auch von selbst zurück, wenn Sie die Seite neu laden, sich neu anmelden oder ein neues Problem auftritt. Für andere Personen ändert das Ausblenden nichts, und Sie erhalten weiterhin E-Mails und Push-Benachrichtigungen.
 
