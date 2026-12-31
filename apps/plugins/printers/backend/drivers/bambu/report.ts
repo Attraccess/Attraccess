@@ -1,5 +1,6 @@
 // The printer's reports are deltas: they are merged into one picture, and the picture is read into a snapshot.
-import { EXTERNAL_SPOOL_SLOT, type MaterialSlot, type PrinterState, type PrinterTemperatures } from '../contract';
+import type { Heater } from '../../../shared/filament/limits';
+import type { PrinterState, PrinterTemperatures } from '../contract';
 import { asNumber, asObject, asText, clampPercent } from '../shared/values';
 import { CANCEL_ERRORS, hmsFaults } from './faults';
 import type { BambuModel } from './models';
@@ -104,54 +105,25 @@ export function chamberLight(print: Report): boolean | null {
   return typeof mode === 'string' ? mode !== 'off' : null;
 }
 
-function color(value: unknown): string | null {
-  const match = /^([0-9a-f]{6})([0-9a-f]{2})?$/i.exec(typeof value === 'string' ? value : '');
-  // Fully transparent black is what an unset spool reports.
-  if (!match || (match[1] === '000000' && match[2] === '00')) return null;
-  return `#${match[1].toLowerCase()}`;
-}
-
-const bit = (bits: unknown, index: number): boolean | null => {
+/** One bit of a hexadecimal string, as the firmware packs its flags; null when it does not report them. */
+export const bit = (bits: unknown, index: number): boolean | null => {
   if (typeof bits !== 'string' || !/^[0-9a-f]+$/i.test(bits) || index > 255) return null;
   return ((BigInt(`0x${bits}`) >> BigInt(index)) & 1n) === 1n;
 };
 
-function slot(number: number, name: string, tray: Report | null, loaded: boolean): MaterialSlot {
-  return {
-    slot: number,
-    name,
-    type: loaded ? asText(tray?.['tray_type'], 30) : null,
-    color: loaded ? color(tray?.['tray_color']) : null,
-    loaded,
-  };
+/** Whether X, Y and Z are known. */
+export function homed(print: Report): boolean | null {
+  const flags = asNumber(print['home_flag']);
+  return flags === null ? null : (flags & 0b111) === 0b111;
 }
 
-const FIRST_AMS_HT = 128;
-
-/** AMS trays (numbered unit * 4 + tray; an AMS HT by its own id) and then the external spool. */
-export function materials(print: Report): MaterialSlot[] {
-  const ams = asObject(print['ams']);
-  const units = Array.isArray(ams?.['ams']) ? ams['ams'].map(asObject) : [];
-  const slots: MaterialSlot[] = [];
-  for (const unit of units) {
-    const unitId = asNumber(unit?.['id']);
-    // The bit fields number only the units with four trays by their id; an AMS HT has the ids from 128.
-    const single = (unitId ?? 0) >= FIRST_AMS_HT;
-    if (!unit || unitId === null || (!single && bit(ams?.['ams_exist_bits'], unitId) === false)) continue;
-    const trays = Array.isArray(unit['tray']) ? unit['tray'].map(asObject) : [];
-    for (const tray of trays) {
-      const trayId = asNumber(tray?.['id']);
-      if (!tray || trayId === null) continue;
-      const number = single ? unitId : unitId * 4 + trayId;
-      const loaded = (single ? null : bit(ams?.['tray_exist_bits'], number)) ?? Boolean(tray['tray_type']);
-      slots.push(slot(number, `Slot ${slots.length + 1}`, tray, loaded));
-    }
-  }
-  const virtual = Array.isArray(print['vir_slot']) ? print['vir_slot'].map(asObject) : [];
-  const external =
-    virtual.find((tray) => asNumber(tray?.['id']) === EXTERNAL_SPOOL_SLOT) ?? asObject(print['vt_tray']) ?? null;
-  if (external) slots.push(slot(EXTERNAL_SPOOL_SLOT, 'External spool', external, Boolean(external['tray_type'])));
-  return slots;
+/** The highest temperatures the firmware allows, where it says so. */
+export function maxTemperatures(print: Report): Record<Heater, number | null> {
+  const highest = (key: string) => {
+    const range = print[key];
+    return Array.isArray(range) && range.length > 1 ? asNumber(range[1]) : null;
+  };
+  return { nozzle: highest('nozzle_temp_range'), bed: highest('bed_temp_range') };
 }
 
 /**

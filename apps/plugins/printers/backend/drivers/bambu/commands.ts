@@ -1,5 +1,5 @@
 // The messages of the printer's MQTT interface, and reading its answers.
-import { EXTERNAL_SPOOL_SLOT, PrinterError, type PrinterCommand } from '../contract';
+import { EXTERNAL_SPOOL_SLOT, type HandlingCommand, PrinterError, type PrinterCommand } from '../contract';
 import { baseName, asNumber, asText } from '../shared/values';
 import { checkedPath, withoutExtension } from './files';
 import type { BambuModel } from './models';
@@ -74,7 +74,12 @@ export function startRequest(
   };
 }
 
-export function controlRequest(command: Exclude<PrinterCommand, { type: 'start' }>): Request {
+export type ControlCommand = Exclude<PrinterCommand, HandlingCommand | { type: 'start' }>;
+
+export const isControl = (command: PrinterCommand): command is ControlCommand =>
+  ['pause', 'resume', 'cancel', 'light'].includes(command.type);
+
+export function controlRequest(command: ControlCommand): Request {
   if (command.type === 'light') {
     return {
       group: 'system',

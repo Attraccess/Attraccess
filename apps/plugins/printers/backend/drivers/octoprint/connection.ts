@@ -24,8 +24,9 @@ import { fetchSnapshot, snapshotUrls } from '../shared/webcam';
 import type { CurrentUser, JobInfo, ProgressInfo, Settings, StateInfo, Temperatures } from './api-types';
 import { OctoPrintClient } from './client';
 import { jobMetadata, listFiles, uploadFile } from './files';
+import { handlingRequest } from './handling';
 import { openPush } from './socket';
-import { buildSnapshot, EMPTY_STATUS, OutcomeTracker, printerAway, type OctoStatus } from './status';
+import { buildSnapshot, EMPTY_STATUS, OutcomeTracker, printerAway, toolCount, type OctoStatus } from './status';
 
 /** What a key may do, from its user's permissions. */
 export function controls(user: CurrentUser | null): boolean {
@@ -33,10 +34,18 @@ export function controls(user: CurrentUser | null): boolean {
   return permissions.includes('PRINT') || permissions.includes('ADMIN');
 }
 
+/** Moving, heating and extruding need more than printing. */
+const handles = (user: CurrentUser | null): boolean => {
+  const permissions: unknown[] = Array.isArray(user?.permissions) ? user.permissions : [];
+  return permissions.includes('CONTROL') || permissions.includes('ADMIN');
+};
+
 const CONTROL: readonly Capability[] = ['pause', 'cancel', 'start', 'upload', 'files'];
+const HANDLING: readonly Capability[] = ['extrude', 'move', 'nozzle-heat', 'bed-heat'];
 
 interface Profile {
   controllable: boolean;
+  handles: boolean;
   cameraUrls: URL[];
   version: string | null;
 }
@@ -112,6 +121,7 @@ export class OctoPrintConnection implements PrinterConnection {
     const url = webcam?.snapshotUrl || webcam?.webcams?.find((cam) => cam?.compat?.snapshot)?.compat?.snapshot;
     return {
       controllable: controls(user),
+      handles: handles(user),
       cameraUrls: webcam?.webcamEnabled === false ? [] : snapshotUrls(url, this.config.host, this.config.port ?? 80),
       version: asText(version?.server, 40),
     };
@@ -201,16 +211,17 @@ export class OctoPrintConnection implements PrinterConnection {
     this.publish();
   }
 
-  private capabilities(controllable: boolean, camera: boolean): ReadonlySet<Capability> {
-    const list: Capability[] = controllable ? [...CONTROL] : ['files'];
-    if (camera) list.push('camera');
+  private capabilities(profile: Profile): ReadonlySet<Capability> {
+    const list: Capability[] = profile.controllable ? [...CONTROL] : ['files'];
+    if (profile.controllable && profile.handles) list.push(...HANDLING);
+    if (profile.cameraUrls.length > 0) list.push('camera');
     return new Set(list);
   }
 
   private publish(): void {
     const profile = this.profile;
     if (this.closed || !profile) return;
-    const capabilities = this.capabilities(profile.controllable, profile.cameraUrls.length > 0);
+    const capabilities = this.capabilities(profile);
     const state = this.tracker.apply(this.status);
     if (printerAway(this.status.state)) return this.publisher.away(capabilities);
     this.publisher.publish(
@@ -223,7 +234,6 @@ export class OctoPrintConnection implements PrinterConnection {
   }
 
   async execute(command: PrinterCommand): Promise<CommandResult> {
-    if (command.type === 'light') return { outcome: 'refused', reason: 'not_supported' };
     if (this.closed || !this.publisher.value.online) return { outcome: 'unreachable', reason: 'unreachable' };
     if (!this.publisher.value.controllable) return { outcome: 'refused', reason: 'auth_failed' };
     try {
@@ -234,8 +244,12 @@ export class OctoPrintConnection implements PrinterConnection {
         });
       } else if (command.type === 'cancel') {
         await this.client.act('POST', '/api/job', { command: 'cancel' });
-      } else {
+      } else if (command.type === 'pause' || command.type === 'resume') {
         await this.client.act('POST', '/api/job', { command: 'pause', action: command.type });
+      } else {
+        const request = handlingRequest(command, toolCount(this.status.temperatures));
+        if (!request) return { outcome: 'refused', reason: 'not_supported' };
+        await this.client.act('POST', request.path, request.body);
       }
     } catch (error) {
       return commandFailure(error);

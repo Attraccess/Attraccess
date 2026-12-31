@@ -59,7 +59,9 @@ export class PrusaConnection implements PrinterConnection {
 
   async execute(command: PrinterCommand): Promise<CommandResult> {
     if (this.closed) return { outcome: 'refused', reason: 'closed' };
-    if (command.type === 'light') return { outcome: 'refused', reason: 'not_supported' };
+    const { type } = command;
+    if (type !== 'start' && type !== 'pause' && type !== 'resume' && type !== 'cancel')
+      return { outcome: 'refused', reason: 'not_supported' };
     if (!this.snapshot().online) return { outcome: 'unreachable' };
     let sent = false;
     try {

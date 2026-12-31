@@ -14,6 +14,8 @@ export interface FakeOctoPrintOptions {
   snapshotUrl?: string;
   /** False: the websocket is refused, as behind a proxy that does not pass it. */
   push?: boolean;
+  /** Print heads. */
+  tools?: number;
 }
 
 interface StoredFile {
@@ -38,6 +40,11 @@ export async function startFakeOctoPrint(options: FakeOctoPrintOptions = {}) {
   let file: string | null = null;
   let completion: number | null = null;
   let temperature = { tool0: { actual: 21.5, target: 0 }, bed: { actual: 21.3, target: 0 } };
+  const more = Object.fromEntries(
+    Array.from({ length: (options.tools ?? 1) - 1 }, (_, index) => [`tool${index + 1}`, { actual: 21, target: 0 }]),
+  );
+  /** What was asked of the print head, tools, bed and as G-code. */
+  const handled: { path: string; body: Record<string, unknown> }[] = [];
 
   const stateInfo = () => ({
     text: !connected
@@ -88,7 +95,9 @@ export async function startFakeOctoPrint(options: FakeOctoPrintOptions = {}) {
       state: stateInfo(),
       job: jobInfo(),
       progress: progressInfo(),
-      temps: [{ time: Math.round(Date.now() / 1000), ...temperature, chamber: { actual: null, target: null } }],
+      temps: [
+        { time: Math.round(Date.now() / 1000), ...temperature, ...more, chamber: { actual: null, target: null } },
+      ],
       logs: [],
       messages: [],
     },
@@ -238,11 +247,26 @@ export async function startFakeOctoPrint(options: FakeOctoPrintOptions = {}) {
       return send(response, 200, { job: jobInfo(), progress: progressInfo(), state: stateInfo().text });
     if (route === 'GET /api/printer')
       return connected
-        ? send(response, 200, { state: stateInfo(), temperature })
+        ? send(response, 200, { state: stateInfo(), temperature: { ...temperature, ...more } })
         : no(response, 409, 'Printer is not operational');
     if (route === 'POST /api/job') {
       const body = JSON.parse((await readBody(request)).toString()) as { command: string; action?: string };
       return jobCommand(body.command, body.action, response);
+    }
+    if (/^POST \/api\/printer\/(printhead|tool|bed|command)$/.test(route)) {
+      if (!permissions.includes('CONTROL')) return no(response, 403, 'No permission');
+      if (!connected || printing === 'printing') return no(response, 409, 'Printer is printing');
+      const body = JSON.parse((await readBody(request)).toString()) as Record<string, unknown>;
+      handled.push({ path, body });
+      if (body['command'] === 'target') {
+        const targets = body['targets'] as { tool0: number } | undefined;
+        temperature = {
+          tool0: { ...temperature.tool0, ...(targets ? { target: targets.tool0 } : {}) },
+          bed: { ...temperature.bed, ...(targets ? {} : { target: Number(body['target']) }) },
+        };
+        push();
+      }
+      return send(response, 204);
     }
     if (route === 'GET /api/files/local') return send(response, 200, { files: listing() });
     if (route === 'POST /api/files/local') return upload(request, response);
@@ -320,6 +344,7 @@ export async function startFakeOctoPrint(options: FakeOctoPrintOptions = {}) {
     serial: UUID,
     apiKey: API_KEY,
     requests,
+    handled,
     print,
     progress(percent: number) {
       completion = percent;

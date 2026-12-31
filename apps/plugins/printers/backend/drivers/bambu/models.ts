@@ -8,16 +8,34 @@ export interface BambuModel {
   chamberSensor: boolean;
   /** Starts a stored 3MF from `ftp:///`, the others from `file:///sdcard/`. */
   ftpUrl: boolean;
+  /** The axis along which the bed moves; null for a model that is not known. */
+  bedAxis: 'y' | 'z' | null;
+  /** Dries filament only when its firmware says so (bit 5 of `print.fun2`). */
+  dryingFlag: boolean;
 }
 
-const small = (name: string): BambuModel => ({ name, camera: true, chamberSensor: false, ftpUrl: true });
-const enclosed = (name: string): BambuModel => ({ name, camera: false, chamberSensor: true, ftpUrl: false });
+const small = (name: string, bedAxis: 'y' | 'z'): BambuModel => ({
+  name,
+  camera: true,
+  chamberSensor: false,
+  ftpUrl: true,
+  bedAxis,
+  dryingFlag: true,
+});
+const enclosed = (name: string): BambuModel => ({
+  name,
+  camera: false,
+  chamberSensor: true,
+  ftpUrl: false,
+  bedAxis: 'z',
+  dryingFlag: false,
+});
 
 const BY_SERIAL_PREFIX: Record<string, BambuModel> = {
-  '030': small('A1 mini'),
-  '039': small('A1'),
-  '01S': small('P1P'),
-  '01P': small('P1S'),
+  '030': small('A1 mini', 'y'),
+  '039': small('A1', 'y'),
+  '01S': small('P1P', 'z'),
+  '01P': small('P1S', 'z'),
   '00M': enclosed('X1 Carbon'),
   '00W': enclosed('X1'),
   '03W': enclosed('X1E'),
@@ -44,7 +62,14 @@ const ANNOUNCED: Record<string, string> = {
 };
 
 /** An unknown printer is treated like an enclosed one without a camera and without a chamber value. */
-const UNKNOWN: BambuModel = { name: '', camera: false, chamberSensor: false, ftpUrl: false };
+const UNKNOWN: BambuModel = {
+  name: '',
+  camera: false,
+  chamberSensor: false,
+  ftpUrl: false,
+  bedAxis: null,
+  dryingFlag: false,
+};
 
 export const modelOfSerial = (serial: string): BambuModel =>
   BY_SERIAL_PREFIX[serial.slice(0, 3).toUpperCase()] ?? UNKNOWN;

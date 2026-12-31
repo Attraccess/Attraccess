@@ -184,7 +184,7 @@ describe('bambu driver', () => {
       print: { command: 'push_status', ams: { ams: [{ id: '0', tray: [{ id: '0', tray_color: '00FF00FF' }] }] } },
     });
     await until(() => snapshot().materials[0].color === '#00ff00', 'new colour');
-    expect(snapshot().materials).toEqual([
+    expect(snapshot().materials).toMatchObject([
       { slot: 0, name: 'Slot 1', type: 'PLA', color: '#00ff00', loaded: true },
       { slot: 1, name: 'Slot 2', type: null, color: null, loaded: false },
       { slot: 254, name: 'External spool', type: 'PLA', color: '#ffffff', loaded: true },

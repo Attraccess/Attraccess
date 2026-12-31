@@ -6,6 +6,7 @@ import WebSocket, { WebSocketServer } from 'ws';
 import type { PrinterState } from '../contract';
 import type { FakeJob, FakePrinter } from '../testing/fake-printer';
 import type { ObjectStatus } from './api-types';
+import { changerObjects, runScript, type FakeChanger } from './fake-klipper.test-utils';
 
 const JPEG = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0, 0, 0xff, 0xd9]);
 const API_KEY = 'fake-moonraker-key-0123456789';
@@ -14,6 +15,9 @@ export interface FakeMoonrakerOptions {
   light?: 'power' | 'pin' | 'none';
   webcamUrl?: string;
   filamentTotal?: number;
+  changer?: FakeChanger;
+  /** The highest temperatures in Klipper's configuration. */
+  maxTemperatures?: { extruder: number; heater_bed: number };
 }
 
 interface StoredFile {
@@ -35,6 +39,10 @@ export async function startFakeMoonraker(options: FakeMoonrakerOptions = {}) {
   let redirect: string | null = null;
   let webcamUrl = options.webcamUrl;
   let port = 0;
+  const scripts: string[] = [];
+  /** How long a script takes, and what becomes of it: `ignored` is logged and answered as if all were well. */
+  let scriptMs = 0;
+  let scriptResult: 'done' | 'ignored' | 'refused' = 'done';
 
   const objects: ObjectStatus = {
     print_stats: {
@@ -49,10 +57,11 @@ export async function startFakeMoonraker(options: FakeMoonrakerOptions = {}) {
     display_status: { progress: 0, message: null },
     extruder: { temperature: 21.5, target: 0 },
     heater_bed: { temperature: 21.3, target: 0 },
-    toolhead: { extruder: 'extruder' },
+    toolhead: { extruder: 'extruder', homed_axes: '' },
     pause_resume: { is_paused: false },
     'temperature_sensor chamber_temp': { temperature: 25 },
     ...(light === 'pin' ? { 'output_pin caselight': { value: 0 } } : {}),
+    ...changerObjects(options.changer ?? 'none'),
   };
 
   const broadcast = (method: string, params?: unknown[]) => {
@@ -207,6 +216,16 @@ export async function startFakeMoonraker(options: FakeMoonrakerOptions = {}) {
       tokens.add(token);
       return ok(response, token);
     }
+    if (route === 'GET /printer/objects/query') {
+      const { extruder, heater_bed: bed } = options.maxTemperatures ?? { extruder: 290, heater_bed: 120 };
+      const settings = { extruder: { max_temp: extruder }, heater_bed: { max_temp: bed } };
+      const names = [...url.searchParams.keys()];
+      return ok(response, {
+        status: Object.fromEntries(
+          names.map((name) => [name, name === 'configfile' ? { settings } : (objects[name] ?? {})]),
+        ),
+      });
+    }
     if (route === 'GET /machine/device_power/devices')
       return light === 'power'
         ? ok(response, { devices: [{ device: 'case_light', status: lightOn ? 'on' : 'off', type: 'gpio' }] })
@@ -243,10 +262,14 @@ export async function startFakeMoonraker(options: FakeMoonrakerOptions = {}) {
     if (command && request.method === 'POST')
       return printCommand(command, url.searchParams.get('filename') ?? '', response);
     if (route === 'POST /printer/gcode/script') {
-      const value = /^SET_PIN PIN=caselight VALUE=(\d)$/.exec(url.searchParams.get('script') ?? '')?.[1];
-      if (value === undefined) return no(response, 400, 'Unknown command');
-      lightOn = value === '1';
-      change({ 'output_pin caselight': { value: Number(value) } });
+      const script = url.searchParams.get('script') ?? '';
+      scripts.push(script);
+      if (scriptMs) await new Promise((resolve) => setTimeout(resolve, scriptMs));
+      if (scriptResult === 'ignored') return ok(response, 'ok');
+      const changes = scriptResult === 'refused' ? null : runScript(objects, script);
+      if (!changes) return no(response, 400, 'Unknown command');
+      if (changes['output_pin caselight']) lightOn = changes['output_pin caselight']['value'] === 1;
+      change(changes);
       return ok(response, 'ok');
     }
     return no(response, 404, 'Not Found');
@@ -335,6 +358,12 @@ export async function startFakeMoonraker(options: FakeMoonrakerOptions = {}) {
     wrongConfig: { ...config, secrets: { apiKey: 'wrong-key-9876543210' } },
     serial: 'b898bdb4',
     requests,
+    scripts,
+    /** How the next scripts go. */
+    script(result: typeof scriptResult, ms = 0) {
+      scriptResult = result;
+      scriptMs = ms;
+    },
     print,
     change,
     progress(percent: number) {

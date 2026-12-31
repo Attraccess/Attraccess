@@ -1,7 +1,8 @@
 import { createSocket } from 'node:dgram';
 import { cameraFrame, cameraLogin, readFrame } from './camera';
 import { hmsFault, printFault } from './faults';
-import { materials, mergeReport, printState, signatureRequired } from './report';
+import { materials } from './filament';
+import { mergeReport, printState, signatureRequired } from './report';
 import { discoverBambu, parseSsdp } from './ssdp';
 
 const announcement = Buffer.from(

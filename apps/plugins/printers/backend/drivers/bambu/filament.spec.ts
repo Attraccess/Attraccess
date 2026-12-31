@@ -1,0 +1,115 @@
+import { SETUPS, heads, tray, unit, UNIT } from './fake-ams.test-utils';
+import { filamentState, hasTwoNozzles, materials } from './filament';
+import { modelOfSerial } from './models';
+import type { Report } from './report';
+
+const H2S = modelOfSerial('093');
+const A1 = modelOfSerial('039');
+const names = (print: Report) => materials(print).map(({ slot, name, loaded }) => [slot, name, loaded]);
+
+describe('the material system of a Bambu Lab printer', () => {
+  it('lists the slots of an AMS and what is known about their spools', () => {
+    const slots = materials(SETUPS.pro);
+    expect(names(SETUPS.pro)).toEqual([
+      [0, 'Slot 1', true],
+      [1, 'Slot 2', true],
+      [2, 'Slot 3', false],
+      [3, 'Slot 4', true],
+      // The firmware calls it 255.
+      [254, 'External spool', false],
+    ]);
+    expect(slots[0]).toMatchObject({ type: 'ABS', color: '#c1c1c1', identified: false, remainingPercent: null });
+    expect(slots[3]).toMatchObject({
+      type: 'PLA',
+      identified: true,
+      remainingPercent: 6,
+      drying: { temperature: 55, hours: 8 },
+      changer: 0,
+    });
+    expect(slots[4].changer).toBeNull();
+  });
+
+  it.each([
+    ['older firmware', { ...SETUPS.ams, ams: { ...SETUPS.ams.ams, tray_now: '3' } }, [3]],
+    ['newer firmware', { ...SETUPS.pro, device: heads(3) }, [3]],
+    ['an AMS HT', { ...SETUPS.ht, device: heads(128 << 8) }, [128]],
+    ['the external spool of newer firmware', { ...SETUPS.pro, device: heads(0xff00) }, [254]],
+    ['the external spool of older firmware', { ...SETUPS.spool, ams: { ams: [], tray_now: '254' } }, [254]],
+    ['nothing on newer firmware', { ...SETUPS.pro, device: heads(65535) }, []],
+    ['nothing in the sensor', { ...SETUPS.spool, ams: { ams: [], tray_now: '254' }, hw_switch_state: 0 }, []],
+    ['two nozzles', { ...SETUPS.twoNozzles, device: heads(1, 3) }, [1, 3]],
+  ])('knows which filament is in the print head: %s', (_what, print, active) => {
+    expect(
+      materials(print as Report)
+        .filter((slot) => slot.active)
+        .map(({ slot }) => slot),
+    ).toEqual(active);
+  });
+
+  it('keeps the external spool of a printer with two nozzles', () => {
+    expect(hasTwoNozzles(SETUPS.twoNozzles)).toBe(true);
+    expect(hasTwoNozzles(SETUPS.pro)).toBe(false);
+    expect(materials(SETUPS.twoNozzles).at(-1)?.slot).toBe(254);
+  });
+
+  it('names the changers and tells their climate', () => {
+    const { changers } = filamentState(SETUPS.ht, H2S);
+    expect(changers).toEqual([
+      expect.objectContaining({ id: 0, name: 'AMS 2 Pro', humidityPercent: 37, temperature: 24 }),
+      expect.objectContaining({ id: 128, name: 'AMS HT' }),
+    ]);
+    expect(changers.map((changer) => changer.drying?.maxTemperature)).toEqual([65, 85]);
+    const two = { ams: { ams: [unit(0, UNIT.ams, [tray(0)]), unit(1, UNIT.ams, [tray(0)])] } };
+    expect(filamentState(two, H2S).changers.map(({ name }) => name)).toEqual(['AMS 1', 'AMS 2']);
+    // A level from 1 to 5 is no percentage, and an AMS lite measures nothing.
+    expect(filamentState(SETUPS.ams, H2S).changers[0]).toMatchObject({ humidityPercent: null, drying: null });
+    expect(filamentState(SETUPS.lite, A1).changers[0]).toMatchObject({ name: 'AMS lite', temperature: null });
+  });
+
+  const dryingOf = (extra: Report, model = H2S, print: Report = {}) =>
+    filamentState({ ...print, ams: { ams: [unit(0, UNIT.pro, [], extra)] } }, model).changers[0].drying;
+
+  it('tells drying, how long it takes and why it cannot begin', () => {
+    expect(dryingOf({})).toMatchObject({ active: false, minutesLeft: null, blocked: null });
+    expect(dryingOf({ info: '10001023', dry_time: 90 })).toMatchObject({ active: true, minutesLeft: 90 });
+    expect(dryingOf({ dry_sf_reason: [1] })?.blocked).toBe('power');
+    expect(dryingOf({ dry_sf_reason: [3] })?.blocked).toBe('filament');
+    expect(dryingOf({ dry_sf_reason: [0] })?.blocked).toBe('other');
+    // "Drying already" is no obstacle but what is shown.
+    expect(dryingOf({ info: '10001023', dry_sf_reason: [6] })?.blocked).toBeNull();
+  });
+
+  it('offers drying on an A1 or P1 only with firmware that does it', () => {
+    expect(dryingOf({}, A1)).toBeNull();
+    expect(dryingOf({}, A1, { fun2: '20' })).not.toBeNull();
+  });
+
+  it.each([
+    [0x0102, 'heating'],
+    [0x0103, 'cutting'],
+    [0x0104, 'unloading'],
+    [0x0105, 'loading'],
+    [0x0107, 'purging'],
+    [0x0109, 'switching'],
+    [0x0200, 'reading'],
+  ])('reads the running step %i', (status, step) => {
+    const print = { ...SETUPS.pro, ams_status: status, device: heads(1) };
+    expect(filamentState(print, H2S).operation?.step).toBe(step);
+  });
+
+  it.each([0, 0x0100, 0x0300, 0x0402])('sees no operation in %i', (status) => {
+    expect(filamentState({ ...SETUPS.pro, ams_status: status }, H2S).operation).toBeNull();
+  });
+
+  it('waits for somebody after a filament problem instead of working', () => {
+    const print = { ams_status: 0x0105, print_error: 0x07008011, gcode_state: 'IDLE' };
+    expect(filamentState(print, H2S)).toMatchObject({
+      operation: null,
+      problem: { code: 'waiting', text: 'Print error 0700-8011' },
+    });
+    // The print is over, and nothing waits any more.
+    expect(filamentState({ ...print, ams_status: 0, gcode_state: 'FAILED' }, H2S).problem).toBeNull();
+    // Another part of the printer.
+    expect(filamentState({ ...print, print_error: 0x03008011 }, H2S).problem).toBeNull();
+  });
+});

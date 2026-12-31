@@ -1,6 +1,7 @@
 // Turns what OctoPrint says (REST or push) into the plugin's snapshot.
 import {
   EMPTY_TEMPERATURES,
+  NO_HANDLING,
   type Capability,
   type PrinterFault,
   type PrinterSnapshot,
@@ -83,6 +84,9 @@ export function temperaturesOf(temperatures: Temperatures | null): PrinterTemper
   };
 }
 
+export const toolCount = (temperatures: Temperatures | null): number =>
+  Object.keys(temperatures ?? {}).filter((name) => /^tool\d+$/.test(name)).length;
+
 function faultsOf(status: OctoStatus, state: PrinterState | null): PrinterFault[] {
   if (state !== 'error') return [];
   const text = asText(status.state?.error) ?? asText(status.state?.text) ?? 'The printer reports an error';
@@ -115,6 +119,7 @@ export function buildSnapshot(
     temperatures: temperaturesOf(status.temperatures),
     light: null,
     materials: [],
+    ...NO_HANDLING,
     measuredGrams: null,
     faults: faultsOf(status, state),
     controllable: info.controllable,

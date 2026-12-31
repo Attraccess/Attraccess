@@ -1,6 +1,7 @@
 // The one seam between the plugin and a printer brand. Everything above this file (provider, pages, storage, reader)
 // works with these types only; a further brand is one more `PrinterDriver`.
 import type { DeviceActionOutcome, DeviceText } from '@attraccess/plugins-backend-sdk';
+import type { Axis, Heater } from '../../shared/filament/limits';
 
 export const DRIVER_IDS = ['bambu', 'prusalink', 'octoprint', 'moonraker'] as const;
 export type DriverId = (typeof DRIVER_IDS)[number];
@@ -22,7 +23,30 @@ export type PrinterState = (typeof PRINTER_STATES)[number];
 export const ACTIVE_STATES: readonly PrinterState[] = ['preparing', 'printing', 'paused'];
 export const isActive = (state: PrinterState | null): boolean => state !== null && ACTIVE_STATES.includes(state);
 
-export type Capability = 'pause' | 'cancel' | 'start' | 'upload' | 'files' | 'camera' | 'light' | 'materials';
+export type Capability =
+  | 'pause'
+  | 'cancel'
+  | 'start'
+  | 'upload'
+  | 'files'
+  | 'camera'
+  | 'light'
+  /** Several slots: a print start takes a `materialMapping`. */
+  | 'materials'
+  /** Load and unload filament. */
+  | 'load'
+  /** Tell the printer the material and colour of a slot. */
+  | 'slot-settings'
+  /** Read the tag of a spool again. */
+  | 'rfid'
+  | 'drying'
+  /** Go on after a filament problem with "retry" and "done". */
+  | 'filament-retry'
+  | 'extrude'
+  /** Home and move the axes. */
+  | 'move'
+  | 'nozzle-heat'
+  | 'bed-heat';
 
 export interface SetupField {
   key: 'host' | 'port' | 'serial' | 'accessCode' | 'apiKey' | 'username' | 'password';
@@ -68,6 +92,65 @@ export interface MaterialSlot {
   /** `#rrggbb`; null when unknown. */
   color: string | null;
   loaded: boolean;
+  /** Its filament is in the print head. */
+  active?: boolean;
+  remainingPercent?: number | null;
+  remainingGrams?: number | null;
+  /** The printer knows the spool by its tag: material and colour cannot be changed. */
+  identified?: boolean;
+  /** The changer it belongs to, see `FilamentState.changers`. */
+  changer?: number | null;
+  /** How the spool is dried, as the printer reports it. */
+  drying?: { temperature: number; hours: number } | null;
+}
+
+export const FILAMENT_STEPS = [
+  'heating',
+  'cutting',
+  'loading',
+  'unloading',
+  'purging',
+  'reading',
+  'switching',
+  'homing',
+  'working',
+] as const;
+export type FilamentStep = (typeof FILAMENT_STEPS)[number];
+
+/** What the changer or the filament path does at the moment. */
+export interface FilamentOperation {
+  step: FilamentStep;
+  slot: number | null;
+}
+
+export interface ChangerDrying {
+  active: boolean;
+  minutesLeft: number | null;
+  maxTemperature: number;
+  /** Why drying cannot begin now. */
+  blocked: 'power' | 'filament' | 'other' | null;
+}
+
+export interface MaterialChanger {
+  id: number;
+  name: string;
+  humidityPercent: number | null;
+  temperature: number | null;
+  /** Null: it cannot dry. */
+  drying: ChangerDrying | null;
+}
+
+export interface FilamentProblem {
+  /** `waiting`: the printer waits for somebody. `failed`: the last operation did not work. */
+  code: 'waiting' | 'failed';
+  text: string;
+  url?: string;
+}
+
+export interface FilamentState {
+  operation: FilamentOperation | null;
+  changers: MaterialChanger[];
+  problem: FilamentProblem | null;
 }
 
 /** The fault of a printer that is not reached because it shows another certificate; current while it is offline. */
@@ -109,6 +192,13 @@ export interface PrinterSnapshot {
   temperatures: PrinterTemperatures;
   light: boolean | null;
   materials: MaterialSlot[];
+  filament: FilamentState;
+  /** Whether the printer knows where its axes are; null when it does not say. */
+  homed: boolean | null;
+  /** The axis along which the bed moves instead of the print head; null when unknown. */
+  bedAxis: 'y' | 'z' | null;
+  /** The highest temperatures the printer allows, as far as it tells them. */
+  maxTemperatures: Record<Heater, number | null>;
   /** Grams used by the current (or just ended) job as measured by the printer itself. Null when it cannot measure. */
   measuredGrams: number | null;
   /** `progress` also counts heating and calibrating, so material is estimated from where printing began. */
@@ -129,6 +219,16 @@ export const EMPTY_TEMPERATURES: PrinterTemperatures = {
   chamber: null,
 };
 
+export const NO_FILAMENT_STATE: FilamentState = { operation: null, changers: [], problem: null };
+
+/** What a brand that says nothing about filament and movement reports. */
+export const NO_HANDLING: Pick<PrinterSnapshot, 'filament' | 'homed' | 'bedAxis' | 'maxTemperatures'> = {
+  filament: NO_FILAMENT_STATE,
+  homed: null,
+  bedAxis: null,
+  maxTemperatures: { nozzle: null, bed: null },
+};
+
 /** What an offline printer said last is history, not a current fault. */
 export const currentFaults = (snapshot: PrinterSnapshot): PrinterFault[] =>
   snapshot.online ? snapshot.faults : snapshot.faults.filter((fault) => fault.code === CERTIFICATE_CHANGED_FAULT);
@@ -145,6 +245,7 @@ export const offlineSnapshot = (capabilities: ReadonlySet<Capability> = new Set(
   temperatures: { ...EMPTY_TEMPERATURES },
   light: null,
   materials: [],
+  ...NO_HANDLING,
   measuredGrams: null,
   faults: [],
   controllable: false,
@@ -175,7 +276,28 @@ export interface CameraImage {
   data: Buffer;
 }
 
+/** Commands somebody gives at the printer: filament, movement and temperatures. Checked by `control/operations.ts`. */
+export type HandlingCommand =
+  /** Brings the filament of the slot to the print head, after taking out what is there. Null: a printer without slots. */
+  | { type: 'load'; slot: number | null }
+  | { type: 'unload' }
+  /** `material` is a name of `FILAMENTS`, `color` is `#rrggbb`. */
+  | { type: 'slot'; slot: number; material: string; color: string }
+  | { type: 'rfid'; slot: number }
+  | { type: 'dry'; changer: number; temperature: number; hours: number }
+  | { type: 'dry-stop'; changer: number }
+  | { type: 'retry' }
+  | { type: 'done' }
+  /** Negative: back out of the nozzle. */
+  | { type: 'extrude'; millimetres: number }
+  | { type: 'home' }
+  /** In the printer's coordinates, whichever part moves: +Z takes nozzle and bed apart. */
+  | { type: 'move'; axis: Axis; millimetres: number }
+  /** 0: off. */
+  | { type: 'temperature'; heater: Heater; celsius: number };
+
 export type PrinterCommand =
+  | HandlingCommand
   | { type: 'pause' }
   | { type: 'resume' }
   | { type: 'cancel' }

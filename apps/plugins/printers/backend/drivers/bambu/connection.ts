@@ -6,6 +6,8 @@ import {
   type DriverContext,
   EXTERNAL_SPOOL_SLOT,
   type FileMetadata,
+  type FilamentOperation,
+  type HandlingCommand,
   isActive,
   offlineSnapshot,
   type PrinterCommand,
@@ -23,6 +25,7 @@ import { fetchCameraFrame } from './camera';
 import {
   controlRequest,
   getVersion,
+  isControl,
   pushAll,
   readAnswer,
   type Request,
@@ -32,13 +35,16 @@ import {
 } from './commands';
 import type { BambuConfig } from './config';
 import { CERTIFICATE_CHANGED, faults } from './faults';
+import { filamentState, hasTwoNozzles, materials } from './filament';
 import { PrinterStorage, printable, withoutExtension } from './files';
+import { handlingRequest } from './handling';
 import { readJobMetadata } from './metadata';
 import { type BambuModel, modelOfSerial } from './models';
 import { type MqttSession, openMqttSession } from './mqtt-session';
 import {
   chamberLight,
-  materials,
+  homed,
+  maxTemperatures,
   mergeReport,
   printState,
   progress,
@@ -55,6 +61,12 @@ interface Waiting {
   sequenceId: string;
   done(answer: Answer | null): void;
 }
+
+/** Take minutes: only an explicit refusal is a failure, the reports tell the rest. */
+const LONG_COMMANDS: readonly PrinterCommand['type'][] = ['load', 'unload', 'home'];
+
+/** After it took a command the printer needs a moment before it reports the change of filament. */
+const BEGINS_WITHIN_MS = 10_000;
 
 export class BambuConnection implements PrinterConnection {
   private readonly model: BambuModel;
@@ -78,6 +90,9 @@ export class BambuConnection implements PrinterConnection {
   private retry: NodeJS.Timeout | null = null;
   private watch: NodeJS.Timeout | null = null;
   private readonly waiting = new Set<Waiting>();
+  /** A change of filament the printer took and does not report yet. */
+  private beginning: FilamentOperation | null = null;
+  private beginningTimer: NodeJS.Timeout | null = null;
   private metadata: { key: string; value: Promise<FileMetadata | null> } | null = null;
 
   constructor(
@@ -148,6 +163,18 @@ export class BambuConnection implements PrinterConnection {
     this.session?.close();
     this.session = null;
     for (const item of [...this.waiting]) item.done(null);
+    this.begins(null);
+  }
+
+  private begins(operation: FilamentOperation | null): void {
+    if (this.beginningTimer) clearTimeout(this.beginningTimer);
+    this.beginningTimer = null;
+    this.beginning = operation;
+    if (!operation) return;
+    this.beginningTimer = setTimeout(() => {
+      this.begins(null);
+      if (this.session) this.update();
+    }, BEGINS_WITHIN_MS);
   }
 
   /** Asks a quiet printer for a sign of life, and gives up after `silenceMs`. */
@@ -192,8 +219,19 @@ export class BambuConnection implements PrinterConnection {
     const signature = signatureRequired(print);
     if (signature === false) this.refusedUnsigned = false;
     const slots = materials(print);
-    const capabilities = new Set(this.capabilities);
+    const filament = filamentState(print, this.model);
+    if (filament.operation || filament.problem) this.begins(null);
+    const capabilities = new Set<Capability>([
+      ...this.capabilities,
+      'slot-settings',
+      'move',
+      'bed-heat',
+      // Which of two nozzles is meant cannot be told yet.
+      ...(hasTwoNozzles(print) ? [] : (['load', 'filament-retry', 'extrude', 'nozzle-heat'] as const)),
+    ]);
     if (slots.length > 1) capabilities.add('materials');
+    if (slots.some((slot) => slot.slot !== EXTERNAL_SPOOL_SLOT)) capabilities.add('rfid');
+    if (filament.changers.some((changer) => changer.drying)) capabilities.add('drying');
     const remaining = asNumber(print['mc_remaining_time']);
     const active = isActive(this.state);
     const startedAt = asNumber(print['gcode_start_time']);
@@ -211,6 +249,10 @@ export class BambuConnection implements PrinterConnection {
       temperatures: temperatures(print, this.model),
       light: chamberLight(print),
       materials: slots,
+      filament: { ...filament, operation: filament.operation ?? this.beginning },
+      homed: homed(print),
+      bedAxis: this.model.bedAxis,
+      maxTemperatures: maxTemperatures(print),
       measuredGrams: null,
       // Its percentage is one of time: the start routine is more than half of a small print.
       progressIncludesStart: true,
@@ -257,7 +299,8 @@ export class BambuConnection implements PrinterConnection {
         const start = startRequest(command, this.model, hasAms);
         this.starting = start.job;
         request = start.request;
-      } else request = controlRequest(command);
+      } else if (isControl(command)) request = controlRequest(command);
+      else return await this.handle(command, snapshot);
       const result = await this.send(request);
       // Without an answer it may start after all.
       if (command.type === 'start' && (result.outcome === 'rejected' || result.outcome === 'unreachable'))
@@ -266,6 +309,18 @@ export class BambuConnection implements PrinterConnection {
     } catch (error) {
       return { outcome: 'refused', reason: error instanceof PrinterError ? error.message : 'failed' };
     }
+  }
+
+  private async handle(command: HandlingCommand, snapshot: PrinterSnapshot): Promise<CommandResult> {
+    const active = snapshot.materials.find((slot) => slot.active)?.slot ?? null;
+    const result = await this.send(handlingRequest(command, this.report, active));
+    const taken = result.outcome === 'confirmed' || result.outcome === 'unconfirmed';
+    if (!taken || !LONG_COMMANDS.includes(command.type)) return result;
+    if (command.type !== 'home' && !this.snapshot().filament.operation && this.session) {
+      this.begins({ step: 'working', slot: command.type === 'load' ? command.slot : active });
+      this.update();
+    }
+    return { outcome: 'sent' };
   }
 
   /** Publishes once and waits for the printer's answer. */

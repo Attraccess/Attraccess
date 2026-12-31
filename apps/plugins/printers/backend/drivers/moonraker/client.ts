@@ -51,8 +51,8 @@ export class MoonrakerClient {
     return this.unwrap(await this.send('GET', path)) as T;
   }
 
-  async post(path: string): Promise<void> {
-    await this.send('POST', path);
+  async post(path: string, timeoutMs?: number): Promise<void> {
+    await this.send('POST', path, undefined, timeoutMs);
   }
 
   async delete(path: string): Promise<void> {
