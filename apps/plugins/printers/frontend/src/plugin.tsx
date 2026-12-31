@@ -153,7 +153,7 @@ export default class PrintersPlugin implements AttraccessFrontendPlugin {
     const overview: ResourceOverviewContribution = {
       slotId: RESOURCE_OVERVIEW_SLOT,
       key: 'printers-overview',
-      zone: 'action',
+      zone: 'controls',
       audience: 'everyone',
       title: text.kind.name,
       icon: <PrinterIcon className="pr:size-4" />,

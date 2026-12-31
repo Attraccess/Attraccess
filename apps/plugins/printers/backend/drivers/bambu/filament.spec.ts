@@ -15,10 +15,10 @@ describe('the material system of a Bambu Lab printer', () => {
   it('lists the slots of an AMS and what is known about their spools', () => {
     const slots = materials(SETUPS.pro);
     expect(names(SETUPS.pro)).toEqual([
-      [0, 'Slot 1', true],
-      [1, 'Slot 2', true],
-      [2, 'Slot 3', false],
-      [3, 'Slot 4', true],
+      [0, 'A1', true],
+      [1, 'A2', true],
+      [2, 'A3', false],
+      [3, 'A4', true],
       // The firmware calls it 255.
       [254, 'External spool', false],
     ]);

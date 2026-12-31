@@ -7,7 +7,7 @@ import { useNavigate } from 'react-router-dom';
 import type { JobView, SlicerContext, SliceStats } from '../../../shared/slicer/types';
 import { fetchMachineView, PrintersApiError, startPrint, type MachineView } from '../api';
 import { usePrinterTranslations } from '../i18n';
-import { machineViewKey } from '../machine/PrinterPanel';
+import { machineViewKey } from '../machine/useMachineView';
 import { errorText } from '../shared/errorText';
 import { isRunning, localized } from '../shared/format';
 import { usePrinterLive } from '../shared/usePrinterLive';

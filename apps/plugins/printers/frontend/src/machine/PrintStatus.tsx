@@ -12,7 +12,6 @@ export function PrintStatus({ view }: { view: MachineView }) {
   if (!view.online) return null;
   const running = isRunning(view.state);
   const facts: string[] = [];
-  if (running && view.progress !== null) facts.push(`${Math.round(view.progress)} %`);
   if (running && view.layer !== null && view.totalLayers)
     facts.push(t('card.layer', { layer: view.layer, total: view.totalLayers }));
   if (view.state === 'printing' && view.remainingSeconds !== null)
@@ -22,26 +21,33 @@ export function PrintStatus({ view }: { view: MachineView }) {
         left: formatDuration(view.remainingSeconds),
       }),
     );
-  const temperatures = view.temperatures;
+  const { chamber } = view.temperatures ?? { chamber: null };
   const details = [
-    temperatures?.nozzle != null && t('card.nozzle', { value: Math.round(temperatures.nozzle) }),
-    temperatures?.bed != null && t('card.bed', { value: Math.round(temperatures.bed) }),
-    temperatures?.chamber != null && t('card.chamber', { value: Math.round(temperatures.chamber) }),
+    chamber != null && t('card.chamber', { value: Math.round(chamber) }),
     view.usedGrams !== null &&
       t(view.estimated ? 'card.usedAbout' : 'card.used', { grams: formatGrams(view.usedGrams, language) }),
   ].filter(Boolean);
+  if (!running) return null;
 
   return (
     <div className="pr:flex pr:flex-col pr:gap-2">
-      {running && view.progress !== null && (
+      <div className="pr:flex pr:items-baseline pr:gap-3">
+        <span className="pr:min-w-0 pr:flex-1 pr:font-semibold pr:break-all" data-cy="printers-file-name">
+          {view.fileName}
+        </span>
+        {view.progress !== null && (
+          <span className="pr:font-semibold pr:tabular-nums">{Math.round(view.progress)} %</span>
+        )}
+      </div>
+      {view.progress !== null && (
         <ProgressBar aria-label={t('card.progress')} value={view.progress} data-cy="printers-progress">
           <ProgressBar.Track>
             <ProgressBar.Fill />
           </ProgressBar.Track>
         </ProgressBar>
       )}
-      {facts.length > 0 && <p className="pr:text-sm pr:font-medium">{facts.join(' · ')}</p>}
-      {running && details.length > 0 && <p className="pr:text-sm pr:text-muted">{details.join(' · ')}</p>}
+      {facts.length > 0 && <p className="pr:text-sm pr:tabular-nums">{facts.join(', ')}</p>}
+      {details.length > 0 && <p className="pr:text-sm pr:text-muted">{details.join(' · ')}</p>}
     </div>
   );
 }

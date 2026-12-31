@@ -1,34 +1,19 @@
-// Pause, resume, cancel and light, as far as the person may and the printer can.
-import { useState } from 'react';
-import { Button, ConfirmableButton, StatusDialog } from '@attraccess/plugins-frontend-ui';
-import { LightbulbIcon, PauseIcon, PlayIcon, SquareIcon } from 'lucide-react';
-import { sendCommand, type MachineView } from '../api';
+// Pause, resume and cancel, as far as the person may and the printer can.
+import { Button, ConfirmableButton } from '@attraccess/plugins-frontend-ui';
+import { PauseIcon, PlayIcon, SquareIcon } from 'lucide-react';
+import type { MachineView } from '../api';
 import { usePrinterTranslations } from '../i18n';
-import { errorText } from '../shared/errorText';
 import { isRunning } from '../shared/format';
+import { CommandError } from './CommandError';
+import { useCommand } from './useCommand';
 
 export function PrintControls({ view, onDone }: { view: MachineView; onDone: () => unknown }) {
-  const { t, language } = usePrinterTranslations();
-  const [busy, setBusy] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const { t } = usePrinterTranslations();
+  const { send, busy, error, clearError } = useCommand(view.printerId, onDone);
   const { rights, capabilities } = view;
   const usable = view.online && view.controllable;
-
-  const send = async (action: 'pause' | 'resume' | 'cancel' | 'light', on?: boolean) => {
-    setBusy(action);
-    try {
-      await sendCommand(view.printerId, action, on);
-      await onDone();
-    } catch (failure) {
-      setError(errorText(failure, language));
-    } finally {
-      setBusy(null);
-    }
-  };
-
   const pause = usable && rights.control && capabilities.includes('pause');
   const cancel = usable && rights.cancel && capabilities.includes('cancel') && isRunning(view.state);
-  const light = usable && rights.control && capabilities.includes('light');
   return (
     <>
       {pause && view.state === 'printing' && (
@@ -67,24 +52,7 @@ export function PrintControls({ view, onDone }: { view: MachineView; onDone: () 
           data-cy="printers-cancel"
         />
       )}
-      {light && (
-        <Button
-          variant="tertiary"
-          onPress={() => void send('light', !view.light)}
-          isPending={busy === 'light'}
-          data-cy="printers-light"
-        >
-          <LightbulbIcon className="pr:size-4" /> {t(view.light ? 'card.lightOff' : 'card.lightOn')}
-        </Button>
-      )}
-      <StatusDialog
-        isOpen={error !== null}
-        onClose={() => setError(null)}
-        status="error"
-        title={t('card.commandFailed')}
-      >
-        {error}
-      </StatusDialog>
+      <CommandError error={error} onClose={clearError} />
     </>
   );
 }

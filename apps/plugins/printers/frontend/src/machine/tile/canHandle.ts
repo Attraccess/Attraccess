@@ -1,6 +1,6 @@
 // What of filament, movement and heat this person can do at this printer now. The server decides; this only keeps
 // away what it would refuse anyway.
-import type { MachineView } from '../../api';
+import type { Capability, MachineView } from '../../api';
 
 const FREE = ['idle', 'finished', 'cancelled', 'failed'];
 
@@ -22,10 +22,24 @@ export const isChanging = ({ filament }: MachineView): boolean =>
 export const isWorking = (view: MachineView): boolean =>
   isChanging(view) || view.filament.changers.some((changer) => changer.drying?.active);
 
-export const offersFilament = ({ capabilities }: MachineView): boolean =>
-  (['load', 'slot-settings', 'rfid', 'drying', 'filament-retry', 'extrude'] as const).some((name) =>
-    capabilities.includes(name),
-  );
+export type TileScreen = 'print' | 'filament' | 'heat' | 'move';
 
-export const offersMachine = ({ capabilities }: MachineView): boolean =>
-  (['extrude', 'move', 'nozzle-heat', 'bed-heat'] as const).some((name) => capabilities.includes(name));
+const can = ({ capabilities }: MachineView, ...names: Capability[]): boolean =>
+  names.some((name) => capabilities.includes(name));
+
+/** The screens of the printer tile that have something for this person: what is not offered has no button. */
+export function screensOf(view: MachineView): TileScreen[] {
+  if (!view.online) return ['print'];
+  const inCharge = view.rights.control && view.controllable;
+  const filament =
+    view.materials.length > 0 || (inCharge && can(view, 'load', 'slot-settings', 'rfid', 'drying', 'extrude'));
+  return [
+    'print',
+    ...(filament ? (['filament'] as const) : []),
+    ...(inCharge && can(view, 'nozzle-heat', 'bed-heat', 'extrude') ? (['heat'] as const) : []),
+    ...(inCharge && can(view, 'move') ? (['move'] as const) : []),
+  ];
+}
+
+/** Whether filament can be loaded, unloaded and described right now. */
+export const isReady = (view: MachineView): boolean => canHandle(view) && !isWorking(view);

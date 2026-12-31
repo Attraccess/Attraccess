@@ -3,7 +3,7 @@ import { Button } from '@attraccess/plugins-frontend-ui';
 import type { PrinterOperation } from '../../api';
 import type { Operate } from './useOperate';
 
-/** A button that sends commands and waits for the answer. `name` tells the buttons of a dialog apart. */
+/** A button that sends commands and waits for the answer. `name` tells the buttons apart. */
 export function OperateButton({
   operate,
   name,
@@ -12,6 +12,7 @@ export function OperateButton({
   variant = 'secondary',
   isDisabled,
   fullWidth,
+  className,
   onDone,
   'aria-label': ariaLabel,
 }: {
@@ -22,6 +23,7 @@ export function OperateButton({
   variant?: 'primary' | 'secondary' | 'tertiary';
   isDisabled?: boolean;
   fullWidth?: boolean;
+  className?: string;
   onDone?: () => void;
   'aria-label'?: string;
 }) {
@@ -29,6 +31,7 @@ export function OperateButton({
     <Button
       variant={variant}
       fullWidth={fullWidth}
+      className={className}
       isPending={operate.busy === name}
       isDisabled={isDisabled}
       aria-label={ariaLabel}

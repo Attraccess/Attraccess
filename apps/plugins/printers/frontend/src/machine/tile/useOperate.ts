@@ -12,7 +12,7 @@ export interface Operate {
   clearError: () => void;
 }
 
-/** Sends the commands of the filament and the movement dialog, each one once. */
+/** Sends the commands for filament, heat and movement, each one once. */
 export function useOperate(printerId: number, onDone: () => unknown): Operate {
   const { language } = usePrinterTranslations();
   const [busy, setBusy] = useState<string | null>(null);

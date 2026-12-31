@@ -1,5 +1,6 @@
 import { cn } from '@heroui/react';
 import { ActionCard } from './components/ActionCard';
+import { ControlCards } from './components/ControlCards';
 import { TodayStrip } from './components/TodayStrip';
 import { LegacySections } from './components/LegacySections';
 import { ManagerRegion } from './components/ManagerRegion';
@@ -34,6 +35,7 @@ export function DesktopOverview() {
         <div className={cn('contents', hasSide && '@4xl:flex @4xl:min-w-0 @4xl:flex-col @4xl:gap-5')}>
           <div className="order-1 flex flex-col gap-3">
             <ActionCard />
+            <ControlCards />
             <TodayStrip resourceId={resourceId} />
           </div>
           {schedule.filter(keep).length > 0 && (

@@ -134,6 +134,12 @@ function externalTray(print: Report): Report | null {
   return withId(EXTERNAL_SPOOL_SLOT) ?? withId(NEW_EXTERNAL_ID) ?? asObject(print['vt_tray']) ?? null;
 }
 
+/** As the printer's own screen names it: `A1` to `D4`, and `HT-A` for a unit with one spool. */
+const slotName = (unit: number, tray: number): string =>
+  unit >= FIRST_AMS_HT ? `HT-${letter(unit - FIRST_AMS_HT)}` : `${letter(unit)}${tray + 1}`;
+
+const letter = (index: number): string => String.fromCharCode(65 + index);
+
 /** AMS trays (numbered unit * 4 + tray; an AMS HT by its own id) and then the external spool. */
 export function materials(print: Report): MaterialSlot[] {
   const ams = asObject(print['ams']);
@@ -145,7 +151,7 @@ export function materials(print: Report): MaterialSlot[] {
       if (trayId === null) continue;
       const number = single ? id : id * 4 + trayId;
       const loaded = (single ? null : bit(ams?.['tray_exist_bits'], number)) ?? Boolean(tray['tray_type']);
-      slots.push(slot(number, `Slot ${slots.length + 1}`, tray, loaded, active, id));
+      slots.push(slot(number, slotName(id, trayId), tray, loaded, active, id));
     }
   }
   const external = externalTray(print);

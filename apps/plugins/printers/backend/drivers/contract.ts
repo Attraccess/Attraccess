@@ -85,7 +85,7 @@ export { EXTERNAL_SPOOL_SLOT } from '../../shared/slicer/colors';
 export interface MaterialSlot {
   /** Position as the printer counts it, starting at 0; the value used in `materialMapping`. */
   slot: number;
-  /** For example `Slot 1` or `External spool`. */
+  /** For example `A1` or `External spool`. */
   name: string;
   /** `PLA`, `PETG` and so on; null when the printer does not say. */
   type: string | null;

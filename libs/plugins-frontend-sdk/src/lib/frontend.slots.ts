@@ -62,7 +62,7 @@ export interface ResourceActiveSessionSlotContext extends ResourceSlotContext {
 }
 
 // Where a resource overview section sits on the resource page.
-export type ResourceOverviewZone = 'action' | 'schedule' | 'reference' | 'manage';
+export type ResourceOverviewZone = 'action' | 'controls' | 'schedule' | 'reference' | 'manage';
 
 // Who sees a resource overview section. `managers` means the viewer has `resources.update`. A `manage` zone section
 // is always for `managers`, whatever its `audience`.
@@ -121,6 +121,8 @@ export interface ResourceOverviewContribution<
   Context extends ResourceSlotContext = ResourceSlotContext,
 > extends PluginSlotContribution<Context> {
   // Defaults to `reference`. Bodies of `action` sections render inside the action card, without a summary card.
+  // `controls` is for operating the machine itself: a card of its own directly below the action card, open on every
+  // screen size. The host draws only the frame, so the body brings its own heading.
   // `manage` implies the `managers` audience: viewers without `resources.update` never see the section, and its
   // `useSection` hook does not run for them.
   zone?: ResourceOverviewZone;

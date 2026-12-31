@@ -2070,13 +2070,13 @@ Die Detailseite einer Ressource besteht aus Abschnitten: auf breiten Bildschirme
 Betriebsbereich eine kleine Übersichtskarte, die die Details öffnet. Ein Beitrag zu `resource.overview` beschreibt
 einen Abschnitt mit `ResourceOverviewContribution`. Alle diese Felder sind optional:
 
-| Feld         | Bedeutung                                                                                                                        |
-| ------------ | -------------------------------------------------------------------------------------------------------------------------------- |
-| `zone`       | `action` (in der Aktionskarte, ohne Übersichtskarte), `schedule`, `reference` (Standard) oder `manage` (schließt `managers` ein) |
-| `audience`   | `everyone` (Standard) oder `managers` (Personen mit `resources.update`); in der Zone `manage` ohne Wirkung                       |
-| `title`      | Name der Karte und der Detailansicht                                                                                             |
-| `icon`       | Symbol der Karte und der Detailansicht                                                                                           |
-| `useSection` | Ein React-Hook, der liefert, was die Seite auch bei geschlossenem Inhalt wissen muss                                             |
+| Feld         | Bedeutung                                                                                                                                                                                 |
+| ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `zone`       | `action` (in der Aktionskarte, ohne Übersichtskarte), `controls` (eigene Karte direkt unter der Aktionskarte), `schedule`, `reference` (Standard) oder `manage` (schließt `managers` ein) |
+| `audience`   | `everyone` (Standard) oder `managers` (Personen mit `resources.update`); in der Zone `manage` ohne Wirkung                                                                                |
+| `title`      | Name der Karte und der Detailansicht                                                                                                                                                      |
+| `icon`       | Symbol der Karte und der Detailansicht                                                                                                                                                    |
+| `useSection` | Ein React-Hook, der liefert, was die Seite auch bei geschlossenem Inhalt wissen muss                                                                                                      |
 
 `render()` bleibt der Inhalt. `useSection(context)` liefert:
 
@@ -2093,6 +2093,9 @@ Alle `href`-Werte sind Pfade innerhalb der App. Der Host ruft den Hook in einer 
 sobald die Seite angezeigt wird. Laden Sie dort nur, was die Zusammenfassung braucht, und halten Sie Dialoge, die von
 selbst erscheinen müssen, aus dem Inhalt heraus. Wirft der Hook oder der Inhalt einen Fehler, verschwindet nur dieser
 Abschnitt.
+
+Ein Abschnitt in der Zone `controls` dient der Bedienung der Maschine selbst. Seine Karte ist auf jeder Bildschirmgröße
+offen, und der Host zeichnet nur den Rahmen. Beginnen Sie den Inhalt daher mit einer eigenen Überschrift.
 
 Ein Abschnitt in der Zone `manage` ist immer für Verantwortliche: Personen ohne `resources.update` sehen ihn nie, und
 sein Hook läuft für sie nicht, unabhängig von `audience`.

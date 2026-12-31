@@ -2091,13 +2091,13 @@ The resource detail page is made of sections: a card on wide screens, a small su
 phones and in the manager region. A `resource.overview` contribution describes one with `ResourceOverviewContribution`.
 All of these members are optional:
 
-| Member       | Meaning                                                                                                                |
-| ------------ | ---------------------------------------------------------------------------------------------------------------------- |
-| `zone`       | `action` (inside the action card, no summary card), `schedule`, `reference` (default) or `manage` (implies `managers`) |
-| `audience`   | `everyone` (default) or `managers` (viewers with `resources.update`); ignored for the `manage` zone                    |
-| `title`      | Name of the card and drawer                                                                                            |
-| `icon`       | Icon of the card and drawer                                                                                            |
-| `useSection` | A React hook that returns what the page needs to know while the body is closed                                         |
+| Member       | Meaning                                                                                                                                                                               |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `zone`       | `action` (inside the action card, no summary card), `controls` (a card of its own directly below the action card), `schedule`, `reference` (default) or `manage` (implies `managers`) |
+| `audience`   | `everyone` (default) or `managers` (viewers with `resources.update`); ignored for the `manage` zone                                                                                   |
+| `title`      | Name of the card and drawer                                                                                                                                                           |
+| `icon`       | Icon of the card and drawer                                                                                                                                                           |
+| `useSection` | A React hook that returns what the page needs to know while the body is closed                                                                                                        |
 
 `render()` stays the body. `useSection(context)` returns:
 
@@ -2113,6 +2113,9 @@ All of these members are optional:
 All `href` values are in-app paths. The host calls the hook in one component per contribution, whenever the page is
 shown, so fetch only what the summary needs and keep dialogs that must appear on their own out of the body. A hook or
 body that throws hides only its own section.
+
+A `controls` section is for operating the machine itself. Its card is open on every screen size and the host draws only
+the frame, so start the body with your own heading.
 
 A `manage` section is always for managers: viewers without `resources.update` never see it, and its hook does not run
 for them, whatever `audience` says.

@@ -4,12 +4,15 @@ import { formatGrams } from '../../shared/format';
 
 type Translate = (key: string, values?: Record<string, unknown>) => string;
 
-/** For example `PLA, Black`: the colour in words, for people who cannot tell the dots apart. */
-export function materialText(slot: MaterialSlot, t: Translate): string {
+/** The colour in words, for people who cannot tell the spools apart. */
+export function colorText(slot: MaterialSlot, t: Translate): string | null {
   const color = nearestColor(slot.color);
-  const known = [slot.type, color && t(`colors.${color}`)].filter(Boolean).join(', ');
-  return known || t(slot.loaded || slot.active ? 'card.unknownMaterial' : 'filament.empty');
+  return color && t(`colors.${color}`);
 }
+
+/** For example `PLA black`. */
+export const materialText = (slot: MaterialSlot, t: Translate): string =>
+  [slot.type, colorText(slot, t)?.toLocaleLowerCase()].filter(Boolean).join(' ') || t('card.unknownMaterial');
 
 /** What is left on the spool, as far as the printer knows. */
 export function remainingText(slot: MaterialSlot, t: Translate, language: string): string | null {
