@@ -1,7 +1,7 @@
 import { Controller, Get, Query, Req } from '@nestjs/common';
 import { ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { Auth, AuthenticatedRequest } from '@attraccess/plugins-backend-sdk';
-import { MyUsageStatisticsDto, UsageOverviewDto, UsageStatisticsDto } from './dtos/usageStatistics.dto';
+import { UsageOverviewDto, UsageStatisticsDto } from './dtos/usageStatistics.dto';
 import {
   MyUsageStatisticsQueryDto,
   UsageOverviewQueryDto,
@@ -17,12 +17,12 @@ export class UsageStatisticsController {
   @Get()
   @Auth('resources.reports.export')
   @ApiOperation({
-    summary: 'Get usage statistics of all members and machines in the date range',
+    summary: 'Get usage statistics of all or selected members in the date range',
     operationId: 'getUsageStatistics',
   })
   @ApiResponse({ status: 200, description: 'Rankings, totals and trends in the date range', type: UsageStatisticsDto })
   public async getUsageStatistics(@Query() query: UsageStatisticsQueryDto): Promise<UsageStatisticsDto> {
-    return this.usageStatisticsService.getStatistics(query);
+    return this.usageStatisticsService.getStatistics(query, query.userIds);
   }
 
   @Get('me')
@@ -31,12 +31,12 @@ export class UsageStatisticsController {
     summary: 'Get your own usage statistics in the date range, compared with the anonymous community',
     operationId: 'getMyUsageStatistics',
   })
-  @ApiResponse({ status: 200, description: 'Your own usage in the date range', type: MyUsageStatisticsDto })
+  @ApiResponse({ status: 200, description: 'Your own usage in the date range', type: UsageStatisticsDto })
   public async getMyUsageStatistics(
     @Req() request: AuthenticatedRequest,
     @Query() query: MyUsageStatisticsQueryDto,
-  ): Promise<MyUsageStatisticsDto> {
-    return this.usageStatisticsService.getMyStatistics(request.user.id, query);
+  ): Promise<UsageStatisticsDto> {
+    return this.usageStatisticsService.getStatistics(query, [request.user.id]);
   }
 
   @Get('overview')

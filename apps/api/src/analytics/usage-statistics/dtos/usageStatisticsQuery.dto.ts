@@ -1,18 +1,29 @@
 import { ApiProperty } from '@nestjs/swagger';
-import { Type } from 'class-transformer';
+import { Transform, Type } from 'class-transformer';
 import {
+  ArrayMaxSize,
+  IsArray,
   IsDate,
   IsInt,
   IsOptional,
   IsPositive,
   IsTimeZone,
+  Matches,
+  Max,
   Validate,
   ValidationArguments,
   ValidatorConstraint,
   ValidatorConstraintInterface,
 } from 'class-validator';
+import { toNumberArray } from '../../../common/request-transformers';
 
 export const MAX_STATISTICS_DURATION_MS = 3660 * 24 * 60 * 60_000;
+
+/** How many people or resources one request may name. */
+export const MAX_STATISTICS_SELECTION = 100;
+
+/** PostgreSQL's integer; a larger id would fail the query instead of matching nothing. */
+const MAX_ID = 2_147_483_647;
 
 @ValidatorConstraint({ name: 'statisticsDateRange', async: false })
 class StatisticsDateRangeConstraint implements ValidatorConstraintInterface {
@@ -28,8 +39,26 @@ class StatisticsDateRangeConstraint implements ValidatorConstraintInterface {
   }
 }
 
+/** A filter on several ids, given as a repeated query parameter. */
+const IdListFilter =
+  (description: string): PropertyDecorator =>
+  (target, key) => {
+    [
+      Transform(({ value }) => toNumberArray(value)),
+      IsOptional(),
+      IsArray(),
+      ArrayMaxSize(MAX_STATISTICS_SELECTION),
+      IsInt({ each: true }),
+      IsPositive({ each: true }),
+      Max(MAX_ID, { each: true }),
+      ApiProperty({ type: [Number], required: false, description }),
+    ].forEach((decorate) => decorate(target, key as string));
+  };
+
 export class UsageOverviewQueryDto {
   @IsTimeZone()
+  // PostgreSQL reads an offset such as "+01:00" with the opposite sign.
+  @Matches(/^[A-Za-z]/, { message: 'timeZone must be the name of a time zone' })
   @ApiProperty({
     type: String,
     description: 'IANA time zone that decides on which day and at which hour a session started',
@@ -49,15 +78,17 @@ export class MyUsageStatisticsQueryDto extends UsageOverviewQueryDto {
   @Validate(StatisticsDateRangeConstraint)
   @ApiProperty({ type: Date, description: 'The end of the range', example: '2026-12-31T23:59:59.999Z' })
   end!: Date;
-}
 
-export class UsageStatisticsQueryDto extends MyUsageStatisticsQueryDto {
   @IsOptional()
   @Type(() => Number)
   @IsInt()
   @IsPositive()
-  @ApiProperty({ type: Number, required: false, description: 'Only count machines of this resource group', example: 1 })
+  @Max(MAX_ID)
+  @ApiProperty({ type: Number, required: false, description: 'Only count resources of this group', example: 1 })
   resourceGroupId?: number;
+
+  @IdListFilter('Only count these resources. With a group, a resource must match both.')
+  resourceIds?: number[];
 
   @IsOptional()
   @Type(() => Number)
@@ -70,4 +101,9 @@ export class UsageStatisticsQueryDto extends MyUsageStatisticsQueryDto {
     example: 48,
   })
   maxSessionHours?: number;
+}
+
+export class UsageStatisticsQueryDto extends MyUsageStatisticsQueryDto {
+  @IdListFilter('Only count what these people did; everybody without it')
+  userIds?: number[];
 }

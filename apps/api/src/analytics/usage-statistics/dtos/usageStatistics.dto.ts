@@ -13,14 +13,27 @@ export class UsageStatisticsPeriodDto {
 }
 
 export class UsageStatisticsSummaryDto extends UsageStatisticsPeriodDto {
-  @ApiProperty({ description: 'Machines with at least one session' })
+  @ApiProperty({ description: 'Resources with at least one session' })
   resourcesUsed!: number;
 
-  @ApiProperty({ description: 'People whose first ever session started in the range' })
-  newcomers!: number;
+  @ApiProperty({ description: 'Days on which a session started' })
+  activeDays!: number;
+
+  @ApiProperty()
+  longestSessionMinutes!: number;
+
+  @ApiProperty({
+    type: Number,
+    nullable: true,
+    description: 'People whose first ever session started in the range; null when people are selected',
+  })
+  newcomers!: number | null;
 
   @ApiProperty({ description: 'Introductions given' })
   introductions!: number;
+
+  @ApiProperty({ description: 'Sessions supervised' })
+  supervisedSessions!: number;
 
   @ApiProperty({ description: 'Maintenances finished' })
   maintenances!: number;
@@ -42,7 +55,7 @@ export class MemberUsageStatisticsDto {
   @ApiProperty({ description: 'Days on which a session started' })
   activeDays!: number;
 
-  @ApiProperty({ description: 'Different machines used' })
+  @ApiProperty({ description: 'Different resources used' })
   resourcesUsed!: number;
 
   @ApiProperty()
@@ -93,7 +106,7 @@ export class ResourceUsageStatisticsDto {
   @ApiProperty()
   minutes!: number;
 
-  @ApiProperty({ description: 'People who used the machine' })
+  @ApiProperty({ description: 'People who used the resource' })
   members!: number;
 
   @ApiProperty()
@@ -122,47 +135,10 @@ export class WeekdayHourStatisticsDto {
   sessions!: number;
 }
 
-export class UsageStatisticsDto {
-  @ApiProperty({ type: UsageStatisticsSummaryDto })
-  summary!: UsageStatisticsSummaryDto;
-
-  @ApiProperty({ type: [MemberUsageStatisticsDto], description: 'Most hours first. Deleted accounts are left out.' })
-  members!: MemberUsageStatisticsDto[];
-
-  @ApiProperty({ type: [HelperStatisticsDto], description: 'People who gave introductions, supervised or maintained' })
-  helpers!: HelperStatisticsDto[];
-
-  @ApiProperty({ type: [LongestSessionDto], description: 'The longest sessions, longest first' })
-  longestSessions!: LongestSessionDto[];
-
-  @ApiProperty({ type: [ResourceUsageStatisticsDto], description: 'Most hours first' })
-  resources!: ResourceUsageStatisticsDto[];
-
-  @ApiProperty({ type: [MonthlyUsageStatisticsDto], description: 'Every month of the range, also empty ones' })
-  months!: MonthlyUsageStatisticsDto[];
-
-  @ApiProperty({ type: [WeekdayHourStatisticsDto], description: 'Only hours with a session' })
-  weekdayHours!: WeekdayHourStatisticsDto[];
-}
-
-export class MyResourceStatisticsDto {
-  @ApiProperty()
-  resourceId!: number;
-
-  @ApiProperty()
-  resourceName!: string;
-
-  @ApiProperty()
-  sessions!: number;
-
-  @ApiProperty()
-  minutes!: number;
-}
-
 /** Everything is rounded and there are no totals, so that comparing two ranges does not reveal single sessions. */
 export class CommunityComparisonDto {
   @ApiProperty({
-    description: 'People with at least one session, the caller included, rounded down to a multiple of 5',
+    description: 'People with at least one session, the person compared included, rounded down to a multiple of 5',
   })
   activeMembersAtLeast!: number;
 
@@ -179,32 +155,53 @@ export class CommunityComparisonDto {
   moreMinutesThanPercent!: number;
 }
 
-/** Holds the caller's own data and figures of the whole community, never data of another person. */
-export class MyUsageStatisticsDto {
+export class UsageStatisticsDto {
+  @ApiProperty({ type: UsageStatisticsSummaryDto })
+  summary!: UsageStatisticsSummaryDto;
+
+  @ApiProperty({
+    type: [MemberUsageStatisticsDto],
+    description: 'Most hours first. Selected people without a session are listed with zeros, deleted accounts never.',
+  })
+  members!: MemberUsageStatisticsDto[];
+
+  @ApiProperty({ type: [HelperStatisticsDto], description: 'People who gave introductions, supervised or maintained' })
+  helpers!: HelperStatisticsDto[];
+
+  @ApiProperty({ type: [LongestSessionDto], description: 'The longest sessions, longest first' })
+  longestSessions!: LongestSessionDto[];
+
+  @ApiProperty({ type: [ResourceUsageStatisticsDto], description: 'Most hours first' })
+  resources!: ResourceUsageStatisticsDto[];
+
+  @ApiProperty({ type: [MonthlyUsageStatisticsDto], description: 'Every month of the range, also empty ones' })
+  months!: MonthlyUsageStatisticsDto[];
+
+  @ApiProperty({ type: [WeekdayHourStatisticsDto], description: 'Only hours with a session' })
+  weekdayHours!: WeekdayHourStatisticsDto[];
+
+  @ApiProperty({
+    type: CommunityComparisonDto,
+    nullable: true,
+    description:
+      'How the one selected person compares with everybody else. Null with another selection, with a resource,' +
+      ' group or session length filter, when the range is shorter than 28 days, or when fewer than 5 others were active.',
+  })
+  community!: CommunityComparisonDto | null;
+}
+
+export class UsageOverviewResourceDto {
+  @ApiProperty()
+  resourceId!: number;
+
+  @ApiProperty()
+  resourceName!: string;
+
   @ApiProperty()
   sessions!: number;
 
   @ApiProperty()
   minutes!: number;
-
-  @ApiProperty({ description: 'Days on which a session started' })
-  activeDays!: number;
-
-  @ApiProperty()
-  longestSessionMinutes!: number;
-
-  @ApiProperty({ type: [MyResourceStatisticsDto], description: 'Machines the caller used, most hours first' })
-  resources!: MyResourceStatisticsDto[];
-
-  @ApiProperty({ type: [MonthlyUsageStatisticsDto], description: 'Every month of the range, also empty ones' })
-  months!: MonthlyUsageStatisticsDto[];
-
-  @ApiProperty({
-    type: CommunityComparisonDto,
-    nullable: true,
-    description: 'Null when the range is too short or too few people were active to keep them anonymous',
-  })
-  community!: CommunityComparisonDto | null;
 }
 
 export class UsageOverviewDto {
@@ -214,6 +211,6 @@ export class UsageOverviewDto {
   @ApiProperty({ type: UsageStatisticsPeriodDto, description: 'Finished sessions that started this calendar year' })
   year!: UsageStatisticsPeriodDto;
 
-  @ApiProperty({ type: [MyResourceStatisticsDto], description: 'The machines with the most hours this year' })
-  topResources!: MyResourceStatisticsDto[];
+  @ApiProperty({ type: [UsageOverviewResourceDto], description: 'The resources with the most hours this year' })
+  topResources!: UsageOverviewResourceDto[];
 }

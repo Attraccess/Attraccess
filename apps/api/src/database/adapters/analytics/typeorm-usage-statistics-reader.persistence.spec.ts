@@ -9,21 +9,25 @@ import {
 } from '@attraccess/database-entities';
 import { IntroductionHistoryAction, ResourceType, ResourceUsageAction } from '@attraccess/application-models';
 import type { DataSource } from 'typeorm';
+import { UsageStatisticsService } from '../../../analytics/usage-statistics/usage-statistics.service';
 import { closeTestDataSource, createTestDataSource } from '../../../test-utils/test-database';
 import { TypeOrmUsageStatisticsReader } from './typeorm-usage-statistics-reader';
 
 jest.setTimeout(60_000);
 
-describe('TypeOrmUsageStatisticsReader on real PostgreSQL', () => {
+describe('usage statistics on real PostgreSQL', () => {
   let source: DataSource;
   let reader: TypeOrmUsageStatisticsReader;
+  let service: UsageStatisticsService;
   const at = (iso: string) => new Date(`2026-09-${iso}Z`);
   const scope = { start: at('10T00:00:00'), end: at('19T23:59:59.999') };
+  const query = { ...scope, timeZone: 'UTC' };
   const LASER = 1;
   const PRINTER = 2;
+  const PRINTING = 1;
   const [ALICE, BOB, CAROL] = [1, 2, 3];
 
-  const usage = (userId: number, resourceId: number, start: Date, end: Date | null, extra = {}) =>
+  const usage = (userId: number | null, resourceId: number, start: Date, end: Date | null, extra = {}) =>
     ({
       userId,
       resourceId,
@@ -33,6 +37,21 @@ describe('TypeOrmUsageStatisticsReader on real PostgreSQL', () => {
       endTime: end,
       ...extra,
     }) as ResourceUsage;
+  const save = (...rows: ResourceUsage[]) => source.getRepository(ResourceUsage).save(rows);
+  /** A session split by a project switch at every time between the first and the last. */
+  const split = async (userId: number, resourceId: number, times: (Date | null)[], extra = {}) => {
+    const [start] = times;
+    let previous: ResourceUsage | undefined;
+    for (let part = 0; part + 1 < times.length; part += 1) {
+      [previous] = await save(
+        usage(userId, resourceId, times[part] as Date, times[part + 1], {
+          previousUsageId: previous?.id ?? null,
+          sessionStartTime: previous ? start : null,
+          ...extra,
+        }),
+      );
+    }
+  };
 
   beforeEach(async () => {
     source = await createTestDataSource();
@@ -43,6 +62,7 @@ describe('TypeOrmUsageStatisticsReader on real PostgreSQL', () => {
       source.getRepository(User),
       source.getRepository(Resource),
     );
+    service = new UsageStatisticsService(reader);
     await source.getRepository(User).save([
       { username: 'alice', email: 'alice@example.test', firstName: 'Alice', lastName: 'A' },
       { username: 'bob', email: 'bob@example.test' },
@@ -57,70 +77,230 @@ describe('TypeOrmUsageStatisticsReader on real PostgreSQL', () => {
 
   afterEach(() => closeTestDataSource(source));
 
-  it('reads sessions that started in the scope, oldest first', async () => {
-    await source.getRepository(ResourceUsage).save([
+  it('counts finished sessions that started in the range, with their full length', async () => {
+    await save(
       usage(BOB, LASER, at('15T08:00:00'), at('15T09:00:00'), { supervisorUserId: ALICE }),
       usage(ALICE, PRINTER, at('10T00:00:00'), at('25T00:00:00')),
+      // running, a door action, pending, before and after the range
       usage(CAROL, LASER, at('16T08:00:00'), null),
-      // door action, pending, before and after the scope
       usage(ALICE, LASER, at('12T08:00:00'), at('12T08:01:00'), { usageAction: ResourceUsageAction.DoorUnlock }),
       usage(ALICE, LASER, at('13T08:00:00'), at('13T09:00:00'), { isFinalized: false, lifecyclePending: true }),
       usage(ALICE, LASER, at('09T23:59:59'), at('11T00:00:00')),
       usage(ALICE, LASER, at('20T00:00:00'), at('20T01:00:00')),
-    ]);
+    );
 
-    expect(await reader.findRecords(scope)).toEqual([
-      {
-        id: 2,
-        previousUsageId: null,
-        userId: ALICE,
-        resourceId: PRINTER,
-        supervisorUserId: null,
-        startTime: at('10T00:00:00'),
-        endTime: at('25T00:00:00'),
-      },
-      expect.objectContaining({ id: 1, userId: BOB, supervisorUserId: ALICE }),
-      expect.objectContaining({ id: 3, userId: CAROL, endTime: null }),
+    const { summary, members, longestSessions, helpers } = await service.getStatistics(query);
+
+    expect(summary).toMatchObject({ sessions: 2, minutes: 15 * 24 * 60 + 60, activeMembers: 2, resourcesUsed: 2 });
+    expect(members.map(({ user, minutes }) => [user.id, minutes])).toEqual([
+      [ALICE, 15 * 24 * 60],
+      [BOB, 60],
     ]);
-    expect((await reader.findRecords({ ...scope, resourceGroupId: 1 })).map(({ id }) => id)).toEqual([2]);
-    expect(await reader.findRecords({ ...scope, resourceGroupId: 99 })).toEqual([]);
-    expect((await reader.findRecords({ ...scope, userId: BOB })).map(({ id }) => id)).toEqual([1]);
+    expect(longestSessions[0]).toMatchObject({ resourceName: 'Printer', startTime: at('10T00:00:00') });
+    expect(helpers).toEqual([expect.objectContaining({ supervisedSessions: 1 })]);
   });
 
-  it('keeps the parts of a session together at both ends of the scope', async () => {
-    const usages = source.getRepository(ResourceUsage);
-    const split = async (start: Date, switched: Date, end: Date) => {
-      const first = await usages.save(usage(ALICE, LASER, start, switched));
-      const second = await usages.save(
-        usage(ALICE, LASER, switched, end, { previousUsageId: first.id, sessionStartTime: start }),
+  it('counts a split session once, keeps it together at both ends and leaves it out while it runs', async () => {
+    // started before the range
+    await split(ALICE, LASER, [at('09T20:00:00'), at('10T08:00:00'), at('10T20:00:00')]);
+    // ends after it
+    await split(ALICE, LASER, [at('19T20:00:00'), at('20T08:00:00'), at('20T09:00:00'), at('20T20:00:00')]);
+    await split(BOB, LASER, [at('12T10:00:00'), at('12T11:00:00'), null]);
+
+    const { summary, longestSessions } = await service.getStatistics(query);
+
+    expect(summary).toMatchObject({ sessions: 1, minutes: 24 * 60, activeMembers: 1 });
+    expect(longestSessions).toEqual([expect.objectContaining({ minutes: 24 * 60, startTime: at('19T20:00:00') })]);
+  });
+
+  it('measures the session length limit over all parts, also in the range before', async () => {
+    await split(ALICE, LASER, [at('12T00:00:00'), at('12T20:00:00'), at('13T01:00:00')]);
+    await save(
+      usage(BOB, LASER, at('12T10:00:00'), at('13T10:00:00')),
+      usage(BOB, LASER, at('01T10:00:00'), at('07T10:00:00')),
+    );
+
+    const { summary, members } = await service.getStatistics({ ...query, maxSessionHours: 24 });
+
+    expect(members.map((member) => member.user.id)).toEqual([BOB]);
+    expect(summary).toMatchObject({ sessions: 1, minutes: 24 * 60, previous: { sessions: 0 } });
+  });
+
+  it('keeps deleted accounts in the totals but not in the rankings', async () => {
+    await save(
+      usage(CAROL, LASER, at('12T10:00:00'), at('12T11:00:00')),
+      usage(null, LASER, at('12T10:00:00'), at('12T11:00:00')),
+      usage(ALICE, LASER, at('12T10:00:00'), at('12T10:10:00')),
+    );
+    await source.getRepository(User).softDelete(CAROL);
+
+    const { summary, members, longestSessions } = await service.getStatistics(query);
+
+    expect(summary).toMatchObject({ sessions: 3, minutes: 130, activeMembers: 2 });
+    expect(members.map((member) => member.user.id)).toEqual([ALICE]);
+    expect(longestSessions.map((session) => session.user.id)).toEqual([ALICE]);
+  });
+
+  describe('with a selection of people', () => {
+    beforeEach(async () => {
+      await save(
+        usage(ALICE, LASER, at('12T10:00:00'), at('12T11:00:00')),
+        usage(BOB, LASER, at('13T10:00:00'), at('13T10:30:00'), { supervisorUserId: ALICE }),
+        usage(BOB, PRINTER, at('14T10:00:00'), at('14T10:15:00')),
+        usage(CAROL, PRINTER, at('15T10:00:00'), at('15T12:00:00'), { supervisorUserId: BOB }),
+        usage(BOB, LASER, at('01T10:00:00'), at('01T10:05:00')),
       );
-      return [first.id, second.id];
-    };
-    await split(at('09T20:00:00'), at('10T08:00:00'), at('10T20:00:00'));
-    const atTheEnd = await split(at('19T20:00:00'), at('20T08:00:00'), at('20T20:00:00'));
+    });
 
-    expect((await reader.findRecords(scope)).map(({ id }) => id)).toEqual(atTheEnd);
+    it('counts their sessions and what they supervised, not what they received', async () => {
+      const { summary, members, resources, helpers, longestSessions } = await service.getStatistics(query, [ALICE]);
+
+      expect(summary).toMatchObject({
+        sessions: 1,
+        minutes: 60,
+        activeMembers: 1,
+        resourcesUsed: 1,
+        activeDays: 1,
+        longestSessionMinutes: 60,
+        supervisedSessions: 1,
+        previous: { sessions: 0, minutes: 0, activeMembers: 0 },
+      });
+      expect(members.map(({ user }) => user.id)).toEqual([ALICE]);
+      expect(resources.map(({ resourceId, members: people }) => [resourceId, people])).toEqual([[LASER, 1]]);
+      expect(longestSessions.map((session) => session.user.id)).toEqual([ALICE]);
+      expect(helpers).toEqual([expect.objectContaining({ supervisedSessions: 1 })]);
+    });
+
+    it('adds several people up', async () => {
+      const { summary, members } = await service.getStatistics(query, [ALICE, BOB]);
+
+      expect(summary).toMatchObject({ sessions: 3, minutes: 105, activeMembers: 2, supervisedSessions: 2 });
+      expect(summary.previous).toEqual({ sessions: 1, minutes: 5, activeMembers: 1 });
+      expect(members.map(({ user, minutes }) => [user.id, minutes])).toEqual([
+        [ALICE, 60],
+        [BOB, 45],
+      ]);
+    });
+
+    it('gives nothing for an unknown person', async () => {
+      const { summary, members, helpers } = await service.getStatistics(query, [99]);
+
+      expect(summary).toMatchObject({ sessions: 0, minutes: 0, supervisedSessions: 0 });
+      expect([members, helpers]).toEqual([[], []]);
+    });
+
+    it('limits everything to the chosen resources, and to those also in the group', async () => {
+      const laser = await service.getStatistics({ ...query, resourceIds: [LASER] });
+      expect(laser.summary).toMatchObject({ sessions: 2, minutes: 90, supervisedSessions: 1 });
+      expect(laser.summary.previous.sessions).toBe(1);
+      expect(laser.resources.map(({ resourceId }) => resourceId)).toEqual([LASER]);
+
+      const both = await service.getStatistics({ ...query, resourceIds: [LASER, PRINTER] });
+      expect(both.summary.sessions).toBe(4);
+
+      const printing = { ...query, resourceGroupId: PRINTING };
+      expect((await service.getStatistics({ ...printing, resourceIds: [LASER, PRINTER] })).summary.sessions).toBe(2);
+      expect((await service.getStatistics({ ...printing, resourceIds: [LASER] })).summary.sessions).toBe(0);
+      expect((await service.getStatistics({ ...printing, resourceGroupId: 99 })).summary.sessions).toBe(0);
+      expect((await service.getStatistics({ ...query, resourceIds: [99] })).summary.sessions).toBe(0);
+    });
   });
 
-  it('counts members whose first ever session is in the scope', async () => {
-    await source
-      .getRepository(ResourceUsage)
-      .save([
-        usage(ALICE, LASER, at('01T08:00:00'), at('01T09:00:00')),
-        usage(ALICE, PRINTER, at('12T08:00:00'), at('12T09:00:00')),
-        usage(BOB, LASER, at('12T08:00:00'), at('12T09:00:00')),
-        usage(BOB, LASER, at('13T08:00:00'), at('13T09:00:00')),
-      ]);
+  it('uses the time zone of the caller for days, months, weekdays and hours, also across a clock change', async () => {
+    // 23:30 UTC on 28 February, a Saturday, is 00:30 on Sunday 1 March in Berlin (UTC+1), and 22:30 UTC on
+    // 31 March, a Tuesday, is 00:30 on Wednesday 1 April (UTC+2).
+    await save(
+      usage(ALICE, LASER, new Date('2026-02-28T23:30:00Z'), new Date('2026-03-01T00:30:00Z')),
+      usage(ALICE, LASER, new Date('2026-03-31T22:30:00Z'), new Date('2026-03-31T23:30:00Z')),
+    );
+    const year = { start: new Date('2025-12-31T23:00:00Z'), end: new Date('2026-12-31T22:59:59.999Z') };
+
+    const berlin = await service.getStatistics({ ...year, timeZone: 'Europe/Berlin' });
+    expect(berlin.summary.activeDays).toBe(2);
+    expect(berlin.months.filter((month) => month.sessions > 0).map(({ month }) => month)).toEqual([
+      '2026-03',
+      '2026-04',
+    ]);
+    expect(berlin.weekdayHours).toEqual([
+      { weekday: 3, hour: 0, sessions: 1 },
+      { weekday: 7, hour: 0, sessions: 1 },
+    ]);
+
+    const utc = await service.getStatistics({ ...year, timeZone: 'UTC' });
+    expect(utc.months.filter((month) => month.sessions > 0).map(({ month }) => month)).toEqual(['2026-02', '2026-03']);
+    expect(utc.weekdayHours).toEqual([
+      { weekday: 2, hour: 22, sessions: 1 },
+      { weekday: 6, hour: 23, sessions: 1 },
+    ]);
+  });
+
+  it('reads sessions and minutes of everybody for the comparison', async () => {
+    await split(ALICE, LASER, [at('12T10:00:00'), at('12T11:00:00'), at('12T12:00:00')]);
+    await save(
+      usage(BOB, PRINTER, at('12T10:00:00'), at('12T10:30:00')),
+      usage(null, LASER, at('12T10:00:00'), at('12T11:00:00')),
+    );
+
+    expect(await reader.findUserFigures(scope)).toEqual(
+      expect.arrayContaining([
+        { userId: ALICE, sessions: 1, minutes: 120 },
+        { userId: BOB, sessions: 1, minutes: 30 },
+      ]),
+    );
+    expect(await reader.findUserFigures(scope)).toHaveLength(2);
+  });
+
+  it('adds up today and this year by the local calendar, with the top resources', async () => {
+    await save(
+      // 31 December 2025 and 1 January 2026 in Berlin
+      usage(ALICE, LASER, new Date('2025-12-31T22:59:00Z'), new Date('2025-12-31T23:59:00Z')),
+      usage(ALICE, LASER, new Date('2025-12-31T23:00:00Z'), new Date('2026-01-01T00:00:00Z')),
+      usage(BOB, PRINTER, at('29T21:59:00'), at('29T22:19:00')),
+      // already 30 September in Berlin
+      usage(BOB, PRINTER, at('29T22:00:00'), at('29T22:10:00')),
+      usage(CAROL, LASER, at('29T22:05:00'), null),
+    );
+    const options = {
+      start: new Date('2025-12-31T00:00:00Z'),
+      now: at('29T22:30:00'),
+      timeZone: 'Europe/Berlin',
+      resourceLimit: 5,
+    };
+
+    expect(await reader.findOverview(options)).toEqual({
+      today: { sessions: 1, minutes: 10, activeMembers: 1 },
+      year: { sessions: 3, minutes: 90, activeMembers: 2 },
+      topResources: [
+        { resourceId: LASER, sessions: 1, minutes: 60 },
+        { resourceId: PRINTER, sessions: 2, minutes: 30 },
+      ],
+    });
+    expect(await reader.findOverview({ ...options, userId: ALICE, resourceLimit: 1 })).toEqual({
+      today: { sessions: 0, minutes: 0, activeMembers: 0 },
+      year: { sessions: 1, minutes: 60, activeMembers: 1 },
+      topResources: [{ resourceId: LASER, sessions: 1, minutes: 60 }],
+    });
+  });
+
+  it('counts members whose first ever session is in the range', async () => {
+    await save(
+      usage(ALICE, LASER, at('01T08:00:00'), at('01T09:00:00')),
+      usage(ALICE, PRINTER, at('12T08:00:00'), at('12T09:00:00')),
+      usage(BOB, LASER, at('12T08:00:00'), at('12T09:00:00')),
+      usage(BOB, LASER, at('13T08:00:00'), at('13T09:00:00')),
+    );
 
     expect(await reader.countNewcomers(scope)).toBe(1);
     // new to the printers, though not to the workshop
-    expect(await reader.countNewcomers({ ...scope, resourceGroupId: 1 })).toBe(1);
+    expect(await reader.countNewcomers({ ...scope, resourceGroupId: PRINTING })).toBe(1);
+    expect(await reader.countNewcomers({ ...scope, resourceIds: [PRINTER] })).toBe(1);
+    expect(await reader.countNewcomers({ ...scope, resourceIds: [99] })).toBe(0);
   });
 
-  it('counts introductions given to others, per machine and per group', async () => {
+  it('counts introductions given to others, per resource and per group', async () => {
     const [laser, group, own, automatic] = await source.getRepository(ResourceIntroduction).save([
       { resourceId: LASER, receiverUserId: BOB, tutorUserId: ALICE },
-      { resourceGroupId: 1, receiverUserId: BOB, tutorUserId: ALICE },
+      { resourceGroupId: PRINTING, receiverUserId: BOB, tutorUserId: ALICE },
       { resourceId: PRINTER, receiverUserId: ALICE, tutorUserId: ALICE },
       { resourceId: LASER, receiverUserId: CAROL, tutorUserId: BOB },
     ] as ResourceIntroduction[]);
@@ -139,14 +319,21 @@ describe('TypeOrmUsageStatisticsReader on real PostgreSQL', () => {
       history(laser.id, CAROL, '13T08:00:00', IntroductionHistoryAction.REVOKE),
       history(laser.id, CAROL, '25T08:00:00', IntroductionHistoryAction.GRANT),
     ]);
+    const given = async (filter = {}) => [...(await reader.countIntroductionsGiven({ ...scope, ...filter }))].sort();
 
-    expect(await reader.countIntroductionsGiven(scope)).toEqual(
-      new Map([
-        [ALICE, 2],
-        [BOB, 1],
-      ]),
-    );
-    expect(await reader.countIntroductionsGiven({ ...scope, resourceGroupId: 1 })).toEqual(new Map([[ALICE, 1]]));
+    expect(await given()).toEqual([
+      [ALICE, 2],
+      [BOB, 1],
+    ]);
+    expect(await given({ resourceGroupId: PRINTING })).toEqual([[ALICE, 1]]);
+    // the introduction to the printer group counts for the printer in it
+    expect(await given({ resourceIds: [PRINTER] })).toEqual([[ALICE, 1]]);
+    expect(await given({ resourceIds: [LASER] })).toEqual([
+      [ALICE, 1],
+      [BOB, 1],
+    ]);
+    expect(await given({ resourceIds: [LASER], resourceGroupId: PRINTING })).toEqual([]);
+    expect(await given({ userIds: [BOB, CAROL] })).toEqual([[BOB, 1]]);
   });
 
   it('counts finished maintenances per person', async () => {
@@ -173,10 +360,15 @@ describe('TypeOrmUsageStatisticsReader on real PostgreSQL', () => {
         [null, 1],
       ]),
     );
-    expect(await reader.countMaintenancesCompleted({ ...scope, resourceGroupId: 1 })).toEqual(new Map([[BOB, 1]]));
+    expect(await reader.countMaintenancesCompleted({ ...scope, resourceGroupId: PRINTING })).toEqual(
+      new Map([[BOB, 1]]),
+    );
+    expect(await reader.countMaintenancesCompleted({ ...scope, resourceIds: [LASER], userIds: [BOB] })).toEqual(
+      new Map([[BOB, 1]]),
+    );
   });
 
-  it('names existing accounts only, and deleted machines too', async () => {
+  it('names existing accounts only, and deleted resources too', async () => {
     await source.getRepository(User).softDelete(BOB);
     await source.getRepository(Resource).softDelete(LASER);
 

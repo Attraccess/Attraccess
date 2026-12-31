@@ -2,15 +2,8 @@ import { ApiProperty } from '@nestjs/swagger';
 import { Type, Transform } from 'class-transformer';
 import { IsNumber, IsInt, Min, Max, IsOptional, IsString, IsArray, IsBoolean, IsIn } from 'class-validator';
 import { USER_SORT_FIELDS } from '@attraccess/application-models';
-import { ToBoolean } from '../../../common/request-transformers';
+import { ToBoolean, toNumberArray } from '../../../common/request-transformers';
 import { SortOptionsDto } from '../../../types/request';
-
-const toNumberArray = (value: unknown): number[] | undefined => {
-  if (Array.isArray(value)) {
-    return value.map(Number);
-  }
-  return value ? [Number(value)] : undefined;
-};
 
 export class FindManyUsersQueryDto extends SortOptionsDto(USER_SORT_FIELDS, 'UserSortField') {
   @ApiProperty({
