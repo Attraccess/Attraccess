@@ -1,6 +1,7 @@
 import { PluginContext } from '@attraccess/plugins-backend-sdk';
 import { BuildRuntimeArtifact } from '../artifacts/build';
 import { WagoCommissioningReadiness } from '../readiness/readiness';
+import { revisionRow } from '../../rows.test-utils';
 import type { WagoCommissioningSessionRow } from '../../storage';
 import type { WagoTestStorage } from '../../storage/testing';
 import { WagoDeviceOperations } from '../device-operations';
@@ -256,6 +257,46 @@ describe('managed enrolment and durable credential lifecycle', () => {
     expect(observe).toHaveBeenCalledWith(2, 'cc100-1', 'attraccess/wago');
     observe.mockReturnValue({ ...state, streamId: 'boot-0' });
     await expect(service.live(1, 50)).resolves.toBe(false);
+  });
+
+  it('verifies a controller without a configuration once it is connected with working hardware', async () => {
+    await store.tables.controllers.insert({
+      id: 1,
+      hardwareId: 'cc100-1',
+      mqttServerId: 2,
+      trustState: 'claimed',
+      pairingCodeHash: 'fixture',
+      protocolVersion: '1.0.0',
+      runtimeVersion: '1.0.0',
+      capabilities: '[]',
+      lastSeenAt: new Date().toISOString(),
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+    });
+    const state = {
+      streamId: 'boot-1',
+      connected: true,
+      hardwareAvailable: true,
+      configurationAccepted: false,
+      ready: false,
+      timestamp: Date.now(),
+    };
+    Object.assign(service['wago'], { getSettings: async () => ({ operationalPrefix: 'attraccess/wago' }) });
+    Object.assign(service['readiness'], { observe: () => state });
+    service['heartbeats'].set(1, {
+      imageId: artifact.imageId,
+      streamId: 'boot-1',
+      timestamp: Date.now(),
+      receivedAt: Date.now(),
+    } as never);
+    const verify = () =>
+      service['coordinator']['host'].verify(1, null, artifact.imageId, Date.now() - 1_000, AbortSignal.timeout(50));
+
+    await expect(verify()).resolves.toMatchObject({ ready: true });
+
+    // Once a configuration was applied, the controller has to report that it runs it.
+    await store.tables.configurationRevisions.insert(revisionRow({ controllerId: 1, revision: 1, state: 'applied' }));
+    await expect(verify()).rejects.toThrow();
   });
 
   describe('the image a running controller is told to run', () => {

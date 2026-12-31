@@ -250,6 +250,8 @@ export class WagoManagedRuntimeService
         const prefix = (await this.wago.getSettings()).operationalPrefix;
         const activation = _token === null ? undefined : this.runtimeActivations.get(_token);
         const freshSince = Math.max(since, activation?.startedAt ?? since);
+        // A controller nobody configured yet never reports ready: being connected with working hardware is its proof.
+        const unconfigured = !(await this.storage.configurationRevisions.count({ controllerId: id, state: 'applied' }));
         for (let attempt = 0; attempt < 120; attempt++) {
           signal.throwIfAborted();
           const heartbeat = this.heartbeats.get(id);
@@ -264,7 +266,8 @@ export class WagoManagedRuntimeService
             state?.timestamp > freshSince &&
             Date.now() - state.timestamp < STALE_AFTER_MS &&
             state.streamId === heartbeat.streamId &&
-            state.ready
+            (state.ready ||
+              (unconfigured && !state.configurationAccepted && state.connected && state.hardwareAvailable))
           )
             return { imageId, observedAt: heartbeat.receivedAt, permanent: true, ready: true };
           await new Promise((resolve) => setTimeout(resolve, 1000));
