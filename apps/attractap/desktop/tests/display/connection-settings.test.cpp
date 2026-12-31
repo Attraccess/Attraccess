@@ -78,6 +78,7 @@ void testConnectionSettingsKeyboard(SdlDisplay &display, const std::filesystem::
         // Direct children: the PIN lock overlay has a keyboard of its own.
         auto *tabs = childOfType(settings.getScreen(), &lv_tabview_class);
         auto *keyboard = childOfType(settings.getScreen(), &lv_keyboard_class);
+        auto *overlay = lv_obj_get_child(settings.getScreen(), -1);
         const auto open = [&] { return !lv_obj_has_flag(keyboard, LV_OBJ_FLAG_HIDDEN); };
         const auto fieldOf = [&](const Field &field) {
             return childOfType(lv_obj_get_child(lv_tabview_get_content(tabs), field.tab), &lv_textarea_class, field.index);
@@ -170,19 +171,9 @@ void testConnectionSettingsKeyboard(SdlDisplay &display, const std::filesystem::
         settle(22);
         expectClosed();
 
-        // The chosen network in the opened list is readable: dark text on the brand color.
-        auto *networks = findWidget(lv_obj_get_child(lv_tabview_get_content(tabs), 0), &lv_dropdown_class);
-        lv_dropdown_open(networks);
-        settle();
-        auto *list = lv_dropdown_get_list(networks);
-        lv_obj_add_state(list, LV_STATE_CHECKED);
-        assert(lv_color_eq(lv_obj_get_style_bg_color(list, LV_PART_SELECTED), DisplayTheme::primary()));
-        assert(lv_color_eq(lv_obj_get_style_text_color(list, LV_PART_SELECTED), DisplayTheme::onPrimary()));
-        lv_obj_remove_state(list, LV_STATE_CHECKED);
-        lv_dropdown_close(networks);
-
         tap(display, fieldOf(fields[1]));
         expectOpenFor(fields[1]);
+
         // Another tab, by its button: closed, full height, text kept.
         lv_textarea_add_text(fieldOf(fields[1]), "kept");
         const std::string kept = lv_textarea_get_text(fieldOf(fields[1]));
@@ -209,7 +200,6 @@ void testConnectionSettingsKeyboard(SdlDisplay &display, const std::filesystem::
         expectOpenFor(fields[3]);
         settings.enablePinLock();
         settle();
-        auto *overlay = lv_obj_get_child(settings.getScreen(), -1);
         assert(sameArea(coordsOf(overlay), closed));
         capture("settings-keyboard-pin-lock");
         lv_textarea_set_text(findWidget(overlay, &lv_textarea_class), Settings::getDeviceConfig().passCode.c_str());
@@ -219,6 +209,17 @@ void testConnectionSettingsKeyboard(SdlDisplay &display, const std::filesystem::
         lv_obj_send_event(keyboard, LV_EVENT_CANCEL, nullptr);
         settle();
         expectClosed();
+
+        // The chosen network in the opened list is readable: dark text on the brand color.
+        auto *networks = findWidget(lv_obj_get_child(lv_tabview_get_content(tabs), 0), &lv_dropdown_class);
+        lv_dropdown_open(networks);
+        settle();
+        auto *list = lv_dropdown_get_list(networks);
+        lv_obj_add_state(list, LV_STATE_CHECKED);
+        assert(lv_color_eq(lv_obj_get_style_bg_color(list, LV_PART_SELECTED), DisplayTheme::primary()));
+        assert(lv_color_eq(lv_obj_get_style_text_color(list, LV_PART_SELECTED), DisplayTheme::onPrimary()));
+        lv_obj_remove_state(list, LV_STATE_CHECKED);
+        lv_dropdown_close(networks);
 
         Display::transitionToScreen(&Display::initScreen);
         settle();
