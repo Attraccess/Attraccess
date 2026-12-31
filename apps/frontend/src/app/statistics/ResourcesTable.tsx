@@ -1,8 +1,9 @@
 import { ReactNode } from 'react';
 import { DataTable, DataTableColumn, useNumberFormatter, useTranslations } from '@attraccess/plugins-frontend-ui';
 import { ResourceUsageStatisticsDto } from '@attraccess/react-query-client';
-import { useHours } from './useHours';
+import { useHours } from '../../hooks/useHours';
 import { NarrowDetails } from './NarrowDetails';
+import { TABLE_PREFIX } from './filterParams';
 import de from './de.json';
 import en from './en.json';
 
@@ -86,7 +87,7 @@ export function ResourcesTable({ title, resources, showMembers, getRowHref }: Re
       getRowId={(row) => row.resourceId}
       search
       pageSize={10}
-      urlPrefix="resources"
+      urlPrefix={TABLE_PREFIX.resources}
       defaultSort={{ column: 'hours', direction: 'descending' }}
       emptyMessage={t('empty')}
       getRowHref={(row) => getRowHref(row.resourceId)}

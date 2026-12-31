@@ -1,7 +1,7 @@
 import { ReactNode } from 'react';
 import { DataTable, DataTableColumn, useDateTimeFormatter, useTranslations } from '@attraccess/plugins-frontend-ui';
 import { LongestSessionDto, UserSummaryDto } from '@attraccess/react-query-client';
-import { useHours } from './useHours';
+import { useHours } from '../../hooks/useHours';
 import { NarrowDetails } from './NarrowDetails';
 import de from './de.json';
 import en from './en.json';

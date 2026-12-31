@@ -3,13 +3,9 @@ import { MonthlyUsageStatisticsDto } from '@attraccess/react-query-client';
 import { useMemo } from 'react';
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import type { TooltipContentProps } from 'recharts/types/component/Tooltip';
-import { MINUTES_PER_HOUR } from '../projects/details/components/hours';
-import {
-  CHART_COLORS,
-  TOOLTIP_CONTAINER_CLASS,
-  TOOLTIP_LABEL_CLASS,
-} from '../projects/details/components/projectUsageCharts';
-import { useHours } from './useHours';
+import { CHART_COLORS, TOOLTIP_CONTAINER_CLASS, TOOLTIP_LABEL_CLASS } from '../../utils/chartStyles';
+import { MINUTES_PER_HOUR } from '../../utils/hours';
+import { useHours } from '../../hooks/useHours';
 import de from './de.json';
 import en from './en.json';
 
@@ -36,7 +32,9 @@ export function MonthlyHoursChart({ months }: Readonly<{ months: MonthlyUsageSta
       <div className={TOOLTIP_CONTAINER_CLASS}>
         <p className={TOOLTIP_LABEL_CLASS}>{entry.label}</p>
         <p className="font-semibold">{formatHours(entry.minutes)}</p>
-        <p className="text-sm text-muted">{t('sessionCount', { count: entry.sessions })}</p>
+        <p className="text-sm text-muted">
+          {t('sessionCount', { count: entry.sessions, formattedCount: formatNumber(entry.sessions) })}
+        </p>
       </div>
     );
   };

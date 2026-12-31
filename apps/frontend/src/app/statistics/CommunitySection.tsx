@@ -2,7 +2,7 @@ import { useNumberFormatter, useTranslations } from '@attraccess/plugins-fronten
 import { CommunityComparisonDto } from '@attraccess/react-query-client';
 import { StatisticsSection } from './StatisticsSection';
 import { StatTile } from './StatTile';
-import { useHours } from './useHours';
+import { useHours } from '../../hooks/useHours';
 import de from './de.json';
 import en from './en.json';
 

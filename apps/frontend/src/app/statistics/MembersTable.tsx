@@ -1,7 +1,8 @@
 import { DataTable, DataTableColumn, useNumberFormatter, useTranslations } from '@attraccess/plugins-frontend-ui';
 import { MemberUsageStatisticsDto, UserSummaryDto } from '@attraccess/react-query-client';
-import { useHours } from './useHours';
+import { useHours } from '../../hooks/useHours';
 import { NarrowDetails } from './NarrowDetails';
+import { peopleTablePrefix } from './filterParams';
 import de from './de.json';
 import en from './en.json';
 
@@ -83,7 +84,7 @@ export function MembersTable({ title, members, nameOf, hideNames, getRowHref }: 
     },
   ];
 
-  const urlPrefix = hideNames ? 'hidden-members' : 'members';
+  const urlPrefix = peopleTablePrefix('members', hideNames);
 
   return (
     <DataTable<MemberUsageStatisticsDto>

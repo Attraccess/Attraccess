@@ -99,12 +99,12 @@
     "year": "Dieses Jahr",
     "todayHours": "Heute: {{hours}}",
     "sessions": {
-      "one": "{{count}} Sitzung",
-      "many": "{{count}} Sitzungen"
+      "one": "{{formattedCount}} Sitzung",
+      "many": "{{formattedCount}} Sitzungen"
     },
     "members": {
-      "one": "{{count}} aktives Mitglied",
-      "many": "{{count}} aktive Mitglieder"
+      "one": "{{formattedCount}} aktives Mitglied",
+      "many": "{{formattedCount}} aktive Mitglieder"
     },
     "topResources": "Dieses Jahr am meisten genutzt"
   },

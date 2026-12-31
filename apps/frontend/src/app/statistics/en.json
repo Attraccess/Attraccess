@@ -19,13 +19,14 @@
     "all": "All sessions",
     "upTo": "Only up to {{hours}} hours"
   },
+  "filters": "Filters",
   "hideNames": "Hide names",
   "anonymousMember": "Member {{number}}",
   "empty": "No usage in this time range",
   "loadError": "Could not load the statistics",
   "sessionCount": {
-    "one": "{{count}} session",
-    "many": "{{count}} sessions"
+    "one": "{{formattedCount}} session",
+    "many": "{{formattedCount}} sessions"
   },
   "columns": {
     "member": "Member",
@@ -34,7 +35,7 @@
     "hours": "Hours",
     "sessions": "Sessions",
     "activeDays": "Active days",
-    "resourcesUsed": "Different resources",
+    "resourcesUsed": "Resources used",
     "longestSession": "Longest session",
     "duration": "Duration",
     "date": "Date",
@@ -47,6 +48,7 @@
     "activeMembers": "Active members",
     "newcomers": "Newly active",
     "newcomersHint": "First session ever",
+    "newcomersFilteredHint": "First session on the chosen resources",
     "resourcesUsed": "Resources used"
   },
   "community": {
@@ -83,6 +85,7 @@
   },
   "helpers": {
     "title": "Engagement",
+    "empty": "No introductions, supervised sessions or maintenances in this time range",
     "description": "Who gave introductions, supervised sessions or finished maintenances.",
     "ownDescription": "Introductions given, sessions supervised and maintenances finished."
   },
@@ -113,6 +116,7 @@
   "search": "Search",
   "loading": "Loading…",
   "noMatches": "Nothing found",
+  "selectionFull": "You can select up to {{count}}. Remove one to select another.",
   "listError": "Could not load the list",
   "retry": "Try again",
   "invalidFilter": {

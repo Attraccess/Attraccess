@@ -22,22 +22,31 @@ interface StatisticsFiguresProps {
   /** A resource, group or session length filter is set. */
   isFiltered: boolean;
   hasOneResource: boolean;
+  /** Resources or a group are chosen. */
+  hasChosenResources: boolean;
   /** Where a click on a person or resource leads; undefined rows are not clickable. */
   userHref?: (userId: number) => string;
   resourceHref: (resourceId: number) => string;
 }
 
 export function StatisticsFigures(props: Readonly<StatisticsFiguresProps>) {
-  const { data, mode, hideNames, hasOneResource } = props;
+  const { data, mode, hideNames, hasOneResource, userHref } = props;
   const { t } = useTranslations({ de, en });
   const nameOf = useMemberName(data, hideNames);
+  const personHref = userHref && ((user: UserSummaryDto) => userHref(user.id));
   const membersTitle = t(mode === 'everyone' ? 'members.title' : 'members.selectedTitle');
   const resourcesTitle = t(mode === 'one' && props.isSelf ? 'resources.own' : 'resources.title');
 
   return (
     <>
-      <SummaryTiles summary={data.summary} mode={mode} showResourcesUsed={!hasOneResource} />
-      {mode === 'one' && (
+      <SummaryTiles
+        summary={data.summary}
+        mode={mode}
+        showResourcesUsed={!hasOneResource}
+        hasChosenResources={props.hasChosenResources}
+      />
+      {/* An account that does not exist is not listed, and there is nobody to compare. */}
+      {mode === 'one' && data.members.length > 0 && (
         <CommunitySection
           community={data.community}
           hasSessions={data.summary.sessions > 0}
@@ -49,14 +58,14 @@ export function StatisticsFigures(props: Readonly<StatisticsFiguresProps>) {
         <StatisticsSection
           title={membersTitle}
           // Only clickable rows are offered for a click.
-          description={t(props.userHref ? 'members.description' : 'members.sortDescription')}
+          description={t(userHref ? 'members.description' : 'members.sortDescription')}
         >
           <MembersTable
             title={membersTitle}
             members={data.members}
             nameOf={nameOf}
             hideNames={hideNames}
-            getRowHref={props.userHref && ((user: UserSummaryDto) => props.userHref?.(user.id))}
+            getRowHref={personHref}
           />
         </StatisticsSection>
       )}
@@ -85,6 +94,7 @@ export function StatisticsFigures(props: Readonly<StatisticsFiguresProps>) {
         helpers={data.helpers}
         nameOf={nameOf}
         hideNames={hideNames}
+        getRowHref={personHref}
       />
     </>
   );

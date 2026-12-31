@@ -2,7 +2,7 @@ import { useNumberFormatter, useTranslations } from '@attraccess/plugins-fronten
 import { UsageStatisticsSummaryDto } from '@attraccess/react-query-client';
 import { SelectionMode } from './selectionMode';
 import { StatTile } from './StatTile';
-import { useHours } from './useHours';
+import { useHours } from '../../hooks/useHours';
 import de from './de.json';
 import en from './en.json';
 
@@ -11,9 +11,11 @@ interface SummaryTilesProps {
   mode: SelectionMode;
   /** With exactly one resource selected there is nothing to count. */
   showResourcesUsed: boolean;
+  hasChosenResources: boolean;
 }
 
-export function SummaryTiles({ summary, mode, showResourcesUsed }: Readonly<SummaryTilesProps>) {
+export function SummaryTiles(props: Readonly<SummaryTilesProps>) {
+  const { summary, mode, showResourcesUsed, hasChosenResources } = props;
   const { t } = useTranslations({ de, en });
   const formatNumber = useNumberFormatter();
   const formatHours = useHours();
@@ -42,7 +44,7 @@ export function SummaryTiles({ summary, mode, showResourcesUsed }: Readonly<Summ
         <StatTile
           label={t('summary.newcomers')}
           value={formatNumber(summary.newcomers ?? 0)}
-          hint={t('summary.newcomersHint')}
+          hint={t(hasChosenResources ? 'summary.newcomersFilteredHint' : 'summary.newcomersHint')}
         />
       )}
       {showResourcesUsed && <StatTile label={t('summary.resourcesUsed')} value={formatNumber(summary.resourcesUsed)} />}

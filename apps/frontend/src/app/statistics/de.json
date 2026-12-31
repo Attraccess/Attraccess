@@ -19,13 +19,14 @@
     "all": "Alle Sitzungen",
     "upTo": "Nur bis {{hours}} Stunden"
   },
+  "filters": "Filter",
   "hideNames": "Namen ausblenden",
   "anonymousMember": "Mitglied {{number}}",
   "empty": "Keine Nutzung in diesem Zeitraum",
   "loadError": "Die Statistik konnte nicht geladen werden",
   "sessionCount": {
-    "one": "{{count}} Sitzung",
-    "many": "{{count}} Sitzungen"
+    "one": "{{formattedCount}} Sitzung",
+    "many": "{{formattedCount}} Sitzungen"
   },
   "columns": {
     "member": "Mitglied",
@@ -34,7 +35,7 @@
     "hours": "Stunden",
     "sessions": "Sitzungen",
     "activeDays": "Aktive Tage",
-    "resourcesUsed": "Verschiedene Ressourcen",
+    "resourcesUsed": "Genutzte Ressourcen",
     "longestSession": "Längste Sitzung",
     "duration": "Dauer",
     "date": "Datum",
@@ -47,6 +48,7 @@
     "activeMembers": "Aktive Mitglieder",
     "newcomers": "Neue Aktive",
     "newcomersHint": "Erste Sitzung überhaupt",
+    "newcomersFilteredHint": "Erste Sitzung an den gewählten Ressourcen",
     "resourcesUsed": "Genutzte Ressourcen"
   },
   "community": {
@@ -83,6 +85,7 @@
   },
   "helpers": {
     "title": "Engagement",
+    "empty": "Keine Einweisungen, beaufsichtigten Sitzungen oder Wartungen in diesem Zeitraum",
     "description": "Wer Einweisungen gegeben, Sitzungen beaufsichtigt oder Wartungen erledigt hat.",
     "ownDescription": "Gegebene Einweisungen, beaufsichtigte Sitzungen und erledigte Wartungen."
   },
@@ -113,6 +116,7 @@
   "search": "Suchen",
   "loading": "Wird geladen…",
   "noMatches": "Nichts gefunden",
+  "selectionFull": "Sie können höchstens {{count}} auswählen. Entfernen Sie einen Eintrag, um einen anderen zu wählen.",
   "listError": "Die Liste konnte nicht geladen werden",
   "retry": "Erneut versuchen",
   "invalidFilter": {

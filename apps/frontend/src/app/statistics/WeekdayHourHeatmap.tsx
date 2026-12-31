@@ -1,4 +1,4 @@
-import { EmptyState, useDateTimeLocale, useTranslations } from '@attraccess/plugins-frontend-ui';
+import { EmptyState, useDateTimeLocale, useNumberFormatter, useTranslations } from '@attraccess/plugins-frontend-ui';
 import { WeekdayHourStatisticsDto } from '@attraccess/react-query-client';
 import { Fragment, useMemo } from 'react';
 import de from './de.json';
@@ -13,6 +13,7 @@ const weekdayDate = (weekday: number) => new Date(Date.UTC(2024, 0, weekday));
 export function WeekdayHourHeatmap({ entries }: Readonly<{ entries: WeekdayHourStatisticsDto[] }>) {
   const { t } = useTranslations({ de, en });
   const locale = useDateTimeLocale();
+  const formatNumber = useNumberFormatter();
   const weekdayName = useMemo(() => {
     const format = new Intl.DateTimeFormat(locale, { weekday: 'short', timeZone: 'UTC' });
     return (weekday: number) => format.format(weekdayDate(weekday));
@@ -46,7 +47,7 @@ export function WeekdayHourHeatmap({ entries }: Readonly<{ entries: WeekdayHourS
                       ? undefined
                       : { backgroundColor: `color-mix(in oklab, var(--chart-minutes) ${strength}%, var(--surface))` }
                   }
-                  title={`${weekdayName(weekday)} ${hour}:00 – ${t('sessionCount', { count })}`}
+                  title={`${weekdayName(weekday)} ${hour}:00 – ${t('sessionCount', { count, formattedCount: formatNumber(count) })}`}
                 />
               );
             })}

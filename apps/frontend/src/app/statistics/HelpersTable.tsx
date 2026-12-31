@@ -1,6 +1,7 @@
 import { DataTable, DataTableColumn, useNumberFormatter, useTranslations } from '@attraccess/plugins-frontend-ui';
 import { HelperStatisticsDto, UserSummaryDto } from '@attraccess/react-query-client';
 import { NarrowDetails } from './NarrowDetails';
+import { peopleTablePrefix } from './filterParams';
 import de from './de.json';
 import en from './en.json';
 
@@ -8,9 +9,11 @@ interface HelpersTableProps {
   helpers: HelperStatisticsDto[];
   nameOf: (user: UserSummaryDto) => string;
   hideNames: boolean;
+  /** Where a row leads; without it the rows are not clickable. */
+  getRowHref?: (user: UserSummaryDto) => string | undefined;
 }
 
-export function HelpersTable({ helpers, nameOf, hideNames }: Readonly<HelpersTableProps>) {
+export function HelpersTable({ helpers, nameOf, hideNames, getRowHref }: Readonly<HelpersTableProps>) {
   const { t } = useTranslations({ de, en });
   const formatNumber = useNumberFormatter();
 
@@ -45,7 +48,7 @@ export function HelpersTable({ helpers, nameOf, hideNames }: Readonly<HelpersTab
     })),
   ];
 
-  const urlPrefix = hideNames ? 'hidden-helpers' : 'helpers';
+  const urlPrefix = peopleTablePrefix('helpers', hideNames);
 
   return (
     <DataTable<HelperStatisticsDto>
@@ -58,8 +61,9 @@ export function HelpersTable({ helpers, nameOf, hideNames }: Readonly<HelpersTab
       search
       pageSize={10}
       urlPrefix={urlPrefix}
-      emptyMessage={t('empty')}
-      dependencies={[nameOf]}
+      emptyMessage={t('helpers.empty')}
+      getRowHref={getRowHref && ((row) => getRowHref(row.user))}
+      dependencies={[nameOf, getRowHref]}
       data-cy="statistics-helpers"
     />
   );

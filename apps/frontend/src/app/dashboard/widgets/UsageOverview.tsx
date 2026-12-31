@@ -1,13 +1,13 @@
 import { Link } from '@heroui/react';
 import type { DashboardWidgetSize } from '@attraccess/plugins-frontend-sdk';
-import { useTranslations } from '@attraccess/plugins-frontend-ui';
+import { useNumberFormatter, useTranslations } from '@attraccess/plugins-frontend-ui';
 import {
   PaginatedResourceResponseDto,
   useGetAllResources,
   UsageOverviewDto,
   UsageStatisticsPeriodDto,
 } from '@attraccess/react-query-client';
-import { useHours } from '../../statistics/useHours';
+import { useHours } from '../../../hooks/useHours';
 import { BigNumber, WidgetList } from './widgetParts';
 import de from './de.json';
 import en from './en.json';
@@ -26,6 +26,7 @@ interface UsageOverviewProps {
 export function UsageOverview({ overview, size, showMembers }: Readonly<UsageOverviewProps>) {
   const { t } = useTranslations({ en, de });
   const formatHours = useHours();
+  const formatNumber = useNumberFormatter();
   const { today, year, topResources } = overview;
   // Somebody can have used a resource they may not open: the list names the ones they may.
   const ids = topResources.map((resource) => resource.resourceId);
@@ -48,9 +49,15 @@ export function UsageOverview({ overview, size, showMembers }: Readonly<UsageOve
   const period = (label: string, { sessions, minutes, activeMembers }: UsageStatisticsPeriodDto, dataCy: string) => (
     <div className="flex min-w-0 flex-col">
       <span className="truncate text-sm">{label}</span>
-      <BigNumber value={formatHours(minutes)} label={t('usage.sessions', { count: sessions })} data-cy={dataCy} />
+      <BigNumber
+        value={formatHours(minutes)}
+        label={t('usage.sessions', { count: sessions, formattedCount: formatNumber(sessions) })}
+        data-cy={dataCy}
+      />
       {showMembers && (
-        <span className="truncate text-xs text-muted">{t('usage.members', { count: activeMembers })}</span>
+        <span className="truncate text-xs text-muted">
+          {t('usage.members', { count: activeMembers, formattedCount: formatNumber(activeMembers) })}
+        </span>
       )}
     </div>
   );
