@@ -32,12 +32,14 @@ export function PeriodPicker({ period, range, onPeriodChange, onRangeChange, chi
           data-cy="statistics-period"
         />
         {children}
-        <SelectedRangePill
-          range={range}
-          emptyLabel=""
-          summaryLabel={({ start, end }) => `${start} – ${end}`}
-          dataCy="statistics-range"
-        />
+        <div className="flex h-9 items-center">
+          <SelectedRangePill
+            range={range}
+            emptyLabel=""
+            summaryLabel={({ start, end }) => `${start} – ${end}`}
+            dataCy="statistics-range"
+          />
+        </div>
       </div>
       {period === 'custom' && (
         <CustomRangeCalendar
