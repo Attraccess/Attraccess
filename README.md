@@ -210,22 +210,14 @@ cat .dev-serve-ports.json
 
 Swagger documentation is available at `/api` when the server is running.
 
-## Licensing & Activation
+## Licensing
 
-Attraccess includes license verification. Enter your key in the setup wizard or add keys under **Settings → General → License keys** (several keys are combined); Attraccess does not read it from environment variables.
+- Private hobby users, and small non-profit organizations (at most 5 employees and €500,000 yearly income) with legal proof of their status that use Attraccess for their own non-commercial purposes, use the free license.
+- Everyone else, please contact us, also for the one-time 30-day evaluation: [contact@attraccess.com](mailto:contact@attraccess.com).
 
-- Private hobby use, and small non-profit organizations with legal proof of their status that use it for their own non-commercial purposes: You can use Attraccess for free by entering the special key below.
-- Everyone else: Use the license key you received after purchasing a license or requesting one for the one-time 30-day evaluation.
+The full terms are in [LICENSE.md](LICENSE.md).
 
-The special key:
-
-```
-I AM USING THIS SOFTWARE ONLY FOR NON-PROFIT AND COMPLY TO ALL TERMS OF THE LICENSE.md at https://github.com/Attraccess/Attraccess/blob/main/LICENSE.md
-```
-
-Licensed features require a valid configured key.
-
-Plugins fall under the core license unless they ship their own `LICENSE.md`. The WAGO and Reservations plugins have their own commercial license and need a paid license module (`wago`, `reservations`). The non-profit key alone does not unlock them; a key with the module can be added next to it.
+Plugins fall under the core license unless they ship their own `LICENSE.md`. The WAGO and Reservations plugins have their own commercial license and need a paid license module (`wago`, `reservations`). The free license does not cover them.
 
 ## Contributing
 
@@ -252,7 +244,7 @@ Alle Forks und abgeleiteten Projekte unterliegen denselben Lizenzbedingungen. Ko
 
 ### 🔌 Plugins
 
-Plugins stehen unter der Lizenz des Kerns, sofern sie keine eigene `LICENSE.md` mitbringen. Die Plugins WAGO und Reservierungen haben eine eigene kommerzielle Lizenz und brauchen ein bezahltes Lizenzmodul (`wago`, `reservations`); der Schlüssel für gemeinnützige Nutzung schaltet sie nicht frei.
+Plugins stehen unter der Lizenz des Kerns, sofern sie keine eigene `LICENSE.md` mitbringen. Die Plugins WAGO und Reservierungen haben eine eigene kommerzielle Lizenz und brauchen ein bezahltes Lizenzmodul (`wago`, `reservations`); die kostenlose Lizenz deckt sie nicht ab.
 
 ### 🔍 MIT-lizenzierte Bestandteile
 
