@@ -2,7 +2,6 @@ import {
   CC100_VARIANTS,
   cc100CompatiblePattern,
   cc100VariantFromDeviceTree,
-  type Cc100Model,
   type SupportedCc100Model,
 } from '../../shared/cc100-variants';
 

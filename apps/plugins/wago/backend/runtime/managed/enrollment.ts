@@ -310,6 +310,7 @@ export abstract class WagoManagedRuntimeEnrollment extends WagoManagedRuntimeSer
       await this.setActiveState(access.sessionId, 'recovery_required');
       // The setup reads a reason and exit code from typed errors. Any other message may quote controller output.
       if (error instanceof ControllerCommandError || error instanceof WagoSshError) throw error;
+      // eslint-disable-next-line preserve-caught-error -- the cause may quote controller output
       throw new Error('Managed SSH setup failed');
     }
   }
