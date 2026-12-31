@@ -331,7 +331,7 @@ enum class Message {
     TooManyRequests, TryAgainInAMinute, NoServerAnswer, Retry, Finished, NoPermission, ResourceNoLongerAvailable,
     Documentation, OnThePhone, DocumentationOnThePhone, ScanWithPhoneCamera, LinkFromDocumentation,
     DocumentationContents, DocumentationLoading, DocumentationNotLoaded, DocumentationGone, DocumentationTooLong,
-    ContinueOnThePhone, PictureLoading, PictureOf, PictureWithoutDescription, TapToSeeOnThePhone,
+    ContinueOnThePhone, PictureLoading, PictureOf, PictureWithoutDescription,
     SignOutTapToKeepReading, GrantIntroduction, GrantIntroductionHint, TapCard,
     CardOfIntroducedPerson, PersonToIntroduce, IntroductionFor, OnlyResource, GroupNamed, ResourceCountInGroup, OneResourceInGroup,
     OtherCard, NextPerson, SavingIntroduction, IntroductionSaved, PersonMayUseResource, PersonMayUseGroup,
