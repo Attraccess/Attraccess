@@ -77,6 +77,12 @@ describe('the printer as a device', () => {
     };
     for (const code of ['developer_mode_required', 'busy', 'no_job', 'auth_failed', 'status_409'])
       expect(await reasonFor('refused', code)).toMatch(/^[A-Z].* .*[.]$/);
+    // In both languages for the Devices page.
+    device.result = { outcome: 'refused', reason: 'busy' };
+    const request = { deviceId: String(id), part: 'main', action: 'pause', arguments: {} };
+    const { reason, reasonText } = await rig.provider.execute(request as never);
+    expect(reasonText?.en).toBe(reason);
+    expect(reasonText?.de).toMatch(/Drucker/);
     expect(await reasonFor('refused', 'not_supported')).toBe('unsupported_feature');
     expect(await reasonFor('unreachable', 'closed')).toBe('device_unreachable');
     expect(await reasonFor('rejected', 'rejected')).toBeNull();
