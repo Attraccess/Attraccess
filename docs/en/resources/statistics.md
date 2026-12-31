@@ -1,40 +1,67 @@
 # Statistics
 
-<!-- llms-description: Evaluate usage: most active members, longest sessions and most used machines for the members' meeting, and an anonymous comparison for each member. -->
+<!-- llms-description: Evaluate usage: your own figures with an anonymous comparison, and with permission those of all or selected members, filtered by resource and time range. -->
 
 Who was most active, how long was the longest print, and when is the workshop busy? The **Statistics** page answers this for a time range of your choice, for example last month or last year.
 
-## Your own usage
+Every member sees their own figures. With the permission [**Export Resource Reports**](user-management/permissions.md) you also see those of all members or of the ones you select.
 
-Every member sees their own hours, sessions, active days and machines under **Statistics**. **In comparison** shows how that relates to everybody else's usage.
+## Filtering
 
-The comparison is anonymous: it shows no names, no ranking and no totals, and its figures are rounded. It appears only when the range has at least 28 days and at least 5 other members were active. Otherwise it would be clear who is meant.
+| Filter             | Effect                                                                                 |
+| ------------------ | -------------------------------------------------------------------------------------- |
+| **Time range**     | The sessions that start in it                                                          |
+| **People**         | Everyone, or the people you select. **Only me** selects yourself. Only with permission |
+| **Resources**      | All resources you can see, or the ones you select                                      |
+| **Resource group** | The resources of one group. Together with **Resources**, a session has to match both   |
+| **Session length** | Leaves out very long sessions, for example ones that nobody ended                      |
 
-## All members
-
-Only people with the permission [**Export Resource Reports**](user-management/permissions.md) see the **All members** tab.
-
-| Section                 | Shows                                                                        |
-| ----------------------- | ---------------------------------------------------------------------------- |
-| Tiles                   | Hours, sessions and active members, also for the equally long range before   |
-| **Most active members** | Hours, sessions, active days, different resources, longest session. Sortable |
-| **Longest sessions**    | The ten longest sessions                                                     |
-| **Most used resources** | Hours, sessions and members per machine                                      |
-| **Hours per month**     | The development within the range                                             |
-| **When is it busy?**    | Session starts by weekday and hour                                           |
-| **Engagement**          | Who gave introductions, supervised sessions or finished maintenances         |
+The filters are part of the address of the page, so you can bookmark a view or send it to somebody. Select a resource in a table to see only its figures, and with permission a member to see only theirs. The browser's back button returns to the view before.
 
 For the longest 3D prints, choose the group of your printers under **Resource group**.
+
+## What you see
+
+The page adapts to how many people you select. If you only see your own figures, it looks like **One person**.
+
+| Section                                   | Everyone                | One person           | Several people       |
+| ----------------------------------------- | ----------------------- | -------------------- | -------------------- |
+| Hours and sessions, with the range before | ✓                       | ✓                    | ✓                    |
+| Active members                            | ✓                       | –                    | ✓                    |
+| Newly active                              | ✓                       | –                    | –                    |
+| Active days and longest session           | –                       | ✓                    | –                    |
+| **In comparison**                         | –                       | ✓                    | –                    |
+| Table of people                           | **Most active members** | –                    | **Selected members** |
+| Longest sessions                          | ✓                       | ✓                    | ✓                    |
+| Resources                                 | ✓                       | ✓                    | ✓                    |
+| Hours per month and busy hours            | ✓                       | ✓                    | ✓                    |
+| **Engagement**                            | Table and totals        | That person's totals | Table and totals     |
+
+**Engagement** shows who gave introductions, supervised sessions or finished maintenances. With exactly one resource selected, the number and the table of resources are hidden.
+
+## The comparison
+
+**In comparison** shows how one person's usage relates to everybody else's. It is anonymous: it shows no names, no ranking and no totals, and its figures are rounded. It appears only when the range has at least 28 days and at least 5 other members were active, and no resource, resource group or session length filter is set. Otherwise it would be clear who is meant.
+
+## Showing it to others
 
 > [!WARNING]
 > The rankings are personal data. Turn on **Hide names** before you show the page at a meeting, or ask the members it names first.
 
+While names are hidden, the people filter only shows how many are selected.
+
+## Exporting
+
+**CSV export** at the top of the page opens the [CSV Export](resources/csv-export.md) with the same time range. You need the permission **Export Resource Reports**.
+
 ## On the dashboard
 
-Two widgets show the hours and sessions of today and this year. At the large size they also list the most used machines. Add them on the dashboard under **Resources**.
+Two widgets show the hours and sessions of today and this year. At the large size they also list the most used resources. Add them on the dashboard under **Resources**.
 
 - **My usage**: your own figures, for every member.
 - **Total usage**: the figures of all members without names, only with the permission **Export Resource Reports**.
+
+With that permission you also find **Statistics** on the page of a resource and of a user, already filtered to it.
 
 ## What the figures mean
 

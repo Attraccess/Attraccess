@@ -66,7 +66,7 @@ The documentation pages are plain Markdown files. English pages live under https
 - [Maintenance](https://docs.attraccess.com/en/resources/maintenance.md): Block a machine for maintenance, let people report problems, and set up schedules that start a maintenance by usage hours, sessions or time.
 - [Usage Tracking](https://docs.attraccess.com/en/resources/usage-tracking.md): How sessions work: start and end, automatic stop and extending, takeover, shared machines, projects, and who sees the usage history.
 - [CSV Export](https://docs.attraccess.com/en/resources/csv-export.md): Download usage, hours and payments as a CSV file: choose period and columns, save templates, and what the figures mean.
-- [Statistics](https://docs.attraccess.com/en/resources/statistics.md): Evaluate usage: most active members, longest sessions and most used machines for the members' meeting, and an anonymous comparison for each member.
+- [Statistics](https://docs.attraccess.com/en/resources/statistics.md): Evaluate usage: your own figures with an anonymous comparison, and with permission those of all or selected members, filtered by resource and time range.
 
 ## English: Forms
 - [Overview](https://docs.attraccess.com/en/forms/overview.md): Forms ask people for information or a confirmation when they start or end a session, for one machine, a group or all machines.
@@ -266,7 +266,7 @@ The documentation pages are plain Markdown files. English pages live under https
 - [Wartung](https://docs.attraccess.com/de/resources/maintenance.md): Maschinen für die Wartung sperren, Probleme melden lassen und Zeitpläne anlegen, die nach Nutzungsstunden, Sitzungen oder Zeit eine Wartung starten.
 - [Nutzungsverfolgung](https://docs.attraccess.com/de/resources/usage-tracking.md): Wie Sitzungen funktionieren: Start und Ende, automatisches Stoppen und Verlängern, Übernahme, gemeinsame Maschinen, Projekte und Nutzungshistorie.
 - [CSV-Export](https://docs.attraccess.com/de/resources/csv-export.md): Nutzung, Stunden und Zahlungen als CSV-Datei herunterladen: Zeitraum und Spalten wählen, Vorlagen speichern und die Zahlen verstehen.
-- [Statistik](https://docs.attraccess.com/de/resources/statistics.md): Nutzung auswerten: aktivste Mitglieder, längste Sitzungen und beliebteste Maschinen für die Mitgliederversammlung, und der eigene anonyme Vergleich.
+- [Statistik](https://docs.attraccess.com/de/resources/statistics.md): Nutzung auswerten: die eigenen Zahlen mit anonymem Vergleich, und mit Berechtigung die aller oder ausgewählter Mitglieder, gefiltert nach Ressource und Zeitraum.
 
 ## Deutsch: Formulare
 - [Überblick](https://docs.attraccess.com/de/forms/overview.md): Formulare fragen beim Start oder Ende einer Sitzung nach Angaben oder einer Bestätigung, für eine Maschine, eine Gruppe oder alle Maschinen.
