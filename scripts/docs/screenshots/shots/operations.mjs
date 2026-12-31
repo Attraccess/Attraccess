@@ -180,54 +180,6 @@ export default [
     viewport: 'desktop',
   },
   {
-    name: 'settings-licenses',
-    path: async (page) => {
-      await withPublicUrl(page);
-      await answer(page, 'license-keys', [
-        {
-          id: 'a1b2c3d4e5f6',
-          kind: 'commercial',
-          valid: true,
-          modules: ['attractap', 'billing', 'maintenance'],
-          usageLimits: { users: 250, resources: 50 },
-          expiresAt: '2027-12-31T00:00:00.000Z',
-          source: 'managed',
-          licenseId: 'LIC-1',
-        },
-        {
-          id: 'f6e5d4c3b2a1',
-          kind: 'nonProfit',
-          valid: true,
-          modules: ['sso'],
-          usageLimits: {},
-          expiresAt: '2027-12-31T00:00:00.000Z',
-          source: 'manual',
-        },
-      ]);
-      await answer(page, 'license-server/status', {
-        enabled: true,
-        telemetryEnabled: true,
-        serverUrl: 'https://license.attraccess.com',
-        instanceId: '3f0c1a52-6f0e-4c7b-9f43-2f1d7c0b8a11',
-        connection: 'connected-live',
-        lastSyncAt: ago(3),
-        lastError: null,
-        lastErrorCode: null,
-        lastErrorAt: null,
-        keyListVersion: 4,
-      });
-      return '/settings/general';
-    },
-    run: async (page, { t }) => {
-      await makeTall(page, 700);
-      const first = page.locator('main').getByText(t('Lizenzschlüssel', 'License keys'), { exact: true }).first();
-      await first.evaluate((element) => {
-        element.style.scrollMarginTop = '24px';
-        element.scrollIntoView({ block: 'start' });
-      });
-    },
-  },
-  {
     name: 'settings-security',
     path: '/settings/security',
     // Only the first group: the sign-in limits below it are raised in the demo.

@@ -1,6 +1,6 @@
 # Systemeinstellungen
 
-<!-- llms-description: Übersicht der Einstellungen für Administratoren: wo welche Einstellung steht, Anwendungseinstellungen, Lizenzschlüssel und wer Maschinen und ihre Nutzung sieht. -->
+<!-- llms-description: Übersicht der Einstellungen für Administratoren: wo welche Einstellung steht, Anwendungseinstellungen, Lizenz und wer Maschinen und ihre Nutzung sieht. -->
 
 Unter **Einstellungen** in der Seitenleiste legen Administratoren fest, wie Attraccess für alle arbeitet. Die Seite ist ein Verzeichnis: Wählen Sie einen Bereich, oder tippen Sie den gesuchten Begriff in **Einstellung suchen…**.
 
@@ -10,25 +10,25 @@ Sie sehen nur die Bereiche, die Sie öffnen dürfen. Die meisten brauchen die Be
 
 ## Was in welchem Bereich steht
 
-| Bereich                      | Was Sie dort tun                                                                                                                                                                   |
-| ---------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Allgemein**                | Adressen, Sprache, [Upload-Größe](#adresse-uploads-und-bild-cache), [Lizenzschlüssel](#lizenzschlüssel), [wer Maschinen sieht](#sichtbarkeit-der-maschinenliste) und deren Nutzung |
-| **E-Mail**                   | Einen [Mailserver](setup/smtp-email.md) verbinden und die [E-Mail-Vorlagen](setup/email-templates.md) bearbeiten                                                                   |
-| **Nachrichten**              | [Grenzen für Nachrichten](#grenzen-für-nachrichten-und-push-schlüssel) und die Schlüssel für Push-Benachrichtigungen                                                               |
-| **Über**                     | Version, verfügbares Update und Kennzahlen dieser Instanz                                                                                                                          |
-| **Sicherheit**               | Zwei-Faktor-Pflicht, Registrierung, Passwortregeln, [Verbindungen](settings/security.md#zugelassene-websites), [Netzwerkbeschränkung](settings/security.md#netzwerkbeschränkung)   |
-| **Attractap-Sicherheit**     | [Sicherheit der Kartenleser](attractap/reader-security.md)                                                                                                                         |
-| **Rollen**                   | [Rollen und ihre Berechtigungen](user-management/permissions.md)                                                                                                                   |
-| **Single Sign-on**           | [Anmeldung mit einem Konto von anderswo](user-management/sso-overview.md) (braucht **SSO verwalten**)                                                                              |
-| **Überwachung**              | Schlüssel und Schalter für die [technische Überwachung](monitoring/setup.md)                                                                                                       |
-| **RFID-Kartenregistrierung** | Wie [Karten eingerichtet werden](attractap/rfid-cards.md)                                                                                                                          |
-| **Auditprotokoll**           | [Wer was wann geändert hat](settings/audit-log.md)                                                                                                                                 |
-| **Plugins**                  | [Plugins installieren und aktualisieren](plugins/installing-plugins.md) (braucht **Plugins verwalten**)                                                                            |
+| Bereich                      | Was Sie dort tun                                                                                                                                                                 |
+| ---------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Allgemein**                | Adressen, Sprache, [Upload-Größe](#adresse-uploads-und-bild-cache), [Lizenz](#lizenz), [wer Maschinen sieht](#sichtbarkeit-der-maschinenliste) und deren Nutzung                 |
+| **E-Mail**                   | Einen [Mailserver](setup/smtp-email.md) verbinden und die [E-Mail-Vorlagen](setup/email-templates.md) bearbeiten                                                                 |
+| **Nachrichten**              | [Grenzen für Nachrichten](#grenzen-für-nachrichten-und-push-schlüssel) und die Schlüssel für Push-Benachrichtigungen                                                             |
+| **Über**                     | Version, verfügbares Update und Kennzahlen dieser Instanz                                                                                                                        |
+| **Sicherheit**               | Zwei-Faktor-Pflicht, Registrierung, Passwortregeln, [Verbindungen](settings/security.md#zugelassene-websites), [Netzwerkbeschränkung](settings/security.md#netzwerkbeschränkung) |
+| **Attractap-Sicherheit**     | [Sicherheit der Kartenleser](attractap/reader-security.md)                                                                                                                       |
+| **Rollen**                   | [Rollen und ihre Berechtigungen](user-management/permissions.md)                                                                                                                 |
+| **Single Sign-on**           | [Anmeldung mit einem Konto von anderswo](user-management/sso-overview.md) (braucht **SSO verwalten**)                                                                            |
+| **Überwachung**              | Schlüssel und Schalter für die [technische Überwachung](monitoring/setup.md)                                                                                                     |
+| **RFID-Kartenregistrierung** | Wie [Karten eingerichtet werden](attractap/rfid-cards.md)                                                                                                                        |
+| **Auditprotokoll**           | [Wer was wann geändert hat](settings/audit-log.md)                                                                                                                               |
+| **Plugins**                  | [Plugins installieren und aktualisieren](plugins/installing-plugins.md) (braucht **Plugins verwalten**)                                                                          |
 
 Plugins können eigene Bereiche mit ihrem Namen ergänzen, zum Beispiel **Matter**, **Shelly** oder **WAGO**. Dort steht, was das ganze Plugin betrifft. Seine Geräte finden Sie auf den [Geräteseiten](devices/overview.md#die-seite-eines-geräts).
 
 > [!TIP]
-> Eine Änderung gilt erst, wenn Sie in der Leiste unten auf der Seite auf **Speichern** klicken. Einiges, zum Beispiel Lizenzschlüssel, gilt sofort.
+> Eine Änderung gilt erst, wenn Sie in der Leiste unten auf der Seite auf **Speichern** klicken. Einiges, zum Beispiel die Lizenz, gilt sofort.
 
 ## Anwendungseinstellungen
 
@@ -55,39 +55,13 @@ Plugins können eigene Bereiche mit ihrem Namen ergänzen, zum Beispiel **Matter
 
 Nur was Attraccess braucht, bevor es seine Datenbank öffnen kann, und einige technische Optionen sind [Umgebungsvariablen](installation/environment-variables.md).
 
-## Lizenzschlüssel
+## Lizenz
 
-Unter **Allgemein** zeigt **Lizenzschlüssel** jeden Schlüssel, was er freischaltet und wie lange er gilt. Der [Lizenzserver](installation/license-server.md) kann Schlüssel von selbst liefern.
-
-![Lizenzschlüssel und die Karte Lizenzserver](../../_media/app/de/settings-licenses.webp)
-
-So fügen Sie einen Schlüssel hinzu:
-
-1. Öffnen Sie **Einstellungen → Allgemein** und gehen Sie zu **Lizenzschlüssel**.
-2. Klicken Sie auf **Lizenzschlüssel hinzufügen** und fügen Sie den Schlüssel ein. Wenn Sie [Attraccess kostenlos nutzen dürfen](getting-started/overview.md#lizenzierung), klicken Sie stattdessen auf **Community-/Non-Profit-Lizenz verwenden**.
-3. Attraccess prüft den Schlüssel. Ist er ungültig oder abgelaufen, sehen Sie den Grund, und es wird nichts gespeichert.
-
-Bewahren Sie eine eigene Kopie auf: Ein gespeicherter Schlüssel wird nie wieder angezeigt. Die Liste zeigt nur einen kurzen Fingerabdruck.
-
-| Abzeichen     | Woher der Schlüssel kommt                               | Entfernen                       |
-| ------------- | ------------------------------------------------------- | ------------------------------- |
-| **Manuell**   | Sie haben ihn hier hinzugefügt. Bis zu 20 sind möglich. | **Entfernen** im Menü der Zeile |
-| **Verwaltet** | Vom Lizenzserver. Zählt nicht zu den 20.                | Verschwindet von selbst         |
-
-**Mehrere Schlüssel ergänzen sich:**
-
-- Sie können jedes Modul nutzen, das einer der Schlüssel freischaltet.
-- Bei der Zahl der Benutzer und Ressourcen zählt der großzügigste Schlüssel. Die Grenze 0 bedeutet unbegrenzt, ebenso eine Grenze, die kein Schlüssel setzt.
-- Ein abgelaufener oder ungültiger Schlüssel ist in der Liste markiert und gewährt nichts. Die anderen gelten weiter.
-
-> [!WARNING]
-> Sind Schlüssel gespeichert, aber keiner davon ist gültig, startet Attraccess nicht.
-
-Entscheidet eine Änderung darüber, ob ein Plugin laufen darf, startet Attraccess von selbst neu. Siehe [Lizenz fehlt](plugins/installing-plugins.md#lizenz-fehlt).
+Privatpersonen nutzen für ihr Hobby die kostenlose Lizenz, ebenso kleine gemeinnützige Organisationen, wenn sie die [Bedingungen](getting-started/overview.md#lizenzierung) erfüllen. Alle anderen wenden sich bitte an uns: [contact@attraccess.com](mailto:contact@attraccess.com).
 
 ### Lizenzserver
 
-Die Karte **Lizenzserver** zeigt, ob die Verbindung steht, wann sie zuletzt genutzt wurde und den letzten Fehler. **Jetzt synchronisieren** fragt sofort nach neuen Schlüsseln. Die Karte sagt auch, ob täglich ein Nutzungsbericht gesendet wird; [diese Seite](installation/license-server.md) erklärt, was darin steht und wie Sie ihn abschalten. Attraccess arbeitet weiter, solange der Server nicht erreichbar ist.
+Die Karte **Lizenzserver** zeigt, ob die Verbindung steht, wann sie zuletzt genutzt wurde und den letzten Fehler. Die Karte sagt auch, ob täglich ein Nutzungsbericht gesendet wird; [diese Seite](installation/license-server.md) erklärt, was darin steht und wie Sie ihn abschalten. Attraccess arbeitet weiter, solange der Server nicht erreichbar ist.
 
 ## Sichtbarkeit der Maschinenliste
 

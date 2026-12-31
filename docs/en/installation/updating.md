@@ -479,18 +479,18 @@ If the device was already updated without step 1, the Duplicati settings are gon
 
 ## License server and telemetry after an upgrade
 
-From the version with the [license server](installation/license-server.md) on, Attraccess connects to `https://license.attraccess.com` by itself. It fetches licenses and sends one report a day with counts. The report is stored with the address of your installation, so it is not anonymous; see [Privacy / GDPR](installation/license-server.md#privacy-gdpr).
+From the version with the [license server](installation/license-server.md) on, Attraccess connects to `https://license.attraccess.com` by itself. The connection is for the license, and Attraccess also sends one report a day with counts. The report is stored with the address of your installation, so it is not anonymous; see [Privacy / GDPR](installation/license-server.md#privacy-gdpr).
 
 If you don't want that, add one of these lines to your configuration **before** the update:
 
 ```bash
 # No contact at all
 LICENSE_SERVER_ENABLED=false
-# Or: licenses yes, daily report no
+# Or: only no daily report
 TELEMETRY_ENABLED=false
 ```
 
-License keys you pasted yourself stay as they are.
+Do you have a paid license? Then contact us before you switch the license server off: [contact@attraccess.com](mailto:contact@attraccess.com).
 
 ## See Also
 
