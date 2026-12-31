@@ -5,7 +5,7 @@ import type { WagoCommissioningSessionRow } from '../storage';
 export const SETUP_NOTIFICATION = 'wago-setup';
 
 export const NOTIFICATION_CATEGORIES: PluginNotificationCategory[] = [
-  { id: SETUP_NOTIFICATION, label: { en: 'WAGO controller setup', de: 'Einrichtung eines WAGO-Controllers' } },
+  { id: SETUP_NOTIFICATION, label: { en: 'WAGO controller setup', de: 'Einrichtung einer WAGO-Steuerung' } },
 ];
 
 const button = { en: 'Open in Attraccess', de: 'In Attraccess öffnen' };
@@ -35,7 +35,7 @@ const template = (
 export const EMAIL_TEMPLATES: PluginEmailTemplate[] = [
   template(
     'wago-setup-done',
-    { en: 'WAGO controller ready', de: 'WAGO-Controller bereit' },
+    { en: 'WAGO controller ready', de: 'WAGO-Steuerung bereit' },
     { en: '{name} is ready', de: '{name} ist bereit' },
     {
       en: 'The setup of {name} is finished. Tell Attraccess what is connected to it.',
@@ -44,11 +44,11 @@ export const EMAIL_TEMPLATES: PluginEmailTemplate[] = [
   ),
   template(
     'wago-setup-failed',
-    { en: 'WAGO controller setup stopped', de: 'Einrichtung eines WAGO-Controllers abgebrochen' },
+    { en: 'WAGO controller setup did not finish', de: 'Einrichtung einer WAGO-Steuerung nicht abgeschlossen' },
     { en: 'The setup of {name} did not finish', de: 'Die Einrichtung von {name} wurde nicht abgeschlossen' },
     {
-      en: 'The setup of {name} stopped halfway. Open it to see what to do.',
-      de: 'Die Einrichtung von {name} ist auf halbem Weg stehen geblieben. Öffnen Sie sie, um zu sehen, was zu tun ist.',
+      en: 'The setup of {name} did not finish. Open it to see what to do.',
+      de: 'Die Einrichtung von {name} wurde nicht abgeschlossen. Öffnen Sie sie, um zu sehen, was zu tun ist.',
     },
   ),
 ];

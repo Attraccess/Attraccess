@@ -47,6 +47,7 @@ const view = (over: Partial<SetupView>): SetupView => ({
   firmware: '31',
   erased: true,
   stopping: false,
+  leftovers: false,
   failure: null,
   ...over,
 });
@@ -93,6 +94,19 @@ describe('a setup failure', () => {
     const changed = screenFor('mqtt-unreachable', true);
     press(texts.failure.retry);
     expect(changed.onRetry).toHaveBeenCalled();
+    expect(button(texts.failure.mqttSettings)).toBeTruthy();
+  });
+
+  it('keeps the way to another login, also after the controller was changed', () => {
+    const rights = screenFor('login-rights');
+    press(texts.failure.password);
+    expect(rights.onPassword).toHaveBeenCalled();
+    cleanup();
+    const refused = screenFor('password-refused', true);
+    press(texts.failure.password);
+    expect(refused.onPassword).toHaveBeenCalled();
+    press(texts.failure.retry);
+    expect(refused.onRetry).toHaveBeenCalled();
   });
 
   it('copies the technical facts from the folded details', async () => {
@@ -108,6 +122,28 @@ describe('a setup failure', () => {
 });
 
 describe('finding a controller', () => {
+  it('can search again after a search that did not work', () => {
+    state.discovery = { isFetching: false, isError: true };
+    show(<FindStep onSelect={none} onOpen={none} onCancel={none} />);
+    press(texts.none.again);
+    expect(state.refetch).toHaveBeenCalled();
+  });
+
+  it('keeps the range field and refuses a range that is not private', () => {
+    state.discovery = { data: { controllers: [], rangeUnknown: true }, isFetching: false };
+    show(<FindStep onSelect={none} onOpen={none} onCancel={none} />);
+    const field = screen.getByRole('textbox');
+    fireEvent.change(field, { target: { value: '8.8.8.0/24' } });
+    fireEvent.blur(field);
+    expect(screen.getByText(texts.find.rangeError)).toBeTruthy();
+    expect(button(texts.find.search)).toHaveProperty('disabled', true);
+    fireEvent.change(field, { target: { value: '10.1.2.0/24' } });
+    // The server no longer calls the range unknown once one is entered.
+    state.discovery = { data: { controllers: [], rangeUnknown: false }, isFetching: false };
+    press(texts.find.search);
+    expect(screen.getByDisplayValue('10.1.2.0/24')).toBeTruthy();
+  });
+
   it('searches again or takes a typed address when nothing was found', () => {
     const onSelect = vi.fn();
     show(<FindStep onSelect={onSelect} onOpen={none} onCancel={none} />);
@@ -164,6 +200,34 @@ describe('the wizard', () => {
 
     await waitFor(() => expect(onStarted).toHaveBeenCalledWith(9));
     expect(state.start).toHaveBeenCalledWith(expect.objectContaining({ name: 'Hall', mqttServerId: 4 }));
+  });
+
+  it('starts one setup however often the form is submitted', async () => {
+    state.check.mockResolvedValue({ ok: true, model: '751-9301', firmware: '31' });
+    state.start.mockReturnValue(new Promise(() => undefined));
+    show(<SetupWizard passwordFor={null} onStarted={none} onOpen={none} onCancel={none} />);
+    press(texts.none.enterAddress);
+    fireEvent.change(screen.getByRole('textbox'), { target: { value: '192.168.1.30' } });
+    press(texts.find.continue);
+    const name = await screen.findByRole('textbox');
+    fireEvent.change(name, { target: { value: 'Hall' } });
+    const form = name.closest('form') as HTMLFormElement;
+    fireEvent.submit(form);
+    fireEvent.submit(form);
+    expect(state.start).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps the typed user name after a refused password', async () => {
+    state.check.mockResolvedValue({ ok: false, failure: failure('password-refused') });
+    show(<SetupWizard passwordFor="192.168.1.30" onStarted={none} onOpen={none} onCancel={none} />);
+    const username = () => screen.getByRole('textbox', { name: new RegExp(`^${texts.password.username}`) });
+    fireEvent.change(username(), { target: { value: 'operator' } });
+    fireEvent.change(screen.getByLabelText(new RegExp(`^${texts.password.password}`), { selector: 'input' }), {
+      target: { value: 'pw' },
+    });
+    press(texts.password.continue);
+    expect(await screen.findByText(texts.password.wrong)).toBeTruthy();
+    expect(username()).toHaveProperty('value', 'operator');
   });
 
   it('shows a failure when the check cannot be reached', async () => {

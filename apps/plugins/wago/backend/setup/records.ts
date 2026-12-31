@@ -25,6 +25,7 @@ export function setupView(row: WagoCommissioningSessionRow): SetupView {
     firmware: row.firmwareBaseline || null,
     erased: !!row.erasedAt,
     stopping: !!row.stopRequestedAt && row.state === 'running',
+    leftovers: row.state === 'stopped' && !!row.erasedAt && !!row.failure,
     failure: row.failure ? (JSON.parse(row.failure) as SetupFailure) : null,
   };
 }

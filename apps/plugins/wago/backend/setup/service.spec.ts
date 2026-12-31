@@ -156,6 +156,19 @@ describe('setting up a controller', () => {
     expect(await world.tables.managedAccess.find({})).toEqual([]);
     expect(controller.keyInstalled).toBe(false);
     expect(await service.list()).toEqual([]);
+    expect((await service.get(id)).leftovers).toBe(false);
+  }, 60_000);
+
+  it('says that something may be left when a stop cannot reach the controller', async () => {
+    controller.live = false;
+    const id = await start();
+    for (let tries = 0; world.managed.live.mock.calls.length === 0 && tries < 1_000; tries++)
+      await new Promise((resolve) => setTimeout(resolve, 20));
+    controller.unreachable = true;
+    await service.stop(id, OPERATOR);
+    for (let tries = 0; (await service.get(id)).state !== 'stopped' && tries < 2_000; tries++)
+      await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(await service.get(id)).toMatchObject({ state: 'stopped', erased: true, leftovers: true });
   }, 60_000);
 
   it.each([

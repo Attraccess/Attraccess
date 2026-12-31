@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { blinkController } from '../api/client';
 import { useWagoTranslations } from '../i18n';
 import { ControllerPicture } from './ControllerPicture';
+import { ScreenTitle } from './ScreenTitle';
 import type { Login } from './SetupWizard';
 
 interface ConfirmStepProps {
@@ -35,12 +36,12 @@ export function ConfirmStep({ login, model, starting, onStart, onBack }: Confirm
         if (name.trim()) onStart(name.trim());
       }}
     >
-      <h2 className="wg:text-lg wg:font-semibold">{t('setup.confirm.title')}</h2>
+      <ScreenTitle>{t('setup.confirm.title')}</ScreenTitle>
       <div className="wg:flex wg:flex-col wg:items-center wg:gap-1">
         <ControllerPicture className="wg:size-40 wg:object-contain" />
         <span className="wg:font-semibold">{t('setup.confirm.model', { model })}</span>
-        <span className="wg:flex wg:items-center wg:gap-1 wg:text-success">
-          <CheckIcon aria-hidden className="wg:size-4" />
+        <span className="wg:flex wg:items-center wg:gap-1">
+          <CheckIcon aria-hidden className="wg:size-4 wg:text-success" />
           {t('setup.confirm.ready')}
         </span>
         <Button variant="ghost" size="sm" isPending={light === 'pending'} onPress={() => void blink()}>

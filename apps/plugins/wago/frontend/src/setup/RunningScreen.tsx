@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { SETUP_STEPS, type SetupView } from '../../../shared/setup';
 import { useWagoTranslations } from '../i18n';
 import { setupProgress } from './progress';
+import { ScreenTitle } from './ScreenTitle';
 
 /** The wait: a bar that never goes back, the four steps and the way to stop. */
 export function RunningScreen({ setup, stop }: { setup: SetupView; stop: ReactNode }) {
@@ -20,9 +21,20 @@ export function RunningScreen({ setup, stop }: { setup: SetupView; stop: ReactNo
   const { percent, minutes } = shown.current;
   const index = SETUP_STEPS.indexOf(setup.step);
 
+  if (setup.stopping)
+    return (
+      <div className="wg:flex wg:max-w-xl wg:flex-col wg:gap-4">
+        <ScreenTitle>{t('setup.running.title', { name: setup.name })}</ScreenTitle>
+        <div role="status" className="wg:flex wg:items-center wg:gap-3">
+          <Spinner size="sm" aria-hidden />
+          {t('setup.running.stopping')}
+        </div>
+      </div>
+    );
+
   return (
     <div className="wg:flex wg:max-w-xl wg:flex-col wg:gap-4">
-      <h2 className="wg:text-lg wg:font-semibold wg:break-words">{t('setup.running.title', { name: setup.name })}</h2>
+      <ScreenTitle>{t('setup.running.title', { name: setup.name })}</ScreenTitle>
       <ProgressBar aria-label={t('setup.running.progress')} value={percent}>
         <ProgressBar.Track>
           <ProgressBar.Fill />
@@ -53,8 +65,7 @@ export function RunningScreen({ setup, stop }: { setup: SetupView; stop: ReactNo
           <Alert.Description>{t('setup.running.leave')}</Alert.Description>
         </Alert.Content>
       </Alert>
-      <div role="status">{setup.stopping && t('setup.running.stopping')}</div>
-      {!setup.stopping && <div className="wg:flex wg:justify-end">{stop}</div>}
+      <div className="wg:flex wg:justify-end">{stop}</div>
     </div>
   );
 }

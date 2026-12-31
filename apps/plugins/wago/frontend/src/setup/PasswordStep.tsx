@@ -2,17 +2,20 @@ import { Button, PasswordInput, StatusAlert } from '@attraccess/plugins-frontend
 import { Form, Input, Label, TextField } from '@heroui/react';
 import { useState } from 'react';
 import { useWagoTranslations } from '../i18n';
+import { ScreenTitle } from './ScreenTitle';
 
 interface PasswordStepProps {
+  /** The name of the attempt before, so that only what was wrong has to be typed again. */
+  initialUsername?: string;
   wrong: boolean;
   onSubmit: (username: string, password: string) => void;
   onBack: () => void;
 }
 
 /** Asked only when the factory login is refused. */
-export function PasswordStep({ wrong, onSubmit, onBack }: PasswordStepProps) {
+export function PasswordStep({ initialUsername = 'root', wrong, onSubmit, onBack }: PasswordStepProps) {
   const { t } = useWagoTranslations();
-  const [username, setUsername] = useState('root');
+  const [username, setUsername] = useState(initialUsername);
   const [password, setPassword] = useState('');
   return (
     <Form
@@ -23,10 +26,14 @@ export function PasswordStep({ wrong, onSubmit, onBack }: PasswordStepProps) {
       }}
     >
       <div>
-        <h2 className="wg:text-lg wg:font-semibold">{t('setup.password.title')}</h2>
+        <ScreenTitle>{t('setup.password.title')}</ScreenTitle>
         <p className="wg:text-muted">{t('setup.password.text')}</p>
       </div>
-      {wrong && <StatusAlert status="danger" title={t('setup.password.wrong')} />}
+      {wrong && (
+        <div role="alert">
+          <StatusAlert status="danger" title={t('setup.password.wrong')} />
+        </div>
+      )}
       <TextField isRequired value={username} onChange={setUsername}>
         <Label>{t('setup.password.username')}</Label>
         <Input autoComplete="off" />

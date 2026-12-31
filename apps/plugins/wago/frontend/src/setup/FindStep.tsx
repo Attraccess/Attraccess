@@ -5,6 +5,7 @@ import { useDiscoveryQuery } from '../api/queries';
 import { useWagoTranslations } from '../i18n';
 import { ControllerPicture } from './ControllerPicture';
 import { NothingFound } from './NothingFound';
+import { RangeForm } from './RangeForm';
 import { UnfinishedSetups } from './UnfinishedSetups';
 
 const IPV4 = /^(?:(?:25[0-5]|2[0-4]\d|1?\d?\d)\.){3}(?:25[0-5]|2[0-4]\d|1?\d?\d)$/;
@@ -19,8 +20,8 @@ interface FindStepProps {
 export function FindStep({ onSelect, onOpen, onCancel }: FindStepProps) {
   const { t } = useWagoTranslations();
   const [range, setRange] = useState('');
-  const [rangeInput, setRangeInput] = useState('');
   const [address, setAddress] = useState<string | null>(null);
+  const [left, setLeft] = useState(false);
   const [selected, setSelected] = useState<string | null>(null);
   const discovery = useDiscoveryQuery(range);
   const found = discovery.data?.controllers ?? [];
@@ -29,6 +30,8 @@ export function FindStep({ onSelect, onOpen, onCancel }: FindStepProps) {
   const target = address === null ? selected : IPV4.test(typed) ? typed : null;
   const searchAgain = () => void discovery.refetch();
   const nothing = !searching && discovery.data !== undefined && found.length === 0 && address === null;
+  // A range that was entered stays on screen, so that it can be corrected.
+  const askRange = !!range || !!discovery.data?.rangeUnknown;
 
   return (
     <div className="wg:flex wg:flex-col wg:gap-4">
@@ -37,17 +40,21 @@ export function FindStep({ onSelect, onOpen, onCancel }: FindStepProps) {
         <NothingFound onEnterAddress={() => setAddress('')} onSearchAgain={searchAgain} />
       ) : (
         <>
-          <div>
-            <h2 className="wg:text-lg wg:font-semibold">{t('setup.find.title')}</h2>
-            <p className="wg:text-muted">{t('setup.find.intro')}</p>
-          </div>
+          <p className="wg:text-muted">{t('setup.find.intro')}</p>
           {searching && (
             <div role="status" className="wg:flex wg:items-center wg:gap-3">
-              <Spinner size="sm" />
+              <Spinner size="sm" aria-hidden />
               {t('setup.find.searching')}
             </div>
           )}
-          {discovery.isError && <StatusAlert status="danger" title={t('setup.find.failed')} />}
+          {!searching && discovery.isError && (
+            <div role="alert" className="wg:flex wg:flex-col wg:items-start wg:gap-2">
+              <StatusAlert status="danger" title={t('setup.find.failed')} />
+              <Button variant="secondary" onPress={searchAgain}>
+                {t('setup.none.again')}
+              </Button>
+            </div>
+          )}
           {found.length > 0 && (
             <SelectableCardList
               aria-label={t('setup.find.cards')}
@@ -67,7 +74,7 @@ export function FindStep({ onSelect, onOpen, onCancel }: FindStepProps) {
                   <span className="wg:font-semibold">
                     {t(item.model ? 'setup.find.model' : 'setup.find.unknownModel')}
                   </span>
-                  <span className="wg:text-sm wg:break-all wg:text-muted">
+                  <span className="wg:max-w-full wg:text-sm wg:wrap-anywhere wg:text-muted">
                     {item.registeredAs === null
                       ? t('setup.find.new', { address: item.address })
                       : t('setup.find.registered', { name: item.registeredAs })}
@@ -78,25 +85,7 @@ export function FindStep({ onSelect, onOpen, onCancel }: FindStepProps) {
           )}
         </>
       )}
-      {discovery.data?.rangeUnknown && (
-        <Form
-          className="wg:flex wg:flex-col wg:items-start wg:gap-2"
-          onSubmit={(event) => {
-            event.preventDefault();
-            if (rangeInput.trim() === range) searchAgain();
-            else setRange(rangeInput.trim());
-          }}
-        >
-          <TextField value={rangeInput} onChange={setRangeInput}>
-            <Label>{t('setup.find.range')}</Label>
-            <Input />
-            <Description>{t('setup.find.rangeHint')}</Description>
-          </TextField>
-          <Button type="submit" variant="secondary" isDisabled={!rangeInput.trim()}>
-            {t('setup.find.search')}
-          </Button>
-        </Form>
-      )}
+      {askRange && <RangeForm onSearch={(next) => (next === range ? searchAgain() : setRange(next))} />}
       <Form
         className="wg:flex wg:flex-col wg:gap-4"
         onSubmit={(event) => {
@@ -116,7 +105,9 @@ export function FindStep({ onSelect, onOpen, onCancel }: FindStepProps) {
             className="wg:max-w-sm"
             value={address}
             onChange={setAddress}
-            isInvalid={typed.length > 6 && !IPV4.test(typed)}
+            onBlur={() => setLeft(true)}
+            onKeyDown={(event) => event.key === 'Enter' && setLeft(true)}
+            isInvalid={!!typed && !IPV4.test(typed) && (left || typed.length > 6)}
           >
             <Label>{t('setup.find.address')}</Label>
             <Input inputMode="decimal" />
@@ -124,14 +115,16 @@ export function FindStep({ onSelect, onOpen, onCancel }: FindStepProps) {
             <FieldError>{t('setup.find.addressError')}</FieldError>
           </TextField>
         )}
-        <div className="wg:flex wg:justify-end wg:gap-2">
-          <Button variant="secondary" onPress={onCancel}>
-            {t('setup.find.cancel')}
-          </Button>
-          <Button type="submit" isDisabled={!target}>
-            {t('setup.find.continue')}
-          </Button>
-        </div>
+        {!nothing && (
+          <div className="wg:flex wg:justify-end wg:gap-2">
+            <Button variant="secondary" onPress={onCancel}>
+              {t('setup.find.cancel')}
+            </Button>
+            <Button type="submit" isDisabled={!target}>
+              {t('setup.find.continue')}
+            </Button>
+          </div>
+        )}
       </Form>
     </div>
   );

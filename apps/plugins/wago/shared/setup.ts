@@ -68,6 +68,8 @@ export interface SetupView {
   erased: boolean;
   /** Stop was requested and is still being carried out. */
   stopping: boolean;
+  /** Stopped without reaching the controller: it may still hold what was installed. */
+  leftovers: boolean;
   failure: SetupFailure | null;
 }
 

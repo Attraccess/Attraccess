@@ -17,12 +17,21 @@ export function SupportDetails({ failure, address, model, firmware }: SupportDet
   const formatDateTime = useDateTimeFormatter({ showSeconds: true });
   const [copied, setCopied] = useState(false);
   const lines = [
-    [t('setup.failure.step'), t(`setup.running.steps.${failure.step}`)],
+    // The waiting screen calls the first step "Controller checked", which reads wrongly when the check is what failed.
+    [
+      t('setup.failure.step'),
+      t(failure.step === 'check' ? 'setup.failure.checkStep' : `setup.running.steps.${failure.step}`),
+    ],
     [t('setup.failure.reason'), failure.code],
     ...(failure.exitCode === null ? [] : [[t('setup.failure.exitCode'), String(failure.exitCode)]]),
     [
       t('setup.failure.controller'),
-      model || firmware ? t('setup.failure.firmware', { model: model ?? '?', firmware: firmware ?? '?' }) : '?',
+      model || firmware
+        ? t('setup.failure.firmware', {
+            model: model ?? t('setup.failure.unknown'),
+            firmware: firmware ?? t('setup.failure.unknown'),
+          })
+        : t('setup.failure.unknown'),
     ],
     [t('setup.failure.address'), address],
     [t('setup.failure.time'), formatDateTime(failure.at)],
@@ -32,7 +41,7 @@ export function SupportDetails({ failure, address, model, firmware }: SupportDet
   return (
     <Disclosure>
       <Disclosure.Heading>
-        <Button slot="trigger" variant="ghost" size="sm">
+        <Button slot="trigger" variant="ghost" size="sm" className="wg:-ml-3">
           <span className="wg:flex wg:items-center wg:gap-1">
             {t('setup.failure.details')}
             <Disclosure.Indicator />

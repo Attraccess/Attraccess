@@ -1,6 +1,5 @@
 {
   "find": {
-    "title": "Add a WAGO controller",
     "intro": "Connect it to power and to your network. We are looking for it.",
     "searching": "Searching your network…",
     "cards": "Controllers found",
@@ -14,6 +13,7 @@
     "addressError": "Enter an address like 192.168.1.42.",
     "range": "Network range",
     "rangeHint": "We could not work out which network to search. For example 192.168.1.0/24.",
+    "rangeError": "Enter a private range like 192.168.1.0/24.",
     "search": "Search",
     "continue": "Continue",
     "cancel": "Cancel",
@@ -83,7 +83,8 @@
   "stopped": {
     "title": "Setup stopped",
     "unchanged": "Nothing was changed on the controller.",
-    "erased": "Attraccess removed what it installed. You can log in to the controller with its factory password or the password it had. Its previous program does not come back. If the controller could not be reached, the next setup clears what is left.",
+    "erased": "Attraccess removed what it installed. You can log in to the controller with its factory password or the password it had. Its previous program does not come back.",
+    "leftovers": "The controller could not be reached, so software may be left on it. The next setup removes it. You can log in to the controller with its factory password or the password it had.",
     "again": "Add a controller"
   },
   "finished": {
@@ -109,10 +110,12 @@
     "copy": "Copy",
     "copied": "Copied",
     "step": "Step",
+    "checkStep": "Controller check",
     "reason": "Reason",
     "exitCode": "Exit code",
     "controller": "Controller",
     "firmware": "{{model}}, firmware {{firmware}}",
+    "unknown": "not read",
     "address": "Address",
     "time": "Time",
     "codes": {
@@ -183,7 +186,7 @@
       },
       "mqtt-localhost": {
         "title": "The controller cannot reach the MQTT server",
-        "what": "The MQTT server is set to \"localhost\". Only the Attraccess server itself can use that address.",
+        "what": "The address of the MQTT server, such as \"localhost\", only works on the Attraccess server itself.",
         "fix": "Enter the address of the MQTT server in your network, then try again."
       },
       "mqtt-unresolvable": {
@@ -228,7 +231,7 @@
       },
       "transfer-failed": {
         "title": "The software could not be transferred",
-        "what": "The connection broke while the software was being copied to the controller.",
+        "what": "Copying the software to the controller did not work.",
         "fix": "Check the network connection, then try again."
       },
       "service-not-started": {

@@ -39,7 +39,7 @@ export function SetupFollow({ id, onAdded, onRestart }: SetupFollowProps) {
     case 'done':
       return <DoneScreen setup={setup} onAdded={onAdded} />;
     case 'stopped':
-      return <StoppedScreen erased={setup.erased} onRestart={() => onRestart()} />;
+      return <StoppedScreen erased={setup.erased} leftovers={setup.leftovers} onRestart={() => onRestart()} />;
     case 'failed': {
       // The server answers a retry that another operation blocks without changing the setup.
       const busy = retry.data && retry.data.ok === false && retry.data.failure.code === 'controller-busy';
@@ -53,6 +53,7 @@ export function SetupFollow({ id, onAdded, onRestart }: SetupFollowProps) {
           erased={setup.erased}
           retrying={retry.isPending}
           onRetry={() => retry.mutate()}
+          onBack={() => onRestart()}
           onPassword={() => onRestart(setup.address)}
           stop={<StopSetupButton erased={setup.erased} onStop={() => stop.mutate()} />}
         />

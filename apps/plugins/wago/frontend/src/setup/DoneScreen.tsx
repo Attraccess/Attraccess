@@ -3,6 +3,7 @@ import { CircleCheckIcon } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import type { SetupView } from '../../../shared/setup';
 import { useWagoTranslations } from '../i18n';
+import { ScreenTitle } from './ScreenTitle';
 
 /** The controller is usable; what is left is telling Attraccess what is connected to it. */
 export function DoneScreen({ setup, onAdded }: { setup: SetupView; onAdded: (deviceId: string) => void }) {
@@ -12,7 +13,7 @@ export function DoneScreen({ setup, onAdded }: { setup: SetupView; onAdded: (dev
   return (
     <div className="wg:flex wg:max-w-xl wg:flex-col wg:gap-4">
       <CircleCheckIcon aria-hidden className="wg:size-10 wg:text-success" />
-      <h2 className="wg:text-lg wg:font-semibold wg:break-words">{t('setup.finished.title', { name: setup.name })}</h2>
+      <ScreenTitle>{t('setup.finished.title', { name: setup.name })}</ScreenTitle>
       <p>{t('setup.finished.text')}</p>
       {controllerId !== null && (
         <div className="wg:flex wg:justify-end wg:gap-2">

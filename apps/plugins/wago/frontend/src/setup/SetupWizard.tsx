@@ -1,5 +1,5 @@
 import { Spinner } from '@heroui/react';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import type { SetupFailure, SetupStart } from '../../../shared/setup';
 import { checkController, startSetup } from '../api/client';
 import { useMqttServersQuery } from '../api/queries';
@@ -46,6 +46,8 @@ export function SetupWizard({ passwordFor, onStarted, onOpen, onCancel }: SetupW
   const [login, setLogin] = useState<Login>({ address: passwordFor ?? '' });
   const [screen, setScreen] = useState<Screen>(passwordFor ? { kind: 'password', wrong: false } : { kind: 'find' });
   const [starting, setStarting] = useState(false);
+  // Enter can be pressed again before the button shows that it is busy.
+  const inFlight = useRef(false);
 
   const refused = (failure: SetupFailure, used: Login) =>
     setScreen(
@@ -65,6 +67,8 @@ export function SetupWizard({ passwordFor, onStarted, onOpen, onCancel }: SetupW
   }
 
   async function start(name: string) {
+    if (inFlight.current) return;
+    inFlight.current = true;
     setStarting(true);
     let result: SetupStart;
     try {
@@ -72,6 +76,7 @@ export function SetupWizard({ passwordFor, onStarted, onOpen, onCancel }: SetupW
     } catch {
       result = { ok: false, failure: requestFailed() };
     }
+    inFlight.current = false;
     setStarting(false);
     if (result.ok === true) onStarted(result.setup.id);
     else refused(result.failure, login);
@@ -88,13 +93,14 @@ export function SetupWizard({ passwordFor, onStarted, onOpen, onCancel }: SetupW
     case 'checking':
       return (
         <div role="status" className="wg:flex wg:items-center wg:gap-3 wg:py-8">
-          <Spinner size="sm" />
+          <Spinner size="sm" aria-hidden />
           {t('setup.checking')}
         </div>
       );
     case 'password':
       return (
         <PasswordStep
+          initialUsername={login.username}
           wrong={screen.wrong}
           onSubmit={(username, password) => void check({ address: login.address, username, password })}
           onBack={back}

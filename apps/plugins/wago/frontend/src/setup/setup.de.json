@@ -1,6 +1,5 @@
 {
   "find": {
-    "title": "WAGO-Steuerung hinzufügen",
     "intro": "Schließen Sie sie an Strom und Netzwerk an. Wir suchen danach.",
     "searching": "Ihr Netzwerk wird durchsucht…",
     "cards": "Gefundene Steuerungen",
@@ -14,6 +13,7 @@
     "addressError": "Geben Sie eine Adresse wie 192.168.1.42 ein.",
     "range": "Netzwerkbereich",
     "rangeHint": "Wir konnten nicht ermitteln, welches Netzwerk durchsucht werden soll. Zum Beispiel 192.168.1.0/24.",
+    "rangeError": "Geben Sie einen privaten Bereich wie 192.168.1.0/24 ein.",
     "search": "Suchen",
     "continue": "Weiter",
     "cancel": "Abbrechen",
@@ -83,7 +83,8 @@
   "stopped": {
     "title": "Einrichtung abgebrochen",
     "unchanged": "An der Steuerung wurde nichts geändert.",
-    "erased": "Attraccess hat entfernt, was es installiert hatte. Sie können sich mit dem Werkspasswort oder dem bisherigen Passwort an der Steuerung anmelden. Ihr bisheriges Programm kommt nicht zurück. War die Steuerung nicht erreichbar, räumt die nächste Einrichtung die Reste weg.",
+    "erased": "Attraccess hat entfernt, was es installiert hatte. Sie können sich mit dem Werkspasswort oder dem bisherigen Passwort an der Steuerung anmelden. Ihr bisheriges Programm kommt nicht zurück.",
+    "leftovers": "Die Steuerung war nicht erreichbar, daher kann noch Software darauf liegen. Die nächste Einrichtung entfernt sie. Sie können sich mit dem Werkspasswort oder dem bisherigen Passwort an der Steuerung anmelden.",
     "again": "Steuerung hinzufügen"
   },
   "finished": {
@@ -109,10 +110,12 @@
     "copy": "Kopieren",
     "copied": "Kopiert",
     "step": "Schritt",
+    "checkStep": "Prüfung der Steuerung",
     "reason": "Ursache",
     "exitCode": "Exit-Code",
     "controller": "Steuerung",
     "firmware": "{{model}}, Firmware {{firmware}}",
+    "unknown": "nicht ausgelesen",
     "address": "Adresse",
     "time": "Zeit",
     "codes": {
@@ -183,7 +186,7 @@
       },
       "mqtt-localhost": {
         "title": "Die Steuerung erreicht den MQTT-Server nicht",
-        "what": "Als MQTT-Server ist \"localhost\" eingestellt. Diese Adresse kann nur der Attraccess-Server selbst verwenden.",
+        "what": "Die Adresse des MQTT-Servers, etwa „localhost“, funktioniert nur auf dem Attraccess-Server selbst.",
         "fix": "Tragen Sie die Adresse des MQTT-Servers in Ihrem Netzwerk ein und versuchen Sie es erneut."
       },
       "mqtt-unresolvable": {
@@ -228,7 +231,7 @@
       },
       "transfer-failed": {
         "title": "Die Software konnte nicht übertragen werden",
-        "what": "Die Verbindung brach ab, während die Software auf die Steuerung kopiert wurde.",
+        "what": "Die Software konnte nicht auf die Steuerung kopiert werden.",
         "fix": "Prüfen Sie die Netzwerkverbindung und versuchen Sie es erneut."
       },
       "service-not-started": {

@@ -5,6 +5,14 @@ import type { WagoService } from '../controllers/service';
 import type { WagoStorage } from '../storage';
 
 const STATES = ['running', 'failed', 'stopped', 'completed'];
+/** Old states that were only reached once software was on the controller. */
+const INSTALLED = [
+  'awaiting_discovery',
+  'awaiting_claim',
+  'awaiting_verification',
+  'claim_interrupted',
+  'recovery_revocation_pending',
+];
 
 export async function closeUnfinishedSetups(
   context: PluginContext,
@@ -21,12 +29,15 @@ export async function closeUnfinishedSetups(
       });
     const failure: SetupFailure = { code: 'interrupted-by-update', step: 'check', exitCode: null, at: now };
     const revoked = state === 'revoked';
+    // The old setup held a token for as long as its preparation or installation was on the controller.
+    const changed = INSTALLED.includes(state) || !!row.deliveryToken || !!row.dockerProvisionToken;
     await storage.commissioningSessions.update(
       { id: row.id },
       {
         state: revoked ? 'stopped' : 'failed',
         failure: revoked ? null : JSON.stringify(failure),
         pairingCode: null,
+        erasedAt: row.erasedAt ?? (changed ? now : null),
         updatedAt: now,
       },
     );

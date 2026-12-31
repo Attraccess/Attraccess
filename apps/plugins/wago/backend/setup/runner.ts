@@ -3,6 +3,7 @@
  * over after a crash, and keeps a second operation off the controller.
  */
 import { randomUUID } from 'node:crypto';
+import type { SetupFailure } from '../../shared/setup';
 import type { CommissioningOperationGuard } from '../runtime/operation-guard';
 import { WagoDeviceOperations } from '../runtime/device-operations';
 import type { WagoCommissioningSessionRow } from '../storage';
@@ -149,10 +150,10 @@ export class SetupRunner {
   private async stopNow(row: WagoCommissioningSessionRow, guard: CommissioningOperationGuard) {
     const { storage, context, wago } = this.services;
     const attempt = new Attempt(this.services, row, guard);
-    let undone = true;
+    let notUndone: SetupFailure | null = null;
     await attempt.undo().catch((error) => {
       if (this.destroyed) throw error;
-      undone = false;
+      notUndone = setupFailure(error, setupStep(row.progressStep));
       context.logger.warn(`WAGO setup ${row.id} stopped without cleaning the controller: ${setupError(error).code}`);
     });
     await attempt.revokeEnrollment().catch(() => {
@@ -169,9 +170,10 @@ export class SetupRunner {
       state: 'stopped',
       stopRequestedAt: null,
       pairingCode: null,
-      failure: null,
+      // Why the controller could not be cleaned; the page then says that something may be left on it.
+      failure: notUndone && JSON.stringify(notUndone),
       // Kept while the controller may still hold it, so that a new setup can get in and remove it.
-      setupKey: undone ? null : row.setupKey,
+      setupKey: notUndone ? row.setupKey : null,
     });
     await auditSetup(context, storedPrincipal(row.initiatingPrincipal), row.id, 'setup_stop', 'succeeded');
   }
