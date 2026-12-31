@@ -34,6 +34,7 @@ export function WizardApp() {
 
   const [pinEntry, setPinEntry] = useState('');
   const [pinEntryError, setPinEntryError] = useState('');
+  const [checkingPin, setCheckingPin] = useState(false);
 
   const [appSettings, setAppSettings] = useState<CompanionSettings>({
     idleTimeoutMinutes: 15,
@@ -119,6 +120,12 @@ export function WizardApp() {
     setPinConfirm('');
     setPinSetupError('');
     setStep('url');
+  }
+
+  /** Every try gets an entry in the audit log, so a second press while one runs must not be another one. */
+  async function submitPin() {
+    setCheckingPin(true);
+    await handleVerifyPin().finally(() => setCheckingPin(false));
   }
 
   async function handleVerifyPin() {
@@ -215,8 +222,9 @@ export function WizardApp() {
               submitLabel={t(`pin.${pinAction}.submit`)}
               pinEntry={pinEntry}
               error={pinEntryError}
+              isChecking={checkingPin}
               onPinEntryChange={setPinEntry}
-              onSubmit={handleVerifyPin}
+              onSubmit={submitPin}
             />
           )}
           {step === 'url' && unsent > 0 && (

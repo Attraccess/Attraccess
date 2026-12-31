@@ -108,7 +108,8 @@ export function pinAllowed(): boolean {
 
 export function startWsClient(serverUrl: string, firstRun: boolean): void {
   state.wsClient?.stop();
-  state.wsClient = new CompanionWsClient(serverUrl);
+  const client = new CompanionWsClient(serverUrl);
+  state.wsClient = client;
 
   state.wsClient.on('connected', () => {
     state.wsConnected = true;
@@ -120,6 +121,8 @@ export function startWsClient(serverUrl: string, firstRun: boolean): void {
   });
 
   state.wsClient.on('disconnected', () => {
+    // An earlier connection may close only after the next one is open.
+    if (state.wsClient && state.wsClient !== client) return;
     state.wsConnected = false;
     pinEvents.stop();
     stopIdleDetection();
@@ -272,7 +275,7 @@ ipcMain.handle('save-pin', async (_evt, pin: string) => {
 
 /** Checks and records one try; during a pause it is not checked, and so not recorded. */
 function enterPin(pin: string, purpose: 'settings' | 'override' | 'quit'): boolean {
-  if (!pinAllowed()) return false;
+  if (!pin || !pinAllowed()) return false;
   const succeeded = verifyPinHash(pin, state.pinHash);
   if (succeeded) recordPinSuccess();
   else recordPinFailure();
@@ -294,11 +297,16 @@ ipcMain.handle('enable-admin-override', (_evt, pin: string) => {
   return true;
 });
 
+let isQuitting = false;
+
 ipcMain.handle('confirm-quit', async () => {
+  if (isQuitting) return;
+  isQuitting = true;
   pinEvents.record({ kind: 'pin_quit', succeeded: true });
   // What is still there then is sent at the next start.
   await pinEvents.flush(QUIT_FLUSH_MS);
   state.allowQuit = true;
+  isQuitting = false;
   app.quit();
 });
 
@@ -308,8 +316,9 @@ ipcMain.handle('confirm-quit', async () => {
 // Events that were not sent are lost with it, so the window asks first when there are any.
 ipcMain.handle('disconnect', async (_evt, isLossConfirmed: boolean): Promise<DisconnectResult> => {
   if (pinEntryMissing()) return { status: 'pin-required' };
-  if (!isLossConfirmed && !(await pinEvents.flush(DISCONNECT_FLUSH_MS)))
-    return { status: 'unsent', count: pinEvents.unsent };
+  // One more: that this PC was disconnected gets an entry as well.
+  if (!isLossConfirmed && !(pinEvents.canSend && (await pinEvents.flush(DISCONNECT_FLUSH_MS))))
+    return { status: 'unsent', count: pinEvents.unsent + 1 };
   pinEvents.record({ kind: 'set_up_again', succeeded: true });
   await pinEvents.flush(isLossConfirmed ? QUIT_FLUSH_MS : DISCONNECT_FLUSH_MS);
   pinEvents.forget();

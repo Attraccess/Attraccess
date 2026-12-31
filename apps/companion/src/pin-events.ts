@@ -76,6 +76,11 @@ export class PinEvents {
     return this.queue?.events.length ?? 0;
   }
 
+  /** False on a registered PC without a connection, or whose server is too old. */
+  get canSend(): boolean {
+    return this.online || !this.queue;
+  }
+
   /** Does nothing on a PC that is not registered. */
   record(details: PinEventDetails): void {
     if (!this.queue) return;

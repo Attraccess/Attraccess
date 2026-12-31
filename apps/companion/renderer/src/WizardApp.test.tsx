@@ -118,6 +118,22 @@ it.each(['quit', 'admin-override'] as const)('requires main-process PIN verifica
     expect(bridge.verifyPin).not.toHaveBeenCalled();
   }
 });
+it('sends one try for a double press, and none for an empty field', async () => {
+  await mount({ requirePin: 'quit', registered: true, connected: true });
+  let finish: () => void = () => undefined;
+  bridge.verifyPin.mockResolvedValue(true);
+  bridge.confirmQuit.mockReturnValue(new Promise<void>((resolve) => (finish = resolve)));
+  const button = screen.getByRole<HTMLButtonElement>('button', { name: 'Quit' });
+  expect(button.disabled).toBe(true);
+  fireEvent.click(button);
+  fireEvent.change(screen.getByLabelText('PIN'), { target: { value: '1234' } });
+  fireEvent.click(button);
+  fireEvent.click(button);
+  await waitFor(() => expect(bridge.confirmQuit).toHaveBeenCalledOnce());
+  expect(button.disabled).toBe(true);
+  await act(async () => finish());
+  expect(bridge.verifyPin).toHaveBeenCalledExactlyOnceWith('1234');
+});
 it('shows the wizard in German when the main process says so', async () => {
   window.history.replaceState(null, '', '/?lang=de');
   bridge.isPinSet.mockResolvedValue(false);
@@ -149,7 +165,7 @@ it('says how many entries would be lost, and disconnects only when the person ag
   fireEvent.change(screen.getByLabelText('PIN'), { target: { value: '1234' } });
   fireEvent.click(screen.getByRole('button', { name: 'Confirm' }));
   fireEvent.click(await screen.findByRole('button', { name: 'Disconnect' }));
-  expect(await screen.findByText(/have not reached the server yet: 3\./)).toBeTruthy();
+  expect(await screen.findByText(/entries for the audit log are lost: 3,/)).toBeTruthy();
   fireEvent.click(screen.getByRole('button', { name: 'Back' }));
   fireEvent.click(await screen.findByRole('button', { name: 'Disconnect' }));
   expect(bridge.disconnect).toHaveBeenLastCalledWith(false);

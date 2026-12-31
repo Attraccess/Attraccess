@@ -94,7 +94,7 @@
   "settings.save": "Speichern",
   "settings.back": "Zurück",
   "unsent.title": "Einträge noch nicht gesendet",
-  "unsent.description": "Einträge für das Audit-Protokoll über die Nutzung der PIN sind noch nicht beim Server angekommen: {{count}}. Wenn Sie jetzt trennen, gehen sie verloren. Um sie zu behalten, lassen Sie diesen PC zuerst eine Weile mit dem Server verbunden.",
+  "unsent.description": "Wenn Sie jetzt trennen, gehen Einträge für das Audit-Protokoll verloren: {{count}}, einschließlich des Eintrags über das Trennen. Um sie zu behalten, lassen Sie diesen PC zuerst eine Weile mit dem Server verbunden. Ist der Server älter als diese App, aktualisieren Sie ihn vorher.",
   "unsent.confirm": "Trennen und Einträge verlieren",
   "connection.connected": "Verbunden",
   "connection.disconnected": "Nicht verbunden",

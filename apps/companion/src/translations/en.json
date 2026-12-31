@@ -94,7 +94,7 @@
   "settings.save": "Save",
   "settings.back": "Back",
   "unsent.title": "Entries not sent yet",
-  "unsent.description": "Entries for the audit log about the use of the PIN have not reached the server yet: {{count}}. If you disconnect now, they are lost. To keep them, leave this PC connected to the server for a while first.",
+  "unsent.description": "If you disconnect now, entries for the audit log are lost: {{count}}, including the one about disconnecting. To keep them, leave this PC connected to the server for a while first. If the server is older than this app, update it before that.",
   "unsent.confirm": "Disconnect and lose them",
   "connection.connected": "Connected",
   "connection.disconnected": "Disconnected",

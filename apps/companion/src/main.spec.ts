@@ -422,7 +422,7 @@ describe('what a person does with the PIN', () => {
     state.pinVerified = true;
     socket.emit('disconnected');
     await call('verify-pin', PIN);
-    expect(await call('disconnect', false)).toEqual({ status: 'unsent', count: 1 });
+    expect(await call('disconnect', false)).toEqual({ status: 'unsent', count: 2 });
     expect(state.creds).not.toBeNull();
     signIn();
     const done = call('disconnect', false);
@@ -430,6 +430,35 @@ describe('what a person does with the PIN', () => {
     expect(await done).toEqual({ status: 'done' });
     expect(sent().map(({ kind }) => kind)).toEqual(['pin_entered', 'set_up_again']);
     expect(() => readFileSync(join(mockUserData, 'pin-events.json'))).toThrow();
+  });
+
+  it('is recorded once for a double press, and not at all for an empty PIN', async () => {
+    expect(await call('verify-pin', '')).toBe(false);
+    const quitting = [call('confirm-quit'), call('confirm-quit')];
+    await jest.advanceTimersByTimeAsync(1000);
+    await Promise.all(quitting);
+    expect(sent().map(({ kind }) => kind)).toEqual(['pin_quit']);
+    expect(app.quit).toHaveBeenCalledTimes(1);
+  });
+
+  it('is not held up by an earlier connection that closes late', async () => {
+    const earlier = socket;
+    state.pinVerified = true;
+    await call('register', 'https://workspace.test');
+    socket = jest.mocked(CompanionWsClient).mock.results.at(-1)?.value as ReturnType<typeof makeSocket>;
+    expect(socket).not.toBe(earlier);
+    socket.emit('connected');
+    earlier.emit('disconnected');
+    expect(state.wsConnected).toBe(true);
+    socket.emit('disconnected');
+    expect(state.wsConnected).toBe(false);
+  });
+
+  it('warns that even the entry about disconnecting is lost without a connection', async () => {
+    socket.emit('disconnected');
+    state.pinVerified = true;
+    expect(await call('disconnect', false)).toEqual({ status: 'unsent', count: 1 });
+    expect(state.creds).not.toBeNull();
   });
 
   it('is lost when the person agrees without a connection', async () => {
