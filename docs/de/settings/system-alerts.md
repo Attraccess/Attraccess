@@ -20,7 +20,13 @@ flowchart LR
 2. Korrigieren Sie die Einstellung, oder reparieren Sie den Server, den die Warnung nennt.
 3. Das Banner verschwindet von selbst, sobald es wieder funktioniert.
 
-Das Banner lässt sich nicht ausblenden. Gelb ist eine Warnung, Rot ist kritisch. Bei mehreren Warnungen zeigt es die wichtigste; **Alle anzeigen** öffnet die Benachrichtigungszentrale.
+Gelb ist eine Warnung, Rot ist kritisch. Bei mehreren Warnungen zeigt es die wichtigste; **Alle anzeigen** öffnet die Benachrichtigungszentrale.
+
+### Das Banner ausblenden
+
+Sie können das Problem gerade nicht beheben? Klicken Sie rechts im Banner auf das **X**. An seine Stelle tritt ein kleines Warnsymbol neben der Glocke, in derselben Farbe; bei mehreren Warnungen zeigt es, wie viele offen sind. Ein Klick auf das Symbol holt das Banner zurück.
+
+Das Banner kommt auch von selbst zurück, wenn Sie die Seite neu laden, sich neu anmelden oder ein neues Problem auftritt. Für andere Personen ändert das Ausblenden nichts, und Sie erhalten weiterhin E-Mails und Push-Benachrichtigungen.
 
 ## Wer wann informiert wird
 
