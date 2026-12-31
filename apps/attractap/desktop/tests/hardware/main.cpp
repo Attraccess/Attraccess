@@ -174,7 +174,7 @@ int main(int argc, char **argv)
         {
             shot("settings-device-tab-power-button");
             // The keyboard for the device PIN fits above the footer with the power button on the tab too (ATT-2020).
-            lv_area_t closed, open, restored;
+            lv_area_t closed, open, shrunk, page, field, restored;
             lv_obj_get_coords(tabs, &closed);
             auto *keyboard = lv_obj_get_child_by_type(settings.getScreen(), 0, &lv_keyboard_class);
             auto *pin = findWidget(lv_obj_get_child(lv_tabview_get_content(tabs), 2), &lv_textarea_class);
@@ -186,7 +186,11 @@ int main(int argc, char **argv)
                 assert(!lv_obj_has_flag(keyboard, LV_OBJ_FLAG_HIDDEN));
                 shot("settings-device-tab-power-button-keyboard");
                 lv_obj_get_coords(keyboard, &open);
-                assert(open.x1 == 0 && open.x2 == 479 && open.y2 < 480 - ScreenChrome::Bottom);
+                lv_obj_get_coords(tabs, &shrunk);
+                lv_obj_get_coords(lv_obj_get_parent(pin), &page);
+                lv_obj_get_coords(pin, &field);
+                assert(open.x1 == 0 && open.x2 == 479 && open.y1 > shrunk.y2 && open.y2 < 480 - ScreenChrome::Bottom);
+                assert(LayoutCheck::inside(field, page) && LayoutCheck::inside(field, shrunk));
                 lv_obj_send_event(keyboard, LV_EVENT_CANCEL, nullptr);
                 settle();
                 lv_obj_update_layout(settings.getScreen());

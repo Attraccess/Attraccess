@@ -2,9 +2,10 @@
 
 #include "settings/settings.hpp"
 
-// The on-screen keyboard of the connection settings (ATT-2020), driven by real touches: it opens
-// for every field between the tabs and the device footer, types into the tapped field, and gives
-// the tabs their full height back when it closes, also when the tab changes.
+// The on-screen keyboard of the connection settings (ATT-2020): it opens for every field between
+// the tabs and the device footer, types into the tapped field, and gives the tabs their full height
+// back when it closes, also when the tab changes. Opening, typing, tab changes and swipes are real
+// touches; the hide key, the check mark, Save and the PIN unlock are sent as events.
 namespace
 {
     constexpr uint32_t FieldCount = 4;
@@ -28,7 +29,7 @@ namespace
         for (int i = 0; i < rounds; ++i)
         {
             lv_timer_handler();
-            SDL_Delay(20);
+            hostAdvanceMillis(20);
         }
         lv_obj_update_layout(lv_screen_active());
     }
@@ -78,7 +79,7 @@ void testConnectionSettingsKeyboard(SdlDisplay &display, const std::filesystem::
         // Direct children: the PIN lock overlay has a keyboard of its own.
         auto *tabs = childOfType(settings.getScreen(), &lv_tabview_class);
         auto *keyboard = childOfType(settings.getScreen(), &lv_keyboard_class);
-        auto *overlay = lv_obj_get_child(settings.getScreen(), -1);
+        auto *overlay = childOfType(settings.getScreen(), &lv_obj_class);
         const auto open = [&] { return !lv_obj_has_flag(keyboard, LV_OBJ_FLAG_HIDDEN); };
         const auto fieldOf = [&](const Field &field) {
             return childOfType(lv_obj_get_child(lv_tabview_get_content(tabs), field.tab), &lv_textarea_class, field.index);
@@ -95,12 +96,18 @@ void testConnectionSettingsKeyboard(SdlDisplay &display, const std::filesystem::
         assert(!open() && closed.x1 == 0 && closed.x2 == 479 && closed.y1 == ScreenChrome::Top && closed.y2 == 479);
         const auto expectClosed = [&] {
             assert(!open() && sameArea(coordsOf(tabs), closed));
+            for (const Field &field : fields) assert(!lv_obj_has_state(fieldOf(field), LV_STATE_FOCUSED));
             // Nothing stays scrolled past the end of the content.
             for (uint32_t tab = 0; tab < 3; ++tab)
             {
                 auto *page = lv_obj_get_child(lv_tabview_get_content(tabs), tab);
                 assert(lv_obj_get_scroll_y(page) == 0 || lv_obj_get_scroll_bottom(page) >= 0);
             }
+        };
+        const auto tapKey = [&] {
+            // The second key of the first row on the letters, the first one on the number pad.
+            const lv_area_t keys = coordsOf(keyboard);
+            tap(display, 64, keys.y1 + lv_area_get_height(&keys) / 8);
         };
         const auto expectOpenFor = [&](const Field &field) {
             settle(22); // the field scrolls into view with an animation
@@ -111,7 +118,7 @@ void testConnectionSettingsKeyboard(SdlDisplay &display, const std::filesystem::
             assert(area.y1 == closed.y1);
             // The whole field is visible, between the tab bar and the keyboard.
             const lv_area_t page = coordsOf(lv_obj_get_parent(input));
-            assert(LayoutCheck::inside(box, page) && box.y2 <= area.y2);
+            assert(LayoutCheck::inside(box, page) && LayoutCheck::inside(box, area));
             // The cursor and highlight are on this field and on no other.
             for (const Field &other : fields) assert(lv_obj_has_state(fieldOf(other), LV_STATE_FOCUSED) == (fieldOf(other) == input));
         };
@@ -128,9 +135,7 @@ void testConnectionSettingsKeyboard(SdlDisplay &display, const std::filesystem::
                 tap(display, input);
                 expectOpenFor(field);
                 capture(std::string("settings-keyboard-") + field.name);
-                // The second key of the first row on the letters, the first one on the number pad.
-                const lv_area_t keys = coordsOf(keyboard);
-                tap(display, 64, keys.y1 + lv_area_get_height(&keys) / 8);
+                tapKey();
                 typed += field.mode == LV_KEYBOARD_MODE_NUMBER ? "1" : "q";
                 assert(lv_textarea_get_text(input) == typed);
                 lv_obj_send_event(keyboard, close, nullptr);
@@ -145,7 +150,27 @@ void testConnectionSettingsKeyboard(SdlDisplay &display, const std::filesystem::
         // Another field on the same tab: the keyboard stays and types there.
         tap(display, fieldOf(fields[0]));
         expectOpenFor(fields[0]);
-        lv_obj_send_event(fieldOf(fields[1]), LV_EVENT_CLICKED, nullptr);
+        lv_obj_scroll_to_view(fieldOf(fields[1]), LV_ANIM_OFF);
+        settle();
+        tap(display, fieldOf(fields[1]));
+        expectOpenFor(fields[1]);
+        const std::string ssid = lv_textarea_get_text(fieldOf(fields[0])), password = lv_textarea_get_text(fieldOf(fields[1]));
+        tapKey();
+        assert(lv_textarea_get_text(fieldOf(fields[0])) == ssid && lv_textarea_get_text(fieldOf(fields[1])) == password + "q");
+        lv_textarea_set_text(fieldOf(fields[1]), password.c_str());
+
+        // A scroll that starts on another field moves neither the keyboard nor the highlight.
+        auto *wifiPage = lv_obj_get_parent(fieldOf(fields[1]));
+        lv_obj_scroll_to_view(fieldOf(fields[0]), LV_ANIM_OFF);
+        settle();
+        const lv_area_t pressed = coordsOf(fieldOf(fields[0]));
+        const int32_t pressedY = (pressed.y1 + pressed.y2) / 2, scrolled = lv_obj_get_scroll_y(wifiPage);
+        touch(display, SDL_EVENT_MOUSE_BUTTON_DOWN, 240, pressedY);
+        for (int32_t dy = 15; dy <= 60; dy += 15) touch(display, SDL_EVENT_MOUSE_MOTION, 240, pressedY - dy);
+        touch(display, SDL_EVENT_MOUSE_BUTTON_UP, 240, pressedY - 60);
+        settle(40);
+        assert(lv_obj_get_scroll_y(wifiPage) != scrolled);
+        lv_obj_scroll_to_view(fieldOf(fields[1]), LV_ANIM_OFF);
         expectOpenFor(fields[1]);
 
         // A rejected save jumps to the field to correct and opens the keyboard there, also from another field's keyboard.
@@ -159,6 +184,26 @@ void testConnectionSettingsKeyboard(SdlDisplay &display, const std::filesystem::
         expectOpenFor(fields[2]);
         assert(lv_tabview_get_tab_active(tabs) == 1);
         capture("settings-keyboard-rejected-url");
+
+        // A switch tapped meanwhile does not take the cursor and highlight away from the field.
+        tap(display, fieldOf(fields[2]));
+        expectOpenFor(fields[2]);
+        auto *ssl = findWidget(lv_obj_get_child(lv_tabview_get_content(tabs), 1), &lv_switch_class);
+        const bool useSsl = lv_obj_has_state(ssl, LV_STATE_CHECKED);
+        lv_obj_scroll_to_view(ssl, LV_ANIM_OFF);
+        settle();
+        tap(display, ssl);
+        assert(lv_obj_has_state(ssl, LV_STATE_CHECKED) != useSsl);
+        lv_obj_set_state(ssl, LV_STATE_CHECKED, useSsl);
+        lv_obj_scroll_to_view(fieldOf(fields[2]), LV_ANIM_OFF);
+        expectOpenFor(fields[2]);
+
+        // The same rejected save from a closed keyboard, whose opening resizes the tabs during the jump.
+        tapTab(0);
+        expectClosed();
+        save(0);
+        expectOpenFor(fields[2]);
+        assert(lv_tabview_get_tab_active(tabs) == 1);
         lv_textarea_set_text(fieldOf(fields[2]), "reader.test");
         lv_textarea_set_text(fieldOf(fields[3]), "12");
         save(1);
@@ -200,7 +245,7 @@ void testConnectionSettingsKeyboard(SdlDisplay &display, const std::filesystem::
         expectOpenFor(fields[3]);
         settings.enablePinLock();
         settle();
-        assert(sameArea(coordsOf(overlay), closed));
+        assert(lv_obj_is_visible(overlay) && lv_obj_get_index(overlay) > lv_obj_get_index(keyboard) && sameArea(coordsOf(overlay), closed));
         capture("settings-keyboard-pin-lock");
         lv_textarea_set_text(findWidget(overlay, &lv_textarea_class), Settings::getDeviceConfig().passCode.c_str());
         lv_obj_send_event(findWidget(overlay, &lv_keyboard_class), LV_EVENT_READY, nullptr);
@@ -210,22 +255,46 @@ void testConnectionSettingsKeyboard(SdlDisplay &display, const std::filesystem::
         settle();
         expectClosed();
 
+        // The rows of the opened Wi-Fi list are readable: dark text on the brand color, chosen or pressed.
+        tapTab(0);
+        auto *networks = findWidget(lv_obj_get_child(lv_tabview_get_content(tabs), 0), &lv_dropdown_class);
+        tap(display, networks);
+        assert(lv_dropdown_is_open(networks));
+        auto *list = lv_dropdown_get_list(networks);
+        const std::pair<lv_state_t, lv_color_t> rows[] = {
+            {LV_STATE_CHECKED, DisplayTheme::primary()},
+            {LV_STATE_PRESSED, DisplayTheme::primaryPressed()},
+            {LV_STATE_CHECKED | LV_STATE_PRESSED, DisplayTheme::primaryPressed()},
+        };
+        for (const auto &[state, color] : rows)
+        {
+            lv_obj_add_state(list, state);
+            assert(lv_color_eq(lv_obj_get_style_bg_color(list, LV_PART_SELECTED), color));
+            assert(lv_color_eq(lv_obj_get_style_text_color(list, LV_PART_SELECTED), DisplayTheme::onPrimary()));
+            if (state & LV_STATE_PRESSED) assert(lv_obj_get_style_recolor_opa(list, LV_PART_SELECTED) == LV_OPA_TRANSP);
+            lv_obj_remove_state(list, state);
+        }
+        // A tap on a field closes the list and opens the keyboard.
+        tap(display, fieldOf(fields[1]));
+        assert(!lv_dropdown_is_open(networks));
+        expectOpenFor(fields[1]);
+        // The list opened over the keyboard leaves the highlight on the field.
+        lv_obj_scroll_to_view(networks, LV_ANIM_OFF);
+        settle();
+        tap(display, networks);
+        assert(lv_dropdown_is_open(networks) && !lv_obj_has_state(networks, LV_STATE_FOCUSED));
+        assert(lv_obj_has_state(fieldOf(fields[1]), LV_STATE_FOCUSED));
+        lv_refr_now(nullptr);
+        assert(display.pollEvents());
+        screenshotScreen(directory, "settings-keyboard-wifi-list.png"); // the list covers the page on purpose
+        lv_dropdown_close(networks);
+        lv_obj_send_event(keyboard, LV_EVENT_CANCEL, nullptr);
+        settle();
+        expectClosed();
+
         Display::transitionToScreen(&Display::initScreen);
         settle();
         settings.enablePinLock();
     }
-
-    // Last, because LVGL leaves the list as the last child of the screen, where the PIN lock overlay is looked up above.
-    // The chosen network in the opened list is readable: dark text on the brand color.
-    auto *networks = findWidget(lv_obj_get_child(lv_tabview_get_content(childOfType(settings.getScreen(), &lv_tabview_class)), 0), &lv_dropdown_class);
-    lv_dropdown_open(networks);
-    settle();
-    auto *list = lv_dropdown_get_list(networks);
-    lv_obj_add_state(list, LV_STATE_CHECKED);
-    assert(lv_color_eq(lv_obj_get_style_bg_color(list, LV_PART_SELECTED), DisplayTheme::primary()));
-    assert(lv_color_eq(lv_obj_get_style_text_color(list, LV_PART_SELECTED), DisplayTheme::onPrimary()));
-    lv_obj_remove_state(list, LV_STATE_CHECKED);
-    lv_dropdown_close(networks);
-    settle();
     State::setDefaultLanguage("de");
 }

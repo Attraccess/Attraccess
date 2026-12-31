@@ -1,6 +1,7 @@
 #include "display/i18n.hpp"
 #include "connectionConfigurationScreen.hpp"
 #include "../../shared/screenChrome.hpp"
+#include "../../shared/textEditor.hpp"
 #include "../../theme.hpp"
 #include "../../fonts/attractap_fonts.hpp"
 #include <string>
@@ -252,15 +253,10 @@ void ConnectionConfigurationScreen::createDeviceTab(const DeviceConfig &deviceCo
    lv_obj_t *containerForSaveButtonDevice = this->createSaveContainer(deviceTab);
    this->createSaveButton(containerForSaveButtonDevice);
 
-   this->keyboard = lv_keyboard_create(this->screen);
-   DisplayTheme::keyboard(this->keyboard);
-   lv_obj_set_width(this->keyboard, lv_pct(100));
-   lv_obj_set_height(this->keyboard, lv_pct(45));
+   this->keyboard = TextEditor::createKeyboard(this->screen, &ConnectionConfigurationScreen::onKeyboardEvent, this);
    // Keeps the bottom keys clear of the device footer.
    lv_obj_set_style_margin_bottom(this->keyboard, ScreenChrome::Bottom, LV_PART_MAIN);
-   lv_obj_set_align(this->keyboard, LV_ALIGN_CENTER);
    lv_obj_add_flag(this->keyboard, LV_OBJ_FLAG_HIDDEN);
-   lv_obj_add_event_cb(this->keyboard, &ConnectionConfigurationScreen::onKeyboardEvent, LV_EVENT_ALL, this);
 
    // Default target
    lv_keyboard_set_textarea(this->keyboard, this->wifiSSID);
@@ -296,6 +292,7 @@ void ConnectionConfigurationScreen::createWifiTab(const NetworkConfig &networkCo
    lv_obj_set_align(this->wifiSelectNetwork, LV_ALIGN_CENTER);
    lv_obj_add_flag(this->wifiSelectNetwork, LV_OBJ_FLAG_SCROLL_ON_FOCUS);
    lv_obj_add_event_cb(this->wifiSelectNetwork, &ConnectionConfigurationScreen::onWifiDropdownEvent, LV_EVENT_VALUE_CHANGED, this);
+   lv_obj_add_event_cb(this->wifiSelectNetwork, &ConnectionConfigurationScreen::onWifiDropdownFocused, LV_EVENT_FOCUSED, this);
 
    this->labelForWifiSSID = lv_label_create(wifiTab);
    lv_obj_set_width(this->labelForWifiSSID, LV_SIZE_CONTENT);
