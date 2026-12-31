@@ -17,12 +17,9 @@ an output, react to an input or an event).
 ## Prerequisites
 
 - A paid Attraccess license that includes the **`wago`** license module. The WAGO plugin is a commercial add-on: the
-  community key for non-profit use alone does **not** unlock it. A WAGO license key can be added next to the community
-  key under **Settings → General → License keys** (see [License keys](settings/overview.md#license-keys)). Without the
-  module the plugin is not loaded and appears in **Settings → Plugins** as **License missing**. After you add a valid
-  license key with the module, Attraccess restarts and loads the plugin. See
-  [Installing Plugins](plugins/installing-plugins.md#license-missing). Licenses:
-  [contact@attraccess.com](mailto:contact@attraccess.com).
+  free license does **not** cover it. Please contact us: [contact@attraccess.com](mailto:contact@attraccess.com). Without the
+  module the plugin is not loaded and appears in **Settings → Plugins** as **License missing**. See
+  [Installing Plugins](plugins/installing-plugins.md#license-missing).
 - Attraccess 2.1.0-beta.0 or newer and the `wago` plugin, installed as described in
   [Installing Plugins](plugins/installing-plugins.md). It needs the `PLUGIN_STORAGE`, `ACCESS_MQTT_SERVERS`,
   `TRIGGER_FLOWS`, `MANAGE_SECRETS` and `PUBLISH_SCADA_DATA` permissions.

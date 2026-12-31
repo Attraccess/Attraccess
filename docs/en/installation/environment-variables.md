@@ -2,7 +2,7 @@
 
 <!-- llms-description: Reference of all environment variables of Attraccess: database, storage, logs, sessions, plugins, license server, backups, Coolify and balena, and where moved settings are now. -->
 
-Environment variables are the settings Attraccess reads **when it starts**. You need them for the technical side of the server. Everything else, for example the email server, languages and licenses, you set in the app under [Settings](settings/overview.md).
+Environment variables are the settings Attraccess reads **when it starts**. You need them for the technical side of the server. Everything else, for example the email server and languages, you set in the app under [Settings](settings/overview.md).
 
 ```mermaid
 flowchart LR
@@ -131,7 +131,7 @@ Attraccess can check new passwords against [known data leaks](settings/security.
 | Variable                 | Default                          | Description                                                                          |
 | ------------------------ | -------------------------------- | ------------------------------------------------------------------------------------ |
 | `LICENSE_SERVER_ENABLED` | `true`                           | `false`: no contact with the [license server](installation/license-server.md) at all |
-| `TELEMETRY_ENABLED`      | `true`                           | `false`: no daily report. Licenses still arrive.                                     |
+| `TELEMETRY_ENABLED`      | `true`                           | `false`: no daily report                                                             |
 | `LICENSE_SERVER_URL`     | `https://license.attraccess.com` | Address of the license server                                                        |
 
 ## SSL / TLS

@@ -481,18 +481,18 @@ Wurde das Gerät schon ohne Schritt 1 aktualisiert, sind die Duplicati-Einstellu
 
 ## Lizenzserver und Telemetrie nach einem Update
 
-Ab der Version mit dem [Lizenzserver](installation/license-server.md) verbindet sich Attraccess von selbst mit `https://license.attraccess.com`. Es holt Lizenzen und sendet einmal am Tag einen Bericht mit Zahlen. Der Bericht wird mit der Adresse Ihrer Installation gespeichert, ist also nicht anonym; siehe [Datenschutz / DSGVO](installation/license-server.md#datenschutz-dsgvo).
+Ab der Version mit dem [Lizenzserver](installation/license-server.md) verbindet sich Attraccess von selbst mit `https://license.attraccess.com`. Die Verbindung dient der Lizenz, und Attraccess sendet darüber einmal am Tag einen Bericht mit Zahlen. Der Bericht wird mit der Adresse Ihrer Installation gespeichert, ist also nicht anonym; siehe [Datenschutz / DSGVO](installation/license-server.md#datenschutz-dsgvo).
 
 Wenn Sie das nicht möchten, tragen Sie **vor** dem Update eine dieser Zeilen in Ihre Konfiguration ein:
 
 ```bash
 # Gar kein Kontakt
 LICENSE_SERVER_ENABLED=false
-# Oder: Lizenzen ja, täglicher Bericht nein
+# Oder: nur kein täglicher Bericht
 TELEMETRY_ENABLED=false
 ```
 
-Selbst eingefügte Lizenzschlüssel bleiben, wie sie sind.
+Haben Sie eine bezahlte Lizenz? Dann wenden Sie sich an uns, bevor Sie den Lizenzserver abschalten: [contact@attraccess.com](mailto:contact@attraccess.com).
 
 ## Siehe auch
 

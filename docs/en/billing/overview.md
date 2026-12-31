@@ -15,7 +15,7 @@ flowchart LR
 ```
 
 > [!NOTE]
-> Billing is a licensed module. Without it, there is no **Billing** in the sidebar. See [License Keys](settings/overview.md#license-keys).
+> Billing is a licensed module. Without it, there is no **Billing** in the sidebar. See [License](settings/overview.md#license).
 
 ## For everyone
 

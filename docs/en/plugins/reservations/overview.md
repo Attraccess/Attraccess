@@ -46,7 +46,7 @@ If you don't answer the question two days before, the booking simply stays.
 
 ## What you need
 
-- A paid licence with the module `reservations`. The free community licence does not include it (see [License missing](plugins/installing-plugins.md#license-missing)). You can add the key next to your community key. Licences: [contact@attraccess.com](mailto:contact@attraccess.com).
+- A paid licence with the module `reservations`. The free community licence does not include it (see [License missing](plugins/installing-plugins.md#license-missing)). Please contact us: [contact@attraccess.com](mailto:contact@attraccess.com).
 - Attraccess 2.1 or newer.
 - For emails: a working [email server](setup/smtp-email.md). Without it, messages in the app and on the phone still work.
 

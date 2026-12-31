@@ -17,7 +17,7 @@ The documentation pages are plain Markdown files. English pages live under https
 - [Mobile Usage (PWA)](https://docs.attraccess.com/en/end-user/mobile-pwa.md): How to put Attraccess on your phone's home screen, find your way around on a phone, and what happens when an update is ready.
 
 ## English: Getting Started
-- [Overview](https://docs.attraccess.com/en/getting-started/overview.md): What Attraccess can do for a workshop, lab or production site, which parts it consists of, and how licensing and activation work.
+- [Overview](https://docs.attraccess.com/en/getting-started/overview.md): What Attraccess can do for a workshop, lab or production site, which parts it consists of, and who may use it for free.
 - [System Requirements](https://docs.attraccess.com/en/getting-started/requirements.md): Lists the server, network, client and optional component requirements for running Attraccess as a Docker container.
 - [Quick Start](https://docs.attraccess.com/en/getting-started/quick-start.md): Step-by-step guide to get Attraccess running in minutes with Docker Compose and complete the first-time setup.
 
@@ -28,7 +28,7 @@ The documentation pages are plain Markdown files. English pages live under https
 - [Set up a balena device](https://docs.attraccess.com/en/installation/balena-setup.md): How to set up Attraccess on a balena device with only a domain and a backup target, find the passwords, choose DNS and certificate, replace a device, change the main secret and solve startup messages.
 - [Update a balena device](https://docs.attraccess.com/en/installation/balena-update.md): How to update an existing balena device to the version that creates its passwords itself - fresh backup first, two starts, which device and fleet variables to delete, and how to go back.
 - [Environment Variables](https://docs.attraccess.com/en/installation/environment-variables.md): Reference of all environment variables of Attraccess: database, storage, logs, sessions, plugins, license server, backups, Coolify and balena, and where moved settings are now.
-- [License server and telemetry](https://docs.attraccess.com/en/installation/license-server.md): How licenses reach Attraccess from the license server by themselves, exactly which data your installation sends, and how to switch it off.
+- [License server and telemetry](https://docs.attraccess.com/en/installation/license-server.md): What the connection to the license server is for, exactly which data your installation sends, and how to switch it off.
 - [SSL Setup](https://docs.attraccess.com/en/installation/ssl-setup.md): How to give Attraccess an HTTPS address with Nginx Proxy Manager or Traefik, how to use your own certificate, and a self-signed one for tests.
 - [Updating](https://docs.attraccess.com/en/installation/updating.md): How to update Attraccess with Docker, Portainer or Coolify, which environment variables to delete, and the special steps for 2.1 (flows) and for coming from 1.x (SQLite).
 - [Backup & Restore](https://docs.attraccess.com/en/installation/backup-restore.md): What a backup of Attraccess must contain, how to make and restore one with Docker Compose, Coolify and on balena, and what to keep besides it.
@@ -156,7 +156,7 @@ The documentation pages are plain Markdown files. English pages live under https
 - [Zigbee2MQTT](https://docs.attraccess.com/en/plugins/zigbee2mqtt/overview.md): Connect Zigbee2MQTT to Attraccess: pair Zigbee devices, rename, switch and remove them, use them in flows, update their firmware and move a Gen4 Shelly to Zigbee.
 
 ## English: System Settings
-- [Overview](https://docs.attraccess.com/en/settings/overview.md): Administrator overview of the Settings page: where each setting is, application settings, license keys, and who can see machines and their use.
+- [Overview](https://docs.attraccess.com/en/settings/overview.md): Administrator overview of the Settings page: where each setting is, application settings, license, and who can see machines and their use.
 - [Security](https://docs.attraccess.com/en/settings/security.md): Who may sign in and register, two-factor and password rules, sign-in throttling, network restriction, the main secret, trusted proxies, approved websites and fail2ban.
 - [Audit log](https://docs.attraccess.com/en/settings/audit-log.md): How to find out who changed what and when in Attraccess, how to export events, what is recorded, and how to set recording and retention.
 - [System alerts](https://docs.attraccess.com/en/settings/system-alerts.md): How Attraccess tells the people who can fix it about lasting SSO, email and MQTT failures, and how the notification centre keeps every notification.
@@ -217,7 +217,7 @@ The documentation pages are plain Markdown files. English pages live under https
 - [Mobile Nutzung (PWA)](https://docs.attraccess.com/de/end-user/mobile-pwa.md): Wie Sie Attraccess auf den Startbildschirm Ihres Smartphones legen, sich dort zurechtfinden und was bei einem Update passiert.
 
 ## Deutsch: Erste Schritte
-- [Überblick](https://docs.attraccess.com/de/getting-started/overview.md): Was Attraccess für Werkstatt, Labor oder Produktion leistet, aus welchen Teilen es besteht und wie Lizenzierung und Aktivierung funktionieren.
+- [Überblick](https://docs.attraccess.com/de/getting-started/overview.md): Was Attraccess für Werkstatt, Labor oder Produktion leistet, aus welchen Teilen es besteht und wer es kostenlos nutzen darf.
 - [Systemanforderungen](https://docs.attraccess.com/de/getting-started/requirements.md): Listet die Anforderungen an Server, Netzwerk, Clients und optionale Komponenten für den Betrieb von Attraccess als Docker-Container auf.
 - [Schnellstart](https://docs.attraccess.com/de/getting-started/quick-start.md): Schritt-für-Schritt-Anleitung, um Attraccess mit Docker Compose in wenigen Minuten zu starten und die Ersteinrichtung abzuschließen.
 
@@ -228,7 +228,7 @@ The documentation pages are plain Markdown files. English pages live under https
 - [balena-Gerät einrichten](https://docs.attraccess.com/de/installation/balena-setup.md): So richten Sie Attraccess auf einem balena-Gerät ein: Variablen, Passwörter, DNS und Zertifikat, Gerät ersetzen, Hauptgeheimnis ändern und Startmeldungen beheben.
 - [balena-Gerät aktualisieren](https://docs.attraccess.com/de/installation/balena-update.md): So aktualisieren Sie ein bestehendes balena-Gerät, das seine Passwörter danach selbst erzeugt: Backup, zwei Starts, zu löschende Variablen und der Weg zurück.
 - [Umgebungsvariablen](https://docs.attraccess.com/de/installation/environment-variables.md): Alle Umgebungsvariablen von Attraccess: Datenbank, Speicher, Protokolle, Sitzungen, Plugins, Lizenzserver, Backups, Coolify und balena, und wo umgezogene Einstellungen jetzt stehen.
-- [Lizenzserver und Telemetrie](https://docs.attraccess.com/de/installation/license-server.md): Wie Lizenzen von selbst vom Lizenzserver zu Attraccess kommen, welche Daten Ihre Installation genau sendet und wie Sie das abschalten.
+- [Lizenzserver und Telemetrie](https://docs.attraccess.com/de/installation/license-server.md): Wozu die Verbindung zum Lizenzserver dient, welche Daten Ihre Installation genau sendet und wie Sie das abschalten.
 - [SSL einrichten](https://docs.attraccess.com/de/installation/ssl-setup.md): Wie Sie Attraccess mit dem Nginx Proxy Manager oder Traefik eine HTTPS-Adresse geben, Ihr eigenes Zertifikat nutzen und für Tests ein selbst-signiertes.
 - [Aktualisierung](https://docs.attraccess.com/de/installation/updating.md): Attraccess mit Docker, Portainer oder Coolify aktualisieren, welche Umgebungsvariablen Sie löschen und die besonderen Schritte für 2.1 (Flows) und den Umstieg von 1.x (SQLite).
 - [Backup & Wiederherstellung](https://docs.attraccess.com/de/installation/backup-restore.md): Was ein Backup von Attraccess enthalten muss, wie Sie es mit Docker Compose, Coolify und auf balena erstellen und wiederherstellen und was Sie zusätzlich aufbewahren.
@@ -356,7 +356,7 @@ The documentation pages are plain Markdown files. English pages live under https
 - [Zigbee2MQTT](https://docs.attraccess.com/de/plugins/zigbee2mqtt/overview.md): Zigbee2MQTT mit Attraccess verbinden: Zigbee-Geräte koppeln, umbenennen, schalten und entfernen, in Flows nutzen, ihre Firmware aktualisieren und einen Gen4-Shelly auf Zigbee umstellen.
 
 ## Deutsch: Systemeinstellungen
-- [Überblick](https://docs.attraccess.com/de/settings/overview.md): Übersicht der Einstellungen für Administratoren: wo welche Einstellung steht, Anwendungseinstellungen, Lizenzschlüssel und wer Maschinen und ihre Nutzung sieht.
+- [Überblick](https://docs.attraccess.com/de/settings/overview.md): Übersicht der Einstellungen für Administratoren: wo welche Einstellung steht, Anwendungseinstellungen, Lizenz und wer Maschinen und ihre Nutzung sieht.
 - [Sicherheit](https://docs.attraccess.com/de/settings/security.md): Wer sich anmelden und registrieren darf, Zwei-Faktor- und Passwortregeln, Anmeldedrosselung, Netzwerkbeschränkung, das Hauptgeheimnis, vertrauenswürdige Proxys, zugelassene Websites und fail2ban.
 - [Audit-Protokoll](https://docs.attraccess.com/de/settings/audit-log.md): Wie Sie herausfinden, wer in Attraccess wann was geändert hat, Ereignisse exportieren, was protokolliert wird und wie Sie Aufzeichnung und Aufbewahrung einstellen.
 - [Systemwarnungen](https://docs.attraccess.com/de/settings/system-alerts.md): Wie Attraccess die Personen, die es beheben können, über dauerhafte SSO-, E-Mail- und MQTT-Fehler informiert und wie die Benachrichtigungszentrale jede Benachrichtigung aufbewahrt.

@@ -15,7 +15,7 @@ flowchart LR
 ```
 
 > [!NOTE]
-> Die Abrechnung ist ein lizenziertes Modul. Ohne sie gibt es in der Seitenleiste kein **Zahlungen**. Siehe [Lizenzschlüssel](settings/overview.md#lizenzschlüssel).
+> Die Abrechnung ist ein lizenziertes Modul. Ohne sie gibt es in der Seitenleiste kein **Zahlungen**. Siehe [Lizenz](settings/overview.md#lizenz).
 
 ## Für alle
 
