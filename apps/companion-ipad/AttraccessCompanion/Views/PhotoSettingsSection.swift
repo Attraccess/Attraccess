@@ -9,7 +9,8 @@ struct PhotoSettingsSection: View {
             LabeledContent("photos.title") { Text(state) }
             if audit.takesPhotos {
                 switch audit.access {
-                case .denied, .undecided:
+                case .undecided: Text("camera.undecided")
+                case .denied:
                     ProblemLabel(key: "camera.refused")
                     Text("camera.allow")
                 case .none: ProblemLabel(key: "camera.none")

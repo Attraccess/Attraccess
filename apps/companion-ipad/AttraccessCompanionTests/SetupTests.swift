@@ -78,6 +78,38 @@ import Testing
         #expect(rig.companion.phase == .running)
     }
 
+    /// Also when the app ends on the screen that says that there is no camera.
+    @Test func checksTheLockAfterTheAppEndedInTheMiddleOfTheSetup() async throws {
+        let rig = try withPin()
+        rig.camera.access = .none
+        await register(rig, photos: Self.open)
+        await rig.companion.choose(photos: true)
+        #expect(rig.companion.phase == .setup(.noCamera))
+        rig.mode.answer = .refuse
+        rig.restart()
+        #expect(rig.companion.phase == .setup(.checkingLock))
+        rig.companion.opened()
+        await rig.settle()
+        #expect(rig.mode.requests == [true])
+        #expect(rig.companion.phase == .setup(.lockRefused))
+        // Only until there is a result.
+        rig.restart()
+        #expect(rig.companion.phase == .running)
+    }
+
+    @Test func startsWithoutWhatAnEarlierRegistrationLeft() async throws {
+        let rig = try withPin()
+        rig.preferences.isOverridden = true
+        rig.preferences.serverLocked = true
+        rig.preferences.photoChoice = true
+        rig.companion.load()
+        await register(rig)
+        #expect(!rig.companion.isOverridden)
+        #expect(!rig.preferences.isOverridden)
+        #expect(!rig.preferences.serverLocked)
+        #expect(rig.preferences.photoChoice == nil)
+    }
+
     @Test func goesOnWhenTheCameraIsRefused() async throws {
         let rig = try withPin()
         rig.camera.access = .undecided

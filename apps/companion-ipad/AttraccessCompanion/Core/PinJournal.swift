@@ -66,6 +66,8 @@ final class PinJournal {
 
     private let folder: URL
     private var content: Content?
+    /// Whose file could not be read; tried again later.
+    private var unread: Registration?
     /// The event that is just being sent is not given up.
     var sending: UUID?
 
@@ -79,7 +81,20 @@ final class PinJournal {
     func open(for registration: Registration, now: Int) {
         let owner = "\(registration.server.absoluteString)|\(registration.deviceID)"
         if content?.owner == owner { return }
-        content = (try? Data(contentsOf: file)).flatMap { try? JSONDecoder().decode(Content.self, from: $0) }
+        content = nil
+        unread = nil
+        do {
+            content = try JSONDecoder().decode(Content.self, from: Data(contentsOf: file))
+        } catch CocoaError.fileReadNoSuchFile {
+        } catch is DecodingError {
+            // Nobody can tell how many there were; the next entry says at least that something is missing.
+            deleteFiles()
+            content = Content(owner: owner, lost: 1)
+            return save()
+        } catch {
+            unread = registration
+            return
+        }
         guard content?.owner == owner else {
             deleteFiles()
             content = Content(owner: owner)
@@ -93,9 +108,15 @@ final class PinJournal {
         save()
     }
 
+    /// Tries again to read what could not be read.
+    func reopen(now: Int) {
+        if let unread { open(for: unread, now: now) }
+    }
+
     /// The registration is gone, and with it what was not sent.
     func forget() {
         content = nil
+        unread = nil
         deleteFiles()
     }
 
@@ -117,6 +138,7 @@ final class PinJournal {
 
     /// Does nothing on an iPad that is not registered.
     func record(_ event: PinEvent) {
+        reopen(now: event.happenedAt)
         guard var content else { return }
         var event = event
         if content.lost > 0 { event.lost = content.lost }
@@ -181,6 +203,20 @@ final class PinJournal {
 
     func remove(_ photo: PinPhoto) {
         removePhotos { $0.event == photo.event && $0.camera == photo.camera }
+        save()
+    }
+
+    /// The server did not take it now: the others go first, so that one it never takes does not hold them up.
+    func postpone(_ photo: PinPhoto) {
+        guard let index = photos.firstIndex(where: { $0.event == photo.event && $0.camera == photo.camera }),
+              let photo = content?.photos.remove(at: index)
+        else { return }
+        content?.photos.append(photo)
+        save()
+    }
+
+    func removeAllPhotos() {
+        removePhotos { _ in true }
         save()
     }
 

@@ -27,6 +27,7 @@ final class PinAudit {
         var later: Duration = .seconds(60)
         /// The two photos together.
         var capture: Duration = .seconds(5)
+        var tidyEvery: Duration = .seconds(3600)
     }
 
     typealias Upload = @MainActor (URLRequest, Data) async throws -> Int
@@ -57,6 +58,8 @@ final class PinAudit {
     /// The wrong PIN whose photos are being taken, and the cameras that are still to answer.
     @ObservationIgnored private var capture: (event: UUID, missing: Set<CameraPosition>)?
     @ObservationIgnored private var captureEnd: Task<Void, Never>?
+    /// Also without a connection, photos do not stay longer than they may.
+    @ObservationIgnored private var tidying: Task<Void, Never>?
 
     init(
         journal: PinJournal, camera: PinCamera, preferences: Preferences, connection: CompanionConnection,
@@ -110,7 +113,7 @@ final class PinAudit {
         noteAccess()
     }
 
-    private func noteAccess() {
+    func noteAccess() {
         let before = access
         access = camera.access
         if access != before, isOnline { connection.send(.cameraAccess(access)) }
@@ -121,12 +124,23 @@ final class PinAudit {
     func open(for registration: Registration) {
         server = registration.server
         access = camera.access
+        // The app may have been started before anybody could read them.
+        settings = preferences.photoSettings
         journal.open(for: registration, now: now)
+        tidying?.cancel()
+        tidying = Task { [weak self, timing] in
+            while !Task.isCancelled {
+                try? await Task.sleep(for: timing.tidyEvery)
+                guard let self else { return }
+                journal.dropOldPhotos(now: now)
+            }
+        }
     }
 
     func forget() {
         disconnected()
         endCapture(.appClosed)
+        tidying?.cancel()
         journal.forget()
         server = nil
         settings = nil
@@ -136,6 +150,8 @@ final class PinAudit {
     func unknownToServer() {
         settings = nil
         preferences.photoSettings = nil
+        endCapture(.failed)
+        journal.removeAllPhotos()
     }
 
     func record(_ kind: PinEvent.Kind, succeeded: Bool = true) {
@@ -144,6 +160,7 @@ final class PinAudit {
 
     func recordWrongPin(tries: Int) {
         guard server != nil else { return }
+        journal.dropOldPhotos(now: now)
         var event = PinEvent(kind: .entered, succeeded: false, happenedAt: now, wrongTries: tries)
         let problem = takesPhotos ? photoProblem : nil
         if takesPhotos { event.cameras = CameraPosition.allCases.map { .init(camera: $0, problem: problem) } }
@@ -161,7 +178,7 @@ final class PinAudit {
 
     /// What is known before the cameras are even started.
     private var photoProblem: PhotoProblem? {
-        access = camera.access
+        noteAccess()
         return switch access {
         case .none: .noCamera
         case .denied, .undecided: .noPermission
@@ -177,7 +194,10 @@ final class PinAudit {
         }
         Task {
             await page.lendCamera()
-            guard capture?.event == event else { return }
+            guard capture?.event == event else {
+                // Given up before the page let go of the camera. The next one, if there is one, gives it back.
+                return capture == nil ? page.returnCamera() : ()
+            }
             camera.start { self.photoArrived(of: event, $0, $1) }
         }
     }
@@ -193,8 +213,10 @@ final class PinAudit {
         guard let capture else { return }
         self.capture = nil
         captureEnd?.cancel()
-        camera.stop()
-        page.returnCamera()
+        camera.stop { [self] in
+            // Otherwise the next photos are being taken, and the page gets it back after those.
+            if self.capture == nil { page.returnCamera() }
+        }
         for position in capture.missing { journal.finish(capture.event, position, with: .failure(problem)) }
         deliver()
     }
@@ -205,6 +227,7 @@ final class PinAudit {
     func signedIn(understands: Bool) {
         guard understands else { return }
         isOnline = true
+        journal.reopen(now: now)
         journal.dropOldPhotos(now: now)
         sendChoice()
         deliver()
@@ -293,6 +316,7 @@ final class PinAudit {
         case "upload":
             return await bring(photo, token: answer.token ?? "")
         default:
+            journal.postpone(photo)
             return false
         }
     }
@@ -317,6 +341,7 @@ final class PinAudit {
             // The server will never take this one; it hears next that there is none.
             journal.finish(photo.event, photo.camera, with: .failure(.failed))
         default:
+            journal.postpone(photo)
             return false
         }
         return true

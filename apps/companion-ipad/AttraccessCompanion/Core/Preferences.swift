@@ -55,6 +55,12 @@ final class Preferences {
         set { defaults.set(newValue, forKey: "isPhotoQuestionOpen") }
     }
 
+    /// The setup is not finished before the lock was tried.
+    var isLockCheckDue: Bool {
+        get { defaults.bool(forKey: "isLockCheckDue") }
+        set { defaults.set(newValue, forKey: "isLockCheckDue") }
+    }
+
     /// The answer, until the server has one.
     var photoChoice: Bool? {
         get { defaults.object(forKey: "photoChoice") as? Bool }
@@ -73,8 +79,8 @@ final class Preferences {
     }
 
     func forgetRegistration() {
-        for key in ["serverLocked", "isOverridden", "canLock", "photoSettings", "isPhotoQuestionOpen", "photoChoice"] {
-            defaults.removeObject(forKey: key)
-        }
+        for key in [
+            "serverLocked", "isOverridden", "canLock", "photoSettings", "isPhotoQuestionOpen", "isLockCheckDue", "photoChoice",
+        ] { defaults.removeObject(forKey: key) }
     }
 }

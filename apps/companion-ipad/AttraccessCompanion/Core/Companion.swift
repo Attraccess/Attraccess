@@ -139,11 +139,16 @@ final class Companion {
         }
         if let registration { audit.open(for: registration) }
         phase = pin == nil ? .setup(.pin) : registration == nil ? .setup(.server(nil))
-            : preferences.isPhotoQuestionOpen ? .setup(.photos) : .running
-        guard phase == .running || phase == .setup(.photos) else { return }
+            : preferences.isPhotoQuestionOpen ? .setup(.photos) : preferences.isLockCheckDue ? .setup(.checkingLock) : .running
+        if isOpen, pin != nil, registration != nil { goOn() }
+    }
+
+    private func goOn() {
+        // The app ended before it tried the lock.
+        if phase == .setup(.checkingLock), !isCheckingLock { return checkLock() }
         // What the server last said applies before there is a connection.
-        if isOpen { applyLastKnownState() }
-        if isOpen { connect() }
+        applyLastKnownState()
+        connect()
     }
 
     // MARK: Opening and closing the app
@@ -155,10 +160,9 @@ final class Companion {
         closedAt = nil
         // iPadOS may have started the app before the iPad was unlocked for the first time.
         if phase == .unreadable { return load() }
-        guard registration != nil else { return }
-        applyLastKnownState()
-        connect()
-        askForCameraIfNeeded()
+        // Somebody may have changed it in the settings of the iPad.
+        audit.noteAccess()
+        if registration != nil { goOn() }
     }
 
     /// iPadOS stops a closed app soon, so it says goodbye itself.
@@ -260,6 +264,11 @@ final class Companion {
         }
         endRegistration()
         self.registration = registration
+        // Also what an earlier registration left when the app ended while it was being forgotten.
+        preferences.forgetRegistration()
+        preferences.isLockCheckDue = true
+        isOverridden = false
+        canLock = nil
         audit.open(for: registration)
         audit.learn(photos)
         // The server may forbid photos on every iPad; then there is nothing to ask.
@@ -286,11 +295,13 @@ final class Companion {
 
     /// Photos may be switched on in Attraccess at any time, but iPadOS never asks for the camera on a locked iPad.
     func askForCameraIfNeeded() {
-        guard isOpen, phase == .running, audit.takesPhotos, audit.access == .undecided else { return }
-        Task { [turn] in
+        // Before the sign-in nobody knows whether the server locks the iPad next.
+        guard isOpen, isSignedIn || isOverridden, phase == .running, audit.takesPhotos, audit.access == .undecided
+        else { return }
+        Task {
             // Not in turn: nobody may be there to answer iPadOS, and a lock command must not wait for that.
-            await turn?.value
-            guard isOpen, phase == .running, !isLocked, !lock.isLocked, !isCheckingLock else { return }
+            await settled()
+            guard isOpen, isSignedIn || isOverridden, phase == .running, !isLocked, !lock.isLocked, !isCheckingLock else { return }
             await audit.askForCamera()
         }
     }
@@ -306,6 +317,7 @@ final class Companion {
         inTurn {
             let works = await self.tryLock()
             self.isCheckingLock = false
+            self.preferences.isLockCheckDue = false
             self.note(canLock: works)
             if isSetup { self.phase = works ? .running : .setup(wasRefused ? .lockStillRefused : .lockRefused) }
             // The server asks for the state again with the next sign-in, and hears then what was found out.
@@ -396,10 +408,11 @@ final class Companion {
         case let .authenticated(welcome):
             self.welcome = welcome
             isSignedIn = true
+            showPage()
+            // First: iPadOS must not ask for the camera on an iPad that is about to be locked.
+            obey(locked: welcome.locked, commandID: welcome.commandId, isSignIn: true)
             hear(welcome.pinPhotos)
             audit.signedIn(understands: welcome.pinEvents == true)
-            showPage()
-            obey(locked: welcome.locked, commandID: welcome.commandId, isSignIn: true)
         case let .lock(commandID):
             obey(locked: true, commandID: commandID, isSignIn: false)
         case let .unlock(commandID):
@@ -475,6 +488,7 @@ final class Companion {
         // not answer the questions of the setup.
         if isLockRefused || [.setup(.photos), .setup(.cameraRefused), .setup(.noCamera)].contains(phase) {
             preferences.isPhotoQuestionOpen = false
+            preferences.isLockCheckDue = false
             phase = .running
         }
         // Whoever used the page before is signed out. Not when the lock failed: the page says why the stop did.
@@ -531,7 +545,7 @@ final class Companion {
         }
     }
 
-    /// For tests: everything that was asked for so far is done.
+    /// Everything that was asked for so far is done.
     func settled() async {
         while let current = turn {
             await current.value

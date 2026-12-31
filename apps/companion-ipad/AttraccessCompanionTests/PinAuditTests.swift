@@ -282,6 +282,131 @@ import Testing
         #expect(rig.socket.data(of: "COMPANION_CAMERA_ACCESS").last?["access"] as? String == "allowed")
     }
 
+    @Test func doesNotAskForTheCameraWhileTheServerLocksTheIpad() async {
+        let rig = Rig()
+        rig.camera.access = .undecided
+        rig.mode.answer = .silent
+        rig.preferences.photoSettings = PinPhotoSettings(allowed: true, recorded: true, chosen: true, notice: true)
+        rig.restart()
+        rig.companion.opened()
+        // It was open before; the server says next that it is locked now.
+        for _ in 0 ..< 50 { await Task.yield() }
+        #expect(rig.camera.questions == 0)
+        rig.socket.serverSends("COMPANION_REQUEST_AUTHENTICATION")
+        rig.socket.serverSends("COMPANION_AUTHENTICATED", [
+            "deviceId": 7, "name": "Laser iPad", "resources": [], "locked": true, "commandId": "a",
+            "pinEvents": true, "pinPhotos": Rig.photos(),
+        ])
+        #expect(await rig.eventually { rig.mode.requests.last == true })
+        for _ in 0 ..< 50 { await Task.yield() }
+        #expect(rig.camera.questions == 0)
+        rig.mode.answerLate()
+        await rig.settle()
+        #expect(rig.companion.isLocked)
+        #expect(rig.camera.questions == 0)
+    }
+
+    @Test func tellsTheServerWhenTheCameraWasForbiddenMeanwhile() async {
+        let rig = await ready()
+        rig.camera.access = .denied
+        #expect(!rig.companion.accepts(pin: "0000"))
+        await rig.settle()
+        #expect(rig.socket.data(of: "COMPANION_CAMERA_ACCESS").last?["access"] as? String == "denied")
+        rig.companion.closed()
+        rig.camera.access = .allowed
+        rig.companion.opened()
+        #expect(rig.companion.audit.access == .allowed)
+    }
+
+    @Test func knowsAfterTheFirstUnlockThatItTakesPhotos() async {
+        let rig = Rig()
+        rig.secrets.isUnreadable = true
+        rig.restart()
+        #expect(!rig.companion.audit.takesPhotos)
+        rig.preferences.photoSettings = PinPhotoSettings(allowed: true, recorded: true, chosen: true, notice: true)
+        rig.secrets.isUnreadable = false
+        rig.companion.opened()
+        #expect(rig.companion.audit.takesPhotos)
+    }
+
+    @Test func givesTheCameraBackToThePageOnlyOnceItIsFree() async {
+        let rig = await ready()
+        var switched: [Bool] = []
+        rig.companion.page.switchCamera = {
+            switched.append($0)
+            return true
+        }
+        rig.camera.stopsLate = true
+        #expect(!rig.companion.accepts(pin: "0000"))
+        await rig.settle()
+        #expect(switched == [false])
+        rig.camera.stopped?()
+        await rig.settle()
+        #expect(switched == [false, true])
+    }
+
+    @Test func givesTheCameraBackWhenThePageLetGoOfItTooLate() async {
+        let rig = await ready()
+        var switched: [Bool] = []
+        var letGo: CheckedContinuation<Void, Never>?
+        rig.companion.page.switchCamera = { isOn in
+            switched.append(isOn)
+            if !isOn { await withCheckedContinuation { letGo = $0 } }
+            return true
+        }
+        #expect(!rig.companion.accepts(pin: "0000"))
+        await rig.settle()
+        rig.companion.closed()
+        #expect(switched == [false])
+        letGo?.resume()
+        await rig.settle()
+        #expect(switched == [false, true])
+        #expect(rig.camera.starts == 0)
+    }
+
+    @Test func deletesPhotosThatAreTooOldAlsoWithoutAConnection() async {
+        let rig = Rig()
+        rig.auditTiming.tidyEvery = .milliseconds(20)
+        rig.preferences.photoSettings = PinPhotoSettings(allowed: true, recorded: true, chosen: true, notice: true)
+        rig.restart()
+        #expect(!rig.companion.accepts(pin: "0000"))
+        await rig.settle()
+        #expect(rig.companion.audit.unsentPhotos == 2)
+        rig.date += 8 * 24 * 3600
+        #expect(await rig.eventually { rig.companion.audit.unsentPhotos == 0 })
+        #expect(rig.companion.audit.unsentEvents == 1)
+    }
+
+    @Test func deletesPhotosWhenTheServerDoesNotKnowTheIpadAnyMore() async {
+        let rig = await ready()
+        #expect(!rig.companion.accepts(pin: "0000"))
+        await rig.settle()
+        #expect(rig.companion.audit.unsentPhotos == 2)
+        rig.socket.serverSends("COMPANION_UNAUTHORIZED")
+        await rig.settle()
+        #expect(rig.companion.audit.unsentPhotos == 0)
+        #expect((try? FileManager.default.contentsOfDirectory(atPath: rig.journalFolder.path)) == ["journal.json"])
+    }
+
+    @Test func doesNotLetOnePhotoHoldUpTheOthers() async {
+        let rig = Rig()
+        rig.auditTiming.later = .milliseconds(10)
+        rig.restart()
+        await rig.signIn(locked: false, photos: Rig.photos())
+        rig.uploadStatus = 500
+        #expect(!rig.companion.accepts(pin: "0000"))
+        await rig.settle()
+        await rig.answerEvent(photos: true)
+        await rig.answerPhoto()
+        let offers = { rig.socket.data(of: "COMPANION_PIN_PHOTO").map { $0["camera"] as? String } }
+        #expect(await rig.eventually { offers() == ["front", "back"] })
+        rig.uploadStatus = 204
+        await rig.answerPhoto()
+        #expect(await rig.eventually { offers() == ["front", "back", "front"] })
+        await rig.answerPhoto()
+        #expect(rig.companion.audit.unsentPhotos == 0)
+    }
+
     @Test func sendsWhatIsLeftBeforeItIsSetUpAgain() async throws {
         let rig = await ready()
         #expect(rig.companion.accepts(pin: "1234"))

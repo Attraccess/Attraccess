@@ -123,7 +123,14 @@ final class FakePinCamera: PinCamera {
         for position in CameraPosition.allCases { if let result = results[position] { done(position, result) } }
     }
 
-    func stop() { isOn = false }
+    /// The cameras take a moment to turn off.
+    var stopsLate = false
+    private(set) var stopped: (@MainActor () -> Void)?
+
+    func stop(_ done: @escaping @MainActor () -> Void) {
+        isOn = false
+        if stopsLate { stopped = done } else { done() }
+    }
 }
 
 @MainActor

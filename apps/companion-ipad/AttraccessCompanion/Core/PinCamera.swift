@@ -31,8 +31,8 @@ protocol PinCamera: AnyObject {
     func requestAccess() async
     /// Takes one photo with each camera. `done` comes at most once for each, as soon as its photo is there.
     func start(_ done: @escaping @MainActor (CameraPosition, Result<Data, PhotoProblem>) -> Void)
-    /// Turns the cameras off, also when a photo is still missing.
-    func stop()
+    /// Turns the cameras off, also when a photo is still missing. `done`: somebody else can use them now.
+    func stop(_ done: @escaping @MainActor () -> Void)
 }
 
 #if targetEnvironment(simulator)
@@ -75,8 +75,9 @@ final class SimulatedPinCamera: PinCamera {
         }
     }
 
-    func stop() {
+    func stop(_ done: @escaping @MainActor () -> Void) {
         run += 1
+        done()
     }
 
     private func picture(of position: CameraPosition) -> Data {

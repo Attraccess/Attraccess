@@ -116,6 +116,31 @@ import Testing
         #expect(!FileManager.default.fileExists(atPath: folder.path))
     }
 
+    @Test func saysThatSomethingIsMissingWhenTheFileIsBroken() throws {
+        journal().record(wrongPin())
+        let file = folder.appending(path: "journal.json")
+        try Data("{".utf8).write(to: file)
+        #expect(journal().events.isEmpty)
+        let again = journal()
+        again.record(wrongPin())
+        #expect(again.events[0].lost == 1)
+    }
+
+    @Test func deletesNothingWhileTheFileCannotBeRead() throws {
+        journal().record(wrongPin(at: 1))
+        let file = folder.appending(path: "journal.json")
+        let content = try Data(contentsOf: file)
+        // Reading a folder fails like reading a file that is still locked.
+        try FileManager.default.removeItem(at: file)
+        try FileManager.default.createDirectory(at: file, withIntermediateDirectories: true)
+        let journal = journal()
+        #expect(FileManager.default.fileExists(atPath: file.path))
+        try FileManager.default.removeItem(at: file)
+        try content.write(to: file)
+        journal.record(wrongPin(at: 2))
+        #expect(journal.events.map(\.happenedAt) == [1, 2])
+    }
+
     @Test func recordsNothingWithoutARegistration() {
         let journal = PinJournal(folder: folder)
         journal.record(wrongPin())

@@ -76,6 +76,7 @@
 "camera.refused" = "Die App darf die Kamera nicht benutzen und kann deshalb nach einer falschen PIN keine Fotos machen.";
 "camera.none" = "Dieses iPad hat keine Kamera, deshalb gibt es nach einer falschen PIN keine Fotos.";
 "camera.allow" = "Um es zu erlauben, öffnen Sie die App „Einstellungen“ des iPads, solange es nicht gesperrt ist: Datenschutz & Sicherheit → Kamera → Attraccess.";
+"camera.undecided" = "iPadOS hat noch nicht gefragt, ob die App die Kamera benutzen darf. Es fragt, sobald dieses iPad offen ist.";
 "photos.title" = "Fotos nach einer falschen PIN";
 "photos.text" = "Das wird auf der Seite dieses iPads in Attraccess geändert.";
 "photos.on" = "An";

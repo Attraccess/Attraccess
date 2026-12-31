@@ -23,7 +23,7 @@ final class SystemPinCamera: PinCamera {
     }
 
     func start(_ done: @escaping @MainActor (CameraPosition, Result<Data, PhotoProblem>) -> Void) {
-        stop()
+        stop {}
         let shoot = PhotoShoot { position, result in
             Task { @MainActor in done(position, result) }
         }
@@ -31,9 +31,10 @@ final class SystemPinCamera: PinCamera {
         shoot.start()
     }
 
-    func stop() {
-        shoot?.stop()
-        shoot = nil
+    func stop(_ done: @escaping @MainActor () -> Void) {
+        guard let shoot else { return done() }
+        self.shoot = nil
+        shoot.stop { Task { @MainActor in done() } }
     }
 }
 
@@ -86,12 +87,13 @@ private final class PhotoShoot: NSObject, AVCapturePhotoCaptureDelegate, @unchec
         }
     }
 
-    func stop() {
+    func stop(_ stopped: @escaping @Sendable () -> Void) {
         Self.queue.async { [self] in
             isStopped = true
             waiting = []
             shots = []
             end()
+            stopped()
         }
     }
 
