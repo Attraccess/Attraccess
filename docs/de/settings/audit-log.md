@@ -8,7 +8,7 @@ Eine Einstellung ist plötzlich anders, oder jemand hat Rechte, die er nicht hab
 
 ## Ein Ereignis finden
 
-1. Öffnen Sie **Einstellungen → Auditprotokoll**. Die neuesten Ereignisse stehen oben.
+1. Öffnen Sie **Einstellungen → Audit-Protokoll**. Die neuesten Ereignisse stehen oben.
 2. Wählen Sie einen **Bereich**, zum Beispiel **Ressourcen**, und mit **Von** und **Bis** eine Zeit.
 3. Reicht das nicht? **Weitere Filter** grenzt die Liste auf eine Person, ein Ziel oder ein Ergebnis ein.
 4. Klicken Sie auf **Filter anwenden**. Auf dem Smartphone öffnen Sie zuerst **Filter**.

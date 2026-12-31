@@ -20,7 +20,7 @@ sequenceDiagram
 
 ## Set up a PC
 
-![The page Add a new Companion PC with the download buttons, the setup instructions and a PC and an iPad that have just registered](../../_media/app/en/devices-companion.webp)
+![The page Add a new Companion PC or iPad with the download buttons, the setup instructions and a PC and an iPad that have just registered](../../_media/app/en/devices-companion.webp)
 
 1. On the PC, open Attraccess → **Devices** → **All devices**, press **Add device** and choose **Companion PC or iPad**. Download the app, install it and start it. On a Mac, see [below](#install-on-a-mac).
 2. **Set a PIN** with at least 4 characters. Everyone who looks after the PC needs it: the app asks for it before it opens its settings or quits. Keep it safe.

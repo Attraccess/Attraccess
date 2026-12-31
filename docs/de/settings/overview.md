@@ -22,7 +22,7 @@ Sie sehen nur die Bereiche, die Sie öffnen dürfen. Die meisten brauchen die Be
 | **Single Sign-on**           | [Anmeldung mit einem Konto von anderswo](user-management/sso-overview.md) (braucht **SSO verwalten**)                                                                              |
 | **Überwachung**              | Schlüssel und Schalter für die [technische Überwachung](monitoring/setup.md)                                                                                                       |
 | **RFID-Kartenregistrierung** | Wie [Karten eingerichtet werden](attractap/rfid-cards.md)                                                                                                                          |
-| **Auditprotokoll**           | [Wer was wann geändert hat](settings/audit-log.md)                                                                                                                                 |
+| **Audit-Protokoll**          | [Wer was wann geändert hat](settings/audit-log.md)                                                                                                                                 |
 | **Plugins**                  | [Plugins installieren und aktualisieren](plugins/installing-plugins.md) (braucht **Plugins verwalten**)                                                                            |
 
 Plugins können eigene Bereiche mit ihrem Namen ergänzen, zum Beispiel **Matter**, **Shelly** oder **WAGO**. Dort steht, was das ganze Plugin betrifft. Seine Geräte finden Sie auf den [Geräteseiten](devices/overview.md#die-seite-eines-geräts).

@@ -56,8 +56,8 @@
         "checkFailed": "Es konnte nicht geprüft werden, ob ein iPad diese Einstellung festlegt. Ihre Auswahl gilt möglicherweise nicht.",
         "retry": "Erneut versuchen",
         "ipad": {
-          "one": "Fest eingestellt, solange ein Flow beim Beenden einer Sitzung {{names}} sperrt: Die Sitzung darf erst enden, wenn dieses iPad gesperrt ist. Ihre bisherige Auswahl gilt wieder, sobald der Flow kein iPad mehr sperrt.",
-          "many": "Fest eingestellt, solange Flows beim Beenden einer Sitzung {{names}} sperren: Die Sitzung darf erst enden, wenn diese iPads gesperrt sind. Ihre bisherige Auswahl gilt wieder, sobald kein Flow mehr ein iPad sperrt."
+          "one": "Fest eingestellt, solange ein Flow beim Beenden einer Sitzung {{names}} sperrt: Die Sitzung wartet, bis dieses iPad gesperrt ist, außer der Flow läuft nach einem Fehler beim Sperren weiter. Ihre bisherige Auswahl gilt wieder, sobald der Flow kein iPad mehr sperrt.",
+          "many": "Fest eingestellt, solange Flows beim Beenden einer Sitzung {{names}} sperren: Die Sitzung wartet, bis diese iPads gesperrt sind, außer ein Flow läuft nach einem Fehler beim Sperren weiter. Ihre bisherige Auswahl gilt wieder, sobald kein Flow mehr ein iPad sperrt."
         },
         "options": {
           "start-maintenance": {

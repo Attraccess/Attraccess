@@ -20,7 +20,7 @@ sequenceDiagram
 
 ## Einen PC einrichten
 
-![Die Seite zum Hinzufügen eines Companion-PCs mit den Download-Schaltflächen, der Einrichtungsanleitung und einem PC und einem iPad, die sich gerade registriert haben](../../_media/app/de/devices-companion.webp)
+![Die Seite zum Hinzufügen eines Companion-PCs oder -iPads mit den Download-Schaltflächen, der Einrichtungsanleitung und einem PC und einem iPad, die sich gerade registriert haben](../../_media/app/de/devices-companion.webp)
 
 1. Öffnen Sie am PC Attraccess → **Geräte** → **Alle Geräte**, klicken Sie auf **Gerät hinzufügen** und wählen Sie **Companion-PC oder iPad**. Laden Sie die App herunter, installieren und starten Sie sie. Für einen Mac siehe [unten](#auf-einem-mac-installieren).
 2. Legen Sie eine **PIN** mit mindestens 4 Zeichen fest. Alle, die den PC betreuen, brauchen sie: Die App fragt danach, bevor sie ihre Einstellungen öffnet oder sich beendet. Bewahren Sie die PIN sicher auf.

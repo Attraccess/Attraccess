@@ -155,12 +155,12 @@ Nach einer falschen PIN kann das iPad ein Foto mit der vorderen und eines mit de
 > [!WARNING]
 > **Die Fotos zeigen Menschen**, möglicherweise auch solche, die nur in der Nähe stehen. Dafür sind Sie verantwortlich: Prüfen Sie, ob Sie solche Fotos machen dürfen, informieren Sie die Menschen und wählen Sie eine passende Aufbewahrungsfrist. Die Fotos bleiben genau so lange wie ihr Eintrag im Audit-Protokoll, am Anfang 90 Tage.
 
-| Wo                                                                                                 | Was Sie wählen                                                                                                            |
-| -------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
-| Bei der Einrichtung des iPads                                                                      | Ja oder Nein für dieses iPad. Solange niemand gewählt hat, macht es keine Fotos                                           |
-| Seite des iPads → **Einstellungen** → **Nach falscher PIN Fotos machen**                           | Ändert diese Auswahl später                                                                                               |
-| **Einstellungen → Auditprotokoll → Protokollierung** → **Fotos nach falscher PIN erlauben**        | Aus: Kein iPad macht Fotos, egal was für das iPad gewählt wurde                                                           |
-| **Einstellungen → Auditprotokoll → Protokollierung** → **Hinweis auf dem PIN-Bildschirm anzeigen** | An: Die App sagt unter dem PIN-Feld, dass sie Fotos macht. Aus: Sie sagt nichts; informieren Sie die Menschen dann anders |
+| Wo                                                                                                  | Was Sie wählen                                                                                                            |
+| --------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| Bei der Einrichtung des iPads                                                                       | Ja oder Nein für dieses iPad. Solange niemand gewählt hat, macht es keine Fotos                                           |
+| Seite des iPads → **Einstellungen** → **Nach falscher PIN Fotos machen**                            | Ändert diese Auswahl später                                                                                               |
+| **Einstellungen → Audit-Protokoll → Protokollierung** → **Fotos nach falscher PIN erlauben**        | Aus: Kein iPad macht Fotos, egal was für das iPad gewählt wurde                                                           |
+| **Einstellungen → Audit-Protokoll → Protokollierung** → **Hinweis auf dem PIN-Bildschirm anzeigen** | An: Die App sagt unter dem PIN-Feld, dass sie Fotos macht. Aus: Sie sagt nichts; informieren Sie die Menschen dann anders |
 
 Eine Änderung erreicht eine geöffnete App sofort und eine geschlossene, sobald sie geöffnet wird. Ohne Verbindung richtet sich das iPad nach dem, was es zuletzt wusste.
 

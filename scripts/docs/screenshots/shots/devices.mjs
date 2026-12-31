@@ -145,7 +145,7 @@ const shots = [
     },
     clip: 'main',
     padding: 0,
-    maxHeight: 920,
+    maxHeight: 985,
   },
   {
     name: 'mqtt-server-new',

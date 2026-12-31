@@ -42,7 +42,7 @@
   "noTarget": "No target",
   "enabled": "Logging enabled",
   "disabled": "Logging paused",
-  "retainedDays": "days retained",
+  "retainedDays": "Retention in days: {{days}}",
   "unknownSettings": "Audit records are read-only",
   "eventDetails": "Event details",
   "whatChanged": "What changed",

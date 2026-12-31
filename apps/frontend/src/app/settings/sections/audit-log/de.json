@@ -42,7 +42,7 @@
   "noTarget": "Kein Ziel",
   "enabled": "Protokollierung aktiv",
   "disabled": "Protokollierung pausiert",
-  "retainedDays": "Tage Aufbewahrung",
+  "retainedDays": "Aufbewahrung in Tagen: {{days}}",
   "unknownSettings": "Protokolleinträge sind schreibgeschützt",
   "eventDetails": "Ereignisdetails",
   "whatChanged": "Änderungen",
