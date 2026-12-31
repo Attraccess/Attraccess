@@ -1,7 +1,7 @@
 import { ForbiddenException, Inject, Injectable, NotFoundException, OnModuleInit } from '@nestjs/common';
 import { createSharedLiveSampler, type AuthenticatedUser, type PluginContext } from '@attraccess/plugins-backend-sdk';
 import { WagoService } from './controllers/service';
-import { WagoCommissioningService } from './commissioning/service';
+import { WagoSetupService } from './setup/service';
 import { WagoDiagnosticsService } from './diagnostics/service';
 import { WagoManagedRuntimeService } from './runtime/managed/service';
 import { WagoNetworkChangeService } from './network/service';
@@ -16,7 +16,7 @@ export class WagoLiveUpdatesService implements OnModuleInit {
   constructor(
     @Inject(Symbol.for('attraccess.plugin.context')) private readonly context: PluginContext,
     @Inject(WagoService) private readonly wago: WagoService,
-    @Inject(WagoCommissioningService) private readonly commissioning: WagoCommissioningService,
+    @Inject(WagoSetupService) private readonly setups: WagoSetupService,
     @Inject(WagoDiagnosticsService) private readonly diagnostics: WagoDiagnosticsService,
     @Inject(WagoManagedRuntimeService) private readonly managed: WagoManagedRuntimeService,
     @Inject(WagoNetworkChangeService) private readonly network: WagoNetworkChangeService,
@@ -28,7 +28,7 @@ export class WagoLiveUpdatesService implements OnModuleInit {
     const register = (
       topic: string,
       interval: number,
-      kind: 'none' | 'controller' | 'session' | 'revisions',
+      kind: 'none' | 'controller' | 'setup' | 'revisions',
       read: (id: number, offset: number) => Promise<unknown>,
     ) => {
       live.register({
@@ -43,7 +43,7 @@ export class WagoLiveUpdatesService implements OnModuleInit {
           if (!Number.isSafeInteger(id) || !Number.isSafeInteger(offset)) throw new NotFoundException();
           const storage = openWagoStorage(this.context);
           const exists =
-            kind === 'session'
+            kind === 'setup'
               ? await storage.commissioningSessions.count({ id })
               : await storage.controllers.count({ id });
           if (!exists) throw new NotFoundException();
@@ -56,13 +56,12 @@ export class WagoLiveUpdatesService implements OnModuleInit {
       });
     };
     register('controllers', 10_000, 'none', () => this.wago.list());
-    register('commissioning-sessions', 2_000, 'none', () => this.commissioning.list(100, 0));
+    register('setups', 2_000, 'none', () => this.setups.list());
+    register('setup', 2_000, 'setup', (id) => this.setups.get(id));
     register('diagnostics', 2_000, 'controller', (id) => this.diagnostics.get(id));
     register('configuration-baseline', 2_000, 'controller', (id) => this.wago.getConfigurationBaseline(id));
     register('configuration-revisions', 2_000, 'revisions', (id, offset) => this.wago.revisionsFor(id, offset));
-    register('commissioning-verification', 5_000, 'session', (id) => this.commissioning.verification(id));
     register('runtime-update', 5_000, 'controller', (id) => this.managed.status(id));
-    register('managed-access', 5_000, 'session', (id) => this.managed.sessionStatus(id));
     register('network-change', 2_000, 'controller', (id) => this.network.status(id));
   }
 }

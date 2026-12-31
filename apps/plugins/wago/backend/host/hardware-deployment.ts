@@ -1,4 +1,3 @@
-import type { WagoHardwareDeploymentReport } from '../../shared/commissioning';
 import type { Cc100HardwareProfile } from '../../shared/hardware-profile';
 import {
   CC100_DIGITAL_PROFILE_ID,
@@ -12,12 +11,9 @@ import { wagoCc100IdentityCheck } from './firmware-identity';
 import { wagoHostIoGuardShell } from './host-io-guard';
 import { wagoPrivilegeProbeShell } from './privilege-probe';
 import { wagoSerialDeploymentPreflight } from './serial-deployment';
-import { wagoShellFilesystemGuard } from './shell/filesystem';
 import { wagoShellStat } from './shell/stat';
 
 export const WAGO_DIN = '/sys/devices/platform/soc/44009000.spi/spi_master/spi0/spi0.0/din';
-
-export const WAGO_DOCKER_PROVISION_REVIEW_FLAG = 'reviewedDockerActivation' as const;
 
 export const WAGO_DOUT = '/sys/kernel/dout_drv/DOUT_DATA';
 
@@ -83,43 +79,6 @@ done
 `;
 }
 
-/** Cleanup is containment, not restoration of vendor networking or old PLC state.
- * Legacy journals retain token/recorded-context integrity checks, but no longer
- * block solely because a vendor networking event cannot be rolled back.
- */
-export function dockerRecoveryHelpers(): string {
-  return `
-unset DOCKER_HOST DOCKER_CONTEXT DOCKER_TLS_VERIFY DOCKER_CERT_PATH
-export DOCKER_HOST=unix:///var/run/docker.sock
-docker_cli=$(command -v docker) || fail 'Docker command unavailable for recovery'
-docker() { timeout -k 5 10 "$docker_cli" --host unix:///var/run/docker.sock "$@"; }
-completed="$config/docker-provision.completed-$token"
-${runtimeContainment()}
-validate_journal() {
-  test -d "$journal" && test ! -L "$journal" || fail 'Invalid Docker provisioning journal'
-  test -f "$journal/token" && test ! -L "$journal/token" && test "$(cat "$journal/token")" = "$token" || fail 'Docker provisioning token mismatch'
-  if test -e "$journal/mode" || test -L "$journal/mode"; then
-    test -f "$journal/mode" && test ! -L "$journal/mode" && test "$(cat "$journal/mode")" = destructive || fail 'Invalid preparation journal mode'
-  else
-    test -f "$journal/prior" && test ! -L "$journal/prior" && test "$(cat "$journal/prior")" = stopped || fail 'Invalid legacy provisioning journal'
-    if test -e "$journal/os-release" || test -L "$journal/os-release" || test -e "$journal/dockerd" || test -L "$journal/dockerd"; then
-      for name in os-release dockerd; do
-        test -f "$journal/$name" && test ! -L "$journal/$name" || fail 'Incomplete firmware/service context; recovery retained'
-      done
-      cmp -s "$root/etc/os-release" "$journal/os-release" || fail 'Firmware changed; recovery retained'
-      cmp -s "$root/etc/init.d/dockerd" "$journal/dockerd" || fail 'Docker service changed; recovery retained'
-    fi
-  fi
-}
-completed_recovery() {
-  test -d "$completed" && test ! -L "$completed" || return 1
-  test -f "$completed/token" && test ! -L "$completed/token" && test "$(cat "$completed/token")" = "$token" &&
-    test -f "$completed/mode" && test ! -L "$completed/mode" && test "$(cat "$completed/mode")" = destructive &&
-    test -f "$completed/restored" && test ! -L "$completed/restored" || fail 'Invalid preparation recovery receipt'
-}
-`;
-}
-
 export function hardwareOwnership(): string {
   return `${codesysDisabled()}
 ${wagoHostIoGuardShell()}
@@ -146,75 +105,8 @@ done
 `;
 }
 
-/** Reject truncation, duplicate/unknown fields and unexpected command output. Check SSH exit first. */
-export function parseWagoHardwareDeploymentReport(output: string): WagoHardwareDeploymentReport {
-  const values = {
-    version: ['1'],
-    platform: ['supported', 'unsupported-firmware'],
-    hardware: ['accessible', 'missing-register', 'uid10001-access-denied', 'permission-tool-unavailable'],
-    exclusivity: ['clear', 'codesys-active', 'codesys-boot-enabled', 'output-container-conflict', 'unknown'],
-    docker: ['running', 'installed-stopped', 'vendor-package-missing', 'unsupported-tool-state'],
-    configDocker: ['present', 'missing'],
-    provision: [
-      'none',
-      'prepare-controller',
-      'install-vendor-runtime',
-      'review-start-installed-runtime',
-      'unsupported-fw31-package-activation',
-      'unsupported-tool-state',
-      'unsupported-lifecycle-dependencies',
-    ],
-    qualification: ['required', 'software-supported'],
-  };
-  const lines = output.slice(0, -1).split('\n');
-  if (output.length > 2048 || !output.endsWith('\n') || lines.length !== Object.keys(values).length)
-    throw new Error('Invalid hardware deployment report');
-  const result: Record<string, string> = {};
-  for (const line of lines) {
-    const [key, value, extra] = line.split('=');
-    if (
-      extra !== undefined ||
-      Object.hasOwn(result, key) ||
-      !Object.hasOwn(values, key) ||
-      !values[key as keyof typeof values].includes(value)
-    )
-      throw new Error('Invalid hardware deployment report');
-    result[key] = value;
-  }
-  return result as unknown as WagoHardwareDeploymentReport;
-}
-
-export function quote(value: string): string {
+function quote(value: string): string {
   return `'${value.replaceAll("'", "'\\''")}'`;
-}
-
-export function provisionLock(token: string, testRoot: string, helperParameters = false, locked = false): string {
-  if (!/^[a-f0-9]{32}$/.test(token)) throw new Error('Invalid provisioning token');
-  return `set -eu
-umask 077
-root=${rootValue(testRoot)}
-config="$root/etc/attraccess-wago"
-journal="$config/docker-provision"
-fail() { echo "$*" >&2; exit 1; }
- ${wagoShellFilesystemGuard({ waitForLock: true, acquireLock: !locked })}
- for path in "$root/var/lib/attraccess-wago-install-transaction" "$root/var/lib/attraccess-wago-install-transaction.cleanup" "$root/var/lib/attraccess-wago-install-transaction.restored" "$root/var/lib/attraccess-wago-install-transaction.accepted-cleanup" "$config/delivery" "$root/var/lib/attraccess-wago-update-transaction" "$root/var/lib"/attraccess-wago-update-cleanup-*; do
-  test ! -e "$path" || fail 'Finish runtime delivery/recovery before Docker provisioning'
-done
-token=${helperParameters ? '"${token}"' : quote(token)}
-for preparation_path in "$journal" "$config/docker-provision.completed-$token"; do
-  if test -e "$preparation_path" || test -L "$preparation_path"; then
-    test -d "$preparation_path" && test ! -L "$preparation_path" && test "$(stat -c '%u:%g:%a' "$preparation_path")" = 0:0:700 || fail 'Unsafe preparation journal ownership or permissions'
-    for field in token mode prior started restored start-intent accepted os-release dockerd; do
-      path="$preparation_path/$field"
-      if test -e "$path" || test -L "$path"; then
-        test -f "$path" && test ! -L "$path" || fail 'Unsafe preparation journal field'
-        metadata=$(stat -c '%u:%g:%a:%h' "$path") || fail 'Cannot inspect preparation journal field'
-        case "$metadata" in 0:0:[0-7][0145][0145]:1) ;; *) fail 'Unsafe preparation journal field ownership or permissions' ;; esac
-      fi
-    done
-  fi
-done
-`;
 }
 
 export const WAGO_HARDWARE_PROFILE = CC100_DIGITAL_PROFILE_ID;
@@ -257,63 +149,6 @@ ${profile === CC100_MODBUS_PROFILE_ID ? wagoSerialDeploymentPreflight() : ''}
 `;
 }
 
-/** A durable tokened receipt makes lost SSH responses / coordinator saves retryable. */
-export function wagoDockerProvisionFinishScript(
-  token: string,
-  outcome: 'accepted' | 'restored',
-  testRoot = '',
-  helperParameters = false,
-  locked = false,
-): string {
-  if (outcome !== 'accepted' && outcome !== 'restored') throw new Error('Invalid provisioning outcome');
-  return `${provisionLock(token, testRoot, helperParameters, locked)}
-${dockerRecoveryHelpers()}
-if test ! -e "$journal" && test ! -L "$journal"; then
-  ${outcome === 'restored' ? `completed_recovery || fail 'No preparation recovery receipt'` : `test -d "$completed" && test ! -L "$completed" && test -f "$completed/token" && test ! -L "$completed/token" && test "$(cat "$completed/token")" = "$token" && test -f "$completed/accepted" || fail 'No preparation acceptance receipt'`}
-  exit 0
-fi
-validate_journal
-test -f "$journal/${outcome === 'accepted' ? 'started' : 'restored'}" && test ! -L "$journal/${outcome === 'accepted' ? 'started' : 'restored'}" || fail 'Preparation outcome not verified'
-${
-  outcome === 'accepted'
-    ? `test ! -e "$journal/restored" || fail 'Preparation was recovered'
-${wagoHardwareDeploymentPreflightScript(testRoot)}
-touch "$journal/accepted"`
-    : ''
-}
-printf '%s\\n' destructive > "$journal/mode"
-test ! -e "$completed" && test ! -L "$completed" || fail 'Conflicting preparation completion receipt'
-mv "$journal" "$completed"
-`;
-}
-
-export function wagoDockerProvisionRecoveryScript(token: string, testRoot = ''): string {
-  return `${provisionLock(token, testRoot)}
-${dockerRecoveryHelpers()}
-if test ! -e "$journal" && test ! -L "$journal"; then
-  if completed_recovery; then echo 'docker-provision=contained'; exit 0; fi
-  # Preparation records its journal before any mutation. A missing journal is
-  # therefore a preflight-only failure, or a completed tokened cleanup.
-  test ! -e "$completed" && test ! -L "$completed" || fail 'Conflicting preparation receipt'
-  stage=$(mktemp -d "$config/prepare-recovery-stage.XXXXXX")
-  trap 'rm -rf "$stage"' EXIT
-  trap 'exit 130' HUP INT TERM
-  printf '%s\\n' "$token" > "$stage/token"
-  printf '%s\\n' destructive > "$stage/mode"
-  touch "$stage/restored"
-  mv "$stage" "$journal"
-  trap - EXIT HUP INT TERM
-  echo 'docker-provision=contained'; exit 0
-fi
-validate_journal
-printf '%s\\n' destructive > "$journal/mode"
-rm -f "$config/runtime-enabled"
-contain_runtime || fail 'Cannot verify runtime containment; Docker recovery required'
-touch "$journal/restored"
-echo 'docker-provision=contained'
-`;
-}
-
 export function wagoHardwareDeploymentDockerArgs(
   testRoot = '',
   profile: Cc100HardwareProfile = WAGO_HARDWARE_PROFILE,
@@ -336,14 +171,6 @@ export function wagoHardwareDeploymentDockerArgs(
   const registers = `--mount ${quote(`type=bind,src=${testRoot}${WAGO_DIN},dst=/run/attraccess-wago/io/din,readonly`)} --mount ${quote(`type=bind,src=${testRoot}${WAGO_DOUT},dst=/run/attraccess-wago/io/dout`)}`;
   const onboard = `\${wago_onboard_shm:+--env WAGO_ONBOARD_IO=shared-memory --device "$root/dev/ONBOARD_IO:/run/attraccess-wago/io/onboard:rw"}\${wago_onboard_registers:+${registers}}`;
   return `--user 10001:10001 --cap-drop ALL --security-opt no-new-privileges --network host --env WAGO_HARDWARE_PROFILE=${profile} ${onboard}${leds}${serial}`;
-}
-
-export function wagoHardwareDeploymentReportScript(testRoot = ''): string {
-  return `${checks(testRoot)}
-qualification=required
-case "$provision" in prepare-controller|install-vendor-runtime) qualification=software-supported ;; esac
-printf 'version=1\\nplatform=%s\\nhardware=%s\\nexclusivity=%s\\ndocker=%s\\nconfigDocker=%s\\nprovision=%s\\nqualification=%s\\n' "$platform" "$hardware" "$exclusivity" "$docker_state" "$config_docker" "$provision" "$qualification"
-`;
 }
 
 export function checks(testRoot: string, boundedDocker = true, inspectHostWriters = true): string {
@@ -469,5 +296,3 @@ if [ "$platform" = supported ] && [ -n "$docker_cli" ] && [ -n "$daemon_cli" ] &
 fi
 `;
 }
-
-export type { WagoHardwareDeploymentReport } from '../../shared/commissioning';

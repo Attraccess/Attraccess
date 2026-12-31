@@ -13,11 +13,13 @@ import { AuthAuditLogger } from '../../../../api/src/users-and-auth/rate-limitin
 import { RbacService } from '../../../../api/src/users-and-auth/rbac/rbac.service';
 import { SessionStrategy } from '../../../../api/src/users-and-auth/strategies/session.strategy';
 import { heartbeatTopic, discoveryTopic } from '../../backend/protocol';
-import type { WagoCommissioningSession } from '../../backend/commissioning/sessions/session.entity';
-import { WagoCommissioningService } from '../../backend/commissioning/service';
+import type { WagoCommissioningSessionRow } from '../../backend/storage';
+import { WagoDeviceLock } from '../../backend/controllers/device-lock';
+import { WagoSetupController } from '../../backend/setup/controller';
+import { WagoSetupService } from '../../backend/setup/service';
+import type { managedFixture } from '../../backend/setup/setup.test-utils';
 import type { WagoController } from '../../backend/controllers/entity';
 import { WagoCredentialRotationService } from '../../backend/credentials/service';
-import { WagoRuntimeArtifactsService } from '../../backend/runtime/artifacts/service';
 import { WagoControllerApi } from '../../backend/controllers/controller';
 import { WagoNetworkChangeService } from '../../backend/network/service';
 import { WagoService } from '../../backend/controllers/service';
@@ -145,21 +147,25 @@ export class AuditFixtureState {
   spy!: ReturnType<typeof spyOnWagoStorage>;
   sink!: AuditSink;
   wago!: WagoService;
-  commissioning!: WagoCommissioningService;
+  setups!: WagoSetupService;
+  managed!: ReturnType<typeof managedFixture>;
   app!: INestApplication;
   mqtt!: FixtureMqtt;
   context!: PluginContext;
-  session!: WagoCommissioningSession;
-  artifacts!: WagoRuntimeArtifactsService;
+  session!: WagoCommissioningSessionRow;
   revoke = jest.fn(async () => undefined);
   async mountApi() {
     const module = await Test.createTestingModule({
-      controllers: [WagoControllerApi],
+      controllers: [WagoControllerApi, WagoSetupController],
       providers: [
         SessionStrategy,
         { provide: SessionPermissionSync, useValue: { syncIfDue: async () => 'skipped' } },
         { provide: WagoService, useValue: this.wago },
-        { provide: WagoCommissioningService, useValue: this.commissioning },
+        { provide: WagoSetupService, useValue: this.setups },
+        {
+          provide: WagoDeviceLock,
+          useFactory: () => new WagoDeviceLock(this.context, this.wago, this.managed as never),
+        },
         { provide: WagoCredentialRotationService, useFactory: () => new WagoCredentialRotationService(this.context) },
         { provide: Symbol.for('attraccess.plugin.context'), useValue: this.context },
         // Only a controller claimed without a credential epoch rotates through a network change.
@@ -211,13 +217,11 @@ export class AuditFixtureState {
   remove(id: number) {
     // Removal first cleans up the CC100 over managed SSH. That has its own specs; here the device step succeeds, so
     // these scenarios cover the audit and the server-side removal behind it.
-    Reflect.set(this.commissioning, 'managedRuntime', {
-      assertNetworkSettled: async () => undefined,
+    Object.assign(this.managed, {
       assertRemovable: async () => undefined,
       decommission: async () => undefined,
       retire: async () => undefined,
       forgetAccess: async () => undefined,
-      hasAccess: async () => false,
     });
     return httpRequest(this.app.getHttpServer())
       .delete(`/wago/controllers/${id}`)
@@ -248,32 +252,12 @@ export class AuditFixtureState {
     expect(records[1].details).toEqual(details);
     return records;
   }
-  async deliverAndClaim() {
-    jest.mocked(this.wago.createEnrollment).mockImplementationOnce(async (...args) => {
-      const persisted = await this.storage.tables.commissioningSessions.get(this.session.id);
-      expect(JSON.parse(persisted?.platformReport ?? 'null').clock).toMatchObject({
-        observation: 'before-action',
-        action: 'none',
-        result: 'within-tolerance',
-      });
-      return WagoService.prototype.createEnrollment.apply(this.wago, args);
-    });
-    const { body: delivered } = await this.post(`commissioning/sessions/${this.session.id}/deliver`, {
-      confirmInstall: true,
-      temporarySsh: { username: 'root', password: privateValue },
-    }).expect(201);
-    expect(delivered.state).toBe('awaiting_discovery');
-    expect(delivered).not.toHaveProperty('initiatingPrincipal');
-    expect((await this.storage.tables.commissioningSessions.get(this.session.id))?.initiatingPrincipal).toBe(
-      JSON.stringify(principal),
-    );
-    const enrollment = await this.storage.tables.enrollments.get(delivered.enrollmentId);
-    if (!enrollment) throw new Error('the delivery created no enrollment');
-    // Observe the actual enrollment result, without mocking its persistence or parsing generated shell source.
-    const credentials = await jest.mocked(this.wago.createEnrollment).mock.results[0].value;
-    expect(enrollment.id).toBe(credentials.id);
+  async enrollAndClaim() {
+    const credentials = await this.wago.createEnrollment(this.session.hardwareId, 1);
     await this.mqtt.announce(this.session.hardwareId, credentials.claimSecret);
-    const controller = await this.controllerByHardwareId(this.session.hardwareId);
+    const { id } = await this.controllerByHardwareId(this.session.hardwareId);
+    await this.wago.claim(id, 'Fixture', verifier, 1);
+    const controller = await this.controllerById(id);
     expect(controller.trustState).toBe('claimed');
     return controller;
   }
@@ -322,32 +306,18 @@ export class AuditFixtureState {
     if (!controller) throw new Error(`controller ${hardwareId} is gone`);
     return controller;
   }
-  async manuallyEnrolledController() {
-    const enrollment = await this.wago.createEnrollment('manual-fixture', 1);
-    await this.mqtt.announce('manual-fixture', enrollment.claimSecret);
-    const controller = await this.controllerByHardwareId('manual-fixture');
-    expect(controller.trustState).toBe('untrusted');
-    const provisioner = this.context.getMqttCredentialProvisioning();
-    const provision = jest.fn(provisioner.provision);
-    jest
-      .spyOn(this.context, 'getMqttCredentialProvisioning')
-      .mockReturnValue({ ...provisioner, availableProviders: async () => [], provision });
-    return { controller, provision };
-  }
-
   constructor() {
     this.mountApi = this.mountApi.bind(this);
     this.post = this.post.bind(this);
     this.remove = this.remove.bind(this);
     this.rows = this.rows.bind(this);
     this.lifecycle = this.lifecycle.bind(this);
-    this.deliverAndClaim = this.deliverAndClaim.bind(this);
+    this.enrollAndClaim = this.enrollAndClaim.bind(this);
     this.saveAndPublish = this.saveAndPublish.bind(this);
     this.rotationReady = this.rotationReady.bind(this);
     this.observeRotationProvider = this.observeRotationProvider.bind(this);
     this.rotationRecord = this.rotationRecord.bind(this);
     this.controllerById = this.controllerById.bind(this);
     this.controllerByHardwareId = this.controllerByHardwareId.bind(this);
-    this.manuallyEnrolledController = this.manuallyEnrolledController.bind(this);
   }
 }

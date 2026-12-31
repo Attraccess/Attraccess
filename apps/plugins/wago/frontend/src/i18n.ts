@@ -3,8 +3,8 @@ import managedRuntimeDe from './managed-runtime.de.json';
 import { useTranslations } from '@attraccess/plugins-frontend-ui';
 import en from './en.json';
 import de from './de.json';
-import commissioningEn from './commissioning.en.json';
-import commissioningDe from './commissioning.de.json';
+import setupEn from './setup/setup.en.json';
+import setupDe from './setup/setup.de.json';
 import revisionsEn from './revisions.en.json';
 import revisionsDe from './revisions.de.json';
 import artifactsEn from './artifacts.en.json';
@@ -15,8 +15,6 @@ import channelsEn from './channels.en.json';
 import channelsDe from './channels.de.json';
 import modbusEn from './modbus.en.json';
 import modbusDe from './modbus.de.json';
-import securityEn from './security.en.json';
-import securityDe from './security.de.json';
 import presetsEn from './presets.en.json';
 import presetsDe from './presets.de.json';
 import fieldsEn from './fields.en.json';
@@ -33,15 +31,6 @@ import deviceUiDe from './device-ui.de.json';
 // changing persisted diagnostics or the wire contract. Unknown text stays literal.
 const serverMessagesEn = Object.fromEntries(Object.keys(serverMessagesDe).map((message) => [message, message]));
 
-serverMessagesEn[
-  'Managed SSH provisioning failed. Use the audited recovery action for the generated root credential before retrying cleanup.'
-] = 'Managed SSH access could not be set up. The previous attempt did not save the underlying cause.';
-
-serverMessagesEn[
-  'Managed SSH cutover needs recovery. The independent watchdog restores prior SSH policy unless commit was verified.'
-] =
-  'Secure update access could not be confirmed. Automatic rollback on the CC100 restores the previous SSH access settings if the server has not confirmed the change.';
-
 // Recognize only templates emitted by our legacy API. Captured identifiers and
 // values remain data; the surrounding message follows the core language.
 const serverMessagePatterns: {
@@ -50,18 +39,6 @@ const serverMessagePatterns: {
   parameters: string[];
   referenceParameter?: string;
 }[] = [
-  {
-    pattern:
-      /^Automatic SSH setup failed \((status|audit|ownership|proof|recovery_login|key_commit|acceptance|cutover|policy|root_login|boot|reboot|confirmation|rollback)\)\. (.+)$/,
-    key: 'Automatic SSH setup failed ({{stage}}). {{reason}}',
-    parameters: ['stage', 'reason'],
-  },
-  {
-    pattern:
-      /^Installation cleanup failed \((busy|authentication|identity|ownership|filesystem|runtime|timeout|transport)\)\. (.+) Runtime cleanup completed; retry cleanup to finish controller preparation and credential revocation\.$/,
-    key: 'Installation cleanup failed ({{stage}}). {{reason}} Runtime cleanup completed; retry cleanup to finish controller preparation and credential revocation.',
-    parameters: ['stage', 'reason'],
-  },
   {
     pattern:
       /^Installation cleanup failed \((busy|authentication|identity|ownership|filesystem|runtime|timeout|transport)\)\. (.+)$/,
@@ -73,11 +50,6 @@ const serverMessagePatterns: {
       /^Managed SSH setup failed \((tools|accounts|policy|peer|filesystem|account|key|helper|password|proof|root|commit)\)\. (.+)$/,
     key: 'Managed SSH setup failed ({{stage}}). {{reason}}',
     parameters: ['stage', 'reason'],
-  },
-  {
-    pattern: /^Uploading runtime bundle: (\d+(?:\.\d+)?)%\.$/,
-    key: 'Uploading runtime bundle: {{percent}}%.',
-    parameters: ['percent'],
   },
   {
     pattern: /^Manual credential revocation is required: (.+)$/,
@@ -102,12 +74,6 @@ const serverMessagePatterns: {
     pattern: /^Controller is missing required capabilities: (.+)\. Update the CC100 runtime\.$/,
     key: 'Controller is missing required capabilities: {{capabilities}}. Update the CC100 runtime.',
     parameters: ['capabilities'],
-  },
-  {
-    pattern:
-      /^Runtime delivery failed: (remote-exit|local-timeout|operation-aborted), SSH exit (unknown|\d+), (\d+)s elapsed\. (.+)\. Use reviewed recovery before retrying\.$/,
-    key: 'Runtime delivery failed: {{termination}}, SSH exit {{code}}, {{seconds}}s elapsed. {{reason}}. Use reviewed recovery before retrying.',
-    parameters: ['termination', 'code', 'seconds', 'reason'],
   },
   { pattern: /^(.+) must be an (array|object)$/, key: '{{path}} must be an {{type}}', parameters: ['path', 'type'] },
   {
@@ -162,32 +128,9 @@ const serverMessagePatterns: {
     parameters: ['firmware', 'model'],
   },
   {
-    pattern:
-      /^This (751-\d{4}) reports firmware (04\.09\.01\(31\)|04\.10\.06\(32\)), but its system release does not match WAGO's firmware \2 image\. Reinstall the controller firmware, restart it, and start a new commissioning session\.$/,
-    key: "This {{model}} reports firmware {{firmware}}, but its system release does not match WAGO's firmware {{firmware}} image. Reinstall the controller firmware, restart it, and start a new commissioning session.",
-    parameters: ['model', 'firmware'],
-  },
-  {
-    pattern:
-      /^Controller model could not be recognised \(model '(.*)', compatible '(.*)'\)\. Attraccess commissions WAGO CC100 (.+) and (751-\d{4}) only\.$/,
-    key: "Controller model could not be recognised (model '{{model}}', compatible '{{compatible}}'). Attraccess commissions WAGO CC100 {{models}} and {{lastModel}} only.",
-    parameters: ['model', 'compatible', 'models', 'lastModel'],
-  },
-  {
-    pattern:
-      /^The bundled CC100 runtime does not support the (751-\d{4})\. Update Attraccess to a release whose runtime supports this model\.$/,
-    key: 'The bundled CC100 runtime does not support the {{model}}. Update Attraccess to a release whose runtime supports this model.',
-    parameters: ['model'],
-  },
-  {
     pattern: /^WAGO CC100 (751-\d{4}) on firmware (.+)\.$/,
     key: 'WAGO CC100 {{model}} on firmware {{firmware}}.',
     parameters: ['model', 'firmware'],
-  },
-  {
-    pattern: /^(.+); controller (.+); application (.+); skew (.+)s; action (.+)\.$/,
-    key: '{{result}}; controller {{controller}}; application {{application}}; skew {{skew}}s; action {{action}}.',
-    parameters: ['result', 'controller', 'application', 'skew', 'action'],
   },
 ];
 
@@ -196,13 +139,12 @@ export const wagoTranslations = {
     ...serverMessagesEn,
     ...en,
     runtimeManagement: managedRuntimeEn,
-    commissioningUI: commissioningEn,
+    setup: setupEn,
     revisions: revisionsEn,
     artifacts: artifactsEn,
     diagnostics: diagnosticsEn,
     channels: channelsEn,
     modbus: modbusEn,
-    security: securityEn,
     presets: presetsEn,
     fields: fieldsEn,
     panel: panelEn,
@@ -213,13 +155,12 @@ export const wagoTranslations = {
     ...serverMessagesDe,
     ...de,
     runtimeManagement: managedRuntimeDe,
-    commissioningUI: commissioningDe,
+    setup: setupDe,
     revisions: revisionsDe,
     artifacts: artifactsDe,
     diagnostics: diagnosticsDe,
     channels: channelsDe,
     modbus: modbusDe,
-    security: securityDe,
     presets: presetsDe,
     fields: fieldsDe,
     panel: panelDe,
@@ -238,9 +179,7 @@ export const useWagoTranslations = () => {
       const data = Object.fromEntries(
         parameters.map((parameter, index) => {
           const value = match[index + 1];
-          const label = ['type', 'direction', 'capability', 'result', 'action', 'termination', 'reason'].includes(
-            parameter,
-          );
+          const label = ['type', 'direction', 'capability'].includes(parameter);
           return [
             parameter,
             parameter === referenceParameter && referenceNames?.[value]

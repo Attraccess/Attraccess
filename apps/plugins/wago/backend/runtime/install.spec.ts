@@ -7,12 +7,11 @@ import { WAGO_DOUT } from '../host/hardware-deployment';
 import {
   LOW_STORAGE_FALLBACK_MARKER,
   runtimeBundleAcceptScript,
-  runtimeBundleInstallScript,
-  runtimeBundleRecoveryAcknowledgementScript,
-  runtimeBundleRecoveryScript,
+  installScript,
   runtimeBundleStreamReceiver,
 } from './install';
-import { runtimeBundleDeliveryScript, runtimeBundleStageScript, runtimeEnrollmentRedeliveryScript } from './delivery';
+import { runtimeBundleDeliveryScript, runtimeBundleStageScript } from './delivery';
+import { runtimeRemovalScript } from './decommission';
 
 const image = 'example.invalid/runtime@sha256:' + 'a'.repeat(64);
 const token = 'a'.repeat(32);
@@ -22,8 +21,9 @@ describe('destructive runtime shell transaction and offline stream fixtures', ()
   const config = 'etc/attraccess-wago';
   const data = 'var/lib/attraccess-wago';
   const tx = 'var/lib/attraccess-wago-install-transaction';
-  const install = (fault = '') => fixture.run(runtimeBundleInstallScript(image, fixture.root), fault);
-  const recover = (fault = '') => fixture.run(runtimeBundleRecoveryScript(fixture.root), fault);
+  const install = (fault = '') => fixture.run(installScript(image, fixture.root), fault);
+  /** What a new setup attempt does with whatever an earlier one left behind. */
+  const reset = (fault = '') => fixture.run(runtimeRemovalScript(fixture.root), fault);
   const prior = () => {
     fixture.setContainers([{ id: 'old-id', name: 'attraccess-wago', running: true, restart: 'unless-stopped' }]);
     fixture.file(data + '/credentials.json', 'revoked-old-fixture-credentials');
@@ -88,7 +88,7 @@ describe('destructive runtime shell transaction and offline stream fixtures', ()
     expect(existsSync(join(fixture.root, data, 'credentials.json'))).toBe(false);
     expect(existsSync(join(fixture.root, tx, 'data.previous'))).toBe(false);
     expect(existsSync(join(fixture.root, config, 'runtime.env.previous'))).toBe(false);
-    expect(recover().status).toBe(0);
+    expect(reset().status).toBe(0);
     expect(fixture.containers()).toEqual([]);
     expect(existsSync(join(fixture.root, data))).toBe(false);
     expect(existsSync(join(fixture.root, config, 'runtime-enabled'))).toBe(false);
@@ -129,7 +129,7 @@ describe('destructive runtime shell transaction and offline stream fixtures', ()
       else command test "$@"; fi
     }\n`;
     const result = fixture.run(
-      characterDevice + runtimeBundleInstallScript(image, fixture.root, 'cc100-751-9301-fw31-digital-rtu-v1'),
+      characterDevice + installScript(image, fixture.root, false, 'cc100-751-9301-fw31-digital-rtu-v1'),
     );
     expect({ status: result.status, stderr: result.stderr }).toEqual({ status: 0, stderr: '' });
     expect(fixture.read('docker.log')).toContain(`--device ${fixture.root}/dev/ttySTM1:/dev/serial:rw`);
@@ -140,7 +140,7 @@ describe('destructive runtime shell transaction and offline stream fixtures', ()
 
   it('rejects an RTU release before replacing the current runtime when its serial device is missing', () => {
     prior();
-    const result = fixture.run(runtimeBundleInstallScript(image, fixture.root, 'cc100-751-9301-fw31-digital-rtu-v1'));
+    const result = fixture.run(installScript(image, fixture.root, false, 'cc100-751-9301-fw31-digital-rtu-v1'));
     expect(result.status).not.toBe(0);
     expect(result.stderr).toContain('serial device');
     expect(fixture.containers()[0].id).toBe('old-id');
@@ -186,61 +186,6 @@ describe('destructive runtime shell transaction and offline stream fixtures', ()
     expect(existsSync(join(fixture.root, tx))).toBe(false);
   });
 
-  describe('replacing an expired enrolment', () => {
-    const installedImageId = `sha256:${'c'.repeat(64)}`;
-    const redeliver = (fault = '', imageId: string | undefined = installedImageId) =>
-      fixture.run(
-        runtimeEnrollmentRedeliveryScript('NEW=second enrollment', undefined, token, imageId, fixture.root),
-        fault,
-      );
-    const deliver = () => {
-      fixture.file('loaded-image-id', installedImageId);
-      rmSync(join(fixture.root, config, 'runtime.env.next'));
-      fixture.file(config + '/docker-provision/token', token);
-      fixture.file(config + '/docker-provision/mode', 'destructive');
-      fixture.file(config + '/docker-provision/started', '');
-      const { bundle, stage, start } = delivery();
-      expect(fixture.run(stage, '', bundle).status).toBe(0);
-      expect(fixture.run(start).status).toBe(0);
-    };
-
-    it('restarts the installed image with the new environment and empty state, without loading again', () => {
-      deliver();
-      fixture.file(data + '/state.json', '{"sequence":1}');
-      const result = redeliver();
-      expect({ status: result.status, stderr: result.stderr }).toEqual({ status: 0, stderr: '' });
-      expect(fixture.read(config + '/runtime.env')).toBe('NEW=second enrollment');
-      expect(existsSync(join(fixture.root, data, 'state.json'))).toBe(false);
-      expect(fixture.containers()).toEqual([expect.objectContaining({ name: 'attraccess-wago', running: true })]);
-      expect(fixture.read('docker.log').match(/^load /gm)).toHaveLength(1);
-      expect(existsSync(join(fixture.root, tx, 'started'))).toBe(true);
-      expect(redeliver().status).toBe(0);
-    });
-
-    it('refuses a runtime that already holds claimed credentials', () => {
-      deliver();
-      fixture.file(data + '/state.json', '{"credentials":{"username":"claimed"}}');
-      expect(redeliver().stderr).toContain('already been claimed');
-      expect(fixture.read(config + '/runtime.env')).toBe('NEW=enrollment');
-      expect(fixture.read(data + '/state.json')).toContain('claimed');
-    });
-
-    it('refuses an installed image other than the one the new enrolment announces', () => {
-      deliver();
-      const result = redeliver('', `sha256:${'d'.repeat(64)}`);
-      expect(result.stderr).toContain('not the current release');
-      expect(fixture.read(config + '/runtime.env')).toBe('NEW=enrollment');
-      expect(redeliver('', undefined).status).toBe(0);
-    });
-
-    it('can be run again after a failed start', () => {
-      deliver();
-      expect(redeliver('start').status).not.toBe(0);
-      expect(redeliver().status).toBe(0);
-      expect(fixture.containers()).toHaveLength(1);
-    });
-  });
-
   it.each(['start', 'supervisor-launch-failed'])('contains %s failures without restoring old workloads', (fault) => {
     prior();
     expect(install(fault).status).not.toBe(0);
@@ -250,55 +195,30 @@ describe('destructive runtime shell transaction and offline stream fixtures', ()
     expect(existsSync(join(fixture.root, tx))).toBe(false);
   });
 
-  it('retains interrupted execution until explicit cleanup and never restarts the predecessor', () => {
+  it('retains interrupted execution until the reset and never restarts the predecessor', () => {
     prior();
     expect(install('kill').signal).toBe('SIGKILL');
     expect(existsSync(join(fixture.root, tx, 'new-container'))).toBe(true);
-    expect(recover().status).toBe(0);
+    expect(reset().status).toBe(0);
     expect(fixture.containers()).toEqual([]);
-    expect(existsSync(join(fixture.root, tx + '.restored'))).toBe(true);
-    expect(recover().status).toBe(0);
+    expect(existsSync(join(fixture.root, tx))).toBe(false);
+    expect(reset().status).toBe(0);
   });
 
-  it('retains the recovery journal if Docker removal fails, then resumes cleanup safely', () => {
+  it.each(['remove', 'stop-failed'])('fails the reset on %s instead of leaving a container behind', (fault) => {
     expect(install().status).toBe(0);
-    expect(recover('remove').status).not.toBe(0);
-    expect(existsSync(join(fixture.root, tx, 'recovering'))).toBe(true);
-    expect(fixture.run(runtimeBundleAcceptScript(fixture.root)).status).not.toBe(0);
-    expect(recover().status).toBe(0);
-    expect(recover().status).toBe(0);
-  });
-
-  it('retains recovery ownership when the daemon is unavailable while its container survives', () => {
-    expect(install().status).toBe(0);
-    fixture.file('daemon', 'stopped');
-    expect(recover().status).not.toBe(0);
-    expect(fixture.containers()[0].running).toBe(true);
-    expect(existsSync(join(fixture.root, tx, 'recovering'))).toBe(true);
-    expect(existsSync(join(fixture.root, tx + '.restored'))).toBe(false);
-    fixture.file('daemon', 'running');
-    expect(recover().status).toBe(0);
+    expect(reset(fault).status).not.toBe(0);
+    expect(fixture.containers()).toHaveLength(1);
+    expect(reset().status).toBe(0);
     expect(fixture.containers()).toEqual([]);
   });
-
-  it.each(['stop-failed', 'stop-stuck', 'remove-stuck', 'update-failed', 'docker-inspect-failed'])(
-    'retains recovery ownership on %s instead of claiming containment',
-    (fault) => {
-      expect(install().status).toBe(0);
-      expect(recover(fault).status).not.toBe(0);
-      expect(fixture.containers()).toHaveLength(1);
-      expect(existsSync(join(fixture.root, tx + '.restored'))).toBe(false);
-      expect(recover().status).toBe(0);
-    },
-  );
 
   it('retains a destructive transaction if its predecessor cannot be contained', () => {
     prior();
     expect(install('update-failed').status).not.toBe(0);
     expect(fixture.containers()[0].running).toBe(true);
     expect(existsSync(join(fixture.root, tx, 'recovering'))).toBe(true);
-    expect(existsSync(join(fixture.root, tx + '.restored'))).toBe(false);
-    expect(recover().status).toBe(0);
+    expect(reset().status).toBe(0);
     expect(fixture.containers()).toEqual([]);
   });
 
@@ -334,7 +254,7 @@ describe('destructive runtime shell transaction and offline stream fixtures', ()
     expect(statSync(join(fixture.root, config)).mode & 0o777).toBe(0o700);
     expect(statSync(join(fixture.root, config, 'runtime-ca.pem')).mode & 0o777).toBe(0o444);
     expect(fixture.read('docker.log')).toContain(config + '/runtime-ca.pem:/var/lib/attraccess-wago/mqtt-ca.pem:ro');
-    expect(recover().status).toBe(0);
+    expect(reset().status).toBe(0);
     expect(existsSync(join(fixture.root, config, 'runtime-ca.pem'))).toBe(false);
   });
 
@@ -386,10 +306,6 @@ describe('destructive runtime shell transaction and offline stream fixtures', ()
     expect(fixture.read('docker.log').match(/^load /gm)).toHaveLength(1);
     expect(fixture.read(tx + '/token')).toBe(token + '\n');
     expect(fixture.read(config + '/runtime-ca.pem')).toBe('public CA');
-    expect(fixture.run(runtimeBundleRecoveryScript(fixture.root, 'b'.repeat(32))).status).not.toBe(0);
-    expect(fixture.run(runtimeBundleRecoveryScript(fixture.root, token)).status).toBe(0);
-    expect(fixture.run(runtimeBundleRecoveryAcknowledgementScript(fixture.root, token)).status).toBe(0);
-    expect(existsSync(join(fixture.root, tx + '.restored'))).toBe(false);
   });
 
   it.each(['truncated', 'corrupt'])('does not install a %s offline bundle', (fault) => {
@@ -400,92 +316,16 @@ describe('destructive runtime shell transaction and offline stream fixtures', ()
     expect(fixture.run(stage, '', bytes).status).not.toBe(0);
     expect(fixture.run(start).status).not.toBe(0);
     expect(fixture.containers()).toEqual([]);
-    expect(fixture.run(runtimeBundleRecoveryScript(fixture.root, token)).status).toBe(0);
+    expect(reset().status).toBe(0);
   });
 
   it('rejects a wrong embedded image reference before discarding existing state', () => {
     prior();
-    expect(
-      fixture.run(runtimeBundleInstallScript('other.invalid/image@sha256:' + 'b'.repeat(64), fixture.root)).stderr,
-    ).toContain('image reference mismatch');
+    expect(fixture.run(installScript('other.invalid/image@sha256:' + 'b'.repeat(64), fixture.root)).stderr).toContain(
+      'image reference mismatch',
+    );
     expect(fixture.containers()[0].id).toBe('old-id');
     expect(fixture.read(data + '/credentials.json')).toBe('revoked-old-fixture-credentials');
-  });
-
-  it('recovers interruption before the upload journal exists using exact preparation ownership', () => {
-    rmSync(join(fixture.root, config, 'runtime.env.next'));
-    fixture.file(config + '/docker-provision/token', token);
-    fixture.file(config + '/docker-provision/mode', 'destructive');
-    expect(fixture.run(runtimeBundleRecoveryScript(fixture.root, token)).status).toBe(0);
-    expect(fixture.read(tx + '.restored/token')).toBe(token + '\n');
-    expect(fixture.run(runtimeBundleRecoveryAcknowledgementScript(fixture.root, token)).status).toBe(0);
-    expect(fixture.run(runtimeBundleRecoveryScript(fixture.root, token)).status).toBe(0);
-    expect(fixture.run(runtimeBundleRecoveryScript(fixture.root, 'b'.repeat(32))).status).not.toBe(0);
-  });
-
-  it('does not clear unowned staged configuration after a pre-upload interruption', () => {
-    fixture.file(config + '/docker-provision/token', token);
-    fixture.file(config + '/docker-provision/mode', 'destructive');
-    expect(fixture.run(runtimeBundleRecoveryScript(fixture.root, token)).stderr).toContain('Unowned staged');
-    expect(fixture.read(config + '/runtime.env.next')).toBe('NEW=enrollment');
-  });
-
-  it('rejects an untrusted preparation journal before using its recovery ownership', () => {
-    fixture.file(config + '/docker-provision/token', token);
-    fixture.file(config + '/docker-provision/mode', 'destructive');
-    fixture.file(
-      'owners.json',
-      JSON.stringify({
-        ...JSON.parse(fixture.read('owners.json')),
-        ['/' + config + '/docker-provision']: '10001:10001',
-      }),
-    );
-    const result = fixture.run(runtimeBundleRecoveryScript(fixture.root, token));
-    expect(result.stderr).toContain('Unsafe runtime journal ownership');
-    expect(fixture.read(config + '/runtime.env.next')).toBe('NEW=enrollment');
-    expect(existsSync(join(fixture.root, tx + '.restored'))).toBe(false);
-  });
-
-  it('publishes recovery ownership atomically when interrupted before the receipt rename', () => {
-    rmSync(join(fixture.root, config, 'runtime.env.next'));
-    fixture.file(config + '/docker-provision/token', token);
-    fixture.file(config + '/docker-provision/mode', 'destructive');
-    rmSync(join(fixture.root, 'bin/mv'));
-    fixture.file(
-      'bin/mv',
-      `#!${process.execPath}
-const args = process.argv.slice(2);
-if (process.env.FAULT === 'publish-interrupted' && args.at(-1).endsWith('install-transaction.restored')) {
-  process.kill(process.ppid, 'SIGTERM'); process.exit(0);
-}
-const result = require('node:child_process').spawnSync('/bin/mv', args, { stdio: 'inherit' });
-process.exit(result.status ?? 1);
-`,
-      0o700,
-    );
-    expect(fixture.run(runtimeBundleRecoveryScript(fixture.root, token), 'publish-interrupted').status).not.toBe(0);
-    expect(existsSync(join(fixture.root, tx + '.restored'))).toBe(false);
-    expect(fixture.run(runtimeBundleRecoveryScript(fixture.root, token)).status).toBe(0);
-  });
-
-  it('contains valid legacy transactions without restoring their prior container or data', () => {
-    fixture.file(tx + '/prepared', '');
-    fixture.file(tx + '/old-id', 'old-id\n');
-    fixture.file(tx + '/new-container', '');
-    fixture.file(tx + '/data-changing', '');
-    for (const name of ['old-running', 'had-data', 'had-env', 'had-ca']) fixture.file(tx + '/' + name, 'true');
-    fixture.file(tx + '/data.previous/credentials.json', 'old fixture identity');
-    fixture.setContainers([{ id: 'old-id', name: 'attraccess-wago.previous', running: false }]);
-    expect(recover().status).toBe(0);
-    expect(fixture.containers()).toEqual([]);
-    expect(existsSync(join(fixture.root, data))).toBe(false);
-  });
-
-  it('retains corrupt metadata and never treats it as permission to delete unowned state', () => {
-    expect(install().status).toBe(0);
-    fixture.file(tx + '/old-id', 'valid\n../../other\n');
-    expect(recover().status).not.toBe(0);
-    expect(existsSync(join(fixture.root, tx))).toBe(true);
   });
 
   it('serializes delivery while a stream is still receiving bytes using real flock', async () => {
@@ -521,9 +361,7 @@ process.exit(result.status ?? 1);
       if (!existsSync(join(fixture.root, config, 'delivery/token')))
         throw new Error(`Delivery did not reach the locked receiving phase: ${stderr}`);
       // Simulate the deadline while the real upload still owns its flock.
-      expect(fixture.run(runtimeBundleRecoveryScript(fixture.root, token), 'lock-wait-expired').stderr).toContain(
-        'lock',
-      );
+      expect(reset('lock-wait-expired').stderr).toContain('lock');
       child.stdin.end(bundle);
       expect(await completion).toBe(0);
     } finally {
@@ -558,7 +396,7 @@ process.exit(result.status ?? 1);
         holder.stdout.once('data', () => resolve());
         holder.once('error', reject);
       });
-      const result = recover();
+      const result = reset();
       expect({ status: result.status, stderr: result.stderr }).toEqual({ status: 0, stderr: '' });
       expect(fixture.containers()).toEqual([]);
       expect(existsSync(join(fixture.root, tx))).toBe(false);

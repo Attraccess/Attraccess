@@ -6,19 +6,8 @@ export type WagoTrustState = 'untrusted' | 'claimed';
 
 export type WagoConfigurationRevisionState = 'pending' | 'published' | 'applied' | 'rejected';
 
-export type WagoCommissioningState =
-  | 'awaiting_delivery'
-  | 'delivering'
-  | 'awaiting_identity_confirmation'
-  | 'awaiting_codesys_confirmation'
-  | 'delivery_failed'
-  | 'awaiting_discovery'
-  | 'awaiting_claim'
-  | 'awaiting_verification'
-  | 'claim_interrupted'
-  | 'recovery_revocation_pending'
-  | 'completed'
-  | 'revoked';
+/** `completed` is a finished setup. Rows of releases before storage version 5 are converted at startup. */
+export type WagoCommissioningState = 'running' | 'failed' | 'stopped' | 'completed';
 
 export type WagoManagedAccessState = 'pending' | 'verified' | 'managed' | 'recovery_required' | 'retiring' | 'retired';
 

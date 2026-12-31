@@ -4,12 +4,10 @@
   "storageAction": "Lassen Sie einen Administrator den Speicher auf diesem Dateisystem prüfen und versuchen Sie es danach erneut. Steuerungsdaten und die vorherige Software müssen für die Wiederherstellung erhalten bleiben.",
   "previousRuntimeRunning": "Die vorherige Software bleibt in Betrieb. Solange sie verbunden ist, funktionieren Ausgänge, Befehle und Abläufe normal.",
   "recoveryPending": "Die Wiederherstellung ist noch nicht abgeschlossen. Gehen Sie daher nicht davon aus, dass die Ausgänge ausgeschaltet sind. Läuft die vorherige Software, arbeitet sie normal. Läuft noch die neue, werden Befehle abgelehnt und jeder Ausgang folgt seiner Einstellung bei Verbindungsabbruch. Prüfen Sie vor einem neuen Versuch den Steuerungs- und Update-Status.",
-  "recoveryTitle": "Wiederherstellungsoptionen",
-  "loading": "Status des Software-Updates wird geladen…",
   "unavailable": "Update-Status nicht verfügbar",
   "unavailableDescription": "Prüfen Sie die Verbindung zu Attraccess. Der Update-Status wird automatisch aktualisiert, sobald die Verbindung wiederhergestellt ist.",
   "reenrol": "Erneut registrieren",
-  "reenrolDescription": "Diese Steuerung hat keinen verifizierten SSH-Verwaltungszugang, daher kann Attraccess sie nicht aufräumen: Das Entfernen bricht ab; verwenden Sie stattdessen „Löschen erzwingen“. Nehmen Sie den CC100 erneut in Betrieb, um automatische Updates einzurichten; setzen Sie ihn bei Bedarf vorher auf Werkseinstellungen zurück. Die Inbetriebnahme löscht Anwendungen, Daten und Konfiguration auf dem CC100.",
+  "reenrolDescription": "Diese Steuerung hat keine verifizierte verwaltete SSH-Identität, daher kann Attraccess sie nicht bereinigen: Entfernen bricht ab; verwenden Sie stattdessen „Löschen erzwingen“. Richten Sie den CC100 neu ein, um automatische Aktualisierungen zu erhalten; setzen Sie ihn bei Bedarf zuerst auf Werkseinstellungen zurück. Die Einrichtung löscht Anwendungen, Daten und Konfiguration auf dem CC100.",
   "automatic": "Automatische Software-Updates",
   "retired": "Automatische Verwaltung beendet",
   "attention": "SSH-Zugang prüfen",
@@ -34,11 +32,7 @@
   "revealPasswordTitle": "Root-Passwort anzeigen?",
   "revealPasswordMessage": "Es gewährt die volle Kontrolle über diesen CC100. Die Anzeige wird im Audit-Protokoll erfasst. Stellen Sie sicher, dass niemand sonst Ihren Bildschirm sieht.",
   "passwordLabel": "Root-Wiederherstellungspasswort",
-  "restoreDescription": "Das Wiederherstellen der vorherigen SSH-Zugangseinstellungen beendet automatische Updates. Registrieren Sie die Steuerung erneut, um automatische Updates wieder zu aktivieren. Diese Aktion wird protokolliert.",
-  "restore": "Vorherigen SSH-Zugang wiederherstellen (protokolliert)",
   "actionFailed": "Aktion fehlgeschlagen. Prüfen Sie die Berechtigung „Ressourcen bearbeiten“, die Verfügbarkeit der Protokollierung und den Zugriff auf die Steuerung.",
-  "recoveryAvailable": "Wiederherstellung verfügbar",
-  "sessionDetails": "Sitzungsdetails",
   "states": {
     "pending": "Wird eingerichtet",
     "verified": "Schlüssel geprüft",
@@ -88,10 +82,10 @@
     "lock_tools": "Die installierten SSH-Verwaltungsskripte verwenden eine Sperroption, die diese CC100-Firmware nicht unterstützt. Ein Administrator muss die Skripte über die Controller-Konsole reparieren oder den Root-SSH-Zugang wiederherstellen, bevor die automatische Einrichtung fortgesetzt werden kann."
   },
   "stateDescriptions": {
-    "pending": "Die SSH-Registrierung ist noch nicht abgeschlossen. Setzen Sie die Inbetriebnahme fort, um die Update-Zugangsdaten einzurichten und zu prüfen.",
-    "verified": "Der Schlüssel für den Update-Zugang ist geprüft. Der Server sichert den SSH-Zugang automatisch ab, sobald die Steuerung verbunden, ihre Konfiguration angewendet und die Betriebsbereitschaft bestätigt ist. Sie müssen die Inbetriebnahme nicht manuell fortsetzen.",
+    "pending": "Die Einrichtung dieser Steuerung ist nicht abgeschlossen. Wählen Sie oben „Erneut versuchen“.",
+    "verified": "Der Schlüssel für Aktualisierungen ist geprüft, der SSH-Zugang aber noch nicht abgesichert. Schließen Sie die Einrichtung dieser Steuerung ab.",
     "recovery_required": "Gespeicherte Zugangsdaten sind nicht lesbar oder die SSH-Umstellung konnte nicht bestätigt werden. Öffnen Sie die Wiederherstellungsoptionen und richten Sie den Verwaltungszugang erneut ein. Bis dahin sendet der Server keine Befehle an diese Steuerung und aktualisiert sie nicht.",
-    "retiring": "Der verwaltete Zugang wird zurückgebaut, automatische Updates sind aus. Wurde das Entfernen dieser Steuerung abgebrochen, wiederholen Sie das Entfernen; nach einem Fehler wird „Löschen erzwingen“ angeboten. Bei einer unvollständigen Einrichtung stellen Sie den vorherigen SSH-Zugang über die Wiederherstellungsoptionen wieder her."
+    "retiring": "Der verwaltete Zugang wird zurückgenommen und automatische Aktualisierungen sind aus. Wenn das Entfernen abgebrochen ist, versuchen Sie es erneut; nach einem Fehler wird „Löschen erzwingen“ angeboten."
   },
   "unknownVersion": "Version unbekannt",
   "versionChange": "Software {{before}} → {{after}}",
@@ -105,22 +99,6 @@
     "accepting": "Update wird bestätigt…",
     "recovering": "Vorherige Software wird wiederhergestellt…"
   },
-  "setupTitle": "Sicherer Update-Zugang wird eingerichtet",
-  "setup": {
-    "connection": "Eine frische CC100-Verbindung mit den permanenten MQTT-Zugangsdaten steht aus. Prüfen Sie Stromversorgung, Netzwerkzugriff und MQTT-Verbindung. Die Einrichtung wird bei bestehender Verbindung automatisch fortgesetzt.",
-    "runtime_state": "Die CC100 ist verbunden, aber ein frischer Softwarestatus für diese Verbindung fehlt. Prüfen Sie Softwarediagnose und MQTT-Verbindung. Bei Empfang des Status wird die Einrichtung automatisch fortgesetzt.",
-    "enrollment_credentials": "Die temporären MQTT-Registrierungsdaten müssen noch widerrufen werden. Der Server übernimmt dies automatisch. Öffnen Sie „Einrichtung ansehen“ für Inbetriebnahmedetails, falls dieser Zustand bestehen bleibt.",
-    "configuration": "Die CC100 hat noch keine angewendete Konfiguration bestätigt. Öffnen Sie den Tab „Konfiguration“, prüfen und veröffentlichen Sie die Ein- und Ausgangskonfiguration und beheben Sie dort angezeigte Ablehnungen. Nach Bestätigung wird die SSH-Einrichtung automatisch fortgesetzt.",
-    "readiness": "Die CC100 hat ihre Prüfungen für die Betriebsbereitschaft noch nicht bestanden. Öffnen Sie den Tab „Konfiguration“, prüfen Sie die Diagnose und beheben Sie die gemeldeten Konfigurations- oder E/A-Fehler. Nach erfolgreicher Prüfung wird die SSH-Einrichtung automatisch fortgesetzt.",
-    "session": "Die gespeicherte Inbetriebnahmesitzung fehlt oder passt nicht zu dieser Steuerung. Ein Administrator muss die Registrierungsdaten prüfen; die SSH-Einrichtung kann in diesem Zustand nicht automatisch abgeschlossen werden.",
-    "server_setup": "Der SSH-Prüfdienst des Servers ist nicht verfügbar. Bitten Sie einen Administrator, den Start des WAGO-Plugins und die Serverprotokolle zu prüfen. Der Dienst muss vor Abschluss der SSH-Einrichtung wiederhergestellt werden.",
-    "scheduled": "Alle Voraussetzungen für die Software sind bestätigt. Der Server schließt die SSH-Einrichtung bei der nächsten Prüfung automatisch ab. Lassen Sie den CC100 verbunden.",
-    "ssh_cutover": "SSH-Zugang für automatische Updates wird abgesichert…",
-    "reboot": "CC100 wird neu gestartet und der sichere Update-Zugang geprüft…",
-    "confirmation": "Sicherer Update-Zugang wird bestätigt…",
-    "unknown": "Die automatische SSH-Einrichtung wartet auf eine unbekannte Voraussetzung. Bitten Sie einen Administrator, Inbetriebnahmedetails und Serverprotokolle zu prüfen.",
-    "preparation": "Installierte Software wird geprüft. Laufende Vorgänge auf der Steuerung werden vor der Einrichtung des sicheren Update-Zugangs abgewartet…"
-  },
   "progressShort": {
     "waiting": "Update ausstehend",
     "preparing": "Update wird vorbereitet",
@@ -130,10 +108,5 @@
     "accepting": "Update wird abgeschlossen",
     "recovering": "Vorige Version wird wiederhergestellt"
   },
-  "setupShort": {
-    "running": "SSH-Einrichtung läuft",
-    "configuration": "Konfiguration erforderlich",
-    "waiting": "Einrichtung wird geprüft"
-  },
-  "lastSetupFailure": "Letzter Fehler bei der Einrichtung"
+  "setupTitle": "Sicherer Update-Zugang wird eingerichtet"
 }

@@ -1,28 +1,24 @@
 import { FLOW_NODE_PREVIEW_QUERY_KEY, PluginApiError } from '@attraccess/plugins-frontend-sdk';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import type { ClaimControllerInput, ControllerRemovalInfo, CreateCommissioningSessionInput } from './client';
+import type { ControllerRemovalInfo } from './client';
 import {
   acknowledgeConfigurationRejection,
-  claimController,
-  confirmCommissioningHostKey,
-  createCommissioningSession,
-  deliverCommissioningSession,
+  discoverControllers,
   getDraft,
   getSettings,
-  listCommissioningSessions,
+  getSetup,
   listConfigurationRevisions,
   listControllers,
   listMqttServers,
+  listSetups,
   previewConfigurationRevision,
-  recoverCommissioningSession,
-  removeCommissioningSession,
   removeController,
   getControllerRemoval,
   confirmManualRevocation,
-  restartCommissioningEnrollment,
-  revokeCommissioningSession,
+  retrySetup,
   rollbackConfiguration,
   setSettings,
+  stopSetup,
 } from './client';
 import { useWagoLiveQuery } from './live-updates';
 
@@ -32,7 +28,9 @@ export const queryKeys = {
   mqttServers: ['mqtt', 'servers'] as const,
   draft: (controllerId: number) => ['wago', 'configuration-draft', controllerId] as const,
   revisions: (controllerId: number) => ['wago', 'configuration-revisions', controllerId] as const,
-  commissioningSessions: ['wago', 'commissioning-sessions'] as const,
+  setups: ['wago', 'setups'] as const,
+  setup: (id: number) => ['wago', 'setup', id] as const,
+  discovery: (range: string) => ['wago', 'discovery', range] as const,
   controllerRemoval: (controllerId: number) => ['wago', 'controller-removal', controllerId] as const,
 };
 
@@ -51,58 +49,6 @@ export function useUpdateSettingsMutation() {
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: queryKeys.settings });
     },
-  });
-}
-
-export function useClaimControllerMutation() {
-  const queryClient = useQueryClient();
-
-  return useMutation({
-    mutationFn: ({ id, input }: { id: number; input: ClaimControllerInput }) => claimController(id, input),
-    onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: queryKeys.controllers });
-    },
-  });
-}
-
-export function useCommissioningAttemptMutation(
-  attempt: typeof deliverCommissioningSession,
-  intent: 'installation' | 'recovery',
-) {
-  const queryClient = useQueryClient();
-
-  return useMutation({
-    gcTime: 0,
-    retry: false,
-    networkMode: 'always',
-    mutationFn: (
-      variables: Omit<Parameters<typeof deliverCommissioningSession>[1], 'confirmInstall'> & {
-        id: number;
-        confirmInstall: boolean;
-      },
-    ) => {
-      const temporarySsh = { ...variables.temporarySsh };
-      const confirmInstall = variables.confirmInstall;
-      // React Query retains mutation variables, including after reset/unmount.
-      // Scrub credentials and approval before starting the request.
-      variables.temporarySsh.password = '';
-      variables.temporarySsh.username = '';
-      variables.confirmInstall = false;
-      if (confirmInstall !== true) throw new Error(`Explicit ${intent} consent is required`);
-      return attempt(variables.id, { confirmInstall, temporarySsh });
-    },
-    onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: queryKeys.controllers });
-      await queryClient.invalidateQueries({ queryKey: queryKeys.commissioningSessions });
-    },
-  });
-}
-
-export function useCommissioningSessionsQuery() {
-  useWagoLiveQuery(queryKeys.commissioningSessions, 'commissioning-sessions');
-  return useQuery({
-    queryKey: queryKeys.commissioningSessions,
-    queryFn: ({ signal }) => listCommissioningSessions(100, 0, signal),
   });
 }
 
@@ -169,40 +115,12 @@ export function useConfigurationRevisionsQuery(controllerId: number, offset: num
   });
 }
 
-export function useConfirmCommissioningHostKeyMutation() {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: ({
-      id,
-      hostKeyFingerprint,
-      physicalIdentityConfirmed,
-    }: {
-      id: number;
-      hostKeyFingerprint: string;
-      physicalIdentityConfirmed?: boolean;
-    }) => confirmCommissioningHostKey(id, hostKeyFingerprint, physicalIdentityConfirmed),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.commissioningSessions }),
-  });
-}
-
 export function useControllersQuery() {
   useWagoLiveQuery(queryKeys.controllers, 'controllers');
   return useQuery({
     queryKey: queryKeys.controllers,
     queryFn: listControllers,
   });
-}
-
-export function useCreateCommissioningSessionMutation() {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: (input: CreateCommissioningSessionInput) => createCommissioningSession(input),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.commissioningSessions }),
-  });
-}
-
-export function useDeliverCommissioningSessionMutation() {
-  return useCommissioningAttemptMutation(deliverCommissioningSession, 'installation');
 }
 
 export function useDraftQuery(controllerId: number | null) {
@@ -217,25 +135,6 @@ export function useMqttServersQuery() {
   return useQuery({
     queryKey: queryKeys.mqttServers,
     queryFn: listMqttServers,
-  });
-}
-
-export function useRecoverCommissioningSessionMutation() {
-  return useCommissioningAttemptMutation(recoverCommissioningSession, 'recovery');
-}
-
-export function useRestartEnrollmentMutation() {
-  return useCommissioningAttemptMutation(restartCommissioningEnrollment, 'installation');
-}
-
-export function useRemoveCommissioningSessionMutation() {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: removeCommissioningSession,
-    onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: queryKeys.controllers });
-      await queryClient.invalidateQueries({ queryKey: queryKeys.commissioningSessions });
-    },
   });
 }
 
@@ -261,7 +160,7 @@ function useRemovalMutation<Variables extends { id: number }>(mutationFn: (varia
     mutationFn,
     onSuccess: async (_result, { id }) => {
       await queryClient.invalidateQueries({ queryKey: queryKeys.controllers });
-      await queryClient.invalidateQueries({ queryKey: queryKeys.commissioningSessions });
+      await queryClient.invalidateQueries({ queryKey: queryKeys.setups });
       // The controller is gone: drop its removal info instead of refetching a 404.
       queryClient.removeQueries({ queryKey: queryKeys.controllerRemoval(id) });
     },
@@ -279,10 +178,39 @@ export function useConfirmManualRevocationMutation() {
   );
 }
 
-export function useRevokeCommissioningSessionMutation() {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: revokeCommissioningSession,
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.commissioningSessions }),
+/** Searches the server's networks once; `again` runs it anew. */
+export function useDiscoveryQuery(range: string) {
+  return useQuery({
+    queryKey: queryKeys.discovery(range),
+    queryFn: ({ signal }) => discoverControllers(window.location.hostname, range, signal),
+    gcTime: 0,
+    staleTime: Infinity,
+    refetchOnWindowFocus: false,
+    retry: false,
   });
 }
+
+export function useSetupsQuery() {
+  useWagoLiveQuery(queryKeys.setups, 'setups');
+  return useQuery({ queryKey: queryKeys.setups, queryFn: listSetups });
+}
+
+export function useSetupQuery(id: number) {
+  useWagoLiveQuery(queryKeys.setup(id), 'setup', String(id));
+  return useQuery({ queryKey: queryKeys.setup(id), queryFn: () => getSetup(id), retry: false });
+}
+
+function useSetupMutation<Result>(id: number, mutationFn: (id: number) => Promise<Result>) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: () => mutationFn(id),
+    onSettled: async () => {
+      await queryClient.invalidateQueries({ queryKey: queryKeys.setup(id) });
+      await queryClient.invalidateQueries({ queryKey: queryKeys.setups });
+    },
+  });
+}
+
+export const useRetrySetupMutation = (id: number) => useSetupMutation(id, retrySetup);
+
+export const useStopSetupMutation = (id: number) => useSetupMutation(id, stopSetup);

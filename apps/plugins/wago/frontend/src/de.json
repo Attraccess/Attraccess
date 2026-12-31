@@ -1,28 +1,14 @@
 {
   "controllers": {
-    "runtime": "Software",
     "heartbeat": "Zuletzt gesehen",
-    "claim": "Registrieren",
-    "progress": "Einrichtung ansehen",
-    "resume": "Einrichtung fortsetzen",
     "never": "Noch nicht verbunden",
-    "enrollment": "CC100 einrichten",
     "enrolling": "Wird eingerichtet",
-    "inProgress": "In Bearbeitung",
-    "updated": "Aktualisiert {{date}}",
-    "verified": "Einrichtung abgeschlossen",
-    "pending": "Konfiguration ausstehend",
     "unavailable": "Status nicht verfügbar",
-    "runtimeUpdatePending": "Software-Update ausstehend",
     "status": "Status",
     "registration": "Registrierung",
     "setupPending": "Einrichtung ausstehend",
     "attention": "Prüfung erforderlich",
-    "details": "Details",
-    "detailsFor": "Details zu {{name}}",
     "hardwareId": "Geräte-ID",
-    "address": "IP-Adresse",
-    "systemFirmware": "WAGO-Firmware-Basisversion",
     "controllerModel": "Steuerungsmodell",
     "controllerModelValue": "WAGO CC100 {{model}}"
   },
@@ -40,34 +26,13 @@
     "runtime_update": "Software-Update",
     "disconnected": "Getrennt"
   },
-  "commissioning": {
-    "awaiting_delivery": "Installation ausstehend",
-    "delivering": "Software wird installiert",
-    "awaiting_identity_confirmation": "Geräteidentität bestätigen",
-    "awaiting_codesys_confirmation": "Installation freigeben",
-    "delivery_failed": "Installation fehlgeschlagen",
-    "awaiting_discovery": "Warten auf Verbindung",
-    "awaiting_claim": "Registrierung wird abgeschlossen",
-    "completed": "Registriert",
-    "awaiting_verification": "Einrichtung wird geprüft",
-    "claim_interrupted": "Registrierung unterbrochen",
-    "recovery_revocation_pending": "Wiederherstellung wird abgeschlossen",
-    "revoked": "Registrierung abgebrochen"
-  },
   "settings": {
-    "description": "Wählen Sie den MQTT-Server für neue WAGO-Inbetriebnahmen. Ändern Sie diese Einstellung vor der Inbetriebnahme einer Steuerung.",
+    "description": "Wählen Sie den MQTT-Server, den neu eingerichtete WAGO-Steuerungen verwenden. Ändern Sie ihn, bevor Sie eine Steuerung einrichten.",
     "select": "MQTT-Server auswählen",
     "server": "Standard-MQTT-Server",
     "none": "Kein Standardserver",
     "empty": "Keine MQTT-Server konfiguriert.",
     "save": "Einstellungen speichern"
-  },
-  "claim": {
-    "title": "Steuerung registrieren",
-    "description": "Bestätigen Sie den physischen Zugriff auf diese Steuerung, bevor sie Befehle empfangen kann.",
-    "name": "Name der Steuerung",
-    "verifier": "Physischer Kopplungscode oder Fingerabdruck",
-    "submit": "Prüfen und registrieren"
   },
   "remove": {
     "title": "Steuerung entfernen",
@@ -98,7 +63,6 @@
   "common": {
     "cancel": "Abbrechen",
     "remove": "Entfernen",
-    "retry": "Bitte versuchen Sie es erneut.",
-    "close": "Schließen"
+    "retry": "Bitte versuchen Sie es erneut."
   }
 }

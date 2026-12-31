@@ -1,5 +1,5 @@
 import { createPublicKey, randomBytes } from 'node:crypto';
-import { assertManagementPublicKey } from '../../../management/key';
+import { assertManagementPublicKey } from '../key';
 import { wagoShellFilesystemGuard } from '../../../host/shell/filesystem';
 import { wagoShellStat } from '../../../host/shell/stat';
 
@@ -194,21 +194,6 @@ test "$(stat -c '%u:%g:%a:%h' /home/attraccess/.ssh/authorized_keys)" = 0:0:644:
 cp "$base/key.pending" "$base/authorized_keys.next"
 chmod 0644 "$base/authorized_keys.next"
 sync; mv "$base/authorized_keys.next" /home/attraccess/.ssh/authorized_keys; sync
-printf 'OK\\n'
-`,
-    testRoot,
-  );
-}
-
-/** Read-only check before CODESYS, runtime installation or passwords are changed. */
-export function managedProvisionPreflightScript(testRoot = ''): string {
-  return isolated(
-    `set -eu
-PATH=/usr/sbin:/usr/bin:/sbin:/bin
-export PATH
-wago_management_stage=tools
-${managedFailureTrap}
-${managedAccountPreflight}
 printf 'OK\\n'
 `,
     testRoot,

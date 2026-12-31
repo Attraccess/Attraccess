@@ -5,7 +5,7 @@ import { controller } from './wago-service.test-fixture';
 import type { AuthenticatedUser, PluginContext, PluginLiveTopic } from '@attraccess/plugins-backend-sdk';
 import { WagoLiveUpdatesService } from './wago-live-updates.service';
 import { WagoService } from './controllers/service';
-import { WagoCommissioningService } from './commissioning/service';
+import { WagoSetupService } from './setup/service';
 import { WagoDiagnosticsService } from './diagnostics/service';
 import { WagoManagedRuntimeService } from './runtime/managed/service';
 import { WagoNetworkChangeService } from './network/service';
@@ -29,7 +29,7 @@ describe('WAGO bundled status sources', () => {
     const service = new WagoLiveUpdatesService(
       context,
       {} as WagoService,
-      {} as WagoCommissioningService,
+      {} as WagoSetupService,
       { get } as unknown as WagoDiagnosticsService,
       {} as WagoManagedRuntimeService,
       {} as WagoNetworkChangeService,
@@ -45,12 +45,10 @@ describe('WAGO bundled status sources', () => {
     await expect(
       topics.get('diagnostics').authorize({ topic: 'diagnostics', identifier: '1' }, user),
     ).resolves.toBeUndefined();
-    await expect(
-      topics.get('commissioning-sessions').authorize({ topic: 'commissioning-sessions' }, user),
-    ).resolves.toBeUndefined();
-    await expect(
-      topics.get('commissioning-sessions').authorize({ topic: 'commissioning-sessions' }, settingsManager),
-    ).rejects.toThrow(ForbiddenException);
+    await expect(topics.get('setups').authorize({ topic: 'setups' }, user)).resolves.toBeUndefined();
+    await expect(topics.get('setups').authorize({ topic: 'setups' }, settingsManager)).rejects.toThrow(
+      ForbiddenException,
+    );
     for (const identifier of ['0', '-1', '1.2', '1:a', '9007199254740992']) {
       await expect(topics.get('diagnostics').authorize({ topic: 'diagnostics', identifier }, user)).rejects.toThrow();
     }
@@ -58,15 +56,11 @@ describe('WAGO bundled status sources', () => {
     await expect(
       topics.get('diagnostics').authorize({ topic: 'diagnostics', identifier: '2' }, user),
     ).rejects.toThrow();
-    const verification = { topic: 'commissioning-verification', identifier: '5' };
-    await expect(topics.get('commissioning-verification').authorize(verification, user)).rejects.toThrow(
-      NotFoundException,
-    );
+    const stored = { topic: 'setup', identifier: '5' };
+    await expect(topics.get('setup').authorize(stored, user)).rejects.toThrow(NotFoundException);
     await tables.commissioningSessions.insert(sessionRow({ id: 5 }));
-    await expect(topics.get('commissioning-verification').authorize(verification, user)).resolves.toBeUndefined();
-    await expect(topics.get('commissioning-verification').authorize(verification, settingsManager)).rejects.toThrow(
-      ForbiddenException,
-    );
+    await expect(topics.get('setup').authorize(stored, user)).resolves.toBeUndefined();
+    await expect(topics.get('setup').authorize(stored, settingsManager)).rejects.toThrow(ForbiddenException);
   });
 
   it('shares samplers, survives transient errors, and stops sampling on final unsubscribe', async () => {

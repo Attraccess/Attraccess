@@ -143,6 +143,8 @@ const commissioningActions: PluginAuditActionPolicy[] = [
   'security_apply',
   'security_recover',
   'root_recovery',
+  'setup',
+  'setup_stop',
   'platform_inspect',
   'platform_activate',
   'platform_recover',

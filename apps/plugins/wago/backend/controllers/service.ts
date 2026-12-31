@@ -48,8 +48,6 @@ import { runtimePolicyFields } from './runtime-policy-fields';
 
 import { WagoSubscriptions } from './subscriptions';
 
-export { WagoCredentialOperationUncertainError } from './model';
-
 @Injectable()
 export class WagoService extends WagoSubscriptions implements OnApplicationBootstrap, OnModuleDestroy {
   constructor(@Inject(PLUGIN_CONTEXT) context: PluginContext) {
@@ -375,47 +373,20 @@ export class WagoService extends WagoSubscriptions implements OnApplicationBoots
       credentialDelivered?: boolean;
     },
     acknowledgementToken: string,
-    manual?: { acknowledged: () => void; assertOwned: () => Promise<void> },
   ): Promise<void> {
     const topic = `${discoveryTopic(prepared.controller.hardwareId)}/claim/ack`;
     const subscription = await this.subscribeMqtt(prepared.mqttServerId, topic, async (message) => {
       if (!isClaimAcknowledgement(message.payload, acknowledgementToken)) return;
-      if (
-        manual &&
-        !(await manual.assertOwned().then(
-          () => true,
-          () => false,
-        ))
-      )
-        return;
       prepared.credentialDelivered = true;
       this.clearClaimAcknowledgement(prepared.enrollment.id);
       try {
-        await this.revokeEnrollment(prepared.enrollment, manual?.assertOwned);
+        await this.revokeEnrollment(prepared.enrollment);
       } catch (error) {
         this.context.logger.warn(
           `Could not revoke acknowledged WAGO enrollment ${prepared.enrollment.id}: ${String(error)}`,
         );
       }
-      if (
-        manual &&
-        (await manual.assertOwned().then(
-          () => true,
-          () => false,
-        ))
-      )
-        manual.acknowledged();
     });
-    if (
-      manual &&
-      !(await manual.assertOwned().then(
-        () => true,
-        () => false,
-      ))
-    ) {
-      subscription.unsubscribe();
-      return;
-    }
     this.claimAcknowledgementSubscriptions.set(prepared.enrollment.id, subscription);
   }
 }

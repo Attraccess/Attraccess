@@ -2,25 +2,15 @@ import { PluginAuditPrincipal, PluginContext, PluginStorageUniqueViolation } fro
 
 import { Inject, Injectable, OnApplicationBootstrap, OnModuleDestroy } from '@nestjs/common';
 
-import { randomBytes, randomUUID, createHash } from 'node:crypto';
+import { randomUUID, createHash } from 'node:crypto';
 
-import { WagoCommissioningReadiness } from '../../commissioning/readiness/readiness';
-
-import { WagoController } from '../../controllers/entity';
-
-import { WagoManagedAccess } from './access.entity';
+import { WagoCommissioningReadiness } from '../readiness/readiness';
 
 import { managedHostHelper } from './provisioning/helper';
-
-import { managedWatchdogScript } from './provisioning/provision';
-
-import { type ManagedSetupStage, managedSetupFailure } from './setup-error';
 
 import { WagoRuntimeArtifactsService } from '../artifacts/service';
 
 import { WagoService } from '../../controllers/service';
-
-import { WagoCommissioningSession } from '../../commissioning/sessions/session.entity';
 
 import {
   RuntimeUpdateError,
@@ -36,18 +26,9 @@ import { STALE_AFTER_MS } from '../../controllers/presence';
 
 import { WagoManagedRuntimeReconciliation } from './reconciliation';
 
-/** Mutable state of one leased enrolment attempt, read by failure handling and cleanup. */
-export interface EnrolmentAttempt {
-  readonly controller: WagoController;
-  readonly session: WagoCommissioningSession;
-  readonly owner: string;
-  readonly operation: AbortController;
-  readonly operationId: string;
-  timer: ReturnType<typeof setTimeout>;
-  stage: ManagedSetupStage;
-  principal: PluginAuditPrincipal | null;
-  attempted: boolean;
-}
+import type { WagoManagedAccess } from './access.entity';
+
+import { rootLoginAccepted } from './root-login';
 
 @Injectable()
 export class WagoManagedRuntimeService
@@ -63,234 +44,86 @@ export class WagoManagedRuntimeService
     super(context, wago, artifacts, readiness);
   }
 
-  protected async completeEnrolment(controller: WagoController): Promise<boolean> {
-    const candidate = await this.enrolmentCandidate(controller);
-    if (!candidate) return false;
-    const { bound, session, access } = candidate;
-    try {
-      if (this.credentials(access).hardwareId !== controller.hardwareId) throw new Error();
-    } catch {
-      await this.setActiveState(access.sessionId, 'recovery_required');
-      return false;
+  /**
+   * The last step of a setup: only the restricted account's key may log in, verified across a reboot. Until the change
+   * is committed, the controller's own watchdog restores the previous SSH policy.
+   */
+  async secure(sessionId: number, signal: AbortSignal): Promise<void> {
+    const access = await this.loadSession(sessionId);
+    if (!access || ['retiring', 'retired', 'pending'].includes(access.state))
+      throw new Error('No managed access to secure');
+    const status = await this.connection(access, `access-status ${access.token}`, signal);
+    if (status === 'cutover\n') {
+      await this.connection(access, `access-restore ${access.token}`, signal);
+      throw new Error('An unconfirmed SSH change was rolled back');
     }
-    if (access.state === 'managed') {
-      if (session.deliveryToken || session.dockerProvisionToken || session.state !== 'completed')
-        await this.finishSession(session.id);
-      return true;
+    const committed = status === 'committed\n';
+    if (!committed) await this.cutOver(access, signal);
+    await this.assertHardened(access, signal);
+    if (!committed) {
+      await this.verifyReboot(access, signal);
+      await this.connection(access, `access-commit ${access.token}`, signal);
     }
-    if (!this.rootProbe || (await this.enrolmentWaitReason(controller, session))) return false;
-    const owner = randomBytes(16).toString('hex');
-    if (!(await this.operations.acquire(access.fingerprint, owner, Date.now(), Date.now() + 22 * 60_000))) return false;
-    const operation = new AbortController();
-    const attempt: EnrolmentAttempt = {
-      controller,
-      session,
-      owner,
-      operation,
-      // Key confirmation, acceptance and cutover can each wait 310s for a
-      // supervisor gate. The rollback window starts only once SSH actually changes.
-      timer: setTimeout(() => operation.abort(), 18 * 60_000).unref(),
-      stage: 'status',
-      operationId: randomUUID(),
-      principal: null,
-      attempted: false,
-    };
-    this.enrolmentProgress.set(controller.id, { state: 'running', reason: 'preparation' });
-    try {
-      return await this.runEnrolment(attempt, access.fingerprint);
-    } catch (error) {
-      return await this.failEnrolment(
-        session,
-        error,
-        attempt.stage,
-        attempt.attempted,
-        attempt.principal,
-        attempt.operationId,
-        operation,
-      );
-    } finally {
-      this.enrolmentProgress.delete(controller.id);
-      clearTimeout(attempt.timer);
-      operation.abort();
-      await this.operations.release(bound.fingerprint, owner);
-    }
+    await this.setActiveState(sessionId, 'managed');
   }
 
-  /** Bound, unretired access whose commissioning session still matches this controller. */
-  protected async enrolmentCandidate(controller: WagoController) {
-    if (!controller.mqttServerId) return null;
-    const bound = await this.latestAccess(controller.id);
-    if (!bound) return null;
-    const session = await this.sessions.get(bound.sessionId);
-    if (!session || !['awaiting_verification', 'completed'].includes(session.state)) return null;
-    if (session.hardwareId !== controller.hardwareId || session.mqttServerId !== controller.mqttServerId) return null;
-    const access = await this.loadSession(session.id);
-    if (!access || ['retiring', 'retired', 'pending'].includes(access.state)) return null;
-    return { bound, session, access };
+  /** The controller's heartbeat since `since` with a current state of the same boot, so live values arrive. */
+  async live(controllerId: number, since: number): Promise<boolean> {
+    const controller = await this.controllers.get(controllerId);
+    const heartbeat = this.heartbeats.get(controllerId);
+    if (!controller?.mqttServerId || !heartbeat || heartbeat.receivedAt <= since) return false;
+    const prefix = (await this.wago.getSettings()).operationalPrefix;
+    const state = this.readiness.observe(controller.mqttServerId, controller.hardwareId, prefix);
+    return !!state && state.streamId === heartbeat.streamId && state.connected && state.hardwareAvailable;
   }
 
-  /** Probes the pinned bootstrap root login with the encrypted recovery password. completeEnrolment
-   * only starts an attempt once a probe is registered; probes are never unregistered. */
-  protected async rootLoginAccepted(access: WagoManagedAccess): Promise<boolean> {
-    const probe = this.rootProbe;
-    if (!probe) throw new Error('Root recovery probe unavailable');
-    return probe(access.host, access.fingerprint, this.credentials(access).recoveryPassword);
+  /** Confirms the running image once management is complete, so commands are no longer blocked. */
+  async confirmRuntime(controllerId: number): Promise<void> {
+    await this.refreshRuntimePolicy(controllerId);
   }
 
-  /** Replaces the attempt's operation deadline; called whenever a new bounded phase starts. */
-  protected restartEnrolmentTimer(attempt: EnrolmentAttempt, ms: number): void {
-    clearTimeout(attempt.timer);
-    attempt.timer = setTimeout(() => attempt.operation.abort(), ms).unref();
-  }
-
-  /** Runs the leased enrolment attempt; `attempt` records the stage and audit state for failure handling. */
-  protected async runEnrolment(attempt: EnrolmentAttempt, fingerprint: string): Promise<boolean> {
-    const { controller, session, owner, operation, operationId } = attempt;
-    await this.operations.assertOwned(fingerprint, owner);
-    const access = await this.loadSession(session.id);
-    if (!access || ['retiring', 'retired', 'pending'].includes(access.state)) return false;
-    const remoteStatus = await this.connection(access, `access-status ${access.token}`, operation.signal);
-    if (remoteStatus === 'cutover\n' && access.state !== 'recovery_required') return false;
-    if (!['open\n', 'committed\n', 'cutover\n'].includes(remoteStatus)) throw new Error('Unknown management receipt');
-    const committed = remoteStatus === 'committed\n';
-    if (committed) this.restartEnrolmentTimer(attempt, 180_000);
-    attempt.stage = 'audit';
-    const principal = JSON.parse(session.initiatingPrincipal ?? 'null') as PluginAuditPrincipal | null;
-    attempt.principal = principal;
-    if (!principal) throw new Error('Management audit initiator unavailable');
-    await this.securityAudit(session.id, 'security_apply', principal, operationId, 'attempted');
-    attempt.attempted = true;
-    await this.sessions.update({ id: session.id }, { updatedAt: new Date().toISOString() });
-    await this.access.update({ sessionId: access.sessionId }, { controllerId: controller.id });
-    if (remoteStatus === 'cutover\n') {
-      // A previous attempt already failed. Request the same safe rollback as
-      // the watchdog, without retiring the key or confirming an unknown policy.
-      attempt.stage = 'rollback';
-      this.restartEnrolmentTimer(attempt, 50_000);
-      await this.connection(access, `access-restore ${access.token}`, operation.signal);
-      await this.securityAudit(session.id, 'security_apply', principal, operationId, 'failed');
-      return false;
-    }
-    if (!committed) await this.cutOverEnrolment(attempt, access);
-    attempt.stage = 'policy';
-    await this.prove(access, operation.signal);
-    if ((await this.connection(access, `access-policy ${access.token}`, operation.signal)) !== 'OK\n')
-      throw new Error('Managed SSH policy is unverified');
-    attempt.stage = 'root_login';
-    if (await this.rootLoginAccepted(access)) throw new Error('Root SSH remains enabled');
-    await this.prove(access, operation.signal);
-    if (!committed) await this.verifyEnrolmentReboot(attempt, access);
-    await this.operations.assertOwned(access.fingerprint, owner);
-    attempt.stage = 'confirmation';
-    this.enrolmentProgress.set(controller.id, { state: 'running', reason: 'confirmation' });
-    if (!committed) await this.connection(access, `access-commit ${access.token}`, operation.signal);
-    await this.setActiveState(access.sessionId, 'managed');
-    await this.finishSession(session.id);
-    await this.securityAudit(session.id, 'security_apply', principal, operationId, 'succeeded');
-    return true;
-  }
-
-  /** First attempt: prove recovery, commit the key, accept commissioning and switch SSH policy. */
-  protected async cutOverEnrolment(attempt: EnrolmentAttempt, access: WagoManagedAccess): Promise<void> {
-    const { controller, session, owner, operation } = attempt;
-    attempt.stage = 'ownership';
-    if (!session.deliveryToken || !session.dockerProvisionToken) throw new Error('Commissioning ownership unavailable');
-    attempt.stage = 'proof';
-    await this.prove(access, operation.signal);
-    attempt.stage = 'recovery_login';
-    if (!(await this.rootLoginAccepted(access))) throw new Error('Root recovery path is unverified');
+  private async cutOver(access: WagoManagedAccess, signal: AbortSignal): Promise<void> {
+    await this.prove(access, signal);
+    const password = this.credentials(access).recoveryPassword;
+    if (!(await rootLoginAccepted(access.host, access.fingerprint, password)))
+      throw new Error('Root recovery path is unverified');
     await this.setActiveState(access.sessionId, 'verified');
-    attempt.stage = 'key_commit';
-    await this.connection(access, `access-key-commit ${access.token}`, operation.signal);
-    attempt.stage = 'proof';
-    await this.prove(access, operation.signal);
-    attempt.stage = 'acceptance';
-    if (this.rootAcceptance) {
-      // Older initial helpers reject a busy supervisor lock immediately and
-      // cannot be replaced while their installation journals are outstanding.
-      // Finish only these owned journals through the still-verified bootstrap
-      // login; all runtime updates after cutover continue to use the scoped key.
-      await this.rootAcceptance(
-        access.host,
-        access.fingerprint,
-        this.credentials(access).recoveryPassword,
-        session.deliveryToken,
-        {
-          assertOwned: () => this.operations.assertOwned(access.fingerprint, owner),
-          signal: operation.signal,
-          deadline: Date.now() + 12 * 60_000,
-        },
-        { token: access.token, helper: managedHostHelper(await this.desired()), watchdog: managedWatchdogScript() },
-      );
-    } else await this.connection(access, `commissioning-accept ${session.deliveryToken}`, operation.signal);
-    attempt.stage = 'cutover';
-    this.enrolmentProgress.set(controller.id, { state: 'running', reason: 'ssh_cutover' });
-    await this.connection(access, `access-cutover ${access.token}`, operation.signal);
-    this.restartEnrolmentTimer(attempt, 180_000);
+    await this.connection(access, `access-key-commit ${access.token}`, signal);
+    await this.prove(access, signal);
+    await this.connection(access, `access-cutover ${access.token}`, signal);
     await new Promise((resolve) => setTimeout(resolve, 3000));
   }
 
-  /** First attempt: reboot and require the new boot to keep the hardened policy. */
-  protected async verifyEnrolmentReboot(attempt: EnrolmentAttempt, access: WagoManagedAccess): Promise<void> {
-    const { controller, operation } = attempt;
-    this.enrolmentProgress.set(controller.id, { state: 'running', reason: 'reboot' });
-    attempt.stage = 'boot';
-    const boot = await this.connection(access, `access-boot ${access.token}`, operation.signal);
-    if (!/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}\n$/.test(boot))
-      throw new Error('Controller boot identity unavailable');
-    attempt.stage = 'reboot';
-    await this.connection(access, `access-reboot ${access.token}`, operation.signal).catch(() => undefined);
-    let rebootVerified = false;
-    for (let poll = 0; poll < 60; poll++) {
-      operation.signal.throwIfAborted();
-      await new Promise((resolve) => setTimeout(resolve, 1000));
-      try {
-        const next = await this.connection(access, `access-boot ${access.token}`, operation.signal);
-        if (next !== boot && /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}\n$/.test(next)) {
-          await this.prove(access, operation.signal);
-          if ((await this.connection(access, `access-policy ${access.token}`, operation.signal)) !== 'OK\n')
-            throw new Error('Post-reboot SSH policy unverified');
-          if (await this.rootLoginAccepted(access)) throw new Error('Root SSH enabled after reboot');
-          await this.prove(access, operation.signal);
-          rebootVerified = true;
-          break;
-        }
-      } catch {
-        // Reboot disconnects are expected. The deadline and host watchdog
-        // remain independent; no ambiguous result can commit the policy.
-      }
-    }
-    if (!rebootVerified) throw new Error('Managed reboot verification failed');
+  private async assertHardened(access: WagoManagedAccess, signal: AbortSignal): Promise<void> {
+    await this.prove(access, signal);
+    if ((await this.connection(access, `access-policy ${access.token}`, signal)) !== 'OK\n')
+      throw new Error('Managed SSH policy is unverified');
+    const password = this.credentials(access).recoveryPassword;
+    if (await rootLoginAccepted(access.host, access.fingerprint, password)) throw new Error('Root SSH remains enabled');
+    await this.prove(access, signal);
   }
 
-  protected async failEnrolment(
-    session: WagoCommissioningSession,
-    error: unknown,
-    stage: ManagedSetupStage,
-    attempted: boolean,
-    principal: PluginAuditPrincipal | null,
-    operationId: string,
-    operation: AbortController,
-  ): Promise<boolean> {
-    if (attempted && principal)
-      await this.securityAudit(session.id, 'security_apply', principal, operationId, 'failed').catch(() => undefined);
-    await this.access.update(
-      { sessionId: session.id, state: { notIn: ['retiring', 'retired'] } },
-      { state: 'recovery_required' },
-    );
-    // Keep the last audited attempt's diagnosis through transient offline
-    // probes while the controller reboots or its rollback is still running.
-    const transientOfflineProbe =
-      stage === 'status' && error instanceof RuntimeUpdateError && error.failure === 'offline';
-    if (attempted || !session.failureReason || !transientOfflineProbe)
-      await this.sessions.update(
-        { id: session.id },
-        {
-          failureReason: managedSetupFailure(stage, error, operation.signal.aborted),
-          updatedAt: new Date().toISOString(),
-        },
-      );
-    return false;
+  /** Requires the next boot to keep the hardened policy. */
+  private async verifyReboot(access: WagoManagedAccess, signal: AbortSignal): Promise<void> {
+    const bootId = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}\n$/;
+    const boot = await this.connection(access, `access-boot ${access.token}`, signal);
+    if (!bootId.test(boot)) throw new Error('Controller boot identity unavailable');
+    await this.connection(access, `access-reboot ${access.token}`, signal).catch(() => undefined);
+    const deadline = Date.now() + 3 * 60_000;
+    while (Date.now() < deadline) {
+      signal.throwIfAborted();
+      await new Promise((resolve) => setTimeout(resolve, 1000));
+      try {
+        const next = await this.connection(access, `access-boot ${access.token}`, signal);
+        if (next !== boot && bootId.test(next)) {
+          await this.assertHardened(access, signal);
+          return;
+        }
+      } catch {
+        // Disconnects are expected while it restarts; the deadline and the controller's watchdog stay independent.
+      }
+    }
+    throw new Error('Managed reboot verification failed');
   }
 
   public async onModuleDestroy() {
@@ -303,7 +136,6 @@ export class WagoManagedRuntimeService
     this.heartbeatStreams.clear();
     this.runtimeActivations.clear();
     this.verifyingControllers.clear();
-    this.enrolmentProgress.clear();
   }
 
   protected async auditUpdate(record: RuntimeUpdateRecord) {

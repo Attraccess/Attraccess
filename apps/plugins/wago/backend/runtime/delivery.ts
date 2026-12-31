@@ -1,16 +1,14 @@
 /**
- * Commissioning delivery over SSH, built on the install transaction of `install.ts`: stage the runtime bundle, start
- * it with an enrollment issued afterwards, and replace an enrollment that expired.
+ * Runtime delivery of the setup over SSH, built on the install transaction of `install.ts`: stage the runtime bundle, then start
+ * it with an enrollment issued afterwards.
  */
 import { CC100_DIGITAL_PROFILE_ID, type Cc100HardwareProfile } from '../../shared/hardware-profile';
-import { wagoRuntimeSupervisorLaunchShell } from './supervisor';
 import {
   boundedDocker,
   installScript,
   preamble,
   quote,
   runtimeBundlePreflightScript,
-  runtimeContainerStartShell,
   runtimeImageExtractShell,
   runtimeImageLoadShell,
   runtimeImageStorageShell,
@@ -96,54 +94,5 @@ printf '%s\\n' installing > "$config/delivery/phase"
 ${installScript(image, testRoot, true, profile)}
 rm -f "$root/tmp/attraccess-wago-runtime.tar"
 rm -rf "$config/delivery"
-`;
-}
-
-/**
- * Replaces the enrollment of a delivered, never claimed runtime: new environment, empty state, same installed image.
- * The installation journal stays open for the usual acceptance or recovery. Safe to run again after a failure.
- * `imageId` is the image the environment announces; the script refuses an installed image with another identity.
- */
-export function runtimeEnrollmentRedeliveryScript(
-  environment: string,
-  caPem: string | undefined,
-  token: string,
-  imageId: string | undefined,
-  testRoot = '',
-  profile: Cc100HardwareProfile = CC100_DIGITAL_PROFILE_ID,
-): string {
-  assertDeliveryToken(token);
-  if (imageId !== undefined && !/^sha256:[a-f0-9]{64}$/.test(imageId)) throw new Error('Invalid delivery metadata');
-  const imageCheck = imageId
-    ? `test "$(docker image inspect --format '{{.Id}}' "$runtime_image")" = ${quote(imageId)} || fail 'The installed runtime image is not the current release'`
-    : '';
-  return `${preamble(testRoot, false, true)}
-require_owner ${quote(token)}
-test -d "$tx" && test ! -e "$tx/accepting" && test ! -e "$tx/recovering" || fail 'No open runtime installation to enrol again'
-test -f "$tx/loaded-image" && test ! -L "$tx/loaded-image" || fail 'The installed runtime image is unknown'
-runtime_image=$(cat "$tx/loaded-image")
-docker image inspect "$runtime_image" >/dev/null || fail 'The installed runtime image is missing'
-${imageCheck}
-# A claimed runtime holds permanent credentials; replacing its state would orphan them.
-if test -f "$data/state.json" && grep -q '"credentials"' "$data/state.json"; then fail 'The controller has already been claimed'; fi
-rm -f "$config/runtime-enabled"
-containers=$(docker container ls -a --no-trunc --filter 'name=^/attraccess-wago$' --format '{{.ID}}') || fail 'Cannot inspect Docker workloads'
-for container in $containers; do remove_owned_container "$container" || fail 'Previous owned runtime containment failed'; done
-rm -rf "$data"
-mkdir -m 0700 "$data"
-chown 10001:10001 "$data"
-${deliveredFileShell(environment, '$config/runtime.env.next', '$config/runtime.env')}
-${
-  caPem
-    ? `rm -f "$config/runtime-ca.pem"
-${deliveredFileShell(caPem, '$config/runtime-ca.pem.next', '$config/runtime-ca.pem')}
-chmod 0444 "$config/runtime-ca.pem"`
-    : ''
-}
-${runtimeContainerStartShell(testRoot, profile)}
-touch "$tx/started"
-touch "$config/runtime-enabled"
-${wagoRuntimeSupervisorLaunchShell()}
-echo 'Runtime enrollment replaced; readiness unverified'
 `;
 }

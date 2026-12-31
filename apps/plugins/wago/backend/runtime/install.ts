@@ -409,49 +409,6 @@ ${wagoHardwareDeploymentPreflightScript(testRoot, true, profile)}
 `;
 }
 
-/**
- * The caller must verify the bundle checksum and manifest before uploading it
- * to /tmp/attraccess-wago-runtime.tar over pinned SSH. This script checks the
- * embedded reference against the selected release.
- *
- * Stage runtime.env.next atomically, mode 0600, under the same install.lock
- * flock used here; refuse staging while install-transaction or runtime.env.next
- * exists. Never write runtime.env directly. Bundle uploads must also be serialized
- * with staging/install. Keep the lock file: unlinking it defeats flock.
- *
- * A successful start retains ownership for explicit recovery or acceptance after
- * coordinator readiness checks. Recovery stops/removes the failed new runtime;
- * destructive commissioning never restores old workloads or revoked credentials.
- * testRoot is only for isolated shell fixtures; production callers must omit it.
- */
-export function runtimeBundleInstallScript(
-  image: string,
-  testRoot = '',
-  profile: Cc100HardwareProfile = CC100_DIGITAL_PROFILE_ID,
-): string {
-  return installScript(image, testRoot, false, profile);
-}
-
-/** Remove a restored receipt only after the coordinator saved the restoration outcome. */
-export function runtimeBundleRecoveryAcknowledgementScript(testRoot: string, token: string): string {
-  if (!/^[a-f0-9]{32}$/.test(token)) throw new Error('Invalid delivery token');
-  return `${preamble(testRoot, false, true)}
-test ! -d "$tx" || fail 'Recovery is not complete'
-acknowledged="$receipt.acknowledged-${token}"
-if test -e "$acknowledged" || test -L "$acknowledged"; then
-  test -d "$acknowledged" && test ! -L "$acknowledged" || fail 'Invalid acknowledgement cleanup'
-  rm -rf "$acknowledged"
-fi
-if [ -d "$receipt" ]; then
-  require_owner ${quote(token)}
-  acknowledged="$receipt.acknowledged-${token}"
-  test ! -e "$acknowledged" && test ! -L "$acknowledged" || fail 'Recovery acknowledgement cleanup required'
-  mv "$receipt" "$acknowledged"
-  rm -rf "$acknowledged"
-fi
-`;
-}
-
 /** Same read-only calculation powers update admission and the management probe. */
 export function runtimeUpdateCapacityPreflightScript(
   bytes: number,
@@ -460,59 +417,6 @@ export function runtimeUpdateCapacityPreflightScript(
   reportOnly = false,
 ): string {
   return bundleCapacityPreflightScript(bytes, testRoot, true, helperParameters, reportOnly, true);
-}
-
-/** Stop and remove the failed owned runtime without restoring previous workloads. */
-export function runtimeBundleRecoveryScript(testRoot = '', token?: string): string {
-  if (token && !/^[a-f0-9]{32}$/.test(token)) throw new Error('Invalid delivery token');
-  return `${preamble(testRoot, false, true)}
-test ! -e "$acceptedCleanup" || fail 'Acceptance cleanup is pending; recovery is unavailable'
-${
-  token
-    ? `if test ! -e "$tx" && test ! -e "$receipt" && test ! -e "$cleanup" && test ! -e "$config/delivery"; then
-  preparation="$config/docker-provision"
-  if test ! -e "$preparation"; then
-    preparation="$config/docker-provision.completed-${token}"
-    test -f "$preparation/restored" && test ! -L "$preparation/restored" || fail 'No preparation recovery ownership'
-  fi
-  test -d "$preparation" && test ! -L "$preparation" &&
-    test -f "$preparation/token" && test ! -L "$preparation/token" && test "$(cat "$preparation/token")" = ${quote(token)} &&
-    test -f "$preparation/mode" && test ! -L "$preparation/mode" && test "$(cat "$preparation/mode")" = destructive || fail 'No preparation recovery ownership'
-  test ! -e "$config/runtime.env.next" && test ! -e "$config/runtime-ca.pem.next" || fail 'Unowned staged runtime configuration'
-  stage=$(mktemp -d "$root/var/lib/attraccess-wago-recovery-stage.XXXXXX")
-  trap 'rm -rf "$stage"' EXIT
-  trap 'exit 130' HUP INT TERM
-  printf '%s\\n' ${quote(token)} > "$stage/token"
-  mv "$stage" "$receipt"
-  trap - EXIT HUP INT TERM
-fi`
-    : ''
-}
-${token ? `require_owner ${quote(token)}` : ''}
-if [ -d "$receipt" ]; then
-  rm -rf "$receipt/bundle"
-  rm -f "$root/tmp/attraccess-wago-runtime.tar"
-  rm -rf "$config/delivery"
-  exit 0
-fi
-if [ -d "$cleanup" ]; then
-  rm -rf "$cleanup"
-  rm -f "$root/tmp/attraccess-wago-runtime.tar"
-  rm -rf "$config/delivery"
-  exit 0
-fi
-if [ ! -d "$tx" ]; then
-  test -d "$config/delivery" || fail 'No runtime transaction to recover'
-  rm -f "$config/runtime.env.next" "$config/runtime-ca.pem.next" "$root/tmp/attraccess-wago-runtime.tar"
-  mv "$config/delivery" "$receipt"
-  rm -rf "$receipt/bundle"
-  exit 0
-fi
-test ! -e "$tx/accepting" || fail 'Acceptance already began; finish acceptance instead of recovery'
-rollback retained || fail 'Recovery incomplete; journal retained for another recovery attempt'
-rm -f "$root/tmp/attraccess-wago-runtime.tar"
-rm -rf "$config/delivery"
-`;
 }
 
 /** Before preparation: staging/tools only, with no Docker daemon query. */

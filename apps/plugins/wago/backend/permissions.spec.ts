@@ -15,7 +15,7 @@ import { sessionRow } from './rows.test-utils';
 import { WagoLiveUpdatesService } from './wago-live-updates.service';
 import { WAGO_PERMISSION } from './permissions';
 import type { WagoService } from './controllers/service';
-import type { WagoCommissioningService } from './commissioning/service';
+import type { WagoSetupService } from './setup/service';
 import type { WagoDiagnosticsService } from './diagnostics/service';
 import type { WagoManagedRuntimeService } from './runtime/managed/service';
 import type { WagoNetworkChangeService } from './network/service';
@@ -61,7 +61,13 @@ function authorize(type: Type, handler: (...args: unknown[]) => unknown, as: Aut
 describe('WAGO permissions: resources.update is the only permission', () => {
   it('registers the expected WAGO controllers and finds their handlers', () => {
     expect(controllers.map((type) => type.name).sort()).toEqual(
-      ['WagoArtifactsController', 'WagoControllerApi', 'WagoDiagnosticsController', 'WagoUpdatesController'].sort(),
+      [
+        'WagoArtifactsController',
+        'WagoControllerApi',
+        'WagoDiagnosticsController',
+        'WagoSetupController',
+        'WagoUpdatesController',
+      ].sort(),
     );
     for (const type of controllers) expect(handlers(type).length).toBeGreaterThan(0);
   });
@@ -113,22 +119,21 @@ describe('WAGO permissions: resources.update is the only permission', () => {
     new WagoLiveUpdatesService(
       context,
       {} as WagoService,
-      {} as WagoCommissioningService,
+      {} as WagoSetupService,
       {} as WagoDiagnosticsService,
       {} as WagoManagedRuntimeService,
       {} as WagoNetworkChangeService,
     ).onModuleInit();
     // Pinned so a dropped or renamed channel is noticed; a new channel must be added here (and is then checked below).
     expect([...topics.keys()].sort()).toEqual([
-      'commissioning-sessions',
-      'commissioning-verification',
       'configuration-baseline',
       'configuration-revisions',
       'controllers',
       'diagnostics',
-      'managed-access',
       'network-change',
       'runtime-update',
+      'setup',
+      'setups',
     ]);
 
     for (const [name, topic] of topics) {

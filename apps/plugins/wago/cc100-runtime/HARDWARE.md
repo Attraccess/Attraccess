@@ -58,7 +58,7 @@ permissions, stop PLC software, or mount hardware itself.
   daemon-only restart, the supervisor or checked hook can resume only while
   enablement remains present. Containment removes that enablement; hook `start`
   then exits `0` without starting anything, and reboot does not clear the latch.
-  Resolve the cause and use the [wizard cleanup/recommissioning route](../../../../docs/en/plugins/wago/cc100-commissioning.md#recover-after-latched-containment).
+  Resolve the cause and use the [remove-and-set-up-again route](../../../../docs/en/plugins/wago/cc100-commissioning.md#recover-after-latched-containment).
   Only installation recreates enablement. Do not recreate its marker manually or
   start the container directly with Docker. This corrects the earlier hook-only
   recovery instruction and supersedes the intermediate restart policy

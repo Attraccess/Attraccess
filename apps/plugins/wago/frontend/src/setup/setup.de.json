@@ -1,0 +1,266 @@
+{
+  "find": {
+    "title": "WAGO-Steuerung hinzufügen",
+    "intro": "Schließen Sie sie an Strom und Netzwerk an. Wir suchen danach.",
+    "searching": "Ihr Netzwerk wird durchsucht…",
+    "cards": "Gefundene Steuerungen",
+    "model": "WAGO CC100",
+    "unknownModel": "WAGO-Steuerung",
+    "new": "Neu · {{address}}",
+    "registered": "Bereits eingerichtet: {{name}}",
+    "notListed": "Nicht dabei?",
+    "address": "Adresse der Steuerung",
+    "addressHint": "Zum Beispiel 192.168.1.42",
+    "addressError": "Geben Sie eine Adresse wie 192.168.1.42 ein.",
+    "range": "Netzwerkbereich",
+    "rangeHint": "Wir konnten nicht ermitteln, welches Netzwerk durchsucht werden soll. Zum Beispiel 192.168.1.0/24.",
+    "search": "Suchen",
+    "continue": "Weiter",
+    "cancel": "Abbrechen",
+    "failed": "Die Suche hat nicht funktioniert."
+  },
+  "none": {
+    "title": "Noch keine Steuerung gefunden",
+    "power": "Leuchtet die SYS-LED? Wenn nicht, prüfen Sie die Stromversorgung.",
+    "cable": "Steckt das Netzwerkkabel in X1 oder X2?",
+    "network": "Ist sie im selben Netzwerk wie Attraccess?",
+    "boot": "Eine Steuerung braucht bis zu zwei Minuten zum Starten.",
+    "enterAddress": "Adresse eingeben",
+    "again": "Erneut suchen"
+  },
+  "list": {
+    "title": "Nicht abgeschlossene Einrichtungen",
+    "running": "Läuft",
+    "failed": "Fehlgeschlagen",
+    "open": "Öffnen",
+    "openFor": "Einrichtung von {{name}} öffnen"
+  },
+  "checking": "Die Steuerung wird geprüft…",
+  "password": {
+    "title": "Diese Steuerung hat ein eigenes Passwort",
+    "text": "Das Werkspasswort funktioniert nicht. Geben Sie das auf der Steuerung eingestellte Passwort ein.",
+    "username": "Benutzername",
+    "password": "Passwort",
+    "note": "Wir verwenden es nur für diese Einrichtung und speichern es nicht.",
+    "wrong": "Auch dieses Passwort funktioniert nicht.",
+    "back": "Zurück",
+    "continue": "Weiter"
+  },
+  "confirm": {
+    "title": "Diese Steuerung einrichten?",
+    "model": "WAGO CC100 {{model}}",
+    "ready": "Bereit zur Einrichtung",
+    "blink": "Ihre LED blinken lassen",
+    "blinking": "Die RUN-LED der Steuerung blinkt.",
+    "noBlink": "Die LED dieser Steuerung kann nicht blinken. Sie können fortfahren.",
+    "name": "Name",
+    "warningTitle": "Die Steuerung wird gelöscht",
+    "warning": "Ihr bisheriges Programm wird dauerhaft beendet. Schalten Sie zuerst die angeschlossenen Geräte aus.",
+    "back": "Zurück",
+    "start": "Löschen und einrichten"
+  },
+  "running": {
+    "title": "\"{{name}}\" wird eingerichtet",
+    "progress": "Fortschritt der Einrichtung",
+    "minutes": "Noch etwa {{count}} Minuten",
+    "almost": "Fast fertig",
+    "steps": {
+      "check": "Steuerung geprüft",
+      "prepare": "Steuerung wird vorbereitet",
+      "install": "Software wird installiert",
+      "connect": "Verbindung zu Attraccess wird hergestellt"
+    },
+    "done": "Erledigt",
+    "current": "Läuft",
+    "leave": "Sie können diese Seite verlassen. Wir benachrichtigen Sie, wenn die Einrichtung fertig ist. Lassen Sie die Steuerung eingeschaltet.",
+    "stop": "Einrichtung abbrechen",
+    "stopping": "Die Einrichtung wird abgebrochen…",
+    "stopTitle": "Einrichtung dieser Steuerung abbrechen?",
+    "stopUnchanged": "An der Steuerung wurde noch nichts geändert.",
+    "stopErased": "Attraccess entfernt, was es installiert hat. Sie können sich weiterhin an der Steuerung anmelden, mit dem Werkspasswort oder ihrem bisherigen Passwort. Ihr bisheriges Programm kommt nicht zurück.",
+    "keep": "Einrichtung fortsetzen"
+  },
+  "stopped": {
+    "title": "Einrichtung abgebrochen",
+    "unchanged": "An der Steuerung wurde nichts geändert.",
+    "erased": "Attraccess hat entfernt, was es installiert hatte. Sie können sich mit dem Werkspasswort oder dem bisherigen Passwort an der Steuerung anmelden. Ihr bisheriges Programm kommt nicht zurück. War die Steuerung nicht erreichbar, räumt die nächste Einrichtung die Reste weg.",
+    "again": "Steuerung hinzufügen"
+  },
+  "finished": {
+    "title": "\"{{name}}\" ist bereit",
+    "text": "Sagen Sie Attraccess als Nächstes, was angeschlossen ist, zum Beispiel ein Türschloss oder eine Lampe.",
+    "later": "Später",
+    "connections": "Anschlüsse einrichten"
+  },
+  "notFound": {
+    "title": "Diese Einrichtung gibt es nicht mehr.",
+    "again": "Steuerung hinzufügen"
+  },
+  "failure": {
+    "halted": "Die Einrichtung wurde mittendrin abgebrochen",
+    "unchanged": "An der Steuerung wurde nichts geändert.",
+    "leftovers": "Reste dieses Versuchs werden für Sie entfernt.",
+    "retry": "Erneut versuchen",
+    "back": "Zurück zur Suche",
+    "mqttSettings": "MQTT-Einstellungen öffnen",
+    "wagoSettings": "WAGO-Einstellungen öffnen",
+    "password": "Passwort eingeben",
+    "details": "Details für den Support",
+    "copy": "Kopieren",
+    "copied": "Kopiert",
+    "step": "Schritt",
+    "reason": "Ursache",
+    "exitCode": "Exit-Code",
+    "controller": "Steuerung",
+    "firmware": "{{model}}, Firmware {{firmware}}",
+    "address": "Adresse",
+    "time": "Zeit",
+    "codes": {
+      "controller-unreachable": {
+        "title": "Die Steuerung ist nicht erreichbar",
+        "what": "Attraccess hat keine Antwort von der Steuerung erhalten.",
+        "fix": "Prüfen Sie Stromversorgung und Netzwerkkabel, warten Sie zwei Minuten und versuchen Sie es erneut."
+      },
+      "not-a-wago-controller": {
+        "title": "Das ist keine WAGO-Steuerung",
+        "what": "Das Gerät unter dieser Adresse antwortet nicht wie eine WAGO-Steuerung. Es wurde kein Passwort dorthin gesendet.",
+        "fix": "Prüfen Sie die Adresse und suchen Sie erneut."
+      },
+      "unsupported-model": {
+        "title": "Dieses Modell wird nicht unterstützt",
+        "what": "Attraccess richtet die CC100-Modelle 751-9301, 751-9401, 751-9402 und 751-9403 ein.",
+        "fix": "Verwenden Sie eines dieser Modelle."
+      },
+      "unsupported-firmware": {
+        "title": "Diese Firmware wird nicht unterstützt",
+        "what": "Die Steuerung benötigt die WAGO-Firmware 31 oder 32.",
+        "fix": "Installieren Sie eine unterstützte Firmware auf der Steuerung und versuchen Sie es erneut."
+      },
+      "password-refused": {
+        "title": "Das Passwort funktioniert nicht",
+        "what": "Die Steuerung hat die Anmeldung abgelehnt.",
+        "fix": "Geben Sie das auf der Steuerung eingestellte Passwort ein oder setzen Sie die Steuerung auf Werkseinstellungen zurück."
+      },
+      "already-set-up": {
+        "title": "Diese Steuerung ist bereits eingerichtet",
+        "what": "Attraccess verwaltet die Steuerung unter dieser Adresse bereits.",
+        "fix": "Entfernen Sie sie zuerst aus Attraccess, wenn Sie sie neu einrichten möchten."
+      },
+      "reset-required": {
+        "title": "Die Steuerung muss zurückgesetzt werden",
+        "what": "Keine Anmeldung, die Attraccess kennt, funktioniert an dieser Steuerung.",
+        "fix": "Setzen Sie die Steuerung auf Werkseinstellungen zurück und versuchen Sie es erneut."
+      },
+      "login-rights": {
+        "title": "Dieser Benutzer darf die Steuerung nicht einrichten",
+        "what": "Die Anmeldung funktioniert, aber der Benutzer hat keine Administratorrechte.",
+        "fix": "Verwenden Sie den Benutzer root oder einen Benutzer, der sudo nutzen darf."
+      },
+      "controller-tools": {
+        "title": "Der Steuerung fehlt etwas",
+        "what": "Programme, die die Einrichtung benötigt, sind auf dieser Steuerung nicht vorhanden.",
+        "fix": "Setzen Sie die Steuerung auf Werkseinstellungen zurück und versuchen Sie es erneut."
+      },
+      "not-enough-storage": {
+        "title": "Nicht genug Speicher auf der Steuerung",
+        "what": "Die Steuerung hat zu wenig freien Speicher für die Software.",
+        "fix": "Schaffen Sie Platz auf der Steuerung oder setzen Sie sie auf Werkseinstellungen zurück und versuchen Sie es erneut."
+      },
+      "mqtt-not-chosen": {
+        "title": "Kein MQTT-Server ausgewählt",
+        "what": "Attraccess weiß nicht, welchen MQTT-Server die Steuerung verwenden soll.",
+        "fix": "Wählen Sie in den WAGO-Einstellungen einen Standard-MQTT-Server und versuchen Sie es erneut."
+      },
+      "mqtt-invalid": {
+        "title": "Die Einstellungen des MQTT-Servers sind unvollständig",
+        "what": "Attraccess kann die Einstellungen oder das Zertifikat des MQTT-Servers nicht verwenden.",
+        "fix": "Korrigieren Sie die Einstellungen des MQTT-Servers und versuchen Sie es erneut."
+      },
+      "mqtt-no-provisioner": {
+        "title": "Attraccess kann keine Anmeldung am MQTT-Server anlegen",
+        "what": "Es ist nichts eingerichtet, das eine MQTT-Anmeldung für eine Steuerung anlegt.",
+        "fix": "Richten Sie die Verwaltung der Zugangsdaten für den MQTT-Server ein und versuchen Sie es erneut."
+      },
+      "mqtt-localhost": {
+        "title": "Die Steuerung erreicht den MQTT-Server nicht",
+        "what": "Als MQTT-Server ist \"localhost\" eingestellt. Diese Adresse kann nur der Attraccess-Server selbst verwenden.",
+        "fix": "Tragen Sie die Adresse des MQTT-Servers in Ihrem Netzwerk ein und versuchen Sie es erneut."
+      },
+      "mqtt-unresolvable": {
+        "title": "Die Steuerung erreicht den MQTT-Server nicht",
+        "what": "Der Name des MQTT-Servers ist in Ihrem Netzwerk nicht auffindbar.",
+        "fix": "Tragen Sie einen Namen oder eine Adresse ein, die in Ihrem Netzwerk funktioniert, und versuchen Sie es erneut."
+      },
+      "mqtt-unreachable": {
+        "title": "Die Steuerung erreicht den MQTT-Server nicht",
+        "what": "Die Steuerung konnte keine Verbindung zum MQTT-Server aufbauen.",
+        "fix": "Prüfen Sie Adresse, Port und Firewall und versuchen Sie es erneut."
+      },
+      "mqtt-certificate": {
+        "title": "Die Steuerung vertraut dem MQTT-Server nicht",
+        "what": "Das Zertifikat des MQTT-Servers passt nicht zu seinen Einstellungen.",
+        "fix": "Korrigieren Sie das Zertifikat in den Einstellungen des MQTT-Servers und versuchen Sie es erneut."
+      },
+      "runtime-missing": {
+        "title": "Die Steuerungssoftware fehlt",
+        "what": "Dieser Attraccess-Server hat keine Steuerungssoftware, die zu diesem Modell passt.",
+        "fix": "Bitten Sie Ihre Administration, das WAGO-Plugin zu aktualisieren oder neu zu installieren, und versuchen Sie es erneut."
+      },
+      "codesys-stop-failed": {
+        "title": "Das laufende Programm ließ sich nicht beenden",
+        "what": "Das Programm auf der Steuerung läuft weiter.",
+        "fix": "Schalten Sie die Steuerung aus und wieder ein, warten Sie zwei Minuten und versuchen Sie es erneut."
+      },
+      "docker-start-timeout": {
+        "title": "Die Steuerung konnte nicht vorbereitet werden",
+        "what": "Ein Dienst auf der Steuerung ist nicht gestartet.",
+        "fix": "Schalten Sie die Steuerung aus und wieder ein, warten Sie zwei Minuten und versuchen Sie es erneut."
+      },
+      "host-key-replacement": {
+        "title": "Die Steuerung konnte nicht vorbereitet werden",
+        "what": "Ihre werkseitigen Sicherheitsschlüssel konnten nicht ersetzt werden.",
+        "fix": "Schalten Sie die Steuerung aus und wieder ein, warten Sie zwei Minuten und versuchen Sie es erneut."
+      },
+      "clock": {
+        "title": "Die Uhr der Steuerung geht falsch",
+        "what": "Die Uhrzeit der Steuerung weicht zu stark von der Uhrzeit des Servers ab.",
+        "fix": "Stellen Sie die Uhrzeit auf der Steuerung und auf dem Server ein und versuchen Sie es erneut."
+      },
+      "transfer-failed": {
+        "title": "Die Software konnte nicht übertragen werden",
+        "what": "Die Verbindung brach ab, während die Software auf die Steuerung kopiert wurde.",
+        "fix": "Prüfen Sie die Netzwerkverbindung und versuchen Sie es erneut."
+      },
+      "service-not-started": {
+        "title": "Die Software ist nicht gestartet",
+        "what": "Die Software wurde installiert, läuft aber nicht.",
+        "fix": "Schalten Sie die Steuerung aus und wieder ein, warten Sie zwei Minuten und versuchen Sie es erneut."
+      },
+      "connect-timeout": {
+        "title": "Die Steuerung hat sich nicht verbunden",
+        "what": "Die Software ist installiert, aber die Steuerung hat sich nicht rechtzeitig bei Attraccess gemeldet.",
+        "fix": "Prüfen Sie, ob die Steuerung den MQTT-Server erreicht, und versuchen Sie es erneut."
+      },
+      "secure-access-failed": {
+        "title": "Die Steuerung konnte nicht abgesichert werden",
+        "what": "Der gesicherte Zugang ließ sich nicht bestätigen. Die Steuerung behält ihren bisherigen Zugang.",
+        "fix": "Lassen Sie die Steuerung eingeschaltet und versuchen Sie es erneut."
+      },
+      "controller-busy": {
+        "title": "Die Steuerung ist beschäftigt",
+        "what": "Auf dieser Steuerung läuft bereits eine Einrichtung oder eine andere Aktion.",
+        "fix": "Warten Sie, bis sie abgeschlossen ist, und versuchen Sie es erneut."
+      },
+      "interrupted-by-update": {
+        "title": "Die Einrichtung wurde durch eine Aktualisierung unterbrochen",
+        "what": "Attraccess wurde aktualisiert, während diese Einrichtung noch nicht abgeschlossen war.",
+        "fix": "Versuchen Sie es erneut."
+      },
+      "step-failed": {
+        "title": "Etwas ist schiefgegangen",
+        "what": "Ein Schritt der Einrichtung hat nicht funktioniert.",
+        "fix": "Versuchen Sie es erneut. Wenn es wieder passiert, senden Sie die Details unten an den Support."
+      }
+    }
+  }
+}

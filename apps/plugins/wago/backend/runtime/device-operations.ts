@@ -28,6 +28,10 @@ export class WagoDeviceOperations {
     );
     return claimed === 1;
   }
+  /** Extends a held lease; false when another owner took it over. */
+  async renew(fingerprint: string, owner: string, until: number): Promise<boolean> {
+    return (await this.table.update({ fingerprint, owner }, { leaseUntil: new Date(until) })) === 1;
+  }
   async assertOwned(fingerprint: string, owner: string, now = Date.now()): Promise<void> {
     const row = await this.table.findOne({ where: { fingerprint, owner } });
     if (!row || leaseEnd(row.leaseUntil) <= now) throw new Error('Controller operation ownership lost');

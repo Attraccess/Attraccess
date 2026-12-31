@@ -6,7 +6,7 @@ import { fw31ShellFixture } from '../../fixtures/fw31-shell-fixture';
 import { BuildRuntimeArtifact } from '../artifacts/build';
 import { WAGO_DIN, WAGO_DOUT } from '../../host/hardware-deployment';
 import { wagoRuntimeBootScript } from '../boot';
-import { runtimeBundleInstallScript } from '../install';
+import { installScript } from '../install';
 import {
   runtimeUpdateAcceptScript,
   runtimeUpdateAcknowledgeScript,
@@ -309,7 +309,7 @@ describe('state-preserving update shell (isolated FW31 interfaces)', () => {
 
   it('serializes staging against destructive commissioning and rejects a foreign update token', () => {
     success(stage());
-    const commissioning = fixture.run(runtimeBundleInstallScript(image, fixture.root));
+    const commissioning = fixture.run(installScript(image, fixture.root));
     expect(commissioning.status).not.toBe(0);
     expect(commissioning.stderr).toContain('Managed runtime update');
     const foreign = fixture.run(runtimeUpdateActivateScript('f'.repeat(32), profile, fixture.root));

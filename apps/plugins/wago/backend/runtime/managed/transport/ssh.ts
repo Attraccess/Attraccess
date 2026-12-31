@@ -7,7 +7,7 @@ import { join } from 'node:path';
 import { Readable } from 'node:stream';
 import type { WagoManagedAccess } from '../access.entity';
 import { MANAGEMENT_USERNAME } from '../provisioning/provision';
-import { restoreManagementKey } from '../../../management/key';
+import { restoreManagementKey } from '../key';
 import {
   isPinnableHostKeyType,
   PINNABLE_HOST_KEY_SCAN_TYPES,

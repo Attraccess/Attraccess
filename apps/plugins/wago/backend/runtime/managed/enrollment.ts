@@ -24,15 +24,14 @@ import { WagoManagedAccess } from './access.entity';
 
 import { openWagoStorage } from '../../storage';
 
-import { generateManagementKey, restoreManagementKey } from '../../management/key';
+import { generateManagementKey, restoreManagementKey } from './key';
 
 import { managedProvisionScript } from './provisioning/provision';
 
-import { WagoManagedProvisioningError, type ManagedProvisioningStage } from './provisioning/provisioning-error';
+import type { WagoCommissioningSessionRow as WagoCommissioningSession } from '../../storage';
 
-import { WagoCommissioningSession } from '../../commissioning/sessions/session.entity';
-
-import { Credentials, RootExecutor, RootProbe, RootAcceptance, type ManagementSetup } from './contracts';
+import { Credentials } from './contracts';
+import { rootLoginAccepted } from './root-login';
 
 import { WagoDeviceOperations } from '../device-operations';
 
@@ -46,6 +45,8 @@ import { admitEnvelope, emptyStream } from '../../diagnostics/envelope';
 
 import { WagoManagedRuntimeServiceState } from './state';
 import { STALE_AFTER_MS } from '../../controllers/presence';
+import { ControllerCommandError } from '../../ssh/session';
+import { WagoSshError } from '../../ssh/ssh-errors';
 
 export abstract class WagoManagedRuntimeEnrollment extends WagoManagedRuntimeServiceState {
   networkChanged(controllerId: number): void {
@@ -124,14 +125,6 @@ export abstract class WagoManagedRuntimeEnrollment extends WagoManagedRuntimeSer
       throw new ConflictException('Finish the pending MQTT/address change before another controller operation.');
   }
 
-  protected async assertUpdateSettled(controllerId: number): Promise<void> {
-    await this.assertNetworkSettled(controllerId);
-    const row = await this.updates.get(controllerId);
-    const update = row?.metadata ? (JSON.parse(row.metadata) as RuntimeUpdateRecord) : null;
-    if (update?.token)
-      throw new ConflictException('Finish runtime update recovery before restoring the previous SSH access');
-  }
-
   /** Removal would orphan broker credentials or an address that a network change has not finished with yet. */
   async assertRemovable(controllerId: number): Promise<void> {
     await this.assertNetworkSettled(controllerId);
@@ -176,19 +169,11 @@ export abstract class WagoManagedRuntimeEnrollment extends WagoManagedRuntimeSer
     const controllerId = requestedControllerId ?? access?.controllerId;
     const controller = controllerId ? await this.controllers.get(controllerId) : null;
     const desired = controller ? await this.artifacts.current().catch(() => null) : null;
-    const managementSetup =
-      access?.state === 'verified' ? await this.managementSetup(access, controller, controllerId) : undefined;
-    const managementFailure =
-      access && ['verified', 'recovery_required'].includes(access.state)
-        ? (await this.sessions.get(access.sessionId))?.failureReason
-        : null;
     return {
-      ...(managementFailure ? { managementFailure } : {}),
       sessionId: access?.sessionId ?? null,
       management: access?.state ?? 'reenrol_required',
       keyFingerprint: access?.keyFingerprint ?? null,
       update: row?.metadata ? (JSON.parse(row.metadata) as RuntimeUpdateRecord) : null,
-      ...(managementSetup ? { managementSetup } : {}),
       ...(controller ? { runtime: this.runtimeStatus(controller, desired) } : {}),
       ...this.runtimeAttention(access?.controllerId),
       physicalQualification: 'unverified' as const,
@@ -207,22 +192,6 @@ export abstract class WagoManagedRuntimeEnrollment extends WagoManagedRuntimeSer
       await this.setActiveState(access.sessionId, 'recovery_required').catch(() => undefined);
       return this.access.get(access.sessionId);
     }
-  }
-
-  /** Live automatic SSH-completion progress, or the prerequisite it is still waiting for. */
-  protected async managementSetup(
-    access: WagoManagedAccess,
-    controller: WagoController | null,
-    controllerId: number | null | undefined,
-  ): Promise<ManagementSetup> {
-    return (
-      this.enrolmentProgress.get(controllerId ?? 0) ?? {
-        state: 'waiting' as const,
-        reason: controller
-          ? ((await this.enrolmentWaitReason(controller, await this.sessions.get(access.sessionId))) ?? 'scheduled')
-          : 'connection',
-      }
-    );
   }
 
   /** Running versus desired runtime image for the controller's latest heartbeat. */
@@ -254,15 +223,11 @@ export abstract class WagoManagedRuntimeEnrollment extends WagoManagedRuntimeSer
     };
   }
 
-  async sessionStatus(sessionId: number) {
-    return this.publicStatus(await this.access.get(sessionId));
-  }
-
   async status(controllerId: number) {
     return this.publicStatus(await this.latestAccess(controllerId), controllerId);
   }
 
-  /** Called inside the commissioning device lease, with fresh bootstrap credentials.
+  /** Called inside the setup lease, with fresh bootstrap credentials.
    * DB encryption/storage completes before account/password mutation. The generated
    * root password is independently authenticated before SSH policy can change.
    */
@@ -319,7 +284,6 @@ export abstract class WagoManagedRuntimeEnrollment extends WagoManagedRuntimeSer
     const credentials = this.credentials(access);
     if (credentials.hardwareId !== session.hardwareId)
       throw new ConflictException('Managed credentials belong to another controller identity');
-    let stage: ManagedProvisioningStage = 'filesystem';
     try {
       if (access.state !== 'verified' && access.state !== 'managed') {
         const key = restoreManagementKey(credentials.privateKey, access.keyFingerprint);
@@ -337,18 +301,16 @@ export abstract class WagoManagedRuntimeEnrollment extends WagoManagedRuntimeSer
         )
           throw new Error();
       }
-      stage = 'proof';
       await this.prove(access, signal);
-      stage = 'root';
-      if (!this.rootProbe || !(await this.rootProbe(access.host, access.fingerprint, credentials.recoveryPassword)))
-        throw new Error();
+      if (!(await rootLoginAccepted(access.host, access.fingerprint, credentials.recoveryPassword))) throw new Error();
       await this.setActiveState(access.sessionId, 'verified');
-      stage = 'commit';
       if ((await this.connection(access, `access-key-commit ${access.token}`, signal)) !== 'OK\n') throw new Error();
       await this.prove(access, signal);
     } catch (error) {
       await this.setActiveState(access.sessionId, 'recovery_required');
-      throw error instanceof WagoManagedProvisioningError ? error : new WagoManagedProvisioningError(stage);
+      // The setup reads a reason and exit code from typed errors. Any other message may quote controller output.
+      if (error instanceof ControllerCommandError || error instanceof WagoSshError) throw error;
+      throw new Error('Managed SSH setup failed');
     }
   }
 
@@ -358,22 +320,6 @@ export abstract class WagoManagedRuntimeEnrollment extends WagoManagedRuntimeSer
     if (access.state !== 'verified' || (access.controllerId !== null && access.controllerId !== controllerId))
       throw new ConflictException('Managed enrolment is not verified for this controller');
     await this.access.update({ sessionId }, { controllerId });
-  }
-
-  registerRootExecutor(execute: RootExecutor): void {
-    this.rootExecutor = execute;
-  }
-
-  registerRetirementProbe(probe: RootProbe): void {
-    this.retirementProbe = probe;
-  }
-
-  registerPreparationAcceptance(accept: RootAcceptance): void {
-    this.rootAcceptance = accept;
-  }
-
-  registerRootProbe(probe: RootProbe): void {
-    this.rootProbe = probe;
   }
 
   public onApplicationBootstrap(): void {

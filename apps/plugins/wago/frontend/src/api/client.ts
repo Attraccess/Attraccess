@@ -1,20 +1,7 @@
 import { createPluginApiClient } from '@attraccess/plugins-frontend-sdk';
+import type { SetupCheck, SetupCredentials, SetupDiscovery, SetupStart, SetupView } from '../../../shared/setup';
 import type { ConfigurationValidationError, WagoConfigurationSnapshot } from '../../../backend/configuration/model';
 import type { ConfigurationEditorMetadata } from '../../../backend/configuration/editor';
-
-export type WagoCommissioningState =
-  | 'awaiting_delivery'
-  | 'delivering'
-  | 'awaiting_identity_confirmation'
-  | 'awaiting_codesys_confirmation'
-  | 'delivery_failed'
-  | 'awaiting_discovery'
-  | 'awaiting_claim'
-  | 'completed'
-  | 'awaiting_verification'
-  | 'claim_interrupted'
-  | 'recovery_revocation_pending'
-  | 'revoked';
 
 export interface WagoConfigurationDraft {
   controllerId: number;
@@ -44,64 +31,6 @@ export interface WagoController {
 
 export interface WagoSettings {
   defaultMqttServerId: number | null;
-}
-
-export interface ClaimControllerInput {
-  name: string;
-  verifier: string;
-  mqttServerId?: number;
-}
-
-export interface CommissioningSession {
-  operationDeadlineAt?: string | null;
-  runtimeRecoveryAvailable?: boolean;
-  managedAccessAvailable?: boolean;
-  /** False when delivery failed on an identity refusal (model, firmware, server baseline) that a retry cannot pass. */
-  deliveryRetryable?: boolean;
-  managementControllerId?: number | null;
-  dockerProvisionState?: string | null;
-  platformReport?: string | null;
-  runtimeArtifactDigest?: string | null;
-  id: number;
-  hardwareId: string;
-  mqttServerId: number;
-  targetHost: string;
-  controllerName: string | null;
-  hostKeyFingerprint: string;
-  /** Ed25519, ECDSA or RSA; null for sessions scanned before key types were recorded. */
-  hostKeyType?: string | null;
-  /** The controller still serves WAGO's public placeholder key; installation replaces it first. */
-  hostKeyPlaceholder?: boolean;
-  /** CC100 order number read from the controller during delivery; null until then. */
-  controllerModel?: string | null;
-  firmwareBaseline: string;
-  state: WagoCommissioningState;
-  enrollmentExpiresAt: string | null;
-  codesysState: string | null;
-  progressPercent: number | null;
-  progressStep: string | null;
-  progressDetail: string | null;
-  auditLog: string;
-  failureReason: string | null;
-  createdAt: string;
-  updatedAt: string;
-}
-
-export interface CommissioningSupport {
-  firmwareBaseline: string | null;
-  ready: boolean;
-}
-
-export interface CommissioningVerification {
-  controllerId: number | null;
-  permanentConnection: boolean;
-  enrollmentRevoked: boolean;
-  configurationApplied: boolean;
-  managementHardening: 'unverified' | 'verified' | 'supported' | 'UNSUPPORTED' | 'qualification_required';
-  softwareReady: boolean;
-  hardwareReadiness: 'unverified' | 'stale' | 'ready' | 'not_ready';
-  physicalQualification: 'required';
-  ready: false;
 }
 
 export interface ConfigurationDiff {
@@ -157,12 +86,6 @@ export interface ConfigurationReview {
   metadataDiff?: ConfigurationDiff[];
 }
 
-export interface CreateCommissioningSessionInput {
-  targetHost: string;
-  mqttServerId: number;
-  name: string;
-}
-
 export type DraftIdentity = Pick<WagoConfigurationDraft, 'snapshot' | 'presetProvenance' | 'updatedAt'>;
 
 export interface MqttServer {
@@ -199,8 +122,6 @@ export interface RevisionPreview {
 }
 
 export interface RuntimeUpdateStatus {
-  managementFailure?: string;
-  managementSetup?: { state: 'waiting' | 'running'; reason: string };
   runtime?: {
     runningVersion: string;
     runningImageId: string | null;
@@ -259,50 +180,17 @@ export const acknowledgeConfigurationRejection = (
 export const changeControllerNetwork = (id: number, input: { targetHost: string; mqttServerId: number | null }) =>
   api.request<NetworkChangeStatus>(`/controllers/${id}/network-change`, { method: 'POST', body: input });
 
-export const claimController = (id: number, input: ClaimControllerInput) =>
-  api.request<WagoController>(`/controllers/${id}/claim`, { method: 'POST', body: input });
-
-export const confirmCommissioningHostKey = (
-  id: number,
-  hostKeyFingerprint: string,
-  physicalIdentityConfirmed = false,
-) =>
-  api.request<CommissioningSession>(`/commissioning/sessions/${id}/confirm-host-key`, {
-    method: 'POST',
-    body: {
-      hostKeyFingerprint,
-      physicalIdentityConfirmed,
-      trustMethod: physicalIdentityConfirmed ? 'isolated_service_connection' : 'trusted_inventory',
-    },
-  });
-
-export const createCommissioningSession = (input: CreateCommissioningSessionInput) =>
-  api.request<CommissioningSession>('/commissioning/sessions', { method: 'POST', body: input });
-
-export const deliverCommissioningSession = (
-  id: number,
-  input: { confirmInstall: true; temporarySsh: { username: string; password: string } },
-) => api.request<CommissioningSession>(`/commissioning/sessions/${id}/deliver`, { method: 'POST', body: input });
-
-export const getCommissioningSupport = () => api.request<CommissioningSupport>('/commissioning/support');
-
-export const getCommissioningVerification = (id: number) =>
-  api.request<CommissioningVerification>(`/commissioning/sessions/${id}/verification`);
-
 export const getConfigurationBaseline = (id: number) =>
   api.request<(ConfigurationRevision & { snapshot: string }) | null>(`/controllers/${id}/configuration/baseline`);
 
 export const getDraft = (id: number) =>
   api.request<WagoConfigurationDraft | null>(`/controllers/${id}/configuration/draft`);
 
-export const getManagedAccessStatus = (id: number) =>
-  api.request<RuntimeUpdateStatus>(`/commissioning/sessions/${id}/managed-access`);
-
 export const getNetworkChangeStatus = (id: number) =>
   api.request<NetworkChangeStatus>(`/controllers/${id}/network-change`);
 
 export const getRootRecoveryPassword = (sessionId: number) =>
-  api.request<{ password: string }>(`/commissioning/sessions/${sessionId}/root-recovery`, {
+  api.request<{ password: string }>(`/setup/${sessionId}/root-recovery`, {
     method: 'POST',
     body: { confirm: true },
   });
@@ -313,9 +201,6 @@ export const getRuntimeUpdateStatus = (id: number) =>
 export const getSettings = () => api.request<WagoSettings>('/settings');
 
 export const hostApi = createPluginApiClient('/api');
-
-export const listCommissioningSessions = (limit = 100, offset = 0, signal?: AbortSignal) =>
-  api.request<CommissioningSession[]>(`/commissioning/sessions?limit=${limit}&offset=${offset}`, { signal });
 
 export const listConfigurationRevisions = (id: number, offset: number) =>
   api.request<ConfigurationRevisionPage>(`/controllers/${id}/configuration/revisions?offset=${offset}&limit=20`);
@@ -332,18 +217,6 @@ export const publishConfiguration = (id: number, force: boolean, reviewedHash: s
     method: 'POST',
     body: { force, reviewedHash },
   });
-
-export const recoverCommissioningSession = (id: number, input: Parameters<typeof deliverCommissioningSession>[1]) =>
-  api.request<CommissioningSession>(`/commissioning/sessions/${id}/recover`, { method: 'POST', body: input });
-
-export const restartCommissioningEnrollment = (id: number, input: Parameters<typeof deliverCommissioningSession>[1]) =>
-  api.request<CommissioningSession>(`/commissioning/sessions/${id}/enrollment/restart`, {
-    method: 'POST',
-    body: input,
-  });
-
-export const removeCommissioningSession = (id: number) =>
-  api.request<void>(`/commissioning/sessions/${id}`, { method: 'DELETE' });
 
 /** `force` deletes the registration without cleaning up the CC100. */
 export const removeController = (id: number, force = false) =>
@@ -389,12 +262,6 @@ export interface ManualCommand {
   acknowledgementTimeoutSeconds: number;
 }
 
-export const restoreManagedAccess = (sessionId: number) =>
-  api.request<void>(`/commissioning/sessions/${sessionId}/managed-access/restore`, {
-    method: 'POST',
-    body: { confirm: true },
-  });
-
 export const retirePreviousMqttCredentials = (id: number) =>
   api.request<NetworkChangeStatus>(`/controllers/${id}/network-change/retire-credentials`, { method: 'POST' });
 
@@ -402,16 +269,13 @@ export const retryControllerNetworkChange = (id: number) =>
   api.request<NetworkChangeStatus>(`/controllers/${id}/network-change/retry`, { method: 'POST' });
 
 export const retryManagedAccess = (sessionId: number) =>
-  api.request<void>(`/commissioning/sessions/${sessionId}/managed-access/retry`, { method: 'POST' });
+  api.request<void>(`/setup/${sessionId}/access-retry`, { method: 'POST' });
 
 export const retryRuntimeUpdate = (controllerId: number) =>
   api.request<void>(`/controllers/${controllerId}/runtime-update/retry`, { method: 'POST' });
 
 export const reviewConfiguration = (id: number) =>
   api.request<ConfigurationReview>(`/controllers/${id}/configuration/review`, { method: 'POST' });
-
-export const revokeCommissioningSession = (id: number) =>
-  api.request<CommissioningSession>(`/commissioning/sessions/${id}/revoke`, { method: 'POST' });
 
 export const rollbackConfiguration = (
   id: number,
@@ -436,6 +300,31 @@ export const saveDraft = (
     method: 'POST',
     body: { snapshot, metadata, expectedDraft },
   });
+
+type SetupLogin = SetupCredentials & { mqttServerId?: number };
+
+export const discoverControllers = (appHost: string, range: string, signal?: AbortSignal) =>
+  api.request<SetupDiscovery>(
+    `/setup/discovery?appHost=${encodeURIComponent(appHost)}${range ? `&range=${encodeURIComponent(range)}` : ''}`,
+    { signal },
+  );
+
+export const listSetups = () => api.request<SetupView[]>('/setup');
+
+export const getSetup = (id: number) => api.request<SetupView>(`/setup/${id}`);
+
+export const blinkController = (login: SetupLogin) =>
+  api.request<{ blinked: boolean }>('/setup/blink', { method: 'POST', body: login });
+
+export const checkController = (login: SetupLogin) =>
+  api.request<SetupCheck>('/setup/check', { method: 'POST', body: login });
+
+export const startSetup = (input: SetupLogin & { name: string }) =>
+  api.request<SetupStart>('/setup', { method: 'POST', body: input });
+
+export const retrySetup = (id: number) => api.request<SetupStart>(`/setup/${id}/retry`, { method: 'POST' });
+
+export const stopSetup = (id: number) => api.request<SetupView>(`/setup/${id}/stop`, { method: 'POST' });
 
 export const setSettings = (defaultMqttServerId: number | null) =>
   api.request<WagoSettings>('/settings', { method: 'POST', body: { defaultMqttServerId } });

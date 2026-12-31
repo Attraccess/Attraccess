@@ -3,7 +3,7 @@ import { createHash } from 'node:crypto';
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
-import { generateManagementKey } from '../../../management/key';
+import { generateManagementKey } from '../key';
 import { WagoManagedAccess } from '../access.entity';
 import { managedSsh } from './ssh';
 

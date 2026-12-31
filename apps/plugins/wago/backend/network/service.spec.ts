@@ -13,8 +13,9 @@ import { WagoService } from '../controllers/service';
 
 jest.mock('../controllers/service', () => ({ WagoService: class {} }));
 jest.mock('../runtime/artifacts/service', () => ({ WagoRuntimeArtifactsService: class {} }));
-jest.mock('../commissioning/readiness/readiness', () => ({ WagoCommissioningReadiness: class {} }));
+jest.mock('../runtime/readiness/readiness', () => ({ WagoCommissioningReadiness: class {} }));
 jest.mock('../runtime/managed/transport/ssh', () => ({ managedSsh: jest.fn() }));
+jest.mock('../runtime/managed/root-login', () => ({ rootLoginAccepted: async () => true, runAsRoot: jest.fn() }));
 jest.mock('node:dns/promises', () => ({ lookup: jest.fn() }));
 
 const artifact = {

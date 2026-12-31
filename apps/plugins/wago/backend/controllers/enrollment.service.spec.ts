@@ -264,43 +264,6 @@ describe('WagoService enrollment and claim lifecycle', () => {
     });
   });
 
-  it('returns administrator supplied manual credentials when automatic provisioning is unavailable', async () => {
-    const { service, context, test } = await createService([], [], 2);
-    (context as unknown as { getMqttServerConfig: jest.Mock }).getMqttServerConfig = jest
-      .fn()
-      .mockResolvedValue({ host: 'mqtt.example.test', port: 8883, useTls: true });
-    (context.getMqttCredentialProvisioning as jest.Mock).mockReturnValue({
-      provision: jest.fn().mockImplementation(({ username }) => ({
-        instructions: [`Create a scoped broker user named ${username} manually.`],
-      })),
-    });
-
-    const enrollment = await service.createEnrollment('cc100-01', undefined, {
-      username: 'manual-$&',
-      password: 'secret',
-    });
-
-    expect(enrollment).toMatchObject({ username: 'manual-$&', password: 'secret' });
-    expect(enrollment.manualInstructions).toEqual(['Create a scoped broker user named manual-$& manually.']);
-    expect(test.rows('enrollments')[0]).toMatchObject({ id: enrollment.id, identity: 'manual-$&' });
-    service.onModuleDestroy();
-  });
-
-  it('discards a manual enrollment recovery record when credentials are not supplied', async () => {
-    const { service, context, test } = await createService([], [], 2);
-    (context as unknown as { getMqttServerConfig: jest.Mock }).getMqttServerConfig = jest
-      .fn()
-      .mockResolvedValue({ host: 'mqtt.example.test', port: 8883, useTls: true });
-    (context.getMqttCredentialProvisioning as jest.Mock).mockReturnValue({
-      provision: jest.fn().mockResolvedValue({ instructions: ['Create the scoped broker user manually.'] }),
-    });
-
-    await expect(service.createEnrollment('cc100-01')).rejects.toThrow('Manual discovery credentials are required');
-
-    expect(test.rows('enrollments')).toEqual([]);
-    expect(service['enrollmentExpiryTimers'].size).toBe(0);
-  });
-
   it.each(['cc100/+1', 'cc100/#1'])('rejects MQTT wildcard characters in hardware IDs', async (hardwareId) => {
     const { service } = await createService();
 
@@ -324,7 +287,7 @@ describe('WagoService enrollment and claim lifecycle', () => {
       .mockResolvedValue({ host: 'mqtt.example.test', port: 8883, useTls: true });
     (context.getMqttCredentialProvisioning as jest.Mock).mockReturnValue({ provision });
 
-    await expect(service.createEnrollment('cc100-01', undefined, undefined, assertOwned)).rejects.toThrow('lease lost');
+    await expect(service.createEnrollment('cc100-01', undefined, assertOwned)).rejects.toThrow('lease lost');
 
     expect(stored).toEqual([
       [expect.objectContaining({ hardwareId: 'cc100-01', identity: expect.stringMatching(/^wago-enrollment-/) })],

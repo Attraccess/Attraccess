@@ -1,4 +1,3 @@
-import { commissioningAcceptanceScript } from '../../../commissioning/delivery/accept';
 import { runtimeUpdateCapacityPreflightScript } from '../../install';
 import type { BuildRuntimeArtifact } from '../../artifacts/build';
 import {
@@ -95,10 +94,6 @@ case "$action" in
       access-retire) ${update(managedRetireScript(tokenExample, testRoot, true))} ;;
       access-reboot) ${update(managedRebootScript(tokenExample, testRoot, true))} ;;
     esac
-    exit 0 ;;
-  commissioning-accept)
-    test "$digest$bytes$image$reference$previous" = '' || exit 1
-    ${commissioningAcceptanceScript(tokenExample, testRoot, true)}
     exit 0 ;;
   mqtt-apply)
     test "$image$reference$previous" = '' || exit 1

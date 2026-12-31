@@ -163,7 +163,6 @@ export abstract class WagoSubscriptions extends WagoControllerEnrollment {
     if (existing?.trustState === 'claimed') return; // Discovery can never modify trusted identity or configuration.
     const stored = await this.storeDiscovered(existing, announcement, enrollment, serverId);
     if (stored === 'raced') return this.onDiscovery(serverId, topic, payload);
-    if (stored) await this.offerDiscoveredController(stored);
   }
 
   /** The valid announcement of a discovery message, or null (with a warning) when it must be ignored. */
@@ -248,17 +247,6 @@ export abstract class WagoSubscriptions extends WagoControllerEnrollment {
     } catch (error) {
       if (error instanceof PluginStorageUniqueViolation) return 'raced';
       throw error;
-    }
-  }
-
-  private async offerDiscoveredController(candidate: WagoController): Promise<void> {
-    if (!this.commissioningDiscoveryHandler) return;
-    try {
-      await this.commissioningDiscoveryHandler(candidate);
-    } catch (error) {
-      this.context.logger.warn(
-        `Could not automatically claim commissioned WAGO controller ${candidate.hardwareId}: ${String(error)}`,
-      );
     }
   }
 
