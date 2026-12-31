@@ -18,6 +18,9 @@ import { useScene } from './useScene';
 
 const NONE: ReadonlySet<number> = new Set();
 
+/** What the slider covers of the canvas, with its distance to the edge. */
+const SLIDER_WIDTH = 70;
+
 export function LayerView({
   path,
   error,
@@ -56,7 +59,10 @@ export function LayerView({
   const shown = Math.min(layer ?? count, count);
   const colors = entries.map((entry) => entry.color).join();
   const { left, right, top, bottom } = room.insets;
-  useEffect(() => scene?.setInsets({ left, right, top, bottom }), [scene, left, right, top, bottom]);
+  useEffect(
+    () => scene?.setInsets({ left, right: right + SLIDER_WIDTH, top, bottom }),
+    [scene, left, right, top, bottom],
+  );
   useEffect(() => scene?.paint(by, colors.split(','), by === 'feature' ? hidden : NONE), [scene, by, colors, hidden]);
   useEffect(() => scene?.upTo(shown - 1), [scene, shown]);
 
