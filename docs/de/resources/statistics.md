@@ -41,7 +41,7 @@ Die Seite passt sich daran an, wie viele Personen ausgewählt sind. Wenn Sie nur
 
 ## Der Vergleich
 
-**Im Vergleich** zeigt, wie die Nutzung einer Person zu der aller anderen steht. Der Vergleich ist anonym: Er nennt keine Namen, keine Rangliste und keine Summen, und seine Werte sind gerundet. Er erscheint nur, wenn der Zeitraum mindestens 28 Tage lang ist, mindestens 5 andere Mitglieder aktiv waren und kein Filter für Ressourcen, Ressourcengruppe oder Sitzungsdauer gesetzt ist. Sonst wäre erkennbar, wer gemeint ist.
+**Im Vergleich** zeigt, wie die Nutzung einer Person zu der aller anderen steht. Der Vergleich ist anonym: Er nennt keine Namen, keine Rangliste und keine Summen von Stunden oder Sitzungen, und seine Werte sind gerundet. Er erscheint nur, wenn der Zeitraum mindestens 28 Tage lang ist, mindestens 5 andere Mitglieder aktiv waren und kein Filter für Ressourcen, Ressourcengruppe oder Sitzungsdauer gesetzt ist. Sonst wäre erkennbar, wer gemeint ist.
 
 ## Anderen zeigen
 

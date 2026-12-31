@@ -658,12 +658,23 @@ describe('usage widgets', () => {
 
   it('adds the active members for the usage of everybody and links the most used resources', async () => {
     vi.mocked(sdk.getUsageOverview).mockResolvedValue(sdkResult(overview));
+    vi.mocked(sdk.getAllResources).mockResolvedValue(sdkResult({ data: [{ id: 4 }, { id: 2 }], total: 2 }) as never);
     renderWidget(<TotalUsageWidget {...at('large')} />);
 
     expect(await screen.findByText('38 active members')).toBeInTheDocument();
     expect(screen.getByText('1 active member')).toBeInTheDocument();
     expect(screen.getByText('1 session')).toBeInTheDocument();
-    expect(hrefs()).toEqual(['/resources/4', '/resources/2']);
+    await waitFor(() => expect(hrefs()).toEqual(['/resources/4', '/resources/2']));
+  });
+
+  it('names a used resource the viewer may not open without linking to it', async () => {
+    vi.mocked(sdk.getMyUsageOverview).mockResolvedValue(sdkResult(overview));
+    const list = vi.mocked(sdk.getAllResources).mockResolvedValue(sdkResult({ data: [{ id: 2 }], total: 1 }) as never);
+    renderWidget(<MyUsageWidget {...at('large')} />);
+
+    await waitFor(() => expect(hrefs()).toEqual(['/resources/2']));
+    expect(screen.getByText('Printer')).toBeInTheDocument();
+    expect(list).toHaveBeenCalledWith(expect.objectContaining({ query: { ids: [4, 2], limit: 2 } }));
   });
 
   it.each([

@@ -1,7 +1,12 @@
 import { Link } from '@heroui/react';
 import type { DashboardWidgetSize } from '@attraccess/plugins-frontend-sdk';
 import { useTranslations } from '@attraccess/plugins-frontend-ui';
-import { UsageOverviewDto, UsageStatisticsPeriodDto } from '@attraccess/react-query-client';
+import {
+  PaginatedResourceResponseDto,
+  useGetAllResources,
+  UsageOverviewDto,
+  UsageStatisticsPeriodDto,
+} from '@attraccess/react-query-client';
 import { useHours } from '../../statistics/useHours';
 import { BigNumber, WidgetList } from './widgetParts';
 import de from './de.json';
@@ -22,6 +27,12 @@ export function UsageOverview({ overview, size, showMembers }: Readonly<UsageOve
   const { t } = useTranslations({ en, de });
   const formatHours = useHours();
   const { today, year, topResources } = overview;
+  // Somebody can have used a resource they may not open: the list names the ones they may.
+  const ids = topResources.map((resource) => resource.resourceId);
+  const { data: openable } = useGetAllResources({ query: { ids, limit: ids.length } }, undefined, {
+    enabled: size === 'large' && ids.length > 0,
+  });
+  const openableIds = new Set((openable as PaginatedResourceResponseDto | undefined)?.data.map(({ id }) => id));
 
   if (size === 'small') {
     return (
@@ -60,9 +71,13 @@ export function UsageOverview({ overview, size, showMembers }: Readonly<UsageOve
                 className="flex min-w-0 items-center justify-between gap-2 text-sm"
                 data-cy="dashboard-usage-resource"
               >
-                <Link href={`/resources/${resource.resourceId}`} className="block min-w-0 truncate leading-tight">
-                  {resource.resourceName}
-                </Link>
+                {openableIds.has(resource.resourceId) ? (
+                  <Link href={`/resources/${resource.resourceId}`} className="block min-w-0 truncate leading-tight">
+                    {resource.resourceName}
+                  </Link>
+                ) : (
+                  <span className="min-w-0 truncate">{resource.resourceName}</span>
+                )}
                 <span className="shrink-0 tabular-nums">{formatHours(resource.minutes)}</span>
               </li>
             ))}

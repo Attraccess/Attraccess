@@ -44,11 +44,12 @@ export function StatisticsFilters(props: Readonly<StatisticsFiltersProps>) {
 
   const changeGroup = (key: string) => {
     const next = key === ALL ? undefined : Number(key);
+    // Without the loaded resources their groups are unknown; keeping them can only narrow the figures.
     const kept =
-      next === undefined
+      next === undefined || !selected
         ? resourceIds
         : resourceIds.filter((id) =>
-            selected?.find((resource) => resource.id === id)?.groups?.some((group) => group.id === next),
+            selected.find((resource) => resource.id === id)?.groups?.some((group) => group.id === next),
           );
     props.onGroupChange(next, kept);
   };
@@ -77,7 +78,10 @@ export function StatisticsFilters(props: Readonly<StatisticsFiltersProps>) {
         items={[
           { key: ALL, label: t('group.all') },
           ...(groups ?? []).map(({ id, name }) => ({ key: String(id), label: name, textValue: name })),
-          ...(isKnownGroup ? [] : [{ key: String(groupId), label: t('group.unknown', { id: groupId }) }]),
+          ...(isKnownGroup
+            ? []
+            : // Before the groups are read nothing says whether the group exists.
+              [{ key: String(groupId), label: groups ? t('group.unknown', { id: groupId }) : `#${groupId}` }]),
         ]}
         className="w-full sm:w-56"
         data-cy="statistics-group"
@@ -94,9 +98,16 @@ export function StatisticsFilters(props: Readonly<StatisticsFiltersProps>) {
         data-cy="statistics-max-hours"
       />
       {props.onHideNamesChange && (
-        <LabeledSwitch isSelected={props.hideNames} onChange={props.onHideNamesChange} data-cy="statistics-hide-names">
-          {t('hideNames')}
-        </LabeledSwitch>
+        // As high as the fields, so the switch sits on their middle line.
+        <div className="flex h-9 items-center">
+          <LabeledSwitch
+            isSelected={props.hideNames}
+            onChange={props.onHideNamesChange}
+            data-cy="statistics-hide-names"
+          >
+            {t('hideNames')}
+          </LabeledSwitch>
+        </div>
       )}
     </PeriodPicker>
   );

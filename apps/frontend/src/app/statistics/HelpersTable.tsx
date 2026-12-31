@@ -7,9 +7,10 @@ import en from './en.json';
 interface HelpersTableProps {
   helpers: HelperStatisticsDto[];
   nameOf: (user: UserSummaryDto) => string;
+  hideNames: boolean;
 }
 
-export function HelpersTable({ helpers, nameOf }: Readonly<HelpersTableProps>) {
+export function HelpersTable({ helpers, nameOf, hideNames }: Readonly<HelpersTableProps>) {
   const { t } = useTranslations({ de, en });
   const formatNumber = useNumberFormatter();
 
@@ -19,6 +20,7 @@ export function HelpersTable({ helpers, nameOf }: Readonly<HelpersTableProps>) {
       header: t('columns.member'),
       isRowHeader: true,
       sortable: true,
+      searchable: true,
       sortValue: (row) => nameOf(row.user),
       cell: (row) => (
         <>
@@ -43,14 +45,19 @@ export function HelpersTable({ helpers, nameOf }: Readonly<HelpersTableProps>) {
     })),
   ];
 
+  const urlPrefix = hideNames ? 'hidden-helpers' : 'helpers';
+
   return (
     <DataTable<HelperStatisticsDto>
+      // A new table for each prefix, so the search box does not keep a typed name.
+      key={urlPrefix}
       aria-label={t('helpers.title')}
       columns={columns}
       rows={helpers}
       getRowId={(row) => row.user.id}
+      search
       pageSize={10}
-      urlPrefix="helpers"
+      urlPrefix={urlPrefix}
       emptyMessage={t('empty')}
       dependencies={[nameOf]}
       data-cy="statistics-helpers"

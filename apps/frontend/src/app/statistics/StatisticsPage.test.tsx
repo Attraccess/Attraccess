@@ -1,5 +1,5 @@
 import '@testing-library/jest-dom/vitest';
-import { cleanup, render, screen, within } from '@testing-library/react';
+import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, useLocation, useNavigate } from 'react-router-dom';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
@@ -12,6 +12,7 @@ const state = vi.hoisted(() => ({
   data: undefined as unknown,
   error: null as Error | null,
   groups: undefined as unknown,
+  resources: undefined as unknown,
   allQuery: vi.fn(),
   ownQuery: vi.fn(),
   userLookup: vi.fn(),
@@ -33,7 +34,7 @@ vi.mock('@attraccess/react-query-client', () => {
     useGetUsageStatistics: statistics(state.allQuery),
     useGetMyUsageStatistics: statistics(state.ownQuery),
     useResourceGroupsGetMany: () => state.groups,
-    useGetAllResources: () => ({ data: { data: [{ id: 4, name: 'Prusa', groups: [{ id: 3 }] }] } }),
+    useGetAllResources: () => state.resources,
     useGetAllResourcesInfinite: list,
     useFindMany: (options: unknown, _key: unknown, { enabled }: { enabled: boolean }) => {
       if (enabled) state.userLookup(options);
@@ -85,6 +86,7 @@ const comparison = {
 beforeEach(() => {
   Object.assign(state, { permissions: ['resources.reports.export'], data: figures, error: null });
   state.groups = { data: [{ id: 3, name: '3D printers' }] };
+  state.resources = { data: { data: [{ id: 4, name: 'Prusa', groups: [{ id: 3 }] }] } };
   vi.clearAllMocks();
 });
 afterEach(cleanup);
@@ -99,14 +101,16 @@ function Page() {
   const navigate = useNavigate();
   return (
     <RouterProvider navigate={(to) => navigate(to)}>
+      <button onClick={() => navigate(-1)}>Back</button>
       <StatisticsPage />
       <Location />
     </RouterProvider>
   );
 }
-const renderPage = (entry = '/statistics') => {
+/** The last entry is the shown one. */
+const renderPage = (...entries: string[]) => {
   render(
-    <MemoryRouter initialEntries={[entry]}>
+    <MemoryRouter initialEntries={entries.length > 0 ? entries : ['/statistics']}>
       <Page />
     </MemoryRouter>,
   );
@@ -264,6 +268,55 @@ it('hides every name, with the same number in each table, and makes people rows 
   expect(byCy('statistics-longest')).toHaveTextContent('Member 1');
   expect(byCy('statistics-helpers')).toHaveTextContent('Member 2');
   expect(byCy('statistics-members')?.querySelector('[data-row-href]')).toBeNull();
+});
+
+it('removes a searched name that going back restores while names are hidden', async () => {
+  renderPage('/statistics?users=7,8&members.q=Ada', '/statistics?users=7,8');
+  await userEvent.click(screen.getByRole('switch', { name: 'Hide names' }));
+
+  await userEvent.click(screen.getByRole('button', { name: 'Back' }));
+
+  expect(url).toBe('/statistics?users=7%2C8');
+  expect(document.body.innerHTML).not.toMatch(/Ada|Grace/);
+});
+
+it('searches the tables of people without names while they are hidden', async () => {
+  renderPage('/statistics');
+  await userEvent.click(screen.getByRole('switch', { name: 'Hide names' }));
+  expect(byCy('statistics-members')).not.toHaveTextContent('or a member to see only their figures');
+
+  // of the members, the resources and the engagement table
+  const searches = screen.getAllByRole('searchbox');
+  expect(searches).toHaveLength(3);
+  await userEvent.type(searches[0], 'Member 2');
+
+  await waitFor(() => expect(url).toBe('/statistics?hidden-members.q=Member+2'));
+  expect(searches[0]).toHaveValue('Member 2');
+});
+
+it('keeps the focus on the picker when "Only me" removes itself', async () => {
+  renderPage();
+
+  await userEvent.click(screen.getByRole('button', { name: 'Only me' }));
+
+  expect(document.activeElement).toBe(byCy('statistics-people-select')?.querySelector('button'));
+});
+
+it('keeps the selected resources when a new group cannot say which of them it has', async () => {
+  state.resources = { data: undefined, isError: true };
+  renderPage('/statistics?resources=4,5');
+
+  await userEvent.click(screen.getByRole('button', { name: /All groups/ }));
+  await userEvent.click(screen.getByRole('option', { name: '3D printers' }));
+
+  expect(url).toBe('/statistics?resources=4%2C5&group=3');
+});
+
+it('does not call a group unknown before the groups are read', () => {
+  state.groups = { data: undefined, isLoading: true };
+  renderPage('/statistics?group=3');
+
+  expect(screen.getByRole('button', { name: /#3/ })).not.toHaveTextContent('Unknown');
 });
 
 it('opens the CSV export with the shown time range and shortcuts to the own figures', async () => {

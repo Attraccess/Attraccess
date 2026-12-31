@@ -46,11 +46,16 @@ export function StatisticsFigures(props: Readonly<StatisticsFiguresProps>) {
         />
       )}
       {mode !== 'one' && (
-        <StatisticsSection title={membersTitle} description={t('members.description')}>
+        <StatisticsSection
+          title={membersTitle}
+          // Only clickable rows are offered for a click.
+          description={t(props.userHref ? 'members.description' : 'members.sortDescription')}
+        >
           <MembersTable
             title={membersTitle}
             members={data.members}
             nameOf={nameOf}
+            hideNames={hideNames}
             getRowHref={props.userHref && ((user: UserSummaryDto) => props.userHref?.(user.id))}
           />
         </StatisticsSection>
@@ -74,7 +79,13 @@ export function StatisticsFigures(props: Readonly<StatisticsFiguresProps>) {
       <StatisticsSection title={t('heatmap.title')} description={t('heatmap.description')}>
         <WeekdayHourHeatmap entries={data.weekdayHours} />
       </StatisticsSection>
-      <EngagementSection mode={mode} summary={data.summary} helpers={data.helpers} nameOf={nameOf} />
+      <EngagementSection
+        mode={mode}
+        summary={data.summary}
+        helpers={data.helpers}
+        nameOf={nameOf}
+        hideNames={hideNames}
+      />
     </>
   );
 }

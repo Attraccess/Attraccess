@@ -1,7 +1,7 @@
 import { Autocomplete, Label, ListBox, ListBoxLoadMoreItem, SearchField, Spinner, useFilter } from '@heroui/react';
 import { Button, useTranslations } from '@attraccess/plugins-frontend-ui';
 import { XIcon } from 'lucide-react';
-import { useCallback } from 'react';
+import { RefObject, useCallback } from 'react';
 import { MAX_SELECTION } from './filterParams';
 import de from './de.json';
 import en from './en.json';
@@ -37,6 +37,8 @@ interface SearchableMultiSelectProps {
   hasNextPage: boolean;
   isFetchingNextPage: boolean;
   onLoadMore: () => void;
+  /** The field: its button gets the focus back when a button beside the field removes itself. */
+  triggerRef: RefObject<HTMLDivElement | null>;
   'data-cy': string;
 }
 
@@ -79,11 +81,12 @@ export function SearchableMultiSelect(props: Readonly<SearchableMultiSelectProps
             : undefined
         }
         fullWidth
-        className="min-w-0 sm:w-56"
+        // Labels sit as far from their field as those of the selects beside it.
+        className="min-w-0 gap-2 sm:w-56"
         data-cy={props['data-cy']}
       >
         <Label>{label}</Label>
-        <Autocomplete.Trigger>
+        <Autocomplete.Trigger ref={props.triggerRef}>
           <Autocomplete.Value className="truncate">{() => summary}</Autocomplete.Value>
           <Autocomplete.Indicator />
         </Autocomplete.Trigger>
@@ -102,11 +105,16 @@ export function SearchableMultiSelect(props: Readonly<SearchableMultiSelectProps
             </SearchField>
             <ListBox
               aria-label={label}
-              renderEmptyState={() => (
-                <p className="p-3 text-center text-sm text-muted" role="status">
-                  {t(props.isLoading || isSearchPending ? 'loading' : 'noMatches')}
-                </p>
-              )}
+              // A list that could not be loaded says so below, instead of "Nothing found".
+              renderEmptyState={
+                props.isError
+                  ? undefined
+                  : () => (
+                      <p className="p-3 text-center text-sm text-muted" role="status">
+                        {t(props.isLoading || isSearchPending ? 'loading' : 'noMatches')}
+                      </p>
+                    )
+              }
             >
               {items.map((item) => (
                 <ListBox.Item key={item.id} id={String(item.id)} textValue={item.label}>
@@ -143,7 +151,10 @@ export function SearchableMultiSelect(props: Readonly<SearchableMultiSelectProps
           isIconOnly
           variant="ghost"
           aria-label={props.clearLabel}
-          onPress={() => props.onChange([])}
+          onPress={() => {
+            props.onChange([]);
+            props.triggerRef.current?.querySelector('button')?.focus();
+          }}
           data-cy={`${props['data-cy']}-clear`}
         >
           <XIcon size={16} />

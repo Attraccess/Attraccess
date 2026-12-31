@@ -1,4 +1,4 @@
-import { EmptyState, useDateTimeLocale, useTranslations } from '@attraccess/plugins-frontend-ui';
+import { EmptyState, useDateTimeLocale, useNumberFormatter, useTranslations } from '@attraccess/plugins-frontend-ui';
 import { MonthlyUsageStatisticsDto } from '@attraccess/react-query-client';
 import { useMemo } from 'react';
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
@@ -16,9 +16,10 @@ import en from './en.json';
 export function MonthlyHoursChart({ months }: Readonly<{ months: MonthlyUsageStatisticsDto[] }>) {
   const { t } = useTranslations({ de, en });
   const formatHours = useHours();
+  const formatNumber = useNumberFormatter();
   const locale = useDateTimeLocale();
   const data = useMemo(() => {
-    const format = new Intl.DateTimeFormat(locale, { month: 'short', year: '2-digit', timeZone: 'UTC' });
+    const format = new Intl.DateTimeFormat(locale, { month: 'short', year: 'numeric', timeZone: 'UTC' });
     return months.map((entry) => ({
       ...entry,
       label: format.format(new Date(`${entry.month}-01T00:00:00Z`)),
@@ -41,13 +42,20 @@ export function MonthlyHoursChart({ months }: Readonly<{ months: MonthlyUsageSta
   };
 
   return (
-    <div className="h-64" role="img" aria-label={t('months.title')}>
+    // Not an image: the chart inside takes the focus and announces the month the arrow keys reach.
+    <div className="h-64" role="figure" aria-label={t('months.title')}>
       <ResponsiveContainer width="100%" height="100%">
         <BarChart data={data}>
           <CartesianGrid stroke="var(--border)" vertical={false} />
           <XAxis dataKey="label" stroke="var(--muted)" tickLine={false} minTickGap={12} />
-          <YAxis stroke="var(--muted)" tickLine={false} axisLine={false} width={48} unit=" h" />
-          <Tooltip content={renderTooltip} cursor={{ fill: 'var(--surface-secondary)' }} />
+          <YAxis
+            stroke="var(--muted)"
+            tickLine={false}
+            axisLine={false}
+            width={48}
+            tickFormatter={(hours: number) => `${formatNumber(hours)}\u00a0h`}
+          />
+          <Tooltip content={renderTooltip} cursor={{ fill: 'var(--surface-secondary)', stroke: 'none' }} />
           <Bar dataKey="hours" fill={CHART_COLORS.personHours.base} radius={[4, 4, 0, 0]} maxBarSize={40} />
         </BarChart>
       </ResponsiveContainer>

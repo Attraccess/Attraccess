@@ -9,11 +9,12 @@ interface MembersTableProps {
   title: string;
   members: MemberUsageStatisticsDto[];
   nameOf: (user: UserSummaryDto) => string;
+  hideNames: boolean;
   /** Where a row leads; without it the rows are not clickable. */
   getRowHref?: (user: UserSummaryDto) => string | undefined;
 }
 
-export function MembersTable({ title, members, nameOf, getRowHref }: Readonly<MembersTableProps>) {
+export function MembersTable({ title, members, nameOf, hideNames, getRowHref }: Readonly<MembersTableProps>) {
   const { t } = useTranslations({ de, en });
   const formatNumber = useNumberFormatter();
   const formatHours = useHours();
@@ -82,15 +83,19 @@ export function MembersTable({ title, members, nameOf, getRowHref }: Readonly<Me
     },
   ];
 
+  const urlPrefix = hideNames ? 'hidden-members' : 'members';
+
   return (
     <DataTable<MemberUsageStatisticsDto>
+      // A new table for each prefix: the search box keeps what was typed until it is mounted again.
+      key={urlPrefix}
       aria-label={title}
       columns={columns}
       rows={members}
       getRowId={(row) => row.user.id}
       search
       pageSize={10}
-      urlPrefix="members"
+      urlPrefix={urlPrefix}
       defaultSort={{ column: 'hours', direction: 'descending' }}
       emptyMessage={t('empty')}
       getRowHref={getRowHref && ((row) => getRowHref(row.user))}

@@ -30,7 +30,10 @@ export function writeIds(params: URLSearchParams, name: 'users' | 'resources', i
 }
 
 /** The tables' own URL params (`members.q`, `resources.page`, ...), which belong to the rows shown before. */
-const TABLE_PARAM = /^(members|resources|helpers)\./;
+const TABLE_PARAM = /^(hidden-)?(members|resources|helpers)\./;
+
+/** Searches of people that must not show while names are hidden. */
+export const PEOPLE_TABLE_SEARCH_PARAMS = ['members.q', 'members.page', 'helpers.q', 'helpers.page'];
 
 /** The statistics page with one person or resource selected, keeping the other filters. */
 export function selectionHref(params: URLSearchParams, name: 'users' | 'resources', id: number): string {

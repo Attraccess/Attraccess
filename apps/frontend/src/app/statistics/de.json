@@ -53,8 +53,8 @@
     "title": "Im Vergleich",
     "description": "Alle Werte sind anonym und gerundet. Andere Mitglieder sehen Ihre Werte nicht.",
     "otherDescription": "Alle Angaben über die anderen sind anonym und gerundet.",
-    "comparison": "Sie haben mehr Stunden als rund {{hours}} % und mehr Sitzungen als rund {{sessions}} % der anderen aktiven Mitglieder.",
-    "otherComparison": "Dieses Mitglied hat mehr Stunden als etwa {{hours}} % und mehr Sitzungen als etwa {{sessions}} % der anderen aktiven Mitglieder.",
+    "comparison": "Sie haben mehr Stunden als rund {{hours}}\u00a0% und mehr Sitzungen als rund {{sessions}}\u00a0% der anderen aktiven Mitglieder.",
+    "otherComparison": "Dieses Mitglied hat mehr Stunden als rund {{hours}}\u00a0% und mehr Sitzungen als rund {{sessions}}\u00a0% der anderen aktiven Mitglieder.",
     "medianHours": "Mittlerer Wert (Stunden)",
     "medianSessions": "Mittlerer Wert (Sitzungen)",
     "unavailable": "Ein Vergleich ist erst ab 28 Tagen und mindestens 5 anderen aktiven Mitgliedern möglich, damit niemand erkennbar ist.",
@@ -63,7 +63,8 @@
   "members": {
     "title": "Aktivste Mitglieder",
     "selectedTitle": "Ausgewählte Mitglieder",
-    "description": "Wählen Sie eine Spalte, um danach zu sortieren, oder ein Mitglied, um nur dessen Zahlen zu sehen. Gelöschte Konten werden nicht aufgeführt."
+    "description": "Wählen Sie eine Spalte, um danach zu sortieren, oder ein Mitglied, um nur dessen Zahlen zu sehen. Gelöschte Konten werden nicht aufgeführt.",
+    "sortDescription": "Wählen Sie eine Spalte, um danach zu sortieren. Gelöschte Konten werden nicht aufgeführt."
   },
   "longest": {
     "title": "Längste Sitzungen",
@@ -86,8 +87,8 @@
     "ownDescription": "Gegebene Einweisungen, beaufsichtigte Sitzungen und erledigte Wartungen."
   },
   "subtitle": {
-    "own": "Ihre Nutzung und wie sie zu der aller anderen steht.",
-    "everyone": "Nutzung aller Mitglieder und Ressourcen, zum Beispiel für die Mitgliederversammlung.",
+    "own": "Ihre Nutzung im Vergleich zu allen anderen.",
+    "everyone": "Nutzung aller Mitglieder, zum Beispiel für die Mitgliederversammlung.",
     "onePerson": "Nutzung eines Mitglieds.",
     "several": "Nutzung der ausgewählten Mitglieder."
   },

@@ -12,10 +12,11 @@ interface EngagementSectionProps {
   summary: UsageStatisticsSummaryDto;
   helpers: HelperStatisticsDto[];
   nameOf: (user: UserSummaryDto) => string;
+  hideNames: boolean;
 }
 
 /** Who gave introductions, supervised and maintained: one person's own figures, or a table of several people. */
-export function EngagementSection({ mode, summary, helpers, nameOf }: Readonly<EngagementSectionProps>) {
+export function EngagementSection({ mode, summary, helpers, nameOf, hideNames }: Readonly<EngagementSectionProps>) {
   const { t } = useTranslations({ de, en });
   const formatNumber = useNumberFormatter();
 
@@ -31,7 +32,7 @@ export function EngagementSection({ mode, summary, helpers, nameOf }: Readonly<E
           ))}
         </div>
       ) : (
-        <HelpersTable helpers={helpers} nameOf={nameOf} />
+        <HelpersTable helpers={helpers} nameOf={nameOf} hideNames={hideNames} />
       )}
     </StatisticsSection>
   );

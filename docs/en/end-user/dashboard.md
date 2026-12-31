@@ -49,6 +49,8 @@ You only see widgets for pages you may open. The default size is in bold.
 | **Recently used**    | The machines you used last, with **Start** where you may start now    | Small, **Medium**, Large |
 | **Find a resource**  | A search for machines and doors                                       | **Medium**, Large        |
 | **In use now**       | Which machines are in use and, if you may see it, by whom             | Small, **Medium**, Large |
+| **My usage**         | Your hours and sessions today and this year                           | Small, **Medium**, Large |
+| **Total usage**      | The same for all members together, with **Export Resource Reports**   | Small, **Medium**, Large |
 | **Balance**          | Your balance; in medium also your last 3 bookings                     | **Small**, Medium        |
 | **Users**            | A search for users and **Invite user**, for administrators            | **Medium**, Large        |
 | **Attractap status** | Card readers that have not connected for 24 hours, for administrators | **Small**, Medium        |

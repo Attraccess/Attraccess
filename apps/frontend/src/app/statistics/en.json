@@ -63,7 +63,8 @@
   "members": {
     "title": "Most active members",
     "selectedTitle": "Selected members",
-    "description": "Select a column to sort by it, or a member to see only their figures. Deleted accounts are not listed."
+    "description": "Select a column to sort by it, or a member to see only their figures. Deleted accounts are not listed.",
+    "sortDescription": "Select a column to sort by it. Deleted accounts are not listed."
   },
   "longest": {
     "title": "Longest sessions",
@@ -87,7 +88,7 @@
   },
   "subtitle": {
     "own": "Your usage and how it compares with everybody else's.",
-    "everyone": "Usage of all members and resources, for example for the annual members' meeting.",
+    "everyone": "Usage of all members, for example for the annual members' meeting.",
     "onePerson": "Usage of one member.",
     "several": "Usage of the selected members."
   },

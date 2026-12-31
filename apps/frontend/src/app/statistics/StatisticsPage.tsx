@@ -14,13 +14,13 @@ import {
 } from '@attraccess/react-query-client';
 import { Skeleton } from '@heroui/react';
 import { FileSpreadsheetIcon } from 'lucide-react';
-import { useState } from 'react';
+import { useLayoutEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../hooks/useAuth';
 import { rangeToDateBounds } from '../csv-export/date-range-section/compute-range';
 import { boundsToSearch } from '../csv-export/range-search-params';
 import { selectionModeOf } from './selectionMode';
-import { selectionHref } from './filterParams';
+import { PEOPLE_TABLE_SEARCH_PARAMS, selectionHref } from './filterParams';
 import { StatisticsFigures } from './StatisticsFigures';
 import { StatisticsFilters } from './StatisticsFilters';
 import { useStatisticsFilters } from './useStatisticsFilters';
@@ -69,11 +69,13 @@ export function StatisticsPage() {
     resetKey: [canSeeOthers, filterQuery, filters.userIds, waitsForGroups],
   });
 
-  const changeHideNames = (hide: boolean) => {
-    setHideNames(hide);
-    // A name typed into the search of the members table would stay visible.
-    if (hide) filters.clearParams('members.q', 'members.page');
-  };
+  // A name typed into the search of a table of people would stay visible, also after going back in the history. While
+  // names are hidden those tables keep their view under another prefix, so these can be removed whenever they show up.
+  const hasNameSearch = PEOPLE_TABLE_SEARCH_PARAMS.some((name) => filters.searchParams.has(name));
+  const { clearParams } = filters;
+  useLayoutEffect(() => {
+    if (hideNames && hasNameSearch) clearParams(...PEOPLE_TABLE_SEARCH_PARAMS);
+  }, [hideNames, hasNameSearch, clearParams]);
   const subtitle = !canSeeOthers || isSelf ? 'own' : mode === 'one' ? 'onePerson' : mode;
 
   return (
@@ -108,7 +110,7 @@ export function StatisticsPage() {
         onMaxHoursChange={filters.setMaxHours}
         hideNames={hideNames}
         // Stays while names are hidden, so that one person's page does not show them without a way to see why.
-        onHideNamesChange={canSeeOthers && (mode !== 'one' || hideNames) ? changeHideNames : undefined}
+        onHideNamesChange={canSeeOthers && (mode !== 'one' || hideNames) ? setHideNames : undefined}
       />
       {filters.isInvalid && (
         <div className="flex flex-col items-start gap-2">

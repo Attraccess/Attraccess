@@ -41,7 +41,7 @@ The page adapts to how many people you select. If you only see your own figures,
 
 ## The comparison
 
-**In comparison** shows how one person's usage relates to everybody else's. It is anonymous: it shows no names, no ranking and no totals, and its figures are rounded. It appears only when the range has at least 28 days and at least 5 other members were active, and no resource, resource group or session length filter is set. Otherwise it would be clear who is meant.
+**In comparison** shows how one person's usage relates to everybody else's. It is anonymous: it shows no names, no ranking and no total hours or sessions, and its figures are rounded. It appears only when the range has at least 28 days and at least 5 other members were active, and no resource, resource group or session length filter is set. Otherwise it would be clear who is meant.
 
 ## Showing it to others
 

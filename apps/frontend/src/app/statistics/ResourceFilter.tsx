@@ -1,7 +1,7 @@
 import { useDebouncedQuery, useTranslations } from '@attraccess/plugins-frontend-ui';
 import { PaginatedResourceResponseDto, useGetAllResourcesInfinite } from '@attraccess/react-query-client';
 import { InfiniteData } from '@tanstack/react-query';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { SearchableMultiSelect } from './SearchableMultiSelect';
 import de from './de.json';
 import en from './en.json';
@@ -29,6 +29,7 @@ export function ResourceFilter({
   const { t } = useTranslations({ de, en });
   const [isOpen, setIsOpen] = useState(false);
   const [search, setSearch] = useState('');
+  const triggerRef = useRef<HTMLDivElement>(null);
   const typed = search.trim();
   const debounced = useDebouncedQuery(typed);
 
@@ -80,6 +81,7 @@ export function ResourceFilter({
       hasNextPage={list.hasNextPage}
       isFetchingNextPage={list.isFetchingNextPage}
       onLoadMore={() => void list.fetchNextPage()}
+      triggerRef={triggerRef}
       data-cy="statistics-resource-select"
     />
   );

@@ -3,7 +3,7 @@ import { PaginatedUsersResponseDto, useFindMany, useFindManyInfinite } from '@at
 import { formatUserDisplayName } from '@attraccess/shared';
 import { Input, Label, TextField } from '@heroui/react';
 import { InfiniteData } from '@tanstack/react-query';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { SearchableMultiSelect } from './SearchableMultiSelect';
 import { MAX_SELECTION } from './filterParams';
 import de from './de.json';
@@ -24,6 +24,7 @@ export function PeopleFilter({ userIds, onChange, ownId, hideNames }: Readonly<P
   const { t } = useTranslations({ de, en });
   const [isOpen, setIsOpen] = useState(false);
   const [search, setSearch] = useState('');
+  const triggerRef = useRef<HTMLDivElement>(null);
   const typed = search.trim();
   const debounced = useDebouncedQuery(typed);
 
@@ -89,16 +90,24 @@ export function PeopleFilter({ userIds, onChange, ownId, hideNames }: Readonly<P
           hasNextPage={list.hasNextPage}
           isFetchingNextPage={list.isFetchingNextPage}
           onLoadMore={() => void list.fetchNextPage()}
+          triggerRef={triggerRef}
           data-cy="statistics-people-select"
         />
       )}
       {hideNames && userIds.length > 0 && (
-        <Button variant="ghost" onPress={() => onChange([])}>
+        <Button variant="outline" onPress={() => onChange([])}>
           {t('people.clear')}
         </Button>
       )}
       {!hideNames && !onlyMe && (
-        <Button variant="ghost" onPress={() => onChange([ownId])} data-cy="statistics-people-me">
+        <Button
+          variant="outline"
+          onPress={() => {
+            onChange([ownId]);
+            triggerRef.current?.querySelector('button')?.focus();
+          }}
+          data-cy="statistics-people-me"
+        >
           {t('people.onlyMe')}
         </Button>
       )}
