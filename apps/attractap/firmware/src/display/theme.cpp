@@ -7,7 +7,7 @@ namespace
     lv_theme_t theme;
     lv_font_t bodyFont;
     lv_style_t screenStyle, surfaceStyle, buttonStyle, pressedStyle, disabledStyle;
-    lv_style_t fieldStyle, focusStyle, selectionStyle, keyboardStyle, keyStyle, progressStyle, trackStyle;
+    lv_style_t fieldStyle, focusStyle, selectionStyle, pressedRowStyle, keyboardStyle, keyStyle, progressStyle, trackStyle;
     bool initialized = false;
 
     void flatStyle(lv_style_t &style, lv_color_t bg, lv_color_t fg, int32_t radius)
@@ -50,6 +50,10 @@ namespace
         lv_style_init(&selectionStyle);
         lv_style_set_bg_color(&selectionStyle, primary());
         lv_style_set_text_color(&selectionStyle, onPrimary());
+        lv_style_init(&pressedRowStyle);
+        lv_style_set_bg_color(&pressedRowStyle, primaryPressed());
+        lv_style_set_text_color(&pressedRowStyle, onPrimary());
+        lv_style_set_recolor_opa(&pressedRowStyle, LV_OPA_TRANSP);
         flatStyle(keyboardStyle, surfaceSecondary(), text(), Radius);
         flatStyle(keyStyle, surface(), text(), Radius);
         lv_style_set_border_width(&keyStyle, 1);
@@ -83,6 +87,7 @@ namespace
         } else if (lv_obj_check_type(obj, &lv_dropdownlist_class)) {
             lv_obj_add_style(obj, &surfaceStyle, LV_PART_MAIN);
             lv_obj_add_style(obj, &selectionStyle, LV_PART_SELECTED | LV_STATE_CHECKED);
+            lv_obj_add_style(obj, &pressedRowStyle, LV_PART_SELECTED | LV_STATE_PRESSED);
         } else if (lv_obj_check_type(obj, &lv_keyboard_class) || lv_obj_check_type(obj, &lv_buttonmatrix_class)) {
             lv_obj_add_style(obj, &keyboardStyle, LV_PART_MAIN);
             lv_obj_add_style(obj, &keyStyle, LV_PART_ITEMS);
