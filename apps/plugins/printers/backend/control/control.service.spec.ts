@@ -254,6 +254,9 @@ describe('who may do what with a printer', () => {
     await expect(rights(99)).resolves.toMatchObject({ mayStartSession: false, upload: false });
     // Managing printers is no introduction to the machine.
     await expect(rights(ADMIN)).resolves.toMatchObject({ mayStartSession: false, upload: true });
+    // With a supervisor the person prepares a file and starts the session, but never prints without one.
+    rig.host.supervised.add(1);
+    await expect(rights(99)).resolves.toMatchObject({ mayStartSession: true, upload: true, start: false });
   });
 
   it('writes what was done to the audit log without secrets', async () => {

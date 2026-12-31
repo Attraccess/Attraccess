@@ -17,7 +17,7 @@ export interface PrinterRights {
   camera: boolean;
   /** The file name of the running print. */
   details: boolean;
-  /** The person could start a session on this machine: introduced, or otherwise allowed. */
+  /** The person could start a session on this machine: introduced, with a supervisor, or otherwise allowed. */
   mayStartSession: boolean;
   /** Whether a session gives members anything on this printer. */
   sessionHelps: boolean;
@@ -52,8 +52,8 @@ export class PrinterAccess {
     const member = hasSession && owns;
     const attribution =
       manager || (resourceId !== null && (await access.canSeeUsageAttribution(principal, resourceId)));
-    const mayStartSession =
-      resourceId !== null && (hasSession || (await access.canStart(principal, resourceId)).allowed);
+    const session = resourceId === null || hasSession ? null : await access.canStart(principal, resourceId);
+    const mayStartSession = hasSession || !!session?.allowed || !!session?.requiresSupervision;
     const mayUseMachine = mayStartSession || (manager && resourceId !== null);
     return {
       manager,

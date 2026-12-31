@@ -53,6 +53,8 @@ export class HostState {
   readonly maintainers = new Map<number, Set<number>>();
   /** resourceId -> users who may start it. */
   readonly starters = new Map<number, Set<number>>();
+  /** Resources whose sessions need a supervisor. */
+  supervised = new Set<number>();
   readonly hidden = new Set<number>();
   /** Users who may not see who uses a machine. */
   readonly noAttribution = new Set<number>();
@@ -321,6 +323,7 @@ export class PrinterRig {
         canSeeUsageAttribution: async (subject: PluginAccessPrincipal) => !host.noAttribution.has(idOf(subject)),
         canStart: async (subject: PluginAccessPrincipal, id: number) => ({
           allowed: host.starters.get(id)?.has(idOf(subject)) ?? false,
+          requiresSupervision: host.supervised.has(id),
         }),
         getActiveSessions: async (id: number) => host.sessions.filter((session) => session.resourceId === id),
       },
