@@ -24,9 +24,11 @@ import { CompanionPinEventAnswerDto, CompanionPinEventDto } from './pin.dto';
 
 const HOUR_MS = 60 * 60 * 1000;
 const DAY_MS = 24 * HOUR_MS;
-export const PIN_EVENTS_PER_HOUR = 600;
+export const PIN_EVENTS_PER_HOUR = { perDevice: 600, total: 6000 };
 /** As the app itself; a server must not rely on that. */
 export const PIN_TRIES_WITH_PHOTOS_PER_HOUR = 20;
+/** Of all iPads. Any app may register, and photos must not fill the disk. */
+export const ALL_TRIES_WITH_PHOTOS_PER_HOUR = 100;
 /** Nobody can tell when something older happened: the clock of the device was wrong, and was set since. */
 const OLDEST_EVENT_MS = 366 * DAY_MS;
 /** An app that was switched off for longer than this may send an event a second time. */
@@ -67,7 +69,9 @@ export class PinEventsService {
       status,
       photos,
     });
-    const event = plainToInstance(CompanionPinEventDto, body);
+    // An app may send null for what it leaves out.
+    const given = Object.fromEntries(Object.entries(body as object).filter(([, value]) => value !== null));
+    const event = plainToInstance(CompanionPinEventDto, given);
     if ((await validate(event, { whitelist: true })).length) {
       // Whatever it is, this server will never be able to record it.
       this.logger.warn(`Device ${deviceId} reported a PIN event this server does not understand`);
@@ -80,12 +84,17 @@ export class PinEventsService {
       // Nobody can quit an app on an iPad.
       if (event.kind === 'pin_quit' && isIpad(device.platform)) return answer('ignored');
       const settings = await this.photoSettings.of(device);
-      if (!settings.recorded) return answer('ignored');
+      if (!settings.recorded) {
+        // The app may have missed that it was recorded before, and now deletes the photos along with the event.
+        for (const { camera } of event.cameras ?? [])
+          await this.photos.giveUp({ operationId, camera, deviceId }, 'switched_off');
+        return answer('ignored');
+      }
       const result = await this.events.recordOnce({ operationId, deviceId }, PIN_EVENTS_PER_HOUR, (scope) =>
         this.record(device, { ...event, id: operationId }, settings, scope),
       );
       if (result === 'over_limit') {
-        this.logger.warn(`Device ${deviceId} reported more than ${PIN_EVENTS_PER_HOUR} PIN events within an hour`);
+        this.logger.warn(`A PIN event of device ${deviceId} has to wait: too many were recorded within an hour`);
         return answer('later');
       }
       if (result === 'foreign') return answer('ignored');
@@ -158,8 +167,9 @@ export class PinEventsService {
     if (cameras.every(({ problem }) => problem)) return null;
     if (!takesPinPhotos(settings)) return 'switched_off';
     const since = new Date(Date.now() - HOUR_MS);
-    const count = await this.photos.countEntriesWithPhotos(deviceId, since, scope);
-    return count >= PIN_TRIES_WITH_PHOTOS_PER_HOUR ? 'limit_reached' : null;
+    const { ofDevice, total } = await this.photos.countEntriesWithPhotos(deviceId, since, scope);
+    const isFull = ofDevice >= PIN_TRIES_WITH_PHOTOS_PER_HOUR || total >= ALL_TRIES_WITH_PHOTOS_PER_HOUR;
+    return isFull ? 'limit_reached' : null;
   }
 
   @Interval(HOUR_MS)

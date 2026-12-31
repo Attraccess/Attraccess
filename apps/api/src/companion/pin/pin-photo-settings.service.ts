@@ -1,6 +1,7 @@
 import type { CompanionDeviceRecord, PinPhotoSettings } from '@attraccess/application-models';
 import { BadRequestException, Inject, Injectable, Logger, NotFoundException, OnModuleInit } from '@nestjs/common';
 import { OnEvent } from '@nestjs/event-emitter';
+import { isDeepStrictEqual } from 'node:util';
 import { AUDIT_SETTING_KEYS, readAuditSettings } from '../../audit/audit.config';
 import { auditSubjectKeyId } from '../../audit/policies/administration';
 import type { PHOTO_CHOICES } from '../../audit/policies/device-pin';
@@ -61,11 +62,16 @@ export class PinPhotoSettingsService implements OnModuleInit {
     });
   }
 
-  /** `first`: the answer given in the app, which counts only while there is none. */
-  async choose(deviceId: number, photos: boolean, actor: AuditActor, { first = false } = {}): Promise<void> {
+  async requireIpad(deviceId: number): Promise<CompanionDeviceRecord> {
     const device = await this.devices.findDevice(deviceId);
     if (!device) throw new NotFoundException(`Companion device ${deviceId} not found`);
     if (!isIpad(device.platform)) throw new BadRequestException('Only iPads take photos after a wrong PIN.');
+    return device;
+  }
+
+  /** `first`: the answer given in the app, which counts only while there is none. */
+  async choose(deviceId: number, photos: boolean, actor: AuditActor, { first = false } = {}): Promise<void> {
+    const device = await this.requireIpad(deviceId);
     const changed = await this.devices.setPinPhotos(deviceId, photos, first);
     if (changed) {
       await this.audit.record({
@@ -93,11 +99,17 @@ export class PinPhotoSettingsService implements OnModuleInit {
     await this.tell(this.gateway.connectedIpads());
   }
 
-  private async tell(deviceIds: number[]): Promise<void> {
+  /** After a sign-in: whether something changed since `told` was read, before the iPad counted as connected. Never rejects. */
+  async catchUp(deviceId: number, told: PinPhotoSettings | undefined): Promise<void> {
+    await this.tell([deviceId], told);
+  }
+
+  private async tell(deviceIds: number[], told?: PinPhotoSettings): Promise<void> {
     for (const deviceId of deviceIds.filter((id) => this.gateway.isConnected(id))) {
       try {
         const device = await this.devices.findDevice(deviceId);
-        if (device) this.gateway.sendPinPhotoSettings(deviceId, await this.of(device));
+        const settings = device && (await this.of(device));
+        if (settings && !isDeepStrictEqual(settings, told)) this.gateway.sendPinPhotoSettings(deviceId, settings);
       } catch (error) {
         this.logger.error(`Could not tell iPad ${deviceId} about its photos: ${(error as Error).message}`);
       }

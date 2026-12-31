@@ -70,13 +70,10 @@ export class PinPhotosService {
     if (!photo) throw new NotFoundException('This upload is not allowed (any more)');
     if (photo.state === 'waiting') await this.requireWanted(photo);
     const filename = await this.files.write(image);
-    let isStored = false;
-    try {
-      isStored = await this.photos.store(tokenHash, { filename, size: image.length });
-    } finally {
-      // The same photo arrived twice at once, or the database failed.
-      if (!isStored) await this.files.remove(filename);
-    }
+    // Without an answer of the database the file stays: it may have been stored. If not, the clean-up removes it.
+    const isStored = await this.photos.store(tokenHash, { filename, size: image.length });
+    // The same photo arrived twice at once.
+    if (!isStored) await this.files.remove(filename);
   }
 
   private async requireWanted(photo: AuditPhotoRecord): Promise<void> {

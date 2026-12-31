@@ -103,7 +103,10 @@ describe('companion connections through the real gateway', () => {
         // What they do is in pin/*.integration.spec.ts.
         { provide: PinEventsService, useValue: {} },
         { provide: PinPhotosService, useValue: {} },
-        { provide: PinPhotoSettingsService, useValue: { forApp: async () => PIN_PHOTOS } },
+        {
+          provide: PinPhotoSettingsService,
+          useValue: { forApp: async () => PIN_PHOTOS, catchUp: async () => undefined },
+        },
       ],
     }).compile();
     app = module.createNestApplication({ logger: false });

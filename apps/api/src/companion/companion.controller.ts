@@ -191,12 +191,15 @@ export class CompanionController {
     @Req() req: AuthenticatedRequest,
   ): Promise<CompanionDeviceDto> {
     const { name, autoLogoffSeconds, pinPhotos } = dto;
-    if (pinPhotos !== undefined) await this.pinPhotoSettings.choose(id, pinPhotos, auditActorOf(req.user));
+    if (pinPhotos !== undefined) await this.pinPhotoSettings.requireIpad(id);
+    // Before the photos, because another device may have the name; then nothing is changed.
     const updated = await this.management.update(id, {
       ...(name !== undefined && { name }),
       ...(autoLogoffSeconds !== undefined && { autoLogoffSeconds }),
     });
-    return toCompanionDeviceDto(updated);
+    if (pinPhotos === undefined) return toCompanionDeviceDto(updated);
+    await this.pinPhotoSettings.choose(id, pinPhotos, auditActorOf(req.user));
+    return toCompanionDeviceDto({ ...updated, pinPhotos });
   }
 
   @Delete(':id')

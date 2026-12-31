@@ -38,13 +38,14 @@ export class TypeOrmAuditPhotoStore implements AuditPhotoStore {
     );
   }
 
-  async countEntriesWithPhotos(deviceId: number, since: Date, scope: TransactionScope): Promise<number> {
-    const [{ count }] = await this.transactions.manager(scope).query(
-      `SELECT COUNT(DISTINCT "operationId")::int AS count FROM "audit_photo"
-        WHERE "deviceId" = $1 AND "recordedAt" > $2 AND "state" <> 'missing'`,
+  async countEntriesWithPhotos(deviceId: number, since: Date, scope: TransactionScope) {
+    const [counts]: [{ ofDevice: number; total: number }] = await this.transactions.manager(scope).query(
+      `SELECT COUNT(DISTINCT "operationId") FILTER (WHERE "deviceId" = $1)::int AS "ofDevice",
+              COUNT(DISTINCT "operationId")::int AS "total"
+         FROM "audit_photo" WHERE "recordedAt" > $2 AND "state" <> 'missing'`,
       [deviceId, since],
     );
-    return count;
+    return counts;
   }
 
   async findByOperations(operationIds: string[]): Promise<AuditPhotoRecord[]> {

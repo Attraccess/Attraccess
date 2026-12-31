@@ -1,7 +1,7 @@
 import { CompanionPinEvent } from '@attraccess/database-entities';
 import { Injectable } from '@nestjs/common';
 import { LessThan, MoreThan } from 'typeorm';
-import type { PinEventResult, PinEventStore } from '../../../companion/pin/pin-event-store.port';
+import type { PinEventLimits, PinEventResult, PinEventStore } from '../../../companion/pin/pin-event-store.port';
 import type { TransactionScope } from '../../unit-of-work';
 import { TransactionContextResolver } from '../transaction-context';
 
@@ -15,7 +15,7 @@ export class TypeOrmPinEventStore implements PinEventStore {
 
   recordOnce(
     { operationId, deviceId }: { operationId: string; deviceId: number },
-    hourlyLimit: number,
+    limits: PinEventLimits,
     record: (scope: TransactionScope) => Promise<void>,
   ): Promise<PinEventResult> {
     return this.transactions.run(undefined, async (manager, scope) => {
@@ -25,8 +25,10 @@ export class TypeOrmPinEventStore implements PinEventStore {
       const known = await events.findOneBy({ operationId });
       if (known) return known.deviceId === deviceId ? 'known' : 'foreign';
       const now = Date.now();
-      if ((await events.countBy({ deviceId, recordedAt: MoreThan(new Date(now - HOUR_MS)) })) >= hourlyLimit)
-        return 'over_limit';
+      const recordedAt = MoreThan(new Date(now - HOUR_MS));
+      if ((await events.countBy({ deviceId, recordedAt })) >= limits.perDevice) return 'over_limit';
+      // Not exact when several devices report at once, which does not matter for this limit.
+      if ((await events.countBy({ recordedAt })) >= limits.total) return 'over_limit';
       const { raw } = await events
         .createQueryBuilder()
         .insert()

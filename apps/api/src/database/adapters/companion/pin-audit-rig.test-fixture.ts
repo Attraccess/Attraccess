@@ -281,12 +281,16 @@ export class PinAuditRig {
 
   /** As somebody does it on the page of the iPad. */
   async setChoice(id: number, pinPhotos: boolean, node = this.nodes[0]): Promise<void> {
-    const { status } = await fetch(`${node.url}/companion-devices/${id}`, {
+    const { status } = await this.change(id, { pinPhotos }, node);
+    if (status !== 200) throw new Error(`choice refused: ${status}`);
+  }
+
+  change(id: number, changes: Record<string, unknown>, node = this.nodes[0]): Promise<Response> {
+    return fetch(`${node.url}/companion-devices/${id}`, {
       method: 'PATCH',
       headers: { 'content-type': 'application/json', 'x-test-user': '7', 'x-test-permissions': 'resources.update' },
-      body: JSON.stringify({ pinPhotos }),
+      body: JSON.stringify(changes),
     });
-    if (status !== 200) throw new Error(`choice refused: ${status}`);
   }
 
   upload(token: unknown, body: Buffer, { node = this.nodes[0], type = 'image/jpeg' } = {}): Promise<Response> {

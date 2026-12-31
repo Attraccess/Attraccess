@@ -6,6 +6,7 @@ import { join } from 'node:path';
 import sharp from 'sharp';
 import { AuditPhotoCleanupService } from '../../audit/photos/audit-photo-cleanup.service';
 import { AUDIT_PHOTO_DIRECTORY } from '../../audit/photos/audit-photo-file-storage';
+import { AUDIT_PHOTO_STORE, type AuditPhotoStore } from '../../audit/photos/audit-photo-store.port';
 import {
   BOTH_CAMERAS,
   madeUpPhoto,
@@ -14,7 +15,8 @@ import {
   pinEvent,
   wrongPin,
 } from '../../database/adapters/companion/pin-audit-rig.test-fixture';
-import { PIN_TRIES_WITH_PHOTOS_PER_HOUR } from './pin-events.service';
+import { ALL_TRIES_WITH_PHOTOS_PER_HOUR, PIN_TRIES_WITH_PHOTOS_PER_HOUR } from './pin-events.service';
+import { PinPhotoSettingsService } from './pin-photo-settings.service';
 
 jest.setTimeout(120_000);
 
@@ -147,6 +149,47 @@ describe('photos after a wrong PIN', () => {
     ]);
   });
 
+  it('takes no photos beyond the limit of all iPads together', async () => {
+    await start();
+    await rig.source.query(
+      `INSERT INTO "audit_photo" ("operationId", "camera", "deviceId", "state", "recordedAt")
+       SELECT gen_random_uuid(), 'front', $1, 'waiting', now() FROM generate_series(1, $2)`,
+      [ipad.id + 1000, ALL_TRIES_WITH_PHOTOS_PER_HOUR],
+    );
+    expect((await attempt()).answer).toMatchObject({ status: 'recorded', photos: false });
+    await rig.source.query(`UPDATE "audit_photo" SET "recordedAt" = now() - interval '61 minutes'`);
+    expect((await attempt()).answer).toMatchObject({ photos: true });
+  });
+
+  it('does not decode a photo larger than an iPad ever sends', async () => {
+    await start();
+    const { id } = await attempt();
+    expect((await rig.upload(await token(id), await madeUpPhoto(2000, 2000))).status).toBe(400);
+    expect(await rig.files()).toEqual([]);
+  });
+
+  it('waits no longer for photos of an event that comes again after recording was switched off', async () => {
+    await start();
+    const event = wrongPin({ cameras: BOTH_CAMERAS });
+    expect(await ipad.report(event)).toMatchObject({ photos: true });
+    await rig.set('enabled', false);
+    expect(await ipad.report(event)).toMatchObject({ status: 'ignored' });
+    expect((await rig.photos()).map(({ reason }) => reason)).toEqual(['switched_off', 'switched_off']);
+  });
+
+  it('keeps the file when it cannot tell whether the database took the photo', async () => {
+    await start();
+    const { id } = await attempt();
+    const store = rig.nodes[0].app.get<AuditPhotoStore>(AUDIT_PHOTO_STORE);
+    const original = store.store.bind(store);
+    jest.spyOn(store, 'store').mockImplementationOnce(async (...values) => {
+      await original(...values);
+      throw new Error('connection lost');
+    });
+    expect((await rig.upload(await token(id), photo)).status).toBe(500);
+    expect((await rig.view(`/photos/${id}/front`)).status).toBe(200);
+  });
+
   it.each([
     ['the server', () => rig.set('pin_photos_allowed', false)],
     ['the audit log', () => rig.set('enabled', false)],
@@ -255,6 +298,35 @@ describe('who decides about photos', () => {
     pc.send('COMPANION_PIN_PHOTOS_CHOICE', { photos: true });
     await pc.report(wrongPin());
     expect(await rig.entries('device.pin_photos_updated')).toEqual([]);
+  });
+
+  it('tells an iPad what changed while it signed in', async () => {
+    rig = await PinAuditRig.create();
+    const ipad = await rig.device('ipados');
+    const settings = rig.nodes[0].app.get(PinPhotoSettingsService);
+    const original = settings.forApp.bind(settings);
+    jest.spyOn(settings, 'forApp').mockImplementationOnce(async (device) => {
+      const told = await original(device);
+      await rig.source.query('UPDATE "companion_device" SET "pinPhotos" = true WHERE "id" = $1', [ipad.id]);
+      return told;
+    });
+    const again = await rig.reconnect(ipad, 'ipados');
+    await again.answer('COMPANION_PIN_PHOTOS_CHANGED', ({ chosen }) => chosen === true);
+  });
+
+  it('changes nothing when another device has the name', async () => {
+    rig = await PinAuditRig.create();
+    const [one, other] = [await rig.device('ipados'), await rig.device('ipados')];
+    await rig.source.query('UPDATE "companion_device" SET "name" = $1 WHERE "id" = $2', ['Taken', other.id]);
+    expect((await rig.change(one.id, { name: 'Taken', pinPhotos: true })).status).toBe(409);
+    expect(await rig.entries('device.pin_photos_updated')).toEqual([]);
+    expect(await (await rig.change(one.id, { name: 'Free', pinPhotos: true })).json()).toMatchObject({
+      name: 'Free',
+      pinPhotos: true,
+    });
+    const pc = await rig.device('linux');
+    expect((await rig.change(pc.id, { name: 'Not saved', pinPhotos: true })).status).toBe(400);
+    expect(await rig.source.query('SELECT "id" FROM "companion_device" WHERE "name" = $1', ['Not saved'])).toEqual([]);
   });
 
   it('names the person who changes it on the page of the iPad, and tells the open app at once', async () => {

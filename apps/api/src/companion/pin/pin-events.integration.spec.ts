@@ -124,6 +124,20 @@ describe('PIN events', () => {
     expect(await rig.entries()).toHaveLength(1);
   });
 
+  it('takes null for what an app leaves out', async () => {
+    await start();
+    const ipad = await rig.device('ipados');
+    const event = wrongPin({
+      wrongTries: null,
+      purpose: null,
+      lost: null,
+      cameras: [{ camera: 'front', problem: null }],
+    });
+    expect(await ipad.report(event)).toMatchObject({ status: 'recorded' });
+    expect(await ipad.report(wrongPin({ cameras: null }))).toMatchObject({ status: 'recorded' });
+    expect((await rig.entries('device.pin_entered'))[0].details).not.toHaveProperty('wrongTries');
+  });
+
   it('answers what it cannot understand, so that it does not come again for ever', async () => {
     await start();
     const pc = await rig.device('linux');
@@ -147,14 +161,17 @@ describe('PIN events', () => {
     expect(await rig.entries()).toHaveLength(1);
   });
 
-  it('takes no more than the limit within an hour, whatever the app does', async () => {
+  it.each([
+    ['of one device', PIN_EVENTS_PER_HOUR.perDevice, 0],
+    ['of all devices', PIN_EVENTS_PER_HOUR.total, 1000],
+  ])('takes no more than the limit %s within an hour, whatever the app does', async (_, count, otherDevice) => {
     await start();
     jest.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
     const pc = await rig.device('linux');
     await rig.source.query(
       `INSERT INTO "companion_pin_event" ("operationId", "deviceId", "recordedAt")
        SELECT gen_random_uuid(), $1, now() FROM generate_series(1, $2)`,
-      [pc.id, PIN_EVENTS_PER_HOUR],
+      [pc.id + otherDevice, count],
     );
     const event = wrongPin();
     expect(await pc.report(event)).toMatchObject({ status: 'later' });

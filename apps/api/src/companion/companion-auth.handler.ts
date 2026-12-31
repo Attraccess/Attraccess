@@ -63,6 +63,8 @@ export class CompanionAuthHandler {
       token,
       ...(pinPhotos && { pinPhotos }),
     });
+    // Not awaited: a sign-in that arrives meanwhile would be ignored.
+    if (pinPhotos) void this.pinPhotos.catchUp(device.id, pinPhotos);
     this.logger.log(`New companion device registered with id ${device.id}`);
   }
 
@@ -106,6 +108,7 @@ export class CompanionAuthHandler {
           ? this.welcome(socket, device, resources, { ...state, pinPhotos })
           : this.deletedMeanwhile(socket, device.id),
       );
+      void this.pinPhotos.catchUp(device.id, pinPhotos);
       return;
     }
     this.gatewayService.deviceConnected(socket, device);

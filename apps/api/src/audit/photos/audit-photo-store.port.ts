@@ -17,8 +17,12 @@ export type AuditPhotoKey = Pick<AuditPhotoRecord, 'operationId' | 'camera' | 'd
 /** The photos of audit entries. Every change is one conditional statement, so several API nodes can do it at once. */
 export interface AuditPhotoStore {
   add(photos: NewAuditPhoto[], scope: TransactionScope): Promise<void>;
-  /** How many entries of the device since then have or wait for photos. */
-  countEntriesWithPhotos(deviceId: number, since: Date, scope: TransactionScope): Promise<number>;
+  /** How many entries since then have or wait for photos: those of the device, and of all devices. */
+  countEntriesWithPhotos(
+    deviceId: number,
+    since: Date,
+    scope: TransactionScope,
+  ): Promise<{ ofDevice: number; total: number }>;
   findByOperations(operationIds: string[]): Promise<AuditPhotoRecord[]>;
   findByUploadToken(tokenHash: string): Promise<AuditPhotoRecord | null>;
   /** Replaces an earlier token; false when no such photo is waited for. */
