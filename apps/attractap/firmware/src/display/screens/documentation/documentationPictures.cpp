@@ -26,7 +26,6 @@ lv_obj_t *DocumentationPictures::createBox(lv_obj_t *parent, int32_t height)
     lv_obj_t *box = FlowPanel::createPanel(parent);
     lv_obj_set_height(box, height);
     lv_obj_set_flex_align(box, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
-    lv_obj_set_style_border_color(box, DisplayTheme::fieldBorder(), 0);
     return box;
 }
 
