@@ -80,6 +80,9 @@ namespace
             lv_obj_add_style(obj, &focusStyle, LV_PART_MAIN | LV_STATE_FOCUSED);
             lv_obj_add_style(obj, &selectionStyle, LV_PART_SELECTED);
             lv_obj_add_style(obj, &disabledStyle, LV_PART_MAIN | LV_STATE_DISABLED);
+        } else if (lv_obj_check_type(obj, &lv_dropdownlist_class)) {
+            lv_obj_add_style(obj, &surfaceStyle, LV_PART_MAIN);
+            lv_obj_add_style(obj, &selectionStyle, LV_PART_SELECTED | LV_STATE_CHECKED);
         } else if (lv_obj_check_type(obj, &lv_keyboard_class) || lv_obj_check_type(obj, &lv_buttonmatrix_class)) {
             lv_obj_add_style(obj, &keyboardStyle, LV_PART_MAIN);
             lv_obj_add_style(obj, &keyStyle, LV_PART_ITEMS);
