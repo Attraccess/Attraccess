@@ -1,0 +1,45 @@
+// Which filament profile each material on the plate is sliced with.
+import type { FilamentSlot } from '../../../shared/slicer/types';
+import { usePrinterTranslations } from '../i18n';
+import { ColorDot } from '../shared/ColorDot';
+import { SearchSelect } from '../shared/SearchSelect';
+import { slotName } from '../shared/slotName';
+import type { UsedFilament } from './plateSettings';
+
+export function FilamentChoices({
+  used,
+  spool,
+  onChange,
+}: {
+  used: UsedFilament[];
+  /** What a printer without a changer has loaded. */
+  spool: FilamentSlot | null;
+  onChange: (place: string, key: string) => void;
+}) {
+  const { t } = usePrinterTranslations();
+  return used.map(({ place, slot, options, filament, gone }) => {
+    const loaded = slot ?? spool;
+    const label = slot
+      ? t('slicer.choices.filamentIn', { slot: slotName(slot.name, t) })
+      : t('slicer.choices.filament');
+    return (
+      <div key={place} className="pr:flex pr:items-end pr:gap-2">
+        {loaded?.color && (
+          <span className="pr:pb-2.5">
+            <ColorDot color={loaded.color} />
+          </span>
+        )}
+        <div className="pr:min-w-0 pr:flex-1">
+          <SearchSelect
+            label={label}
+            value={gone ? null : (filament?.key ?? null)}
+            options={options.map(({ key, name, type }) => ({ value: key, label: name, hint: type ?? undefined }))}
+            onChange={(key) => onChange(place, key)}
+            placeholder={t('slicer.choices.choose')}
+            dataCy={`printers-slicer-filament-${place}`}
+          />
+        </div>
+      </div>
+    );
+  });
+}

@@ -1,21 +1,21 @@
-// Brings the end of a slice the person asked for into view: on a phone it is far above the button. Used by
-// ProjectEditor.
+// Tells when a slice the person asked for has ended. Used by ProjectEditor.
 import { useEffect, useRef, useState } from 'react';
 import type { JobView } from '../../../shared/slicer/types';
 
-/** `isShown`: the slice is one of what is shown, so its end is told. */
-export function useSliceOutcome(job: JobView | null, isShown: boolean) {
-  const target = useRef<HTMLDivElement>(null);
+/** `isShown`: the slice is one of what is shown, so its end is told; `onDone`: it is finished and there to be seen. */
+export function useSliceEnd(job: JobView | null, isShown: boolean, onDone: () => void) {
   const [awaited, setAwaited] = useState<number | null>(null);
   /** The job that just ended, to be told to screen readers. */
   const [ended, setEnded] = useState<JobView | null>(null);
+  const done = useRef(onDone);
+  done.current = onDone;
 
   useEffect(() => {
     if (!job || job.id !== awaited || (job.state !== 'done' && job.state !== 'failed')) return;
     setAwaited(null);
     if (!isShown) return;
     setEnded(job);
-    target.current?.scrollIntoView?.({ behavior: 'smooth', block: 'start' });
+    if (job.state === 'done') done.current();
   }, [job, awaited, isShown]);
 
   const expect = (jobId: number) => {
@@ -23,5 +23,5 @@ export function useSliceOutcome(job: JobView | null, isShown: boolean) {
     setAwaited(jobId);
   };
 
-  return { target, ended, expect };
+  return { ended, expect };
 }

@@ -1,20 +1,28 @@
 // The camera, light and bed both 3D views share. Draws only when something changed.
 import {
   AmbientLight,
-  BufferAttribute,
-  BufferGeometry,
-  Color,
+  type Box3,
   DirectionalLight,
-  LineBasicMaterial,
-  LineSegments,
+  MathUtils,
+  PCFShadowMap,
   PerspectiveCamera,
   Scene,
+  Vector3,
   WebGLRenderer,
 } from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { rectOf } from '../../../../shared/slicer/geometry';
 import type { BuildVolume } from '../../../../shared/slicer/types';
+import { createBed } from './bed';
 import { pictureOf } from './picture';
+
+/** What floats over the view at each side, in CSS pixels: the plate is shown in the middle of the rest. */
+export interface Insets {
+  left: number;
+  right: number;
+  top: number;
+  bottom: number;
+}
 
 export interface Stage {
   scene: Scene;
@@ -24,29 +32,18 @@ export interface Stage {
   draw(): void;
   /** Draws on top of every frame; not part of the picture. */
   setOverlay(overlay: (renderer: WebGLRenderer, camera: PerspectiveCamera) => void): void;
+  setInsets(insets: Insets): void;
+  /** Turns the view to a part of the plate and fills it with that. */
+  lookAt(box: Box3): void;
   /** A small PNG of what the view shows now. */
   picture(): Promise<Blob | null>;
   dispose(): void;
 }
 
-function bedLines(volume: BuildVolume): LineSegments {
-  const bed = rectOf(volume.bed);
-  const points: number[] = [];
-  for (let x = bed.minX; x <= bed.maxX + 0.01; x += 20) points.push(x, bed.minY, 0, x, bed.maxY, 0);
-  for (let y = bed.minY; y <= bed.maxY + 0.01; y += 20) points.push(bed.minX, y, 0, bed.maxX, y, 0);
-  for (const area of [volume.bed, ...volume.excluded])
-    area.forEach(([x, y], index) => {
-      const [nx, ny] = area[(index + 1) % area.length];
-      points.push(x, y, 0, nx, ny, 0);
-    });
-  const geometry = new BufferGeometry();
-  geometry.setAttribute('position', new BufferAttribute(new Float32Array(points), 3));
-  // The grid lies under everything and hides nothing: drawn last and into no depth, the frame of a selection, which
-  // lies just above it, is not nicked where grid lines cross it.
-  const lines = new LineSegments(geometry, new LineBasicMaterial({ color: new Color('#8a919c'), depthWrite: false }));
-  lines.renderOrder = 1;
-  return lines;
-}
+/** Radius in mm; a tiny part is not blown up to a view without any plate around it. */
+const SMALLEST_VIEW = 20;
+
+const isDarkPage = () => document.documentElement.classList.contains('dark');
 
 export function createStage(host: HTMLElement, volume: BuildVolume): Stage {
   const renderer = new WebGLRenderer({ antialias: true, alpha: true });
@@ -58,16 +55,28 @@ export function createStage(host: HTMLElement, volume: BuildVolume): Stage {
   renderer.domElement.style.height = '100%';
 
   const scene = new Scene();
-  const light = new DirectionalLight(0xffffff, 1.6);
-  light.position.set(-1, -2, 3);
-  scene.add(new AmbientLight(0xffffff, 1.4), light, bedLines(volume));
-
+  const base = createBed(volume);
   const bed = rectOf(volume.bed);
   const size = Math.max(bed.maxX - bed.minX, bed.maxY - bed.minY);
+  const centre: [number, number] = [(bed.minX + bed.maxX) / 2, (bed.minY + bed.maxY) / 2];
+
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = PCFShadowMap;
+  const light = new DirectionalLight(0xffffff, 1.9);
+  light.position.set(centre[0] - size * 0.5, centre[1] - size * 0.8, size * 1.6);
+  light.target.position.set(centre[0], centre[1], 0);
+  light.castShadow = true;
+  light.shadow.mapSize.set(2048, 2048);
+  light.shadow.radius = 6;
+  light.shadow.normalBias = 0.5;
+  Object.assign(light.shadow.camera, { left: -size, right: size, top: size, bottom: -size, near: 1, far: size * 5 });
+  const fill = new DirectionalLight(0xffffff, 0.5);
+  fill.position.set(2, 1.2, 1);
+  scene.add(new AmbientLight(0xffffff, 1.2), light, light.target, fill, base.group);
+
   const camera = new PerspectiveCamera(40, 1, 1, size * 20);
   camera.up.set(0, 0, 1);
-  const centre: [number, number] = [(bed.minX + bed.maxX) / 2, (bed.minY + bed.maxY) / 2];
-  camera.position.set(centre[0], centre[1] - size * 1.45, size * 1.15);
+  camera.position.set(centre[0] - size * 0.4, centre[1] - size * 1.25, size * 1.15);
   const controls = new OrbitControls(camera, renderer.domElement);
   controls.target.set(centre[0], centre[1], 0);
   controls.update();
@@ -84,6 +93,13 @@ export function createStage(host: HTMLElement, volume: BuildVolume): Stage {
     });
   };
   controls.addEventListener('change', draw);
+  const paint = () => {
+    base.paint(isDarkPage());
+    draw();
+  };
+  const theme = new MutationObserver(paint);
+  theme.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
+  let insets: Insets = { left: 0, right: 0, top: 0, bottom: 0 };
   const resize = () => {
     const { clientWidth, clientHeight } = host;
     if (!clientWidth || !clientHeight) return;
@@ -91,9 +107,13 @@ export function createStage(host: HTMLElement, volume: BuildVolume): Stage {
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     renderer.setSize(clientWidth, clientHeight, false);
     camera.aspect = clientWidth / clientHeight;
-    camera.updateProjectionMatrix();
+    // Something always stays free, also when a small window is covered nearly whole.
+    const freeWidth = Math.max(clientWidth - insets.left - insets.right, clientWidth / 4);
+    const freeHeight = Math.max(clientHeight - insets.top - insets.bottom, clientHeight / 4);
+    const [x, y] = [(insets.right - insets.left) / 2, (insets.bottom - insets.top) / 2];
+    camera.setViewOffset(clientWidth, clientHeight, x, y, clientWidth, clientHeight);
     // By the change only, so the person's own zoom stays.
-    const next = Math.max(1, 1.15 / camera.aspect);
+    const next = Math.max(clientHeight / freeHeight, (1.15 * clientHeight) / freeWidth);
     camera.position
       .sub(controls.target)
       .multiplyScalar(next / fit)
@@ -108,6 +128,7 @@ export function createStage(host: HTMLElement, volume: BuildVolume): Stage {
   window.addEventListener('resize', resize);
   // After three.js has built everything anew: it does not draw by itself then.
   renderer.domElement.addEventListener('webglcontextrestored', draw);
+  paint();
   resize();
 
   return {
@@ -120,19 +141,36 @@ export function createStage(host: HTMLElement, volume: BuildVolume): Stage {
       over = overlay;
       draw();
     },
+    setInsets(next) {
+      insets = next;
+      resize();
+    },
+    lookAt(box) {
+      const radius = Math.max(box.getSize(new Vector3()).length() / 2, SMALLEST_VIEW);
+      const distance = (1.05 * radius) / Math.sin(MathUtils.degToRad(camera.fov / 2));
+      const direction = camera.position.clone().sub(controls.target).normalize();
+      box.getCenter(controls.target);
+      camera.position.copy(controls.target).addScaledVector(direction, distance * fit);
+      controls.update();
+      draw();
+    },
     picture() {
       // Without its context it would be an empty picture.
       if (renderer.getContext().isContextLost()) return Promise.resolve(null);
       // Rendered again right before reading: the buffer is cleared after every frame.
+      // Without the room for what floats over the view.
+      camera.clearViewOffset();
       renderer.render(scene, camera);
       const taken = pictureOf(renderer.domElement);
       // With what lies on top again.
-      draw();
+      resize();
       return taken;
     },
     dispose() {
       cancelAnimationFrame(frame);
       observer.disconnect();
+      theme.disconnect();
+      base.dispose();
       window.removeEventListener('resize', resize);
       renderer.domElement.removeEventListener('webglcontextrestored', draw);
       controls.dispose();

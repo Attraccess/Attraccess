@@ -1,0 +1,149 @@
+// The editor as a full page: the canvas takes all of it, everything else floats on top. Beside the canvas on a wide
+// screen, in a sheet at its bottom on a phone.
+import { useId, useRef, useState, type ReactNode } from 'react';
+import { Button } from '@attraccess/plugins-frontend-ui';
+import { ChevronDownIcon, ChevronUpIcon } from 'lucide-react';
+import { usePrinterTranslations } from '../i18n';
+import { FloatingCard } from './FloatingCard';
+import type { Insets } from './scene/stage';
+import { useSize } from './useSize';
+
+/** What is left of the canvas for what is drawn on it. */
+export interface Room {
+  /** The settings are in a sheet at the bottom. */
+  isSheet: boolean;
+  /** Too low for the tools in one column. */
+  isLow: boolean;
+  /** Covered by the panel or the sheet. */
+  insets: Insets;
+  /** How much the main action covers at the bottom right while the panel is closed. */
+  corner: number;
+}
+
+const PANEL_WIDTH = 360;
+const SHEET_BELOW = 640;
+/** The tools in one column, with the closed list of parts below them. */
+const TOOLS_HEIGHT = 510;
+
+export function EditorLayout({
+  header,
+  switcher,
+  quick,
+  canvas,
+  top,
+  body,
+  foot,
+  summary,
+  isPanelOpen,
+  sheetLabel,
+}: {
+  header: (switcher: ReactNode) => ReactNode;
+  /** Prepare or preview. */
+  switcher: ReactNode;
+  /** Beside it on a phone, where the header has no room: the printer and whether the file is saved. */
+  quick: ReactNode;
+  canvas: (room: Room) => ReactNode;
+  /** Stays above what is scrolled. */
+  top: ReactNode;
+  /** The only part that scrolls. */
+  body: ReactNode;
+  /** What is wrong and the main action, always in reach. */
+  foot: ReactNode;
+  /** What the closed sheet says. */
+  summary: ReactNode;
+  isPanelOpen: boolean;
+  /** Names the button that opens the sheet. */
+  sheetLabel: string;
+}) {
+  const { t } = usePrinterTranslations();
+  const [area, { width, height }] = useSize();
+  const [isSheetOpen, setSheetOpen] = useState(false);
+  const isSheet = width > 0 && width < SHEET_BELOW && height > width * 0.9;
+  const [sheet, { height: sheetHeight }] = useSize();
+  const [panel, { height: panelHeight }] = useSize();
+  /** The closed sheet: the view must not jump when it is opened over it. */
+  const closedHeight = useRef(0);
+  if (!isSheetOpen && sheetHeight) closedHeight.current = sheetHeight;
+  const content = useId();
+  const panelWidth = width ? Math.min(PANEL_WIDTH, Math.round(width * 0.46)) : PANEL_WIDTH;
+  const insets: Insets = isSheet
+    ? { left: 0, right: 0, top: 48, bottom: closedHeight.current }
+    : { left: 0, right: isPanelOpen ? panelWidth + 12 : 0, top: 0, bottom: 0 };
+  const room: Room = {
+    isSheet,
+    isLow: height > 0 && height - insets.top - insets.bottom < TOOLS_HEIGHT,
+    insets,
+    corner: isSheet || isPanelOpen ? 0 : panelHeight + 12,
+  };
+
+  const sheetView = () => (
+    <div
+      ref={sheet}
+      className="pr:absolute pr:inset-x-0 pr:bottom-0 pr:flex pr:max-h-[calc(100%-3rem)] pr:flex-col pr:rounded-t-2xl pr:border-t pr:border-border pr:bg-surface pr:shadow-lg"
+      data-cy="printers-slicer-sheet"
+    >
+      <div className="pr:flex pr:shrink-0 pr:items-center pr:justify-between pr:gap-3 pr:px-4 pr:pt-3">
+        <div className="pr:min-w-0 pr:text-sm">{summary}</div>
+        <Button
+          size="sm"
+          variant="secondary"
+          aria-expanded={isSheetOpen}
+          aria-controls={content}
+          onPress={() => setSheetOpen((open) => !open)}
+          className="pr:shrink-0"
+        >
+          {isSheetOpen ? <ChevronDownIcon className="pr:size-4" /> : <ChevronUpIcon className="pr:size-4" />}
+          {isSheetOpen ? t('common.close') : sheetLabel}
+        </Button>
+      </div>
+      {isSheetOpen && (
+        <div id={content} className="pr:flex pr:min-h-0 pr:flex-1 pr:flex-col">
+          <div className="pr:shrink-0 pr:px-4 pr:pt-3">{top}</div>
+          <div className="pr:min-h-0 pr:flex-1 pr:overflow-y-auto pr:overscroll-contain pr:px-4 pr:py-4">{body}</div>
+        </div>
+      )}
+      <div className="pr:max-h-[45%] pr:shrink-0 pr:overflow-y-auto pr:px-4 pr:py-3">{foot}</div>
+    </div>
+  );
+
+  const panelView = () => (
+    <FloatingCard
+      label={t('slicer.panel.label')}
+      dataCy="printers-slicer-panel"
+      className={`pr:absolute pr:right-3 pr:bottom-3 pr:flex pr:min-h-0 pr:flex-col pr:overflow-hidden ${isPanelOpen ? 'pr:top-3' : 'pr:max-h-[calc(100%-1.5rem)]'}`}
+    >
+      <div ref={panel} style={{ width: panelWidth }} className="pr:flex pr:min-h-0 pr:flex-1 pr:flex-col">
+        {isPanelOpen && (
+          <>
+            <div className="pr:shrink-0 pr:border-b pr:border-border pr:px-4 pr:py-3">{top}</div>
+            <div className="pr:min-h-0 pr:flex-1 pr:overflow-y-auto pr:overscroll-contain pr:px-4 pr:py-4">{body}</div>
+          </>
+        )}
+        <div
+          className={`pr:shrink-0 pr:overflow-y-auto pr:px-4 pr:py-3 ${isPanelOpen ? 'pr:max-h-[50%] pr:border-t pr:border-border' : ''}`}
+        >
+          {foot}
+        </div>
+      </div>
+    </FloatingCard>
+  );
+
+  return (
+    <div className="pr:flex pr:h-full pr:min-h-0 pr:flex-col" data-cy="printers-slicer-editor">
+      {header(isSheet ? null : switcher)}
+      <div
+        ref={area}
+        className="pr:relative pr:min-h-0 pr:flex-1 pr:overflow-hidden pr:bg-linear-to-b pr:from-background pr:to-surface-secondary"
+      >
+        {canvas(room)}
+        {isSheet && (
+          <div className="pr:pointer-events-none pr:absolute pr:inset-x-3 pr:top-2 pr:flex pr:items-center pr:justify-between pr:gap-2 pr:*:pointer-events-auto">
+            <div className="pr:shrink-0">{switcher}</div>
+            {quick}
+          </div>
+        )}
+        {isSheet ? sheetView() : panelView()}
+      </div>
+    </div>
+  );
+}

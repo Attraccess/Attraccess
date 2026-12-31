@@ -8,7 +8,17 @@ import { MAX_UNANSWERED_WRITES } from '../../../shared/slicer/limits';
 import { commonContent, isCurrent, printerContent, revisionOf, uploadStamp } from '../../../shared/slicer/revision';
 import type { MeshInfo, PlateObject, ProjectView, SliceChoices, WriteIds } from '../../../shared/slicer/types';
 import { fetchMachineView, PrintersApiError } from '../api';
-import { doneJob, meshBytes, plateObject, slicerContext, slicerProject } from '../slicer.test-utils';
+import {
+  doneJob,
+  meshBytes,
+  nozzleProfiles,
+  plateObject,
+  slicerContext,
+  slicerNozzle,
+  slicerProject,
+  toolField,
+  stubLayout,
+} from '../slicer.test-utils';
 import { machineView, mount } from '../test-utils';
 import { ProjectEditor } from './ProjectEditor';
 import {
@@ -17,6 +27,7 @@ import {
   fetchFileOn,
   fetchJob,
   fetchMesh,
+  fetchProfiles,
   fetchStandings,
   saveFile,
   sliceFile,
@@ -33,6 +44,7 @@ vi.mock('./slicerApi', async (original) => ({
   cancelJob: vi.fn(),
   fetchJob: vi.fn(),
   fetchMesh: vi.fn(),
+  fetchProfiles: vi.fn(),
   fetchFileOn: vi.fn(),
   fetchStandings: vi.fn(),
   saveFile: vi.fn(),
@@ -112,17 +124,10 @@ beforeEach(() => {
   };
   lose = 0;
   offline = false;
-  Element.prototype.getAnimations = () => [];
-  vi.stubGlobal(
-    'ResizeObserver',
-    class {
-      observe = vi.fn();
-      unobserve = vi.fn();
-      disconnect = vi.fn();
-    },
-  );
+  stubLayout();
   vi.mocked(fetchMesh).mockImplementation(async () => meshBytes(20, 20));
-  vi.mocked(fetchMachineView).mockResolvedValue(machineView);
+  vi.mocked(fetchMachineView).mockResolvedValue({ ...machineView, state: 'idle' });
+  vi.mocked(fetchProfiles).mockResolvedValue(nozzleProfiles);
   vi.mocked(fetchStandings).mockResolvedValue([]);
   vi.mocked(fetchJob).mockResolvedValue(null);
   vi.mocked(fetchFileOn).mockImplementation(async () => {
@@ -152,10 +157,11 @@ const editor = (patch: Partial<ProjectView> = {}, onPrinter = vi.fn()) =>
       context={slicerContext}
       isOwn
       isNewHere={false}
+      backTo="/printer-slicer"
       onPrinter={onPrinter}
     />,
   );
-const field = (name: string) => screen.findByRole('textbox', { name }) as Promise<HTMLInputElement>;
+const field = toolField;
 const move = async (value: number) => {
   const input = await field('Position X (mm)');
   fireEvent.change(input, { target: { value: String(value) } });
@@ -241,7 +247,7 @@ describe('a model whose upload got no answer', () => {
     editor();
     await field('Position X (mm)');
     upload('lid.stl');
-    expect(await screen.findByRole('option', { name: 'lid' })).toBeTruthy();
+    expect(await screen.findByRole('option', { name: /lid$/ })).toBeTruthy();
     expect(screen.queryByText('The file was not uploaded')).toBeNull();
     await pass(800);
     await move(70);
@@ -274,7 +280,7 @@ describe('a model whose upload got no answer', () => {
     arrive(vi.mocked(addModel).mock.calls[0][3]);
     await move(70);
     await pass(800);
-    expect(await screen.findByRole('option', { name: 'lid' })).toBeTruthy();
+    expect(await screen.findByRole('option', { name: /lid$/ })).toBeTruthy();
     expect(elsewhere()).toBeNull();
     expect(positions()).toEqual([
       ['bracket', 70],
@@ -294,7 +300,7 @@ describe('a model whose upload got no answer', () => {
     arrive(vi.mocked(addModel).mock.calls[0][3]);
     await move(80);
     await pass(800);
-    expect(await screen.findByRole('option', { name: 'lid' })).toBeTruthy();
+    expect(await screen.findByRole('option', { name: /lid$/ })).toBeTruthy();
     expect(elsewhere()).toBeNull();
     expect(positions()).toEqual([
       ['bracket', 80],
@@ -345,7 +351,7 @@ describe('a slice whose answer got lost', () => {
     });
     editor();
     await field('Position X (mm)');
-    fireEvent.click(await screen.findByRole('button', { name: /^Slice for/ }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Slice' }));
     expect(await screen.findByText('Waiting to be sliced')).toBeTruthy();
     expect(screen.queryByRole('alert')).toBeNull();
   });
@@ -354,7 +360,7 @@ describe('a slice whose answer got lost', () => {
     vi.mocked(sliceFile).mockRejectedValue(noAnswer());
     editor();
     await field('Position X (mm)');
-    fireEvent.click(await screen.findByRole('button', { name: /^Slice for/ }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Slice' }));
     expect((await screen.findByRole('alert')).textContent).toMatch(/server|connection|reach/i);
   });
 
@@ -397,7 +403,7 @@ describe('a printer nothing is stored for yet', () => {
     await field('Position X (mm)');
     // Another printer's plate moved what the server would take for this one.
     server.objects = [{ ...plateObject, x: 120 }];
-    fireEvent.click(await screen.findByRole('button', { name: /^Slice for/ }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Slice' }));
     expect(await screen.findByText('Waiting to be sliced')).toBeTruthy();
     expect(server.objects[0].x).toBe(40);
     expect(server.isNew).toBe(false);
@@ -409,7 +415,7 @@ describe('a printer nothing is stored for yet', () => {
     editor();
     await field('Position X (mm)');
     upload('lid.stl');
-    expect(await screen.findByRole('option', { name: 'lid' })).toBeTruthy();
+    expect(await screen.findByRole('option', { name: /lid$/ })).toBeTruthy();
     expect(vi.mocked(saveFile).mock.calls[0][2].objects).toEqual([plateObject]);
     expect(elsewhere()).toBeNull();
   });
@@ -473,7 +479,7 @@ describe('a file that cannot be read when a model is looked for', () => {
     upload('lid.stl');
     await dismiss();
     offline = false;
-    fireEvent.click(await screen.findByRole('button', { name: /^Slice for/ }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Slice' }));
     expect(await screen.findByText('Waiting to be sliced')).toBeTruthy();
   });
 });
@@ -481,7 +487,16 @@ describe('a file that cannot be read when a model is looked for', () => {
 describe('another printer chosen in a tab that is behind', () => {
   const choose = async () => {
     vi.mocked(fetchStandings).mockResolvedValue([
-      { ...slicerContext, id: 4, name: 'Prusa', online: true, extensions: [], slices: true, state: 'none' },
+      {
+        ...slicerContext,
+        volume: slicerNozzle.volume,
+        id: 4,
+        name: 'Prusa',
+        online: true,
+        extensions: [],
+        slices: true,
+        state: 'none',
+      },
     ]);
     fireEvent.click(screen.getByRole('button', { name: 'Change' }));
     fireEvent.click(await screen.findByRole('option', { name: /Prusa/ }));
@@ -718,7 +733,7 @@ describe('a model that never arrived, and one added elsewhere', () => {
     await move(80);
     await pass(800);
     expect(elsewhere()).toBeTruthy();
-    expect(screen.queryByRole('option', { name: 'lid' })).toBeNull();
+    expect(screen.queryByRole('option', { name: /lid$/ })).toBeNull();
     expect(positions()).toEqual([
       ['bracket', 70],
       ['lid', 150],
@@ -742,9 +757,9 @@ describe('a model that arrived, with neither the answer nor the file to be read'
     await lostUpload();
     upload('lid.stl');
     await pass(800);
-    expect(await screen.findByRole('option', { name: 'lid' })).toBeTruthy();
+    expect(await screen.findByRole('option', { name: /lid$/ })).toBeTruthy();
     expect(elsewhere()).toBeNull();
-    expect(screen.getAllByRole('option', { name: 'lid' })).toHaveLength(1);
+    expect(screen.getAllByRole('option', { name: /lid$/ })).toHaveLength(1);
     expect(positions()).toEqual([
       ['bracket', 40],
       ['lid', 150],
@@ -755,11 +770,11 @@ describe('a model that arrived, with neither the answer nor the file to be read'
     vi.mocked(addModel).mockImplementation(uploaded());
     await lostUpload();
     await pass(5_000);
-    expect(await screen.findByRole('option', { name: 'lid' })).toBeTruthy();
+    expect(await screen.findByRole('option', { name: /lid$/ })).toBeTruthy();
     upload('lid.stl');
     await pass(800);
     expect(addModel).toHaveBeenCalledTimes(1);
-    expect(screen.getAllByRole('option', { name: 'lid' })).toHaveLength(1);
+    expect(screen.getAllByRole('option', { name: /lid$/ })).toHaveLength(1);
     // Chosen once more, it is a second one on purpose.
     upload('lid.stl');
     await pass(800);
@@ -772,9 +787,9 @@ describe('a model that arrived, with neither the answer nor the file to be read'
       return { ...doneJob, state: 'waiting', stats: null, revision: from };
     });
     await lostUpload();
-    fireEvent.click(await screen.findByRole('button', { name: /^Slice for/ }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Slice' }));
     expect(await screen.findByText('Waiting to be sliced')).toBeTruthy();
-    expect(screen.getByRole('option', { name: 'lid' })).toBeTruthy();
+    expect(screen.getByRole('option', { name: /lid$/ })).toBeTruthy();
     expect(elsewhere()).toBeNull();
   });
 });
@@ -811,7 +826,7 @@ describe('requests still on their way', () => {
     expect(elsewhere()).toBeNull();
     await act(async () => answerNow());
     await pass(800);
-    expect(await screen.findByRole('option', { name: 'lid' })).toBeTruthy();
+    expect(await screen.findByRole('option', { name: /lid$/ })).toBeTruthy();
     expect(elsewhere()).toBeNull();
   });
 

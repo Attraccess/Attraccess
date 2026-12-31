@@ -10,7 +10,7 @@ import {
   StatusAlert,
   useDateTimeFormatter,
 } from '@attraccess/plugins-frontend-ui';
-import { deleteFile, fetchFiles, startPrint, type MachineView, type PrinterFile } from '../api';
+import { deleteFile, fetchFiles, type MachineView, type PrinterFile } from '../api';
 import { usePrinterTranslations } from '../i18n';
 import { errorText } from '../shared/errorText';
 import { FailureAlert } from '../shared/FailureAlert';
@@ -18,11 +18,10 @@ import { libraryKey } from '../slicer/projectCache';
 import { formatDuration, formatGrams } from '../shared/format';
 import { RefreshNotice } from '../shared/RefreshNotice';
 import { UploadButton } from '../shared/UploadButton';
-import { filamentsToMap, offeredSlots, suggestedSlot } from './materialChoice';
 import { NotReadyFiles } from './NotReadyFiles';
 import { PrintSettings } from './PrintSettings';
-import { useAutomaticEnd } from './useAutomaticEnd';
 import { usePrintDialog } from './usePrintDialog';
+import { usePrintStart } from './usePrintStart';
 
 export function PrintFileDialog({
   resourceId,
@@ -50,32 +49,19 @@ export function PrintFileDialog({
   const client = useQueryClient();
   const id = view.printerId;
   const { fileId, selectFile } = usePrintDialog(resourceId);
-  const [plate, setPlate] = useState<number | null>(null);
-  const [mapping, setMapping] = useState<Record<number, number>>({});
-  const [bedConfirmed, setBedConfirmed] = useState(false);
-  const [busy, setBusy] = useState(false);
   const [uploading, setUploading] = useState(false);
-  const [error, setError] = useState<unknown>(null);
   const files = useQuery({ queryKey: ['printers', 'files', id], queryFn: () => fetchFiles(id) });
-  const endsAt = useAutomaticEnd(resourceId, view.rights.hasSession);
-  // The start being sent makes the printer busy: the dialog must not change under it.
-  const start = canPrint || busy;
-
   // A file sliced for this printer before it, or the file behind it, changed cannot be started.
   const ready = files.data?.filter((item) => !item.outdated);
   const file = ready?.find((item) => item.id === fileId) ?? null;
-  const chosen = file?.plates.find((item) => item.plate === plate) ?? file?.plates[0] ?? null;
-  const slots = offeredSlots(view);
-  const used = filamentsToMap(chosen, slots);
-  const slotOf = (index: number) => mapping[index] ?? suggestedSlot(chosen, used, slots, index);
-  const unmapped = used.some((filament) => slotOf(filament.index) === undefined);
+  const print = usePrintStart(resourceId, view, file);
+  const { chosen, isSending: busy } = print;
+  // The start being sent makes the printer busy: the dialog must not change under it.
+  const start = canPrint || busy;
 
   const select = (next: number | null) => {
     selectFile(next);
-    setPlate(null);
-    setMapping({});
-    setBedConfirmed(false);
-    setError(null);
+    print.reset();
   };
 
   /** Both halves: what is deleted among the ready files may be a model to slice again. Nobody waits for that one. */
@@ -85,37 +71,22 @@ export function PrintFileDialog({
   };
 
   const remove = async (item: PrinterFile) => {
-    setError(null);
+    print.setError(null);
     try {
       await deleteFile(id, item.id);
       select(null);
     } catch (failure) {
-      setError(new Error(`${t('files.deleteFailed')}: ${errorText(failure, language)}`));
+      print.setError(new Error(`${t('files.deleteFailed')}: ${errorText(failure, language)}`));
     }
     await reload();
   };
 
-  const send = async () => {
-    if (!file || !chosen || busy) return;
-    setBusy(true);
-    setError(null);
-    try {
-      const length = used.length ? Math.max(...used.map((filament) => filament.index)) + 1 : 0;
-      await startPrint(id, {
-        fileId: file.id,
-        plate: chosen.plate,
-        bedConfirmed,
-        ...(length ? { materialMapping: Array.from({ length }, (_, index) => slotOf(index) ?? -1) } : {}),
-      });
+  const send = () =>
+    print.send(async () => {
       // Started or still being sent: the card says which.
       await onStarted();
       onClose();
-    } catch (failure) {
-      setError(failure);
-    } finally {
-      setBusy(false);
-    }
-  };
+    });
 
   // Closing would hide how an upload or a start ended.
   const locked = busy || uploading;
@@ -180,19 +151,8 @@ export function PrintFileDialog({
             view={view}
             file={file}
             chosen={chosen}
-            start={start}
-            used={used}
-            slots={slots}
-            slotOf={slotOf}
-            endsAt={endsAt}
-            bedConfirmed={bedConfirmed}
-            isDisabled={busy}
-            onPlate={(next) => {
-              setPlate(next);
-              setMapping({});
-            }}
-            onMap={(index, slot) => setMapping((current) => ({ ...current, [index]: slot }))}
-            onBed={setBedConfirmed}
+            start={print}
+            isStartable={start}
             onDelete={() => remove(file)}
           />
         )}
@@ -208,7 +168,7 @@ export function PrintFileDialog({
             {t('dialog.sending')}
           </p>
         )}
-        {error !== null && <FailureAlert failure={error} data-cy="printers-start-error" />}
+        {print.error !== null && <FailureAlert failure={print.error} data-cy="printers-start-error" />}
       </ModalBody>
       <ModalFooter className="pr:flex-wrap">
         <Button variant="secondary" onPress={onClose} isDisabled={locked}>
@@ -219,7 +179,7 @@ export function PrintFileDialog({
             variant="primary"
             onPress={() => void send()}
             isPending={busy}
-            isDisabled={!file || !bedConfirmed || unmapped || uploading}
+            isDisabled={!print.isReady || uploading}
             data-cy="printers-start"
           >
             {t('dialog.start')}

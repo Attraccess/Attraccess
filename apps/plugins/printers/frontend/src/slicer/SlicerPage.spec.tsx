@@ -7,7 +7,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import type { ProjectView } from '../../../shared/slicer/types';
 import { PrintersApiError } from '../api';
 import { OVERVIEW_KEY } from '../machine/ListRowStatus';
-import { meshBytes, slicerContext, slicerProject } from '../slicer.test-utils';
+import { meshBytes, nozzleProfiles, slicerContext, slicerProject, toolField, stubLayout } from '../slicer.test-utils';
 import { mount } from '../test-utils';
 import { projectKey, standingsKey } from './projectCache';
 import {
@@ -16,6 +16,7 @@ import {
   fetchJob,
   fetchLibrary,
   fetchMesh,
+  fetchProfiles,
   fetchOverview,
   fetchSlicer,
   fetchStandings,
@@ -31,6 +32,7 @@ vi.mock('./slicerApi', async (original) => ({
   fetchJob: vi.fn(),
   fetchLibrary: vi.fn(),
   fetchMesh: vi.fn(),
+  fetchProfiles: vi.fn(),
   fetchOverview: vi.fn(),
   fetchSlicer: vi.fn(),
   fetchStandings: vi.fn(),
@@ -68,7 +70,9 @@ const head = {
 
 beforeEach(() => {
   vi.resetAllMocks();
+  stubLayout();
   vi.mocked(fetchMesh).mockImplementation(async () => meshBytes(20, 20));
+  vi.mocked(fetchProfiles).mockResolvedValue(nozzleProfiles);
   vi.mocked(fetchJob).mockResolvedValue(null);
   vi.mocked(fetchHead).mockResolvedValue(head);
   vi.mocked(fetchStandings).mockResolvedValue([printer, other]);
@@ -99,7 +103,7 @@ const open = (url = '/printer-slicer/5') =>
     </Routes>,
     url,
   );
-const position = () => screen.findByRole('textbox', { name: 'Position X (mm)' }) as Promise<HTMLInputElement>;
+const position = () => toolField('Position X (mm)');
 const moveTo = async (value: string) => {
   const input = await position();
   fireEvent.change(input, { target: { value } });

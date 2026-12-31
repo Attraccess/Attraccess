@@ -12,6 +12,7 @@ import { errorText } from '../shared/errorText';
 import { RefreshNotice } from '../shared/RefreshNotice';
 import { LibraryList } from './LibraryList';
 import { LibraryNotices } from './LibraryNotices';
+import { Note } from './Note';
 import { PrinterChooser } from './PrinterChooser';
 import { AWAY_MS, projectKey, savesDone, slicerOverviewKey, standingsKey } from './projectCache';
 import { ProjectEditor } from './ProjectEditor';
@@ -39,7 +40,12 @@ export function SlicerPage() {
   const printerId = idOf(search.get('printer'));
   const from = idOf(search.get('from'));
 
-  if (params['fileId'] && fileId === null) return <StatusAlert status="warning" title={t('slicer.notFound')} />;
+  if (params['fileId'] && fileId === null)
+    return (
+      <div className="pr:p-4">
+        <StatusAlert status="warning" title={t('slicer.notFound')} />
+      </div>
+    );
   if (fileId === null) return <LibraryList printerId={printerId} from={from} />;
   return <FilePage key={fileId} fileId={fileId} named={search.get('printer')} from={from} />;
 }
@@ -116,25 +122,28 @@ function FilePage({ fileId, named, from }: { fileId: number; named: string | nul
   const list = slicerPath(undefined, from === null ? null : printerId, from);
   const open = (next: number) => navigate(slicerPath(fileId, next, from), { replace: true });
 
+  // What is open stays open whatever goes wrong with reading it again.
+  if (context.known && view.data)
+    return (
+      <ProjectEditor
+        key={`${fileId}:${view.data.printerId}`}
+        project={view.data}
+        context={context.known}
+        isOwn={head.data?.isOwn !== false}
+        isNewHere={view.data.isNew && before !== null && before !== view.data.printerId}
+        isChanged={shown.before !== null}
+        backTo={list}
+        notes={
+          <>
+            {context.data === null && <Note status="warning">{t('slicer.notOffered')}</Note>}
+            <RefreshNotice error={failure} />
+          </>
+        }
+        onPrinter={open}
+      />
+    );
+
   const content = () => {
-    const known = context.known;
-    // What is open stays open whatever goes wrong with reading it again.
-    if (known && view.data)
-      return (
-        <>
-          {context.data === null && <StatusAlert status="warning" title={t('slicer.notOffered')} />}
-          <RefreshNotice error={failure} />
-          <ProjectEditor
-            key={`${fileId}:${view.data.printerId}`}
-            project={view.data}
-            context={known}
-            isOwn={head.data?.isOwn !== false}
-            isNewHere={view.data.isNew && before !== null && before !== view.data.printerId}
-            isChanged={shown.before !== null}
-            onPrinter={open}
-          />
-        </>
-      );
     if (isMissing(failure)) return <StatusAlert status="warning" title={t('slicer.notFound')} />;
     if (failure) return <StatusAlert status="danger" title={errorText(failure, language)} />;
     if (standings.data?.length === 0) {
@@ -157,7 +166,7 @@ function FilePage({ fileId, named, from }: { fileId: number; named: string | nul
   };
 
   return (
-    <div className="pr:flex pr:flex-col pr:gap-4">
+    <div className="pr:flex pr:h-full pr:flex-col pr:gap-4 pr:overflow-y-auto pr:p-4">
       <PageHeader title={view.data?.name ?? head.data?.name ?? t('slicer.title')} backTo={list} noMargin />
       {content()}
     </div>

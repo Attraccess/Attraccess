@@ -90,7 +90,11 @@
     "saved": "Gespeichert",
     "networkError": "Attraccess ist nicht erreichbar. Prüfen Sie Ihre Netzwerkverbindung und versuchen Sie es erneut.",
     "saving": "Wird gespeichert",
-    "notUpdated": "Diese Angaben sind möglicherweise veraltet"
+    "notUpdated": "Diese Angaben sind möglicherweise veraltet",
+    "search": "Suchen",
+    "choices": "Auswahl",
+    "noMatch": "Nichts passt zur Suche.",
+    "moreMatches": "{{number}} weitere. Tippen Sie, um die Liste einzugrenzen."
   },
   "certificate": {
     "title": "Das Zertifikat des Druckers hat sich geändert",
@@ -222,7 +226,12 @@
     "notReady": "Gerade kann kein Druck gestartet werden. Sie können Dateien für später vorbereiten.",
     "readyFor": "Bereit für {{name}}",
     "notReadyFor": "Nicht bereit für {{name}}",
-    "otherPrinter": "Für einen anderen Drucker geslict"
+    "otherPrinter": "Für einen anderen Drucker geslict",
+    "nozzle": "{{size}}-mm-Düse",
+    "slicedFor": "Geslict für: {{what}}",
+    "nozzleTitle": "Es ist eine andere Düse eingebaut",
+    "nozzleText": "Die Datei wurde für eine {{file}}-mm-Düse geslict, der Drucker meldet {{printer}} mm. Der Druck misslingt wahrscheinlich. Wechseln Sie die Düse oder slicen Sie neu.",
+    "bedWith": "Das Druckbett ist leer und sauber, und diese Platte liegt darauf: {{plate}}"
   },
   "widget": {
     "empty": "Keiner für Sie sichtbaren Ressource ist ein Drucker zugeordnet.",
@@ -268,7 +277,7 @@
     "notOffered": "Slicen ist für Sie auf diesem Drucker nicht verfügbar.",
     "unavailable": "Slicen ist gerade nicht möglich. Ihre Dateien bleiben erhalten.",
     "notFound": "Diese Seite gibt es nicht. Die Datei wurde vielleicht gelöscht.",
-    "noWebGl": "Dieser Browser kann kein 3D anzeigen. Alles andere funktioniert, auch die Zahlenfelder jedes Objekts.",
+    "noWebGl": "Dieser Browser kann kein 3D anzeigen. Alles andere funktioniert, auch die Zahlenfelder der Werkzeuge.",
     "slice": "Slicen",
     "sliceAgain": "Neu slicen",
     "choices": {
@@ -276,8 +285,18 @@
       "strength": "Stabilität",
       "supports": "Stützen, nur wo nötig",
       "overhangs": "Dieses Modell hat Überhänge. Wahrscheinlich sind Stützen nötig.",
-      "material": "Material",
-      "layer": "{{height}} mm Schichten"
+      "layer": "{{height}} mm Schichten",
+      "plate": "Druckplatte",
+      "nozzle": "Düse",
+      "otherNozzle": "Der Drucker meldet eine {{mounted}}-mm-Düse, nicht {{chosen}} mm.",
+      "filaments": "Filament",
+      "filament": "Filamentprofil",
+      "filamentIn": "Filamentprofil, {{slot}}",
+      "choose": "Auswählen",
+      "process": "Druckprofil",
+      "fromQuality": "Aus Qualität (Fein/Standard/Schnell)",
+      "qualityFrom": "Aus dem Druckprofil „{{name}}“",
+      "strengthFrom": "Aus dem Druckprofil"
     },
     "quality": {
       "fine": "Fein",
@@ -290,9 +309,9 @@
       "strong": "Stabil"
     },
     "strengthText": {
-      "light": "Deko, spart Material",
-      "normal": "Für die meisten Teile",
-      "strong": "Belastete Teile"
+      "light": "Deko",
+      "normal": "Meistens",
+      "strong": "Belastet"
     },
     "object": {
       "x": "Position X (mm)",
@@ -315,7 +334,8 @@
       "copyLimit": "Auf eine Platte passen höchstens {{max}} Objekte. Weitere Kopien sind nicht möglich.",
       "delete": "Löschen",
       "deleteTitle": "Objekt löschen?",
-      "deleteText": "„{{name}}“ wird von der Platte entfernt."
+      "deleteText": "„{{name}}“ wird von der Platte entfernt.",
+      "turnHint": "Das Objekt wird um die eingegebene Zahl weitergedreht."
     },
     "colors": {
       "base": "Eigene Farbe",
@@ -329,17 +349,20 @@
     "more": {
       "outOfRange": "Erlaubt: {{min}} bis {{max}}. Der Wert wurde nicht geändert.",
       "outOfRangeWhole": "Erlaubt: ganze Zahlen von {{min}} bis {{max}}. Der Wert wurde nicht geändert.",
-      "title": "Mehr Optionen",
-      "titleChanged": "Mehr Optionen ({{number}} geändert)",
+      "title": "Alle Einstellungen",
+      "titleChanged": "Alle Einstellungen ({{number}} geändert)",
       "changed": "Geändert",
-      "reset": "{{name}} zurücksetzen"
+      "reset": "{{name}} zurücksetzen",
+      "find": "Einstellung suchen",
+      "notFound": "Keine Einstellung passt zur Suche.",
+      "resetAll": "Alle zurücksetzen"
     },
     "group": {
       "shape": "Form",
-      "supportsBed": "Stützen und Druckbett",
+      "support": "Stützen",
       "material": "Material",
       "speed": "Geschwindigkeit",
-      "seam": "Naht und Oberfläche"
+      "surface": "Oberfläche"
     },
     "option": {
       "layer_height": "Schichthöhe",
@@ -351,7 +374,6 @@
       "support_type": "Stützenart",
       "support_threshold_angle": "Stützwinkel",
       "brim_type": "Rand (Brim)",
-      "curr_bed_type": "Druckplatte",
       "nozzle_temperature": "Düsentemperatur",
       "bed_temperature": "Betttemperatur",
       "filament_flow_ratio": "Flussrate",
@@ -410,26 +432,34 @@
     },
     "check": {
       "view": "Ansicht",
-      "model": "Modell",
-      "layersTab": "Schichten",
-      "layer": "Schicht {{layer}} von {{total}}",
       "truncated": "Dieses Bild endet vorzeitig, weil der Druck sehr viele Linien hat. Der Druck selbst ist vollständig.",
       "layers": "{{number}} Schichten",
       "waste": "davon {{grams}} für Farbwechsel",
       "cannotStart": {
-        "session": "Zum Starten ist eine laufende Sitzung an dieser Ressource nötig.",
         "notAllowed": "Sie dürfen auf diesem Drucker keine Drucke starten.",
         "noResource": "Dieser Drucker gehört zu keiner Ressource und kann hier nicht gestartet werden.",
         "offline": "Der Drucker ist nicht erreichbar.",
         "unsupported": "Dieser Drucker lässt sich nicht aus Attraccess starten.",
         "busy": "Der Drucker druckt gerade.",
-        "fault": "Der Drucker meldet einen Fehler."
+        "fault": "Der Drucker meldet einen Fehler.",
+        "unknown": "Der Zustand des Druckers wird gelesen.",
+        "gone": "Die geslicte Datei wurde gelöscht. Slicen Sie neu."
       },
-      "chooseMaterials": "Materialien wählen und starten",
       "ready": "Das Slicen ist fertig. Das Ergebnis wird angezeigt.",
       "kept": "In „Meine Dateien“ und bereit für {{name}}.",
       "keptForOwner": "In den Dateien dieser Person und bereit für {{name}}.",
-      "gone": "Das geslicte Ergebnis wurde gelöscht. Slicen Sie neu."
+      "gone": "Das geslicte Ergebnis wurde gelöscht. Slicen Sie neu.",
+      "colorBy": "Farbe nach",
+      "byLineType": "Linientyp",
+      "byFilament": "Filament",
+      "showLines": "{{name}} einblenden",
+      "hideLines": "{{name}} ausblenden",
+      "layerAt": "Schicht {{layer}} · {{height}} mm",
+      "upTo": "Anzeigen bis Schicht",
+      "settingsUsed": "Verwendete Einstellungen",
+      "supportsOn": "Mit Stützen",
+      "supportsOff": "Ohne Stützen",
+      "changedSettings": "{{number}} geändert"
     },
     "changed": {
       "title": "An anderer Stelle geändert",
@@ -446,12 +476,17 @@
       "noCopyRoom": "Auf der Platte ist kein freier Platz für eine Kopie. Verschieben oder verkleinern Sie zuerst Objekte.",
       "notSaved": "Ihre letzte Änderung ist nicht gespeichert.",
       "saveAgain": "Erneut speichern",
-      "gestures": "Antippen zum Auswählen, ziehen zum Verschieben, Mausrad oder zwei Finger zum Zoomen. Dieselben Werte lassen sich daneben oder darunter eingeben."
+      "objectCount": "Objekte ({{number}})",
+      "someOutside": "Außerhalb der Platte"
     },
     "problem": {
       "off_bed": "{{name}} steht über die Platte hinaus.",
       "too_tall": "{{name}} ist für diesen Drucker zu hoch.",
-      "not_offered": "{{slot}} enthält {{type}}. Dieses Material wird für diesen Drucker nicht zum Slicen angeboten. Wählen Sie für diese Farbe einen anderen Platz oder legen Sie ein anderes Material ein."
+      "not_offered": "{{slot}} enthält {{type}}. Dieses Material wird für diesen Drucker nicht zum Slicen angeboten. Wählen Sie für diese Farbe einen anderen Platz oder legen Sie ein anderes Material ein.",
+      "nozzleGone": "Die gewählte Düse wird nicht mehr angeboten. Wählen Sie eine andere.",
+      "plateGone": "Die gewählte Druckplatte wird nicht mehr angeboten. Wählen Sie eine andere.",
+      "processGone": "Das gewählte Druckprofil wird nicht mehr angeboten. Wählen Sie ein anderes.",
+      "filamentGone": "Das Filamentprofil „{{name}}“ wird nicht mehr angeboten. Wählen Sie ein anderes."
     },
     "job": {
       "waiting": "Wartet auf das Slicen",
@@ -506,30 +541,39 @@
       "tooLarge": "Die Datei ist zu groß. Ein Profil darf höchstens 256 KB groß sein."
     },
     "setup": {
-      "materialsFull": "Höchstens {{max}} Materialien können angeboten werden.",
       "title": "Slicen",
       "retry": "Erneut versuchen",
       "membersMaySlice": "Mitglieder dürfen slicen",
-      "membersAdvanced": "Mitglieder sehen „Mehr Optionen“",
+      "membersAdvanced": "Mitglieder dürfen jedes Druckprofil wählen und alle Einstellungen ändern",
       "vendor": "Hersteller",
       "model": "Druckermodell",
-      "nozzle": "Düse",
       "ownMachine": "Eigenes Druckerprofil",
-      "ownMachineHelp": "Ersetzt das mitgelieferte Druckerprofil. Die Listen darunter richten sich weiter nach dem Modell oben.",
-      "none": "Keines",
-      "materials": "Angebotene Materialien",
-      "searchMaterials": "Materialien suchen",
-      "noMatch": "Kein Material passt zur Suche.",
+      "ownMachineHelp": "Ein importiertes Druckerprofil wird als weitere Düse angeboten.",
+      "materials": "Angebotene Filamente",
+      "searchMaterials": "Filamente suchen",
+      "noMatch": "Kein Filament passt zur Suche.",
       "gone": "Nicht mehr verfügbar",
       "goneNamed": "{{name}}: nicht mehr verfügbar",
-      "goneWarning": "Ein gewähltes importiertes Profil ist nicht mehr verfügbar. Wählen Sie ein anderes.",
+      "goneWarning": "Ein gewähltes Profil ist nicht mehr verfügbar. Wählen Sie ein anderes.",
       "process": {
         "fine": "Profil hinter „Fein“",
         "standard": "Profil hinter „Standard“",
         "fast": "Profil hinter „Schnell“"
       },
-      "missing": "Dieser Drucker kann noch nicht slicen. Wählen Sie ein Druckermodell, mindestens ein Material und die drei Qualitätsprofile.",
-      "incomplete": "Es fehlt noch etwas. Die gespeicherten Profile bleiben, bis Drucker, Material und alle Qualitäten gewählt sind."
+      "missing": "Dieser Drucker kann noch nicht slicen. Wählen Sie ein Druckermodell.",
+      "incomplete": "Es fehlt noch etwas. Wählen Sie mindestens eine Düse, eine Druckplatte und ein Filament. Bis dahin bleiben die gespeicherten Einstellungen.",
+      "nozzles": "Düsen zur Auswahl",
+      "usualNozzle": "Übliche Düse",
+      "nozzleSize": "{{size}} mm",
+      "plates": "Druckplatten zur Auswahl",
+      "usualPlate": "Übliche Druckplatte",
+      "filaments": "Filamente",
+      "filamentsOffered": {
+        "all": "Alle, die zum Drucker passen",
+        "selected": "Nur ausgewählte"
+      },
+      "ownMachineAdd": "Profil hinzufügen",
+      "qualityProfiles": "Druckprofile für Fein, Standard und Schnell, {{nozzle}}"
     },
     "leave": {
       "title": "Ohne Speichern verlassen?",
@@ -541,8 +585,6 @@
     "noPrinter": "Sie können für keinen Drucker slicen. Sie können Ihre Dateien weiter ansehen und löschen. Zum Slicen brauchen Sie einen Drucker, auf den Sie Dateien laden dürfen und für den das Slicen eingerichtet ist.",
     "openDevices": "Geräte öffnen",
     "setUp": "Noch ist kein Drucker zum Slicen eingerichtet. Öffnen Sie unter Geräte einen Drucker und richten Sie in seinen Einstellungen „Slicen“ ein.",
-    "sliceFor": "Für {{name}} slicen",
-    "sliceAgainFor": "Für {{name}} neu slicen",
     "standing": {
       "ready": "Druckbereit",
       "outdated": "Neu slicen",
@@ -574,7 +616,8 @@
       "settingsChanged": "Für {{name}} neu slicen: Die Druckereinstellungen wurden seit dem letzten Slicen geändert.",
       "withheld": "Für Sie auf diesem Drucker nicht verfügbar: {{names}}. Die Werte bleiben erhalten.",
       "notChanged": "Der Drucker wurde nicht gewechselt",
-      "changedElsewhere": "Ein anderer Tab oder ein anderes Gerät hat diese Datei geändert. Laden Sie sie neu, um den jetzigen Stand zu sehen, und wechseln Sie dann den Drucker. Was Sie seitdem hier geändert haben, ist nicht gespeichert."
+      "changedElsewhere": "Ein anderer Tab oder ein anderes Gerät hat diese Datei geändert. Laden Sie sie neu, um den jetzigen Stand zu sehen, und wechseln Sie dann den Drucker. Was Sie seitdem hier geändert haben, ist nicht gespeichert.",
+      "letGo": "Passt nicht zu dieser Düse und wurde zurückgesetzt: {{names}}."
     },
     "files": {
       "title": "Meine Dateien",
@@ -583,8 +626,14 @@
       "slicedFor": "Geslict für",
       "sort": "Sortieren nach",
       "sortDirection": {
-        "text": { "ascending": "A bis Z", "descending": "Z bis A" },
-        "date": { "ascending": "älteste zuerst", "descending": "neueste zuerst" }
+        "text": {
+          "ascending": "A bis Z",
+          "descending": "Z bis A"
+        },
+        "date": {
+          "ascending": "älteste zuerst",
+          "descending": "neueste zuerst"
+        }
       },
       "owner": "Person",
       "mine": "Meine",
@@ -612,6 +661,46 @@
     },
     "notConfigured": "Es ist kein Slicer eingerichtet, daher können keine Modelle geslict werden.",
     "openSettings": "Einstellungen öffnen",
-    "profileMissing": "Ein Slicing-Profil dieses Druckers ist nicht mehr verfügbar. Die Verwaltung muss es neu wählen."
+    "profileMissing": "Ein Slicing-Profil dieses Druckers ist nicht mehr verfügbar. Die Verwaltung muss es neu wählen.",
+    "panel": {
+      "label": "Einstellungen und Ergebnis",
+      "open": "Einstellungen einblenden",
+      "close": "Einstellungen ausblenden",
+      "settings": "Einstellungen",
+      "details": "Details"
+    },
+    "tabs": {
+      "prepare": "Vorbereiten",
+      "preview": "Vorschau"
+    },
+    "saveState": {
+      "saved": "Gespeichert",
+      "saving": "Wird gespeichert …",
+      "failed": "Nicht gespeichert"
+    },
+    "tools": {
+      "label": "Werkzeuge",
+      "move": "Verschieben",
+      "rotate": "Drehen",
+      "size": "Größe",
+      "flat": "Flach hinlegen",
+      "flatFace": "Fläche flach hinlegen",
+      "undo": "Rückgängig",
+      "redo": "Wiederholen",
+      "ctrl": "Strg",
+      "shift": "Umschalt"
+    },
+    "print": {
+      "print": "Drucken",
+      "title": "{{name}} drucken",
+      "stepSession": "Sitzung starten",
+      "stepCheck": "Prüfen und drucken",
+      "needsSession": "Zum Drucken brauchen Sie eine eigene Sitzung an {{name}}. Sie haben noch keine.",
+      "sessionElsewhere": "Starten Sie die Sitzung auf der Seite der Ressource. Die Datei ist dort dann schon ausgewählt.",
+      "toResource": "Ressource öffnen",
+      "doneAbout": "Fertig etwa {{time}}",
+      "sessionRuns": "Ihre Sitzung läuft. Sie läuft weiter, auch wenn Sie keinen Druck starten.",
+      "started": "Der Druck wurde gestartet."
+    }
   }
 }

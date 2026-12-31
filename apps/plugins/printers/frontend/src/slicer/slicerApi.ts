@@ -2,6 +2,7 @@
 import type {
   JobView,
   LibraryEntry,
+  NozzleProfiles,
   PlateObject,
   ProfileRef,
   ProjectHead,
@@ -20,6 +21,9 @@ import { client, json, refusalOf, request } from '../api';
 export const fetchSlicer = (printerId: number) => request<SlicerContext | null>(`/${printerId}/slicer`);
 /** Whether a page may offer to slice for the printer: not while a profile of its setup is removed. */
 export const canSlice = (context: SlicerContext | null | undefined): boolean => !!context && !context.profileMissing;
+/** The printing profiles and filaments that go with one nozzle of the printer. */
+export const fetchProfiles = (printerId: number, nozzle: string) =>
+  request<NozzleProfiles>(`/${printerId}/slicer/profiles?${new URLSearchParams({ nozzle })}`);
 export const fetchOverview = () => request<SlicerOverview>('/slicer/overview');
 export const fetchLibrary = (everybody: boolean) =>
   request<LibraryEntry[]>(`/slicer/library${everybody ? '?all=true' : ''}`);
@@ -47,12 +51,15 @@ export const deleteModel = (fileId: number) => request<null>(filePath(fileId), {
 
 export const fetchFileOn = (fileId: number, printerId: number) =>
   request<ProjectView>(`${filePath(fileId)}/view${on(printerId)}`);
-/** `write`: an id for this upload; `seen`: the write known of what all printers share, see `shared/slicer/revision`. */
+/**
+ * `write`: an id for this upload; `seen`: the write known of what all printers share, see `shared/slicer/revision`;
+ * `keep`: models that may be put back although no object uses them.
+ */
 export const addModel = (
   fileId: number,
   printerId: number,
   file: File,
-  { write, seen }: { write: string; seen: string | null },
+  { write, seen, keep }: { write: string; seen: string | null; keep: string[] },
 ) =>
   request<ProjectView>(
     `${filePath(fileId)}/models?${new URLSearchParams({
@@ -60,6 +67,7 @@ export const addModel = (
       printer: String(printerId),
       write,
       ...(seen ? { seen } : {}),
+      ...(keep.length ? { keep: keep.join() } : {}),
     })}`,
     body(file),
   );
@@ -141,9 +149,13 @@ export interface MachineProfile {
   defaultFilaments: string[];
 }
 
+/** What fits one printer profile. Of an own printer profile only the server knows the nozzle. */
 export interface MachineOptions {
-  processes: { name: string; layerHeight: number | null }[];
-  filaments: { name: string; type: string | null }[];
+  diameter: number;
+  standardProcess: string | null;
+  usualFilaments: string[];
+  processes: { key: string; name: string; ref: ProfileRef; layerHeight: number | null }[];
+  filaments: { key: string; name: string; type: string | null }[];
 }
 
 export interface ImportedProfile {
@@ -169,8 +181,14 @@ export const saveSlicerSettings = (
 ) => request<SlicerSettingsView>('/slicer/settings', json('PUT', patch));
 export const fetchSlicerStatus = () => request<SlicerStatus>('/slicer/status');
 export const fetchMachineProfiles = () => request<MachineProfile[]>('/slicer/machines');
-export const fetchMachineOptions = (vendor: string, machine: string) =>
-  request<MachineOptions>(`/slicer/options?${new URLSearchParams({ vendor, machine })}`);
+export const fetchMachineOptions = (machine: ProfileRef) =>
+  request<MachineOptions>(
+    `/slicer/options?${new URLSearchParams(
+      machine.source === 'imported'
+        ? { imported: String(machine.id) }
+        : { vendor: machine.vendor, machine: machine.name },
+    )}`,
+  );
 export const fetchImportedProfiles = () => request<ImportedProfile[]>('/slicer/profiles');
 export const importProfile = (content: string) =>
   request<ImportedProfile>('/slicer/profiles', json('POST', { content }));

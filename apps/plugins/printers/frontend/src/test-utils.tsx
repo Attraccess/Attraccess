@@ -100,6 +100,7 @@ export const machineView: MachineView = {
   light: false,
   materials: [{ slot: 0, name: 'Slot 1', type: 'PLA', color: '#ffffff', loaded: true }],
   usedGrams: 21,
+  nozzleDiameter: null,
   estimated: true,
   faults: [
     {
@@ -127,6 +128,8 @@ export const printerFile: PrinterFile = {
       filaments: [{ index: 0, type: 'PLA', color: null, grams: 34 }],
       hasPreview: true,
       suggestedMapping: [0],
+      nozzle: null,
+      plateType: null,
     },
   ],
 };

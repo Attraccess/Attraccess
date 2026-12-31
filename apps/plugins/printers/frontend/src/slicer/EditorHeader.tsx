@@ -1,0 +1,157 @@
+// The bar above the canvas: back, the file and whether it is saved, prepare or preview, and the settings panel.
+import type { ReactNode } from 'react';
+import { Tabs, Tooltip } from '@heroui/react';
+import { Button, PageHeader } from '@attraccess/plugins-frontend-ui';
+import {
+  BoxIcon,
+  CheckIcon,
+  LayersIcon,
+  LoaderCircleIcon,
+  PanelRightCloseIcon,
+  PanelRightOpenIcon,
+  PrinterIcon,
+  TriangleAlertIcon,
+} from 'lucide-react';
+import { usePrinterTranslations } from '../i18n';
+
+/** What the canvas shows: the plate to work on or the finished slice. */
+export type EditorSide = 'prepare' | 'preview';
+
+export function SideSwitch({
+  side,
+  hasResult,
+  onSide,
+}: {
+  side: EditorSide;
+  /** Without one there is nothing to preview. */
+  hasResult: boolean;
+  onSide: (side: EditorSide) => void;
+}) {
+  const { t } = usePrinterTranslations();
+  return (
+    <Tabs
+      selectedKey={side}
+      disabledKeys={hasResult ? [] : ['preview']}
+      onSelectionChange={(key) => onSide(key as EditorSide)}
+    >
+      <Tabs.List aria-label={t('slicer.check.view')}>
+        <Tabs.Tab id="prepare" className="pr:gap-2">
+          <BoxIcon aria-hidden className="pr:size-4" /> {t('slicer.tabs.prepare')}
+          <Tabs.Indicator />
+        </Tabs.Tab>
+        <Tabs.Tab id="preview" className="pr:gap-2">
+          <LayersIcon aria-hidden className="pr:size-4" /> {t('slicer.tabs.preview')}
+          <Tabs.Indicator />
+        </Tabs.Tab>
+      </Tabs.List>
+    </Tabs>
+  );
+}
+
+export type SaveState = 'saved' | 'saving' | 'failed';
+
+const SAVE_ICONS = { saved: CheckIcon, saving: LoaderCircleIcon, failed: TriangleAlertIcon };
+
+function Saved({ state, isIconOnly }: { state: SaveState; isIconOnly?: boolean }) {
+  const { t } = usePrinterTranslations();
+  const Icon = SAVE_ICONS[state];
+  return (
+    <span
+      className={`pr:shrink-0 pr:text-sm ${state === 'failed' ? 'pr:text-danger' : 'pr:text-muted'}`}
+      data-cy="printers-slicer-saved"
+    >
+      <Icon
+        aria-hidden
+        className={`pr:size-4 ${isIconOnly ? '' : 'pr:lg:hidden'} ${state === 'saving' ? 'pr:motion-safe:animate-spin' : ''}`}
+      />
+      <span className={isIconOnly ? 'pr:sr-only' : 'pr:max-lg:sr-only'}>{t(`slicer.saveState.${state}`)}</span>
+    </span>
+  );
+}
+
+/** What stands on the canvas of a phone instead of in the header. */
+export function QuickHeader({
+  saveState,
+  printerName,
+  isDisabled,
+  onPrinter,
+}: {
+  saveState: SaveState;
+  printerName: string;
+  isDisabled: boolean;
+  /** Asks for another printer. */
+  onPrinter: () => void;
+}) {
+  const { t } = usePrinterTranslations();
+  return (
+    <div className="pr:flex pr:min-w-0 pr:items-center pr:gap-2">
+      <Saved state={saveState} isIconOnly />
+      <Button
+        size="sm"
+        variant="secondary"
+        className="pr:min-w-0"
+        aria-label={`${t('slicer.printer.label')}: ${printerName}, ${t('slicer.printer.change')}`}
+        isDisabled={isDisabled}
+        onPress={onPrinter}
+      >
+        <PrinterIcon aria-hidden className="pr:size-4 pr:shrink-0" />
+        <span className="pr:truncate">{printerName}</span>
+      </Button>
+    </div>
+  );
+}
+
+export function EditorHeader({
+  title,
+  backTo,
+  saveState,
+  switcher,
+  isPanelOpen,
+  onPanel,
+}: {
+  title: string;
+  backTo: string;
+  saveState: SaveState;
+  /** Null where it stands on the canvas instead, as on a phone. */
+  switcher: ReactNode;
+  isPanelOpen: boolean;
+  onPanel: (isOpen: boolean) => void;
+}) {
+  const { t } = usePrinterTranslations();
+  const toggle = t(isPanelOpen ? 'slicer.panel.close' : 'slicer.panel.open');
+  return (
+    // On a phone the title and the way back are in the bar of the app, and nothing is left for this one.
+    <div
+      className={`pr:flex pr:shrink-0 pr:items-center pr:gap-3 pr:bg-surface pr:px-4 ${switcher ? 'pr:border-b pr:border-border pr:py-2 pr:max-md:py-1.5' : 'pr:md:border-b pr:md:border-border pr:md:py-2'}`}
+    >
+      <div className="pr:flex pr:min-w-0 pr:flex-1 pr:items-center pr:gap-3">
+        <div className="pr:min-w-0 pr:[&_h1]:text-lg pr:[&_h1]:truncate">
+          <PageHeader title={title} backTo={backTo} noMargin />
+        </div>
+        {switcher && <Saved state={saveState} />}
+      </div>
+      {switcher}
+      {switcher && (
+        <div className="pr:flex pr:flex-1 pr:justify-end">
+          <Tooltip delay={300}>
+            <Button
+              isIconOnly
+              variant="ghost"
+              aria-label={toggle}
+              aria-expanded={isPanelOpen}
+              onPress={() => onPanel(!isPanelOpen)}
+              data-cy="printers-slicer-panel-toggle"
+            >
+              {isPanelOpen ? (
+                <PanelRightCloseIcon className="pr:size-5" />
+              ) : (
+                <PanelRightOpenIcon className="pr:size-5" />
+              )}
+            </Button>
+            <Tooltip.Content placement="bottom">{toggle}</Tooltip.Content>
+          </Tooltip>
+        </div>
+      )}
+    </div>
+  );
+}

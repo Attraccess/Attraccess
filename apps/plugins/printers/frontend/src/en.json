@@ -90,7 +90,11 @@
     "saved": "Saved",
     "networkError": "Attraccess cannot be reached. Check your network connection and try again.",
     "saving": "Saving",
-    "notUpdated": "This may be out of date"
+    "notUpdated": "This may be out of date",
+    "search": "Search",
+    "choices": "Choices",
+    "noMatch": "Nothing matches the search.",
+    "moreMatches": "{{number}} more. Type to narrow the list."
   },
   "certificate": {
     "title": "The certificate of the printer has changed",
@@ -222,7 +226,12 @@
     "notReady": "No print can be started now. You can prepare files for later.",
     "readyFor": "Ready for {{name}}",
     "notReadyFor": "Not ready for {{name}}",
-    "otherPrinter": "Sliced for another printer"
+    "otherPrinter": "Sliced for another printer",
+    "nozzle": "{{size}} mm nozzle",
+    "slicedFor": "Sliced for: {{what}}",
+    "nozzleTitle": "Another nozzle is mounted",
+    "nozzleText": "The file was sliced for a {{file}} mm nozzle, the printer reports {{printer}} mm. The print will probably fail. Change the nozzle or slice again.",
+    "bedWith": "The print bed is empty and clean, and this plate is on it: {{plate}}"
   },
   "widget": {
     "empty": "No printer is assigned to a resource you can see.",
@@ -268,7 +277,7 @@
     "notOffered": "Slicing is not available for you on this printer.",
     "unavailable": "Slicing is not available right now. Your files are kept.",
     "notFound": "This page does not exist. The file may have been deleted.",
-    "noWebGl": "This browser cannot show 3D. Everything else works, including the numbers of each object.",
+    "noWebGl": "This browser cannot show 3D. Everything else works, including the numbers of the tools.",
     "slice": "Slice",
     "sliceAgain": "Slice again",
     "choices": {
@@ -276,8 +285,18 @@
       "strength": "Strength",
       "supports": "Supports, only where needed",
       "overhangs": "This model has overhangs. Supports are probably needed.",
-      "material": "Material",
-      "layer": "{{height}} mm layers"
+      "layer": "{{height}} mm layers",
+      "plate": "Build plate",
+      "nozzle": "Nozzle",
+      "otherNozzle": "The printer reports a {{mounted}} mm nozzle, not {{chosen}} mm.",
+      "filaments": "Filament",
+      "filament": "Filament profile",
+      "filamentIn": "Filament profile, {{slot}}",
+      "choose": "Choose",
+      "process": "Printing profile",
+      "fromQuality": "From quality (Fine/Standard/Fast)",
+      "qualityFrom": "From the printing profile “{{name}}”",
+      "strengthFrom": "From the printing profile"
     },
     "quality": {
       "fine": "Fine",
@@ -290,9 +309,9 @@
       "strong": "Strong"
     },
     "strengthText": {
-      "light": "Decoration, saves material",
-      "normal": "For most parts",
-      "strong": "Parts under load"
+      "light": "Decoration",
+      "normal": "Most parts",
+      "strong": "Under load"
     },
     "object": {
       "x": "Position X (mm)",
@@ -315,7 +334,8 @@
       "copyLimit": "A plate holds at most {{max}} objects, so no more copies can be made.",
       "delete": "Delete",
       "deleteTitle": "Delete object?",
-      "deleteText": "“{{name}}” is removed from the plate."
+      "deleteText": "“{{name}}” is removed from the plate.",
+      "turnHint": "The object is turned further by the number you enter."
     },
     "colors": {
       "base": "Own colour",
@@ -329,17 +349,20 @@
     "more": {
       "outOfRange": "Allowed: {{min}} to {{max}}. The value was not changed.",
       "outOfRangeWhole": "Allowed: whole numbers from {{min}} to {{max}}. The value was not changed.",
-      "title": "More options",
-      "titleChanged": "More options ({{number}} changed)",
+      "title": "All settings",
+      "titleChanged": "All settings ({{number}} changed)",
       "changed": "Changed",
-      "reset": "Reset {{name}}"
+      "reset": "Reset {{name}}",
+      "find": "Find a setting",
+      "notFound": "No setting matches the search.",
+      "resetAll": "Reset all"
     },
     "group": {
       "shape": "Shape",
-      "supportsBed": "Supports and bed",
+      "support": "Support",
       "material": "Material",
       "speed": "Speed",
-      "seam": "Seam and surface"
+      "surface": "Surface"
     },
     "option": {
       "layer_height": "Layer height",
@@ -351,7 +374,6 @@
       "support_type": "Support type",
       "support_threshold_angle": "Support angle",
       "brim_type": "Brim",
-      "curr_bed_type": "Build plate",
       "nozzle_temperature": "Nozzle temperature",
       "bed_temperature": "Bed temperature",
       "filament_flow_ratio": "Flow ratio",
@@ -410,26 +432,34 @@
     },
     "check": {
       "view": "View",
-      "model": "Model",
-      "layersTab": "Layers",
-      "layer": "Layer {{layer}} of {{total}}",
       "truncated": "This picture ends early because the print has very many lines. The print itself is complete.",
       "layers": "{{number}} layers",
       "waste": "{{grams}} of it for colour changes",
       "cannotStart": {
-        "session": "Starting needs a running session on this resource.",
         "notAllowed": "You may not start prints on this printer.",
         "noResource": "This printer belongs to no resource, so it cannot be started here.",
         "offline": "The printer is not reachable.",
         "unsupported": "This printer cannot be started from Attraccess.",
         "busy": "The printer is busy with a print.",
-        "fault": "The printer reports an error."
+        "fault": "The printer reports an error.",
+        "unknown": "The printer’s state is being read.",
+        "gone": "The sliced file was deleted. Slice again."
       },
-      "chooseMaterials": "Choose materials and start",
       "ready": "Slicing is done. The result is shown.",
       "kept": "In “My files” and ready for {{name}}.",
       "keptForOwner": "In that person’s files and ready for {{name}}.",
-      "gone": "The sliced result was deleted. Slice again."
+      "gone": "The sliced result was deleted. Slice again.",
+      "colorBy": "Colour by",
+      "byLineType": "Line type",
+      "byFilament": "Filament",
+      "showLines": "Show {{name}}",
+      "hideLines": "Hide {{name}}",
+      "layerAt": "Layer {{layer}} · {{height}} mm",
+      "upTo": "Show up to layer",
+      "settingsUsed": "Settings used",
+      "supportsOn": "Supports on",
+      "supportsOff": "Supports off",
+      "changedSettings": "{{number}} changed"
     },
     "changed": {
       "title": "Changed elsewhere",
@@ -446,12 +476,17 @@
       "noCopyRoom": "There is no free space on the plate for a copy. Move or shrink objects first.",
       "notSaved": "Your last change is not saved.",
       "saveAgain": "Save again",
-      "gestures": "Tap to select, drag to move, mouse wheel or two fingers to zoom. The same values can be typed beside or below."
+      "objectCount": "Objects ({{number}})",
+      "someOutside": "Outside the plate"
     },
     "problem": {
       "off_bed": "{{name}} is outside the plate.",
       "too_tall": "{{name}} is too tall for this printer.",
-      "not_offered": "{{slot}} holds {{type}}, which is not offered for slicing on this printer. Choose another slot for this colour or load another material."
+      "not_offered": "{{slot}} holds {{type}}, which is not offered for slicing on this printer. Choose another slot for this colour or load another material.",
+      "nozzleGone": "The chosen nozzle is not offered any more. Choose another one.",
+      "plateGone": "The chosen build plate is not offered any more. Choose another one.",
+      "processGone": "The chosen printing profile is not offered any more. Choose another one.",
+      "filamentGone": "The filament profile “{{name}}” is not offered any more. Choose another one."
     },
     "job": {
       "waiting": "Waiting to be sliced",
@@ -506,30 +541,39 @@
       "tooLarge": "The file is too large. A profile may have at most 256 KB."
     },
     "setup": {
-      "materialsFull": "At most {{max}} materials can be offered.",
       "title": "Slicing",
       "retry": "Try again",
       "membersMaySlice": "Members may slice",
-      "membersAdvanced": "Members see “More options”",
+      "membersAdvanced": "Members may choose any printing profile and change all settings",
       "vendor": "Vendor",
       "model": "Printer model",
-      "nozzle": "Nozzle",
       "ownMachine": "Own printer profile",
-      "ownMachineHelp": "Replaces the built-in printer profile. The lists below still follow the model above.",
-      "none": "None",
-      "materials": "Offered materials",
-      "searchMaterials": "Search materials",
-      "noMatch": "No material matches the search.",
+      "ownMachineHelp": "An imported printer profile is offered as one more nozzle.",
+      "materials": "Offered filaments",
+      "searchMaterials": "Search filaments",
+      "noMatch": "No filament matches the search.",
       "gone": "Not available any more",
       "goneNamed": "{{name}}: not available any more",
-      "goneWarning": "A chosen imported profile is not available any more. Choose another one.",
+      "goneWarning": "A chosen profile is not available any more. Choose another one.",
       "process": {
         "fine": "Profile behind “Fine”",
         "standard": "Profile behind “Standard”",
         "fast": "Profile behind “Fast”"
       },
-      "missing": "This printer cannot slice yet. Choose a printer model, at least one material and the three quality profiles.",
-      "incomplete": "Something is missing. The stored profiles stay until printer, material and all qualities are chosen."
+      "missing": "This printer cannot slice yet. Choose a printer model.",
+      "incomplete": "Something is missing. Choose at least one nozzle, build plate and filament. Until then the stored settings stay.",
+      "nozzles": "Nozzles people may choose",
+      "usualNozzle": "Usual nozzle",
+      "nozzleSize": "{{size}} mm",
+      "plates": "Build plates people may choose",
+      "usualPlate": "Usual build plate",
+      "filaments": "Filaments",
+      "filamentsOffered": {
+        "all": "All that fit the printer",
+        "selected": "Only selected ones"
+      },
+      "ownMachineAdd": "Add a profile",
+      "qualityProfiles": "Printing profiles for Fine, Standard and Fast, {{nozzle}}"
     },
     "leave": {
       "title": "Leave without saving?",
@@ -541,8 +585,6 @@
     "noPrinter": "You cannot slice for any printer. You can still see and delete your files. To slice you need a printer you may upload files to, with slicing set up.",
     "openDevices": "Open Devices",
     "setUp": "No printer is set up for slicing yet. Open a printer under Devices and set up “Slicing” in its settings.",
-    "sliceFor": "Slice for {{name}}",
-    "sliceAgainFor": "Slice again for {{name}}",
     "standing": {
       "ready": "Ready to print",
       "outdated": "Slice again",
@@ -574,7 +616,8 @@
       "settingsChanged": "Slice again for {{name}}: the printer's settings changed since the last slice.",
       "withheld": "Not available to you on this printer: {{names}}. The values are kept.",
       "notChanged": "The printer was not changed",
-      "changedElsewhere": "Another tab or device changed this file. Load it again to see how it is now, then change the printer. What you changed here since then is not saved."
+      "changedElsewhere": "Another tab or device changed this file. Load it again to see how it is now, then change the printer. What you changed here since then is not saved.",
+      "letGo": "Does not fit this nozzle and was reset: {{names}}."
     },
     "files": {
       "title": "My files",
@@ -583,8 +626,14 @@
       "slicedFor": "Sliced for",
       "sort": "Sort by",
       "sortDirection": {
-        "text": { "ascending": "A to Z", "descending": "Z to A" },
-        "date": { "ascending": "oldest first", "descending": "newest first" }
+        "text": {
+          "ascending": "A to Z",
+          "descending": "Z to A"
+        },
+        "date": {
+          "ascending": "oldest first",
+          "descending": "newest first"
+        }
       },
       "owner": "Person",
       "mine": "Mine",
@@ -612,6 +661,46 @@
     },
     "notConfigured": "No slicer is set up, so no models can be sliced.",
     "openSettings": "Open Settings",
-    "profileMissing": "A slicing profile of this printer is not available any more. A manager has to choose it again."
+    "profileMissing": "A slicing profile of this printer is not available any more. A manager has to choose it again.",
+    "panel": {
+      "label": "Settings and result",
+      "open": "Show settings",
+      "close": "Hide settings",
+      "settings": "Settings",
+      "details": "Details"
+    },
+    "tabs": {
+      "prepare": "Prepare",
+      "preview": "Preview"
+    },
+    "saveState": {
+      "saved": "Saved",
+      "saving": "Saving …",
+      "failed": "Not saved"
+    },
+    "tools": {
+      "label": "Tools",
+      "move": "Move",
+      "rotate": "Rotate",
+      "size": "Size",
+      "flat": "Lay flat",
+      "flatFace": "Lay a face flat",
+      "undo": "Undo",
+      "redo": "Redo",
+      "ctrl": "Ctrl",
+      "shift": "Shift"
+    },
+    "print": {
+      "print": "Print",
+      "title": "Print {{name}}",
+      "stepSession": "Start session",
+      "stepCheck": "Check and print",
+      "needsSession": "Printing needs your own session on {{name}}. You do not have one yet.",
+      "sessionElsewhere": "Start the session on the page of the resource. The file is then already chosen there.",
+      "toResource": "Open resource",
+      "doneAbout": "Done about {{time}}",
+      "sessionRuns": "Your session is running. It keeps running if you do not start a print.",
+      "started": "The print was started."
+    }
   }
 }

@@ -1,0 +1,183 @@
+// Printing what was just sliced without leaving the slicer: first a session on the resource, when the person has none,
+// then a last check and the start.
+import { useState } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { ModalBody, ModalCloseTrigger, ModalFooter, ModalHeader, ModalHeading, Spinner } from '@heroui/react';
+import { PluginSessionStart } from '@attraccess/plugins-frontend-sdk';
+import { Button, StandardModal, StatusAlert, useTranslationState } from '@attraccess/plugins-frontend-ui';
+import { CheckIcon } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
+import { fetchFiles, PrintersApiError, type MachineView } from '../api';
+import { usePrinterTranslations } from '../i18n';
+import { PrintChecks, SlicedFor } from '../machine/PrintChecks';
+import { usePrintStart } from '../machine/usePrintStart';
+import { errorText } from '../shared/errorText';
+import { FailureAlert } from '../shared/FailureAlert';
+import { formatDuration, formatGrams } from '../shared/format';
+import { useClock } from '../shared/useClock';
+
+/** The two steps; the first one is done once the person has a session. */
+function Steps({ isChecking }: { isChecking: boolean }) {
+  const { t } = usePrinterTranslations();
+  const steps = [t('slicer.print.stepSession'), t('slicer.print.stepCheck')];
+  const at = isChecking ? 1 : 0;
+  return (
+    <ol className="pr:flex pr:items-center pr:gap-3 pr:text-sm">
+      {steps.map((name, index) => (
+        <li
+          key={name}
+          aria-current={index === at ? 'step' : undefined}
+          className={`pr:flex pr:items-center pr:gap-2 ${index === at ? 'pr:font-medium' : 'pr:text-muted'}`}
+        >
+          <span
+            aria-hidden
+            className={`pr:flex pr:size-6 pr:shrink-0 pr:items-center pr:justify-center pr:rounded-full pr:text-xs ${index <= at ? 'pr:bg-accent pr:text-accent-foreground' : 'pr:bg-default'}`}
+          >
+            {index < at ? <CheckIcon className="pr:size-3.5" /> : index + 1}
+          </span>
+          {name}
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+export function SlicerPrintDialog({
+  resourceId,
+  view,
+  fileId,
+  fileName,
+  onViewChanged,
+  onStarted,
+  onOutdated,
+  onClose,
+}: {
+  resourceId: number;
+  view: MachineView;
+  /** The kept result. */
+  fileId: number;
+  fileName: string;
+  /** Reads the printer and the person's rights on it anew. */
+  onViewChanged: () => Promise<unknown>;
+  onStarted: () => void;
+  /** The result is not the one of the file any more, or gone; the reason, unless the page says it itself. */
+  onOutdated: (reason: string | null) => void;
+  onClose: () => void;
+}) {
+  const { t } = usePrinterTranslations();
+  const language = useTranslationState((state) => state.language);
+  const clock = useClock();
+  const client = useQueryClient();
+  const navigate = useNavigate();
+  const printerId = view.printerId;
+  /** The session was missing when the dialog was opened. */
+  const [isSessionNeeded] = useState(!view.rights.hasSession);
+  const isChecking = view.rights.hasSession;
+  const filesKey = ['printers', 'files', printerId];
+  const files = useQuery({ queryKey: filesKey, queryFn: () => fetchFiles(printerId) });
+  const file = files.data?.find((item) => item.id === fileId && !item.outdated) ?? null;
+  const print = usePrintStart(resourceId, view, file);
+  const { chosen, isSending } = print;
+  const done = chosen?.durationSeconds ? new Date(Date.now() + chosen.durationSeconds * 1000) : null;
+
+  const send = () =>
+    print.send(async () => {
+      await onViewChanged().catch(() => undefined);
+      onStarted();
+    });
+
+  // What the server no longer has cannot be started from here, however it is answered.
+  const code = print.error instanceof PrintersApiError ? print.error.code : undefined;
+  const isStale = code === 'file_outdated' || code === 'file_missing';
+  const close = () => {
+    if (isSending) return;
+    void client.invalidateQueries({ queryKey: filesKey });
+    if (isStale || (files.isSuccess && !files.isFetching && !file))
+      onOutdated(code === 'file_outdated' ? errorText(print.error, language) : null);
+    onClose();
+  };
+
+  const elsewhere = (
+    <div className="pr:flex pr:flex-col pr:items-start pr:gap-3">
+      <p className="pr:text-sm">{t('slicer.print.sessionElsewhere')}</p>
+      <Button
+        variant="primary"
+        onPress={() => navigate(`/resources/${resourceId}?print=${resourceId}&printFile=${fileId}`)}
+      >
+        {t('slicer.print.toResource')}
+      </Button>
+    </div>
+  );
+
+  const checks = () => {
+    if (files.isLoading) return <Spinner />;
+    if (files.isError && !files.data) return <FailureAlert failure={files.error} />;
+    if (!file || !chosen)
+      return files.isFetching ? <Spinner /> : <StatusAlert status="warning" title={t('slicer.check.gone')} />;
+    const amounts = [
+      chosen.durationSeconds && formatDuration(chosen.durationSeconds),
+      chosen.grams !== null && formatGrams(chosen.grams, language),
+    ].filter(Boolean);
+    return (
+      <>
+        <div className="pr:flex pr:flex-col pr:gap-1 pr:rounded-xl pr:bg-surface-secondary pr:p-3">
+          <p className="pr:font-medium" data-cy="printers-estimate">
+            {amounts.join(' · ') || t('dialog.noEstimate')}
+          </p>
+          {done && <p className="pr:text-sm pr:text-muted">{t('slicer.print.doneAbout', { time: clock(done) })}</p>}
+          <SlicedFor plate={chosen} />
+        </div>
+        {!view.rights.start && <StatusAlert status="warning" title={t('slicer.check.cannotStart.notAllowed')} />}
+        <PrintChecks view={view} start={print} isDisabled={isSending} />
+        {isSessionNeeded && <p className="pr:text-xs pr:text-muted">{t('slicer.print.sessionRuns')}</p>}
+        {isSending && (
+          <p className="pr:text-sm pr:text-muted" role="status">
+            {t('dialog.sending')}
+          </p>
+        )}
+      </>
+    );
+  };
+
+  return (
+    <StandardModal isOpen onOpenChange={(open) => !open && close()} size="md" data-cy="printers-slicer-print">
+      <ModalCloseTrigger aria-label={t('common.close')} />
+      <ModalHeader>
+        <ModalHeading>{t('slicer.print.title', { name: fileName })}</ModalHeading>
+      </ModalHeader>
+      <ModalBody className="pr:flex pr:flex-col pr:gap-4">
+        {isSessionNeeded && <Steps isChecking={isChecking} />}
+        {isChecking ? (
+          checks()
+        ) : (
+          <>
+            <p className="pr:text-sm">{t('slicer.print.needsSession', { name: view.name })}</p>
+            <PluginSessionStart resourceId={resourceId} onSession={() => void onViewChanged()} fallback={elsewhere} />
+          </>
+        )}
+        {print.error !== null &&
+          (code === 'file_missing' ? (
+            <StatusAlert role="alert" status="warning" title={t('slicer.check.gone')} />
+          ) : (
+            <FailureAlert failure={print.error} data-cy="printers-start-error" />
+          ))}
+      </ModalBody>
+      <ModalFooter>
+        <Button variant="secondary" onPress={close} isDisabled={isSending}>
+          {t('common.cancel')}
+        </Button>
+        {isChecking && (
+          <Button
+            variant="primary"
+            onPress={() => void send()}
+            isPending={isSending}
+            isDisabled={!print.isReady || !view.rights.start || isStale}
+            data-cy="printers-start"
+          >
+            {t('dialog.start')}
+          </Button>
+        )}
+      </ModalFooter>
+    </StandardModal>
+  );
+}
