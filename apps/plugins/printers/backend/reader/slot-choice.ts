@@ -1,6 +1,6 @@
 // "Print my file" when the slots do not match clearly: one question per filament of the file.
 import type { ReaderUiScreen } from '@attraccess/plugins-backend-sdk';
-import { suggestedMapping } from '../control/materials';
+import { holds, suggestedMapping } from '../control/materials';
 import { EXTERNAL_SPOOL_SLOT, type MaterialSlot, type PrinterSnapshot } from '../drivers/contract';
 import type { SlicedFilament } from '../files/sliced-file';
 import { platesOf } from '../files/plates-of';
@@ -68,7 +68,9 @@ export function slotQuestionScreen(lang: Lang, question: SlotQuestion, state: Fi
     title: count > 1 ? text(lang, 'colorOf', { n: position + 1, m: count }) : text(lang, 'material'),
     body: column([
       line(text(lang, 'slotFor', { v: wanted })),
-      ...shown.map((slot) => button('pick', slotLabel(lang, slot), 'secondary', { value: slot.slot })),
+      ...shown.map((slot) =>
+        button('pick', slotLabel(lang, slot), 'secondary', { value: slot.slot, selected: holds(slot, filament) }),
+      ),
       ...paging,
     ]),
     back: 'action',

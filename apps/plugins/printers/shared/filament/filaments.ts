@@ -61,19 +61,39 @@ export const COMMON_COLORS = [
 
 export type CommonColor = (typeof COMMON_COLORS)[number]['key'];
 
-const channels = (color: string): number[] => [1, 3, 5].map((at) => Number.parseInt(color.slice(at, at + 2), 16));
+/** Lightness and the two colour axes of OKLab, where colours that look alike lie close together. */
+function perceived(color: string): number[] {
+  const [r, g, b] = [1, 3, 5]
+    .map((at) => Number.parseInt(color.slice(at, at + 2), 16) / 255)
+    .map((value) => (value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4));
+  const l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b);
+  const m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b);
+  const s = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b);
+  return [
+    0.2104542553 * l + 0.793617785 * m - 0.0040720468 * s,
+    1.9779984951 * l - 2.428592205 * m + 0.4505937099 * s,
+    0.0259040371 * l + 0.7827717662 * m - 0.808675766 * s,
+  ];
+}
 
-const isGrey = (rgb: number[]): boolean => Math.max(...rgb) - Math.min(...rgb) <= 40;
+const isGrey = ([, a, b]: number[]): boolean => Math.hypot(a, b) < 0.04;
+
+/** A dark and a bright red are both red: lightness counts for less than the hue. */
+const LIGHTNESS_WEIGHT = 0.3;
+
+const apart = (one: number[], other: number[]): number =>
+  Math.hypot((one[0] - other[0]) * LIGHTNESS_WEIGHT, one[1] - other[1], one[2] - other[2]);
 
 /** The common colour that comes closest, to say a colour in words; null for anything but `#rrggbb`. */
 export function nearestColor(color: string | null): CommonColor | null {
   // Sliced files write them in capitals.
   if (!color || !COLOR_PATTERN.test(color.toLowerCase())) return null;
-  const wanted = channels(color);
-  const distance = (other: string) => channels(other).reduce((sum, value, at) => sum + (value - wanted[at]) ** 2, 0);
+  const wanted = perceived(color);
   // A pale blue is nearer to silver than to blue, but nobody calls it silver.
-  const candidates = COMMON_COLORS.filter((item) => isGrey(channels(item.color)) === isGrey(wanted));
-  return candidates.reduce((best, item) => (distance(item.color) < distance(best.color) ? item : best)).key;
+  const candidates = COMMON_COLORS.map(({ key, color: common }) => ({ key, at: perceived(common) })).filter(
+    ({ at }) => isGrey(at) === isGrey(wanted),
+  );
+  return candidates.reduce((best, item) => (apart(item.at, wanted) < apart(best.at, wanted) ? item : best)).key;
 }
 
 export const COLOR_PATTERN = /^#[0-9a-f]{6}$/;

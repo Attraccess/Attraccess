@@ -8,6 +8,13 @@ describe('colours in words', () => {
     ['#fafafa', 'white'],
     ['#00FF00', 'green'],
     ['#c12e1f', 'red'],
+    ['#ff0000', 'red'],
+    ['#2850E0', 'blue'],
+    ['#0000ff', 'blue'],
+    ['#8000ff', 'purple'],
+    ['#ffa500', 'orange'],
+    ['#0b5d2e', 'green'],
+    ['#8b4513', 'brown'],
   ])('calls %s %s', (color, name) => expect(nearestColor(color)).toBe(name));
 
   it('names every common colour itself, and nothing that is no colour', () => {
