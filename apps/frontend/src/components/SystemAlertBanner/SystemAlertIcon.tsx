@@ -1,7 +1,7 @@
 import { Badge, Button } from '@heroui/react';
 import { useTranslations } from '@attraccess/plugins-frontend-ui';
 import { TriangleAlert } from 'lucide-react';
-import { focusHiddenIcon, restoreSystemAlerts, useHiddenSystemAlerts } from './useHiddenSystemAlerts';
+import { handOverFocus, restoreSystemAlerts, useHiddenSystemAlerts } from './useHiddenSystemAlerts';
 import { useOpenSystemAlerts } from './useOpenSystemAlerts';
 import en from './en.json';
 import de from './de.json';
@@ -23,7 +23,7 @@ export function SystemAlertIcon({ className = '' }: SystemAlertIconProps) {
 
   return (
     <Button
-      ref={focusHiddenIcon}
+      ref={handOverFocus}
       variant="ghost"
       isIconOnly
       className={`${color === 'danger' ? 'text-danger-soft-foreground' : 'text-warning-soft-foreground'} ${className}`}

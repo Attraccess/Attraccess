@@ -8,7 +8,6 @@ import {
   setNotificationCentreOpen,
   useNotificationCentreOpenState,
 } from '../../app/notifications/centre/useNotificationCentreOpenState';
-import { resetHiddenSystemAlerts } from './useHiddenSystemAlerts';
 import { NOTIFICATION_CENTRE_POLL_MS } from '../../app/notifications/centre/notificationCentrePolling';
 
 const hoisted = vi.hoisted(() => ({
@@ -46,10 +45,7 @@ describe('SystemAlertBanner', () => {
   });
   afterEach(() => {
     vi.clearAllMocks();
-    act(() => {
-      setNotificationCentreOpen(false);
-      resetHiddenSystemAlerts();
-    });
+    act(() => setNotificationCentreOpen(false));
   });
 
   it('shows nothing while no system alert is open', () => {

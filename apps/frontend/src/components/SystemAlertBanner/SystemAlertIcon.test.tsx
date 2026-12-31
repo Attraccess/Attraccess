@@ -11,7 +11,7 @@ import { resetHiddenSystemAlerts } from './useHiddenSystemAlerts';
 const hoisted = vi.hoisted(() => ({
   alerts: [] as SystemAlertDto[],
   enabled: [] as unknown[],
-  auth: { isAuthenticated: true, needsTwoFactorSetup: false },
+  auth: { user: { id: 1 }, isAuthenticated: true, needsTwoFactorSetup: false },
 }));
 
 vi.mock('@attraccess/react-query-client', () => ({
@@ -44,12 +44,13 @@ const email: SystemAlertDto = {
   title: 'Email cannot be sent',
 };
 
+/** Like the layout: no banner while signed out or in forced two-factor setup. */
 function Page() {
   useForgetHiddenSystemAlertsOnSignOut();
   return (
     <>
       <SystemAlertIcon />
-      {hoisted.auth.isAuthenticated && <SystemAlertBanner />}
+      {hoisted.auth.isAuthenticated && !hoisted.auth.needsTwoFactorSetup && <SystemAlertBanner />}
     </>
   );
 }
@@ -78,7 +79,7 @@ describe('SystemAlertIcon', () => {
   beforeEach(() => {
     hoisted.alerts = [];
     hoisted.enabled = [];
-    hoisted.auth = { isAuthenticated: true, needsTwoFactorSetup: false };
+    hoisted.auth = { user: { id: 1 }, isAuthenticated: true, needsTwoFactorSetup: false };
   });
   afterEach(() => act(() => resetHiddenSystemAlerts()));
 
@@ -109,7 +110,7 @@ describe('SystemAlertIcon', () => {
     expect(hideButton()).toHaveFocus();
   });
 
-  it('shows the number of alerts and the most severe colour', async () => {
+  it('shows the number of alerts and the highest severity', async () => {
     await openHidden([mqtt, email]);
 
     expect(icon()).toHaveAccessibleName('Show 2 system alerts');
@@ -158,18 +159,68 @@ describe('SystemAlertIcon', () => {
   });
 
   it.each([
-    ['signing out', { isAuthenticated: false, needsTwoFactorSetup: false }],
-    ['forced two-factor setup', { isAuthenticated: true, needsTwoFactorSetup: true }],
+    ['signing out', { user: { id: 1 }, isAuthenticated: false, needsTwoFactorSetup: false }],
+    ['forced two-factor setup', { user: { id: 1 }, isAuthenticated: true, needsTwoFactorSetup: true }],
   ])('forgets what was hidden on %s', async (_reason, auth) => {
     const { update } = await openHidden([mqtt]);
 
     hoisted.auth = auth;
     update([mqtt]);
     expect(icon()).toBeNull();
-    expect(hoisted.enabled.at(auth.isAuthenticated ? -2 : -1)).toBe(false);
+    expect(hoisted.enabled.at(-1)).toBe(false);
 
-    hoisted.auth = { isAuthenticated: true, needsTwoFactorSetup: false };
+    hoisted.auth = { user: { id: 1 }, isAuthenticated: true, needsTwoFactorSetup: false };
     update([mqtt]);
     expect(banner()).toBeInTheDocument();
+  });
+
+  it('forgets what was hidden when another person is signed in without a signed-out state in between', async () => {
+    const { update } = await openHidden([mqtt]);
+
+    hoisted.auth = { ...hoisted.auth, user: { id: 2 } };
+    update([mqtt]);
+
+    expect(banner()).toBeInTheDocument();
+    expect(icon()).toBeNull();
+  });
+
+  it('hands the focus over when alerts, not a click, swap the icon and the banner', async () => {
+    const { update } = await openHidden([mqtt]);
+    expect(icon()).toHaveFocus();
+
+    update([mqtt, email]);
+    expect(hideButton()).toHaveFocus();
+
+    act(() => screen.getByRole('button', { name: 'Fix it' }).focus());
+    update([mqtt]);
+    expect(icon()).toHaveFocus();
+  });
+
+  it('moves the focus after a click that did not focus the button, as in Safari', () => {
+    hoisted.alerts = [mqtt];
+    render(<Page />);
+
+    act(() => hideButton().click());
+    expect(icon()).toHaveFocus();
+
+    act(() => icon()?.blur());
+    act(() => icon()?.click());
+    expect(hideButton()).toHaveFocus();
+  });
+
+  it('leaves the focus alone when it was elsewhere, or when the focused icon went without a replacement', async () => {
+    const { update } = await openHidden([mqtt]);
+
+    act(() => icon()?.blur());
+    update([mqtt, email]);
+    expect(document.body).toHaveFocus();
+
+    await user.click(hideButton());
+    expect(icon()).toHaveFocus();
+    update([]);
+    await act(async () => undefined);
+    update([mqtt]);
+    expect(banner() ?? icon()).toBeInTheDocument();
+    expect(document.body).toHaveFocus();
   });
 });

@@ -2,7 +2,7 @@ import { Alert, AlertContent, AlertDescription, AlertTitle, Button, CloseButton 
 import { AlertStatusIcon, useTranslations } from '@attraccess/plugins-frontend-ui';
 import { useNavigate } from 'react-router-dom';
 import { setNotificationCentreOpen } from '../../app/notifications/centre/useNotificationCentreOpenState';
-import { focusRestoredBanner, hideSystemAlerts, useHiddenSystemAlerts } from './useHiddenSystemAlerts';
+import { handOverFocus, hideSystemAlerts, useHiddenSystemAlerts } from './useHiddenSystemAlerts';
 import { useOpenSystemAlerts } from './useOpenSystemAlerts';
 import en from './en.json';
 import de from './de.json';
@@ -32,7 +32,8 @@ export function SystemAlertBanner() {
       data-severity={first.severity}
     >
       <AlertStatusIcon status={status} />
-      <AlertContent>
+      {/* Names of servers and providers can be one long word: it must wrap, not push the X off a phone's screen. */}
+      <AlertContent className="min-w-0 wrap-anywhere">
         <AlertTitle>{first.title}</AlertTitle>
         <AlertDescription>
           {/* On a phone the banner sits above every page: two lines of the body are enough there. */}
@@ -65,7 +66,7 @@ export function SystemAlertBanner() {
       </AlertContent>
       {/* The invisible ::before makes the touch target 44 px. */}
       <CloseButton
-        ref={focusRestoredBanner}
+        ref={handOverFocus}
         className="before:absolute before:-inset-2.5 before:content-['']"
         aria-label={t('hide')}
         onPress={() => hideSystemAlerts(alerts)}
