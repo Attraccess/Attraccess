@@ -91,7 +91,7 @@ Eine fehlgeschlagene Einrichtung sagt, was passiert ist und was zu tun ist, und 
 | `not-enough-storage`                                                                         | Eine microSD-Karte entfernen, von der sie startet, sonst Platz schaffen oder zurücksetzen.     |
 | `mqtt-not-chosen`                                                                            | In den WAGO-Einstellungen einen Standard-MQTT-Server wählen.                                   |
 | `mqtt-invalid`, `mqtt-certificate`                                                           | Einstellungen oder Zertifikat des MQTT-Servers korrigieren.                                    |
-| `mqtt-no-provisioner`                                                                        | Die Verwaltung der Zugangsdaten für den MQTT-Server einrichten.                                |
+| `mqtt-no-provisioner`                                                                        | Prüfen, ob der MQTT-Server läuft und eine Zugangsverwaltung hat.                               |     |
 | `mqtt-localhost`, `mqtt-unresolvable`, `mqtt-unreachable`                                    | Eine Adresse verwenden, die die Steuerung erreicht, und Port und Firewall prüfen.              |
 | `runtime-missing`                                                                            | Das WAGO-Plugin aktualisieren oder neu installieren.                                           |
 | `codesys-stop-failed`, `docker-start-timeout`, `host-key-replacement`, `service-not-started` | Steuerung aus- und wieder einschalten, zwei Minuten warten, erneut versuchen.                  |

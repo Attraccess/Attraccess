@@ -91,7 +91,7 @@ A failed setup says what happened and what to do, and offers one button. **Try a
 | `not-enough-storage`                                                                         | Remove a microSD card it starts from, or free space or reset it, then try again.   |
 | `mqtt-not-chosen`                                                                            | Choose a default MQTT server in the WAGO settings.                                 |
 | `mqtt-invalid`, `mqtt-certificate`                                                           | Correct the MQTT server settings or its certificate.                               |
-| `mqtt-no-provisioner`                                                                        | Set up credential management for the MQTT server.                                  |
+| `mqtt-no-provisioner`                                                                        | Check that the MQTT server runs and has credential management set up.              |     |
 | `mqtt-localhost`, `mqtt-unresolvable`, `mqtt-unreachable`                                    | Use an address the controller can reach, and check port and firewall.              |
 | `runtime-missing`                                                                            | Update or reinstall the WAGO plugin.                                               |
 | `codesys-stop-failed`, `docker-start-timeout`, `host-key-replacement`, `service-not-started` | Switch the controller off and on, wait two minutes, then try again.                |

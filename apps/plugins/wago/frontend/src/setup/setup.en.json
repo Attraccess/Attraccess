@@ -181,8 +181,8 @@
       },
       "mqtt-no-provisioner": {
         "title": "Attraccess cannot create a login on the MQTT server",
-        "what": "Nothing is set up that creates an MQTT login for a controller.",
-        "fix": "Set up credential management for the MQTT server, then try again."
+        "what": "Attraccess cannot create an MQTT login for a controller on this server.",
+        "fix": "Check that the MQTT server is running and that credential management is set up for it, then try again."
       },
       "mqtt-localhost": {
         "title": "The controller cannot reach the MQTT server",

@@ -181,8 +181,8 @@
       },
       "mqtt-no-provisioner": {
         "title": "Attraccess kann keine Anmeldung am MQTT-Server anlegen",
-        "what": "Es ist nichts eingerichtet, das eine MQTT-Anmeldung für eine Steuerung anlegt.",
-        "fix": "Richten Sie die Verwaltung der Zugangsdaten für den MQTT-Server ein und versuchen Sie es erneut."
+        "what": "Attraccess kann auf diesem Server keine MQTT-Anmeldung für eine Steuerung anlegen.",
+        "fix": "Prüfen Sie, ob der MQTT-Server läuft und dafür eine Zugangsverwaltung eingerichtet ist, und versuchen Sie es erneut."
       },
       "mqtt-localhost": {
         "title": "Die Steuerung erreicht den MQTT-Server nicht",
