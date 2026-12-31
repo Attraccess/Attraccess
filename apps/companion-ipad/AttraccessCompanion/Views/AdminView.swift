@@ -86,7 +86,7 @@ struct AdminView: View {
         isBusy = true
         Task {
             await companion.audit.flush(for: Companion.lastWords)
-            unsent = (companion.audit.unsentEvents, companion.audit.unsentPhotos)
+            unsent = (companion.audit.eventsToLose, companion.audit.unsentPhotos)
             isBusy = false
             isForgetting = true
         }

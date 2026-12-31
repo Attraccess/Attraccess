@@ -97,6 +97,32 @@ import Testing
         #expect(rig.companion.phase == .running)
     }
 
+    @Test func opensAnIpadThatStayedLockedWhenTheAppEndedDuringTheCheck() async {
+        let rig = Rig()
+        rig.preferences.isLockCheckDue = true
+        rig.preferences.ownsLock = true
+        rig.mode.isActive = true
+        rig.restart()
+        rig.companion.opened()
+        await rig.settle()
+        // Without any answer of the server.
+        #expect(!rig.mode.isActive)
+        #expect(rig.companion.phase == .running)
+        #expect(!rig.companion.isLocked)
+    }
+
+    @Test func asksForTheCameraWhenThePersonGoesOnWithoutTheLock() async throws {
+        let rig = try withPin()
+        rig.camera.access = .undecided
+        rig.mode.answer = .refuse
+        await register(rig)
+        await rig.answerSignIn(locked: false, photos: Rig.photos())
+        #expect(rig.companion.phase == .setup(.lockRefused))
+        #expect(rig.camera.questions == 0)
+        rig.companion.continueWithoutLock()
+        #expect(await rig.eventually { rig.camera.questions == 1 })
+    }
+
     @Test func startsWithoutWhatAnEarlierRegistrationLeft() async throws {
         let rig = try withPin()
         rig.preferences.isOverridden = true

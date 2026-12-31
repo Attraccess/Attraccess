@@ -68,6 +68,8 @@ final class PinJournal {
     private var content: Content?
     /// Whose file could not be read; tried again later.
     private var unread: Registration?
+    /// Happened while it could not be read.
+    private var missed = 0
     /// The event that is just being sent is not given up.
     var sending: UUID?
 
@@ -104,6 +106,8 @@ final class PinJournal {
         for index in content!.photos.indices where content!.photos[index].state == .expected {
             content!.photos[index].state = .missing(.appClosed)
         }
+        content!.lost += missed
+        missed = 0
         dropOldPhotos(now: now)
         save()
     }
@@ -139,7 +143,7 @@ final class PinJournal {
     /// Does nothing on an iPad that is not registered.
     func record(_ event: PinEvent) {
         reopen(now: event.happenedAt)
-        guard var content else { return }
+        guard var content else { return missed += unread == nil ? 0 : 1 }
         var event = event
         if content.lost > 0 { event.lost = content.lost }
         content.lost = 0

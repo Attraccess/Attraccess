@@ -135,10 +135,12 @@ import Testing
         try FileManager.default.createDirectory(at: file, withIntermediateDirectories: true)
         let journal = journal()
         #expect(FileManager.default.fileExists(atPath: file.path))
+        journal.record(wrongPin(at: 2))
         try FileManager.default.removeItem(at: file)
         try content.write(to: file)
-        journal.record(wrongPin(at: 2))
-        #expect(journal.events.map(\.happenedAt) == [1, 2])
+        journal.record(wrongPin(at: 3))
+        #expect(journal.events.map(\.happenedAt) == [1, 3])
+        #expect(journal.events[1].lost == 1)
     }
 
     @Test func recordsNothingWithoutARegistration() {

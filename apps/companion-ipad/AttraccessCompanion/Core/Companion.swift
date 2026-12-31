@@ -320,6 +320,8 @@ final class Companion {
             self.preferences.isLockCheckDue = false
             self.note(canLock: works)
             if isSetup { self.phase = works ? .running : .setup(wasRefused ? .lockStillRefused : .lockRefused) }
+            // The app may have ended during an earlier check, which left the iPad locked. Not wanted without a connection.
+            if isSetup, self.lock.isLocked { _ = await self.apply(locked: self.preferences.serverLocked) }
             // The server asks for the state again with the next sign-in, and hears then what was found out.
             if self.isOpen { self.connect() }
         }
@@ -335,7 +337,9 @@ final class Companion {
 
     /// The person wants to go on although the iPad cannot be locked; the page then says so.
     func continueWithoutLock() {
-        if isLockRefused { phase = .running }
+        guard isLockRefused else { return }
+        phase = .running
+        askForCameraIfNeeded()
     }
 
     // MARK: PIN exit

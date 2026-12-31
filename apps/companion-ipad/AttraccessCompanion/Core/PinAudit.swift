@@ -245,6 +245,8 @@ final class PinAudit {
     }
 
     var unsentEvents: Int { journal.events.count }
+    /// What setting this iPad up again would lose: without a connection also the entry about that.
+    var eventsToLose: Int { unsentEvents + (isOnline ? 0 : 1) }
     var unsentPhotos: Int { journal.photos.count { $0.state == .taken } }
 
     /// Waits until everything is sent, at most this long, and not at all without a connection.
