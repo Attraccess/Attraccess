@@ -21,8 +21,7 @@ public:
         uint32_t offset = 0;
     };
 
-    // `view` scrolls.
-    void begin(lv_obj_t *view);
+    void begin(lv_obj_t *scrollingView);
     // Before the objects of the chapter are deleted.
     void clear();
 

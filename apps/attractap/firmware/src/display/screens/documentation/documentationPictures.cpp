@@ -158,11 +158,18 @@ void DocumentationPictures::resizeAnchored(lv_obj_t *box, const std::function<vo
     const int32_t oldHeight = contentHeight();
     change();
     lv_obj_update_layout(view);
+    const int32_t grown = contentHeight() - oldHeight;
+    if (!grown) return;
     // LVGL redraws the scrollbar only where it is halfway through the new layout, so parts of the old one would stay.
     lv_obj_invalidate(view);
-    const int32_t grown = contentHeight() - oldHeight;
     // What is below a box that begins above the visible part stays where it is.
-    if (grown && before.y1 < visible.y1 && before.y2 <= visible.y2) lv_obj_scroll_by_bounded(view, 0, -grown, LV_ANIM_OFF);
+    if (before.y1 < visible.y1 && before.y2 <= visible.y2) lv_obj_scroll_by_bounded(view, 0, -grown, LV_ANIM_OFF);
+    // A page that got shorter does not stay scrolled past its end. One that fits now stands at its top, and a finger still
+    // on it cannot pull it away: LVGL would leave it there, with nothing left to scroll back.
+    const bool scrolls = contentHeight() > 0;
+    lv_obj_set_flag(view, LV_OBJ_FLAG_SCROLL_ELASTIC, scrolls);
+    if (scrolls) lv_obj_readjust_scroll(view, LV_ANIM_OFF);
+    else lv_obj_scroll_to_y(view, 0, LV_ANIM_OFF);
 }
 
 void DocumentationPictures::show(Slot &slot)
