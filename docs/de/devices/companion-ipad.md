@@ -165,7 +165,7 @@ Nach einer falschen PIN kann das iPad ein Foto mit der vorderen und eines mit de
 Eine Änderung erreicht eine geöffnete App sofort und eine geschlossene, sobald sie geöffnet wird. Ohne Verbindung richtet sich das iPad nach dem, was es zuletzt wusste.
 
 - **Berechtigung:** Die App fragt nur nach der Kamera, solange das iPad nicht gesperrt ist. Fehlt die Berechtigung, sagen das die Seite des iPads und die Einstellungen der App. Erlauben Sie es, solange das iPad nicht gesperrt ist: in Apples **Einstellungen** → **Datenschutz & Sicherheit** → **Kamera** → **Attraccess**.
-- **Grenzen:** bis zu 20 Versuche mit Fotos pro Stunde je iPad und bis zu 100 für alle iPads zusammen. Ohne Verbindung bewahrt das iPad die Fotos von bis zu 20 Versuchen auf, höchstens 7 Tage lang.
+- **Grenzen:** bis zu 20 Versuche mit Fotos pro Stunde je iPad und bis zu 100 zusammen für iPads, die noch keine Maschine benutzt. Ohne Verbindung bewahrt das iPad die Fotos von bis zu 20 Versuchen auf, höchstens 7 Tage lang.
 - **Fehlt ein Foto**, nennt der Eintrag den Grund, zum Beispiel, dass die Kamera gerade verwendet wurde. Ein fehlendes Foto hält weder den PIN-Bildschirm noch den Eintrag auf.
 - **Schalten Sie Fotos aus**, löscht das iPad die, die es noch nicht gesendet hat. Bereits eingetroffene Fotos bleiben so lange wie ihr Eintrag.
 

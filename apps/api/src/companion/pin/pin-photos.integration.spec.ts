@@ -15,6 +15,7 @@ import {
   pinEvent,
   wrongPin,
 } from '../../database/adapters/companion/pin-audit-rig.test-fixture';
+import { COMPANION_DEVICE_STORE, type CompanionDeviceStore } from '../companion-device.port';
 import { ALL_TRIES_WITH_PHOTOS_PER_HOUR, PIN_TRIES_WITH_PHOTOS_PER_HOUR } from './pin-events.service';
 import { PinPhotoSettingsService } from './pin-photo-settings.service';
 
@@ -157,6 +158,10 @@ describe('photos after a wrong PIN', () => {
       [ipad.id + 1000, ALL_TRIES_WITH_PHOTOS_PER_HOUR],
     );
     expect((await attempt()).answer).toMatchObject({ status: 'recorded', photos: false });
+    // Whoever registers made-up iPads must not keep the ones at machines from taking photos.
+    const devices = rig.nodes[0].app.get<CompanionDeviceStore>(COMPANION_DEVICE_STORE);
+    jest.spyOn(devices, 'findResourcesControlledBy').mockResolvedValueOnce([{ id: 5, name: 'Saw' }]);
+    expect((await attempt()).answer).toMatchObject({ photos: true });
     await rig.source.query(`UPDATE "audit_photo" SET "recordedAt" = now() - interval '61 minutes'`);
     expect((await attempt()).answer).toMatchObject({ photos: true });
   });

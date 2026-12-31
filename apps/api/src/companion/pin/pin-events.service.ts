@@ -25,9 +25,10 @@ import { CompanionPinEventAnswerDto, CompanionPinEventDto } from './pin.dto';
 const HOUR_MS = 60 * 60 * 1000;
 const DAY_MS = 24 * HOUR_MS;
 export const PIN_EVENTS_PER_HOUR = { perDevice: 600, total: 6000 };
+// The totals count for devices no machine uses yet. Any app may register, so without them made-up devices could fill the
+// disk; if they counted for the others too, made-up devices could keep those out of the audit log.
 /** As the app itself; a server must not rely on that. */
 export const PIN_TRIES_WITH_PHOTOS_PER_HOUR = 20;
-/** Of all iPads. Any app may register, and photos must not fill the disk. */
 export const ALL_TRIES_WITH_PHOTOS_PER_HOUR = 100;
 /** Nobody can tell when something older happened: the clock of the device was wrong, and was set since. */
 const OLDEST_EVENT_MS = 366 * DAY_MS;
@@ -47,6 +48,9 @@ export function happenedAt(
   const sentAt = way >= 0 && way <= LONGEST_WAY_MS ? event.sentAt : now;
   return age > OLDEST_EVENT_MS ? undefined : new Date(sentAt - age).toISOString();
 }
+
+/** `triesWithPhotos`: how many of all devices together may have photos within an hour. */
+type RecordSettings = PinPhotoSettings & { triesWithPhotos: number };
 
 @Injectable()
 export class PinEventsService {
@@ -90,8 +94,11 @@ export class PinEventsService {
           await this.photos.giveUp({ operationId, camera, deviceId }, 'switched_off');
         return answer('ignored');
       }
-      const result = await this.events.recordOnce({ operationId, deviceId }, PIN_EVENTS_PER_HOUR, (scope) =>
-        this.record(device, { ...event, id: operationId }, settings, scope),
+      const isUsed = (await this.devices.findResourcesControlledBy(deviceId)).length > 0;
+      const limits = isUsed ? { ...PIN_EVENTS_PER_HOUR, total: Infinity } : PIN_EVENTS_PER_HOUR;
+      const triesWithPhotos = isUsed ? Infinity : ALL_TRIES_WITH_PHOTOS_PER_HOUR;
+      const result = await this.events.recordOnce({ operationId, deviceId }, limits, (scope) =>
+        this.record(device, { ...event, id: operationId }, { ...settings, triesWithPhotos }, scope),
       );
       if (result === 'over_limit') {
         this.logger.warn(`A PIN event of device ${deviceId} has to wait: too many were recorded within an hour`);
@@ -112,7 +119,7 @@ export class PinEventsService {
   private async record(
     device: CompanionDeviceRecord,
     event: CompanionPinEventDto,
-    settings: PinPhotoSettings,
+    settings: RecordSettings,
     scope: TransactionScope,
   ): Promise<void> {
     const isWrongPin = event.kind === 'pin_entered' && !event.succeeded;
@@ -146,7 +153,7 @@ export class PinEventsService {
   private async expected(
     device: CompanionDeviceRecord,
     { id, cameras = [] }: CompanionPinEventDto,
-    settings: PinPhotoSettings,
+    settings: RecordSettings,
     scope: TransactionScope,
   ): Promise<NewAuditPhoto[]> {
     const refusal = await this.refusal(device.id, cameras, settings, scope);
@@ -161,14 +168,14 @@ export class PinEventsService {
   private async refusal(
     deviceId: number,
     cameras: NonNullable<CompanionPinEventDto['cameras']>,
-    settings: PinPhotoSettings,
+    settings: RecordSettings,
     scope: TransactionScope,
   ): Promise<AuditPhotoReason | null> {
     if (cameras.every(({ problem }) => problem)) return null;
     if (!takesPinPhotos(settings)) return 'switched_off';
     const since = new Date(Date.now() - HOUR_MS);
     const { ofDevice, total } = await this.photos.countEntriesWithPhotos(deviceId, since, scope);
-    const isFull = ofDevice >= PIN_TRIES_WITH_PHOTOS_PER_HOUR || total >= ALL_TRIES_WITH_PHOTOS_PER_HOUR;
+    const isFull = ofDevice >= PIN_TRIES_WITH_PHOTOS_PER_HOUR || total >= settings.triesWithPhotos;
     return isFull ? 'limit_reached' : null;
   }
 

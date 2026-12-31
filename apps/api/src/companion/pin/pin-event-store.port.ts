@@ -8,7 +8,7 @@ export type PinEventResult = 'new' | 'known' | 'foreign' | 'over_limit';
 /** How many events may be recorded within an hour. */
 export interface PinEventLimits {
   perDevice: number;
-  /** Of all devices: any app may register, so a limit per device alone would bound nothing. */
+  /** Of all devices together. */
   total: number;
 }
 

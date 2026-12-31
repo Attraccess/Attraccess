@@ -165,7 +165,7 @@ After a wrong PIN, the iPad can take one photo with its front and one with its b
 A change reaches an open app at once, and a closed one when it opens. Without a connection, the iPad goes by what it knew last.
 
 - **Permission:** the app asks for the camera only while the iPad is not locked. If the permission is missing, the page of the iPad and the settings of the app say so. Allow it while the iPad is not locked: in Apple's **Settings** → **Privacy & Security** → **Camera** → **Attraccess**.
-- **Limits:** up to 20 tries with photos per hour for each iPad, and up to 100 for all iPads together. Without a connection, the iPad keeps the photos of up to 20 tries, for 7 days at most.
+- **Limits:** up to 20 tries with photos per hour for each iPad, and up to 100 together for iPads that no machine uses yet. Without a connection, the iPad keeps the photos of up to 20 tries, for 7 days at most.
 - **If a photo is missing**, the entry says why, for example because the camera was in use. A missing photo never holds up the PIN screen or the entry.
 - **If you switch photos off**, the iPad deletes those it has not sent yet. Photos that already arrived stay as long as their entry.
 
