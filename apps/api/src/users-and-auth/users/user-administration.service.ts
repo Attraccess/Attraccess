@@ -31,9 +31,10 @@ export class UserAdministrationService {
   }
 
   /** The user's own deletion, confirmed with the token from the email. */
-  async confirmSelfDeletion(email: string, token: string): Promise<void> {
+  async confirmSelfDeletion(email: string, token: string): Promise<{ alreadyDeleted: boolean }> {
     const deletedId = await this.usersService.confirmSelfDeletion(email, token);
     if (deletedId !== null) await this.sessionService.removeSessionsOfDeletedUser(deletedId);
+    return { alreadyDeleted: deletedId === null };
   }
 
   async setPassword(id: number, body: SetUserPasswordDto, actor: AuthenticatedUser, origin: AuditOrigin) {

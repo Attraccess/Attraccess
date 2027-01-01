@@ -13,7 +13,8 @@
   "error": {
     "title": "Unable to delete account",
     "tryAgain": "Try again",
-    "backToLogin": "Back to sign in"
+    "backToLogin": "Back to sign in",
+    "openApp": "Open Attraccess"
   },
   "apiErrors": {
     "UserHasActiveUsageSessions": "Your account still has active usage sessions. End them before deleting your account.",
@@ -22,7 +23,7 @@
     "unexpectedError": "Something went wrong. Please try again."
   },
   "deadLink": {
-    "advice": "To delete your account, request a new link on the account page.",
+    "advice": "To delete your account, request a new link on the account page. If your account is already deleted, there is nothing else to do.",
     "account": "Go to account page"
   }
 }

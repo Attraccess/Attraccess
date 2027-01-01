@@ -13,7 +13,11 @@ const state = vi.hoisted(() => ({
   pending: false,
   existing: [] as string[],
   signedIn: false,
-  options: {} as { onSuccess: () => void; onError: (error: Error) => void; onSettled: () => void },
+  options: {} as {
+    onSuccess: (result: { alreadyDeleted: boolean }) => void;
+    onError: (error: Error) => void;
+    onSettled: () => void;
+  },
 }));
 const t = (key: string, vars?: { email?: string; retryAfterSeconds?: number }) =>
   [key, vars?.email ?? vars?.retryAfterSeconds].filter((part) => part !== undefined).join(':');
@@ -132,7 +136,7 @@ it('does not send a second request while pending and disables Cancel', () => {
 
 it('shows success, invalidates the current user and returns to login', () => {
   mount();
-  act(() => state.options.onSuccess());
+  act(() => state.options.onSuccess({ alreadyDeleted: false }));
   expect(screen.getByText('success.title')).toBeTruthy();
   expect(state.invalidate).toHaveBeenCalledWith({ queryKey: ['current-user'] });
   expect(state.reset).not.toHaveBeenCalled();
@@ -144,7 +148,7 @@ it('shows success, invalidates the current user and returns to login', () => {
 it('keeps a different signed-in user when leaving the success dialog', () => {
   state.currentUser = { status: 'success', fetchStatus: 'idle' };
   mount();
-  act(() => state.options.onSuccess());
+  act(() => state.options.onSuccess({ alreadyDeleted: false }));
   press('success.backToLogin');
   expect(state.reset).not.toHaveBeenCalled();
   expectStartPage();
@@ -166,7 +170,7 @@ it.each([
   press('error.tryAgain');
   expect(state.mutate).toHaveBeenCalledTimes(2);
   expect(state.mutate).toHaveBeenLastCalledWith({ body: { token: 'one-use-token', email: 'user@example.com' } });
-  act(() => state.options.onSuccess());
+  act(() => state.options.onSuccess({ alreadyDeleted: false }));
   expect(screen.getByText('success.title')).toBeTruthy();
 });
 
@@ -236,4 +240,49 @@ it.each(['token=&email=', 'token=abc', '', 'token=abc&email=user%40example.com.%
 
 it('has the same translation keys in English and German', () => {
   expect(keys(de).sort()).toEqual(keys(en).sort());
+});
+
+const succeed = (alreadyDeleted: boolean) =>
+  act(() => {
+    state.options.onSuccess({ alreadyDeleted });
+    state.options.onSettled();
+  });
+const fail = (status: number | undefined) =>
+  act(() => {
+    state.options.onError(Object.assign(apiError('Internal'), { status }));
+    state.options.onSettled();
+  });
+
+it('shows the common display for a link that was used before', () => {
+  mount();
+  press('confirm.action');
+  succeed(true);
+  expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('deadLink.title');
+  expect(screen.queryByText('success.title')).toBeNull();
+});
+
+it.each([undefined, 500])('ends in success when trying again after status %s had deleted the account', (status) => {
+  mount();
+  press('confirm.action');
+  fail(status);
+  press('error.tryAgain');
+  succeed(true);
+  expect(screen.getByText('success.title')).toBeTruthy();
+});
+
+it('treats a used link as used after a refusal that deleted nothing', () => {
+  mount();
+  press('confirm.action');
+  fail(429);
+  press('error.tryAgain');
+  succeed(true);
+  expect(screen.getByText('deadLink.title')).toBeTruthy();
+});
+
+it('offers a signed-in visitor the app, not the sign-in page, beside an error', () => {
+  state.signedIn = true;
+  mount();
+  press('confirm.action');
+  fail(500);
+  expect(screen.getByRole('button', { name: 'error.openApp' })).toBeTruthy();
 });

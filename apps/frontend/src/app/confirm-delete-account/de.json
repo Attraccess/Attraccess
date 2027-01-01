@@ -13,7 +13,8 @@
   "error": {
     "title": "Konto konnte nicht gelöscht werden",
     "tryAgain": "Erneut versuchen",
-    "backToLogin": "Zurück zur Anmeldung"
+    "backToLogin": "Zurück zur Anmeldung",
+    "openApp": "Attraccess öffnen"
   },
   "apiErrors": {
     "UserHasActiveUsageSessions": "Ihr Konto hat noch aktive Nutzungssitzungen. Beenden Sie diese, bevor Sie Ihr Konto löschen.",
@@ -22,7 +23,7 @@
     "unexpectedError": "Etwas ist schiefgelaufen. Bitte versuchen Sie es erneut."
   },
   "deadLink": {
-    "advice": "Um Ihr Konto zu löschen, fordern Sie auf der Kontoseite einen neuen Link an.",
+    "advice": "Um Ihr Konto zu löschen, fordern Sie auf der Kontoseite einen neuen Link an. Wenn Ihr Konto bereits gelöscht ist, müssen Sie nichts weiter tun.",
     "account": "Zur Kontoseite"
   }
 }

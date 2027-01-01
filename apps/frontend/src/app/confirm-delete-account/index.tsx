@@ -41,20 +41,31 @@ export function ConfirmDeleteAccount() {
   const queryClient = useQueryClient();
   // `isPending` reaches the render only after react-query notifies, so a fast double press needs this guard.
   const isSending = useRef(false);
+  // A request without a proper answer may have deleted the account: trying again then ends in success.
+  const mayHaveDeleted = useRef(false);
 
   const confirmDelete = useConfirmDeleteAccount(undefined, {
     retry: false,
+    // Offline it has to fail and say so, not wait and delete later.
+    networkMode: 'always',
     onSettled: () => {
       isSending.current = false;
     },
-    onSuccess: () => {
-      setIsSuccess(true);
+    onSuccess: ({ alreadyDeleted }) => {
+      // The server accepts a link a second time; on a fresh visit that link is used up.
+      if (alreadyDeleted && !mayHaveDeleted.current) {
+        setIsDeadLink(true);
+      } else {
+        setIsSuccess(true);
+      }
       setError(null);
       queryClient.invalidateQueries({
         queryKey: [useGetCurrentKey],
       });
     },
     onError: (apiError) => {
+      const { status } = apiError as ApiError;
+      if (!status || status >= 500) mayHaveDeleted.current = true;
       const { key, errorMessage } = getTranslationKeyForApiError({
         error: apiError as ApiError,
         t,
@@ -128,7 +139,7 @@ export function ConfirmDeleteAccount() {
         isOpen
         status="error"
         title={t('error.title')}
-        closeLabel={t('error.backToLogin')}
+        closeLabel={t(isAuthenticated ? 'error.openApp' : 'error.backToLogin')}
         onClose={goToLogin}
         action={
           error.retryable
