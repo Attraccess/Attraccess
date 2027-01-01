@@ -113,7 +113,7 @@ export class KlipperHandling {
     };
   }
 
-  /** A change of filament that did not work is no news any more once the printer prints. */
+  /** A change of filament that did not work is no news any more when the printer begins to print. */
   forgetFailure(): void {
     this.failed = null;
   }
