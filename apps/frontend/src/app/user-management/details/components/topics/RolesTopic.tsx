@@ -44,7 +44,7 @@ export function RolesTopic({ userId, variant, providersById, roleIdToAssign }: R
   const others = heldRoles.filter((role) => role.key !== 'user');
 
   let value = t('roles.none');
-  if (!canManage) value = t('roles.notAllowed');
+  if (!canManage) value = t(variant === 'tile' ? 'roles.notAllowedShort' : 'roles.notAllowed');
   else if (!roles.data || !assignments.data) value = roles.isError || assignments.isError ? t('topicLoadError') : '…';
   else if (heldRoles.length > 0) {
     value =

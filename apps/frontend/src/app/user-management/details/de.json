@@ -5,9 +5,9 @@
   },
   "profile": {
     "title": "Profil",
-    "fields": "Name, Benutzername, E-Mail",
-    "tile": "Name, E-Mail",
-    "tileSso": "Name, E-Mail"
+    "fields": "Name, Benutzername, E‑Mail",
+    "tile": "Name, E‑Mail",
+    "tileSso": "Benutzername, E‑Mail"
   },
   "sso": {
     "title": "SSO",
@@ -167,7 +167,8 @@
   "roles": {
     "title": "Rollen",
     "none": "Keine",
-    "notAllowed": "Um sie zu sehen, brauchen Sie die Berechtigung „Benutzerrollen verwalten“."
+    "notAllowed": "Um sie zu sehen, brauchen Sie die Berechtigung „Benutzerrollen verwalten“.",
+    "notAllowedShort": "Keine Berechtigung"
   },
   "twoFactor": {
     "title": "Zwei-Faktor-Anmeldung",
@@ -177,6 +178,8 @@
     "sso": "Über den SSO-Anbieter geregelt",
     "ssoShort": "SSO-Anbieter",
     "setUp": "Eingerichtet",
-    "notSetUp": "Nicht eingerichtet"
+    "notSetUp": "Nicht eingerichtet",
+    "requestShort": "Antrag offen",
+    "recoveryPendingShort": "Code offen"
   }
 }

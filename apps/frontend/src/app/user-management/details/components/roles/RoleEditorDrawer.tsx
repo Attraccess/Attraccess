@@ -3,6 +3,7 @@ import {
   ApiError,
   SsoProvider,
   UseGetUserRoleAssignmentsKeyFn,
+  UseUserResourceAccessGetKeyFn,
   useAssignRoleToUser,
   useGetUserRoleAssignments,
   useGetUserRoleAssignmentsKey,
@@ -13,7 +14,13 @@ import {
   useRevokeRoleFromUser,
 } from '@attraccess/react-query-client';
 import { useQueryClient } from '@tanstack/react-query';
-import { Button, DataTableLoadError, useDataTableQuery, useTranslations } from '@attraccess/plugins-frontend-ui';
+import {
+  Button,
+  DataTableLoadError,
+  StatusAlert,
+  useDataTableQuery,
+  useTranslations,
+} from '@attraccess/plugins-frontend-ui';
 import { formatUserDisplayName } from '@attraccess/shared';
 import { useToastMessage } from '../../../../../components/toastProvider';
 import { useAuth } from '../../../../../hooks/useAuth';
@@ -116,6 +123,8 @@ export function RoleEditorDrawer(props: Readonly<RoleEditorDrawerProps>) {
     await queryClient.invalidateQueries({ queryKey: [useGetUserRoleAssignmentsKey] });
     await queryClient.refetchQueries({ queryKey: UseGetUserRoleAssignmentsKeyFn({ path: { id: user.id } }) });
     setChanges(new Map());
+    // A role can give, or take away, the use of every resource.
+    void queryClient.invalidateQueries({ queryKey: UseUserResourceAccessGetKeyFn({ path: { userId: user.id } }) });
 
     const failure = results.find((result) => result.status === 'rejected');
     if (failure) {
@@ -153,16 +162,12 @@ export function RoleEditorDrawer(props: Readonly<RoleEditorDrawerProps>) {
               </p>
             ) : null}
             {allSsoAssignments.length > 0 ? (
-              <div
-                className="mt-2 rounded-md border border-warning-200 bg-warning-50 px-3 py-2 text-warning-700"
-                data-cy="user-permission-form-sso-managed"
-              >
-                <p className="text-sm font-semibold">{t('ssoManaged.title')}</p>
-                <p className="text-sm">
+              <div className="mt-2">
+                <StatusAlert status="warning" title={t('ssoManaged.title')} data-cy="user-permission-form-sso-managed">
                   {t('ssoManaged.description', {
                     providers: getSsoProvidersLabel(allSsoAssignments, providersById, t('ssoManaged.providerFallback')),
                   })}
-                </p>
+                </StatusAlert>
               </div>
             ) : null}
             {shownRoles.map((role) => (
@@ -180,6 +185,7 @@ export function RoleEditorDrawer(props: Readonly<RoleEditorDrawerProps>) {
           </section>
           <RolePermissionsOverview
             permissions={permissionsQuery.data ?? []}
+            isEditable={canSave}
             roles={(allRoles ?? []).filter((role) => isSelected(role.id))}
           />
         </div>

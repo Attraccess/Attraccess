@@ -172,7 +172,8 @@ export default [
   {
     name: 'two-factor-recover',
     path: '/users/2',
-    clip: '[role=dialog]',
+    // The account drawer is a dialog too: clip to the one with the reason field.
+    clip: '[role=dialog]:has(textarea)',
     run: async (page, { t }) => {
       await answer(page, /\/api\/users\/2\/two-factor$/, RECOVERY);
       await page.reload();

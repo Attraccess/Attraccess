@@ -31,13 +31,14 @@ export function RoleRow({
   const description = lockedReason ?? roleDescription(role);
   return (
     <div className="flex flex-col border-b border-separator py-3">
-      <div className="flex flex-wrap items-center gap-2">
+      <div className="flex items-center gap-2">
         <LabeledSwitch
           isSelected={isSelected}
           onChange={onChange}
           isDisabled={isDisabled}
           aria-describedby={description ? reasonId : undefined}
           data-cy={`user-permission-form-${role.key}-checkbox`}
+          className="min-w-0"
         >
           <span className="font-medium wrap-anywhere">{roleName(role)}</span>
         </LabeledSwitch>
@@ -46,7 +47,7 @@ export function RoleRow({
       {description ? (
         <p
           id={reasonId}
-          className="mt-1 text-sm text-muted wrap-anywhere"
+          className="mt-1 pl-13 text-sm text-muted wrap-anywhere"
           data-cy={`user-permission-form-${role.key}-reason`}
         >
           {description}

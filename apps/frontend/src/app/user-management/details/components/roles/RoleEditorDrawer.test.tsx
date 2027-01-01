@@ -148,6 +148,7 @@ vi.mock('@attraccess/react-query-client', async () => {
     useRevokeRoleFromUser: () => ({ mutateAsync: revokeRoleMock, isPending: false }),
     useGetUserRoleAssignmentsKey: 'useGetUserRoleAssignmentsKey',
     UseGetUserRoleAssignmentsKeyFn: keyFn,
+    UseUserResourceAccessGetKeyFn: (options: unknown) => ['useUserResourceAccessGet', options],
     ApiError: class ApiError extends Error {},
   };
 });

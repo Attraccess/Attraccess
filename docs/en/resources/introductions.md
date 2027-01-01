@@ -73,12 +73,12 @@ You can introduce people to a whole [resource group](resources/resource-groups.m
 > [!NOTE]
 > If you take a resource out of the group, people who were introduced only through the group can no longer use it.
 
-### When Somebody Missed One Machine
+### When Somebody Missed One Resource
 
-An introduction to a group always covers the whole group: you cannot take out one machine for one person. Revoking a direct introduction to that machine does not help either, because the group introduction still counts. Do one of these instead:
+An introduction to a group always covers the whole group: you cannot take out one resource for one person. Revoking a direct introduction to that resource does not help either, because the group introduction still counts. Do one of these instead:
 
-- **It is one person:** introduce them to the other machines one by one, not to the group. Did they already get the group? Then first grant the single machines and revoke the group introduction afterwards. Machines you add to the group later are not included.
-- **It happens often with the same machine:** take that machine out of the group and introduce people to it separately. A dangerous machine is better off this way.
+- **It is one person:** introduce them to the other resources one by one, not to the group. Did they already get the group? Then first grant the single resources and revoke the group introduction afterwards. Resources you add to the group later are not included.
+- **It happens often with the same resource:** take that resource out of the group and introduce people to it separately. A dangerous resource is better off this way.
 
 Once the person has caught up, introduce them to the group. You do all of this in one place on the [page of the person](#introductions-of-one-person).
 

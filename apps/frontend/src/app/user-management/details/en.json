@@ -7,7 +7,7 @@
     "title": "Profile",
     "fields": "Name, username, email",
     "tile": "Name, email",
-    "tileSso": "Name, email"
+    "tileSso": "Username, email"
   },
   "sso": {
     "title": "SSO",
@@ -167,7 +167,8 @@
   "roles": {
     "title": "Roles",
     "none": "None",
-    "notAllowed": "You need the permission “Manage User Roles” to see them."
+    "notAllowed": "You need the permission “Manage User Roles” to see them.",
+    "notAllowedShort": "No permission"
   },
   "twoFactor": {
     "title": "Two-factor sign-in",
@@ -177,6 +178,8 @@
     "sso": "Handled by the SSO provider",
     "ssoShort": "SSO provider",
     "setUp": "Set up",
-    "notSetUp": "Not set up"
+    "notSetUp": "Not set up",
+    "requestShort": "Recovery request",
+    "recoveryPendingShort": "Recovery pending"
   }
 }
