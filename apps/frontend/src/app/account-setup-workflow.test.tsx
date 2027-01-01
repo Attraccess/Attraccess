@@ -193,6 +193,14 @@ it.each(['short', 'admin-user-admin-user'])(
     expect(createButton()).toBeEnabled();
   },
 );
+it('explains an invalid email address of the administrator at the field', async () => {
+  render(<CreateAdminStep />);
+  fillAdmin();
+  fireEvent.change(screen.getByRole('textbox', { name: /Email address/ }), { target: { value: 'not-an-email' } });
+  fireEvent.click(createButton());
+  expect(await screen.findByText(/Enter a valid email address/)).toBeInTheDocument();
+  expect(state.create).not.toHaveBeenCalled();
+});
 it('presents first-admin policy errors at the field and others on the page', () => {
   const closed = vi.fn();
   const view = render(<CreateAdminStep onSetupClosed={closed} />);

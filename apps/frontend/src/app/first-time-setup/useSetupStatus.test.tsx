@@ -82,6 +82,19 @@ it('shows that it tries again, and offers another retry when that gets no answer
   expect(retryButton()).not.toHaveAttribute('data-pending', 'true');
 });
 
+it('keeps showing that it tries again when that stops a try in the background', async () => {
+  api.status.mockRejectedValue(new Error('Bad gateway'));
+  show();
+  await wait(14_000);
+  act(() => void queryClient.invalidateQueries());
+  await wait(500);
+  fireEvent.click(retryButton());
+  await wait(3_000);
+  expect(retryButton()).toHaveAttribute('data-pending', 'true');
+  await wait(6_000);
+  expect(retryButton()).not.toHaveAttribute('data-pending', 'true');
+});
+
 it('opens by itself when a later try in the background succeeds', async () => {
   api.status.mockRejectedValue(new Error('Bad gateway'));
   show();

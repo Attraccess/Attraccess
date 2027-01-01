@@ -42,22 +42,19 @@ export function VerifyEmailStep({
   return (
     <div ref={content} tabIndex={-1} className="flex flex-col gap-4 pt-1 outline-none">
       {/* Always there: screen readers announce a change in a live region, not one that comes with its text. */}
-      <div role="status" className="flex flex-col gap-4">
+      <div role="status">
         {isFinished ? (
           <StatusAlert status="success" title={t('finished.title')}>
             {t('finished.description')}
           </StatusAlert>
+        ) : wasRefused ? (
+          <StatusAlert status="warning" title={t('closed.title')}>
+            {t('closed.description')}
+          </StatusAlert>
         ) : (
-          <>
-            {wasRefused && (
-              <StatusAlert status="warning" title={t('closed.title')}>
-                {t('closed.description')}
-              </StatusAlert>
-            )}
-            <StatusAlert status="accent" title={t('unconfirmed.title')}>
-              {t('unconfirmed.description')}
-            </StatusAlert>
-          </>
+          <StatusAlert status="accent" title={t('unconfirmed.title')}>
+            {t('unconfirmed.description')}
+          </StatusAlert>
         )}
       </div>
 
@@ -73,7 +70,7 @@ export function VerifyEmailStep({
           onPress={onCorrectAdminDetails}
           data-testid="wrong-admin-details-link"
         >
-          <PencilIcon className="h-3.5 w-3.5 mr-1 inline" />
+          <PencilIcon className="h-3.5 w-3.5 mr-1 inline shrink-0" />
           {t('actions.wrongDetails')}
         </Link>
       )}

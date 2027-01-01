@@ -269,6 +269,19 @@ it('replaces an open correction with the last step when the address is confirmed
   expect(screen.getByText('Setup done')).toBeTruthy();
   expect(step('admin')).toBeDisabled();
 });
+it('moves the focus to a step that opens by itself, and leaves it alone on the first load', async () => {
+  reportAdmin({});
+  show();
+  await expectOpen('verify');
+  expect(step('verify')).not.toHaveFocus();
+  fireEvent.click(await screen.findByRole('button', { name: 'Correct admin' }));
+  await expectOpen('admin');
+  screen.getByRole('button', { name: 'Replace admin' }).focus();
+  reportAdmin({ available: false, verified: true });
+  act(() => state.refresh());
+  await expectOpen('verify');
+  expect(step('verify')).toHaveFocus();
+});
 it('offers no correction when a second account would be created', async () => {
   reportAdmin({});
   show();

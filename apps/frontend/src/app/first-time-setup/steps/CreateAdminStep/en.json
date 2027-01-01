@@ -7,6 +7,7 @@
     "format": "Only letters, numbers, underscores, hyphens, and dots are allowed."
   },
   "email": "Email address",
+  "emailInvalid": "Enter a valid email address, for example name@example.com.",
   "firstName": "First name (optional)",
   "lastName": "Last name (optional)",
   "password": "Password",

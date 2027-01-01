@@ -121,7 +121,13 @@ export function FirstTimeSetupPage() {
         }}
         className="w-full"
       >
-        <WizardStep id="step-1" title={t('steps.app')} isDone={urlDone} isLocked={isLocked['step-1']}>
+        <WizardStep
+          id="step-1"
+          title={t('steps.app')}
+          isDone={urlDone}
+          isOpen={openStep === 'step-1'}
+          isLocked={isLocked['step-1']}
+        >
           <AppSettingsForm
             variant="wizard"
             endpoint="first-time-setup"
@@ -129,7 +135,13 @@ export function FirstTimeSetupPage() {
             onSetupClosed={handleSetupClosed}
           />
         </WizardStep>
-        <WizardStep id="step-2" title={t('steps.smtp')} isDone={smtpDone} isLocked={isLocked['step-2']}>
+        <WizardStep
+          id="step-2"
+          title={t('steps.smtp')}
+          isDone={smtpDone}
+          isOpen={openStep === 'step-2'}
+          isLocked={isLocked['step-2']}
+        >
           <SmtpSettingsForm
             variant="wizard"
             endpoint="first-time-setup"
@@ -139,7 +151,13 @@ export function FirstTimeSetupPage() {
           />
         </WizardStep>
         {/* Without a license it stays open work after the administrator exists: from then on Settings adds one. */}
-        <WizardStep id="step-3" title={t('steps.license')} isDone={licenseDone} isLocked={isLocked['step-3']}>
+        <WizardStep
+          id="step-3"
+          title={t('steps.license')}
+          isDone={licenseDone}
+          isOpen={openStep === 'step-3'}
+          isLocked={isLocked['step-3']}
+        >
           <LicenseStep
             isLicensed={licenseDone}
             isActive={openStep === 'step-3'}
@@ -149,10 +167,22 @@ export function FirstTimeSetupPage() {
             onSetupClosed={handleSetupClosed}
           />
         </WizardStep>
-        <WizardStep id="step-4" title={t('steps.admin')} isDone={hasAdmin} isLocked={isLocked['step-4']}>
+        <WizardStep
+          id="step-4"
+          title={t('steps.admin')}
+          isDone={hasAdmin}
+          isOpen={openStep === 'step-4'}
+          isLocked={isLocked['step-4']}
+        >
           <CreateAdminStep onSuccess={finishAdmin} isOverwrite={hasAdmin} onSetupClosed={handleSetupClosed} />
         </WizardStep>
-        <WizardStep id="step-5" title={t('steps.verify')} isDone={isFinished} isLocked={isLocked['step-5']}>
+        <WizardStep
+          id="step-5"
+          title={t('steps.verify')}
+          isDone={isFinished}
+          isOpen={openStep === 'step-5'}
+          isLocked={isLocked['step-5']}
+        >
           <VerifyEmailStep
             isFinished={isFinished}
             isActive={openStep === 'step-5'}

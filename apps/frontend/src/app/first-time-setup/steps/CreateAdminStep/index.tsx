@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState } from 'react';
-import { Form, TextField, Label, Input } from '@heroui/react';
+import { FieldError, Form, TextField, Label, Input } from '@heroui/react';
 import { Button, useTranslations } from '@attraccess/plugins-frontend-ui';
 import { useQueryClient } from '@tanstack/react-query';
 import {
@@ -173,6 +173,7 @@ export function CreateAdminStep({ onSuccess, isOverwrite, onSetupClosed }: Creat
         <TextField value={email} onChange={setEmail} isRequired>
           <Label>{t('email')}</Label>
           <Input type="email" />
+          <FieldError>{t('emailInvalid')}</FieldError>
         </TextField>
         <TextField value={firstName} onChange={setFirstName} maxLength={100}>
           <Label>{t('firstName')}</Label>

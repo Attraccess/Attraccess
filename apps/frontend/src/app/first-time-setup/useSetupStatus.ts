@@ -38,8 +38,9 @@ export function useSetupStatus() {
   const isReady = wasReady.current;
 
   // Not just `isError`: every new try in the background resets it, and the page would go back to the spinner.
+  // A retry ends with its own answer: stopping the request before it brings the old error back for a moment.
   useEffect(() => {
-    if (isError) setLoading('failed');
+    if (isError) setLoading((current) => (current === 'retry' ? current : 'failed'));
   }, [isError]);
   useEffect(() => {
     if (isReady || loading === 'failed') return;
@@ -47,12 +48,16 @@ export function useSetupStatus() {
     return () => clearTimeout(timer);
   }, [isReady, loading]);
 
+  const lastRetry = useRef(0);
   const retry = useCallback(async () => {
+    lastRetry.current += 1;
+    const thisRetry = lastRetry.current;
     setLoading('retry');
     const keys = [UseGetFirstTimeSetupStatusKeyFn(), UseGetSystemLanguageKeyFn()];
     // A request without an answer would otherwise be waited for again.
     await Promise.all(keys.map((queryKey) => queryClient.cancelQueries({ queryKey })));
     await Promise.all(keys.map((queryKey) => queryClient.refetchQueries({ queryKey })));
+    if (thisRetry === lastRetry.current) setLoading('failed');
   }, [queryClient]);
 
   return {

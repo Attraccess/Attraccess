@@ -40,6 +40,8 @@ it('leads to the sign-in once the address is confirmed', async () => {
 it('explains why it opened when someone else created the administrator', () => {
   const view = render(step({ wasRefused: true }));
   expect(screen.getByRole('status')).toHaveTextContent(/administrator already exists/i);
+  // One notice: both say that the address must be confirmed first.
+  expect(screen.getByRole('status')).not.toHaveTextContent('We sent a confirmation email');
   view.rerender(step({ wasRefused: true, isFinished: true }));
   expect(screen.getByRole('status')).not.toHaveTextContent(/already exists/i);
 });
