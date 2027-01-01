@@ -2,6 +2,8 @@ import { CC100_DIGITAL_PROFILE_ID, type Cc100HardwareProfile } from '../../share
 import { wagoHardwareDeploymentPreflightScript } from '../host/hardware-deployment';
 import { wagoShellStat } from '../host/shell/stat';
 import { shellQuote } from '../ssh/quote';
+import capacityShell from '../scripts/capacity.sh';
+import { fillShell } from '../shell-template';
 
 export function boundedDocker(): string {
   return 'docker() { timeout -k 5 45 docker --host unix:///var/run/docker.sock "$@"; }';
@@ -38,41 +40,21 @@ function bundleCapacityPreflightScript(
   if (!Number.isSafeInteger(bytes) || bytes <= 0 || bytes > 512 * 1024 * 1024) throw new Error('Invalid bundle size');
   if (testRoot && (!testRoot.startsWith('/') || testRoot === '/' || testRoot.includes('\n')))
     throw new Error('Test root must be an absolute isolated directory');
-  return `set -eu
-export LC_ALL=C
-unset DOCKER_HOST DOCKER_CONTEXT DOCKER_TLS_VERIFY DOCKER_CERT_PATH
-fail() { echo "$*" >&2; exit 1; }
-for tool in flock ${includeDocker ? 'docker ' : ''}timeout sha256sum base64 tar grep awk stat dd df nohup mktemp cat cp mv chmod chown rm mkdir touch wc tr sed; do
-  command -v "$tool" >/dev/null || fail "Runtime tool unavailable: $tool"
-done
-tar --version | grep -q 'GNU tar'
-${wagoShellStat()}
-${
-  includeDocker
-    ? `${boundedDocker()}
+  return fillShell(capacityShell, {
+    DOCKER_TOOL: includeDocker ? 'docker ' : '',
+    SHELL_STAT: wagoShellStat(),
+    DOCKER_ROOT: includeDocker
+      ? `${boundedDocker()}
 docker_root=$(docker info --format '{{.DockerRootDir}}')
 case "$docker_root" in /*) ;; *) fail 'Invalid Docker storage root' ;; esac`
-    : ''
-}
-storage_rows=
-storage_config=${shellQuote(testRoot + '/etc/attraccess-wago')}
-if test ! -e "$storage_config"; then storage_config=${shellQuote(testRoot + '/etc')}; fi
-for storage_path in ${update ? shellQuote(testRoot + '/var/lib') : `"$storage_config" ${['/tmp', '/var/lib'].map((path) => shellQuote(testRoot + path)).join(' ')}`}${includeDocker ? ' "$docker_root"' : ''}; do
-  test -d "$storage_path" || fail "Missing storage directory: $storage_path"
-  storage_identity=$(stat -Lc '%d:%i' "$storage_path") || fail 'Cannot identify storage filesystem'
-  storage_device=\${storage_identity%%:*}
-  case "$storage_device" in ''|*[!0-9]*) fail 'Invalid storage filesystem identity' ;; esac
-  # Capture df separately: a pipeline must not hide a failed df exit status.
-  storage_df=$(df -Pk "$storage_path") || fail "Cannot read storage capacity: $storage_path"
-  storage_free=$(printf '%s\\n' "$storage_df" | awk '
-    NR == 1 { if ($1 != "Filesystem") bad=1; next }
-    NR == 2 { if (NF != 6 || $2 !~ /^[0-9]+$/ || $3 !~ /^[0-9]+$/ || $4 !~ /^[0-9]+$/ || $5 !~ /^[0-9]+%$/ || $4 + 0 > $2 + 0 || length($4) > 12) bad=1; free=$4; next }
-    { bad=1 }
-    END { if (bad || NR != 2) exit 1; print free }
-  ') || fail "Invalid df output: $storage_path"
-  storage_mount=$(printf '%s\n' "$storage_df" | awk 'NR==2 {print $1, $6}')
-  storage_reclaim=0${
-    reclaimLeftovers
+      : '',
+    CONFIG_PATH: shellQuote(testRoot + '/etc/attraccess-wago'),
+    ETC_PATH: shellQuote(testRoot + '/etc'),
+    STORAGE_PATHS: update
+      ? shellQuote(testRoot + '/var/lib')
+      : `"$storage_config" ${['/tmp', '/var/lib'].map((path) => shellQuote(testRoot + path)).join(' ')}`,
+    DOCKER_PATH: includeDocker ? ' "$docker_root"' : '',
+    RECLAIM: reclaimLeftovers
       ? `
   case "$storage_path" in
     */etc/attraccess-wago) set -- "$storage_path" ;;
@@ -85,32 +67,10 @@ for storage_path in ${update ? shellQuote(testRoot + '/var/lib') : `"$storage_co
     storage_du=$(du -sk "$leftover") || fail "Cannot measure leftovers: $leftover"
     storage_reclaim=$((storage_reclaim + \${storage_du%%[!0-9]*}))
   done`
-      : ''
-  }
-  storage_rows="$storage_rows$storage_device $storage_free $storage_path $storage_mount $storage_reclaim
-"
-done
-printf '%s' "$storage_rows" | awk -v update=${update ? 1 : 0} -v b=${Math.ceil(bytes / 1024)} '
-  { dev[NR]=$1; available[NR]=$2; path[NR]=$3; filesystem[NR]=$4; mount[NR]=$5; reclaim[$1]+=$NF }
-  END {
-    for (i=1; i<=NR; i++) {
-      available[i]+=reclaim[dev[i]]
-      # Equal st_dev does not rule out EXDEV between distinct bind mounts.
-      move=(dev[i]==dev[1] ? b : 0)+(dev[i]==dev[2] ? b : 0)
-      load=(dev[i]==dev[2] ? b : 0)+(dev[i]==dev[3] ? b : 0)+(NR==4 && dev[i]==dev[4] ? 3*b : 0)
-      required=(move>load ? move : load)+16384
-      # Direct updates retain one verified bundle and stream its inner archive.
-      # Docker keeps the same 3B admission reserve; sum on shared filesystems.
-      if (update) required=(dev[i]==dev[1] ? b : 0)+(dev[i]==dev[2] ? 3*b : 0)+16384
-      if (available[i]<required) {
-        printf "Insufficient runtime storage: %s requires %.0f KiB, available %.0f KiB\\n", path[i], required, available[i]
-        bad=1
-      }
-    }
-    exit bad
-  }
-' >&2
-`;
+      : '',
+    UPDATE: String(update ? 1 : 0),
+    KIB: String(Math.ceil(bytes / 1024)),
+  });
 }
 
 /** After activation: recheck staging and the discovered Docker root together. */

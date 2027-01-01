@@ -9,6 +9,8 @@ import { runtimeBundleStagingCapacityPreflightScript } from '../runtime/install'
 import { runtimeRemovalScript } from '../runtime/decommission';
 import { hostKeyReloadScript } from '../ssh/host-key-replacement';
 import { shellQuote } from '../ssh/quote';
+import resetShell from '../scripts/reset.sh';
+import { fillShell } from '../shell-template';
 
 const PATH = 'PATH=/usr/sbin:/usr/bin:/sbin:/bin\nexport PATH\n';
 const fail = 'fail() { echo "WAGO_SETUP_FAIL=$1" >&2; exit 1; }';
@@ -126,62 +128,18 @@ sync
  * until the SSH service restarts at the very end. `release` gives the controller back with the factory login.
  */
 export function resetScript({ release = false } = {}): string {
-  return `set -eu
-umask 077
-${PATH}${fail}
-base=/etc/attraccess-wago-management
-reload=
-if test -d "$base" && test ! -L "$base"; then
-  if test -f "$base/dropbear.previous" && test ! -L "$base/dropbear.previous" &&
-    test "$(sha256sum < "$base/dropbear.previous")" != "$(sha256sum < /etc/init.d/dropbear)"; then
-    touch "$base/dropbear.reload"
-    cp "$base/dropbear.previous" /etc/init.d/dropbear.next
-    chmod 0755 /etc/init.d/dropbear.next
-    mv /etc/init.d/dropbear.next /etc/init.d/dropbear
-  fi
-  rm -f /etc/rc.d/S01_attraccess_recovery /etc/rc.d/S99_zy_attraccess_recovery /etc/sudoers.d/attraccess-wago /usr/sbin/attraccess-wago-management
-  if test -f "$base/owned-account"; then
-    if id attraccess >/dev/null 2>&1; then
-      if command -v userdel >/dev/null; then userdel -f attraccess || :; else deluser attraccess; fi
-    fi
-    if grep -q '^attraccess:' /etc/group; then
-      if command -v groupdel >/dev/null; then groupdel attraccess || :; else delgroup attraccess; fi
-    fi
-    rm -rf /home/attraccess
-  fi
-fi
-if command -v docker >/dev/null && ! timeout -k 5 45 docker info >/dev/null 2>&1; then
-  timeout -k 5 90 /etc/config-tools/config_docker activate >/dev/null 2>&1 || :
-fi
-(
-${runtimeRemovalScript()}
-) >/dev/null
-policy=/etc/dropbear/dropbear.conf
-if test -f "$policy" && grep -qx 'PASSWORD_LOGIN=false' "$policy"; then
-  { sed '/^PASSWORD_LOGIN=/d' "$policy"; echo PASSWORD_LOGIN=true; } > "$policy.next"
-  chmod 0644 "$policy.next"
-  mv "$policy.next" "$policy"
-  reload=1
-fi
-${ROOT_KEYS}
-if test -f "$keys"; then
-  sed -e '/ ${KEY_COMMENT}$/d'${release ? ` -e '/ ${SETUP_KEY_COMMENT}$/d'` : ''} "$keys" > "$keys.next"
-  chmod 0600 "$keys.next"
-  mv "$keys.next" "$keys"
-fi
-${
-  release
-    ? `printf '%s\\n%s\\n' ${shellQuote(FACTORY_PASSWORD)} ${shellQuote(FACTORY_PASSWORD)} | passwd root >/dev/null 2>&1\n`
-    : ''
-}# Last, because the restart ends this session, and a repeated run must still find that it is needed.
-if test -e "$base/dropbear.reload" || test -n "$reload"; then
-  rm -rf "$base"
-  sync
-${hostKeyReloadScript()}  exit 0
-fi
-rm -rf "$base"
-sync
-`;
+  return fillShell(resetShell, {
+    PATH: PATH,
+    FAIL: fail,
+    REMOVAL: runtimeRemovalScript(),
+    ROOT_KEYS: ROOT_KEYS,
+    KEY_COMMENT: KEY_COMMENT,
+    RELEASE_KEY: release ? ` -e '/ ${SETUP_KEY_COMMENT}$/d'` : '',
+    RELEASE_PASSWORD: release
+      ? `printf '%s\\n%s\\n' ${shellQuote(FACTORY_PASSWORD)} ${shellQuote(FACTORY_PASSWORD)} | passwd root >/dev/null 2>&1\n`
+      : '',
+    HOST_KEY_RELOAD: hostKeyReloadScript(),
+  });
 }
 
 /** Makes the RUN LED blink for a while and then restores what it showed. Exits 3 when it cannot be driven. */
