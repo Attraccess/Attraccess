@@ -1,7 +1,7 @@
 // How the slots of a printer are laid out for people: the spools of a changer four at a time, the external spool
 // beside them. The page and the reader draw the same picture.
 
-interface AnySlot {
+export interface AnySlot {
   slot: number;
   name: string;
   loaded: boolean;
@@ -11,7 +11,7 @@ interface AnySlot {
   changer?: number | null;
 }
 
-interface AnyChanger {
+export interface AnyChanger {
   id: number;
   name: string;
 }

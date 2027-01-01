@@ -1,10 +1,11 @@
 // The spools, the way of the filament into the print head, and what is loaded. Editing a spool and drying lie over it.
 import { useEffect, useRef, useState } from 'react';
-import { isFilled, layoutOf } from '../../../../shared/filament/layout';
+import { isFilled, layoutOf, type AnyChanger, type AnySlot, type SlotUnit } from '../../../../shared/filament/layout';
 import type { MachineView } from '../../api';
 import { usePrinterTranslations } from '../../i18n';
 import { isReady } from '../../../../shared/machine/canHandle';
 import { DryView } from './DryView';
+import { ExternalSpool } from './ExternalSpool';
 import { LoadedBar } from './LoadedBar';
 import { ManualFilament } from './ManualFilament';
 import { SlotEditor } from './SlotEditor';
@@ -15,6 +16,10 @@ import { UnknownSpool } from './UnknownSpool';
 import type { Operate } from './useOperate';
 
 const isGone = (element: Element): boolean => !element.isConnected || element.matches(':disabled');
+
+/** The unit in use comes first, as long as nobody chose another one. */
+const shownUnit = <S extends AnySlot, C extends AnyChanger>(units: SlotUnit<S, C>[], chosen: string | null) =>
+  units.find(({ key }) => key === chosen) ?? units.find(({ slots }) => slots.some((slot) => slot.active)) ?? units[0];
 
 export function FilamentScreen({
   view,
@@ -33,9 +38,7 @@ export function FilamentScreen({
   const [over, setOver] = useState<{ slot: number } | { dry: number } | null>(null);
   const spools = useRef<HTMLDivElement>(null);
 
-  // The unit in use comes first, as long as nobody chose another one.
-  const unit =
-    units.find(({ key }) => key === chosen) ?? units.find(({ slots }) => slots.some((slot) => slot.active)) ?? units[0];
+  const unit = shownUnit(units, chosen);
   // A printer that began something meanwhile takes no change of a spool, and the editor does not come back later.
   if (over && 'slot' in over && !isReady(view)) setOver(null);
   const edited = over && 'slot' in over && isReady(view) ? materials.find(({ slot }) => slot === over.slot) : undefined;
@@ -96,17 +99,7 @@ export function FilamentScreen({
               </ul>
             </div>
           )}
-          {external && (
-            <div className="pr:flex pr:min-w-0 pr:flex-col pr:py-1 pr:@lg:py-2">
-              <p className="pr:flex pr:min-h-9 pr:items-center pr:justify-center pr:truncate pr:text-xs pr:text-muted pr:@lg:text-[13px]">
-                {t('filament.external')}
-              </p>
-              {/* In line with the spools of the changer, also when the row above those wraps. */}
-              <ul className={unit ? 'pr:mt-auto' : 'pr:mx-auto pr:w-28'} aria-label={t('filament.external')}>
-                {cell(external)}
-              </ul>
-            </div>
-          )}
+          {external && <ExternalSpool isBesideUnit={!!unit}>{cell(external)}</ExternalSpool>}
           {!unit && !external && <UnknownSpool view={view} operate={operate} />}
         </div>
         <SpoolLines
