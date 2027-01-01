@@ -23,6 +23,9 @@ export interface StatisticsView {
 
 export type NewStatisticsView = Omit<StatisticsView, 'id'>;
 
+/** Names that share this key count as the same name. The store keeps it under a unique index. */
+export const statisticsViewNameKey = (name: string) => name.normalize('NFC').toLowerCase();
+
 export const STATISTICS_VIEW_STORE = Symbol.for('attraccess.analytics.statistics-view-store');
 
 /** Every method only reaches the views of `userId`. */

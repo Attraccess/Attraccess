@@ -78,6 +78,74 @@ describe('StatisticsViewsService on real PostgreSQL', () => {
     expect(await service.list(userId)).toHaveLength(MAX_STATISTICS_VIEWS);
   });
 
+  it('keeps the rules when two independent connections save at the same time', async () => {
+    const second = await fixture.open();
+    const secondUow = unitOfWorkFor(second);
+    const services = [
+      service,
+      new StatisticsViewsService(new TypeOrmStatisticsViewStore(second, secondUow), secondUow),
+    ];
+    const saveAll = (dtos: CreateStatisticsViewDto[]) =>
+      Promise.allSettled(dtos.map((dto, index) => services[index % 2].create(userId, dto, true)));
+    const isRefusal = (type: typeof ConflictException | typeof UnprocessableEntityException) => {
+      return (result: PromiseSettledResult<unknown>) => result.status === 'rejected' && result.reason instanceof type;
+    };
+
+    const spellings = ['Mill', 'mill', 'MILL', 'mILL'].map((name) => ({ name, filters: filters() }));
+    expect((await saveAll(spellings)).filter(isRefusal(ConflictException))).toHaveLength(3);
+
+    const starts = ['a', 'b', 'c', 'd'].map((name) => ({ name, filters: filters(), isStartView: true }));
+    expect((await saveAll(starts)).every(({ status }) => status === 'fulfilled')).toBe(true);
+    expect((await service.list(userId)).filter((view) => view.isStartView)).toHaveLength(1);
+
+    for (let index = 5; index < MAX_STATISTICS_VIEWS - 1; index++) await save(`View ${index}`);
+    const last = ['One', 'Two', 'Three', 'Four'].map((name) => ({ name, filters: filters() }));
+    expect((await saveAll(last)).filter(isRefusal(UnprocessableEntityException))).toHaveLength(3);
+    expect(await service.list(userId)).toHaveLength(MAX_STATISTICS_VIEWS);
+  });
+
+  it('renames within the rules, and a change keeps the start view and that of others', async () => {
+    const view = await save('Laser', { isStartView: true });
+    await save('Mill');
+    await save('Theirs', { isStartView: true }, otherUserId);
+
+    await expect(service.update(userId, view.id, { name: 'mill' }, true)).rejects.toBeInstanceOf(ConflictException);
+    await service.update(userId, view.id, { name: 'LASER' }, true);
+    await service.update(userId, view.id, { filters: filters({ resourceIds: [5] }) }, true);
+    const own = await service.list(userId);
+    expect(own.find(({ id }) => id === view.id)).toMatchObject({
+      name: 'LASER',
+      isStartView: true,
+      filters: { resourceIds: [5] },
+    });
+
+    await service.update(userId, own.find(({ name }) => name === 'Mill')?.id ?? 0, { isStartView: true }, true);
+    expect(await service.list(otherUserId)).toMatchObject([{ name: 'Theirs', isStartView: true }]);
+  });
+
+  it('answers 404 when the view is deleted during the change, and keeps the start view', async () => {
+    const start = await save('Start', { isStartView: true });
+    const view = await save('Gone');
+    const uow = unitOfWorkFor(source);
+    const store = new TypeOrmStatisticsViewStore(source, uow);
+    const list = store.listForUpdate.bind(store);
+    jest.spyOn(store, 'listForUpdate').mockImplementation(async (...args) => {
+      const views = await list(...args);
+      await source.query('DELETE FROM "statistics_saved_view" WHERE "id" = $1', [view.id]);
+      return views;
+    });
+
+    await expect(
+      new StatisticsViewsService(store, uow).update(userId, view.id, { isStartView: true }, true),
+    ).rejects.toBeInstanceOf(NotFoundException);
+    expect(await service.list(userId)).toMatchObject([{ id: start.id, isStartView: true }]);
+  });
+
+  it('keeps no dates of a named range', async () => {
+    const view = await save('x', { filters: filters({ start: '2026-03-01', end: '2026-03-31' }) });
+    expect(view.filters).toMatchObject({ period: 'lastMonth', start: null, end: null });
+  });
+
   it('keeps at most one start view, enforced by the database too', async () => {
     const first = await save('First', { isStartView: true });
     await save('Second', { isStartView: true });
@@ -140,14 +208,15 @@ describe('StatisticsViewsService on real PostgreSQL', () => {
 });
 
 describe('CreateStatisticsViewDto', () => {
-  const errorsOf = async (body: object) =>
-    JSON.stringify(await validate(plainToInstance(CreateStatisticsViewDto, body)));
+  // As the global validation pipe reads a body.
+  const read = (body: object) => plainToInstance(CreateStatisticsViewDto, body, { enableImplicitConversion: true });
+  const errorsOf = async (body: object) => JSON.stringify(await validate(read(body)));
   const valid = { name: 'x', filters: filters() };
 
   it('trims the name and takes 1 to 100 characters', async () => {
-    expect(plainToInstance(CreateStatisticsViewDto, { ...valid, name: '  x  ' }).name).toBe('x');
+    expect(read({ ...valid, name: '  x  ' }).name).toBe('x');
     expect(await errorsOf({ ...valid, name: 'a'.repeat(100) })).toBe('[]');
-    for (const name of ['', '   ', 'a'.repeat(101), 5]) {
+    for (const name of ['', '   ', 'a'.repeat(101), 5, '\u200b', 'a\nb', 'a\u0000', '\ud800']) {
       expect(await errorsOf({ ...valid, name })).toContain('"property":"name"');
     }
   });
@@ -179,9 +248,23 @@ describe('CreateStatisticsViewDto', () => {
       { resourceIds: undefined },
       { groupId: -1 },
       { maxSessionHours: 1.5 },
+      { maxSessionHours: 12 },
+      { groupId: 3_000_000_000 },
+      { resourceIds: [3_000_000_000] },
     ]) {
       expect(await errorsOf({ ...valid, filters: { ...filters(), ...change } })).not.toBe('[]');
     }
+  });
+
+  it('refuses what is no list or no yes or no, instead of reading it as everybody or as yes', async () => {
+    for (const ids of [{}, { foo: 1 }, '', null]) {
+      expect(await errorsOf({ ...valid, filters: { ...filters(), userIds: ids } })).toContain('"property":"userIds"');
+      expect(await errorsOf({ ...valid, filters: { ...filters(), resourceIds: ids } })).toContain('resourceIds');
+    }
+    for (const isStartView of ['false', {}, 0, null]) {
+      expect(await errorsOf({ ...valid, isStartView })).toContain('"property":"isStartView"');
+    }
+    expect(read({ ...valid, isStartView: false }).isStartView).toBe(false);
   });
 
   it('requires the filters', async () => {

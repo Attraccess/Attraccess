@@ -18,7 +18,7 @@ export class StatisticsSavedView {
   @Column({ type: 'text' })
   name!: string;
 
-  /** The name in lower case: names are unique per user ignoring case. */
+  /** The name as compared with others: in lower case and one Unicode form, as names are unique per user ignoring case. */
   @Column({ type: 'text' })
   nameKey!: string;
 

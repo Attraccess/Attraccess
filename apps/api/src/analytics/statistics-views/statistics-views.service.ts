@@ -10,6 +10,7 @@ import { UNIT_OF_WORK, type UnitOfWork } from '../../database/unit-of-work';
 import { CreateStatisticsViewDto, StatisticsViewFiltersDto, UpdateStatisticsViewDto } from './dtos/statisticsView.dto';
 import {
   STATISTICS_VIEW_STORE,
+  statisticsViewNameKey,
   type StatisticsView,
   type StatisticsViewFilters,
   type StatisticsViewStore,
@@ -19,8 +20,6 @@ export const MAX_STATISTICS_VIEWS = 50;
 
 /** The same answer for a view of somebody else as for one that does not exist. */
 const notFound = (id: number) => new NotFoundException(`Saved view ${id} does not exist`);
-
-const nameKey = (name: string) => name.normalize('NFC').toLowerCase();
 
 function toFilters(dto: StatisticsViewFiltersDto): StatisticsViewFilters {
   const isCustom = dto.period === 'custom';
@@ -83,7 +82,8 @@ export class StatisticsViewsService {
       );
       const next = { id, name, filters, isStartView: dto.isStartView ?? current.isStartView };
       if (next.isStartView && !current.isStartView) await this.store.clearStartView(userId, scope);
-      await this.store.update(userId, next, scope);
+      // Deleted since it was read. Failing also keeps the former start view.
+      if (!(await this.store.update(userId, next, scope))) throw notFound(id);
       return next;
     });
   }
@@ -94,7 +94,7 @@ export class StatisticsViewsService {
   }
 
   private assertNameFree(views: StatisticsView[], name: string): void {
-    if (views.some((view) => nameKey(view.name) === nameKey(name))) {
+    if (views.some((view) => statisticsViewNameKey(view.name) === statisticsViewNameKey(name))) {
       throw new ConflictException('You already have a view with this name');
     }
   }

@@ -2,10 +2,11 @@ import { Inject, Injectable } from '@nestjs/common';
 import { InjectDataSource } from '@nestjs/typeorm';
 import { DashboardPin, StatisticsSavedView, User } from '@attraccess/database-entities';
 import { DataSource, EntityManager } from 'typeorm';
-import type {
-  NewStatisticsView,
-  StatisticsView,
-  StatisticsViewStore,
+import {
+  statisticsViewNameKey,
+  type NewStatisticsView,
+  type StatisticsView,
+  type StatisticsViewStore,
 } from '../../../analytics/statistics-views/statistics-view-store.port';
 import { UNIT_OF_WORK, type TransactionScope, type UnitOfWork } from '../../unit-of-work';
 import { managerFor } from '../transaction-scope';
@@ -31,7 +32,7 @@ const toView = (row: StatisticsSavedView): StatisticsView => ({
 const toRow = (userId: number, { name, isStartView, filters }: NewStatisticsView) => ({
   userId,
   name,
-  nameKey: name.normalize('NFC').toLowerCase(),
+  nameKey: statisticsViewNameKey(name),
   isStartView,
   period: filters.period,
   startDate: filters.start,

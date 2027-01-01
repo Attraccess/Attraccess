@@ -33,6 +33,8 @@ export class StatisticsSavedViews1799400000000 implements MigrationInterface {
   }
 
   async down(queryRunner: QueryRunner): Promise<void> {
+    // Without the table nothing knows these tiles, and nobody could remove them.
+    await queryRunner.query(`DELETE FROM "dashboard_pin" WHERE "itemType" = 'statistics-view'`);
     await queryRunner.query(`DROP TABLE "statistics_saved_view"`);
   }
 }
