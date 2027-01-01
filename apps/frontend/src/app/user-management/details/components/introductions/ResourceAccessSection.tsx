@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useGetOneUserById, useUserResourceAccessGet } from '@attraccess/react-query-client';
 import {
   Button,
@@ -33,6 +33,7 @@ import { GrantIntroductionsDrawer } from './GrantIntroductionsDrawer';
 import { GroupRow } from './GroupRow';
 import { SearchResult } from './SearchResult';
 import { useUserIntroductionMutations } from './useUserIntroductionMutations';
+import { useKeepFocus } from '../useKeepFocus';
 import en from './en.json';
 import de from './de.json';
 
@@ -50,7 +51,7 @@ export function ResourceAccessSection({ userId }: Readonly<{ userId: number }>) 
   const { data: user } = useGetOneUserById({ path: { id: userId } });
   const query = useUserResourceAccessGet({ path: { userId } });
   const { error, isLoading } = useDataTableQuery(query, { resetKey: userId });
-  const { grant } = useUserIntroductionMutations(userId);
+  const { grantAll } = useUserIntroductionMutations(userId);
 
   const statusFilter = {
     id: 'status',
@@ -66,6 +67,11 @@ export function ResourceAccessSection({ userId }: Readonly<{ userId: number }>) 
 
   const name = user?.firstName || user?.username || '';
   const access = query.data;
+  const allRows = useMemo(() => (access ? buildGroupRows(access) : []), [access]);
+  const hasNoIntroductions =
+    !!access && !access.resources.some(isIntroduced) && !access.groups.some((group) => group.introduction?.isGranted);
+  // The first grant removes the notice with its button.
+  useKeepFocus(access && hasNoIntroductions);
 
   if (!access) {
     return (
@@ -79,12 +85,13 @@ export function ResourceAccessSection({ userId }: Readonly<{ userId: number }>) 
 
   const { resources, groups, mayUseEveryResource } = access;
   const introducedCount = countIntroduced(resources);
-  const hasNoIntroductions = !resources.some(isIntroduced) && !groups.some((group) => group.introduction?.isGranted);
+  // Introducers and maintainers get in without an introduction.
+  const isStaff = resources.some((resource) => resource.isIntroducer || resource.isMaintainer);
   const status = state.filters.status as StatusFilter;
   const search = state.query.trim();
 
-  const rows = buildGroupRows(access).filter((row) => matchesStatus(row, status));
-  const rowsById = new Map(buildGroupRows(access).map((row) => [row.id, row]));
+  const rows = allRows.filter((row) => matchesStatus(row, status));
+  const rowsById = new Map(allRows.map((row) => [row.id, row]));
   // With a search, the status filter keeps the resources of the groups it would show.
   const found = search
     ? searchResources(access, search, t('ungrouped')).filter(
@@ -109,7 +116,8 @@ export function ResourceAccessSection({ userId }: Readonly<{ userId: number }>) 
   const hasSomethingToGrant = resources.length > 0 || groups.length > 0;
   const isEmptyNoticeShown = hasNoIntroductions && !mayUseEveryResource && resources.length > 0;
 
-  const clear = () => state.clearSearchAndFilters();
+  let noMatch = 'status';
+  if (search) noMatch = status === 'all' ? 'search' : 'searchAndStatus';
 
   return (
     <section className="flex min-w-0 flex-col gap-4 @container" data-cy="user-access-section">
@@ -129,7 +137,10 @@ export function ResourceAccessSection({ userId }: Readonly<{ userId: number }>) 
       {isEmptyNoticeShown ? (
         <StatusAlert status="default" title={t('empty.title')} data-cy="user-access-empty">
           <span className="flex flex-col items-start gap-2">
-            {t('empty.description', { name })}
+            <span>
+              {t(isStaff ? 'empty.staffDescription' : 'empty.description', { name })}
+              {canManage ? ` ${t('empty.hint')}` : null}
+            </span>
             {canManage ? grantButton(t('grant')) : null}
           </span>
         </StatusAlert>
@@ -166,8 +177,8 @@ export function ResourceAccessSection({ userId }: Readonly<{ userId: number }>) 
 
           {total === 0 ? (
             <div className="flex flex-col items-center gap-2 py-6" data-cy="user-access-no-match">
-              <p className="text-sm text-muted">{t(search ? 'noMatch.search' : 'noMatch.status')}</p>
-              <Button variant="secondary" size="sm" onPress={clear}>
+              <p className="text-sm text-muted">{t(`noMatch.${noMatch}`)}</p>
+              <Button variant="secondary" size="sm" onPress={() => state.clearSearchAndFilters()}>
                 {t('noMatch.clear')}
               </Button>
             </div>
@@ -237,7 +248,7 @@ export function ResourceAccessSection({ userId }: Readonly<{ userId: number }>) 
                 .map((resource) => resource.id),
             )
           }
-          onGrant={grant}
+          onGrant={grantAll}
           onClose={() => setIsGranting(false)}
         />
       ) : null}

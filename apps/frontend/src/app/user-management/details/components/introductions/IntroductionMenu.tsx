@@ -45,7 +45,7 @@ export function IntroductionMenu(props: Readonly<IntroductionMenuProps>) {
         },
         {
           key: 'grant',
-          label: t('actions.grant'),
+          label: t(`actions.${again}`),
           icon: ShieldCheckIcon,
           isHidden: !canManage || (introduction.isGranted && !introduction.isRetrainingDue),
           onPress: () => grant(target, commentRef.current),

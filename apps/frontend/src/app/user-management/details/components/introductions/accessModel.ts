@@ -173,18 +173,19 @@ export interface IntroductionTargetRef {
 
 /**
  * What "Renew" on a due resource grants again: the introduction that is due. A group's introduction stays the group's,
- * so the user does not collect single introductions. A group the viewer may not see cannot be named or granted, so the
- * resource itself is granted then.
+ * so the user does not collect single introductions. Null when only a group the viewer may not see is due: granting the
+ * resource instead would leave the group due, and could lift its block for good.
  */
-export function renewTarget(resource: AccessResourceDto, groups: AccessGroupDto[]): IntroductionTargetRef {
-  const self: IntroductionTargetRef = { type: 'resource', id: resource.id, name: resource.name };
-  if (resource.introduction?.isGranted && resource.introduction.isRetrainingDue) return self;
+export function renewTarget(resource: AccessResourceDto, groups: AccessGroupDto[]): IntroductionTargetRef | null {
+  if (resource.introduction?.isGranted && resource.introduction.isRetrainingDue) {
+    return { type: 'resource', id: resource.id, name: resource.name };
+  }
 
   const dueIds = resource.groupIntroductions
     .filter((entry) => entry.isGranted && entry.isRetrainingDue)
     .map((entry) => entry.groupId);
   const group = groups.find((candidate) => dueIds.includes(candidate.id));
-  return group ? { type: 'group', id: group.id, name: group.name } : self;
+  return group ? { type: 'group', id: group.id, name: group.name } : null;
 }
 
 /** The day shown next to an introduced resource: of the introduction to itself, else of the group's. */

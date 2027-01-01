@@ -9,7 +9,7 @@ import {
   useTranslations,
 } from '@attraccess/plugins-frontend-ui';
 import { Label, TextArea, TextField } from '@heroui/react';
-import type { PeopleTarget } from '../../../../resources/PeopleManagement/types';
+import type { IntroductionTargetRef } from './accessModel';
 import { type PickedResource, ResourcePicker } from './ResourcePicker';
 import { UserSheet } from '../UserSheet';
 import en from './en.json';
@@ -20,7 +20,12 @@ interface GrantIntroductionsDrawerProps {
   introducedGroupIds: ReadonlySet<number>;
   /** Likewise for single resources. */
   introducedResourceIds: ReadonlySet<number>;
-  onGrant: (target: PeopleTarget, comment: string) => Promise<void>;
+  /** Rejects at the first failure, after `onGranted` ran for each target that worked. */
+  onGrant: (
+    targets: IntroductionTargetRef[],
+    comment: string,
+    onGranted: (target: IntroductionTargetRef) => void,
+  ) => Promise<void>;
   onClose: () => void;
 }
 
@@ -39,18 +44,20 @@ export function GrantIntroductionsDrawer(props: Readonly<GrantIntroductionsDrawe
   const submit = async () => {
     setIsGranting(true);
     try {
-      // One after the other, and each leaves the selection when done: after a failure only the rest is still chosen.
-      for (const id of groupIds) {
-        await onGrant({ type: 'group', id: Number(id) }, comment);
-        setGroupIds((current) => new Set([...current].filter((other) => other !== id)));
-      }
-      for (const { id } of resources) {
-        await onGrant({ type: 'resource', id }, comment);
-        setResources((current) => current.filter((other) => other.id !== id));
-      }
+      const targets: IntroductionTargetRef[] = [
+        ...groups
+          .filter(({ id }) => groupIds.has(String(id)))
+          .map(({ id, name }) => ({ type: 'group' as const, id, name })),
+        ...resources.map(({ id, name }) => ({ type: 'resource' as const, id, name })),
+      ];
+      // Each leaves the selection when it is granted: after a failure only the rest is still chosen.
+      await onGrant(targets, comment, ({ type, id }) => {
+        if (type === 'group') setGroupIds((current) => new Set([...current].filter((other) => other !== String(id))));
+        else setResources((current) => current.filter((other) => other.id !== id));
+      });
       onClose();
     } catch {
-      // The mutation showed a toast. The drawer stays open to try again.
+      // A toast says what failed. The drawer stays open to try again.
     } finally {
       setIsGranting(false);
     }

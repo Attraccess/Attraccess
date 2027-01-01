@@ -193,8 +193,10 @@ describe('renewTarget', () => {
     ).toEqual({ type: 'group', id: 1, name: 'Wood' });
   });
 
-  it('grants the resource when the due group may not be seen', () => {
+  it('renews nothing when only a group the viewer may not see is due', () => {
     const hidden = resource(3, 'Saw', { groupIntroductions: [{ groupId: null, ...given(undefined, true) }] });
-    expect(renewTarget(hidden, groups)).toEqual({ type: 'resource', id: 3, name: 'Saw' });
+    expect(renewTarget(hidden, groups)).toBeNull();
+    // A direct introduction that is not due would not help either.
+    expect(renewTarget({ ...hidden, introduction: given() }, groups)).toBeNull();
   });
 });

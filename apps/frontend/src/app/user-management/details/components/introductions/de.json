@@ -9,7 +9,6 @@
   "ofCount": "{{introduced}} von {{total}}",
   "emptyGroup": "Diese Gruppe enthält keine Ressourcen.",
   "openGroup": "Gruppe {{{name}}} öffnen",
-  "retrainingDue": "Nachschulung fällig",
   "statusFilter": {
     "label": "Status",
     "all": "Alle",
@@ -35,16 +34,21 @@
   "noMatch": {
     "search": "Keine Ressource gefunden.",
     "status": "Keine Gruppe hat diesen Status.",
+    "searchAndStatus": "In den Gruppen mit diesem Status wurde keine Ressource gefunden.",
     "clear": "Zurücksetzen"
   },
   "everyResource": {
     "title": "{{{name}}} darf jede Ressource ohne Einweisung nutzen",
-    "byRoles": "Wegen der Rolle: {{{roles}}}",
-    "byPermission": "Weil eine Rolle dieses Kontos das Ändern von Ressourcen erlaubt."
+    "byRole": "Wegen der Rolle {{{role}}}.",
+    "byRoles": "Wegen der Rollen {{{roles}}}.",
+    "byPermission": "Weil eine Rolle dieses Kontos das Ändern von Ressourcen erlaubt.",
+    "listHint": "Die Liste darunter zeigt die Einweisungen."
   },
   "empty": {
     "title": "Noch keine Einweisungen",
-    "description": "{{{name}}} kann an keiner Ressource, die eine Einweisung verlangt, eine Nutzung starten."
+    "description": "{{{name}}} kann an keiner Ressource, die eine Einweisung verlangt, eine Nutzung starten.",
+    "staffDescription": "{{{name}}} darf einige Ressourcen als Einweiser oder Wartender nutzen, kann aber an keiner anderen Ressource, die eine Einweisung verlangt, eine Nutzung starten.",
+    "hint": "Gewähren Sie eine ganze Gruppe, oder wählen Sie einzelne Ressourcen."
   },
   "resource": {
     "introducer": "Darf sie als Einweiser nutzen",
@@ -52,7 +56,8 @@
     "revokedOn": "Widerrufen am {{date}}",
     "retrainingDue": "Nachschulung fällig",
     "introduced": "Eingewiesen:",
-    "notIntroduced": "Nicht eingewiesen:"
+    "notIntroduced": "Nicht eingewiesen:",
+    "renewHiddenGroup": "Die fällige Einweisung gehört zu einer Gruppe, die Sie nicht sehen können. Erneuern muss sie jemand, der die Gruppe sehen kann."
   },
   "reason": {
     "introducer": "Darf sie als Einweiser nutzen.",
@@ -68,7 +73,8 @@
   "actions": {
     "history": "Verlauf anzeigen",
     "revoke": "Einweisung widerrufen",
-    "grant": "Einweisung erneut gewähren"
+    "grant": "Einweisung erneut gewähren",
+    "renew": "Einweisung erneuern"
   },
   "confirm": {
     "grant": {
@@ -100,13 +106,14 @@
     "exceptionHint": "Hat der Benutzer die Einweisung in eine Ressource einer Gruppe verpasst? Dann wählen Sie hier die anderen Ressourcen statt der Gruppe.",
     "comment": "Kommentar (optional)",
     "cancel": "Abbrechen",
-    "submit": "Gewähren",
-    "close": "Schließen"
+    "submit": "Gewähren"
   },
   "toasts": {
     "granted": "Einweisung gewährt",
     "revoked": "Einweisung widerrufen",
     "grantFailed": "Fehler beim Gewähren der Einweisung",
-    "revokeFailed": "Fehler beim Widerrufen der Einweisung"
+    "revokeFailed": "Fehler beim Widerrufen der Einweisung",
+    "grantedMany": "{{count}} Einweisungen gewährt",
+    "grantFailedFor": "{{{name}}}: {{{error}}}"
   }
 }

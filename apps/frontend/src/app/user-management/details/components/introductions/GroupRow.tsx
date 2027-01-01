@@ -47,48 +47,49 @@ export function GroupRow(props: Readonly<GroupRowProps>) {
   const lastPage = Math.max(1, Math.ceil(total / RESOURCES_PER_PAGE));
   const shownPage = Math.min(page, lastPage);
 
-  const action = (() => {
-    if (row.action === 'show') {
-      const label = t(isOpen ? 'row.hide' : 'row.show');
-      return isPhone ? null : (
-        <Button
-          variant="ghost"
-          size="sm"
-          className="text-accent"
-          aria-label={`${label}: ${name}`}
-          onPress={() => onOpenChange(!isOpen)}
-        >
-          {label}
-        </Button>
-      );
-    }
-    const menu = row.introduction ? (
-      <IntroductionMenu userId={userId} target={target} introduction={row.introduction} onOpenHistory={onOpenHistory} />
-    ) : null;
-    const grant =
-      canManage && row.action !== 'menu' ? (
-        <IntroductionButton
-          userId={userId}
-          action={row.action}
-          target={target}
-          label={t(row.action === 'renew' ? 'row.renew' : 'row.grantGroup')}
-          variant={row.action === 'renew' ? 'secondary' : 'ghost'}
-          data-cy={`user-access-${row.action}-group-${row.id}`}
-        />
-      ) : null;
-    return grant || menu ? (
+  let button = null;
+  if (row.action === 'show') {
+    const label = t(isOpen ? 'row.hide' : 'row.show');
+    button = isPhone ? null : (
+      <Button
+        variant="ghost"
+        size="sm"
+        className="text-accent"
+        aria-label={`${label}: ${name}`}
+        onPress={() => onOpenChange(!isOpen)}
+      >
+        {label}
+      </Button>
+    );
+  } else if (canManage && row.action !== 'menu') {
+    button = (
+      <IntroductionButton
+        userId={userId}
+        action={row.action}
+        target={target}
+        label={t(row.action === 'renew' ? 'row.renew' : 'row.grantGroup')}
+        variant={row.action === 'renew' ? 'secondary' : 'ghost'}
+        data-cy={`user-access-${row.action}-group-${row.id}`}
+      />
+    );
+  }
+  const menu = row.introduction ? (
+    <IntroductionMenu userId={userId} target={target} introduction={row.introduction} onOpenHistory={onOpenHistory} />
+  ) : null;
+  const action =
+    button || menu ? (
       <>
-        {grant}
+        {button}
         {menu}
       </>
     ) : null;
-  })();
 
   return (
     <Disclosure
       isExpanded={isOpen}
       onExpandedChange={onOpenChange}
       className="col-span-full grid grid-cols-subgrid border-b border-separator last:border-b-0"
+      data-access-row
       data-cy={`user-access-group-${row.id}`}
     >
       <div className="col-span-full grid grid-cols-subgrid items-center py-2">
@@ -122,7 +123,7 @@ export function GroupRow(props: Readonly<GroupRowProps>) {
                   {t(`status.${row.status}`)}
                 </Chip>
                 <span
-                  className="hidden h-1.5 w-24 overflow-hidden rounded-full bg-default @2xl:block"
+                  className="hidden h-1.5 w-24 overflow-hidden rounded-full bg-surface-tertiary @2xl:block"
                   aria-hidden="true"
                 >
                   <span

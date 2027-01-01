@@ -18,10 +18,13 @@ export function EveryResourceNotice({ userId, name }: Readonly<{ userId: number;
     .filter((role) => held.has(role.id))
     .filter((role) => role.rolePermissions?.some((entry) => entry.permissionKey === 'resources.update'))
     .map(roleName);
+  let reason = t('everyResource.byPermission');
+  if (reasons.length === 1) reason = t('everyResource.byRole', { role: reasons[0] });
+  else if (reasons.length > 1) reason = t('everyResource.byRoles', { roles: reasons.join(', ') });
 
   return (
     <StatusAlert status="accent" title={t('everyResource.title', { name })} data-cy="user-access-every-resource">
-      {reasons.length ? t('everyResource.byRoles', { roles: reasons.join(', ') }) : t('everyResource.byPermission')}
+      {reason} {t('everyResource.listHint')}
     </StatusAlert>
   );
 }

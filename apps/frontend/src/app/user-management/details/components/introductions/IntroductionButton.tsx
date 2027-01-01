@@ -1,8 +1,9 @@
-import { useCallback, useRef } from 'react';
+import { useCallback, useEffect, useRef } from 'react';
 import { ConfirmableButton, type ButtonProps, useTranslations } from '@attraccess/plugins-frontend-ui';
 import { IntroductionCommentField } from '../../../../resources/PeopleManagement/IntroductionCommentField';
 import type { IntroductionTargetRef } from './accessModel';
 import { useUserIntroductionMutations } from './useUserIntroductionMutations';
+import { focusAfterRemoval } from '../useKeepFocus';
 import en from './en.json';
 import de from './de.json';
 
@@ -26,29 +27,44 @@ export function IntroductionButton(props: Readonly<IntroductionButtonProps>) {
     commentRef.current = comment;
   }, []);
 
+  const wrapperRef = useRef<HTMLSpanElement>(null);
+  const isDone = useRef(false);
+  // A granted introduction needs no button any more: when it goes, the focus moves to its row, not to the page body.
+  useEffect(() => {
+    const row = wrapperRef.current?.closest<HTMLElement>('[data-access-row]');
+    return () => {
+      if (isDone.current) focusAfterRemoval(row);
+    };
+  }, []);
+
   return (
-    <ConfirmableButton
-      label={label}
-      status="info"
-      buttonProps={{
-        variant,
-        size: 'sm',
-        className: variant === 'ghost' ? 'shrink-0 text-accent' : 'shrink-0',
-        'aria-label': `${label}: ${target.name}`,
-      }}
-      confirm={{
-        title: t(`confirm.${action}.title`),
-        message: (
-          <IntroductionCommentField
-            message={t(`confirm.${action}.${target.type}`, { name: target.name })}
-            onCommentChange={setComment}
-          />
-        ),
-        confirmLabel: t(`confirm.${action}.label`),
-        confirmDataCy: 'user-introduction-grant-confirm',
-      }}
-      onConfirm={() => grant(target, commentRef.current)}
-      data-cy={props['data-cy']}
-    />
+    <span ref={wrapperRef} className="contents">
+      <ConfirmableButton
+        label={label}
+        status="info"
+        buttonProps={{
+          variant,
+          size: 'sm',
+          className: variant === 'ghost' ? 'shrink-0 text-accent' : 'shrink-0',
+          'aria-label': `${label}: ${target.name}`,
+        }}
+        confirm={{
+          title: t(`confirm.${action}.title`),
+          message: (
+            <IntroductionCommentField
+              message={t(`confirm.${action}.${target.type}`, { name: target.name })}
+              onCommentChange={setComment}
+            />
+          ),
+          confirmLabel: t(`confirm.${action}.label`),
+          confirmDataCy: 'user-introduction-grant-confirm',
+        }}
+        onConfirm={async () => {
+          await grant(target, commentRef.current);
+          isDone.current = true;
+        }}
+        data-cy={props['data-cy']}
+      />
+    </span>
   );
 }

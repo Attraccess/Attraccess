@@ -6,6 +6,7 @@ import {
   SelectableCardList,
   TableDataLoadingIndicator,
   useDataTableQuery,
+  useDebouncedQuery,
   useTranslations,
 } from '@attraccess/plugins-frontend-ui';
 import { SearchField } from '@heroui/react';
@@ -31,14 +32,15 @@ interface ResourcePickerProps {
 export function ResourcePicker({ introducedIds, selected, onSelectionChange }: Readonly<ResourcePickerProps>) {
   const { t } = useTranslations({ en, de });
   const [search, setSearch] = useState('');
+  const searched = useDebouncedQuery(search.trim());
   const query = useGetAllResources<PaginatedResourceResponseDto>(
-    { query: { search: search.trim(), page: 1, limit: MAX_RESULTS } },
+    { query: { search: searched, page: 1, limit: MAX_RESULTS } },
     undefined,
     {
       placeholderData: keepPreviousData,
     },
   );
-  const { error, isLoading } = useDataTableQuery(query, { resetKey: search });
+  const { error, isLoading } = useDataTableQuery(query, { resetKey: searched });
   const selectedIds = new Set(selected.map(({ id }) => String(id)));
   const found = (query.data?.data ?? []).filter(({ id }) => !selectedIds.has(String(id)));
   const items: PickedResource[] = [...selected, ...found.map(({ id, name }) => ({ id, name }))];

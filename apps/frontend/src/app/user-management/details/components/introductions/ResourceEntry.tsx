@@ -32,6 +32,7 @@ export function ResourceEntry(props: Readonly<ResourceEntryProps>) {
   const since = introducedSince(resource);
   const target: IntroductionTargetRef = { type: 'resource', id: resource.id, name: resource.name };
   const revokedOn = revokedSince(resource);
+  const renewal = canManage && resource.isRetrainingDue ? renewTarget(resource, groups) : null;
 
   let icon = <XIcon className="size-4 shrink-0 text-muted" aria-hidden="true" />;
   if (resource.isRetrainingDue) {
@@ -49,10 +50,12 @@ export function ResourceEntry(props: Readonly<ResourceEntryProps>) {
     else if (resource.isMaintainer) notes.push(t('resource.maintainer'));
     if (revokedOn) notes.push(t('resource.revokedOn', { date: formatDate(revokedOn) }));
   }
+  if (canManage && resource.isRetrainingDue && !renewal) notes.push(t('resource.renewHiddenGroup'));
 
   return (
     <li
       className="flex min-h-10 flex-wrap items-center gap-x-2 gap-y-1"
+      data-access-row
       data-cy={`user-access-resource-${resource.id}`}
     >
       {icon}
@@ -74,11 +77,11 @@ export function ResourceEntry(props: Readonly<ResourceEntryProps>) {
       </div>
       <div className="ml-auto flex shrink-0 items-center gap-2">
         {since && !reason ? <span className="text-sm text-muted">{formatDate(since)}</span> : null}
-        {canManage && resource.isRetrainingDue ? (
+        {renewal ? (
           <IntroductionButton
             userId={userId}
             action="renew"
-            target={renewTarget(resource, groups)}
+            target={renewal}
             label={t('row.renew')}
             data-cy={`user-access-renew-resource-${resource.id}`}
           />
