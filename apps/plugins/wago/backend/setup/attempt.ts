@@ -268,6 +268,9 @@ export class Attempt {
         throw setupError(error, 'secure-access-failed');
       });
     }
+    // Securing ends with a restart of the controller: it is ready when its live values arrive again.
+    const restarted = Date.now();
+    await this.waitFor(() => managed.live(controllerId, restarted));
     await managed.confirmRuntime(controllerId);
     return controllerId;
   }

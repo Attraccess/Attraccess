@@ -87,6 +87,10 @@ describe('setting up a controller', () => {
     expect(done.controllerId).toEqual(expect.any(Number));
     expect(controller.keyInstalled).toBe(false);
     expect(world.managed.secure).toHaveBeenCalled();
+    // Securing restarts the controller, so its live values are waited for once more.
+    expect(world.managed.live.mock.invocationCallOrder.at(-1)).toBeGreaterThan(
+      world.managed.secure.mock.invocationCallOrder[0],
+    );
     expect((await world.tables.commissioningSessions.get(done.id))?.setupKey).toBeNull();
     expect(world.context.notifications.dispatch).toHaveBeenCalledWith(
       expect.objectContaining({ recipients: [42], title: 'Pool house ist bereit' }),

@@ -7,7 +7,7 @@
 
 Use this guide to commission a WAGO CC100 `751-9301`, `751-9401`, `751-9402` or `751-9403` (see [Supported controller variants](#supported-controller-variants)) into an on-premises, air-gapped Attraccess installation. The local Attraccess server and controller must be on the same private network.
 
-Setting up a controller takes two screens and then about 20 minutes of waiting.
+Setting up a controller takes two screens and then about 25 minutes of waiting.
 
 > [!WARNING]
 > The setup erases the controller. Its current program stops for good, CODESYS is permanently disabled and other workloads may be removed. Attraccess does not back up or restore anything. Switch off the equipment connected to the controller first.

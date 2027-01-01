@@ -5,7 +5,7 @@ export const SETUP_STEPS = ['check', 'prepare', 'install', 'connect'] as const;
 export type SetupStep = (typeof SETUP_STEPS)[number];
 
 /** Typical minutes of each step on a CC100; the waiting screen computes the remaining time from them. */
-export const SETUP_STEP_MINUTES: Record<SetupStep, number> = { check: 1, prepare: 5, install: 10, connect: 5 };
+export const SETUP_STEP_MINUTES: Record<SetupStep, number> = { check: 1, prepare: 4, install: 11, connect: 9 };
 
 export type SetupState = 'running' | 'failed' | 'stopped' | 'done';
 
