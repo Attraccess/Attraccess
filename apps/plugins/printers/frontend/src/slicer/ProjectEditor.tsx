@@ -7,7 +7,6 @@ import { applicableOptions } from '../../../shared/slicer/options';
 import type { PlateObject, ProjectView, SliceChoices, SlicerContext } from '../../../shared/slicer/types';
 import { usePrinterTranslations } from '../i18n';
 import { errorText } from '../shared/errorText';
-import { isRunning } from '../shared/format';
 import { useIsMounted } from '../shared/useIsMounted';
 import { useStable } from '../shared/useStable';
 import { colorNotes } from './colorNotes';
@@ -45,6 +44,7 @@ import { usePrinterView } from './usePrinterView';
 import { useShownResult } from './useShownResult';
 import { useSliceEnd } from './useSliceEnd';
 import { useSlicing } from './useSlicing';
+import { useStartedPrint } from './useStartedPrint';
 import { useUndoKeys } from './useUndoKeys';
 import { useUnplaced } from './useUnplaced';
 
@@ -93,8 +93,6 @@ export function ProjectEditor({
   const [side, setSide] = useState<EditorSide>('prepare');
   /** The kept result the print dialog is open for. */
   const [printing, setPrinting] = useState<number | null>(null);
-  /** The kept result that was started from here, and what was known of the printer then. */
-  const [started, setStarted] = useState<{ fileId: number; view: unknown } | null>(null);
   const picture = useRef<TakePicture>(null);
   const isLeaving = useRef(false);
   const file = useDraft(project);
@@ -238,12 +236,7 @@ export function ProjectEditor({
     if (printer.error) void printer.refresh();
   };
   const selectedObject = unplaced.find((item) => item.id === selected) ?? null;
-  const isSending = printer.view?.starting === 'sending';
-  const isUnderWay = isSending || isRunning(printer.view?.state ?? null);
-  // It ended, or never began: what the printer does next is not this print.
-  if (started && !isUnderWay && printer.view !== started.view) setStarted(null);
-  const startedState = isSending ? 'sending' : 'printing';
-  const startedHere = started && started.fileId === fileId ? startedState : null;
+  const { started, startedHere, setStarted } = useStartedPrint(printer.view, fileId);
   return (
     <>
       <SaveGuard isUnsaved={file.isUnsaved} save={flush} isLeaving={isLeaving} />
