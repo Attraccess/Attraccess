@@ -6,6 +6,7 @@ import { useNavigate } from 'react-router-dom';
 import { Permission, RoleWithUsageDto } from '@attraccess/react-query-client';
 import { Button, DataTableColumn, TableRowActions, useTranslations } from '@attraccess/plugins-frontend-ui';
 import { useRbacCatalogTranslations } from '../../../../hooks/useRbacCatalogTranslations';
+import { useShownPermissions } from '../../../../components/permissionPicker/useShownPermissions';
 import { RolePermissionsCell } from './RolePermissionsCell';
 import en from './en.json';
 import de from './de.json';
@@ -22,6 +23,7 @@ export function useRoleColumns(options: RoleColumnsOptions): DataTableColumn<Rol
   const { t } = useTranslations({ en, de });
   const { roleName, roleDescription } = useRbacCatalogTranslations();
   const navigate = useNavigate();
+  const isShown = useShownPermissions();
 
   return [
     {
@@ -68,7 +70,7 @@ export function useRoleColumns(options: RoleColumnsOptions): DataTableColumn<Rol
       width: '0',
       className: 'hidden sm:table-cell text-center',
       sortable: true,
-      sortValue: (role) => role.rolePermissions?.length ?? 0,
+      sortValue: (role) => (role.rolePermissions ?? []).filter((rp) => isShown(rp.permissionKey)).length,
       cell: (role) => <RolePermissionsCell role={role} permissions={options.permissions} onEdit={onEdit} />,
     },
     {

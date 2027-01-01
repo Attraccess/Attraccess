@@ -23,6 +23,9 @@ vi.mock('@attraccess/plugins-frontend-ui', async (importOriginal) => ({
   }),
   DateTimeDisplay: ({ date }: { date: string }) => <span>{`at ${date}`}</span>,
 }));
+vi.mock('../../../components/permissionPicker/useShownPermissions', () => ({
+  useShownPermissions: () => () => true,
+}));
 vi.mock('../../../components/toastProvider', () => ({ useToastMessage: () => ({ showToast: state.toast }) }));
 vi.mock('../../../hooks/useRbacCatalogTranslations', () => ({
   useRbacCatalogTranslations: () => ({

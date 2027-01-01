@@ -9,6 +9,7 @@ const hoisted = vi.hoisted(() => ({
   locale: 'en',
   rolesLoading: false,
   failure: undefined as object | undefined,
+  hiddenPermissions: [] as string[],
   listPermissions: vi.fn(() => ({ data: [] })),
   roles: [
     {
@@ -32,6 +33,10 @@ vi.mock('@attraccess/react-query-client', () => ({
     },
 }));
 
+vi.mock('../../../../components/permissionPicker/useShownPermissions', () => ({
+  useShownPermissions: () => (key: string) => !hoisted.hiddenPermissions.includes(key),
+}));
+
 vi.mock('@attraccess/plugins-frontend-ui', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@attraccess/plugins-frontend-ui')>()),
   ...(await (() => ({
@@ -52,6 +57,7 @@ vi.mock('@attraccess/plugins-frontend-ui', async (importOriginal) => ({
 
 vi.mock('../../../../hooks/useRbacCatalogTranslations', () => ({
   useRbacCatalogTranslations: () => ({
+    permissionLabel: (permission: { key: string }) => permission.key,
     roleName: (role: { name: string }) => role.name,
     roleDescription: (role: { description: string | null }) => role.description ?? '',
   }),
@@ -69,6 +75,7 @@ describe('RolesSection', () => {
     hoisted.locale = 'en';
     hoisted.rolesLoading = false;
     hoisted.failure = undefined;
+    hoisted.hiddenPermissions = [];
     hoisted.listPermissions.mockClear();
   });
 
@@ -99,6 +106,21 @@ describe('RolesSection', () => {
     rerender(renderRolesSection());
 
     expect(sourceChip()).toHaveTextContent('Eigene');
+  });
+
+  it('does not count the permissions of a missing module', () => {
+    const [role] = hoisted.roles;
+    hoisted.roles = [
+      { ...role, rolePermissions: [{ permissionKey: 'resources.read' }, { permissionKey: 'billing.read' }] as never[] },
+    ];
+    hoisted.hiddenPermissions = ['billing.read'];
+    render(
+      <MemoryRouter>
+        <RolesSection />
+      </MemoryRouter>,
+    );
+    expect(document.querySelector('[data-cy="roles-table-permissions-custom-role"]')).toHaveTextContent(/^1$/);
+    hoisted.roles = [role];
   });
 
   it('shows that the roles could not be loaded, with a retry', () => {
