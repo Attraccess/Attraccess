@@ -61,6 +61,17 @@ const SPECS: Spec[] = [
     variables: ['printer.name', 'print.fileName', 'print.reason'],
   },
   {
+    id: 'print-unconfirmed',
+    label: { en: '3D print start not confirmed', de: 'Start des 3D-Drucks nicht bestätigt' },
+    subject: ['Did your print on {{printer.name}} start?', 'Hat Ihr Druck auf {{printer.name}} begonnen?'],
+    text: [
+      'It is not known whether your print “{{print.fileName}}” on {{printer.name}} started: {{print.reason}}',
+      'Es ist nicht bekannt, ob Ihr Druck „{{print.fileName}}“ auf {{printer.name}} begonnen hat: {{print.reason}}',
+    ],
+    button: ['Open in Attraccess', 'In Attraccess öffnen'],
+    variables: ['printer.name', 'print.fileName', 'print.reason'],
+  },
+  {
     id: 'print-without-session',
     label: { en: '3D print without a session', de: '3D-Druck ohne Sitzung' },
     subject: ['A print without a session on {{printer.name}}', 'Druck ohne Sitzung auf {{printer.name}}'],

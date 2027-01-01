@@ -121,7 +121,7 @@ const FAILURES = {
   profile_unknown: [
     409,
     'A slicing profile of this printer is not available any more. A manager has to choose it again.',
-    'Ein Slicing-Profil dieses Druckers ist nicht mehr verfügbar. Die Verwaltung muss es neu wählen.',
+    'Ein Slicing-Profil dieses Druckers ist nicht mehr verfügbar. Verantwortliche müssen es neu wählen.',
   ],
   profile_invalid: [400, 'This is not an OrcaSlicer profile.', 'Das ist kein OrcaSlicer-Profil.'],
   profile_parent_unknown: [
@@ -164,6 +164,11 @@ const FAILURES = {
     'The chosen filament "{name}" is no longer offered for this printer and nozzle. Choose another one.',
     'Das gewählte Filament „{name}“ wird für diesen Drucker und diese Düse nicht mehr angeboten. Wählen Sie ein anderes.',
   ],
+  filament_gone_imported: [
+    409,
+    'The imported filament profile chosen before is no longer offered for this printer and nozzle. Choose another one.',
+    'Das zuvor gewählte importierte Filamentprofil wird für diesen Drucker und diese Düse nicht mehr angeboten. Wählen Sie ein anderes.',
+  ],
   profile_nozzles: [
     400,
     'Printers with more than one nozzle cannot be sliced for here. Choose a profile with one nozzle.',
@@ -172,7 +177,7 @@ const FAILURES = {
   profiles_mismatch: [
     422,
     'The slicing profiles of this printer do not fit together. A manager has to choose them again.',
-    'Die Slicing-Profile dieses Druckers passen nicht zusammen. Die Verwaltung muss sie neu wählen.',
+    'Die Slicing-Profile dieses Druckers passen nicht zusammen. Verantwortliche müssen sie neu wählen.',
   ],
   profile_missing: [404, 'The profile does not exist.', 'Das Profil gibt es nicht.'],
   project_missing: [404, 'The file does not exist.', 'Die Datei gibt es nicht.'],
@@ -212,7 +217,7 @@ const FAILURES = {
   material_not_offered: [
     409,
     'This printer is not set up for slicing with {material}. Choose another slot, or ask a manager to add the material.',
-    'Dieser Drucker ist nicht für das Slicen mit {material} eingerichtet. Wählen Sie einen anderen Materialplatz oder bitten Sie die Verwaltung, das Material hinzuzufügen.',
+    'Dieser Drucker ist nicht für das Slicen mit {material} eingerichtet. Wählen Sie einen anderen Materialplatz oder bitten Sie Verantwortliche, das Material hinzuzufügen.',
   ],
   spool_not_offered: [
     409,

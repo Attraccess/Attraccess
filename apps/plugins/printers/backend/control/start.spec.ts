@@ -1,6 +1,6 @@
 import { Readable } from 'node:stream';
 import { PENDING_START_MS } from '../constants';
-import type { MaterialSlot } from '../drivers/contract';
+import { PrinterError, type MaterialSlot } from '../drivers/contract';
 import { actor, PrinterRig } from '../testing/rig.test-utils';
 import type { FileRow, PendingStart } from '../storage';
 import { PrinterFailure } from './failure';
@@ -19,6 +19,7 @@ describe('starting a file', () => {
   let sends = 0;
 
   beforeEach(async () => {
+    sends = 0;
     rig = await new PrinterRig().start();
     ({ id, device } = await rig.addPrinter());
     device.report({});
@@ -93,6 +94,32 @@ describe('starting a file', () => {
     });
     expect(JSON.stringify(rig.dispatch.mock.calls)).not.toContain('secret');
     expect(await pending()).toBeNull();
+  });
+
+  it('does not say that a print did not start when nobody knows', async () => {
+    slowUpload();
+    device.result = { outcome: 'unconfirmed' };
+    expect(await start()).toBe('sending');
+    arrive();
+    await soon();
+    expect(rig.dispatch).toHaveBeenCalledTimes(1);
+    expect(rig.dispatch.mock.calls[0][0]).toMatchObject({
+      title: 'Did your print start?',
+      email: { template: 'print-unconfirmed' },
+    });
+    expect(startState(await printer(), rig.now)).toBe('unconfirmed');
+  });
+
+  it.each([
+    [new PrinterError('auth_failed'), 'rejected_credentials'],
+    [new PrinterError('rejected', 'status_507'), 'rejected_status'],
+    [new PrinterError('rejected', '192.0.2.3 said no'), 'upload_failed'],
+  ])('says why the printer did not take the file: %s', async (error, expected) => {
+    slowUpload();
+    const refused = start(60_000);
+    while (sends === 0) await soon();
+    arrive(error);
+    expect(await code(refused)).toBe(expected);
   });
 
   it('answers with the failure itself when it is known in time', async () => {

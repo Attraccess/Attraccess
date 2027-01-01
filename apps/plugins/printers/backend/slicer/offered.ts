@@ -2,7 +2,8 @@
 import type { MachineOptions, ProfileValues } from '@attraccess/slicer-contract';
 import type { OfferedFilament } from '../../shared/slicer/materials';
 import { BED_TEMPERATURE_KEYS, SLICE_OPTIONS } from '../../shared/slicer/options';
-import { importedKey, type OfferedProcess, type ProfileRef } from '../../shared/slicer/types';
+import { importedKey, isImportedKey, type OfferedProcess, type ProfileRef } from '../../shared/slicer/types';
+import { PrinterFailure } from '../control/failure';
 import type { SlicerProfileRow } from '../storage';
 import { defaultsOf, first, list, materialProfileOf, number } from './profile-values';
 
@@ -22,6 +23,12 @@ export interface ProfileInfo {
   printers: string[];
   values: ProfileValues;
 }
+
+/** Somebody chose a filament that is not offered any more. */
+export const filamentGone = (key: string): PrinterFailure =>
+  isImportedKey(key)
+    ? new PrinterFailure('filament_gone_imported')
+    : new PrinterFailure('filament_gone', { name: key });
 
 const TOWER_WIDTH = 35;
 

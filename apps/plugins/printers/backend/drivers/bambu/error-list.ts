@@ -26,8 +26,10 @@ export async function downloadErrorList(language: ErrorLanguage): Promise<unknow
   return JSON.parse((await readLimited(response, MAX_BYTES)).toString('utf8'));
 }
 
+/** Cut first: the time the patterns take grows with the square of the length. */
 const plain = (text: string): string =>
   text
+    .slice(0, 4 * MAX_TEXT)
     .replace(/<[^>]*>/g, ' ')
     .replace(/[\p{Cc}\p{Cf}]/gu, ' ')
     .replace(/\s+/g, ' ')
@@ -46,7 +48,9 @@ export function readErrorList(answer: unknown, language: ErrorLanguage): ErrorLi
       const code = entry?.['ecode'];
       const text = entry?.['intro'];
       if (typeof code !== 'string' || typeof text !== 'string') continue;
-      if (/^([0-9a-f]{8}|[0-9a-f]{16})$/i.test(code) && plain(text)) list[code.toUpperCase()] = plain(text);
+      if (!/^([0-9a-f]{8}|[0-9a-f]{16})$/i.test(code)) continue;
+      const shown = plain(text);
+      if (shown) list[code.toUpperCase()] = shown;
     }
   }
   return Object.keys(list).length ? list : null;

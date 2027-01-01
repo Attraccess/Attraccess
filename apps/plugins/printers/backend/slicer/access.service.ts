@@ -15,6 +15,7 @@ import { PrinterFailure } from '../control/failure';
 import { PrinterConnections } from '../printers/connections.service';
 import type { PrinterRow } from '../storage';
 import { PRESENCE_MS, SlicerClient } from './client';
+import { filamentGone } from './offered';
 import { SlicerProfiles, type MachineCache } from './profiles.service';
 import { FileReadiness, nozzleOf } from './readiness.service';
 import { SlicerSettings } from './settings.service';
@@ -153,7 +154,7 @@ export class SlicerAccess {
       if (isNew(next.process, stored.process, processes)) throw new PrinterFailure('process_gone');
       const filaments = offer?.filaments.map((filament) => filament.key) ?? [];
       for (const [place, name] of Object.entries(next.filaments))
-        if (isNew(name, stored.filaments[place], filaments)) throw new PrinterFailure('filament_gone', { name });
+        if (isNew(name, stored.filaments[place], filaments)) throw filamentGone(name);
     };
     return { limits: machine[key].limits, check };
   }

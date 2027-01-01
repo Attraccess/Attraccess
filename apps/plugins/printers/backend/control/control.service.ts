@@ -20,7 +20,7 @@ import type { FileRow, PendingStart, PrinterRow, PrintRow } from '../storage';
 import { PrinterAccess, type PrinterRights } from './access.service';
 import { PrinterFailure } from './failure';
 import { checkedMapping, suggestedMapping } from './materials';
-import { refusalFailure, textOf } from './refusal';
+import { explained, refusalFailure, uploadFailure } from './refusal';
 import { startState } from './starting';
 
 export type ControlAction = 'pause' | 'resume' | 'cancel' | 'light';
@@ -210,8 +210,8 @@ export class PrinterControl {
       const copy = await this.files.copyToSend(file);
       const path = await connection
         .uploadFile(copy.path, file.name)
-        .catch(() => {
-          throw new PrinterFailure('upload_failed');
+        .catch((error) => {
+          throw uploadFailure(error);
         })
         .finally(copy.remove);
       clearInterval(renewing);
@@ -278,7 +278,8 @@ export class PrinterControl {
     if (!(error instanceof PrinterFailure))
       this.context.logger.warn?.(`A print was not started: ${error instanceof Error ? error.message : error}`);
     const message = { key: `start-${token}`, printerName: printer.name, fileName: file.name, url: pageOf(printer) };
-    const reason = textOf(error instanceof PrinterFailure ? error : new PrinterFailure('rejected'));
-    await this.notifier.notStarted(actor.id, message, reason);
+    const failure = error instanceof PrinterFailure ? error : new PrinterFailure('rejected');
+    if (failure.code === 'unconfirmed') await this.notifier.unconfirmed(actor.id, message, explained(failure));
+    else await this.notifier.notStarted(actor.id, message, explained(failure));
   }
 }

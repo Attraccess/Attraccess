@@ -23,7 +23,7 @@ import {
 } from '../../shared/slicer/types';
 import { PrinterFailure } from '../control/failure';
 import type { StoredEntry } from './heavy/tasks';
-import type { ListedFilament, ListedProcess } from './offered';
+import { filamentGone, type ListedFilament, type ListedProcess } from './offered';
 import type { NozzleOffer } from './profiles.service';
 
 export interface PlanInput {
@@ -115,8 +115,7 @@ const entryOf = (object: PlateObject, extruder: number, paintExtruders: number[]
 
 /** A chosen filament must still be offered; what is only proposed follows what there is. */
 function requireOffered({ filaments }: NozzleOffer, chosen: string | undefined): void {
-  if (chosen !== undefined && !filaments.some(({ key }) => key === chosen))
-    throw new PrinterFailure('filament_gone', { name: chosen });
+  if (chosen !== undefined && !filaments.some(({ key }) => key === chosen)) throw filamentGone(chosen);
 }
 
 const offerOf = ({ offer }: PlanInput) => ({
