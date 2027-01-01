@@ -2,7 +2,7 @@ import { Entity, PrimaryGeneratedColumn, Column, ManyToOne, JoinColumn, Index } 
 import type { DashboardPinItemType, DashboardPinSize } from '@attraccess/application-models';
 import { User } from './user.entity';
 
-/** One entry on a user's personal dashboard: a page path, a resource id or a widget id, in the user's order. */
+/** One entry on a user's personal dashboard: a page path, resource, saved statistics view or widget, in the user's order. */
 @Entity()
 @Index('IDX_dashboard_pin_user_position', ['userId', 'position'], { unique: true })
 @Index('IDX_dashboard_pin_user_item', ['userId', 'itemType', 'itemId'], { unique: true })
@@ -16,7 +16,7 @@ export class DashboardPin {
   @Column({ type: 'text' })
   itemType!: DashboardPinItemType;
 
-  /** The route path of a page pin, the decimal id of a resource pin, or the id of a widget pin. */
+  /** The route path of a page pin, the decimal id of a resource or saved statistics view pin, or the id of a widget pin. */
   @Column({ type: 'text' })
   itemId!: string;
 
