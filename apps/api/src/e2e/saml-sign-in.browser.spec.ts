@@ -179,11 +179,14 @@ describe('SAML sign-in from a real browser', () => {
     return user ? db.getRepository(Session).count({ where: { userId: user.id } }) : 0;
   };
   /** A refused answer goes back to the application with a code, and nothing the identity provider wrote. */
-  const expectFailedSignIn = (response: { status: () => number; headers: () => Record<string, string> }) => {
+  const expectFailedSignIn = (
+    response: { status: () => number; headers: () => Record<string, string> },
+    code = 'SsoSignInFailed',
+  ) => {
     expect(response.status()).toBe(302);
     const location = new URL(response.headers().location);
     expect(location.origin).toBe(appUrl);
-    expect(location.searchParams.get('ssoError')).toBe('SsoSignInFailed');
+    expect(location.searchParams.get('ssoError')).toBe(code);
   };
   const callbackAnswers = () => answers.filter((a) => a.method === 'POST' && a.url === callbackPath());
 
@@ -304,5 +307,36 @@ describe('SAML sign-in from a real browser', () => {
     expectFailedSignIn(replay);
     expect(await authCookie()).toBe(sessionCookie);
     expect(await sessionsOf(user.email)).toBe(1);
+  });
+
+  it('(f) returns to the opened page and says "cancelled" when the identity provider denies the sign-in', async () => {
+    idpPostsBack = false;
+    await startSignIn(context, { nameID: 'denied', email: 'denied@example.invalid' });
+    const status = 'urn:oasis:names:tc:SAML:2.0:status';
+    const denied =
+      '<samlp:Response xmlns:samlp="urn:oasis:names:tc:SAML:2.0:protocol"><samlp:Status>' +
+      `<samlp:StatusCode Value="${status}:Responder"><samlp:StatusCode Value="${status}:RequestDenied"/>` +
+      '</samlp:StatusCode></samlp:Status></samlp:Response>';
+
+    const response = await autoSubmitFrom(siblingUrl, {
+      SAMLResponse: Buffer.from(denied).toString('base64'),
+      RelayState: issued[0].RelayState,
+    });
+
+    expectFailedSignIn(response, 'SsoSignInCancelled');
+    expect(response.headers().location).toContain(`${LANDING}`);
+    expect(await authCookie()).toBeUndefined();
+  });
+
+  it('(g) says "not available" when the provider is deleted while the sign-in is pending', async () => {
+    idpPostsBack = false;
+    await startSignIn(context, { nameID: 'gone', email: 'gone@example.invalid' });
+    await db.getRepository(SSOProvider).delete(providerId);
+
+    const response = await autoSubmitFrom(siblingUrl, issued[0]);
+
+    expectFailedSignIn(response, 'SsoSignInUnavailable');
+    expect(response.headers().location).toContain(`${LANDING}`);
+    expect(await authCookie()).toBeUndefined();
   });
 });
