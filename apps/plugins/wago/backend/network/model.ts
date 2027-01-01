@@ -1,4 +1,5 @@
 import { BadRequestException, ConflictException } from '@nestjs/common';
+import { isPrivateIpv4 } from '../../shared/private-address';
 
 export type NetworkInput = { targetHost: string; mqttServerId: number | null };
 
@@ -44,18 +45,7 @@ export function networkChangeInput(body: unknown): NetworkInput {
   if (
     Object.keys(input).some((k) => !['targetHost', 'mqttServerId'].includes(k)) ||
     typeof input.targetHost !== 'string' ||
-    !/^(?:\d{1,3}\.){3}\d{1,3}$/.test(input.targetHost)
-  )
-    throw new BadRequestException('Enter the CC100 private IPv4 address.');
-  const octets = input.targetHost.split('.').map(Number);
-  if (
-    octets.some((n) => n > 255) ||
-    octets.join('.') !== input.targetHost ||
-    !(
-      octets[0] === 10 ||
-      (octets[0] === 172 && octets[1] >= 16 && octets[1] <= 31) ||
-      (octets[0] === 192 && octets[1] === 168)
-    )
+    !isPrivateIpv4(input.targetHost)
   )
     throw new BadRequestException('Enter the CC100 private IPv4 address.');
   if (input.mqttServerId !== null && (!Number.isSafeInteger(input.mqttServerId) || input.mqttServerId <= 0))

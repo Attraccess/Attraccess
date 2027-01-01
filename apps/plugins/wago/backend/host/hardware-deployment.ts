@@ -12,6 +12,7 @@ import { wagoHostIoGuardShell } from './host-io-guard';
 import { wagoPrivilegeProbeShell } from './privilege-probe';
 import { wagoSerialDeploymentPreflight } from './serial-deployment';
 import { wagoShellStat } from './shell/stat';
+import { shellQuote } from '../ssh/quote';
 
 export const WAGO_DIN = '/sys/devices/platform/soc/44009000.spi/spi_master/spi0/spi0.0/din';
 
@@ -105,16 +106,12 @@ done
 `;
 }
 
-function quote(value: string): string {
-  return `'${value.replaceAll("'", "'\\''")}'`;
-}
-
 export const WAGO_HARDWARE_PROFILE = CC100_DIGITAL_PROFILE_ID;
 
 export function rootValue(testRoot: string): string {
   if (testRoot && (!testRoot.startsWith('/') || testRoot === '/' || /[\n,]/.test(testRoot)))
     throw new Error('Test root must be an absolute isolated directory without commas');
-  return quote(testRoot.replace(/\/$/, ''));
+  return shellQuote(testRoot.replace(/\/$/, ''));
 }
 
 /** A missing daemon is not evidence that its container/shim has stopped. */
@@ -137,10 +134,9 @@ export function runtimeContainment(): string {
 /** Recheck under the install lock immediately before any runtime transaction. */
 export function wagoHardwareDeploymentPreflightScript(
   testRoot = '',
-  boundedDocker = true,
   profile: Cc100HardwareProfile = WAGO_HARDWARE_PROFILE,
 ): string {
-  return `${checks(testRoot, boundedDocker)}
+  return `${checks(testRoot)}
 [ "$platform" = supported ] || { echo "$platform" >&2; exit 1; }
 [ "$hardware" = accessible ] || { echo "$hardware" >&2; exit 1; }
 [ "$docker_state" = running ] || { echo "$docker_state: $provision" >&2; exit 1; }
@@ -157,7 +153,7 @@ export function wagoHardwareDeploymentDockerArgs(
   if (!isCc100HardwareProfile(profile)) throw new Error('Unsupported CC100 hardware profile');
   const serial =
     profile === CC100_MODBUS_PROFILE_ID
-      ? ` --group-add "$wago_serial_gid" --device ${quote(`${testRoot}${CC100_SERIAL_HOST_PATH}:${CC100_SERIAL_PATH}:rw`)}`
+      ? ` --group-add "$wago_serial_gid" --device ${shellQuote(`${testRoot}${CC100_SERIAL_HOST_PATH}:${CC100_SERIAL_PATH}:rw`)}`
       : '';
   // Preflight sets wago_led_* only for present LED files; quoted words survive the :+ expansion.
   const leds = (['green', 'red'] as const)
@@ -168,12 +164,12 @@ export function wagoHardwareDeploymentDockerArgs(
     .join('');
   // Preflight sets wago_onboard_shm on the 751-9402 only, wago_onboard_registers otherwise: then the block replaces the
   // DIN/DOUT registers.
-  const registers = `--mount ${quote(`type=bind,src=${testRoot}${WAGO_DIN},dst=/run/attraccess-wago/io/din,readonly`)} --mount ${quote(`type=bind,src=${testRoot}${WAGO_DOUT},dst=/run/attraccess-wago/io/dout`)}`;
+  const registers = `--mount ${shellQuote(`type=bind,src=${testRoot}${WAGO_DIN},dst=/run/attraccess-wago/io/din,readonly`)} --mount ${shellQuote(`type=bind,src=${testRoot}${WAGO_DOUT},dst=/run/attraccess-wago/io/dout`)}`;
   const onboard = `\${wago_onboard_shm:+--env WAGO_ONBOARD_IO=shared-memory --device "$root/dev/ONBOARD_IO:/run/attraccess-wago/io/onboard:rw"}\${wago_onboard_registers:+${registers}}`;
   return `--user 10001:10001 --cap-drop ALL --security-opt no-new-privileges --network host --env WAGO_HARDWARE_PROFILE=${profile} ${onboard}${leds}${serial}`;
 }
 
-export function checks(testRoot: string, boundedDocker = true, inspectHostWriters = true): string {
+export function checks(testRoot: string, inspectHostWriters = true): string {
   return `set -eu
 ${wagoShellStat()}
 root=${rootValue(testRoot)}
@@ -182,7 +178,7 @@ unset DOCKER_HOST DOCKER_CONTEXT DOCKER_TLS_VERIFY DOCKER_CERT_PATH
 export DOCKER_HOST=unix:///var/run/docker.sock
 docker_cli=$(command -v docker || :)
 daemon_cli=$(command -v dockerd || :)
-docker() { ${boundedDocker ? 'timeout -k 5 10 "$docker_cli"' : 'command docker'} --host unix:///var/run/docker.sock "$@"; }
+docker() { timeout -k 5 10 "$docker_cli" --host unix:///var/run/docker.sock "$@"; }
 config_docker=missing
 [ ! -x "$root/etc/config-tools/config_docker" ] || config_docker=present
 platform=unsupported-firmware
@@ -287,7 +283,7 @@ if [ "$platform" = supported ] && [ -n "$docker_cli" ] && [ -n "$daemon_cli" ] &
   [ -x "$root/etc/config-tools/config_runtime" ] && [ -x "$root/etc/init.d/runtime" ] &&
   [ -x "$root/etc/init.d/dockerd" ]; then
   provision=prepare-controller
-  installed=$(${boundedDocker ? 'timeout -k 5 10 ' : ''}"$root/etc/config-tools/get_docker_config" install-status) || exit 1
+  installed=$(timeout -k 5 10 "$root/etc/config-tools/get_docker_config" install-status) || exit 1
   case "$installed" in
     installed) ;;
     'not installed') provision=install-vendor-runtime ;;

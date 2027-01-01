@@ -106,11 +106,6 @@ export class WagoService extends WagoSubscriptions implements OnApplicationBoots
     }
   }
 
-  /** Whether a claim, also a manual one, or a removal of this controller is running in this process. */
-  isClaimLocked(id: number): boolean {
-    return this.claimLocks.has(id);
-  }
-
   protected async withClaimLock<T>(id: number, operation: () => Promise<T>): Promise<T> {
     const previous = this.claimLocks.get(id) ?? Promise.resolve();
     let release!: () => void;

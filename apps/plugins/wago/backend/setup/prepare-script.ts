@@ -69,7 +69,7 @@ test "$(docker version --format '{{.Server.Version}}')" = 25.0.4 || fail 'Unsupp
 ${checks(testRoot)}
 [ "$exclusivity" = clear ] || fail "$exclusivity"
 ${hardwareOwnership()}
-${wagoHardwareDeploymentPreflightScript(testRoot, true, profile)}
+${wagoHardwareDeploymentPreflightScript(testRoot, profile)}
 test ! -L "$root/etc/rc.d/S99_zz_attraccess_wago" || fail 'Invalid runtime boot hook'
 wago_require_root_directory "$root/etc/rc.d" || fail 'Unsafe boot directory'
 boot_stage=$(mktemp "$root/etc/rc.d/.attraccess-wago-stage.XXXXXX")

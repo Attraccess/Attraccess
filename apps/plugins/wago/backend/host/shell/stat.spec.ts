@@ -7,7 +7,7 @@ import { wagoHardwareDeploymentPreflightScript } from '../hardware-deployment';
 import { prepareScript } from '../../setup/prepare-script';
 import { CC100_DIGITAL_PROFILE_ID } from '../../../shared/hardware-profile';
 import { wagoHostIoGuardShell } from '../host-io-guard';
-import { installScript } from '../../runtime/install';
+import { runtimeBundleDeliveryScript } from '../../runtime/delivery';
 import { runtimeRemovalScript } from '../../runtime/decommission';
 import { wagoRuntimeSupervisorAcknowledgeShell, wagoRuntimeSupervisorLaunchShell } from '../../runtime/supervisor';
 import { wagoShellFilesystemGuard } from './filesystem';
@@ -361,20 +361,9 @@ it('carries terse-only metadata through the gate, preparation, install, persiste
     succeeds(wagoHardwareDeploymentPreflightScript(fixture.root));
     succeeds(prepareScript(CC100_DIGITAL_PROFILE_ID, fixture.root));
     fixture.file('etc/attraccess-wago/delivery/token', token + '\n');
-    fixture.file('etc/attraccess-wago/runtime.env.next', 'NEW=enrollment');
-    fixture.file('bundle/image-reference', image + '\n');
-    fixture.file('bundle/image.tar', 'fixture image bytes');
-    expect(
-      spawnSync('/usr/bin/tar', [
-        '-cf',
-        join(fixture.root, 'tmp/attraccess-wago-runtime.tar'),
-        '-C',
-        join(fixture.root, 'bundle'),
-        'image-reference',
-        'image.tar',
-      ]).status,
-    ).toBe(0);
-    succeeds(installScript(image, fixture.root));
+    fixture.file('etc/attraccess-wago/delivery/phase', 'staged\n');
+    fixture.file('etc/attraccess-wago/delivery/loaded-image', 'sha256:fixture\n');
+    succeeds(runtimeBundleDeliveryScript(image, 'NEW=enrollment', undefined, token, fixture.root));
     expect(succeeds(`${quote(join(fixture.root, 'etc/rc.d/S99_zz_attraccess_wago'))} cycle`)).toBe('running\n');
     succeeds(runtimeRemovalScript(fixture.root));
   } finally {

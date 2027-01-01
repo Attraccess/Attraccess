@@ -2,6 +2,7 @@ import { createPublicKey, randomBytes } from 'node:crypto';
 import { assertManagementPublicKey } from '../key';
 import { wagoShellFilesystemGuard } from '../../../host/shell/filesystem';
 import { wagoShellStat } from '../../../host/shell/stat';
+import { shellQuote } from '../../../ssh/quote';
 
 /** Only handles startup policy; no password, key or arbitrary command execution. */
 export const dropbearWrapper = `#!/bin/sh
@@ -115,15 +116,13 @@ trap 'result=$?; if test "$result" != 0; then printf "WAGO_MANAGEMENT_FAILURE=%s
 
 export const MANAGEMENT_USERNAME = 'attraccess';
 
-export const quote = (value: string) => `'${value.replaceAll("'", "'\\''")}'`;
-
 export function isolated(source: string, testRoot: string): string {
   if (!testRoot) return source;
   if (!testRoot.startsWith('/') || testRoot === '/' || /[\n']/.test(testRoot))
     throw new Error('Invalid isolated management root');
   return source
-    .replaceAll('PATH=/usr/sbin:/usr/bin:/sbin:/bin', `PATH=${quote(testRoot + '/bin')}`)
-    .replaceAll("root=''", `root=${quote(testRoot)}`)
+    .replaceAll('PATH=/usr/sbin:/usr/bin:/sbin:/bin', `PATH=${shellQuote(testRoot + '/bin')}`)
+    .replaceAll("root=''", `root=${shellQuote(testRoot)}`)
     .replace(/\/(?:etc|home|usr\/(?:sbin|bin)|var\/run)(?=\/|\b)/g, (path, offset: number, whole: string) =>
       whole.slice(0, offset).endsWith('$root') || whole.slice(offset).startsWith(testRoot) ? path : testRoot + path,
     );
@@ -136,9 +135,9 @@ export function managedCommitScript(token: string, testRoot = '', helperParamete
 umask 077
 base=/etc/attraccess-wago-management
 exec 7>"$base/access.lock"; timeout -k 5 30 flock 7
-test "$(cat "$base/token")" = ${helperParameters ? '"${token}"' : quote(token)}
+test "$(cat "$base/token")" = ${helperParameters ? '"${token}"' : shellQuote(token)}
 test -f "$base/cutover"
-printf '%s\\n' ${helperParameters ? '"${token}"' : quote(token)} > "$base/committed.next"
+printf '%s\\n' ${helperParameters ? '"${token}"' : shellQuote(token)} > "$base/committed.next"
 sync; mv "$base/committed.next" "$base/committed"; sync
 printf 'OK\\n'
 `,
@@ -155,12 +154,12 @@ base=/etc/attraccess-wago-management
 root=''; config=/etc/attraccess-wago
 fail() { exit 1; }
 ${wagoShellFilesystemGuard({ waitForLock: true })}
-test "$(cat "$base/token")" = ${helperParameters ? '"${token}"' : quote(token)}
+test "$(cat "$base/token")" = ${helperParameters ? '"${token}"' : shellQuote(token)}
 test ! -e "$base/cutover" && test ! -e "$base/committed" || exit 1
 test -f /etc/init.d/dropbear && test ! -L /etc/init.d/dropbear || exit 1
 cp /etc/init.d/dropbear "$base/dropbear.previous"
 chmod 0700 "$base/dropbear.previous"
-printf '%s' ${quote(Buffer.from(isolated(dropbearWrapper, testRoot)).toString('base64'))} | base64 -d > "$base/dropbear.next"
+printf '%s' ${shellQuote(Buffer.from(isolated(dropbearWrapper, testRoot)).toString('base64'))} | base64 -d > "$base/dropbear.next"
 chmod 0755 "$base/dropbear.next"
 touch "$base/cutover"; sync
 nohup "$base/watchdog" 9>&- </dev/null >/dev/null 2>&1 &
@@ -186,7 +185,7 @@ root=''; config=/etc/attraccess-wago
 fail() { exit 1; }
 ${wagoShellFilesystemGuard({ waitForLock: true })}
 base=/etc/attraccess-wago-management
-test "$(cat "$base/token")" = ${helperParameters ? '"${token}"' : quote(token)}
+test "$(cat "$base/token")" = ${helperParameters ? '"${token}"' : shellQuote(token)}
 test -f "$base/key.pending" && test ! -L "$base/key.pending" && test "$(stat -c '%u:%g:%a:%h' "$base/key.pending")" = 0:0:600:1 || exit 1
 test -d /home/attraccess/.ssh && test ! -L /home/attraccess/.ssh || exit 1
 test -f /home/attraccess/.ssh/authorized_keys && test ! -L /home/attraccess/.ssh/authorized_keys || exit 1
@@ -205,9 +204,9 @@ export function managedRebootScript(token: string, testRoot = '', helperParamete
   return isolated(
     `set -eu
 base=/etc/attraccess-wago-management
-test "$(cat "$base/token")" = ${helperParameters ? '"${token}"' : quote(token)}
+test "$(cat "$base/token")" = ${helperParameters ? '"${token}"' : shellQuote(token)}
 test -f "$base/cutover" && test ! -e "$base/committed" || exit 1
-nohup sh -c ${quote(`sleep 2; ${quote(testRoot + '/sbin/reboot')}`)} 9>&- </dev/null >/dev/null 2>&1 &
+nohup sh -c ${shellQuote(`sleep 2; ${shellQuote(testRoot + '/sbin/reboot')}`)} 9>&- </dev/null >/dev/null 2>&1 &
 printf 'OK\\n'
 `,
     testRoot,
@@ -222,12 +221,12 @@ export function managedRestoreScript(token: string, testRoot = '', helperParamet
 umask 077
 base=/etc/attraccess-wago-management
 exec 7>"$base/access.lock"; timeout -k 5 30 flock 7
-test "$(cat "$base/token")" = ${helperParameters ? '"${token}"' : quote(token)}
+test "$(cat "$base/token")" = ${helperParameters ? '"${token}"' : shellQuote(token)}
 if test -f "$base/cutover"; then
   test -f "$base/dropbear.previous" && test ! -L "$base/dropbear.previous" || exit 1
   rm -f "$base/committed"
   # Controllers enrolled earlier still have the watchdog of that version; restore with the current one.
-  printf '%s' ${quote(Buffer.from(managedWatchdogScript(testRoot)).toString('base64'))} | base64 -d > "$base/watchdog.next"
+  printf '%s' ${shellQuote(Buffer.from(managedWatchdogScript(testRoot)).toString('base64'))} | base64 -d > "$base/watchdog.next"
   chmod 0700 "$base/watchdog.next"
   sync; mv "$base/watchdog.next" "$base/watchdog"; sync
   # A new session keeps the restore alive when the SSH session that asked for it is torn down.
@@ -252,7 +251,7 @@ root=''; config=/etc/attraccess-wago
 fail() { exit 1; }
 ${wagoShellFilesystemGuard({ waitForLock: true })}
 base=/etc/attraccess-wago-management
-test "$(cat "$base/token")" = ${helperParameters ? '"${token}"' : quote(token)}
+test "$(cat "$base/token")" = ${helperParameters ? '"${token}"' : shellQuote(token)}
 test ! -e "$base/cutover" && test ! -e "$base/committed" || exit 1
 test -f "$base/owned-account" && test ! -L "$base/owned-account" || exit 1
 test -d /home/attraccess/.ssh && test ! -L /home/attraccess/.ssh || exit 1
@@ -328,13 +327,13 @@ wago_set_password() {
   printf '%s\\n%s\\n' "$2" "$2" | passwd "$1" >/dev/null 2>&1
 }
 wago_management_stage=password
-wago_set_password attraccess ${quote(randomBytes(32).toString('base64url'))}
+wago_set_password attraccess ${shellQuote(randomBytes(32).toString('base64url'))}
 wago_management_stage=key
 test -d /home/attraccess && test ! -L /home/attraccess || exit 1
 mkdir -p /home/attraccess/.ssh
 test -d /home/attraccess/.ssh && test ! -L /home/attraccess/.ssh || exit 1
 test ! -L /home/attraccess/.ssh/authorized_keys
-printf '%s\\n' ${quote(`command="/usr/bin/sudo -n ${MANAGEMENT_HELPER}",no-port-forwarding,no-agent-forwarding,no-X11-forwarding,no-pty ${publicKey}`)} > "$base/key.pending"
+printf '%s\\n' ${shellQuote(`command="/usr/bin/sudo -n ${MANAGEMENT_HELPER}",no-port-forwarding,no-agent-forwarding,no-X11-forwarding,no-pty ${publicKey}`)} > "$base/key.pending"
 chmod 0600 "$base/key.pending"
 # Keep the known-working key until the server durably verifies its replacement.
 # The account and directory are owned by Attraccess; no unowned key is adopted.
@@ -361,11 +360,11 @@ if command -v visudo >/dev/null; then visudo -c -f "$base/sudoers.next" >/dev/nu
 mv "$base/sudoers.next" /etc/sudoers.d/attraccess-wago
 wago_management_stage=helper
 test ! -L ${MANAGEMENT_HELPER}
-${installerAuthority ? `test ! -L "$base/installer-public.pem"\nprintf '%s' ${quote(Buffer.from(installerAuthority).toString('base64'))} | base64 -d > "$base/installer-public.next"\nchmod 0600 "$base/installer-public.next"\nsync; mv "$base/installer-public.next" "$base/installer-public.pem"; sync` : ''}
-printf '%s' ${quote(Buffer.from(helper).toString('base64'))} | base64 -d > "$base/helper.next"
+${installerAuthority ? `test ! -L "$base/installer-public.pem"\nprintf '%s' ${shellQuote(Buffer.from(installerAuthority).toString('base64'))} | base64 -d > "$base/installer-public.next"\nchmod 0600 "$base/installer-public.next"\nsync; mv "$base/installer-public.next" "$base/installer-public.pem"; sync` : ''}
+printf '%s' ${shellQuote(Buffer.from(helper).toString('base64'))} | base64 -d > "$base/helper.next"
 chmod 0700 "$base/helper.next"
 mv "$base/helper.next" ${MANAGEMENT_HELPER}
-printf '%s' ${quote(Buffer.from(managedWatchdogScript(testRoot)).toString('base64'))} | base64 -d > "$base/watchdog"
+printf '%s' ${shellQuote(Buffer.from(managedWatchdogScript(testRoot)).toString('base64'))} | base64 -d > "$base/watchdog"
 chmod 0700 "$base/watchdog"
 printf '%s\\n' '#!/bin/sh' 'set -eu' 'sleep 1800' 'tx=/var/lib/attraccess-wago-update-transaction' 'test -d "$tx" && test ! -L "$tx" || exit 0' 'test "$(cat "$tx/token")" = "$1" || exit 0' 'exec /etc/attraccess-wago-management/watchdog runtime-boot' > "$base/update-watchdog"
 chmod 0700 "$base/update-watchdog"
@@ -386,10 +385,10 @@ publish_recovery_hook S99_zy_attraccess_recovery runtime-boot
 # sudo parses the actual policy, including the include directory. No helper is executed.
 wago_management_stage=policy
 sudo -n -l -U attraccess -- ${MANAGEMENT_HELPER} >/dev/null 2>&1
-printf '%s\\n' ${quote(token)} > "$base/token"
+printf '%s\\n' ${shellQuote(token)} > "$base/token"
 rm -f "$base/committed"
 wago_management_stage=password
-wago_set_password root ${quote(password)}
+wago_set_password root ${shellQuote(password)}
 sync
 printf 'OK\\n'
 `,

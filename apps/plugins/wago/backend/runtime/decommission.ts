@@ -6,7 +6,8 @@
 import { WAGO_DOUT } from '../host/hardware-deployment';
 import { wagoShellFilesystemGuard } from '../host/shell/filesystem';
 import { wagoShellStat } from '../host/shell/stat';
-import { boundedDocker, quote } from './install';
+import { shellQuote } from '../ssh/quote';
+import { boundedDocker } from './install';
 
 export const WAGO_STOCK_ROOT_PASSWORD = 'wago';
 
@@ -20,7 +21,7 @@ function header(testRoot: string): string {
     throw new Error('Test root must be an absolute isolated directory');
   return `set -eu
 umask 077
-root=${quote(testRoot)}
+root=${shellQuote(testRoot)}
 fail() { echo "$*" >&2; exit 1; }`;
 }
 
@@ -82,7 +83,7 @@ if test ! -e "$base" && test ! -L "$base"; then printf 'OK\\n'; exit 0; fi
 test -d "$base" && test ! -L "$base" && test "$(stat -c '%u:%g:%a' "$base")" = 0:0:700 || fail 'Unsafe management directory'
 exec 7>"$base/access.lock"
 timeout -k 5 30 flock 7 || fail 'Management access is busy'
-if test -f "$base/token"; then test "$(cat "$base/token")" = ${quote(token)} || fail 'Management belongs to another server'; fi
+if test -f "$base/token"; then test "$(cat "$base/token")" = ${shellQuote(token)} || fail 'Management belongs to another server'; fi
 test ! -e "$base/cutover" || fail 'Bootstrap SSH is not restored yet'
 rm -f "$root/etc/rc.d/S01_attraccess_recovery" "$root/etc/rc.d/S99_zy_attraccess_recovery"
 rm -f "$root/etc/sudoers.d/attraccess-wago" "$root/usr/sbin/attraccess-wago-management"
@@ -106,7 +107,7 @@ printf 'OK\\n'
 /** Sets the factory root password, so the next server can commission the controller. */
 export function stockRootPasswordScript(): string {
   return `set -eu
-printf '%s\\n%s\\n' ${quote(WAGO_STOCK_ROOT_PASSWORD)} ${quote(WAGO_STOCK_ROOT_PASSWORD)} | passwd root >/dev/null 2>&1
+printf '%s\\n%s\\n' ${shellQuote(WAGO_STOCK_ROOT_PASSWORD)} ${shellQuote(WAGO_STOCK_ROOT_PASSWORD)} | passwd root >/dev/null 2>&1
 sync
 printf 'OK\\n'
 `;

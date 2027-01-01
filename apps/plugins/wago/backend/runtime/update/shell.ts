@@ -8,6 +8,7 @@ import { wagoRuntimeBootScript } from '../boot';
 import { runtimeUpdateCapacityPreflightScript } from '../install';
 import { wagoRuntimeSupervisorLaunchShell } from '../supervisor';
 import { wagoShellFilesystemGuard } from '../../host/shell/filesystem';
+import { shellQuote } from '../../ssh/quote';
 
 // Minimal FW31 head may lack -c. One dd input block can be short on a pipe;
 // account for its actual output before choosing the next bounded read. No fancy
@@ -47,8 +48,6 @@ done`;
 
 export const imageIdPattern = /^sha256:[a-f0-9]{64}$/;
 
-export const quote = (text: string) => `'${text.replaceAll("'", "'\\''")}'`;
-
 /** These server-generated scripts are a separate state-preserving transaction.
  * They are not the destructive commissioning delivery/recovery scripts. A future
  * qualified management helper must expose only these fixed operations, never a
@@ -59,10 +58,10 @@ export function preamble(token: string, profile: Cc100HardwareProfile, testRoot:
   if (testRoot && (!testRoot.startsWith('/') || testRoot === '/' || /[\n,]/.test(testRoot)))
     throw new Error('Invalid isolated root');
   const tokenValue = helperParameters ? '${token}' : token;
-  const tokenWord = helperParameters ? '"${token}"' : quote(token);
+  const tokenWord = helperParameters ? '"${token}"' : shellQuote(token);
   return `set -eu
 umask 077
-root=${quote(testRoot)}
+root=${shellQuote(testRoot)}
 config="$root/etc/attraccess-wago"
 hook="$root/etc/rc.d/S99_zz_attraccess_wago"
 data="$root/var/lib/attraccess-wago"
@@ -81,7 +80,7 @@ require_transaction() {
   for field in token profile phase image-id previous-id previous-image-id; do
     test -f "$tx/$field" && test ! -L "$tx/$field" && test "$(stat -c '%u:%g:%a:%h' "$tx/$field")" = 0:0:600:1 || fail 'Unsafe update metadata'
   done
-   test "$(cat "$tx/token")" = ${tokenWord} && test "$(cat "$tx/profile")" = ${quote(profile)} || fail 'Foreign update transaction'
+   test "$(cat "$tx/token")" = ${tokenWord} && test "$(cat "$tx/profile")" = ${shellQuote(profile)} || fail 'Foreign update transaction'
 }
 require_atomic_state_paths() {
   # Checkpoints/restoration share the real state parent. Forbid data mountpoints
@@ -122,13 +121,13 @@ export function runtimeUpdateStageScript(
     throw new Error('Invalid update artifact');
   }
   const profile = artifact.manifest.hardware.profile;
-  const tokenWord = helperParameters ? '"${token}"' : quote(token);
-  const digestWord = helperParameters ? '"${digest}"' : quote(artifact.digest);
-  const imageWord = helperParameters ? '"${image}"' : quote(artifact.imageId);
-  const referenceWord = helperParameters ? '"${reference}"' : quote(artifact.image);
+  const tokenWord = helperParameters ? '"${token}"' : shellQuote(token);
+  const digestWord = helperParameters ? '"${digest}"' : shellQuote(artifact.digest);
+  const imageWord = helperParameters ? '"${image}"' : shellQuote(artifact.imageId);
+  const referenceWord = helperParameters ? '"${reference}"' : shellQuote(artifact.image);
   return `${preamble(token, profile, testRoot, helperParameters)}
 ${runtimeUpdateCapacityPreflightScript(artifact.bytes, testRoot, helperParameters)}
-${wagoHardwareDeploymentPreflightScript(testRoot, true, profile)}
+${wagoHardwareDeploymentPreflightScript(testRoot, profile)}
 docker() { timeout -k 5 45 docker --host unix:///var/run/docker.sock "$@"; }
 command -v sync >/dev/null && command -v mkfifo >/dev/null || fail 'Bounded update tools unavailable'
 test ! -e "$tx" && test ! -L "$tx" || fail 'Update recovery or acknowledgement required'
@@ -147,7 +146,7 @@ test -z "$(docker container ls -a --filter 'name=^/attraccess-wago.previous$' --
 stage=$(mktemp -d "$root/var/lib/attraccess-wago-update-stage.XXXXXX")
 trap 'rm -rf "$stage"' EXIT
 printf '%s\\n' ${tokenWord} > "$stage/token"
-printf '%s\\n' ${quote(profile)} > "$stage/profile"
+printf '%s\\n' ${shellQuote(profile)} > "$stage/profile"
 printf '%s\\n' ${imageWord} > "$stage/image-id"
 printf '%s\\n' "$prior" > "$stage/previous-id"
 previous_image=$(docker inspect --format '{{.Image}}' "$prior")
@@ -158,7 +157,7 @@ test "\${#previous_digest}" = 64 || fail 'Invalid prior runtime image identity'
 printf '%s\\n' "$previous_image" > "$stage/previous-image-id"
 cp "$hook" "$stage/hook.previous"
 chmod 0700 "$stage/hook.previous"
-printf '%s' ${quote(Buffer.from(wagoRuntimeBootScript(testRoot, profile)).toString('base64'))} | base64 -d > "$stage/hook.next"
+printf '%s' ${shellQuote(Buffer.from(wagoRuntimeBootScript(testRoot, profile)).toString('base64'))} | base64 -d > "$stage/hook.next"
 chmod 0700 "$stage/hook.next"
 printf '%s\\n' receiving > "$stage/phase"
 sync
@@ -166,7 +165,7 @@ mv "$stage" "$tx"
 sync
 trap - EXIT
 # At most B+1 bytes may reach disk, even if a trusted server stream malfunctions.
-if timeout -k 5 300 sh -c ${quote(boundedReceiver)} sh "$tx/bundle.tar" ${helperParameters ? '"$((bytes + 1))"' : artifact.bytes + 1} "$wago_stat_mode"; then :;
+if timeout -k 5 300 sh -c ${shellQuote(boundedReceiver)} sh "$tx/bundle.tar" ${helperParameters ? '"$((bytes + 1))"' : artifact.bytes + 1} "$wago_stat_mode"; then :;
 else
   case "$?" in 124|137|143) fail 'Runtime transfer receiver timed out' ;; *) fail 'Runtime transfer receiver failed' ;; esac
 fi
@@ -208,13 +207,13 @@ export function runtimeUpdateActivateScript(
   const tokenValue = helperParameters ? '${token}' : token;
   const labelWord = helperParameters
     ? '"io.attraccess.wago.update-token=${token}"'
-    : quote(`io.attraccess.wago.update-token=${token}`);
+    : shellQuote(`io.attraccess.wago.update-token=${token}`);
   return `${preamble(token, profile, testRoot, helperParameters)}
 require_transaction
 test "$(cat "$tx/phase")" = staged || fail 'Update is not staged'
 require_atomic_state_paths
 test "$(docker inspect --format '{{.Id}}' attraccess-wago)" = "$(cat "$tx/previous-id")" || fail 'Prior runtime changed'
-${wagoHardwareDeploymentPreflightScript(testRoot, true, profile)}
+${wagoHardwareDeploymentPreflightScript(testRoot, profile)}
 docker() { timeout -k 5 45 docker --host unix:///var/run/docker.sock "$@"; }
 # Reserve the full checkpoint and headroom on its actual target filesystem.
 command -v du >/dev/null || fail 'Checkpoint sizing unavailable'
@@ -239,7 +238,7 @@ sync
 mv "$hook_stage" "$hook"
 sync
 phase starting
-${wagoHardwareDeploymentPreflightScript(testRoot, true, profile)}
+${wagoHardwareDeploymentPreflightScript(testRoot, profile)}
 docker() { timeout -k 5 45 docker --host unix:///var/run/docker.sock "$@"; }
 set --
 if test -f "$config/runtime-ca.pem"; then set -- -v "$config/runtime-ca.pem:/var/lib/attraccess-wago/mqtt-ca.pem:ro"; fi
@@ -276,7 +275,7 @@ export function runtimeUpdateRollbackScript(
 ) {
   if (!imageIdPattern.test(previousImageId)) throw new Error('Invalid prior runtime image identity');
   const tokenValue = helperParameters ? '${token}' : token;
-  const previousWord = helperParameters ? '"${previous}"' : quote(previousImageId);
+  const previousWord = helperParameters ? '"${previous}"' : shellQuote(previousImageId);
   return `${preamble(token, profile, testRoot, helperParameters)}
 if test ! -e "$tx" && test ! -L "$tx"; then
   # Admission may fail before a journal exists. Absence alone proves nothing:
@@ -284,7 +283,7 @@ if test ! -e "$tx" && test ! -L "$tx"; then
   for pending in "$root/var/lib"/attraccess-wago-update-cleanup-*; do test ! -e "$pending" && test ! -L "$pending" || fail 'Update cleanup acknowledgement required'; done
    test "$(docker inspect --format '{{.Image}}' attraccess-wago)" = ${previousWord} || fail 'No journal and prior image is not current'
   test "$(docker inspect --format '{{.State.Running}}' attraccess-wago)" = true || fail 'No journal and prior runtime is not running'
-  ${wagoHardwareDeploymentPreflightScript(testRoot, true, profile)}
+  ${wagoHardwareDeploymentPreflightScript(testRoot, profile)}
   echo 'Prior runtime unchanged; no update journal'
   exit 0
 fi
@@ -329,7 +328,7 @@ case "$(cat "$tx/phase")" in
     phase restored ;;
   *) fail 'Invalid update recovery phase' ;;
 esac
-${wagoHardwareDeploymentPreflightScript(testRoot, true, profile)}
+${wagoHardwareDeploymentPreflightScript(testRoot, profile)}
 docker() { timeout -k 5 45 docker --host unix:///var/run/docker.sock "$@"; }
 test "$(docker inspect --format '{{.Id}}' attraccess-wago)" = "$(cat "$tx/previous-id")" || fail 'Restored runtime identity mismatch'
 docker start "$(cat "$tx/previous-id")" >/dev/null

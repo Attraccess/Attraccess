@@ -41,7 +41,7 @@ type Type = keyof typeof ALGORITHM;
  * PATH): `-y` prints the file's content as the public key, `-t` writes `new<type>` into the file and, like current
  * Dropbear releases, its public key into `<file>.pub`.
  */
-function runScript(script: string, root: string) {
+function runScript(script: string) {
   // Shell functions share the script's variables, so the fake's own are prefixed.
   const fake = `dropbearkey() {
   _mode=; _file=; _type=
@@ -68,7 +68,7 @@ describe('host-key scripts on a CC100 file layout', () => {
     writeFileSync(keyFile('ed25519'), 'ssh-ed25519 AAAAplaceholderEd\n');
     writeFileSync(join(root, 'elsewhere'), 'ssh-rsa AAAAlinked\n');
     symlinkSync(join(root, 'elsewhere'), keyFile('rsa'));
-    const result = runScript(hostKeyListScript(root), root);
+    const result = runScript(hostKeyListScript(root));
     expect(result.status).toBe(0);
     expect(result.stdout).toBe('ed25519 ssh-ed25519 AAAAplaceholderEd\nEND\n');
     expect(parseHostKeyList(result.stdout)).toEqual([{ type: 'ed25519', line: 'ssh-ed25519 AAAAplaceholderEd' }]);
@@ -77,7 +77,7 @@ describe('host-key scripts on a CC100 file layout', () => {
   it('replaces only the named key files, root-only, and prints every key afterwards', () => {
     writeFileSync(keyFile('ed25519'), 'ssh-ed25519 AAAAgenuine\n');
     writeFileSync(keyFile('rsa'), 'ssh-rsa AAAAplaceholder\n');
-    const result = runScript(hostKeyRegenerationScript(['rsa'], root), root);
+    const result = runScript(hostKeyRegenerationScript(['rsa'], root));
     expect(result.status).toBe(0);
     expect(readFileSync(keyFile('rsa'), 'utf8')).toBe('ssh-rsa newrsa\n');
     expect(readFileSync(keyFile('ed25519'), 'utf8')).toBe('ssh-ed25519 AAAAgenuine\n');
@@ -96,7 +96,7 @@ describe('host-key scripts on a CC100 file layout', () => {
   it('refuses to write through a linked key file', () => {
     writeFileSync(join(root, 'elsewhere'), 'ssh-rsa AAAAlinked\n');
     symlinkSync(join(root, 'elsewhere'), keyFile('rsa'));
-    expect(runScript(hostKeyRegenerationScript(['rsa'], root), root).status).not.toBe(0);
+    expect(runScript(hostKeyRegenerationScript(['rsa'], root)).status).not.toBe(0);
     expect(readFileSync(join(root, 'elsewhere'), 'utf8')).toBe('ssh-rsa AAAAlinked\n');
   });
 
@@ -244,7 +244,6 @@ describe('replacing the placeholder keys', () => {
       sleep: jest.fn(async (ms: number) => {
         clock += ms;
       }),
-      starting: jest.fn(async () => undefined),
       created: jest.fn(async () => undefined),
       now: () => clock,
     };
@@ -261,7 +260,6 @@ describe('replacing the placeholder keys', () => {
       family: 'ed25519',
       label: 'Ed25519',
     });
-    expect(ports.starting).toHaveBeenCalledTimes(1);
     // Pinned before the restart, so a retry reaches the controller once it serves the new key.
     expect(ports.created).toHaveBeenCalledWith(expect.objectContaining({ fingerprint: 'SHA256:newEd' }));
     expect(jest.mocked(ports.created).mock.invocationCallOrder[0]).toBeLessThan(
@@ -287,7 +285,6 @@ describe('replacing the placeholder keys', () => {
     const { ports, scripts } = controller({ files: { ed25519: 'SHA256:genuineEd', rsa: PLACEHOLDER.rsa } });
     await expect(replacePlaceholderHostKeys('SHA256:genuineEd', ports)).resolves.toBeNull();
     expect(scripts).toEqual([]);
-    expect(ports.starting).not.toHaveBeenCalled();
   });
 
   it('only reloads Dropbear when the key files are already genuine but it still serves a placeholder', async () => {

@@ -1,40 +1,11 @@
 import { CC100_DIGITAL_PROFILE_ID, type Cc100HardwareProfile } from '../../shared/hardware-profile';
-import { wagoHardwareDeploymentDockerArgs, wagoHardwareDeploymentPreflightScript } from '../host/hardware-deployment';
-import { wagoRuntimeSupervisorLaunchShell } from './supervisor';
+import { wagoHardwareDeploymentPreflightScript } from '../host/hardware-deployment';
 import { wagoShellFilesystemGuard } from '../host/shell/filesystem';
 import { wagoShellStat } from '../host/shell/stat';
-
-/** Decode only the first stdin line; leave the binary bundle for the locked script. */
-export const runtimeBundleStreamReceiver = `set -eu
-umask 077
-directory=$(mktemp -d "\${TMPDIR:-/tmp}/attraccess-wago-receiver.XXXXXX")
-trap 'code=$?; trap - EXIT HUP INT TERM; rm -rf "$directory"; exit "$code"' EXIT
-child=
-interrupt() {
-  trap '' HUP INT TERM
-  if [ -n "$child" ]; then kill -TERM "$child" 2>/dev/null || :; wait "$child" 2>/dev/null || :; fi
-  exit "$1"
-}
-trap 'interrupt 129' HUP
-trap 'interrupt 130' INT
-trap 'interrupt 143' TERM
-chmod 0700 "$directory"
-IFS= read -r payload
-printf '%s' "$payload" | base64 -d > "$directory/script"
-chmod 0600 "$directory/script"
-unset payload
-exec 3<&0
-sh "$directory/script" <&3 &
-child=$!
-wait "$child"
-`;
+import { shellQuote } from '../ssh/quote';
 
 export function boundedDocker(): string {
   return 'docker() { timeout -k 5 45 docker --host unix:///var/run/docker.sock "$@"; }';
-}
-
-export function quote(value: string): string {
-  return `'${value.replaceAll("'", "'\\''")}'`;
 }
 
 /**
@@ -52,14 +23,24 @@ export function quote(value: string): string {
  * compressed/sparse layers and filesystem metadata can exceed it. A verified
  * image expansion bound is needed before claiming guaranteed Docker capacity.
  */
-export function bundleCapacityPreflightScript(
+function bundleCapacityPreflightScript(
   bytes: number,
   testRoot: string,
-  includeDocker: boolean,
-  helperParameters = false,
-  reportOnly = false,
-  update = false,
-  reclaimLeftovers = false,
+  {
+    includeDocker = true,
+    helperParameters = false,
+    reportOnly = false,
+    update = false,
+    reclaimLeftovers = false,
+  }: {
+    includeDocker?: boolean;
+    /** The size comes from the helper's own `$kib` instead of `bytes`. */
+    helperParameters?: boolean;
+    /** Prints the figures instead of judging them. */
+    reportOnly?: boolean;
+    update?: boolean;
+    reclaimLeftovers?: boolean;
+  } = {},
 ): string {
   if (!Number.isSafeInteger(bytes) || bytes <= 0 || bytes > 512 * 1024 * 1024) throw new Error('Invalid bundle size');
   if (testRoot && (!testRoot.startsWith('/') || testRoot === '/' || testRoot.includes('\n')))
@@ -81,9 +62,9 @@ case "$docker_root" in /*) ;; *) fail 'Invalid Docker storage root' ;; esac`
     : ''
 }
 storage_rows=
-storage_config=${quote(testRoot + '/etc/attraccess-wago')}
-if test ! -e "$storage_config"; then storage_config=${quote(testRoot + '/etc')}; fi
-for storage_path in ${update ? quote(testRoot + '/var/lib') : `"$storage_config" ${['/tmp', '/var/lib'].map((path) => quote(testRoot + path)).join(' ')}`}${includeDocker ? ' "$docker_root"' : ''}; do
+storage_config=${shellQuote(testRoot + '/etc/attraccess-wago')}
+if test ! -e "$storage_config"; then storage_config=${shellQuote(testRoot + '/etc')}; fi
+for storage_path in ${update ? shellQuote(testRoot + '/var/lib') : `"$storage_config" ${['/tmp', '/var/lib'].map((path) => shellQuote(testRoot + path)).join(' ')}`}${includeDocker ? ' "$docker_root"' : ''}; do
   test -d "$storage_path" || fail "Missing storage directory: $storage_path"
   storage_identity=$(stat -Lc '%d:%i' "$storage_path") || fail 'Cannot identify storage filesystem'
   storage_device=\${storage_identity%%:*}
@@ -140,9 +121,80 @@ printf '%s' "$storage_rows" | awk -v update=${update ? 1 : 0} -v report=${report
 `;
 }
 
+/** After activation: recheck staging and the discovered Docker root together. */
+export function runtimeBundleCapacityPreflightScript(bytes: number, testRoot = ''): string {
+  return bundleCapacityPreflightScript(bytes, testRoot);
+}
+
+/** Delivery still requires the exclusive hardware gate after preparation. */
+export function runtimeBundlePreflightScript(
+  bytes: number,
+  testRoot = '',
+  profile: Cc100HardwareProfile = CC100_DIGITAL_PROFILE_ID,
+): string {
+  return `${runtimeBundleCapacityPreflightScript(bytes, testRoot)}
+${wagoHardwareDeploymentPreflightScript(testRoot, profile)}
+`;
+}
+
+/** Same read-only calculation powers update admission and the management probe. */
+export function runtimeUpdateCapacityPreflightScript(
+  bytes: number,
+  testRoot = '',
+  helperParameters = false,
+  reportOnly = false,
+): string {
+  return bundleCapacityPreflightScript(bytes, testRoot, { helperParameters, reportOnly, update: true });
+}
+
+/** Before preparation: staging/tools only, with no Docker daemon query. */
+export function runtimeBundleStagingCapacityPreflightScript(
+  bytes: number,
+  testRoot = '',
+  reclaimLeftovers = false,
+): string {
+  return bundleCapacityPreflightScript(bytes, testRoot, { includeDocker: false, reclaimLeftovers });
+}
+
+/** The paths, lock and journal checks every step of an installation starts with. */
+export function preamble(testRoot: string, waitForLock = false): string {
+  if (testRoot && (!testRoot.startsWith('/') || testRoot === '/' || testRoot.includes('\n')))
+    throw new Error('Test root must be an absolute isolated directory');
+  return `set -eu
+umask 077
+root=${shellQuote(testRoot.replace(/\/$/, ''))}
+unset DOCKER_HOST DOCKER_CONTEXT DOCKER_TLS_VERIFY DOCKER_CERT_PATH
+${boundedDocker()}
+config="$root/etc/attraccess-wago"
+data="$root/var/lib/attraccess-wago"
+tx="$root/var/lib/attraccess-wago-install-transaction"
+cleanup="$tx.cleanup"
+acceptedCleanup="$tx.accepted-cleanup"
+fail() { echo "$*" >&2; exit 1; }
+${wagoShellFilesystemGuard({ waitForLock })}
+for pending in "$root/var/lib/attraccess-wago-update-transaction" "$root/var/lib"/attraccess-wago-update-cleanup-*; do
+  test ! -e "$pending" && test ! -L "$pending" || fail 'Managed runtime update recovery or acknowledgement required'
+done
+wago_require_root_directory_or_alias "$root/var" && wago_require_root_directory_or_alias "$root/var/lib" || fail 'Unsafe runtime journal parent'
+for journal in "$tx" "$cleanup" "$acceptedCleanup" "$config/delivery"; do
+  if test -e "$journal" || test -L "$journal"; then
+    test -d "$journal" && test ! -L "$journal" &&
+      test "$(stat -c '%u:%g:%a' "$journal")" = 0:0:700 || fail 'Unsafe runtime journal ownership, permissions or file type'
+  fi
+done
+test ! -e "$tx" || { test ! -e "$cleanup" && test ! -e "$acceptedCleanup"; } || fail 'Conflicting runtime journals require manual inspection'
+validate_snapshot() {
+  test -f "$tx/old-id" && test ! -L "$tx/old-id" || return 1
+  test "$(wc -l < "$tx/old-id" | tr -d ' ')" -le 2 || return 1
+  grep -Eq '[^a-zA-Z0-9-]|^$' "$tx/old-id" && return 1
+  test "$?" = 1 || return 1
+}
+`;
+}
+
 /** Call only after the coordinator accepts the new runtime; discards recovery metadata. */
-export function runtimeBundleAcceptScript(testRoot = '', locked = false): string {
-  return `${preamble(testRoot, locked, true)}
+export function runtimeBundleAcceptScript(testRoot = ''): string {
+  return `${preamble(testRoot, true)}
 test ! -e "$cleanup" || fail 'Recovery cleanup is pending; acceptance is unavailable'
 if [ -d "$acceptedCleanup" ]; then rm -rf "$acceptedCleanup"; exit 0; fi
 test -f "$tx/started" || fail 'No started runtime transaction to accept'
@@ -154,295 +206,4 @@ touch "$tx/accepting"
 mv "$tx" "$acceptedCleanup"
 rm -rf "$acceptedCleanup"
 `;
-}
-
-/** After activation: recheck staging and the discovered Docker root together. */
-export function runtimeBundleCapacityPreflightScript(bytes: number, testRoot = '', helperParameters = false): string {
-  return bundleCapacityPreflightScript(bytes, testRoot, true, helperParameters);
-}
-
-export function preamble(testRoot: string, locked = false, waitForLock = false): string {
-  if (testRoot && (!testRoot.startsWith('/') || testRoot === '/' || testRoot.includes('\n')))
-    throw new Error('Test root must be an absolute isolated directory');
-  return `set -eu
-umask 077
-root=${quote(testRoot.replace(/\/$/, ''))}
-unset DOCKER_HOST DOCKER_CONTEXT DOCKER_TLS_VERIFY DOCKER_CERT_PATH
-${boundedDocker()}
-config="$root/etc/attraccess-wago"
-hook="$root/etc/rc.d/S99_zz_attraccess_wago"
-data="$root/var/lib/attraccess-wago"
-tx="$root/var/lib/attraccess-wago-install-transaction"
-cleanup="$tx.cleanup"
-acceptedCleanup="$tx.accepted-cleanup"
-receipt="$tx.restored"
-fail() { echo "$*" >&2; exit 1; }
-${wagoShellFilesystemGuard({ acquireLock: !locked, waitForLock })}
-for pending in "$root/var/lib/attraccess-wago-update-transaction" "$root/var/lib"/attraccess-wago-update-cleanup-*; do
-  test ! -e "$pending" && test ! -L "$pending" || fail 'Managed runtime update recovery or acknowledgement required'
-done
-wago_require_root_directory_or_alias "$root/var" && wago_require_root_directory_or_alias "$root/var/lib" || fail 'Unsafe runtime journal parent'
-for journal in "$tx" "$cleanup" "$acceptedCleanup" "$receipt" "$config/delivery" "$config/docker-provision" "$config"/docker-provision.completed-*; do
-  if test -e "$journal" || test -L "$journal"; then
-    test -d "$journal" && test ! -L "$journal" &&
-      test "$(stat -c '%u:%g:%a' "$journal")" = 0:0:700 || fail 'Unsafe runtime journal ownership, permissions or file type'
-  fi
-done
-test ! -e "$tx" || { test ! -e "$cleanup" && test ! -e "$receipt" && test ! -e "$acceptedCleanup"; } || fail 'Conflicting runtime journals require manual inspection'
-require_owner() {
-  expected=$1
-  for journal in "$tx" "$receipt" "$cleanup" "$config/delivery"; do
-    if [ -d "$journal" ]; then
-      test -f "$journal/token" && test ! -L "$journal/token" || fail 'Runtime transaction has no ownership token'
-      actual=$(cat "$journal/token")
-      test "$actual" = "$expected" || fail 'Runtime transaction belongs to another commissioning session'
-      return 0
-    fi
-  done
-  fail 'No runtime transaction to recover'
-}
-validate_snapshot() {
-  if test -e "$tx/mode" || test -L "$tx/mode"; then
-    test -f "$tx/mode" && test ! -L "$tx/mode" && test "$(cat "$tx/mode")" = destructive || return 1
-  else
-    # Valid base transactions may be contained, but never restore their former
-    # containers, data or credentials under the destructive product policy.
-    for field in old-running had-data had-env had-ca; do
-      test -f "$tx/$field" && test ! -L "$tx/$field" || return 1
-      case "$(cat "$tx/$field")" in true|false) ;; *) return 1 ;; esac
-    done
-  fi
-  test -f "$tx/prepared" && test -f "$tx/old-id" && test ! -L "$tx/old-id" || return 1
-  test "$(wc -l < "$tx/old-id" | tr -d ' ')" -le 2 || return 1
-  grep -Eq '[^a-zA-Z0-9-]|^$' "$tx/old-id" && return 1
-  test "$?" = 1 || return 1
-}
-remove_owned_container() {
-  remove_id=$1
-  docker update --restart=no "$remove_id" >/dev/null || return 1
-  test "$(docker inspect --format '{{.HostConfig.RestartPolicy.Name}}' "$remove_id")" = no || return 1
-  docker stop "$remove_id" >/dev/null || return 1
-  test "$(docker inspect --format '{{.State.Running}}' "$remove_id")" = false || return 1
-  docker rm "$remove_id" >/dev/null || return 1
-  docker container ls -a --no-trunc --format '{{.ID}}' > "$tx/remaining-containers" || return 1
-  grep -Fxq "$remove_id" "$tx/remaining-containers" && return 1
-  test "$?" = 1 || return 1
-}
-rollback() {
-  # Never infer absence from lost metadata. An unprepared transaction may only
-  # be discarded while its explicit preparation marker still exists.
-  if [ -f "$tx/prepared" ]; then
-    validate_snapshot || return 1
-  else
-    test -f "$tx/preparing" || return 1
-    for marker in data-changing env-changing ca-changing new-container started; do
-      test ! -e "$tx/$marker" || return 1
-    done
-  fi
-  touch "$tx/recovering" || return 1
-  if [ -f "$tx/prepared" ]; then
-    rm -f "$config/runtime-enabled" || return 1
-    # Any failed Docker query is an error, never evidence of container absence.
-    docker container ls -a --no-trunc --format '{{.ID}} {{.Names}}' > "$tx/containers" || return 1
-    # Validate every recorded predecessor before removing any owned container.
-    # This also contains interrupted destructive installs that failed before
-    # their predecessor was stopped; it never restores a previous workload.
-    if test -s "$tx/old-id"; then
-      for old_id in $(cat "$tx/old-id"); do
-        old_name=$(awk -v id="$old_id" '$1 == id { print $2 }' "$tx/containers")
-        case "$old_name" in
-          ''|attraccess-wago|attraccess-wago.previous) ;;
-          *) return 1 ;;
-        esac
-      done
-    fi
-    for owned_id in $(awk '$2 == "attraccess-wago" || $2 == "attraccess-wago.previous" { print $1 }' "$tx/containers"); do
-      remove_owned_container "$owned_id" || return 1
-    done
-    if [ -f "$tx/data-changing" ]; then rm -rf "$data" || return 1; fi
-    if [ -f "$tx/env-changing" ]; then rm -f "$config/runtime.env" || return 1; fi
-    if [ -f "$tx/ca-changing" ]; then rm -f "$config/runtime-ca.pem" || return 1; fi
-  fi
-  rm -f "$config/runtime.env.next" "$config/runtime-ca.pem.next" || return 1
-  # Once renamed, even a partially deleted journal is cleanup-only. No retry
-  # may interpret its remaining files as instructions to restore again.
-  if [ "\${1:-}" = retained ]; then
-    mv "$tx" "$receipt" || return 1
-    rm -rf "$receipt/bundle" || return 1
-  else
-    mv "$tx" "$cleanup" || return 1
-    rm -rf "$cleanup" || return 1
-  fi
-}
-`;
-}
-
-/** Streams the two expected bundle members into regular files under the transaction or delivery journal. */
-export function runtimeImageExtractShell(image: string, journal = '$tx'): string {
-  return `mkdir "${journal}/bundle"
-# Stream only the two expected members into regular files; never unpack archive
-# paths, links, permissions or device nodes into the controller filesystem.
-tar --warning=no-timestamp --warning=no-unknown-keyword -xOf "$root/tmp/attraccess-wago-runtime.tar" image-reference > "${journal}/bundle/image-reference"
-test "$(cat "${journal}/bundle/image-reference")" = ${quote(image)} || fail 'Runtime image reference mismatch'
-tar --warning=no-timestamp --warning=no-unknown-keyword -xOf "$root/tmp/attraccess-wago-runtime.tar" image.tar > "${journal}/bundle/image.tar"
-test -s "${journal}/bundle/image.tar" || fail 'Empty runtime image archive'`;
-}
-
-/**
- * Succeeds when Docker's filesystem can hold the new image next to the installed one: the 3x admission reserve of
- * the capacity preflight plus 16 MiB headroom, measured now. Any failed measurement counts as too little.
- */
-export function runtimeImageStorageShell(archive: string, journal: string): string {
-  return `{ docker info --format '{{.DockerRootDir}}' > "${journal}/docker-root" &&
-    df -Pk "$(cat "${journal}/docker-root")" > "${journal}/docker-free" &&
-    test "$(awk 'NR==2 && $4 ~ /^[0-9]+$/ {print $4}' "${journal}/docker-free")" -ge "$(($(wc -c < "${archive}") * 3 / 1024 + 16384))"; }`;
-}
-
-export function runtimeImageLoadShell(journal: string): string {
-  return `# FW31 takes over 45s to decompress/import even a cached runtime image. Give
-# import its own bounded budget; ordinary Docker queries keep their short limit.
-# Do not pipe docker load into sed: POSIX sh would hide a failing load exit code.
-timeout -k 5 300 docker --host unix:///var/run/docker.sock load -i "${journal}/bundle/image.tar" > "${journal}/load-output" || fail 'Runtime image load failed or exceeded 300 seconds'
-sed -n -e 's/^Loaded image: //p' -e 's/^Loaded image ID: //p' "${journal}/load-output" > "${journal}/loaded-image"
-test "$(wc -l < "${journal}/loaded-image" | tr -d ' ')" = 1 || fail 'Expected exactly one loaded image'
-docker image inspect "$(cat "${journal}/loaded-image")" >/dev/null`;
-}
-
-/** Starts `$runtime_image` against the delivered environment, behind a fresh host hardware gate. */
-export function runtimeContainerStartShell(testRoot: string, profile: Cc100HardwareProfile): string {
-  return `# The parent of the host CA is root-owned and private. A nested read-only bind
-# prevents the runtime from unlinking/replacing trust via its writable data mount.
-# This stable source survives acceptance.
-set --
-if [ -f "$config/runtime-ca.pem" ]; then
-  set -- -v "$config/runtime-ca.pem:/var/lib/attraccess-wago/mqtt-ca.pem:ro"
-fi
-${wagoHardwareDeploymentPreflightScript(testRoot, true, profile)}
-${boundedDocker()}
-# Every subsequent start must pass the host gate again. Docker's own restart
-# manager cannot run that gate and must never restart a physical I/O writer.
-docker run -d --pull=never --name attraccess-wago --restart no --env-file "$config/runtime.env" ${wagoHardwareDeploymentDockerArgs(testRoot, profile)} -v "$data:/var/lib/attraccess-wago" "$@" "$runtime_image"`;
-}
-
-/** Printed on stdout when the previous runtime had to be removed before the new image could be loaded. */
-export const LOW_STORAGE_FALLBACK_MARKER = 'WAGO_LOW_STORAGE_FALLBACK=replace-before-load';
-
-export function installScript(
-  image: string,
-  testRoot: string,
-  locked = false,
-  profile: Cc100HardwareProfile = CC100_DIGITAL_PROFILE_ID,
-): string {
-  if (!/^\S+@sha256:[a-f0-9]{64}$/i.test(image)) throw new Error('Runtime image must be digest-pinned');
-  return `${preamble(testRoot, locked)}
-test ! -e "$tx" && test ! -e "$cleanup" && test ! -e "$receipt" && test ! -e "$acceptedCleanup" || fail 'Runtime transaction exists; recover or accept it before retrying'
-test -s "$config/runtime.env.next" && test ! -L "$config/runtime.env.next" || fail 'Missing staged runtime.env.next'
-test ! -L "$data" && test ! -L "$config/runtime.env" && test ! -L "$config/runtime-ca.pem" || fail 'Runtime paths must not be symlinks'
-test -x "$root/etc/rc.d/S99_zz_attraccess_wago" && test ! -L "$root/etc/rc.d/S99_zz_attraccess_wago" || fail 'Controller preparation required'
-test "$(stat -c '%u:%g:%a:%h' "$root/etc/rc.d/S99_zz_attraccess_wago")" = 0:0:700:1 || fail 'Unsafe controller boot hook'
-command -v nohup >/dev/null || fail 'Runtime supervisor launch tool unavailable'
-if [ -e "$config/docker-provision" ]; then
-  test -f "$config/docker-provision/started" && test ! -e "$config/docker-provision/restored" || fail 'Docker provisioning recovery required'
-  test -f "$config/delivery/token" && test "$(cat "$config/docker-provision/token")" = "$(cat "$config/delivery/token")" || fail 'Docker provisioning belongs to another delivery'
-fi
-${wagoHardwareDeploymentPreflightScript(testRoot, true, profile)}
-${boundedDocker()}
-docker container ls -a --no-trunc --format '{{.ID}} {{.Names}}' > "$config/containers.next"
-stage=$(mktemp -d "$root/var/lib/attraccess-wago-install-stage.XXXXXX")
-trap 'rm -rf "$stage"' EXIT
-trap 'exit 130' HUP INT TERM
-printf '%s\\n' destructive > "$stage/mode"
-if [ -e "$config/delivery/token" ]; then
-  test -f "$config/delivery/token" && test ! -L "$config/delivery/token" || fail 'Invalid delivery ownership token'
-  cp "$config/delivery/token" "$stage/token"
-  chmod 0600 "$stage/token"
-fi
-touch "$stage/preparing"
-mv "$stage" "$tx"
-trap - EXIT HUP INT TERM
-trap 'code=$?; trap - EXIT; if [ "$code" -ne 0 ]; then if ! rollback; then echo "Cleanup incomplete; recovery journal retained" >&2; fi; fi; exit "$code"' EXIT
-trap 'trap - EXIT; echo "Interrupted; recovery journal retained" >&2; exit 130' HUP INT TERM
-awk '$2 == "attraccess-wago" || $2 == "attraccess-wago.previous" { print $1 }' "$config/containers.next" > "$tx/old-id"
-load_before_replacing=
-if test -f "$config/delivery/loaded-image" && test ! -L "$config/delivery/loaded-image"; then
-  # The staging step of this delivery already loaded the verified image.
-  cp "$config/delivery/loaded-image" "$tx/loaded-image"
-else
-  ${runtimeImageExtractShell(image)}
-  # Loading while the previous runtime still runs keeps its outputs and flows working for the whole import.
-  if ${runtimeImageStorageShell('$tx/bundle/image.tar', '$tx')}; then
-    load_before_replacing=1
-    ${runtimeImageLoadShell('$tx')}
-  else
-    echo 'Low Docker storage: replacing the previous runtime before loading the new image' >&2
-    echo '${LOW_STORAGE_FALLBACK_MARKER}'
-  fi
-fi
-touch "$tx/prepared"
-rm -f "$tx/preparing"
-rm -f "$config/runtime-enabled"
-for old_id in $(cat "$tx/old-id"); do
-  remove_owned_container "$old_id" || fail 'Previous owned runtime containment failed'
-done
-# No prior-workload snapshots: these fixed owned paths are replaced only after
-  # the verified bundle is staged and the predecessor is stopped and removed.
-touch "$tx/data-changing"
-rm -rf "$data"
-mkdir -m 0700 "$data"
-chown 10001:10001 "$data"
-touch "$tx/ca-changing"
-rm -f "$config/runtime-ca.pem"
-if [ -e "$config/runtime-ca.pem.next" ]; then
-  test -f "$config/runtime-ca.pem.next" && test ! -L "$config/runtime-ca.pem.next" || fail 'Invalid staged CA'
-  mv "$config/runtime-ca.pem.next" "$config/runtime-ca.pem"
-  chmod 0444 "$config/runtime-ca.pem"
-fi
-touch "$tx/env-changing"
-rm -f "$config/runtime.env.previous"
-mv "$config/runtime.env.next" "$config/runtime.env"
-chmod 0600 "$config/runtime.env"
-if test ! -f "$tx/loaded-image" && test -z "$load_before_replacing"; then
-  ${runtimeImageLoadShell('$tx')}
-fi
-runtime_image=$(cat "$tx/loaded-image")
-test -n "$runtime_image"
-docker image inspect "$runtime_image" >/dev/null
-touch "$tx/new-container"
-${runtimeContainerStartShell(testRoot, profile)}
-touch "$tx/started"
-touch "$config/runtime-enabled"
-${wagoRuntimeSupervisorLaunchShell()}
-trap - EXIT HUP INT TERM
-echo 'Runtime container started; readiness unverified; recovery journal retained'
-`;
-}
-
-/** Delivery still requires the exclusive hardware gate after preparation. */
-export function runtimeBundlePreflightScript(
-  bytes: number,
-  testRoot = '',
-  profile: Cc100HardwareProfile = CC100_DIGITAL_PROFILE_ID,
-): string {
-  return `${runtimeBundleCapacityPreflightScript(bytes, testRoot)}
-${wagoHardwareDeploymentPreflightScript(testRoot, true, profile)}
-`;
-}
-
-/** Same read-only calculation powers update admission and the management probe. */
-export function runtimeUpdateCapacityPreflightScript(
-  bytes: number,
-  testRoot = '',
-  helperParameters = false,
-  reportOnly = false,
-): string {
-  return bundleCapacityPreflightScript(bytes, testRoot, true, helperParameters, reportOnly, true);
-}
-
-/** Before preparation: staging/tools only, with no Docker daemon query. */
-export function runtimeBundleStagingCapacityPreflightScript(
-  bytes: number,
-  testRoot = '',
-  reclaimLeftovers = false,
-): string {
-  return bundleCapacityPreflightScript(bytes, testRoot, false, false, false, false, reclaimLeftovers);
 }

@@ -144,7 +144,7 @@ export const wagoTables = {
       hostKeyType: f.string({ column: 'host_key_type' }).optional(),
       /** CC100 order number read from the controller's device tree when delivery inspects it. */
       controllerModel: wagoControllerModelField(),
-      /** From the operator's WAGO_CC100_FIRMWARE_BASELINE setting. */
+      /** The firmware version the setup read from the controller. */
       firmwareBaseline: f.text({ column: 'firmware_baseline' }),
       controllerName: f.text({ column: 'controller_name' }).optional(),
       state: f.string(),

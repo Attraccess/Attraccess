@@ -138,10 +138,10 @@ process.exit(result.status ?? 1);
     installNewRuntime();
     const accepted = tx + '.accepted-cleanup';
     const accept = () => runtimeBundleAcceptScript(fixture.root);
-    interruptDisposal(accepted, 'prepared');
+    interruptDisposal(accepted, 'old-id');
     expect(fixture.run(accept(), 'journal-disposal').signal).toBe('SIGKILL');
     expect(exists(tx)).toBe(false);
-    expect(exists(accepted + '/prepared')).toBe(false);
+    expect(exists(accepted + '/old-id')).toBe(false);
     expect(exists(accepted + '/accepting')).toBe(true);
     expect(exists(accepted + '/started')).toBe(true);
     // Acceptance verifies the runtime is running through a read-only inspect

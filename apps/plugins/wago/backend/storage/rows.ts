@@ -43,7 +43,6 @@ export type WagoCommissioningSessionRow = RowOf<'commissioningSessions'>;
 export type WagoManagedAccessRow = RowOf<'managedAccess'>;
 export type WagoRuntimeUpdateRow = RowOf<'runtimeUpdates'>;
 export type WagoDeviceOperationRow = RowOf<'deviceOperations'>;
-export type WagoManagementRow = RowOf<'management'>;
 export type WagoCredentialRotationRow = RowOf<'credentialRotations'>;
 export type WagoNetworkChangeRow = RowOf<'networkChanges'>;
 export type WagoMqttCredentialRetirementRow = RowOf<'mqttCredentialRetirements'>;

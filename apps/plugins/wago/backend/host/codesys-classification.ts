@@ -136,7 +136,3 @@ active
 )
 `;
 }
-
-export function parseWagoCodesysClassification(output: string): 'active' | 'inactive' | 'unknown' {
-  return output === 'active\n' ? 'active' : output === 'inactive\n' ? 'inactive' : 'unknown';
-}

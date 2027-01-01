@@ -34,7 +34,6 @@ export const WAGO_AUDIT_ACTIONS = [
   'credential_rotation',
   'network_change',
   'network_credential_retirement',
-  'manual_credential_fallback',
   'publication',
   'forced_publication',
   'rollback',

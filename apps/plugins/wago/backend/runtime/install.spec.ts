@@ -3,13 +3,10 @@ import { createHash } from 'node:crypto';
 import { chmodSync, existsSync, readFileSync, rmSync, statSync, symlinkSync } from 'node:fs';
 import { join } from 'node:path';
 import { fw31ShellFixture } from '../fixtures/fw31-shell-fixture';
+import type { Cc100HardwareProfile } from '../../shared/hardware-profile';
 import { WAGO_DOUT } from '../host/hardware-deployment';
-import {
-  LOW_STORAGE_FALLBACK_MARKER,
-  runtimeBundleAcceptScript,
-  installScript,
-  runtimeBundleStreamReceiver,
-} from './install';
+import { runtimeBundleStreamReceiver } from '../ssh/stream-receiver';
+import { runtimeBundleAcceptScript } from './install';
 import { runtimeBundleDeliveryScript, runtimeBundleStageScript } from './delivery';
 import { runtimeRemovalScript } from './decommission';
 
@@ -21,7 +18,19 @@ describe('destructive runtime shell transaction and offline stream fixtures', ()
   const config = 'etc/attraccess-wago';
   const data = 'var/lib/attraccess-wago';
   const tx = 'var/lib/attraccess-wago-install-transaction';
-  const install = (fault = '') => fixture.run(installScript(image, fixture.root), fault);
+  const rtu = 'cc100-751-9301-fw31-digital-rtu-v1';
+  /** The second delivery step on an image the first one staged. */
+  const start = (caPem?: string, profile?: Cc100HardwareProfile) =>
+    runtimeBundleDeliveryScript(image, 'NEW=enrollment', caPem, token, fixture.root, profile);
+  const staged = () => {
+    fixture.file(config + '/delivery/token', token + '\n');
+    fixture.file(config + '/delivery/phase', 'staged\n');
+    fixture.file(config + '/delivery/loaded-image', 'sha256:fixture\n');
+  };
+  const install = (fault = '', caPem?: string) => {
+    staged();
+    return fixture.run(start(caPem), fault);
+  };
   /** What a new setup attempt does with whatever an earlier one left behind. */
   const reset = (fault = '') => fixture.run(runtimeRemovalScript(fixture.root), fault);
   const prior = () => {
@@ -30,36 +39,24 @@ describe('destructive runtime shell transaction and offline stream fixtures', ()
     fixture.file(config + '/runtime.env', 'OLD=fixture');
     fixture.file(config + '/runtime-ca.pem', 'old public CA');
   };
-  /** The two delivery steps: stage the streamed bundle, then start it with the enrollment issued afterwards. */
-  const delivery = () => {
-    const bundle = readFileSync(join(fixture.root, 'tmp/attraccess-wago-runtime.tar'));
-    return {
-      bundle,
-      stage: runtimeBundleStageScript(
-        image,
-        bundle.length,
-        createHash('sha256').update(bundle).digest('hex'),
-        token,
-        fixture.root,
-      ),
-      start: runtimeBundleDeliveryScript(image, 'NEW=enrollment', 'public CA', token, fixture.root),
-    };
-  };
-  const order = (first: string, second: string) => {
-    const log = fixture.read('docker.log').split('\n');
-    const a = log.findIndex((line) => line.startsWith(first));
-    const b = log.findIndex((line) => line.startsWith(second));
-    expect(a).toBeGreaterThanOrEqual(0);
-    expect(b).toBeGreaterThan(a);
-  };
+  const bundle = () => readFileSync(join(fixture.root, 'bundle.tar'));
+  /** The first delivery step: verifies the streamed bundle and loads its image. */
+  const stageScript = (reference = image) =>
+    runtimeBundleStageScript(
+      reference,
+      bundle().length,
+      createHash('sha256').update(bundle()).digest('hex'),
+      token,
+      fixture.root,
+    );
+  const stage = (fault = '', input = bundle()) => fixture.run(stageScript(), fault, input);
   beforeEach(() => {
     fixture = fw31ShellFixture();
-    fixture.file(config + '/runtime.env.next', 'NEW=enrollment');
     fixture.file('bundle/image-reference', image + '\n');
     fixture.file('bundle/image.tar', 'fixture image bytes');
     const archive = spawnSync('/usr/bin/tar', [
       '-cf',
-      join(fixture.root, 'tmp/attraccess-wago-runtime.tar'),
+      join(fixture.root, 'bundle.tar'),
       '-C',
       join(fixture.root, 'bundle'),
       'image-reference',
@@ -86,8 +83,6 @@ describe('destructive runtime shell transaction and offline stream fixtures', ()
     expect(install().status).toBe(0);
     expect(fixture.containers().map((c) => c.id)).toEqual(['new-id']);
     expect(existsSync(join(fixture.root, data, 'credentials.json'))).toBe(false);
-    expect(existsSync(join(fixture.root, tx, 'data.previous'))).toBe(false);
-    expect(existsSync(join(fixture.root, config, 'runtime.env.previous'))).toBe(false);
     expect(reset().status).toBe(0);
     expect(fixture.containers()).toEqual([]);
     expect(existsSync(join(fixture.root, data))).toBe(false);
@@ -98,7 +93,8 @@ describe('destructive runtime shell transaction and offline stream fixtures', ()
   it('allows a slow firmware image import to complete before starting the runtime', () => {
     // The real FW31 device takes 56 seconds even with the image already cached.
     fixture.file('docker-load-seconds', '90');
-    expect(install().status).toBe(0);
+    expect(stage().status).toBe(0);
+    expect(fixture.run(start()).status).toBe(0);
     expect(fixture.containers()).toEqual([
       expect.objectContaining({ name: 'attraccess-wago', running: true, restart: 'no' }),
     ]);
@@ -128,9 +124,8 @@ describe('destructive runtime shell transaction and offline stream fixtures', ()
       if [ "$1" = -c ] && [ "$2" = "$FIXTURE_ROOT/dev/ttySTM1" ]; then command test -f "$2";
       else command test "$@"; fi
     }\n`;
-    const result = fixture.run(
-      characterDevice + installScript(image, fixture.root, false, 'cc100-751-9301-fw31-digital-rtu-v1'),
-    );
+    staged();
+    const result = fixture.run(characterDevice + start(undefined, rtu));
     expect({ status: result.status, stderr: result.stderr }).toEqual({ status: 0, stderr: '' });
     expect(fixture.read('docker.log')).toContain(`--device ${fixture.root}/dev/ttySTM1:/dev/serial:rw`);
     expect(fixture.read('docker.log')).toContain('--group-add 106');
@@ -140,46 +135,27 @@ describe('destructive runtime shell transaction and offline stream fixtures', ()
 
   it('rejects an RTU release before replacing the current runtime when its serial device is missing', () => {
     prior();
-    const result = fixture.run(installScript(image, fixture.root, false, 'cc100-751-9301-fw31-digital-rtu-v1'));
+    staged();
+    const result = fixture.run(start(undefined, rtu));
     expect(result.status).not.toBe(0);
     expect(result.stderr).toContain('serial device');
     expect(fixture.containers()[0].id).toBe('old-id');
     expect(existsSync(join(fixture.root, tx))).toBe(false);
   });
 
-  it('still bounds a stalled image import, leaving the previous runtime running', () => {
-    prior();
+  it('still bounds a stalled image import', () => {
     fixture.file('docker-load-seconds', '1200');
-    const result = install();
+    const result = stage();
     expect(result.status).not.toBe(0);
     expect(result.stderr).toContain('Runtime image load failed or exceeded 300 seconds');
-    // The import fails before anything was replaced.
-    expect(fixture.containers()).toEqual([expect.objectContaining({ id: 'old-id', running: true })]);
-    expect(fixture.read(data + '/credentials.json')).toBe('revoked-old-fixture-credentials');
+    expect(fixture.run(start()).stderr).toContain('Runtime delivery is not staged');
   });
 
-  it('loads the new image while the previous runtime still runs', () => {
-    prior();
-    const result = install();
-    expect(result.status).toBe(0);
-    expect(result.stdout).not.toContain(LOW_STORAGE_FALLBACK_MARKER);
-    order('load ', 'stop ');
-  });
-
-  it('replaces the previous runtime first, and says so, when Docker cannot hold both images', () => {
-    prior();
-    const result = install('storage');
-    expect(result.status).toBe(0);
-    expect(result.stderr).toContain('Low Docker storage');
-    expect(result.stdout).toContain(LOW_STORAGE_FALLBACK_MARKER);
-    order('stop ', 'load ');
-    expect(fixture.containers().map((c) => c.id)).toEqual(['new-id']);
-  });
-
-  it.each(['load', 'inspect-image'])('keeps the previous runtime running when %s fails', (fault) => {
+  it.each(['load', 'inspect-image'])('neither stages nor replaces anything when %s fails', (fault) => {
     prior();
     fixture.file(config + '/runtime-enabled', '');
-    expect(install(fault).status).not.toBe(0);
+    expect(stage(fault).status).not.toBe(0);
+    expect(fixture.run(start()).status).not.toBe(0);
     expect(fixture.containers()).toEqual([expect.objectContaining({ id: 'old-id', running: true })]);
     expect(existsSync(join(fixture.root, config, 'runtime-enabled'))).toBe(true);
     expect(fixture.read(data + '/credentials.json')).toBe('revoked-old-fixture-credentials');
@@ -198,7 +174,7 @@ describe('destructive runtime shell transaction and offline stream fixtures', ()
   it('retains interrupted execution until the reset and never restarts the predecessor', () => {
     prior();
     expect(install('kill').signal).toBe('SIGKILL');
-    expect(existsSync(join(fixture.root, tx, 'new-container'))).toBe(true);
+    expect(existsSync(join(fixture.root, tx, 'old-id'))).toBe(true);
     expect(reset().status).toBe(0);
     expect(fixture.containers()).toEqual([]);
     expect(existsSync(join(fixture.root, tx))).toBe(false);
@@ -248,8 +224,7 @@ describe('destructive runtime shell transaction and offline stream fixtures', ()
 
   it('protects the fixed CA outside writable state and discards it on failed enrollment', () => {
     prior();
-    fixture.file(config + '/runtime-ca.pem.next', 'new public CA');
-    expect(install().status).toBe(0);
+    expect(install('', 'new public CA').status).toBe(0);
     expect(fixture.read(config + '/runtime-ca.pem')).toBe('new public CA');
     expect(statSync(join(fixture.root, config)).mode & 0o777).toBe(0o700);
     expect(statSync(join(fixture.root, config, 'runtime-ca.pem')).mode & 0o777).toBe(0o444);
@@ -276,68 +251,56 @@ describe('destructive runtime shell transaction and offline stream fixtures', ()
   });
 
   it('accepts explicitly, preserves active trust and supports a new destructive enrollment', () => {
-    fixture.file(config + '/runtime-ca.pem.next', 'public CA');
-    expect(install().status).toBe(0);
+    expect(install('', 'public CA').status).toBe(0);
     expect(fixture.run(runtimeBundleAcceptScript(fixture.root)).status).toBe(0);
     expect(existsSync(join(fixture.root, tx))).toBe(false);
     expect(fixture.read(config + '/runtime-ca.pem')).toBe('public CA');
-    fixture.file(config + '/runtime.env.next', 'NEW=second');
     expect(install().status).toBe(0);
     expect(fixture.containers()).toHaveLength(1);
   });
 
   it('streams the exact authenticated bundle with token ownership and private staged credentials', () => {
-    rmSync(join(fixture.root, config, 'runtime.env.next'));
-    fixture.file(config + '/docker-provision/token', token);
-    fixture.file(config + '/docker-provision/mode', 'destructive');
-    fixture.file(config + '/docker-provision/started', '');
-    const { bundle, stage, start } = delivery();
-    const staged = fixture.run(stage, '', bundle);
-    expect({ status: staged.status, stderr: staged.stderr }).toEqual({ status: 0, stderr: '' });
+    const received = stage();
+    expect({ status: received.status, stderr: received.stderr }).toEqual({ status: 0, stderr: '' });
     // Staging loads the image but writes no configuration and starts nothing: no enrollment is needed yet.
     expect(fixture.read(config + '/delivery/phase')).toBe('staged\n');
     expect(fixture.read(config + '/delivery/loaded-image')).toContain('sha256:');
-    expect(existsSync(join(fixture.root, config, 'runtime.env.next'))).toBe(false);
+    expect(existsSync(join(fixture.root, 'tmp/attraccess-wago-runtime.tar'))).toBe(false);
+    expect(existsSync(join(fixture.root, config, 'runtime.env'))).toBe(false);
     expect(fixture.containers()).toEqual([]);
-    const started = fixture.run(start);
+    const foreign = runtimeBundleDeliveryScript(image, 'NEW=enrollment', undefined, 'b'.repeat(32), fixture.root);
+    expect(fixture.run(foreign).stderr).toContain('No runtime delivery of this setup');
+    const started = fixture.run(start('public CA'));
     expect({ status: started.status, stderr: started.stderr }).toEqual({ status: 0, stderr: '' });
     expect(existsSync(join(fixture.root, config, 'delivery'))).toBe(false);
     expect(fixture.read(config + '/runtime.env')).toBe('NEW=enrollment');
     expect(fixture.read('docker.log').match(/^load /gm)).toHaveLength(1);
-    expect(fixture.read(tx + '/token')).toBe(token + '\n');
     expect(fixture.read(config + '/runtime-ca.pem')).toBe('public CA');
   });
 
   it.each(['truncated', 'corrupt'])('does not install a %s offline bundle', (fault) => {
-    rmSync(join(fixture.root, config, 'runtime.env.next'));
-    const { bundle, stage, start } = delivery();
-    const bytes = fault === 'truncated' ? bundle.subarray(1) : Buffer.from(bundle);
+    const bytes = fault === 'truncated' ? bundle().subarray(1) : Buffer.from(bundle());
     if (fault === 'corrupt') bytes[bytes.length - 1] ^= 1;
-    expect(fixture.run(stage, '', bytes).status).not.toBe(0);
-    expect(fixture.run(start).status).not.toBe(0);
+    expect(stage('', bytes).status).not.toBe(0);
+    expect(fixture.run(start()).status).not.toBe(0);
     expect(fixture.containers()).toEqual([]);
     expect(reset().status).toBe(0);
   });
 
-  it('rejects a wrong embedded image reference before discarding existing state', () => {
-    prior();
-    expect(fixture.run(installScript('other.invalid/image@sha256:' + 'b'.repeat(64), fixture.root)).stderr).toContain(
-      'image reference mismatch',
-    );
-    expect(fixture.containers()[0].id).toBe('old-id');
-    expect(fixture.read(data + '/credentials.json')).toBe('revoked-old-fixture-credentials');
+  it('rejects a wrong embedded image reference', () => {
+    const other = 'other.invalid/image@sha256:' + 'b'.repeat(64);
+    expect(fixture.run(stageScript(other), '', bundle()).stderr).toContain('image reference mismatch');
+    expect(existsSync(join(fixture.root, config, 'delivery/loaded-image'))).toBe(false);
   });
 
   it('serializes delivery while a stream is still receiving bytes using real flock', async () => {
-    rmSync(join(fixture.root, config, 'runtime.env.next'));
     fixture.file(
       'bin/flock',
       `#!${process.env.PYTHON || '/usr/bin/python3'}\nimport fcntl,sys\nflags=fcntl.LOCK_EX|(fcntl.LOCK_NB if '-n' in sys.argv else 0)\ntry: fcntl.flock(int(sys.argv[-1]),flags)\nexcept OSError: sys.exit(1)\n`,
       0o700,
     );
-    const { bundle, stage } = delivery();
     const deliveryScript = 'tmp/delivery.sh';
-    fixture.file(deliveryScript, stage, 0o700);
+    fixture.file(deliveryScript, stageScript(), 0o700);
     const child = spawn('/bin/sh', [join(fixture.root, deliveryScript)], {
       env: {
         PATH: join(fixture.root, 'bin'),
@@ -362,7 +325,7 @@ describe('destructive runtime shell transaction and offline stream fixtures', ()
         throw new Error(`Delivery did not reach the locked receiving phase: ${stderr}`);
       // Simulate the deadline while the real upload still owns its flock.
       expect(reset('lock-wait-expired').stderr).toContain('lock');
-      child.stdin.end(bundle);
+      child.stdin.end(bundle());
       expect(await completion).toBe(0);
     } finally {
       child.stdin.destroy();

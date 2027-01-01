@@ -22,7 +22,7 @@ export const devOnlyPackages = [
 export const transitiveOnlyPackages = ['glob'];
 
 // The WAGO plugin spawns the OpenSSH tools (apps/plugins/wago/backend: runtime/managed/transport/ssh.ts,
-// commissioning/delivery/upload.ts). The rest: entrypoint.sh and the monitoring-init command of
+// ssh/session.ts, ssh/host-identity.ts). The rest: entrypoint.sh and the monitoring-init command of
 // coolify.docker-compose.yml and docker-compose.balena.yml with the monitoring/grafana/*.sh it runs.
 export const requiredCommands = [
   'ssh',

@@ -1,8 +1,8 @@
 import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { runtimeBundleStreamReceiver } from '../runtime/install';
 import { shellQuote } from './quote';
+import { runtimeBundleStreamReceiver } from './stream-receiver';
 import { pinnedHostKey } from './host-identity';
 import { run } from './run';
 import { classifySshStderr, WagoSshError } from './ssh-errors';

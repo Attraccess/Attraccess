@@ -4,6 +4,7 @@ import {
   cc100VariantFromDeviceTree,
   type SupportedCc100Model,
 } from '../../shared/cc100-variants';
+import { shellQuote } from '../ssh/quote';
 
 /** Pinned FW31/FW32 capture: os-release identifies PTXdist, REVISIONS identifies firmware. Both releases ship the same
  * os-release (PTXdist 2024.12.0, CTL); only REVISIONS differs.
@@ -66,11 +67,10 @@ export function wagoCc100IdentityRead(withRoot = false): string {
   // pipefail is explicit, not a property of the caller's POSIX shell. In
   // particular a dd error after valid bytes must never publish "complete".
   const read = `LC_ALL=C; export LC_ALL; dd if="$1" bs=1 count=8193 2>/dev/null | od -b -v | awk '${octalAwk}'`;
-  const quotedRead = `'${read.replaceAll("'", "'\\''")}'`;
   return `{ ${sources
     .map(
       (path, i) =>
-        `printf 'source${i}\\n' && /bin/bash -o pipefail -c ${quotedRead} bash "${withRoot ? '$root' : ''}/${path}"`,
+        `printf 'source${i}\\n' && /bin/bash -o pipefail -c ${shellQuote(read)} bash "${withRoot ? '$root' : ''}/${path}"`,
     )
     .join(' && ')} && printf 'complete\\n'; }`;
 }

@@ -78,6 +78,7 @@ const controllerActions: PluginAuditActionPolicy[] = [
   { action: 'wago.credential_rotation', subjectTypes: ['wago.controller'] },
   { action: 'wago.network_change', subjectTypes: ['wago.controller'] },
   { action: 'wago.network_credential_retirement', subjectTypes: ['wago.controller'] },
+  // No longer recorded; keeps older records readable.
   { action: 'wago.manual_credential_fallback', subjectTypes: ['wago.controller'] },
   { action: 'wago.publication', subjectTypes: ['wago.controller'], details: { revision } },
   { action: 'wago.forced_publication', subjectTypes: ['wago.controller'], details: { revision } },

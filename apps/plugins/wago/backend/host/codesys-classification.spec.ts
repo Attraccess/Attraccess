@@ -1,7 +1,7 @@
 import { mkdirSync, rmSync, symlinkSync } from 'node:fs';
 import { join } from 'node:path';
 import { fw31ShellFixture } from '../fixtures/fw31-shell-fixture';
-import { parseWagoCodesysClassification, wagoCodesysClassificationShell } from './codesys-classification';
+import { wagoCodesysClassificationShell } from './codesys-classification';
 import { WAGO_DOUT, wagoHardwareDeploymentPreflightScript } from './hardware-deployment';
 import { wagoRuntimeBootScript } from '../runtime/boot';
 import { prepareScript } from '../setup/prepare-script';
@@ -22,7 +22,8 @@ describe('source-only CODESYS classification', () => {
       fault,
     );
     expect(result.status).toBe(0);
-    return parseWagoCodesysClassification(result.stdout);
+    expect(result.stdout).toMatch(/^(active|inactive|unknown)\n$/);
+    return result.stdout.trim();
   };
   beforeEach(() => {
     fixture = fw31ShellFixture();
@@ -358,8 +359,4 @@ process.stdout.write(fs.readFileSync(p));
     fixture.file('proc/88/comm', comm);
     expect(classify()).toBe('unknown');
   });
-  it.each(['', '\n', 'inactive', 'inactive\nextra\n', 'inactive\ninactive\n', 'pp_codesys3\n', 'rtswrapper\n'])(
-    'inspection rejects malformed classification %j',
-    (output) => expect(parseWagoCodesysClassification(output)).toBe('unknown'),
-  );
 });
