@@ -15,9 +15,10 @@ export function InsufficientBalanceModal(props: Props) {
   const { isOpen, onClose, desiredAmount } = props;
 
   const { t } = useTranslations({ en, de });
-  const hasBilling = useModuleLicense('billing').status === 'licensed';
+  const billing = useModuleLicense('billing').status;
 
-  if (!hasBilling) return null;
+  // Kept when the license could not be read: the API refused the start for the balance, so billing is on.
+  if (billing === 'missing') return null;
 
   return (
     <StandardModal

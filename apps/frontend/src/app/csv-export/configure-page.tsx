@@ -78,11 +78,14 @@ export function ResourceUsageExportPage() {
 // why instead.
 export function BillingTransactionsExportPage() {
   const { hasPermission } = useAuth();
-  const { refusal } = useModuleLicense('billing');
+  const { status, refusal } = useModuleLicense('billing');
 
   if (!hasPermission('resources.reports.export') || !hasPermission('billing.read')) {
     return <AccessDenied />;
   }
+
+  // Not even the heading before the license is known: it would flash before the "Not found" page.
+  if (status === 'loading') return null;
 
   const page = <CsvExportConfigurePage exportKey="billingTransactions" module="billing" />;
   return isSwitchedOff(refusal) ? <SwitchedOffModule>{page}</SwitchedOffModule> : page;

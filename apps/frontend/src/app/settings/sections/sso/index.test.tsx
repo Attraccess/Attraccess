@@ -19,6 +19,10 @@ vi.mock('react-router-dom', () => ({
   Navigate: ({ to }: { to: string }) => <div data-testid={`redirect-${to}`} />,
 }));
 vi.mock('../../../../hooks/useAuth', () => ({ useAuth: vi.fn() }));
+const settings = vi.hoisted(() => ({ canManage: false }));
+vi.mock('../../../../components/licenseRefusal/useCanManageSettings', () => ({
+  useCanManageSettings: () => settings.canManage,
+}));
 vi.mock('../../../../components/licenseRefusal/ModuleNotLicensedPage', () => ({
   ModuleNotLicensedPage: ({ refusal }: { refusal: { code: string; modules: string[] } }) => (
     <div data-testid="not-licensed">
@@ -30,9 +34,9 @@ vi.mock('../../../sso/providers/SSOProvidersList', () => ({
   SSOProvidersList: () => <div data-testid="providers-list" />,
 }));
 
-function mockLicense(modules: string[] | undefined) {
+function mockLicense(modules: string[] | undefined, disabledModules: string[] = []) {
   vi.mocked(useGetLicenseInformation).mockReturnValue({
-    data: modules !== undefined ? { valid: true, modules } : undefined,
+    data: modules !== undefined ? { valid: true, modules, disabledModules } : undefined,
     isPending: modules === undefined,
   } as ReturnType<typeof useGetLicenseInformation>);
 }
@@ -69,6 +73,25 @@ describe('SsoSection gates', () => {
     render(<SsoSection />);
     expect(screen.queryByTestId('providers-list')).not.toBeInTheDocument();
     expect(screen.queryByTestId('not-licensed')).not.toBeInTheDocument();
+    expect(screen.queryByText('title')).not.toBeInTheDocument();
+  });
+
+  it('explains a switched-off module to those who may switch it on', () => {
+    mockAuth(true);
+    mockLicense([], ['sso']);
+    settings.canManage = true;
+    render(<SsoSection />);
+    expect(screen.getByTestId('not-licensed')).toHaveTextContent('LICENSE_MODULE_DISABLED sso');
+  });
+
+  it('does not exist for everyone else while the module is switched off', () => {
+    mockAuth(true);
+    mockLicense([], ['sso']);
+    settings.canManage = false;
+    render(<SsoSection />);
+    expect(document.querySelector('[data-cy="not-found"]')).toBeInTheDocument();
+    expect(screen.queryByTestId('not-licensed')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('providers-list')).not.toBeInTheDocument();
   });
 
   it('redirects when the user lacks system.sso.manage', () => {

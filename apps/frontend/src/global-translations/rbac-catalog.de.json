@@ -21,6 +21,10 @@
         "manage": {
           "label": "Ressourcen-Wartung verwalten",
           "description": "Erlaubt das Verwalten von Wartungsplänen und Wartungsanfragen"
+        },
+        "healthOnly": {
+          "label": "Ressourcenzustand verwalten",
+          "description": "Ressourcen wieder als gesund markieren und sie nutzen, während sie außer Betrieb sind."
         }
       },
       "reports": {

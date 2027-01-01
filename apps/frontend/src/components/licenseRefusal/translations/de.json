@@ -21,6 +21,7 @@
     "users": "Benutzer"
   },
   "unknownModule": "dieses Modul",
+  "unknownModuleName": "unbekannt",
   "unknownLimit": "diese Funktion",
   "openSettings": "Lizenzeinstellungen öffnen",
   "page": {
@@ -43,8 +44,8 @@
       "other": "Die Lizenz enthält {{modules}} nicht, deshalb ist diese Seite nicht verfügbar. Bitten Sie eine Administratorin oder einen Administrator um eine Lizenz, die {{modules}} enthält."
     },
     "LICENSE_MODULE_DISABLED": {
-      "admin": "{{modules}} ist in den Einstellungen ausgeschaltet, deshalb ist diese Seite nicht verfügbar. Schalten Sie das Modul unter Einstellungen > Lizenz ein.",
-      "other": "{{modules}} ist in den Einstellungen ausgeschaltet, deshalb ist diese Seite nicht verfügbar."
+      "admin": "Das Modul „{{modules}}“ ist in den Einstellungen ausgeschaltet, deshalb ist diese Seite nicht verfügbar. Schalten Sie es unter Einstellungen > Lizenz ein.",
+      "other": "Das Modul „{{modules}}“ ist in den Einstellungen ausgeschaltet, deshalb ist diese Seite nicht verfügbar."
     }
   },
   "moduleNames": {
@@ -58,7 +59,7 @@
     "reservations": "Reservierungen"
   },
   "LICENSE_MODULE_DISABLED": {
-    "admin": "{{modules}} ist in den Einstellungen ausgeschaltet, deshalb ist diese Aktion nicht verfügbar. Schalten Sie das Modul unter Einstellungen > Lizenz ein.",
-    "other": "{{modules}} ist in den Einstellungen ausgeschaltet, deshalb ist diese Aktion nicht verfügbar."
+    "admin": "Das Modul „{{modules}}“ ist in den Einstellungen ausgeschaltet, deshalb ist diese Aktion nicht verfügbar. Schalten Sie es unter Einstellungen > Lizenz ein.",
+    "other": "Das Modul „{{modules}}“ ist in den Einstellungen ausgeschaltet, deshalb ist diese Aktion nicht verfügbar."
   }
 }

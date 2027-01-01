@@ -54,6 +54,7 @@
   "modal": {
     "title": "Zwei-Faktor-Anmeldung wiederherstellen",
     "warning": "Handeln Sie nie allein auf eine E-Mail- oder Chat-Anfrage hin. Prüfen Sie die Identität der Person persönlich oder per Karte.",
+    "warningWithoutReaders": "Handeln Sie nie allein auf eine E-Mail- oder Chat-Anfrage hin. Prüfen Sie die Identität der Person persönlich.",
     "replaces": {
       "pendingRequest": "Für diesen Benutzer wartet bis {{date}} eine Wiederherstellungsanfrage auf Genehmigung. Eine neue Wiederherstellung ersetzt sie.",
       "approvedRequest": "Für diesen Benutzer gibt es eine genehmigte Wiederherstellungsanfrage; ihr Code kann bis {{date}} ausgestellt werden. Eine neue Wiederherstellung ersetzt sie.",

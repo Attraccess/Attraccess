@@ -18,6 +18,7 @@ vi.mock('@attraccess/react-query-client', () => ({
   UseGetSystemLanguageKeyFn: () => ['system-language'],
   UseGetLicenseInformationKeyFn: () => ['license-information'],
   UseListLicenseKeysKeyFn: () => ['license-keys'],
+  UseListLicenseModulesKeyFn: () => ['license-modules'],
   useUpdateSystemSettings: vi.fn(),
   useGetResourceVisibilitySettings: vi.fn(),
   UseGetResourceVisibilitySettingsKeyFn: () => ['visibility'],
@@ -271,6 +272,7 @@ describe('GeneralSection', () => {
     // Which license keys are valid depends on the application URL.
     expect(invalidateQueries).toHaveBeenCalledWith({ queryKey: ['license-keys'] });
     expect(invalidateQueries).toHaveBeenCalledWith({ queryKey: ['license-information'] });
+    expect(invalidateQueries).toHaveBeenCalledWith({ queryKey: ['license-modules'] });
     expect(saveBar(container)).toBeNull();
 
     vi.mocked(useGetSystemSettings).mockReturnValue({

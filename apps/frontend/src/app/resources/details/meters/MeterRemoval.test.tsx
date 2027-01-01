@@ -204,7 +204,7 @@ describe('removing meters', () => {
   });
 
   it('does not mention billing when asking to archive a meter while billing is missing', async () => {
-    state.billing = 'unlicensed';
+    state.billing = 'missing';
     render(<MetersCard resourceId={7} />);
     await choose('Energy', en.archive);
     const dialog = await screen.findByRole('alertdialog');

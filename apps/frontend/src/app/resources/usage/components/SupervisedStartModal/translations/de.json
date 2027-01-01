@@ -2,6 +2,7 @@
   "title": "Aufsicht erforderlich",
   "select": {
     "description": "Diese Sitzung braucht Beaufsichtigung. Bitten Sie einen Einweiser um Freigabe oder lassen Sie ihn seine Karte an einem Attractap authentifizieren.",
+    "descriptionWithoutReaders": "Diese Sitzung braucht Beaufsichtigung. Bitten Sie einen Einweiser um Freigabe.",
     "empty": "Derzeit sind keine berechtigten Aufsichtspersonen verfügbar.",
     "people": "Einweiser fragen",
     "readers": "An einem Attractap authentifizieren",

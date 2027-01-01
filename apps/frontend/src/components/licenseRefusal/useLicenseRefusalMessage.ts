@@ -38,7 +38,11 @@ export function useLicenseRefusalMessage(
   const asPage = context === 'page' && tExists(`page.${refusal.code}.other`);
   // A switch has a name in the settings, and the license is not what blocks the action.
   const named = asPage || isSwitchedOff(refusal);
-  const modules = list(named ? refusal.modules.map(moduleName) : refusal.modules, 'unknownModule');
+  const modules = list(
+    named ? refusal.modules.map(moduleName) : refusal.modules,
+    // The text of a switched-off module quotes its name.
+    isSwitchedOff(refusal) ? 'unknownModuleName' : 'unknownModule',
+  );
   const limits = list(refusal.usageLimits.map(nameOf('limits')), 'unknownLimit');
   const prefix = asPage ? 'page.' : '';
 

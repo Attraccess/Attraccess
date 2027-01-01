@@ -11,6 +11,8 @@ import {
 const access = vi.hoisted(() => ({
   permissions: [] as string[],
   modules: [] as string[],
+  disabledModules: [] as string[],
+  canManageSettings: false,
   licensePending: false,
 }));
 vi.mock('../../hooks/useAuth', () => ({
@@ -18,9 +20,14 @@ vi.mock('../../hooks/useAuth', () => ({
 }));
 vi.mock('@attraccess/react-query-client', () => ({
   useGetLicenseInformation: () => ({
-    data: access.licensePending ? undefined : { valid: true, modules: access.modules },
+    data: access.licensePending
+      ? undefined
+      : { valid: true, modules: access.modules, disabledModules: access.disabledModules },
     isPending: access.licensePending,
   }),
+}));
+vi.mock('../../components/licenseRefusal/useCanManageSettings', () => ({
+  useCanManageSettings: () => access.canManageSettings,
 }));
 vi.mock('../unauthorized/accessDenied', () => ({ AccessDenied: () => <div data-testid="denied" /> }));
 vi.mock('../../components/licenseRefusal/ModuleNotLicensedPage', () => ({
@@ -59,6 +66,8 @@ vi.mock('./export-type-section', () => ({
 beforeEach(() => {
   access.permissions = ['resources.reports.export', 'billing.read'];
   access.modules = ['billing'];
+  access.disabledModules = [];
+  access.canManageSettings = false;
   access.licensePending = false;
 });
 afterEach(cleanup);
@@ -174,6 +183,24 @@ it('mounts nothing on the billing transactions page while the license loads', ()
   renderAt(`/csv-export/billing-transactions?start=${START}&end=${END}`);
   expect(screen.queryByTestId('denied')).toBeNull();
   expect(screen.queryByTestId('billing')).toBeNull();
+  expect(screen.queryByRole('heading')).toBeNull();
+});
+
+it.each([
+  [true, 'explains'],
+  [false, 'hides'],
+])('with settings access %s, %s the billing transactions page of the switched-off module', (canManageSettings) => {
+  access.modules = [];
+  access.disabledModules = ['billing'];
+  access.canManageSettings = canManageSettings;
+  renderAt(`/csv-export/billing-transactions?start=${START}&end=${END}`);
+  expect(screen.queryByTestId('billing')).toBeNull();
+  if (canManageSettings) {
+    expect(screen.getByTestId('not-licensed')).toHaveTextContent('LICENSE_MODULE_DISABLED billing');
+  } else {
+    expect(document.querySelector('[data-cy="not-found"]')).toBeInTheDocument();
+    expect(document.querySelector('[data-cy="csv-export-page"]')).toBeNull();
+  }
 });
 
 it('leads from the landing page back to the statistics', () => {

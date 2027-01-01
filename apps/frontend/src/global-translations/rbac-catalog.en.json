@@ -18,6 +18,10 @@
         "manage": {
           "label": "Manage Resource Maintenance",
           "description": "Allows managing resource maintenance schedules and requests"
+        },
+        "healthOnly": {
+          "label": "Manage resource health",
+          "description": "Mark resources healthy and use them while they are out of order."
         }
       },
       "reports": {

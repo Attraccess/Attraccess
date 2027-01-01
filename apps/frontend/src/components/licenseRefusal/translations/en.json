@@ -21,6 +21,7 @@
     "users": "users"
   },
   "unknownModule": "this module",
+  "unknownModuleName": "unknown",
   "unknownLimit": "this feature",
   "openSettings": "Open license settings",
   "page": {
@@ -43,8 +44,8 @@
       "other": "The license does not include {{modules}}, so this page is not available. Ask an administrator for a license that includes {{modules}}."
     },
     "LICENSE_MODULE_DISABLED": {
-      "admin": "{{modules}} is switched off in the settings, so this page is not available. Switch it on under Settings > License.",
-      "other": "{{modules}} is switched off in the settings, so this page is not available."
+      "admin": "The module \"{{modules}}\" is switched off in the settings, so this page is not available. Switch it on under Settings > License.",
+      "other": "The module \"{{modules}}\" is switched off in the settings, so this page is not available."
     }
   },
   "moduleNames": {
@@ -58,7 +59,7 @@
     "reservations": "Reservations"
   },
   "LICENSE_MODULE_DISABLED": {
-    "admin": "{{modules}} is switched off in the settings, so this action is not available. Switch it on under Settings > License.",
-    "other": "{{modules}} is switched off in the settings, so this action is not available."
+    "admin": "The module \"{{modules}}\" is switched off in the settings, so this action is not available. Switch it on under Settings > License.",
+    "other": "The module \"{{modules}}\" is switched off in the settings, so this action is not available."
   }
 }

@@ -6,6 +6,7 @@ import { RootRedirect } from '../routes/RootRedirect';
 import { WidgetGallery } from './gallery/WidgetGallery';
 import { DashboardGrid } from './DashboardGrid';
 import { DashboardPin, useDashboardPins } from './pins';
+import { useIsPinShown } from './useIsPinShown';
 import de from './de.json';
 import en from './en.json';
 
@@ -44,6 +45,7 @@ function EmptyDashboard({ onAdd }: Readonly<Pick<DashboardContentProps, 'onAdd'>
 function DashboardContent({ isEditing, onAdd, onRemoved }: Readonly<DashboardContentProps>) {
   const { t } = useTranslations({ en, de });
   const { data: pins, isPending, refetch, isRefetching } = useDashboardPins();
+  const isPinShown = useIsPinShown();
 
   if (isPending) return <LoadingDashboard />;
 
@@ -61,7 +63,7 @@ function DashboardContent({ isEditing, onAdd, onRemoved }: Readonly<DashboardCon
     );
   }
 
-  if (pins.length === 0) return <EmptyDashboard onAdd={onAdd} />;
+  if (!pins.some(isPinShown)) return <EmptyDashboard onAdd={onAdd} />;
   return <DashboardGrid pins={pins} isEditing={isEditing} onRemoved={onRemoved} />;
 }
 
@@ -145,11 +147,13 @@ function useDashboardFocus(pinCount: number | undefined) {
 export function DashboardPage() {
   const { t } = useTranslations({ en, de });
   const { data: pins } = useDashboardPins();
+  const isPinShown = useIsPinShown();
+  const shownPins = pins?.filter(isPinShown);
   // Local on purpose: leaving the page leaves edit mode.
   const [isEditing, setIsEditing] = useState(false);
   const [isPickerOpen, setIsPickerOpen] = useState(false);
-  const actions = useEditActions(pins, isEditing, setIsEditing, () => setIsPickerOpen(true));
-  const { pageRef, onRemoved, onPickerClosed } = useDashboardFocus(pins?.length);
+  const actions = useEditActions(shownPins, isEditing, setIsEditing, () => setIsPickerOpen(true));
+  const { pageRef, onRemoved, onPickerClosed } = useDashboardFocus(shownPins?.length);
   const onPickerOpenChange = (isOpen: boolean) => {
     setIsPickerOpen(isOpen);
     if (!isOpen) onPickerClosed();
@@ -158,7 +162,7 @@ export function DashboardPage() {
   return (
     <div ref={pageRef}>
       <PageHeader title={t('title')} subtitle={t('subtitle')} icon={<LayoutDashboardIcon />} actions={actions} />
-      {isEditing && !!pins?.length && (
+      {isEditing && !!shownPins?.length && (
         <p className="mb-4 text-sm text-muted" data-cy="dashboard-edit-hint">
           {t('edit.hint')}
         </p>

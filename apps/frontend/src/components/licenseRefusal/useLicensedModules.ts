@@ -7,6 +7,8 @@ export interface LicensedModules {
   isSettled: boolean;
   /** True only for a valid license that includes `module`; loading and failed licenses count as not licensed. */
   isModuleLicensed: (module: string) => boolean;
+  /** True only when the license is known and refuses `module`; not while it loads, nor when it failed to load. */
+  isModuleMissing: (module: string) => boolean;
 }
 
 /** `useModuleLicense` for sites that check several modules (sidebar, dashboard), with the same semantics. */
@@ -16,5 +18,9 @@ export function useLicensedModules(): LicensedModules {
     (module: string) => !!license && moduleLicenseRefusal(license, module) === null,
     [license],
   );
-  return { isSettled: !isLoading, isModuleLicensed };
+  const isModuleMissing = useCallback(
+    (module: string) => !!license && moduleLicenseRefusal(license, module) !== null,
+    [license],
+  );
+  return { isSettled: !isLoading, isModuleLicensed, isModuleMissing };
 }

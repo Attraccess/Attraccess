@@ -78,6 +78,10 @@ vi.mock('../../../../../hooks/useAuth', () => ({
   useAuth: () => ({ hasPermission: (key: string) => key === 'users.roles.manage' && access.granted }),
 }));
 
+vi.mock('../../../../../components/licenseRefusal/useModuleLicense', () => ({
+  useModuleLicense: () => ({ status: 'licensed', refusal: null }),
+}));
+
 // Translations are NOT mocked: the component's labels come from the real RBAC catalog
 // via useRbacCatalogTranslations, so the fixture names above (e.g. 'System Admin') must
 // not appear in the output — the catalog name ('System Administrator') must.

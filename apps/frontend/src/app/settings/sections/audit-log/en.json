@@ -680,16 +680,6 @@
       "yes": "Yes",
       "no": "No"
     },
-    "licenseModule": {
-      "attractap": "Attractap",
-      "billing": "Billing",
-      "maintenance": "Maintenance",
-      "sso": "SSO",
-      "scada": "SCADA",
-      "balena": "Balena",
-      "wago": "WAGO",
-      "reservations": "Reservations"
-    },
     "moduleSwitch": {
       "on": "Switched on",
       "off": "Switched off"

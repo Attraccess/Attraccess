@@ -20,13 +20,16 @@ export function SsoSection() {
   const { t } = useTranslations({ en, de });
   const { hasPermission } = useAuth();
   const navigate = useNavigate();
-  const { refusal } = useModuleLicense('sso');
+  const { status, refusal } = useModuleLicense('sso');
 
   // Belt and braces with the route guard: the rail hides the section, but a typed URL should not
   // reach the list either.
   if (!hasPermission('system.sso.manage')) {
     return <Navigate to="/" replace />;
   }
+
+  // Not even the heading before the license is known: it would flash before the "Not found" page.
+  if (status === 'loading') return null;
 
   const section = (
     <SettingsSection title={t('title')} description={t('description')}>

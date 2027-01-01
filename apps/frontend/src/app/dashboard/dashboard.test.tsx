@@ -84,7 +84,7 @@ const updatePins = () => vi.mocked(sdk.dashboardUpdatePins);
 
 beforeEach(() => {
   client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
-  state.pinnable = { pages: [projects, messages], titleOf: () => undefined, isReady: true };
+  state.pinnable = { pages: [projects, messages], titleOf: () => undefined, isHidden: () => false, isReady: true };
   state.toastError.mockReset();
   state.isAuthenticated = true;
 });
@@ -168,7 +168,12 @@ describe('DashboardPage', () => {
   });
 
   it('shows a removable placeholder for a page the user can no longer open', async () => {
-    state.pinnable = { pages: [projects], titleOf: (path) => (path === '/users' ? 'Users' : undefined), isReady: true };
+    state.pinnable = {
+      pages: [projects],
+      titleOf: (path) => (path === '/users' ? 'Users' : undefined),
+      isHidden: () => false,
+      isReady: true,
+    };
     getPins().mockResolvedValue(sdkResult([page('/users'), page('/uninstalled-plugin')]));
     const update = updatePins().mockResolvedValue(sdkResult([page('/uninstalled-plugin')]));
     renderAt('/dashboard', <DashboardPage />);
@@ -181,6 +186,53 @@ describe('DashboardPage', () => {
 
     expect(update).toHaveBeenCalledWith(expect.objectContaining({ body: { kind: 'remove', item: page('/users') } }));
     await waitFor(() => expect(screen.queryByText('Users')).toBeNull());
+  });
+
+  it('leaves out pins of a missing module and stores a new order of the whole list', async () => {
+    state.pinnable = { ...state.pinnable, isHidden: (path) => path === '/billing' };
+    const stored = [page('/projects'), page('/billing'), page('/messages')];
+    getPins().mockResolvedValue(sdkResult(stored));
+    const update = updatePins().mockReturnValue(new Promise(() => undefined) as never);
+    const { container } = renderAt('/dashboard', <DashboardPage />);
+
+    expect(await screen.findByRole('link', { name: /Projects/ })).toBeInTheDocument();
+    expect(container.querySelectorAll('[data-cy="dashboard-card"]')).toHaveLength(2);
+    expect(screen.queryByText('/billing')).toBeNull();
+
+    const wrapper = ({ children }: PropsWithChildren) => (
+      <QueryClientProvider client={client}>{children}</QueryClientProvider>
+    );
+    const { result } = renderHook(() => usePinReorder(useDashboardPins().data ?? []), { wrapper });
+    act(() => result.current('page:/messages', 'page:/projects'));
+    await waitFor(() =>
+      expect(update).toHaveBeenCalledWith(
+        expect.objectContaining({ body: { kind: 'move', item: page('/messages'), before: page('/projects') } }),
+      ),
+    );
+    expect(client.getQueryData(UseDashboardGetPinsKeyFn())).toEqual([stored[2], stored[0], stored[1]]);
+  });
+
+  it('removes only the chosen pin while another one is hidden', async () => {
+    state.pinnable = { ...state.pinnable, isHidden: (path) => path === '/billing' };
+    getPins().mockResolvedValue(sdkResult([page('/billing'), page('/projects'), page('/messages')]));
+    const update = updatePins().mockResolvedValue(sdkResult([page('/billing'), page('/messages')]));
+    renderAt('/dashboard', <DashboardPage />);
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Edit dashboard' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Remove Projects from dashboard' }));
+
+    expect(update).toHaveBeenCalledTimes(1);
+    expect(update).toHaveBeenCalledWith(expect.objectContaining({ body: { kind: 'remove', item: page('/projects') } }));
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Remove Messages from dashboard' })).toHaveFocus());
+  });
+
+  it('shows the empty state when every pin belongs to a missing module', async () => {
+    state.pinnable = { ...state.pinnable, isHidden: () => true };
+    getPins().mockResolvedValue(sdkResult([page('/billing')]));
+    renderAt('/dashboard', <DashboardPage />);
+
+    expect(await screen.findByRole('heading', { name: 'Nothing pinned yet' })).toBeInTheDocument();
+    expect(screen.queryByText('/billing')).toBeNull();
   });
 
   it('keeps the cards when a later refetch fails', async () => {
@@ -196,7 +248,7 @@ describe('DashboardPage', () => {
   });
 
   it('waits for the plugins before calling a page inaccessible', async () => {
-    state.pinnable = { pages: [], titleOf: () => undefined, isReady: false };
+    state.pinnable = { pages: [], titleOf: () => undefined, isHidden: () => false, isReady: false };
     getPins().mockResolvedValue(sdkResult([page('/plugin-report')]));
     renderAt('/dashboard', <DashboardPage />);
 

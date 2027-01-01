@@ -194,6 +194,7 @@ export function SupervisedStartModal({
           waitingAtReader={waitingAtReader}
           secondsLeft={secondsLeft}
           isLoadingCandidates={isLoadingCandidates}
+          hasReaders={hasReaders}
           supervisors={supervisors}
           resourceReaders={resourceReaders}
           otherReaders={otherReaders}

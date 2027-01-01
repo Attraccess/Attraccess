@@ -23,6 +23,8 @@ const state = vi.hoisted(() => ({
   startOptions: {} as { onSuccess: (check: unknown) => void },
   cancel: vi.fn(),
   recoverError: null as unknown,
+  attractap: 'licensed',
+  listReaders: vi.fn(),
   toast: vi.fn(),
   apiError: vi.fn(),
   success: vi.fn(),
@@ -31,7 +33,10 @@ const state = vi.hoisted(() => ({
 vi.mock('@attraccess/react-query-client', async (importOriginal) => ({
   ...(await importOriginal<object>()),
   useGetUserTwoFactorRecovery: () => ({ data: state.overview }),
-  useListTwoFactorIdentityCheckReaders: () => ({ data: state.options }),
+  useListTwoFactorIdentityCheckReaders: (_params: unknown, _key: unknown, options: { enabled?: boolean }) => {
+    state.listReaders(options);
+    return { data: options.enabled ? state.options : undefined };
+  },
   useGetTwoFactorIdentityCheck: () => ({ data: state.check }),
   useStartTwoFactorIdentityCheck: (_key: unknown, options: typeof state.startOptions) => {
     state.startOptions = options;
@@ -66,6 +71,9 @@ vi.mock('@attraccess/plugins-frontend-ui', async (importOriginal) => {
     useDateTimeFormatter: () => (date: string | Date | null) => (date ? `@${String(date)}` : '-'),
   };
 });
+vi.mock('../../../../../components/licenseRefusal/useModuleLicense', () => ({
+  useModuleLicense: () => ({ status: state.attractap, refusal: null }),
+}));
 vi.mock('../../../../../hooks/useAuth', () => ({
   useAuth: () => ({ user: { id: state.me }, hasPermission: (key: string) => state.permissions.includes(key) }),
 }));
@@ -120,6 +128,7 @@ beforeEach(() => {
     options: { eligible: false, readers: [] },
     check: undefined,
     recoverError: null,
+    attractap: 'licensed',
   });
   state.approve.mockResolvedValue(undefined);
   state.reject.mockResolvedValue(undefined);
@@ -177,6 +186,18 @@ it('warns about verifying the identity, and issues a code in person with a reaso
     path: { userId: 7 },
     body: { method: 'in_person', reason: 'too short enough' },
   });
+});
+
+it.each(['missing', 'loading'])('offers no card tap and asks for no readers while Attractap is %s', async (status) => {
+  state.attractap = status;
+  state.options = { eligible: true, readers: [{ id: 3, name: 'Front desk' }] };
+  show();
+  await userEvent.click(screen.getByRole('button', { name: L('actions.recover') }));
+
+  expect(await screen.findByText(en.modal.warningWithoutReaders)).toBeTruthy();
+  expect(screen.getByRole('radio', { name: en.modal.method.in_person.label })).toBeChecked();
+  expect(screen.getAllByRole('radio')).toHaveLength(1);
+  expect(state.listReaders).not.toHaveBeenCalledWith(expect.objectContaining({ enabled: true }));
 });
 
 it('shows the code once, with its expiry, after a recovery and hides it again on close', async () => {

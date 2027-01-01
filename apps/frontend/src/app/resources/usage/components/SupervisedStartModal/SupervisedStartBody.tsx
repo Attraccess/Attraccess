@@ -29,6 +29,8 @@ interface SupervisedStartBodyProps {
   waitingAtReader: string | null;
   secondsLeft: number;
   isLoadingCandidates: boolean;
+  /** Whether Attractaps are in use at all (the license module); otherwise nothing mentions them. */
+  hasReaders: boolean;
   supervisors: ResourceIntroducerNameDto[];
   resourceReaders: Attractap[];
   otherReaders: Attractap[];
@@ -53,6 +55,7 @@ export function SupervisedStartBody(props: Readonly<SupervisedStartBodyProps>) {
     waitingAtReader,
     secondsLeft,
     isLoadingCandidates,
+    hasReaders,
     supervisors,
     resourceReaders,
     otherReaders,
@@ -111,7 +114,7 @@ export function SupervisedStartBody(props: Readonly<SupervisedStartBodyProps>) {
 
   return (
     <div className="space-y-5">
-      <Description>{t('select.description')}</Description>
+      <Description>{t(hasReaders ? 'select.description' : 'select.descriptionWithoutReaders')}</Description>
 
       <div className="space-y-2">
         <Label>{t('select.people')}</Label>

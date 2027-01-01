@@ -93,7 +93,12 @@ const entryNamed = (title: string) =>
 
 beforeEach(() => {
   client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
-  state.widgets = { widgets: [messages, balance, reservations], titleOf: () => undefined, isReady: true };
+  state.widgets = {
+    widgets: [messages, balance, reservations],
+    titleOf: () => undefined,
+    isHidden: () => false,
+    isReady: true,
+  };
   state.pinnable = {
     pages: [
       { path: '/messages', title: 'Messages', icon: null, galleryGroup: 'messages' },
@@ -101,6 +106,7 @@ beforeEach(() => {
       { path: '/reservations', title: 'My reservations', icon: null, galleryGroup: 'plugin:reservations' },
     ],
     titleOf: () => undefined,
+    isHidden: () => false,
     isReady: true,
   };
   state.toastError.mockReset();

@@ -186,7 +186,7 @@ describe('ModuleLicenseGate', () => {
     show(ADMIN, 'billing');
     expect(screen.queryByTestId('content')).toBeNull();
     expect(screen.getByText('Switched off in the settings')).toBeInTheDocument();
-    expect(state('billing')).toHaveTextContent('Billing is switched off in the settings');
+    expect(state('billing')).toHaveTextContent('The module "Billing" is switched off in the settings');
     expect(screen.getByRole('link', { name: 'Open license settings' })).toHaveAttribute('href', '/settings/license');
   });
 

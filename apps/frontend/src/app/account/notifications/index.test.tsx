@@ -217,6 +217,16 @@ describe('NotificationPreferencesForm', () => {
     expect(within(admins).queryByText('Access changes')).not.toBeInTheDocument();
   });
 
+  it.each([
+    [['maintenance', 'sso'], true],
+    [['maintenance'], false],
+  ])('counts the SSO permission for system alerts only with the sso module (%j)', (modules, isOffered) => {
+    hoisted.license = { valid: true, modules };
+    hoisted.permissions = ['system.sso.manage'];
+    renderForm();
+    expect(screen.queryByText('System alerts') !== null).toBe(isOffered);
+  });
+
   it('hides the NFC card category without the attractap module', () => {
     hoisted.license = { valid: true, modules: ['maintenance'] };
     renderForm();

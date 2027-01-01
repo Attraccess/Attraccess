@@ -147,7 +147,7 @@ describe('without billing', () => {
     ['en', 'Usage so far stays on Rocket; the session continues under R&D.'],
     ['de', 'Die bisherige Nutzung bleibt bei Rocket; die Sitzung läuft unter R&D weiter.'],
   ] as const)('in %s, does not say that the part so far is billed', (language, split) => {
-    license.billing = 'unlicensed';
+    license.billing = 'missing';
     useTranslationState.setState({ language });
     mount({ project: { id: 7, name: 'Rocket' }, target: 'R&D' });
 
@@ -155,7 +155,7 @@ describe('without billing', () => {
   });
 
   it('does not mention billing for a session without a project either', () => {
-    license.billing = 'unlicensed';
+    license.billing = 'missing';
     useTranslationState.setState({ language: 'en' });
     mount({ target: 'Boat' });
 

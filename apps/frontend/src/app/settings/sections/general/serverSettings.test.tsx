@@ -32,6 +32,7 @@ vi.mock('@attraccess/react-query-client', () => ({
   UseGetSystemSettingsKeyFn: () => ['settings'],
   UseGetSystemLanguageKeyFn: () => ['language'],
   UseListLicenseKeysKeyFn: () => ['license-keys'],
+  UseListLicenseModulesKeyFn: () => ['license-modules'],
   UseGetLicenseInformationKeyFn: () => ['license-information'],
   UseGetResourceVisibilitySettingsKeyFn: () => ['visibility'],
 }));

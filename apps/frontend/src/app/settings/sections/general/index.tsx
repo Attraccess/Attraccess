@@ -12,8 +12,6 @@ import {
   useGetSystemSettings,
   UseGetSystemSettingsKeyFn,
   UseGetSystemLanguageKeyFn,
-  UseGetLicenseInformationKeyFn,
-  UseListLicenseKeysKeyFn,
   SystemSettingsDto,
   UpdateServerSettingsDto,
   useUpdateResourceVisibilitySettings,
@@ -23,6 +21,7 @@ import { SettingsSection } from '../../components/SettingsSection';
 import { SettingsRow } from '../../components/SettingsRow';
 import { SettingsSaveBar } from '../../components/SettingsSaveBar';
 import { changedServerSettings } from '../../serverSettings';
+import { useRefreshLicenseQueries } from '../license/LicenseKeys/useRefreshLicenseQueries';
 import { ServerFields } from './ServerFields';
 import { serverFieldProblems } from './serverFieldProblems';
 import { useToastMessage } from '../../../../components/toastProvider';
@@ -92,6 +91,7 @@ export function GeneralSection() {
   });
   const toast = useToastMessage();
   const queryClient = useQueryClient();
+  const refreshLicenseQueries = useRefreshLicenseQueries();
 
   const { data: settings, isLoading } = useGetSystemSettings();
   // Stored and saved separately from the system settings. Its loading or failing must not hold up the rest
@@ -130,8 +130,7 @@ export function GeneralSection() {
       queryClient.setQueryData(UseGetSystemSettingsKeyFn(), data);
       queryClient.invalidateQueries({ queryKey: UseGetSystemLanguageKeyFn() });
       // Commercial keys are verified against the application URL, so a new one changes which of them are valid.
-      queryClient.invalidateQueries({ queryKey: UseListLicenseKeysKeyFn() });
-      queryClient.invalidateQueries({ queryKey: UseGetLicenseInformationKeyFn() });
+      void refreshLicenseQueries();
       setDraft(withoutKeys(['url', 'publicInternetUrl', 'defaultLanguage']));
       setServerDraft({});
     },

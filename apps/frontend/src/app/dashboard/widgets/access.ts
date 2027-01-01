@@ -12,6 +12,18 @@ const LICENSE_MODULE_BY_PATH = new Map(
   ),
 );
 
+/** Whether a page belongs to a core module that is missing, as opposed to a permission the user lacks. */
+export function useIsPageOfMissingModule() {
+  const { isModuleMissing } = useLicensedModules();
+  return useCallback(
+    (path: string) => {
+      const licenseModule = LICENSE_MODULE_BY_PATH.get(path);
+      return !!licenseModule && isModuleMissing(licenseModule);
+    },
+    [isModuleMissing],
+  );
+}
+
 /**
  * Whether the user may open a page, by the same rules as the sidebar: the route's auth requirement and, for sidebar
  * pages, their license module. Widgets gate themselves and each of their links with it.
