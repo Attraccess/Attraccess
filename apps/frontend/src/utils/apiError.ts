@@ -20,7 +20,7 @@ const API_ERRORS = { de: API_ERROR_TRANSLATIONS_DE, en: API_ERROR_TRANSLATIONS_E
 
 /** How Chrome, Safari and Firefox word a `fetch` that got no answer. Any other TypeError is a programming error. */
 const NETWORK_FAILURE =
-  /^(failed to fetch|load failed|networkerror when attempting to fetch resource|the network connection was lost|the internet connection appears to be offline|could not connect to the server|a server with the specified hostname could not be found)\b/i;
+  /^(failed to fetch|network error$|load failed|networkerror when attempting to fetch resource|the network connection was lost|the internet connection appears to be offline|could not connect to the server|a server with the specified hostname could not be found)\b/i;
 
 /** Status phrases that say nothing: what the API, a proxy or the client answers without a message of its own. */
 const DEFAULT_SERVER_PHRASE =
@@ -33,9 +33,15 @@ function rawErrorMessage(error: ApiError | Error): string {
   return String(((error as ApiError).body as { message?: string | string[] } | undefined)?.message ?? error.message);
 }
 
+/** Whether a request got no answer at all, as opposed to a refusal or a programming error. */
+export function isNetworkFailure(error: unknown): boolean {
+  const { name, message } = (error ?? {}) as Partial<Error>;
+  return name === 'TypeError' && NETWORK_FAILURE.test(message ?? '');
+}
+
 /** Which translated `api-errors` entry stands in for a failure that brings no message worth showing. */
 function transportFailureKey(error: ApiError | Error): 'NetworkError' | 'ServerError' | undefined {
-  if (error.name === 'TypeError' && NETWORK_FAILURE.test(error.message)) return 'NetworkError';
+  if (isNetworkFailure(error)) return 'NetworkError';
   if ((error as ApiError).status >= 500 && DEFAULT_SERVER_PHRASE.test(rawErrorMessage(error))) return 'ServerError';
   return undefined;
 }

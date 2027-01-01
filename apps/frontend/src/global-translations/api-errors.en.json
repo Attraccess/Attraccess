@@ -552,7 +552,7 @@
     "description": "This account signs in through your organization's login (SSO). Use the SSO button on the sign-in page instead of a password."
   },
   "SsoSignInCancelled": {
-    "title": "Sign-in cancelled",
+    "title": "Sign-in not completed",
     "description": "The sign-in was cancelled or your organization's login did not allow it. Try again or choose another way."
   },
   "SsoSignInUnavailable": {

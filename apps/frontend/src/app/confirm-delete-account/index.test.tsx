@@ -20,8 +20,10 @@ const state = vi.hoisted(() => ({
     onSettled: () => void;
   },
 }));
-const t = (key: string, vars?: { email?: string; retryAfterSeconds?: number }) =>
-  [key, vars?.email ?? vars?.retryAfterSeconds].filter((part) => part !== undefined).join(':');
+const t = (key: string, vars?: { email?: string; wait?: string }) =>
+  [key, vars?.email ?? (key.includes('TooManyAuthAttempts') ? vars?.wait : undefined)]
+    .filter((part) => part !== undefined)
+    .join(':');
 vi.mock('@attraccess/plugins-frontend-ui', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@attraccess/plugins-frontend-ui')>()),
   useTranslations: () => ({
@@ -213,7 +215,7 @@ it('shows the description of an error that translates to a title and description
   state.existing = ['apiErrors.TooManyAuthAttempts.title', 'apiErrors.TooManyAuthAttempts.description'];
   mount();
   act(() => state.options.onError(Object.assign(new Error('429'), { body: { message: 'TooManyAuthAttempts' } })));
-  expect(screen.getByText('apiErrors.TooManyAuthAttempts.description')).toBeTruthy();
+  expect(screen.getByText('apiErrors.TooManyAuthAttempts.description:a moment')).toBeTruthy();
   expect(screen.getByRole('button', { name: 'error.tryAgain' })).toBeTruthy();
 });
 
@@ -225,7 +227,7 @@ it('shows the rate limit message with the waiting time', () => {
       Object.assign(new Error('429'), { body: { message: 'TooManyAuthAttempts', retryAfterSeconds: 30 } }),
     ),
   );
-  expect(screen.getByText('apiErrors.TooManyAuthAttempts:30')).toBeTruthy();
+  expect(screen.getByText('apiErrors.TooManyAuthAttempts:30 seconds')).toBeTruthy();
 });
 
 it.each([

@@ -128,11 +128,11 @@ it('does not show a short password as green when the policy sets no minimum scor
   expect(screen.getByRole('meter').className).not.toContain('meter--success');
 });
 const tooWeak: PolicyError = { code: 'ZXCVBN_SCORE', params: { score: 1, required: 3 } };
-it.each<[string, number, PolicyError[], boolean]>([
-  ['the checklist already fails the strength rule', 0, [tooWeak], false],
-  ['the checklist passes but the server refuses', 4, [tooWeak], true],
-  ['the password is also too common', 4, [tooWeak, { code: 'COMMON_PASSWORD', params: {} }], false],
-])('says "too easy to guess" once: %s', (_name, score, serverErrors, shown) => {
+it.each<[string, number, PolicyError[], 'shown' | 'read out' | 'absent']>([
+  ['the checklist already fails the strength rule', 0, [tooWeak], 'read out'],
+  ['the checklist passes but the server refuses', 4, [tooWeak], 'shown'],
+  ['the password is also too common', 4, [tooWeak, { code: 'COMMON_PASSWORD', params: {} }], 'absent'],
+])('says "too easy to guess" once: %s', (_name, score, serverErrors, expected) => {
   state.score = score;
   render(
     <PasswordPolicyHints
@@ -143,5 +143,6 @@ it.each<[string, number, PolicyError[], boolean]>([
       serverErrors={serverErrors}
     />,
   );
-  expect(screen.queryByText('serverErrors.ZXCVBN_SCORE') !== null).toBe(shown);
+  const line = screen.queryByText('serverErrors.ZXCVBN_SCORE')?.closest('li');
+  expect(line ? (line.classList.contains('sr-only') ? 'read out' : 'shown') : 'absent').toBe(expected);
 });

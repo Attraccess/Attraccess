@@ -1,8 +1,9 @@
 import '@testing-library/jest-dom/vitest';
-import { render, screen } from '@testing-library/react';
+import { render, renderHook, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { MemoryRouter } from 'react-router-dom';
 import { SSOLogin } from './ssoLogin';
+import { useCallbackURL } from './use-sso-callback-url';
 
 vi.mock('@attraccess/react-query-client', () => ({
   SsoProviderType: { OIDC: 'OIDC', SAML: 'SAML' },
@@ -24,5 +25,12 @@ describe('SSOLogin', () => {
     expect(screen.queryByRole('button')).toBeNull();
     const returnTo = new URL(link.getAttribute('href') as string).searchParams.get('redirectTo');
     expect(returnTo).toBe(`${window.location.origin}/resources/7?tab=usage`);
+  });
+
+  it('keeps the whole page to return to when it is handed over, as account linking does', () => {
+    const page = 'https://app.example.test/resources/7?tab=usage&from=mail';
+    const { result } = renderHook(() => useCallbackURL(3, 'OIDC', `${page}&ssoError=SsoSignInFailed`));
+
+    expect([...new URL(result.current).searchParams]).toEqual([['redirectTo', page]]);
   });
 });

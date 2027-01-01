@@ -113,6 +113,7 @@ describe('Attraccess brand theme', () => {
     expect(read('apps/frontend/index.html')).toContain('<html lang="en">');
     expect(read('libs/ui/src/Providers.tsx')).toContain("defaultTheme = 'system'");
     expect(read('apps/frontend/src/main.tsx')).toContain('<Providers>');
+    expect(read('apps/frontend/src/main.tsx')).toContain('\nsyncDocumentLanguage();');
     expect(read('apps/companion/renderer/src/main.tsx')).toContain('<Providers>');
     expect(tokens).toContain('--background: #ffffff;');
   });

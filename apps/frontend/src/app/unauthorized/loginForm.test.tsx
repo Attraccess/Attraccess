@@ -184,6 +184,7 @@ describe('LoginForm – resend verification email', () => {
     signup.state = 'loading';
     const first = renderLogin();
     expect(screen.getByText(en.noAccount).closest('p')).toHaveAttribute('aria-hidden', 'true');
+    expect(screen.getByText(en.noAccount).closest('p')).toHaveClass('invisible');
     first.unmount();
 
     signup.state = 'loaded';
@@ -342,7 +343,7 @@ describe('LoginForm – resend verification email', () => {
     act(() => resendOnSuccess?.());
 
     await waitFor(() => {
-      expect(screen.getByRole('status')).toHaveTextContent(resendEn.successTitle);
+      expect(screen.getAllByRole('status').at(-1)).toHaveTextContent(resendEn.successTitle);
     });
     expect(document.querySelector('[data-cy="login-form-error-alert"]')).toContainElement(
       screen.getByTestId('resend-success-alert'),
@@ -430,12 +431,42 @@ describe('LoginForm credential and authenticator steps', () => {
     const user = userEvent.setup();
     renderLogin();
     await user.type(screen.getByLabelText('Email or username'), 'ada');
-    await user.type(screen.getByLabelText('Password'), 'wrong{enter}');
+    await user.type(screen.getByLabelText('Password'), 'wrong');
+    await user.click(screen.getByRole('button', { name: 'Sign in' }));
 
     const password = screen.getByLabelText('Password') as HTMLInputElement;
     await waitFor(() => expect(password).toHaveFocus());
     expect([password.selectionStart, password.selectionEnd]).toEqual([0, 'wrong'.length]);
     expect(screen.getByRole('alert')).toBeInTheDocument();
+  });
+
+  it('reads out what is missing when the focus is already in the empty field', async () => {
+    const user = userEvent.setup();
+    renderLogin();
+    const status = screen.getAllByRole('status')[0];
+    expect(status).toBeEmptyDOMElement();
+
+    await user.click(screen.getByRole('button', { name: 'Sign in' }));
+    // The focus moves to the field, whose text is read with it.
+    expect(status).toBeEmptyDOMElement();
+
+    await user.keyboard('{enter}');
+    expect(status).toHaveTextContent(en.required.username);
+    await user.type(screen.getByLabelText('Email or username'), 'ada');
+    await user.type(screen.getByLabelText('Password'), '{enter}');
+    expect(status).toHaveTextContent(en.required.password);
+  });
+
+  it('keeps an autofilled identifier when the password is missing', async () => {
+    const user = userEvent.setup();
+    renderLogin();
+    const identifier = screen.getByLabelText('Email or username') as HTMLInputElement;
+    identifier.value = 'alice@example.com';
+    await user.click(screen.getByRole('button', { name: 'Sign in' }));
+
+    expect(identifier).toHaveValue('alice@example.com');
+    expect(screen.queryByText(en.required.username)).not.toBeInTheDocument();
+    expect(screen.getByText(en.required.password)).toBeVisible();
   });
 
   it('starts with credentials only and submits actual autofilled form values without a code', async () => {
@@ -558,6 +589,21 @@ describe('LoginForm credential and authenticator steps', () => {
     expect(loginMock.mock.lastCall?.[0].twoFactorCode).toBeUndefined();
   });
 
+  it('returns the focus to the recovery code after a refused one', async () => {
+    loginMock
+      .mockRejectedValueOnce(apiFailure('TwoFactorRequired'))
+      .mockRejectedValueOnce(apiFailure('TwoFactorInvalidCode'));
+    const user = userEvent.setup();
+    renderLogin();
+    await submitCredentials(user);
+    await user.click(screen.getByRole('button', { name: 'Use a recovery code instead' }));
+    await user.type(screen.getByRole('textbox', { name: 'Recovery code' }), 'abcde-fghjk');
+    await user.click(screen.getByRole('button', { name: 'Verify code' }));
+
+    await waitFor(() => expect(loginMock).toHaveBeenCalledTimes(2));
+    await waitFor(() => expect(screen.getByRole('textbox', { name: 'Recovery code' })).toHaveFocus());
+  });
+
   it('goes back to the authenticator code from the recovery code field', async () => {
     loginMock.mockRejectedValueOnce(apiFailure('TwoFactorRequired'));
     const user = userEvent.setup();
@@ -671,6 +717,7 @@ describe('LoginForm credential and authenticator steps', () => {
       expect(screen.queryByRole('textbox', { name: 'Authenticator code' })).not.toBeInTheDocument();
       expect(screen.getByLabelText('Email or username')).not.toHaveAttribute('readonly');
       expect(screen.getByLabelText('Password')).not.toHaveAttribute('readonly');
+      await waitFor(() => expect(screen.getByLabelText('Password')).toHaveFocus());
       loginMock.mockRejectedValueOnce(apiFailure('TwoFactorRequired'));
       await user.click(screen.getByRole('button', { name: 'Sign in' }));
       expect(loginMock).toHaveBeenLastCalledWith({
@@ -800,7 +847,7 @@ describe('LoginForm credential and authenticator steps', () => {
         body: { identifier: 'jane', password: 'secret-password', newEmail: 'new@example.org' },
       });
       act(() => changeOnSuccess?.());
-      expect(screen.getByRole('status')).toHaveTextContent('new@example.org');
+      expect(screen.getAllByRole('status').at(-1)).toHaveTextContent('new@example.org');
       expect(screen.getByRole('button', { name: 'Change email address' })).toHaveFocus();
       expect(window.sessionStorage.length).toBe(0);
       // Nothing of the credentials is stored, only whether sign-up is offered.

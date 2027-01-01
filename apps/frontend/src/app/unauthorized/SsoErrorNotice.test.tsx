@@ -39,7 +39,7 @@ describe('SsoErrorNotice', () => {
   });
 
   it.each([
-    ['SsoSignInCancelled', 'Sign-in cancelled'],
+    ['SsoSignInCancelled', 'Sign-in not completed'],
     ['SsoSignInUnavailable', 'Sign-in not available'],
     ['SsoSignInFailed', 'Sign-in failed'],
   ])('explains %s', (code, title) => {

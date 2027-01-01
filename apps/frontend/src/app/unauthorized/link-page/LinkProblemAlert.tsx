@@ -26,14 +26,12 @@ export function LinkProblemAlert({ error }: Readonly<{ error: Error }>) {
   }, [error]);
 
   const { status } = error as ApiError;
-  const retryAfterSeconds = getRetryAfterSeconds(error);
   const message = getApiErrorMessage(error);
   let title = 'problem.title';
   let description = 'problem.description';
   if (status === 429) {
     title = 'api.TooManyAuthAttempts.title';
-    // A proxy in front answers without a waiting time.
-    description = retryAfterSeconds ? 'api.TooManyAuthAttempts.description' : 'problem.tooMany';
+    description = 'api.TooManyAuthAttempts.description';
   } else if (EXPLAINED_REFUSALS.includes(message)) {
     title = `api.${message}.title`;
     description = `api.${message}.description`;
@@ -44,7 +42,7 @@ export function LinkProblemAlert({ error }: Readonly<{ error: Error }>) {
   return (
     <div ref={alert}>
       <StatusAlert status="danger" role="alert" title={t(title)} data-cy="link-problem-alert">
-        {t(description, { wait: formatRetryWait(retryAfterSeconds) })}
+        {t(description, { wait: formatRetryWait(getRetryAfterSeconds(error)) })}
       </StatusAlert>
     </div>
   );

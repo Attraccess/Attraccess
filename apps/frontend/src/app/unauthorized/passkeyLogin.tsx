@@ -90,7 +90,7 @@ export function PasskeyLogin() {
       </Button>
 
       {error && (
-        <Alert status="danger" data-cy="passkey-login-error-alert">
+        <Alert status="danger" role="alert" data-cy="passkey-login-error-alert">
           <AlertContent>
             <AlertTitle>{error.title}</AlertTitle>
             <AlertDescription>{error.description}</AlertDescription>

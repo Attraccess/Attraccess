@@ -28,7 +28,7 @@ function SSOLoginButton(props: Readonly<SSOLoginButtonProps>) {
       target="_self"
       className={buttonVariants({
         fullWidth: true,
-        className: 'h-auto min-h-10 min-w-0 whitespace-normal py-2 text-center wrap-anywhere md:h-auto md:min-h-9',
+        className: 'h-auto min-h-10 min-w-0 whitespace-normal py-2 text-center wrap-anywhere md:min-h-9',
       })}
       data-cy={`sso-login-button-${provider.name}`}
     >

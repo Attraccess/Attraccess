@@ -310,7 +310,9 @@ describe('failures without a message of their own', () => {
     const options = { t: (key: string) => key, tExists, baseTranslationKey: 'api' };
     const error = new TypeError('Failed to fetch');
     expect(getTranslationKeyForApiError({ ...options, error, fallbackKey: 'NOT_SAVED' }).key).toBe('api.NOT_SAVED');
-    expect(getTranslationKeyForApiError({ ...options, error, fallbackKey: 'generic' }).key).toBe('api.NetworkError');
+    for (const fallbackKey of ['generic', 'unexpectedError']) {
+      expect(getTranslationKeyForApiError({ ...options, error, fallbackKey }).key).toBe('api.NetworkError');
+    }
   });
 
   it('keeps specific messages and unknown 4xx messages', () => {

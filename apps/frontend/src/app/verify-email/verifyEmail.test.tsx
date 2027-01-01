@@ -227,7 +227,7 @@ describe('VerifyEmail', () => {
     api.verify.mockRejectedValue(refusal(429, 'Too Many Requests'));
     open();
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('Please wait a while before trying again.');
+    expect(await screen.findByRole('alert')).toHaveTextContent('Please wait a moment before trying again.');
   });
 
   it('tries while offline instead of spinning until the browser is back', async () => {

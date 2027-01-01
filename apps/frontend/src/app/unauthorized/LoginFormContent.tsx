@@ -20,7 +20,7 @@ function getLoginErrorMessage(error: unknown): string | undefined {
 }
 
 /** For buttons with long labels: on narrow screens the label wraps instead of widening the page. */
-const wrappingButton = 'h-auto min-h-10 max-w-full whitespace-normal py-2 md:h-auto md:min-h-9';
+const wrappingButton = 'h-auto min-h-10 max-w-full whitespace-normal py-2 md:min-h-9';
 
 export function LoginFormContent(props: Readonly<{ onForgotPassword: () => void }>) {
   const { onForgotPassword } = props;
@@ -62,6 +62,8 @@ export function LoginFormContent(props: Readonly<{ onForgotPassword: () => void 
   const [missing, setMissing] = useState({ username: false, password: false });
   const usernameMissing = missing.username && !identifier.trim();
   const passwordMissing = missing.password && !passwordValue;
+  // A screen reader reads the text of a field that takes the focus, but not of one that already has it.
+  const [focusStayed, setFocusStayed] = useState(false);
   // The fields are disabled while a sign-in runs, which drops the focus: a failed one puts it back.
   const refocusAfterError = useRef(false);
   useEffect(() => {
@@ -112,8 +114,10 @@ export function LoginFormContent(props: Readonly<{ onForgotPassword: () => void 
           // What a password manager filled in stays, and the text is about what the field holds now.
           setIdentifier(username);
           setPasswordValue(password);
-          const first = empty.username ? 'username' : 'password';
-          event.currentTarget.querySelector<HTMLInputElement>(`input[name="${first}"]`)?.focus();
+          const name = empty.username ? 'username' : 'password';
+          const first = event.currentTarget.querySelector<HTMLInputElement>(`input[name="${name}"]`);
+          setFocusStayed(first === document.activeElement);
+          first?.focus();
           return;
         }
       }
@@ -174,6 +178,11 @@ export function LoginFormContent(props: Readonly<{ onForgotPassword: () => void 
   return (
     // noValidate: empty fields get a text in the app's language instead of the browser's own bubble.
     <form ref={formRef} className="space-y-6" onSubmit={handleSubmit} noValidate data-cy="login-form">
+      {/* Always rendered: screen readers only announce text that appears in an existing status region. */}
+      <p role="status" className="sr-only">
+        {focusStayed && usernameMissing && t('required.username')}
+        {focusStayed && !usernameMissing && passwordMissing && t('required.password')}
+      </p>
       <TextField
         value={identifier}
         onChange={setIdentifier}
