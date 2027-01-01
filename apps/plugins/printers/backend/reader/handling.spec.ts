@@ -270,7 +270,7 @@ describe.each(['en', 'de'] as const)('filament, movement and heat at the reader 
     await press('refresh');
     await press('step', 50);
     expect(button('move-z', 1)?.disabled).toBe(true);
-    expect(button('move-z', 1)?.text).toBe(said('Bed down', 'Bett runter'));
+    expect(button('move-z', 1)?.text).toBe(said('Bed down', 'Bett nach unten'));
     await press('move-x', 0);
     await press('step', 10);
     await press('move-z', 1);

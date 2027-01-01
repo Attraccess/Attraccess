@@ -72,7 +72,9 @@ export function heatPage(tile: TileView): Shapes {
   const extrudes = view.capabilities.includes('extrude');
   const cold = extrudes && (view.temperatures?.nozzle ?? 0) < MIN_EXTRUDE_CELSIUS;
   const note = isChanging(view)
-    ? 'changing'
+    ? view.filament.problem
+      ? 'helpFirst'
+      : 'changing'
     : !canHandle(view)
       ? 'heatNotNow'
       : cold

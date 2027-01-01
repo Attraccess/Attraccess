@@ -1,6 +1,6 @@
 // A page of the printer tile with its frame: the name and state of the printer above, the tabs below.
 import type { ReaderUiScreen, ReaderUiSymbol, ReaderUiTabs } from '@attraccess/plugins-backend-sdk';
-import { isReady, isWorking, screensOf, type TileScreen } from '../../../shared/machine/canHandle';
+import { isReady, screensOf, workOf, type TileScreen, type Work } from '../../../shared/machine/canHandle';
 import type { MachineView } from '../../api/views';
 import { stateText, text, type Lang, type TextKey } from '../texts';
 import { dryPage } from './dry-page';
@@ -23,16 +23,20 @@ const TAB_OF: Partial<Record<Page, TileScreen>> = { edit: 'filament', dry: 'fila
 type Status = NonNullable<ReaderUiTabs['status']>;
 
 function statusOf(lang: Lang, view: MachineView): Status {
-  const { online, state, filament } = view;
-  if (online && filament.problem) return { text: text(lang, 'needsHelp'), tone: 'warning' };
-  if (online && isWorking(view)) {
-    const step = filament.operation?.step;
-    const key: TextKey = !step ? 'drying' : step === 'homing' ? 'homingShort' : 'changingShort';
-    return { text: text(lang, key), tone: 'primary' };
-  }
+  const { online, state } = view;
+  const work = workOf(view);
+  if (work) return { text: text(lang, WORK[work]), tone: work === 'needsHelp' ? 'warning' : 'primary' };
   const tone = !online ? undefined : state === 'error' || state === 'failed' ? 'danger' : TONES[state ?? 'idle'];
   return { text: shortState(lang, view), ...(tone ? { tone } : {}) };
 }
+
+const WORK: Record<Work, TextKey> = {
+  needsHelp: 'needsHelp',
+  homing: 'homingShort',
+  reading: 'readingShort',
+  changing: 'changingShort',
+  drying: 'drying',
+};
 
 const TONES: Record<string, Status['tone']> = {
   idle: 'success',

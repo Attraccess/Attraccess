@@ -1,11 +1,12 @@
 // The spools, the way of the filament into the print head, and the bar about what is loaded.
+import { moveOf } from '../../../shared/filament/change';
 import { isExternalSlot, isFilled, layoutOf, lineOffset, slotLabel } from '../../../shared/filament/layout';
 import { isReady } from '../../../shared/machine/canHandle';
 import type { MachineView } from '../../api/views';
 import type { MaterialSlot } from '../../drivers/contract';
 import { text } from '../texts';
 import { area, button, colorOf, dot, label, WIDTH, type Box, type Shapes } from './draw';
-import { barTop, loadedBar, NOZZLE_X } from './loaded-bar';
+import { barTop, isInTheWay, loadedBar, NOZZLE_X } from './loaded-bar';
 import type { TileView } from './state';
 import { amountLeft } from './words';
 
@@ -83,7 +84,7 @@ function spool({ lang, view, state }: TileView, slot: MaterialSlot, middle: numb
   const usable = inCharge && (filled || external);
   const mayEdit = usable && (capabilities.includes('slot-settings') || capabilities.includes('rfid'));
   const disabled = !isReady(view) || !!state.sentAt;
-  const moves = filament.operation?.slot === slot.slot && filament.operation.step !== 'reading';
+  const moves = moveOf(slot, filament.operation, view.materials);
   const left = Math.round(middle - width / 2);
   const line = (top: number, height: number): Box => [left + 1, top, width - 2, height];
   const amount = amountLeft(lang, slot);
@@ -113,11 +114,11 @@ function spool({ lang, view, state }: TileView, slot: MaterialSlot, middle: numb
       disabled,
     });
   if (amount) shapes.push(label(line(CELL_TOP + 22 + SPOOL + 22, 18), amount, { style: 'small', color: 'muted' }));
-  if (filament.problem) return shapes;
+  if (isInTheWay(view)) return shapes;
   const place: Box = [left + 3, LOAD.top, width - 6, LOAD.height];
   if (moves || slot.active)
     shapes.push(
-      label(place, text(lang, moves ? (slot.active ? 'unloadingNow' : 'loadingNow') : 'loaded'), {
+      label(place, text(lang, moves === 'unload' ? 'unloadingNow' : moves ? 'loadingNow' : 'loaded'), {
         style: 'small',
         color: 'on-primary-soft',
       }),
@@ -173,7 +174,7 @@ export function filamentPage(tile: TileView): Shapes {
   const { units, external } = layout(view);
   if (!view.materials.length && !view.capabilities.includes('load')) return byHand(tile);
   // Down to under the buttons, or under the words while those give their place to a problem.
-  const bottom = view.filament.problem ? 168 : LOAD.top + LOAD.height + 6;
+  const bottom = isInTheWay(view) ? 168 : LOAD.top + LOAD.height + 6;
   if (!units.length) {
     const middle = WIDTH / 2;
     return [
@@ -195,7 +196,7 @@ export function filamentPage(tile: TileView): Shapes {
   return [
     ...lines(
       view,
-      all.filter(({ slot }) => isFilled(slot)),
+      all.filter(({ slot }) => isFilled(slot) || moveOf(slot, view.filament.operation, view.materials)),
       bottom,
     ),
     { box: [0, 0, frame, bottom], border: 'border', fill: 'background' },

@@ -13,19 +13,27 @@ import { spoolName } from './words';
 const NORMAL_HEIGHT = 72;
 /** Somebody has to read what to do and answer. The buttons under the spools, which do nothing then, make room. */
 const PROBLEM_HEIGHT = 166;
+/** Only what went wrong: whatever is tried next ends it, so the buttons under the spools stay. */
+const NOTE_HEIGHT = 112;
 /** Right of the nozzle. */
 const LEFT = 52;
 /** Where the lines from the spools end. */
 export const NOZZLE_X = 26;
 
-export const barTop = ({ filament }: MachineView): number =>
-  HEIGHT - (filament.problem ? PROBLEM_HEIGHT : NORMAL_HEIGHT);
+/** A problem that takes the place of the buttons under the spools. */
+export const isInTheWay = (view: MachineView): boolean =>
+  !!view.filament.problem && (view.filament.problem.answers.length > 0 || !isReady(view));
+
+export const barTop = (view: MachineView): number =>
+  HEIGHT - (isInTheWay(view) ? PROBLEM_HEIGHT : view.filament.problem ? NOTE_HEIGHT : NORMAL_HEIGHT);
 
 const ANSWERS: Record<FilamentAnswer, TextKey> = { retry: 'answerRetry', done: 'answerDone', abort: 'problemAbort' };
 
 function problemText(lang: Lang, problem: NonNullable<MachineView['filament']['problem']>): string {
-  // The advice says the same as the text of the printer, and what to do.
-  return problem.advice?.[lang] ?? (problem.text || text(lang, 'problem'));
+  const advice = problem.advice?.[lang];
+  // With answers, the advice says the same as the text of the printer, and what to do.
+  if (advice && (problem.answers.length || !problem.text)) return advice;
+  return [problem.text || text(lang, 'problem'), advice].filter(Boolean).join(' ');
 }
 
 function problemShapes(lang: Lang, view: MachineView, top: number): Shapes {
@@ -86,6 +94,7 @@ function loadedShapes({ lang, view, state }: TileView, top: number): Shapes {
   const inCharge = view.rights.control && view.controllable;
   const takesLoad = inCharge && view.capabilities.includes('load');
   const mayUnload = takesLoad && !state.sentAt && (active.length > 0 || !view.materials.length);
+  const { problem } = view.filament;
   const width = WIDTH - LEFT - (mayUnload ? 124 : 10);
   const two = (upper: string, lower: string): Shapes => [
     label([LEFT, top + 10, width, 20], upper, { style: 'small', align: 'left', color: 'muted' }),
@@ -96,14 +105,16 @@ function loadedShapes({ lang, view, state }: TileView, top: number): Shapes {
   ];
   const what = state.sentAt
     ? one(text(lang, 'commandSent'))
-    : !view.materials.length
-      ? one(text(lang, 'notReported'))
-      : active.length
-        ? two(
-            text(lang, inCharge && !takesLoad ? 'atThePrinter' : 'loadedNow'),
-            active.map((slot) => spoolName(lang, slot)).join(' · '),
-          )
-        : one(text(lang, takesLoad && isReady(view) ? 'nothingLoadedChoose' : 'nothingLoaded'));
+    : problem
+      ? [label([LEFT, top + 4, width, NOTE_HEIGHT - 8], problemText(lang, problem), { align: 'left', wrap: true })]
+      : !view.materials.length
+        ? one(text(lang, 'notReported'))
+        : active.length
+          ? two(
+              text(lang, inCharge && !takesLoad ? 'atThePrinter' : 'loadedNow'),
+              active.map((slot) => spoolName(lang, slot)).join(' · '),
+            )
+          : one(text(lang, takesLoad && isReady(view) ? 'nothingLoadedChoose' : 'nothingLoaded'));
   return [
     ...what,
     ...(mayUnload
@@ -135,6 +146,10 @@ export function loadedBar(tile: TileView): Shapes {
     ...(problem ? [area([0, top, 5, HEIGHT - top], { fill: 'warning', radius: 0 })] : []),
     icon(NOZZLE_X - 19, top + 17, 38, 'nozzle'),
     ...(color === undefined ? [] : [dot(NOZZLE_X - 7, top + 24, 14, color)]),
-    ...(problem ? problemShapes(lang, view, top) : operation ? changeShapes(lang, view, top) : loadedShapes(tile, top)),
+    ...(isInTheWay(view)
+      ? problemShapes(lang, view, top)
+      : operation
+        ? changeShapes(lang, view, top)
+        : loadedShapes(tile, top)),
   ];
 }

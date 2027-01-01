@@ -175,6 +175,27 @@ describe('the printer tile on a reader that draws', () => {
     expect(device.commands).toEqual([{ type: 'rfid', slot: 1 }]);
   });
 
+  it('tells what went wrong without taking the buttons away', async () => {
+    const { filament } = sample();
+    const advice = { en: 'Look at the printer.', de: '' };
+    report({ filament: { ...filament, problem: { code: 'failed', text: '', advice, answers: [] } } });
+    await press('main');
+    expect(await press('tab-filament')).toContain('Look at the printer.');
+    expect([target('load'), target('unload')].map(Boolean)).toEqual([true, true]);
+  });
+
+  it('calls a print a print while filament is dried beside it', async () => {
+    const { filament } = sample();
+    const [changer] = filament.changers;
+    const drying = { active: true, minutesLeft: 60, maxTemperature: 65, blocked: null };
+    report({ filament: { ...filament, changers: [{ ...changer, drying }] } });
+    await press('main');
+    expect(screen?.status?.text).toBe('Drying');
+    report({ state: 'printing' });
+    await press('main');
+    expect(screen?.status?.text).toBe('Printing');
+  });
+
   it('dries with the chosen temperature and time', async () => {
     await press('main');
     await press('tab-filament');

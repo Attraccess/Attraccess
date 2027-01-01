@@ -41,6 +41,7 @@ function running(lang: Lang, tile: TileView): Shapes {
     remainingSeconds !== null && text(lang, 'timeLeft', { t: duration(remainingSeconds) }),
     layer !== null && totalLayers && text(lang, 'layer', { n: layer, m: totalLayers }),
   ].filter(Boolean);
+  const line = facts.join(', ');
   const percent = progress === null ? null : Math.round(progress);
   return [
     label([0, 28, WIDTH, 28], fileName ?? stateText(lang, state, true), { style: 'title', align: 'left' }),
@@ -53,7 +54,7 @@ function running(lang: Lang, tile: TileView): Shapes {
             ? [area([0, 130, Math.max(14, Math.round((WIDTH * percent) / 100)), 14], { fill: 'primary', radius: 7 })]
             : []),
         ]),
-    label([148, 78, WIDTH - 148, 36], facts.join(', '), { color: 'muted', align: 'right' }),
+    label([148, 78, WIDTH - 148, 36], line.charAt(0).toUpperCase() + line.slice(1), { color: 'muted', align: 'right' }),
     ...runningButtons(lang, tile),
   ];
 }
@@ -70,19 +71,24 @@ const HEADLINES: Partial<Record<PrinterState, TextKey>> = {
 function free(lang: Lang, tile: TileView): Shapes {
   const { view } = tile;
   const busy = isChanging(view);
-  const headline = view.starting ? 'sending' : busy ? 'busyTitle' : (HEADLINES[view.state ?? 'idle'] ?? 'ready');
+  const headline = view.starting
+    ? 'sending'
+    : busy
+      ? view.filament.problem
+        ? 'helpTitle'
+        : 'busyTitle'
+      : (HEADLINES[view.state ?? 'idle'] ?? 'ready');
   const fault = view.faults.find(({ severity }) => severity !== 'info')?.text;
   const active = view.materials.find((slot) => slot.active);
-  const below: Shapes = fault
-    ? [label([0, 110, WIDTH, 64], fault, { align: 'left', wrap: true, color: 'muted' })]
-    : busy
-      ? [label([0, 110, WIDTH, 64], text(lang, 'busyHint'), { align: 'left', wrap: true, color: 'muted' })]
-      : active
-        ? [
-            dot(0, 126, 24, active.color),
-            label([24 + GAP, 120, WIDTH - 24 - GAP, 36], spoolName(lang, active), { align: 'left' }),
-          ]
-        : [];
+  const note = busy ? text(lang, view.filament.problem ? 'helpFirst' : 'busyHint') : fault;
+  const below: Shapes = note
+    ? [label([0, 110, WIDTH, 64], note, { align: 'left', wrap: true, color: 'muted' })]
+    : active
+      ? [
+          dot(0, 126, 24, active.color),
+          label([24 + GAP, 120, WIDTH - 24 - GAP, 36], spoolName(lang, active), { align: 'left' }),
+        ]
+      : [];
   return [
     label([0, 72, WIDTH, 32], text(lang, headline), { style: 'large', align: 'left' }),
     ...below,
