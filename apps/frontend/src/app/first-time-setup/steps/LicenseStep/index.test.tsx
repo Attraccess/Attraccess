@@ -222,6 +222,10 @@ describe('LicenseStep', () => {
     announced('The license server did not answer');
     expect(screen.queryByText('No license yet')).not.toBeInTheDocument();
 
+    state.connection = connected;
+    view.rerender(<LicenseStep {...props} />);
+    expect(screen.queryByText('The license server did not answer')).not.toBeInTheDocument();
+
     act(() => callbacks.onError(new Error('Bad gateway')));
     announced('The connection to the license server could not be checked');
     // The check may have fetched the license whose restart cut the answer off.

@@ -89,6 +89,8 @@ export function LicenseRequest({
   const instanceId = status?.instanceId;
   const needsKey = state === 'off' || state === 'unreachable';
   const email = LICENSE_CONTACT_EMAIL;
+  // Gone once the connection is back.
+  const shownResult = checkResult === 'noAnswer' && state !== 'unreachable' ? null : checkResult;
   const startCheck = () => {
     setCheckResult(null);
     checkAgain({});
@@ -129,12 +131,12 @@ export function LicenseRequest({
         </div>
       )}
       <div role="status">
-        {checkResult && (
+        {shownResult && (
           <StatusAlert
-            status={checkResult === 'notYet' ? 'default' : 'warning'}
-            title={t(`request.${checkResult}.title`)}
+            status={shownResult === 'notYet' ? 'default' : 'warning'}
+            title={t(`request.${shownResult}.title`)}
           >
-            {t(`request.${checkResult}.description`)}
+            {t(`request.${shownResult}.description`)}
           </StatusAlert>
         )}
       </div>

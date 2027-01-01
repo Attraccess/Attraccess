@@ -16,6 +16,8 @@ const state = vi.hoisted(() => ({
   refetch: vi.fn(),
   status: { stepsCompleted: { admin: false } } as { stepsCompleted: { admin: boolean } },
   createError: null as Error | null,
+  /** When the last status arrived. */
+  statusAt: () => 0,
   callbacks: {} as Record<string, { onSuccess: (user: { username: string }) => void; onError: (error: Error) => void }>,
 }));
 vi.mock('../hooks/useAuth', () => ({ useLogin: () => ({ mutate: state.login }) }));
@@ -25,13 +27,14 @@ vi.mock('../components/toastProvider', () => ({
 vi.mock('@tanstack/react-query', async (original) => ({
   ...(await original<typeof import('@tanstack/react-query')>()),
   useQueryClient: () => ({
-    invalidateQueries: state.invalidate,
+    invalidateQueries: async (filter: unknown) => state.invalidate(filter),
     cancelQueries: async () => undefined,
     refetchQueries: state.refetch,
     setQueryData: (_key: unknown, update: (status: typeof state.status) => typeof state.status) => {
       state.status = update(state.status);
     },
     getQueryData: () => state.status,
+    getQueryState: () => ({ data: state.status, dataUpdatedAt: state.statusAt() }),
   }),
 }));
 vi.mock('@attraccess/react-query-client', async (original) => ({
@@ -78,6 +81,7 @@ beforeEach(() => {
   state.refetch.mockReset();
   state.status = { stepsCompleted: { admin: false } };
   state.createError = null;
+  state.statusAt = () => 0;
 });
 afterEach(cleanup);
 function policyError() {
@@ -193,17 +197,34 @@ it('goes to the last step instead of replacing an administrator that appears whi
   expect(state.create).not.toHaveBeenCalled();
 });
 it.each([
-  ['that can be its own because the answer was lost', new Error('Failed to fetch'), 0],
-  ['after its own was refused', apiError(400, 'Invalid'), 1],
-])('treats an administrator %s accordingly', async (_case, failure, closedCalls) => {
+  ['that can be its own because the answer was lost', new Error('Failed to fetch'), false, 0],
+  ['after its own was refused', apiError(400, 'Invalid'), false, 1],
+  ['after the status said that its own was taken back', apiError(503, 'EmailSendFailed'), true, 1],
+])('treats an administrator %s accordingly', async (_case, failure, isStatusNew, closedCalls) => {
+  if (isStatusNew) state.statusAt = () => Infinity;
   const closed = vi.fn();
   const view = render(<CreateAdminStep onSetupClosed={closed} />);
   fillAdmin();
   fireEvent.click(createButton());
   await waitFor(() => expect(state.create).toHaveBeenCalledOnce());
-  act(() => state.callbacks.create.onError(failure));
+  await act(async () => state.callbacks.create.onError(failure));
   view.rerender(<CreateAdminStep onSetupClosed={closed} isOverwrite />);
   expect(closed).toHaveBeenCalledTimes(closedCalls);
+});
+it('corrects its own administrator when the answer was lost, also before the page knows it', async () => {
+  const closed = vi.fn();
+  render(<CreateAdminStep onSetupClosed={closed} />);
+  fillAdmin();
+  fireEvent.click(createButton());
+  await waitFor(() => expect(state.create).toHaveBeenCalledOnce());
+  await act(async () => state.callbacks.create.onError(new Error('Failed to fetch')));
+  state.refetch.mockImplementation(async () => {
+    state.status = { stepsCompleted: { admin: true } };
+  });
+  fireEvent.click(createButton());
+  await waitFor(() => expect(state.create).toHaveBeenCalledTimes(2));
+  expect(state.create.mock.calls[1][0].body.overwriteFirstTimeAdmin).toBe(true);
+  expect(closed).not.toHaveBeenCalled();
 });
 it('creates the administrator also when the status gets no answer', async () => {
   vi.useFakeTimers();

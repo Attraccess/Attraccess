@@ -118,9 +118,18 @@ export function CreateAdminStep({ onSuccess, isOverwrite, onSetupClosed }: Creat
       const { status } = refusal as Partial<ApiError>;
       if (status && status >= 400 && status < 500) mayBeOwnAdmin.current = false;
       setServerErrors(extractPolicyErrors(refusal) ?? []);
-      if (isSetupClosedError(refusal)) onSetupClosed?.();
+      if (isSetupClosedError(refusal)) {
+        onSetupClosed?.();
+        return;
+      }
       // The answer may have been lost in a restart: when the account exists after all, the next try corrects it.
-      else queryClient.invalidateQueries({ queryKey: statusKey });
+      const failedAt = Date.now();
+      // Not awaited: the error shows at once.
+      void queryClient.invalidateQueries({ queryKey: statusKey }).then(() => {
+        const latest = queryClient.getQueryState<FirstTimeSetupStatusDto>(statusKey);
+        const isCurrent = !!latest && latest.dataUpdatedAt >= failedAt;
+        if (isCurrent && !latest.data?.stepsCompleted.admin) mayBeOwnAdmin.current = false;
+      });
     },
   });
   const [isCheckingStatus, setIsCheckingStatus] = useState(false);
@@ -140,7 +149,8 @@ export function CreateAdminStep({ onSuccess, isOverwrite, onSetupClosed }: Creat
   const handleSubmit = async () => {
     if (isBusy || !formRef.current?.checkValidity() || !canSubmit) return;
     setServerErrors([]);
-    if (!isOverwrite && !(await isAdminMissing())) {
+    const hasAdmin = isOverwrite || !(await isAdminMissing());
+    if (hasAdmin && !isOverwrite && !mayBeOwnAdmin.current) {
       onSetupClosed?.();
       return;
     }
@@ -153,7 +163,7 @@ export function CreateAdminStep({ onSuccess, isOverwrite, onSetupClosed }: Creat
         strategy: AuthenticationType.LOCAL_PASSWORD,
         ...(firstName.trim() ? { firstName: firstName.trim() } : {}),
         ...(lastName.trim() ? { lastName: lastName.trim() } : {}),
-        ...(isOverwrite ? { overwriteFirstTimeAdmin: true } : {}),
+        ...(hasAdmin ? { overwriteFirstTimeAdmin: true } : {}),
       },
     });
   };
