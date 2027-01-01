@@ -55,7 +55,11 @@ describe('POST /users/change-unverified-email (HTTP integration)', () => {
   let passwordHash: string;
   let app: NestExpressApplication;
   let store: InMemoryUserStore;
-  let emailService: { sendVerificationEmail: jest.Mock; sendUsernameChangedEmail: jest.Mock };
+  let emailService: {
+    assertSmtpConfigured: jest.Mock;
+    sendVerificationEmail: jest.Mock;
+    sendUsernameChangedEmail: jest.Mock;
+  };
   let audit: { record: jest.Mock };
   let lockoutStore: jest.Mocked<AccountLockoutStore>;
   let twoFactorEnabled: Set<number>;
@@ -68,6 +72,7 @@ describe('POST /users/change-unverified-email (HTTP integration)', () => {
   beforeEach(async () => {
     store = new InMemoryUserStore();
     emailService = {
+      assertSmtpConfigured: jest.fn().mockResolvedValue(undefined),
       sendVerificationEmail: jest.fn().mockResolvedValue(undefined),
       sendUsernameChangedEmail: jest.fn().mockResolvedValue(undefined),
     };
@@ -422,5 +427,104 @@ describe('POST /users/change-unverified-email (HTTP integration)', () => {
     const blocked = await change(valid({ identifier: 'jane@example.org', newEmail: 'jane@makerspace.test' }), ip);
     expect(blocked.status).toBe(429);
     expect(stored(user.id).email).toBe('jane@example.org');
+  });
+
+  describe('POST /users/resend-verification-email-by-credentials', () => {
+    const resend = (overrides: Record<string, unknown> = {}, ip = '203.0.113.10') =>
+      request(app.getHttpServer())
+        .post('/users/resend-verification-email-by-credentials')
+        .set('X-Forwarded-For', ip)
+        .send({ identifier: 'jane', password: PASSWORD, ...overrides });
+
+    it('sends a new link to the stored address without naming it', async () => {
+      const user = seed();
+
+      const res = await resend();
+
+      expect(res.status).toBe(200);
+      expect(res.body).toEqual({ message: 'OK' });
+      const [[recipient, token]] = emailService.sendVerificationEmail.mock.calls;
+      expect(recipient).toMatchObject({ id: user.id, email: 'jane@typo.example' });
+      expect(stored(user.id).emailVerificationToken).toBe(`hashed:${token}`);
+      expect(audit.record).toHaveBeenCalledWith(
+        expect.objectContaining({ action: 'identity.verification_email_resent', outcome: 'succeeded' }),
+      );
+    });
+
+    it('answers an unknown identifier and a wrong password identically, and counts the wrong one', async () => {
+      const user = seed();
+
+      const unknown = await resend({ identifier: 'nobody' });
+      const wrongPassword = await resend({ password: 'Wrong-Hummingbird-9!plate' });
+
+      expect([unknown.status, wrongPassword.status]).toEqual([401, 401]);
+      expect(wrongPassword.body).toEqual(unknown.body);
+      expect(lockoutStore.recordFailureStreak).toHaveBeenCalledTimes(1);
+      expectUnchanged(user);
+      expect(emailService.sendVerificationEmail).not.toHaveBeenCalled();
+    });
+
+    it('refuses a verified account with EmailAlreadyVerified', async () => {
+      seed({ isEmailVerified: true });
+
+      const res = await resend();
+
+      expect(res.status).toBe(403);
+      expect(res.body).toMatchObject({ message: 'EmailAlreadyVerified' });
+      expect(emailService.sendVerificationEmail).not.toHaveBeenCalled();
+    });
+
+    it('sends nothing to a disabled account', async () => {
+      const user = seed({ isDisabled: true });
+
+      const res = await resend();
+
+      expect(res.status).toBeGreaterThanOrEqual(400);
+      expect(res.body).toMatchObject({ message: 'UserDisabledException' });
+      expectUnchanged(user);
+      expect(emailService.sendVerificationEmail).not.toHaveBeenCalled();
+    });
+
+    it('works for an account with two-factor authentication', async () => {
+      const user = seed();
+      twoFactorEnabled.add(user.id);
+
+      expect((await resend()).status).toBe(200);
+      expect(emailService.sendVerificationEmail).toHaveBeenCalledTimes(1);
+    });
+
+    it('answers 503 when the mail server is unreachable', async () => {
+      seed();
+      silenceErrorLog();
+      emailService.sendVerificationEmail.mockRejectedValueOnce(smtpRefused());
+
+      const res = await resend();
+
+      expect(res.status).toBe(503);
+      expect(res.body).toMatchObject({ message: 'EmailSendFailed' });
+    });
+
+    it('locks the account and throttles the IP after too many wrong passwords', async () => {
+      seed();
+
+      for (let i = 0; i < policy.maxAttempts; i += 1) {
+        expect((await resend({ password: `wrong-${i}` })).status).toBe(401);
+      }
+
+      expect((await resend({}, '198.51.100.20')).status).toBe(423);
+      expect((await resend()).status).toBe(429);
+      expect(emailService.sendVerificationEmail).not.toHaveBeenCalled();
+    });
+
+    it('stops at the mail limit of the mailbox and keeps the newest link working', async () => {
+      const user = seed();
+
+      let res = await resend();
+      for (let i = 0; i < 20 && res.status === 200; i += 1) res = await resend();
+
+      expect(res.status).toBe(429);
+      const { calls } = emailService.sendVerificationEmail.mock;
+      expect(stored(user.id).emailVerificationToken).toBe(`hashed:${calls[calls.length - 1][1]}`);
+    });
   });
 });

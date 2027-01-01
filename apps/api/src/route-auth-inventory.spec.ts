@@ -247,6 +247,11 @@ const REVIEWED_PUBLIC_ROUTES: Record<string, ReviewedPublicRoute> = {
     credential: 'password',
     rateLimit: true,
   },
+  'UsersRegistrationController.resendVerificationEmailByCredentials': {
+    reason: 'registration flow: an unverified account asks for its activation link again, proven by its password',
+    credential: 'password',
+    rateLimit: true,
+  },
   'UsersRegistrationController.acceptInvitation': {
     reason: 'emailed single-use token',
     credential: 'random-token',
