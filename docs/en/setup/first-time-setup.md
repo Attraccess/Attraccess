@@ -35,6 +35,11 @@ Attraccess sends confirmations, invitations and password resets by email.
 
 Fill in the data of your mail server and click **Next**. Which values your provider needs is on the page [Email](setup/smtp-email.md). Attraccess sends a test message to the sender address; if that fails, you see the reason.
 
+To try the values first, enter your own address under **Send a test email to (optional)** and click **Send test email**. This stores nothing. The result appears below the button: if something is wrong, it says what to check. A test can take up to 30 seconds.
+
+> [!NOTE]
+> The number of test emails per hour is limited. If you reach the limit, the wizard tells you how long to wait. **Next** still works.
+
 ## Step 3: License
 
 ![License step of the setup wizard](../../_media/app/en/setup-wizard-license.webp)
@@ -56,15 +61,16 @@ This is your own account. It may do everything.
 
 ![Administrator step of the setup wizard](../../_media/app/en/setup-wizard-admin.webp)
 
-1. Enter username, email address and password. The password needs at least 12 characters and must not be easy to guess.
+1. Enter username, email address and password. The rules for the password are listed below the field. The button works as soon as the rules that can be checked at once are met.
 2. Click **Create admin account**.
 
 ## Step 5: You're All Set
 
 1. Open the email from Attraccess and click the link in it.
-2. Sign in.
+2. Go back to the wizard. It notices the confirmation within a few seconds, also if you opened the link on another device.
+3. Click **Go to sign in**.
 
-No email? Click **Entered something wrong? Correct your admin details.** and check the address. You can correct the administrator here until the address is confirmed. Everything else you change later under **Settings**.
+You cannot sign in before the address is confirmed. No email? Click **Entered something wrong? Correct your admin details.** and check the address. You can correct the administrator here until the address is confirmed. Everything else you change later under **Settings**.
 
 > [!TIP]
 > If Attraccess runs behind a reverse proxy, now set the [trusted proxies](settings/security.md#reverse-proxies-and-the-real-client-ip) under **Settings → Security**, so that it sees the addresses of your visitors.

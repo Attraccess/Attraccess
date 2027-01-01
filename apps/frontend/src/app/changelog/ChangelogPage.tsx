@@ -15,7 +15,8 @@ export default function ChangelogPage() {
   return (
     <div className="p-4 max-w-4xl mx-auto">
       <PageHeader title={t('title')} />
-      <Markdown>{changelog}</Markdown>
+      {/* Long links and inline code break instead of widening the page on a phone. */}
+      <Markdown className="wrap-break-word">{changelog}</Markdown>
     </div>
   );
 }

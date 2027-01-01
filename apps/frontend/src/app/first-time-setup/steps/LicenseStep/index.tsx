@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { KeyRoundIcon } from 'lucide-react';
-import { Button, PageHeader, StatusAlert, useTranslations } from '@attraccess/plugins-frontend-ui';
+import { Button, StatusAlert, useTranslations } from '@attraccess/plugins-frontend-ui';
 import { CommunityLicense } from './CommunityLicense';
 import { LicenseKeyForm } from './LicenseKeyForm';
 import { LicenseRequest } from './LicenseRequest';
@@ -20,10 +19,19 @@ export type LicenseStepProps = {
   onSuccess: () => void;
   /** Go on without a license. */
   onSkip: () => void;
+  /** The API refused because an administrator exists. */
+  onSetupClosed: () => void;
 };
 
 /** One question at a time: community license, a key, or a request for a license that arrives by itself. */
-export function LicenseStep({ isLicensed, isActive, url, onSuccess, onSkip }: Readonly<LicenseStepProps>) {
+export function LicenseStep({
+  isLicensed,
+  isActive,
+  url,
+  onSuccess,
+  onSkip,
+  onSetupClosed,
+}: Readonly<LicenseStepProps>) {
   const { t } = useTranslations({ en, de });
   const [part, setPart] = useState<LicensePart>('use');
   /** Where "Back" leads from the key form: it opens from two places. */
@@ -56,7 +64,7 @@ export function LicenseStep({ isLicensed, isActive, url, onSuccess, onSkip }: Re
 
   return (
     <div className="flex flex-col gap-4">
-      <PageHeader title={t('title')} subtitle={t('subtitle')} icon={<KeyRoundIcon size={18} />} noMargin />
+      <p className="text-sm text-muted">{t('subtitle')}</p>
       <div ref={content} tabIndex={-1} className="outline-none">
         {/* Always there: screen readers announce a change in a live region, not one that comes with its text. */}
         <div role="status">
@@ -91,7 +99,9 @@ export function LicenseStep({ isLicensed, isActive, url, onSuccess, onSkip }: Re
                 </div>
               </>
             )}
-            {part === 'community' && <CommunityLicense onSuccess={onSuccess} onBack={() => open('use')} />}
+            {part === 'community' && (
+              <CommunityLicense onSuccess={onSuccess} onBack={() => open('use')} onSetupClosed={onSetupClosed} />
+            )}
             {part === 'keyQuestion' && (
               <>
                 <h3 className="font-semibold">{t('keyQuestion.title')}</h3>
@@ -109,7 +119,9 @@ export function LicenseStep({ isLicensed, isActive, url, onSuccess, onSkip }: Re
                 </div>
               </>
             )}
-            {part === 'key' && <LicenseKeyForm onSuccess={onSuccess} onBack={() => open(keyOpenedFrom)} />}
+            {part === 'key' && (
+              <LicenseKeyForm onSuccess={onSuccess} onBack={() => open(keyOpenedFrom)} onSetupClosed={onSetupClosed} />
+            )}
             {part === 'request' && (
               <LicenseRequest
                 isActive={isActive}
@@ -117,6 +129,7 @@ export function LicenseStep({ isLicensed, isActive, url, onSuccess, onSkip }: Re
                 onEnterKey={() => openKeyForm('request')}
                 onSkip={onSkip}
                 onBack={() => open('keyQuestion')}
+                onSetupClosed={onSetupClosed}
               />
             )}
           </div>

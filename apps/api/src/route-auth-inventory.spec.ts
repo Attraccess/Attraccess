@@ -80,6 +80,12 @@ const REVIEWED_PUBLIC_ROUTES: Record<string, ReviewedPublicRoute> = {
     reason: 'first-time setup; refuses once setup is complete',
     credential: 'none',
   },
+  'SettingsController.sendFirstTimeSetupTestEmail': {
+    reason:
+      'first-time setup: sends a fixed message to one address to try the mail settings; refuses once an account ' +
+      'exists; one at a time, limited per hour for all callers together and per recipient (FirstTimeSetupMailService)',
+    credential: 'none',
+  },
   'LicenseServerSetupController.setupStatus': {
     reason: 'license step of the first-time setup: Instance ID and connection state; refuses once an account exists',
     credential: 'none',
@@ -246,6 +252,11 @@ const REVIEWED_PUBLIC_ROUTES: Record<string, ReviewedPublicRoute> = {
     credential: 'random-token',
     exemption: 'emailed 128-bit single-use token; guessing is infeasible',
   },
+  'UsersRegistrationController.checkInvitation': {
+    reason: 'tells the invitation page on opening whether its emailed token still works; changes nothing',
+    credential: 'random-token',
+    rateLimit: true,
+  },
   'FormPhotoController.page': {
     reason: 'phone page of a reader photo link; the 144-bit link token authorises, 410 for any other token',
     credential: 'random-token',
@@ -273,6 +284,11 @@ const REVIEWED_PUBLIC_ROUTES: Record<string, ReviewedPublicRoute> = {
   'UsersRegistrationController.requestPasswordReset': { reason: 'password reset flow', credential: 'none' },
   'UsersRegistrationController.changePasswordViaResetToken': {
     reason: 'emailed single-use token',
+    credential: 'random-token',
+    rateLimit: true,
+  },
+  'UsersRegistrationController.checkPasswordResetToken': {
+    reason: 'tells the reset page on opening whether its emailed token still works; changes nothing',
     credential: 'random-token',
     rateLimit: true,
   },

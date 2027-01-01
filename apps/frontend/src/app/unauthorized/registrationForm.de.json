@@ -10,15 +10,23 @@
     "format": "Nur Buchstaben, Zahlen, Unterstrich, Bindestrich und Punkt sind erlaubt."
   },
   "email": "E-Mail-Adresse",
+  "invalidEmail": "Geben Sie eine gültige E-Mail-Adresse ein.",
+  "errors": {
+    "serverUnreachable": {
+      "title": "Keine Antwort vom Server",
+      "description": "Prüfen Sie Ihre Verbindung und versuchen Sie es erneut. Ist Ihre E-Mail-Adresse dann schon vergeben, wurde Ihr Konto möglicherweise bereits erstellt: Sehen Sie in Ihrem Posteingang nach."
+    },
+    "mailNotConfigured": {
+      "title": "E-Mails können nicht gesendet werden",
+      "description": "Ihr Konto wurde nicht erstellt, weil keine Bestätigungs-E-Mail gesendet werden kann. Wenden Sie sich an einen Administrator."
+    }
+  },
   "firstName": "Vorname (optional)",
   "lastName": "Nachname (optional)",
   "password": "Passwort",
   "passwordConfirmation": "Bestätigen Sie Ihr Passwort",
   "createAccountButton": "Konto erstellen",
   "creatingAccount": "Ihr Konto wird erstellt...",
-  "generatePassword": "Starkes Passwort generieren",
-  "passwordGenerated": "Starkes Passwort eingefügt",
-  "passwordGeneratedCopied": "Starkes Passwort in Zwischenablage kopiert und eingefügt",
   "validationError": {
     "passwordsDoNotMatch": "Die Passwörter stimmen nicht überein"
   },

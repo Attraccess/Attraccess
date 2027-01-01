@@ -160,12 +160,17 @@ describe('UserAdministrationService', () => {
 
     it('are removed when its owner confirms the deletion, not on a second click', async () => {
       const first = setup();
-      await first.service.confirmSelfDeletion('a@example.test', 'tok');
+      await expect(first.service.confirmSelfDeletion('a@example.test', 'tok')).resolves.toEqual({
+        alreadyDeleted: false,
+      });
       expect(first.usersService.confirmSelfDeletion).toHaveBeenCalledWith('a@example.test', 'tok');
       expect(first.sessions.removeSessionsOfDeletedUser).toHaveBeenCalledWith(7);
 
       const second = setup(null);
-      await second.service.confirmSelfDeletion('a@example.test', 'tok');
+      // The page behind the link tells a used link by this answer.
+      await expect(second.service.confirmSelfDeletion('a@example.test', 'tok')).resolves.toEqual({
+        alreadyDeleted: true,
+      });
       expect(second.sessions.removeSessionsOfDeletedUser).not.toHaveBeenCalled();
     });
   });

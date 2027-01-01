@@ -1,36 +1,39 @@
-import { useCallback, useMemo, useRef, useState } from 'react';
-import { Form, TextField, Label, Input } from '@heroui/react';
-import { UserPlusIcon } from 'lucide-react';
-import { Button, PageHeader, useTranslations } from '@attraccess/plugins-frontend-ui';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { FieldError, Form, TextField, Label, Input } from '@heroui/react';
+import { Button, useTranslations } from '@attraccess/plugins-frontend-ui';
 import { useQueryClient } from '@tanstack/react-query';
 import {
+  type ApiError,
   useCreateOneUser,
   UseFindManyKeyFn,
   UseGetFirstTimeSetupStatusKeyFn,
-  ApiError,
   AuthenticationType,
+  type FirstTimeSetupStatusDto,
+  useGetPublicPasswordPolicy,
 } from '@attraccess/react-query-client';
-import { PasswordField } from '../../../../components/PasswordField';
+import { ApiErrorAlert } from '../../../../components/ApiErrorAlert';
+import { FALLBACK_PUBLIC_POLICY, PasswordField } from '../../../../components/PasswordField';
 import { UsernameInput, USERNAME_RULES, useUsernameValidation } from '../../../../components/UsernameInput';
-import { useToastMessage } from '../../../../components/toastProvider';
-import { PolicyError } from '@attraccess/shared';
+import { checkPasswordLocally } from '../../../../components/PasswordPolicyHints';
+import { type PolicyError, type PublicPasswordPolicy } from '@attraccess/shared';
 import { extractPolicyErrors } from '../../../../utils/policyErrors';
-import API_ERROR_TRANSLATIONS_DE from '../../../../global-translations/api-errors.de.json';
-import API_ERROR_TRANSLATIONS_EN from '../../../../global-translations/api-errors.en.json';
+import { isSetupClosedError } from '../../../../utils/apiError';
 import en from './en.json';
 import de from './de.json';
 
+/** How long a new administrator waits for the answer whether one exists already. */
+const STATUS_CHECK_TIMEOUT_MS = 3_000;
+
 export type CreateAdminStepProps = {
   onSuccess?: () => void;
+  /** An administrator exists: the new details replace it. */
   isOverwrite?: boolean;
+  /** Someone else created the administrator, or the setup is done. */
+  onSetupClosed?: () => void;
 };
 
-export function CreateAdminStep({ onSuccess, isOverwrite }: CreateAdminStepProps) {
-  const { t, tExists } = useTranslations({
-    en: { ...en, api: API_ERROR_TRANSLATIONS_EN },
-    de: { ...de, api: API_ERROR_TRANSLATIONS_DE },
-  });
-  const toast = useToastMessage();
+export function CreateAdminStep({ onSuccess, isOverwrite, onSetupClosed }: CreateAdminStepProps) {
+  const { t } = useTranslations({ en, de });
   const queryClient = useQueryClient();
   const formRef = useRef<HTMLFormElement>(null);
 
@@ -64,44 +67,94 @@ export function CreateAdminStep({ onSuccess, isOverwrite }: CreateAdminStepProps
   );
   const trimmedEmail = useMemo(() => email.trim(), [email]);
 
+  const { data: policyData } = useGetPublicPasswordPolicy();
+  const policy = (policyData as PublicPasswordPolicy | undefined) ?? FALLBACK_PUBLIC_POLICY;
+  const meetsPolicy = useMemo(
+    () => checkPasswordLocally(password, policy, { username: trimmedUsername, email: trimmedEmail }).ok,
+    [password, policy, trimmedUsername, trimmedEmail],
+  );
+
   const canSubmit = useMemo(
     () =>
       isUsernameValid &&
       !!trimmedEmail &&
       password.length > 0 &&
       passwordConfirmation.length > 0 &&
-      !passwordsDontMatch,
-    [isUsernameValid, trimmedEmail, password, passwordConfirmation, passwordsDontMatch],
+      !passwordsDontMatch &&
+      meetsPolicy,
+    [isUsernameValid, trimmedEmail, password, passwordConfirmation, passwordsDontMatch, meetsPolicy],
   );
 
-  const { mutate: createUser, isPending } = useCreateOneUser(undefined, {
-    onSuccess: () => {
+  /** An administrator that appears can be our own: the request is running, or its answer was lost. */
+  const mayBeOwnAdmin = useRef(false);
+  const wasOverwrite = useRef(isOverwrite);
+  // This form creates an administrator. It must not turn into one that replaces an administrator created elsewhere.
+  useEffect(() => {
+    const hasAppeared = isOverwrite && !wasOverwrite.current;
+    wasOverwrite.current = isOverwrite;
+    if (hasAppeared && !mayBeOwnAdmin.current) onSetupClosed?.();
+  }, [isOverwrite, onSetupClosed]);
+
+  const statusKey = UseGetFirstTimeSetupStatusKeyFn();
+  const {
+    mutate: createUser,
+    isPending,
+    error,
+  } = useCreateOneUser(undefined, {
+    onSuccess: async () => {
       queryClient.invalidateQueries({ queryKey: UseFindManyKeyFn() });
-      queryClient.invalidateQueries({ queryKey: UseGetFirstTimeSetupStatusKeyFn() });
+      // Known at once, so the next step opens unlocked. A status from before the account must not arrive after this.
+      await queryClient.cancelQueries({ queryKey: statusKey });
+      queryClient.setQueryData<FirstTimeSetupStatusDto>(
+        statusKey,
+        (status) =>
+          status && { ...status, stepsCompleted: { ...status.stepsCompleted, admin: true, adminEmailVerified: false } },
+      );
+      queryClient.invalidateQueries({ queryKey: statusKey });
       setServerErrors([]);
       onSuccess?.();
     },
-    onError: (error) => {
-      // The answer may have been lost in a restart: when the account exists after all, the next try corrects it.
-      queryClient.invalidateQueries({ queryKey: UseGetFirstTimeSetupStatusKeyFn() });
-      const policyErrors = extractPolicyErrors(error);
-      if (policyErrors) {
-        setServerErrors(policyErrors);
+    onError: (refusal) => {
+      const { status } = refusal as Partial<ApiError>;
+      if (status && status >= 400 && status < 500) mayBeOwnAdmin.current = false;
+      setServerErrors(extractPolicyErrors(refusal) ?? []);
+      if (isSetupClosedError(refusal)) {
+        onSetupClosed?.();
         return;
       }
-      setServerErrors([]);
-      toast.apiError({
-        error: error as ApiError,
-        t,
-        tExists,
-        baseTranslationKey: 'api',
+      // The answer may have been lost in a restart: when the account exists after all, the next try corrects it.
+      const failedAt = Date.now();
+      // Not awaited: the error shows at once.
+      void queryClient.invalidateQueries({ queryKey: statusKey }).then(() => {
+        const latest = queryClient.getQueryState<FirstTimeSetupStatusDto>(statusKey);
+        const isCurrent = !!latest && latest.dataUpdatedAt >= failedAt;
+        if (isCurrent && !latest.data?.stepsCompleted.admin) mayBeOwnAdmin.current = false;
       });
     },
   });
+  const [isCheckingStatus, setIsCheckingStatus] = useState(false);
 
-  const handleSubmit = useCallback(() => {
-    if (!formRef.current?.checkValidity() || !canSubmit) return;
+  /** Without a correction the API would register a second account beside an administrator created elsewhere. */
+  const isAdminMissing = async () => {
+    setIsCheckingStatus(true);
+    await Promise.race([
+      queryClient.refetchQueries({ queryKey: statusKey }),
+      new Promise((resolve) => setTimeout(resolve, STATUS_CHECK_TIMEOUT_MS)),
+    ]);
+    setIsCheckingStatus(false);
+    return !queryClient.getQueryData<FirstTimeSetupStatusDto>(statusKey)?.stepsCompleted.admin;
+  };
+  const isBusy = isPending || isCheckingStatus;
+
+  const handleSubmit = async () => {
+    if (isBusy || !formRef.current?.checkValidity() || !canSubmit) return;
     setServerErrors([]);
+    const hasAdmin = isOverwrite || !(await isAdminMissing());
+    if (hasAdmin && !isOverwrite && !mayBeOwnAdmin.current) {
+      onSetupClosed?.();
+      return;
+    }
+    mayBeOwnAdmin.current = true;
     createUser({
       body: {
         username: trimmedUsername,
@@ -110,14 +163,14 @@ export function CreateAdminStep({ onSuccess, isOverwrite }: CreateAdminStepProps
         strategy: AuthenticationType.LOCAL_PASSWORD,
         ...(firstName.trim() ? { firstName: firstName.trim() } : {}),
         ...(lastName.trim() ? { lastName: lastName.trim() } : {}),
-        ...(isOverwrite ? { overwriteFirstTimeAdmin: true } : {}),
+        ...(hasAdmin ? { overwriteFirstTimeAdmin: true } : {}),
       },
     });
-  }, [canSubmit, createUser, isOverwrite, password, trimmedEmail, trimmedUsername, firstName, lastName]);
+  };
 
   return (
     <div className="flex flex-col gap-4">
-      <PageHeader title={t('title')} subtitle={t('subtitle')} icon={<UserPlusIcon size={18} />} noMargin />
+      <p className="text-sm text-muted">{t('subtitle')}</p>
       <Form
         ref={formRef}
         onSubmit={(e) => {
@@ -135,11 +188,13 @@ export function CreateAdminStep({ onSuccess, isOverwrite }: CreateAdminStepProps
           validationMessages={usernameValidationMessages}
           value={username}
           onChange={setUsername}
+          autoComplete="username"
           isRequired
         />
         <TextField value={email} onChange={setEmail} isRequired>
           <Label>{t('email')}</Label>
-          <Input type="email" />
+          <Input type="email" autoComplete="email" />
+          <FieldError>{t('emailInvalid')}</FieldError>
         </TextField>
         <TextField value={firstName} onChange={setFirstName} maxLength={100}>
           <Label>{t('firstName')}</Label>
@@ -157,6 +212,7 @@ export function CreateAdminStep({ onSuccess, isOverwrite }: CreateAdminStepProps
           }}
           username={trimmedUsername}
           email={trimmedEmail}
+          policy={policy}
           serverErrors={serverErrors}
           passwordLabel={t('password')}
           confirmationLabel={t('passwordConfirmation')}
@@ -169,8 +225,9 @@ export function CreateAdminStep({ onSuccess, isOverwrite }: CreateAdminStepProps
         />
         <input type="submit" hidden />
       </Form>
-      <Button variant="primary" onPress={handleSubmit} isPending={isPending} isDisabled={!canSubmit}>
-        {isPending ? t('creating') : t('actions.create')}
+      {!!error && !extractPolicyErrors(error) && <ApiErrorAlert error={error} />}
+      <Button variant="primary" onPress={handleSubmit} isPending={isBusy} isDisabled={!canSubmit}>
+        {isBusy ? t('creating') : t('actions.create')}
       </Button>
     </div>
   );

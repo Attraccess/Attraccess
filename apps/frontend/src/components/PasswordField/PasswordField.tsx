@@ -1,9 +1,6 @@
-import React, { useCallback, useMemo } from 'react';
-import { Button } from '@heroui/react';
-import { Wand2 } from 'lucide-react';
+import React, { useMemo } from 'react';
 import { PasswordInput, useTranslations } from '@attraccess/plugins-frontend-ui';
-import { PasswordPolicyHints, generateStrongPassword } from '../PasswordPolicyHints';
-import { useToastMessage } from '../toastProvider';
+import { PasswordPolicyHints } from '../PasswordPolicyHints';
 import { useGetPublicPasswordPolicy } from '@attraccess/react-query-client';
 import { PolicyError, PublicPasswordPolicy } from '@attraccess/shared';
 import en from './PasswordField.en.json';
@@ -28,7 +25,6 @@ interface BasePasswordFieldProps {
   policy?: PublicPasswordPolicy;
   serverErrors?: PolicyError[];
   passwordLabel?: string;
-  showGenerator?: boolean;
   isRequired?: boolean;
   autoComplete?: 'new-password' | 'current-password';
   dataCyPrefix?: string;
@@ -61,7 +57,6 @@ export function PasswordField(props: PasswordFieldProps) {
     policy,
     serverErrors,
     passwordLabel,
-    showGenerator = true,
     isRequired = false,
     autoComplete = 'new-password',
     dataCyPrefix,
@@ -72,7 +67,6 @@ export function PasswordField(props: PasswordFieldProps) {
   const onConfirmationChange = showConfirmation ? props.onConfirmationChange : undefined;
   const confirmationLabel = showConfirmation ? props.confirmationLabel : undefined;
   const { t } = useTranslations({ en, de });
-  const toast = useToastMessage();
 
   const { data: fetchedPolicy } = useGetPublicPasswordPolicy({}, undefined, {
     enabled: !policy,
@@ -90,30 +84,6 @@ export function PasswordField(props: PasswordFieldProps) {
     return value !== confirmationValue;
   }, [showConfirmation, value, confirmationValue]);
 
-  const handleGenerate = useCallback(async () => {
-    const generated = generateStrongPassword({
-      length: Math.max(20, effectivePolicy.minLength + 4),
-      requireUppercase: effectivePolicy.requireUppercase,
-      requireLowercase: effectivePolicy.requireLowercase,
-      requireDigit: effectivePolicy.requireDigit,
-      requireSpecial: effectivePolicy.requireSpecial,
-    });
-    onValueChange(generated);
-    if (showConfirmation && onConfirmationChange) {
-      onConfirmationChange(generated);
-    }
-    try {
-      if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
-        await navigator.clipboard.writeText(generated);
-        toast.success({ title: t('generatedCopied') });
-      } else {
-        toast.success({ title: t('generated') });
-      }
-    } catch {
-      toast.success({ title: t('generated') });
-    }
-  }, [effectivePolicy, onValueChange, onConfirmationChange, showConfirmation, toast, t]);
-
   const cy = (suffix: string) => (dataCyPrefix ? `${dataCyPrefix}-${suffix}` : undefined);
 
   return (
@@ -127,19 +97,6 @@ export function PasswordField(props: PasswordFieldProps) {
         required={isRequired}
         data-cy={cy('password-input')}
       />
-
-      {showGenerator && (
-        <Button
-          variant="outline"
-          onPress={handleGenerate}
-          data-cy={cy('generate-password-button')}
-          type="button"
-          fullWidth
-        >
-          <Wand2 className="h-4 w-4" />
-          {t('generate')}
-        </Button>
-      )}
 
       {!hintsHidden && (
         <PasswordPolicyHints
