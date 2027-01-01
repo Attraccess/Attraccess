@@ -65,21 +65,64 @@ function joined(path: Toolpath, tolerance: number): Toolpath {
   return out;
 }
 
-/** How many segments of a kind are left when only every `step`th layer is drawn, as high as the ones it stands for. */
-function leftOf(path: Toolpath, kinds: readonly Kind[], kind: Kind, step: number): number {
-  let left = 0;
-  path.layers.forEach(({ start, count }, index) => {
-    if (!standsFor(path, index, step)) return;
-    for (let i = start; i < start + count; i++) if (kinds[path.feature.at(i)] === kind) left += 1;
-  });
-  return left;
+/** How close lines run to be at the same place, in mm. Inside, they change their direction from layer to layer. */
+const NEAR: Record<Kind, number> = { surface: 0, shell: 0.5, inside: 5 };
+/** Squares of the grid each way. It repeats beyond that, which is further than plates reach. */
+const GRID = 2048;
+/** No line above within as many layers as one can stand for. */
+const NONE = 255;
+
+const squareAt = (x: number, y: number): number => (x & (GRID - 1)) * GRID + (y & (GRID - 1));
+
+/** Lists the squares segment `at` runs through, about one per length of a square, and returns their number. */
+function squaresOf({ lines }: Toolpath, at: number, size: number, squares: Int32Array): number {
+  const [x, y] = [lines.at(at * 4) / size, lines.at(at * 4 + 1) / size];
+  const [dx, dy] = [lines.at(at * 4 + 2) / size - x, lines.at(at * 4 + 3) / size - y];
+  const count = Math.min(squares.length, Math.max(1, Math.ceil(Math.hypot(dx, dy))));
+  for (let i = 0; i < count; i++) {
+    const along = (i + 0.5) / count;
+    squares[i] = squareAt(Math.floor(x + dx * along), Math.floor(y + dy * along));
+  }
+  return count;
 }
 
-/** The layers that layer `index` stands for: the last one of each group carries it. */
-function standsFor(path: Toolpath, index: number, step: number): number {
-  if ((index + 1) % step === 0) return step;
-  return index === path.layers.length - 1 ? (index % step) + 1 : 0;
+/** The lowest layer with a line in this square or one beside it. */
+function lowestNear(grid: Int32Array, square: number): number {
+  const [x, y] = [Math.floor(square / GRID), square % GRID];
+  let lowest = grid[square];
+  for (let dx = -1; dx <= 1; dx++)
+    for (let dy = -1; dy <= 1; dy++) lowest = Math.min(lowest, grid[squareAt(x + dx, y + dy)]);
+  return lowest;
 }
+
+/** For each segment, how many layers further up there are lines of its kind again along all of it. */
+function nextAbove(path: Toolpath, kinds: readonly Kind[]): Uint8Array {
+  const above = new Uint8Array(path.feature.length).fill(NONE);
+  const squares = new Int32Array(GRID * 2);
+  for (const kind of ['shell', 'inside'] as const) {
+    // From the top down: the lowest layer so far with a line in each square.
+    const grid = new Int32Array(GRID * GRID).fill(path.layers.length + NONE);
+    for (let index = path.layers.length - 1; index >= 0; index--) {
+      const { start, count } = path.layers[index];
+      for (let i = start; i < start + count; i++) {
+        if (kinds[path.feature.at(i)] !== kind) continue;
+        let next = index + 1;
+        for (let at = squaresOf(path, i, NEAR[kind], squares) - 1; at >= 0; at--)
+          if (grid[squares[at]] > next) next = Math.max(next, lowestNear(grid, squares[at]));
+        above[i] = Math.min(NONE, next - index);
+      }
+      for (let i = start; i < start + count; i++) {
+        if (kinds[path.feature.at(i)] !== kind) continue;
+        for (let at = squaresOf(path, i, NEAR[kind], squares) - 1; at >= 0; at--) grid[squares[at]] = index;
+      }
+    }
+  }
+  return above;
+}
+
+/** How many layers follow layer `index` in its group of `step` layers. The last one of a group is drawn whole. */
+const followedBy = (path: Toolpath, index: number, step: number): number =>
+  Math.min(step - 1 - (index % step), path.layers.length - 1 - index);
 
 /** So many layers of a kind can become one: a line is stored up to a certain height only. */
 function mostOf(path: Toolpath, kinds: readonly Kind[], kind: Kind): number {
@@ -90,11 +133,30 @@ function mostOf(path: Toolpath, kinds: readonly Kind[], kind: Kind): number {
   return Math.max(1, Math.floor(MAX_HUNDREDTHS / highest));
 }
 
-/** The fewest layers one must stand for to fit; 0 when even the highest allowed lines are too many. */
-function stepFor(path: Toolpath, kinds: readonly Kind[], kind: Kind, room: number): number {
-  const most = mostOf(path, kinds, kind);
-  for (let step = 1; step <= most; step++) if (leftOf(path, kinds, kind, step) <= room) return step;
-  return 0;
+/** Draws every `step`th layer, as high as the ones it stands for, and with `ends` also the lines that end between. */
+interface Thinning {
+  step: number;
+  ends: boolean;
+  /** So many segments are left. */
+  left: number;
+}
+
+/** All ways to thin a kind, the best first: a line that ends too low is better than a picture that stops. */
+function thinningsOf(path: Toolpath, kinds: readonly Kind[], kind: Kind, above: Uint8Array): Thinning[] {
+  const steps = Array.from({ length: mostOf(path, kinds, kind) }, (_, index) => index + 1);
+  const all = [true, false].flatMap((ends) => steps.map((step): Thinning => ({ step, ends, left: 0 })));
+  const ending = new Uint32Array(NONE + 2);
+  path.layers.forEach(({ start, count }, index) => {
+    ending.fill(0);
+    for (let i = start; i < start + count; i++) if (kinds[path.feature.at(i)] === kind) ending[above[i]] += 1;
+    // Now: how many have nothing above them for at least so many layers.
+    for (let layers = NONE; layers > 0; layers--) ending[layers] += ending[layers + 1];
+    for (const thinning of all) {
+      const followed = followedBy(path, index, thinning.step);
+      if (followed === 0 || thinning.ends) thinning.left += ending[followed + 1];
+    }
+  });
+  return all;
 }
 
 /**
@@ -103,29 +165,33 @@ function stepFor(path: Toolpath, kinds: readonly Kind[], kind: Kind, room: numbe
  */
 function merged(path: Toolpath, maxSegments: number): Toolpath {
   const kinds = path.features.map(kindOf);
-  const surfaces = leftOf(path, kinds, 'surface', 1);
+  const above = nextAbove(path, kinds);
+  const surface = thinningsOf(path, kinds, 'surface', above)[0];
+  const shells = thinningsOf(path, kinds, 'shell', above);
+  const fitting = (all: Thinning[], room: number) => all.find(({ left }) => left <= room);
   // Room is kept for the inside, so a cut through a large print is not hollow.
-  const shellRoom = maxSegments - surfaces;
+  const shellRoom = maxSegments - surface.left;
   const shell =
-    stepFor(path, kinds, 'shell', shellRoom * 0.7) ||
-    stepFor(path, kinds, 'shell', shellRoom) ||
+    fitting(shells, shellRoom * 0.7) ??
+    fitting(shells, shellRoom) ??
     // The picture ends early then, as late as possible.
-    mostOf(path, kinds, 'shell');
-  const inside = stepFor(path, kinds, 'inside', shellRoom - leftOf(path, kinds, 'shell', shell));
-  const steps: Record<Kind, number> = { surface: 1, shell, inside };
+    shells[shells.length - 1];
+  const inside = fitting(thinningsOf(path, kinds, 'inside', above), shellRoom - shell.left);
+  const thinnings: Record<Kind, Thinning | undefined> = { surface, shell, inside };
 
   const out = emptyPath(path.features, path.truncated);
   path.layers.forEach((layer, index) => {
     const start = out.feature.length;
     for (let i = layer.start; i < layer.start + layer.count; i++) {
-      const step = steps[kinds[path.feature.at(i)]];
-      const layers = step && standsFor(path, index, step);
-      if (!layers) continue;
+      const thinning = thinnings[kinds[path.feature.at(i)]];
+      if (!thinning) continue;
+      const followed = followedBy(path, index, thinning.step);
+      if (followed > 0 && !(thinning.ends && above[i] > followed)) continue;
       if (out.feature.length >= maxSegments) {
         out.truncated = true;
         break;
       }
-      copySegment(out, path, i, i, layers);
+      copySegment(out, path, i, i, (index % thinning.step) + 1);
     }
     out.layers.push({ z: layer.z, start, count: out.feature.length - start });
   });

@@ -177,6 +177,63 @@ describe('the layers of a sliced file', () => {
     }
   });
 
+  /** The outer wall of a square from `from` to `to`, starting at another corner and cut differently in odd layers. */
+  const wall = (from: number, to: number, layer = 0) => {
+    const corners = [`X${from} Y${from}`, `X${to} Y${from}`, `X${to} Y${to}`, `X${from} Y${to}`];
+    const [first, ...others] = layer % 2 ? [...corners.slice(2), ...corners.slice(0, 2)] : corners;
+    const cut = layer % 2 ? [`G1 X${to - 3} Y${to} E1`] : [];
+    return [';TYPE:Outer wall', `G1 ${first}`, ...cut, ...[...others, first].map((corner) => `G1 ${corner} E1`)];
+  };
+  const wallsOf = (count: number, inLayer: (layer: number) => string[]) =>
+    read([
+      'M83',
+      ';HEIGHT:0.2',
+      ...Array.from({ length: count }, (_, at) => [';LAYER_CHANGE', `;Z:${(at + 1) / 5}`, ...inLayer(at + 1)]).flat(),
+    ]).toolpath;
+
+  it.each([
+    ['a lower body beside a higher one', 100, 120],
+    ['a terrace around a tower', -5, 15],
+  ])('draws walls up to where they end: %s', (_name, from, to) => {
+    for (const height of [11, 12, 13, 14, 15]) {
+      const path = wallsOf(24, (layer) => [...wall(0, 10, layer), ...(layer <= height ? wall(from, to, layer) : [])]);
+      for (const limit of [120, 80, 50, 30]) {
+        const small = reduced(path, limit);
+        expect(small.feature.length).toBeLessThanOrEqual(limit);
+        expect(small.truncated).toBe(false);
+        // The side at the right of each: drawn from the plate to its top, without a gap.
+        for (const [x, top] of [
+          [10, 24],
+          [to, height],
+        ]) {
+          const drawn = new Set<number>();
+          small.layers.forEach(({ start, count }, index) => {
+            for (let i = start; i < start + count; i++)
+              if (small.lines.at(i * 4) === x && small.lines.at(i * 4 + 2) === x)
+                for (let below = 0; below < small.height.at(i) / 20; below++) drawn.add(index + 1 - below);
+          });
+          expect([...drawn].sort((a, b) => a - b)).toEqual(Array.from({ length: top }, (_, index) => index + 1));
+        }
+      }
+    }
+  });
+
+  it('keeps no more of a sloped wall than of an upright one', () => {
+    const sloped = wallsOf(24, (layer) => wall(layer / 5, 40 - layer / 5));
+    const upright = wallsOf(24, () => wall(0, 40));
+    for (const limit of [70, 50, 20])
+      expect(reduced(sloped, limit).feature.length).toBe(reduced(upright, limit).feature.length);
+  });
+
+  it('rather ends walls too low than stops the picture', () => {
+    // No wall is above another one, so keeping all that end would leave nothing out.
+    const stairs = wallsOf(24, (layer) => wall(layer * 20, layer * 20 + 10));
+    const small = reduced(stairs, 30);
+    expect(small.feature.length).toBeLessThanOrEqual(30);
+    expect(small.truncated).toBe(false);
+    expect(small.layers.at(-1)?.count).toBe(4);
+  });
+
   it('keeps top surfaces in their layer and stops the picture only when nothing else helps', () => {
     const top = [';TYPE:Top surface', 'G1 X0 Y5', 'G1 X10 Y5 E1'];
     const layers = Array.from({ length: 10 }, (_, index) => [
