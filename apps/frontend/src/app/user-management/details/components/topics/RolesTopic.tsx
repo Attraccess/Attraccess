@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import {
   SsoProvider,
@@ -39,14 +39,10 @@ export function RolesTopic({ userId, variant, providersById, roleIdToAssign }: R
   const [preselected, setPreselected] = useState(roleIdToAssign);
   const [isOpen, setIsOpen] = useState(roleIdToAssign !== undefined);
   const [, setSearchParams] = useSearchParams();
-  // A tile has no room to name the missing permission, and could neither show nor do anything.
-  if (!user || (variant === 'tile' && !canManage)) return null;
-
-  const close = () => {
-    setIsOpen(false);
-    if (preselected === undefined) return;
-    setPreselected(undefined);
-    // Used once: going back to this page or reloading it does not open the editor again.
+  // Used once: coming back to this page or reloading it does not open the editor again. Removed at once and not when
+  // the editor closes, as a save that ends after the page was left would otherwise navigate back to it.
+  useEffect(() => {
+    if (roleIdToAssign === undefined) return;
     setSearchParams(
       (current) => {
         const next = new URLSearchParams(current);
@@ -55,6 +51,13 @@ export function RolesTopic({ userId, variant, providersById, roleIdToAssign }: R
       },
       { replace: true },
     );
+  }, [roleIdToAssign, setSearchParams]);
+  // A tile has no room to name the missing permission, and could neither show nor do anything.
+  if (!user || (variant === 'tile' && !canManage)) return null;
+
+  const close = () => {
+    setIsOpen(false);
+    setPreselected(undefined);
   };
 
   const held = new Set((assignments.data ?? []).map((assignment) => assignment.roleId));

@@ -37,6 +37,8 @@ export function GrantIntroductionsDrawer(props: Readonly<GrantIntroductionsDrawe
   const { error, isLoading } = useDataTableQuery(groupsQuery);
   const groups = groupsQuery.data ?? [];
   const [groupIds, setGroupIds] = useState<ReadonlySet<string>>(new Set());
+  // Without groups that were deleted since they were chosen.
+  const chosenGroups = groups.filter(({ id }) => groupIds.has(String(id)));
   const [resources, setResources] = useState<PickedResource[]>([]);
   const [comment, setComment] = useState('');
   const [isGranting, setIsGranting] = useState(false);
@@ -45,9 +47,7 @@ export function GrantIntroductionsDrawer(props: Readonly<GrantIntroductionsDrawe
     setIsGranting(true);
     try {
       const targets: IntroductionTargetRef[] = [
-        ...groups
-          .filter(({ id }) => groupIds.has(String(id)))
-          .map(({ id, name }) => ({ type: 'group' as const, id, name })),
+        ...chosenGroups.map(({ id, name }) => ({ type: 'group' as const, id, name })),
         ...resources.map(({ id, name }) => ({ type: 'resource' as const, id, name })),
       ];
       // Each leaves the selection when it is granted: after a failure only the rest is still chosen.
@@ -76,7 +76,7 @@ export function GrantIntroductionsDrawer(props: Readonly<GrantIntroductionsDrawe
           <Button
             variant="primary"
             onPress={submit}
-            isDisabled={groupIds.size + resources.length === 0}
+            isDisabled={chosenGroups.length + resources.length === 0}
             isPending={isGranting}
             data-cy="grant-introductions-submit"
           >

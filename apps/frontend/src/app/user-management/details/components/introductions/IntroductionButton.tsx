@@ -32,8 +32,9 @@ export function IntroductionButton(props: Readonly<IntroductionButtonProps>) {
   // A granted introduction needs no button any more: when it goes, the focus moves to its row, not to the page body.
   useEffect(() => {
     const row = wrapperRef.current?.closest<HTMLElement>('[data-access-row]');
+    const list = row?.closest('section');
     return () => {
-      if (isDone.current) focusAfterRemoval(row);
+      if (isDone.current) focusAfterRemoval(row, list);
     };
   }, []);
 

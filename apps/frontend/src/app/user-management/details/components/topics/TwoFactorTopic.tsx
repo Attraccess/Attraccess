@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useGetUserTwoFactorRecovery } from '@attraccess/react-query-client';
 import { useTranslations } from '@attraccess/plugins-frontend-ui';
 import { ShieldCheckIcon } from 'lucide-react';
+import { useLastQueryError } from '../../../../../api/useLastQueryError';
 import { useAuth } from '../../../../../hooks/useAuth';
 import { TwoFactorRecoverySection } from '../twoFactorRecovery';
 import { UserSheet } from '../UserSheet';
@@ -16,11 +17,13 @@ export function TwoFactorTopic({ userId, variant }: Readonly<{ userId: number; v
   const allowed = hasPermission('users.two-factor.reset');
   const {
     data: overview,
-    isError,
+    error,
     refetch,
   } = useGetUserTwoFactorRecovery({ path: { userId } }, undefined, {
     enabled: allowed,
   });
+  // Kept through a retry, so that its button stays.
+  const isError = !!useLastQueryError(error, overview !== undefined, userId);
   const [isOpen, setIsOpen] = useState(false);
   if (!allowed) return null;
 

@@ -32,6 +32,8 @@ export function SsoTopic({ userId, variant, providersById }: Readonly<SsoTopicPr
   // says whether the provider was deleted: the provider list is also empty when it could not be loaded
   const query = useGetUserSsoLink({ path: { id: userId } }, undefined, { enabled: isLinked });
   const [isOpen, setIsOpen] = useState(false);
+  // Disconnecting leaves nothing to show.
+  if (isOpen && !isLinked) setIsOpen(false);
   if (!user || (variant === 'tile' && !isLinked)) return null;
 
   const link = query.data;
@@ -98,8 +100,7 @@ export function SsoTopic({ userId, variant, providersById }: Readonly<SsoTopicPr
           ) : null}
         </div>
       )}
-      {/* Disconnecting leaves nothing to show. */}
-      <UserSheet isOpen={isOpen && isLinked} onClose={() => setIsOpen(false)} title={t('sso.sheetTitle')}>
+      <UserSheet isOpen={isOpen} onClose={() => setIsOpen(false)} title={t('sso.sheetTitle')}>
         <SsoDetails
           user={user}
           providersById={providersById}

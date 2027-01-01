@@ -71,7 +71,11 @@ vi.mock('@attraccess/react-query-client', async (importOriginal) => ({
   },
   useGetUserTwoFactorRecovery: (_o: unknown, _k: unknown, query?: { enabled?: boolean }) => {
     state.enabled.recovery = query?.enabled;
-    return { data: state.recovery, isError: state.recoveryFailed, refetch: state.refetchRecovery };
+    return {
+      data: state.recovery,
+      error: state.recoveryFailed ? 'offline' : null,
+      refetch: state.refetchRecovery,
+    };
   },
   useSetUserDisabled: () => ({ mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false }),
   useGetUserRoleAssignments: (_o: unknown, _k: unknown, query?: { enabled?: boolean }) => {
@@ -270,10 +274,10 @@ it('names the held roles and opens the editor with the role from the link, once'
   state.assignments = [{ roleId: 1 }, { roleId: 2 }];
   show('/users/7?assignRoleId=3');
   expect(state.roleEditor?.preselectedRoleId).toBe(3);
+  // Gone at once: coming back to the page does not open it again, and closing it does not navigate.
+  expect(screen.getByRole('status').textContent).toBe('/users/7');
   act(() => state.roleEditor?.onClose());
   expect(screen.queryByText('Role editor')).toBeNull();
-  // Going back to the page does not open it again.
-  expect(screen.getByRole('status').textContent).toBe('/users/7');
   expect(screen.getByText('translated User, translated Resource Manager')).toBeTruthy();
   click('user-topic-roles-action');
   expect(state.roleEditor?.preselectedRoleId).toBeUndefined();
@@ -716,9 +720,14 @@ it.each([true, false])('can ask again for a two-factor state that did not load (
   state.wide = wide;
   state.manageCards = true;
   state.recoveryFailed = true;
-  show();
-  click(wide ? 'user-topic-two-factor-action' : 'user-topic-two-factor');
+  const view = show();
+  const retry = wide ? 'user-topic-two-factor-action' : 'user-topic-two-factor';
+  click(retry);
   expect(state.refetchRecovery).toHaveBeenCalledTimes(1);
+  // A query without data has no error while it tries again. The button, and with it the focus, stays.
+  state.recoveryFailed = false;
+  view.rerender(tree());
+  expect(byCy(retry).tagName).toBe('BUTTON');
   expect(screen.queryByText('Two-factor recovery 7')).toBeNull();
 });
 
@@ -732,4 +741,9 @@ it('closes the SSO details when the user is disconnected', async () => {
   view.rerender(tree());
   await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
   expect(byCy('user-topic-sso')).toHaveTextContent('sso.notLinkedChip');
+  // Linked again, they stay closed until asked for.
+  linked();
+  view.rerender(tree());
+  expect(byCy('user-topic-sso-details')).toBeTruthy();
+  expect(screen.queryByRole('dialog')).toBeNull();
 });

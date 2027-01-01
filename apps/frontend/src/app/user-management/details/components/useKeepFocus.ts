@@ -5,14 +5,16 @@ const DIALOG_CLOSE_MS = 500;
 
 /**
  * Once dialogs are closed: when the focus fell to the page body, moves it to the open drawer, else to the first link or
- * button of `row`, else to the page heading. Returns the timer.
+ * button of `row`, else (a filter can hide the row) of the first row left in `list`, else to the page heading. Returns
+ * the timer.
  */
-export function focusAfterRemoval(row?: HTMLElement | null): number {
+export function focusAfterRemoval(row?: HTMLElement | null, list?: HTMLElement | null): number {
   return window.setTimeout(() => {
     if (document.activeElement !== document.body) return;
     const target =
       document.querySelector('[role="dialog"]') ??
       (row?.isConnected ? row.querySelector('a, button') : null) ??
+      (list?.isConnected ? list.querySelector('[data-access-row] :is(a, button)') : null) ??
       document.querySelector('h1[tabindex]');
     (target as HTMLElement | null)?.focus();
   }, DIALOG_CLOSE_MS);

@@ -444,3 +444,34 @@ it('moves the focus to the row when granting removed the button', async () => {
   expect(byCy('user-access-grant-resource-11')).toBeNull();
   await waitFor(() => expect(screen.getByRole('link', { name: 'Laser' })).toHaveFocus(), { timeout: 2000 });
 });
+
+it('moves the focus to the next row when the filter hides the one that was renewed', async () => {
+  const group = (id: number, name: string, isDue: boolean) => ({ id, name, introduction: given(isDue) });
+  const member = (id: number, name: string, groupId: number, isDue: boolean) =>
+    resource(id, name, {
+      groupIds: [groupId],
+      groupIntroductions: [{ groupId, ...given(isDue) }],
+      isRetrainingDue: isDue,
+    });
+  const both = (isWoodDue: boolean) => ({
+    mayUseEveryResource: false,
+    groups: [group(21, 'Wood', isWoodDue), group(22, 'Metal', true)],
+    resources: [member(12, 'Drill', 21, isWoodDue), member(13, 'Saw', 22, true)],
+  });
+  state.access = both(true);
+  const queryClient = new QueryClient();
+  const path = '/users/7?introductions.status=retraining';
+  const view = show(path, queryClient);
+  const button = byCy('user-access-renew-group-21');
+  button.focus();
+  fireEvent.click(button);
+  await screen.findByRole('alertdialog');
+  fireEvent.click(byCy('user-introduction-grant-confirm'));
+  await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
+  state.access = both(false);
+  view.rerender(tree(path, queryClient));
+  expect(byCy('user-access-group-21')).toBeNull();
+  await waitFor(() => expect(byCy('user-access-group-22')).toContainElement(document.activeElement as HTMLElement), {
+    timeout: 2000,
+  });
+});
