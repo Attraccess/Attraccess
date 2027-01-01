@@ -1508,7 +1508,7 @@ user signs out or the plugin is switched off for the resource or the reader.
 #### Drawn screens with tabs
 
 Touch readers can show screens you draw yourself, with up to four tabs at the bottom. Attraccess 2.1.0 introduced this
-with the reader firmware 2.33.0, so declare that as your minimum. `supportsReaderTabs(ctx.capabilities)` tells whether a
+with the reader firmware 2.33.0, so declare Attraccess 2.1.0 as your minimum. `supportsReaderTabs(ctx.capabilities)` tells whether a
 reader takes such screens; for one that does not, the host refuses `tabs` and `canvas`.
 
 ```ts

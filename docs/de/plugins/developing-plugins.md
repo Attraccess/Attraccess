@@ -1521,7 +1521,7 @@ Plugin für die Ressource oder den Reader abgeschaltet wird.
 #### Gezeichnete Bildschirme mit Reitern
 
 Touch-Reader können Bildschirme zeigen, die Sie selbst zeichnen, mit bis zu vier Reitern am unteren Rand. Das gibt es seit
-Attraccess 2.1.0 mit der Reader-Firmware 2.33.0; geben Sie diese Version als Minimum an. Ob ein Reader solche Bildschirme
+Attraccess 2.1.0 mit der Reader-Firmware 2.33.0; geben Sie Attraccess 2.1.0 als Minimum an. Ob ein Reader solche Bildschirme
 annimmt, sagt `supportsReaderTabs(ctx.capabilities)`; sonst lehnt der Host `tabs` und `canvas` ab.
 
 ```ts
