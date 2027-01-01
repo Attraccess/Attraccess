@@ -19,6 +19,9 @@ function getLoginErrorMessage(error: unknown): string | undefined {
   return typeof body?.message === 'string' ? body.message : undefined;
 }
 
+/** For buttons with long labels: on narrow screens the label wraps instead of widening the page. */
+const wrappingButton = 'h-auto min-h-10 max-w-full whitespace-normal py-2 md:h-auto md:min-h-9';
+
 export function LoginFormContent(props: Readonly<{ onForgotPassword: () => void }>) {
   const { onForgotPassword } = props;
   const { t, tExists } = useTranslations({
@@ -206,7 +209,8 @@ export function LoginFormContent(props: Readonly<{ onForgotPassword: () => void 
         autoComplete="current-password"
       />
       {challengeCredentials && (
-        <fieldset aria-label={t(useRecoveryCode ? 'recoveryCode' : 'twoFactorCode')} className="space-y-2">
+        // A fieldset is as wide as its widest child unless told otherwise, which made 320px screens scroll sideways.
+        <fieldset aria-label={t(useRecoveryCode ? 'recoveryCode' : 'twoFactorCode')} className="min-w-0 space-y-2">
           {useRecoveryCode ? (
             <RecoveryCodeField value={recoveryCode} onChange={setRecoveryCode} isDisabled={isPending} />
           ) : (
@@ -226,6 +230,7 @@ export function LoginFormContent(props: Readonly<{ onForgotPassword: () => void 
           <div className="flex flex-wrap gap-2">
             <Button
               variant="secondary"
+              className={wrappingButton}
               onPress={() => {
                 setUseRecoveryCode((current) => !current);
                 reset();
@@ -235,7 +240,7 @@ export function LoginFormContent(props: Readonly<{ onForgotPassword: () => void 
             >
               {t(useRecoveryCode ? 'useAuthenticatorCode' : 'useRecoveryCode')}
             </Button>
-            <Button variant="secondary" onPress={changeCredentials} isDisabled={isPending}>
+            <Button variant="secondary" className={wrappingButton} onPress={changeCredentials} isDisabled={isPending}>
               {t('changeCredentials')}
             </Button>
           </div>
