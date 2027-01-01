@@ -36,10 +36,10 @@ and independent output writers still fail closed. See the current
 [platform contract](plugins/wago/commissioning-platform.md) and
 [operator walkthrough](plugins/wago/cc100-commissioning.md).
 
-Cleanup reconciles the failed installation and its credentials; it does not undo the destructive takeover
-or re-enable CODESYS. Integrity journals, pinned SSH, checksum-checked offline artifacts, TLS enrollment,
-fresh credentials/consent on retry, and management-access recovery remain required. Full management
-hardening is separate; a successful installation does not provide it.
+**Try again** and **Stop setup** remove the failed installation and its credentials; they do not undo the destructive
+takeover or re-enable CODESYS. Integrity journals, pinned SSH, checksum-checked offline artifacts, TLS enrollment and a
+new one-time MQTT login for each attempt remain required. As its last step, the setup ends SSH login with a password and
+leaves only its managed access.
 
 The sections below remain as decision history and are not instructions for the current operator workflow. Source compatibility checks remain necessary; the product decision does not mean that arbitrary
 firmware or unknown component versions are supported.
@@ -80,7 +80,7 @@ container privileges, exact digital-register mounts and competing-container chec
 Both a running CODESYS process and its saved `S98_runtime` boot link block
 installation without changing PLC data.
 
-The management UI supports additive keys for an existing non-root OpenSSH account
+The management UI of earlier releases supported additive keys for an existing non-root OpenSSH account
 or a **Dropbear 2025.88** (firmware 31) or **2025.89** (firmware 32) peer identified on the same successfully authenticated,
 pinned SSH connection. OpenSSH's identification record is parsed in memory and
 discarded; absent, duplicate or conflicting records remain unknown. Root process

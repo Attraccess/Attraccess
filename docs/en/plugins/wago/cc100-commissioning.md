@@ -52,26 +52,36 @@ While the Attraccess runtime holds the coprocessor's write permission, WAGO's I/
 - Give it a fixed IPv4 address (a static address or a DHCP reservation for its MAC address). Attraccess keeps reaching it at the address used during the setup.
 - The controller needs firmware `04.09.01(31)` or `04.10.06(32)`; see [FW31 support boundaries](plugins/wago/fw31-support.md#firmware-policy-for-all-variants).
 - Choose the MQTT server the controller uses in the WAGO settings (**Default MQTT server**). If only one MQTT server is configured, it is used. The controller must be able to reach it, so it cannot be `localhost`. With TLS and a private CA, import the CA certificate in the MQTT server settings.
-- The controller needs about 100 MB of free space. A controller that starts from a microSD card with a small system partition is refused with **Not enough storage**: switch it off, remove the card and switch it on again, so that it starts from its internal memory.
+- The controller needs about 100 MB of free space and must start from its internal memory. A controller that starts from a microSD card is refused: switch it off, remove the card and switch it on again.
 - The controller needs no Internet access and no container registry. The software it runs comes with the Attraccess server. For local development, run `pnpm nx run plugin-wago:install-runtime-dev` once and restart the API, or start the dev server with `pnpm serve --with-wago-runtime`.
 
 ## Commission a controller
 
 1. Open **Devices → All devices → Add device → WAGO controller**. Attraccess searches the network by itself and shows a card for every controller it finds. Select yours and choose **Continue**.
-2. If the factory password does not work, Attraccess asks for the password that is set on the controller. It is used for this setup only and is never saved. A controller that was set up before, by another Attraccess installation too, has such a password. If nobody knows it, reset the controller to factory settings.
+2. If the factory password and any login Attraccess kept do not work, Attraccess asks for the password that is set on the controller. It is used for this setup only and is never saved. A controller that was set up before, by another Attraccess installation too, has such a password. If nobody knows it, reset the controller to factory settings.
 3. Attraccess checks the model, the firmware, the storage and whether the controller reaches the MQTT server. Nothing on the controller has been changed at this point. Use **Make its light blink** to see which controller you are about to set up, enter a **Name** and choose **Erase and set up**.
 4. Wait. The page shows the progress through four steps: checking, preparing, installing and connecting. You can leave the page; you are notified when the setup is done or has failed. Keep the controller switched on.
 5. Choose **Set up connections** to tell Attraccess what is connected to each input and output, or **Later**. Check that each configured input and output is the terminal you expect before you connect equipment.
 
+### Return to a setup
+
+Open **Add device → WAGO controller** again. Running and failed setups are listed under **Unfinished setups**; choose **Open** to see the progress or what to do next. The notification about a failed setup opens it too.
+
 ### If your controller is not listed
 
-Choose **Not listed?** and enter its address. A field for the network range appears only when Attraccess cannot work out which network to search, for example when it runs in a container and no address in your network is configured. Attraccess searches at most 4096 addresses and only private IPv4 addresses. A controller that Attraccess already manages is shown as **Already set up** and cannot be chosen.
+Choose **Not listed?** and enter its address. A field for the network range appears only when Attraccess cannot work out which network to search, for example when it runs in a container and no address in your network is configured. An entered range may be at most a `/22`, for example `192.168.0.0/22`. Attraccess searches at most 4096 addresses.
+
+Only private IPv4 addresses work: `10.0.0.0/8`, `172.16.0.0/12` and `192.168.0.0/16`. Link-local addresses (`169.254.x.x`) are not supported.
+
+A controller that Attraccess already manages is shown as **Already set up** and cannot be chosen. If it got a new address, Attraccess still recognises it and refuses to set it up again. [Change its address in its settings](plugins/wago/cc100-runtime.md#change-the-mqtt-server-or-stored-ssh-address) instead.
 
 Attraccess recognises a WAGO controller by its web page. It sends no login to a device it has not recognised, and none before you have selected it.
 
 ### Stop a setup
 
-**Stop setup** works at any time. Before the controller is erased, nothing has changed. After that, Attraccess removes what it installed and leaves a login you know: the factory password, or the password the controller had. The previous program does not come back. If the controller cannot be reached, the setup is closed anyway and the next setup clears what is left.
+**Stop setup** works at any time. Before the controller is erased, nothing has changed. After that, Attraccess removes what it installed and leaves a login you know: the factory password, or the password the controller had. The previous program does not come back.
+
+If the controller cannot be cleaned up, for example because it cannot be reached, the setup is closed anyway. The controller may then still have the random root password of the setup, so you may not be able to log in to it. The next setup in this Attraccess removes what is left; otherwise reset the controller to factory settings.
 
 A restart of Attraccess does not lose a setup: it continues by itself.
 
@@ -79,27 +89,29 @@ A restart of Attraccess does not lose a setup: it continues by itself.
 
 A failed setup says what happened and what to do, and offers one main button. **Try again** removes the leftovers of the earlier attempt by itself. **Details for support** shows the step, a reason code, the model, firmware, address and time, with a **Copy** button. The same reason is in the server log. Passwords, keys and controller output are never part of it.
 
-| Reason code                                                                                  | What to do                                                                         |
-| -------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
-| `controller-unreachable`                                                                     | Check power and network cable, wait two minutes, then try again.                   |
-| `not-a-wago-controller`                                                                      | The device at this address is not a WAGO controller. Check the address.            |
-| `unsupported-model`, `unsupported-firmware`                                                  | Use a supported model and firmware 31 or 32.                                       |
-| `password-refused`                                                                           | Enter the password that is set on the controller, or reset it to factory settings. |
-| `already-set-up`                                                                             | Remove the controller from Attraccess first.                                       |
-| `reset-required`, `controller-tools`                                                         | Reset the controller to factory settings, then try again.                          |
-| `login-rights`                                                                               | Use `root` or a user that may use `sudo`.                                          |
-| `not-enough-storage`                                                                         | Remove a microSD card it starts from, or free space or reset it, then try again.   |
-| `mqtt-not-chosen`                                                                            | Choose a default MQTT server in the WAGO settings.                                 |
-| `mqtt-invalid`, `mqtt-certificate`                                                           | Correct the MQTT server settings or its certificate.                               |
-| `mqtt-no-provisioner`                                                                        | Check that the MQTT server runs and has credential management set up.              |
-| `mqtt-localhost`, `mqtt-unresolvable`, `mqtt-unreachable`                                    | Use an address the controller can reach, and check port and firewall.              |
-| `runtime-missing`                                                                            | Update or reinstall the WAGO plugin.                                               |
-| `codesys-stop-failed`, `docker-start-timeout`, `host-key-replacement`, `service-not-started` | Switch the controller off and on, wait two minutes, then try again.                |
-| `clock`                                                                                      | Set the time on the controller and the server.                                     |
-| `transfer-failed`, `connect-timeout`, `secure-access-failed`                                 | Check the network and the MQTT server, keep the controller on, then try again.     |
-| `controller-busy`                                                                            | Wait until the other action on this controller is done.                            |
-| `interrupted-by-update`                                                                      | Attraccess was updated during the setup. Try again.                                |
-| `step-failed`                                                                                | Try again. If it keeps happening, send the details to support.                     |
+| Reason code                                                                                  | What to do                                                                                                                            |
+| -------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| `controller-unreachable`                                                                     | Check power and network cable, wait two minutes, then try again.                                                                      |
+| `not-a-wago-controller`                                                                      | The device at this address is not a WAGO controller. Check the address.                                                               |
+| `unsupported-model`, `unsupported-firmware`                                                  | Use a supported model and firmware 31 or 32.                                                                                          |
+| `password-refused`                                                                           | Enter the password that is set on the controller. If you do not know it, reset the controller to factory settings.                    |
+| `already-set-up`                                                                             | If only the address changed, change it in the controller's settings. To set the controller up again, remove it from Attraccess first. |
+| `controller-changed`                                                                         | **Try again** met another controller at this address, or the controller was reset. Search again and select the controller.            |
+| `controller-tools`                                                                           | Reset the controller to factory settings, then try again.                                                                             |
+| `login-rights`                                                                               | Use `root` or a user that may use `sudo`.                                                                                             |
+| `not-enough-storage`                                                                         | Free space on the controller or reset it to factory settings, then try again.                                                         |
+| `sd-card`                                                                                    | The controller starts from a microSD card. Switch it off, remove the card, switch it on again, then try again.                        |
+| `mqtt-not-chosen`                                                                            | Choose a default MQTT server in the WAGO settings.                                                                                    |
+| `mqtt-invalid`, `mqtt-certificate`                                                           | Correct the MQTT server settings or its certificate.                                                                                  |
+| `mqtt-no-provisioner`                                                                        | Check that the MQTT server runs and has credential management set up.                                                                 |
+| `mqtt-localhost`, `mqtt-unresolvable`, `mqtt-unreachable`                                    | Use an address the controller can reach, and check port and firewall.                                                                 |
+| `runtime-missing`                                                                            | Update or reinstall the WAGO plugin.                                                                                                  |
+| `codesys-stop-failed`, `docker-start-timeout`, `host-key-replacement`, `service-not-started` | Switch the controller off and on, wait two minutes, then try again.                                                                   |
+| `clock`                                                                                      | Set the time on the controller and the server.                                                                                        |
+| `transfer-failed`, `connect-timeout`, `secure-access-failed`                                 | Check the network and the MQTT server, keep the controller on, then try again.                                                        |
+| `controller-busy`                                                                            | Wait until the other action on this controller is done.                                                                               |
+| `interrupted-by-update`                                                                      | Attraccess was updated during the setup. Try again.                                                                                   |
+| `step-failed`                                                                                | Try again. If it keeps happening, send the details to support.                                                                        |
 
 ## What happens on the controller
 
@@ -109,10 +121,10 @@ After you choose **Erase and set up**, Attraccess:
 2. removes what an earlier setup or an earlier Attraccess server left,
 3. replaces [factory host keys](#factory-host-keys),
 4. stops and permanently disables CODESYS and prepares Docker and the narrow access to the onboard I/O,
-5. transfers and starts the Attraccess runtime with a one-time MQTT login, checks the controller's clock and creates a dedicated management account,
-6. registers the controller, waits for its live values, removes the temporary key and only then sets a new random root password and ends password login.
+5. transfers the Attraccess runtime, checks the controller's clock, starts the runtime with a one-time MQTT login, creates a dedicated management account and sets a new random root password, which Attraccess stores encrypted,
+6. registers the controller, waits for its live values, removes the temporary key and, as the last step, ends root login with a password over SSH. The controller restarts for this; the setup is done when its live values arrive again.
 
-The MQTT login is created only after the software has been transferred. A controller that was managed before and can still be reached with the retained access is taken over, with its device, name and configuration.
+The MQTT login is created only after the software has been transferred. A registered controller whose setup did not finish keeps its device, name and configuration when it is set up again. If Attraccess still has access from managing the controller before, for example after a **Force delete**, the setup uses it to log in.
 
 ### Factory host keys
 
@@ -127,7 +139,7 @@ The boot hook on the controller keeps the runtime enabled after a failed check a
 ## After the setup
 
 - Live values, configuration, commands, runtime updates, credential rotation, MQTT server or address changes and removal are on the controller's device page.
-- **Administrator recovery** on the controller's settings page reveals the root password (recorded in the audit log), retries the access or retries a runtime update.
+- **Recovery tools** in the **Controller** card on the controller's **Settings** tab reveals the root password (recorded in the audit log), retries the access or retries a runtime update.
 - Keep the clocks of controller and server synchronized with NTP. Attraccess accepts up to five seconds of positive clock skew; a controller with a clock that is further off can appear offline.
 
 ### Configuration through the API

@@ -45,10 +45,10 @@ exhausts the server.
 
 **Current protections**
 
-- The operator must present a verifier that matches the stored pairing-code hash or fingerprint, compared in constant time (`backend/controllers/service.ts` `matchesVerifier`, `backend/controllers/model.ts` `safeEqual`).
+- Only the setup claims a controller; no API route accepts a pairing code. The setup creates a random 256-bit code for each attempt and hands it to the runtime over the pinned SSH connection (`backend/setup/attempt.ts`). It must match the stored pairing-code hash, compared in constant time (`backend/controllers/service.ts` `matchesVerifier`, `backend/controllers/model.ts` `safeEqual`).
 - Enrollment secrets are stored as hashes, bound to server and `hardwareId`, expire, and are single use (`backend/controllers/service.ts` `validEnrollment`, `isActiveEnrollment`).
 - The discovery account is limited to the controller's own discovery topics (`backend/controllers/enrollment.ts` `topicPolicy`).
-- The claim carries an acknowledgement token that the server compares in constant time (`backend/controllers/model.ts` `isClaimAcknowledgement`); manual claims can expire within 60 seconds (`claim-expiry-v1`, `cc100-runtime/src/runtime/identity/discovery.ts`).
+- The claim carries an acknowledgement token that the server compares in constant time (`backend/controllers/model.ts` `isClaimAcknowledgement`).
 - A claimed registration has a `credentialEpoch`; a claim without or with a different epoch cannot overwrite rotated credentials (`cc100-runtime/src/runtime/identity/discovery.ts` `receiveDiscoveryClaim`).
 - Announcements and claim acknowledgements are size and depth checked before parsing (`backend/protocol/index.ts` `parseControllerJson`).
 
@@ -59,7 +59,6 @@ exhausts the server.
 | Announcements were parsed at any size.                                                                                                                        | fixed here                        |
 | The claim topic on the controller accepted unbounded payloads before decoding.                                                                                | fixed here (64 KiB drop, counted) |
 | Discovery and claim run over whatever transport the MQTT server entry configured in Attraccess uses; without TLS the claim password crosses the LAN in clear. | reported for ATT-1057             |
-| Pairing codes are short; there is no server-side attempt lockout.                                                                                             | reported for ATT-1057             |
 
 ## 2. MQTT authorization
 

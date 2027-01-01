@@ -46,10 +46,10 @@ Beanspruchung überschreibt rotierte Zugangsdaten; eine überdimensionierte Ank�
 
 **Aktuelle Schutzmaßnahmen**
 
-- Der Betreiber muss einen Verifizierer vorlegen, der zum gespeicherten Hash des Kopplungscodes oder zum Fingerabdruck passt und in konstanter Zeit verglichen wird (`backend/controllers/service.ts` `matchesVerifier`, `backend/controllers/model.ts` `safeEqual`).
+- Nur die Einrichtung beansprucht einen Controller; keine API-Route nimmt einen Kopplungscode an. Die Einrichtung erzeugt für jeden Versuch einen zufälligen 256-Bit-Code und übergibt ihn der Laufzeit über die gepinnte SSH-Verbindung (`backend/setup/attempt.ts`). Er muss zum gespeicherten Hash des Kopplungscodes passen und wird in konstanter Zeit verglichen (`backend/controllers/service.ts` `matchesVerifier`, `backend/controllers/model.ts` `safeEqual`).
 - Registrierungsgeheimnisse werden als Hashes gespeichert, an Server und `hardwareId` gebunden, laufen ab und sind nur einmal verwendbar (`backend/controllers/service.ts` `validEnrollment`, `isActiveEnrollment`).
 - Das Erkennungskonto ist auf die eigenen Erkennungs-Topics des Controllers beschränkt (`backend/controllers/enrollment.ts` `topicPolicy`).
-- Die Beanspruchung trägt ein Bestätigungs-Token, das der Server in konstanter Zeit vergleicht (`backend/controllers/model.ts` `isClaimAcknowledgement`); manuelle Beanspruchungen können innerhalb von 60 Sekunden ablaufen (`claim-expiry-v1`, `cc100-runtime/src/runtime/identity/discovery.ts`).
+- Die Beanspruchung trägt ein Bestätigungs-Token, das der Server in konstanter Zeit vergleicht (`backend/controllers/model.ts` `isClaimAcknowledgement`).
 - Eine beanspruchte Registrierung hat eine `credentialEpoch`; eine Beanspruchung ohne oder mit abweichender Epoche kann rotierte Zugangsdaten nicht überschreiben (`cc100-runtime/src/runtime/identity/discovery.ts` `receiveDiscoveryClaim`).
 - Ankündigungen und Beanspruchungsbestätigungen werden vor dem Parsen auf Größe und Tiefe geprüft (`backend/protocol/index.ts` `parseControllerJson`).
 
@@ -60,7 +60,6 @@ Beanspruchung überschreibt rotierte Zugangsdaten; eine überdimensionierte Ank�
 | Ankündigungen wurden in beliebiger Größe geparst.                                                                                                                                                  | hier behoben                                |
 | Das Beanspruchungs-Topic auf dem Controller akzeptierte vor dem Dekodieren unbegrenzte Payloads.                                                                                                   | hier behoben (Verwerfen ab 64 KiB, gezählt) |
 | Erkennung und Beanspruchung laufen über den Transport, den der in Attraccess konfigurierte MQTT-Servereintrag verwendet; ohne TLS läuft das Beanspruchungs-Passwort unverschlüsselt durch das LAN. | für ATT-1057 gemeldet                       |
-| Kopplungscodes sind kurz; es gibt keine serverseitige Sperre nach Fehlversuchen.                                                                                                                   | für ATT-1057 gemeldet                       |
 
 ## 2. MQTT-Autorisierung
 

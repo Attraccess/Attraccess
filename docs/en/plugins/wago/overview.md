@@ -25,7 +25,8 @@ an output, react to an input or an event).
   [contact@attraccess.com](mailto:contact@attraccess.com).
 - Attraccess 2.1.0-beta.0 or newer and the `wago` plugin, installed as described in
   [Installing Plugins](plugins/installing-plugins.md). It needs the `PLUGIN_STORAGE`, `ACCESS_MQTT_SERVERS`,
-  `TRIGGER_FLOWS`, `MANAGE_SECRETS` and `PUBLISH_SCADA_DATA` permissions.
+  `TRIGGER_FLOWS`, `MANAGE_SECRETS`, `PUBLISH_SCADA_DATA`, `SEND_NOTIFICATIONS` (tells the person who started a setup how
+  it ended) and `READ_USERS` (reads the language of that person) permissions.
 - Upgrading a 1.x (SQLite) installation does not move the plugin's data: the plugin starts empty on PostgreSQL and
   has to be set up again (see [Moving from SQLite to PostgreSQL](installation/updating.md#moving-from-sqlite-to-postgresql)).
 - An [MQTT server](devices/mqtt/server-setup.md) configured in Attraccess, reachable by the controller.
@@ -39,8 +40,8 @@ an output, react to an input or an event).
 
 - WAGO has no sidebar item. A controller is a device like any other, with the usual
   [device page](devices/overview.md#the-device-page) at `/devices/wago/<id>`. **Devices** → **All devices** with the filter
-  **Comes from** = **WAGO** lists the controllers (the old address `/wago` opens it). **Add device** → **WAGO CC100
-  controller** commissions or enrolls a controller.
+  **Comes from** = **WAGO** lists the controllers (the old address `/wago` opens it). **Add device** → **WAGO
+  controller** sets up a controller.
 - The device page has the tabs **Overview** (live values, test actions), **Settings** (**General**, the card
   **Controller** with details, software, network and removal), **Flows**, **Configuration · WAGO** (the front panel: inputs, outputs
   and Modbus devices) and **History · WAGO** (revisions, rejections, rollback). The default MQTT server for new controllers is a
