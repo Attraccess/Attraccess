@@ -17,13 +17,10 @@ im Browser in Betrieb, benennen seine Ein- und Ausgänge, lesen Modbus-Zähler u
 ## Voraussetzungen
 
 - Eine bezahlte Attraccess-Lizenz, die das Lizenzmodul **`wago`** enthält. Das WAGO-Plugin ist ein kommerzielles Add-on:
-  Der Community-Schlüssel für gemeinnützige Nutzung allein schaltet es **nicht** frei. Ein WAGO-Lizenzschlüssel kann
-  unter **Einstellungen → Allgemein → Lizenzschlüssel** neben dem Community-Schlüssel hinzugefügt werden (siehe
-  [Lizenzschlüssel](settings/overview.md#lizenzschlüssel)). Ohne das Modul wird das Plugin nicht geladen und erscheint in
-  **Einstellungen → Plugins** als **Lizenz fehlt**. Fügen Sie einen gültigen Lizenzschlüssel mit dem Modul hinzu,
-  startet Attraccess neu und lädt das Plugin. Siehe
-  [Plugins installieren](plugins/installing-plugins.md#lizenz-fehlt). Lizenzen:
-  [contact@attraccess.com](mailto:contact@attraccess.com).
+  Die kostenlose Lizenz deckt es **nicht** ab. Wenden Sie sich bitte an uns:
+  [contact@attraccess.com](mailto:contact@attraccess.com). Ohne das Modul wird das Plugin nicht geladen und erscheint in
+  **Einstellungen → Plugins** als **Lizenz fehlt**. Siehe
+  [Plugins installieren](plugins/installing-plugins.md#lizenz-fehlt).
 - Attraccess 2.1.0-beta.0 oder neuer und das Plugin `wago`, installiert wie unter
   [Plugins installieren](plugins/installing-plugins.md) beschrieben. Es benötigt die Berechtigungen `PLUGIN_STORAGE`,
   `ACCESS_MQTT_SERVERS`, `TRIGGER_FLOWS`, `MANAGE_SECRETS` und `PUBLISH_SCADA_DATA`.

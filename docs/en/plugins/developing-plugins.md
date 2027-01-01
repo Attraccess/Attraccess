@@ -178,12 +178,12 @@ Updates and downgrades must satisfy both the target version's dependencies and i
 ## License requirements
 
 A plugin can require an Attraccess license. The host enforces the requirement with the same license logic as core
-features (a valid key, optionally with named modules), so a plugin never re-implements a license check.
+features (a valid license, optionally with named modules), so a plugin never re-implements a license check.
 
 A plugin without its own license terms is under the core license (see the `LICENSE.md` of the repository), including
 its [free use](getting-started/overview.md#licensing) by private individuals and small, proven non-profit organizations. A plugin with its own commercial license is not
 covered by that non-profit permission: it ships its own `LICENSE.md` and declares its paid module as below. The
-non-profit key grants the core modules only and **never a plugin module**.
+free license covers the core modules only and **never a plugin module**.
 
 ### Declaring a requirement
 
@@ -194,17 +194,16 @@ Add an optional `license` block. In a ZIP plugin it belongs in `plugin.json`; in
 { "license": { "required": true, "modules": ["wago"] } }
 ```
 
-| Field      | Type       | Meaning                                                                                                              |
-| ---------- | ---------- | -------------------------------------------------------------------------------------------------------------------- |
-| `modules`  | `string[]` | License modules without which the plugin must not load at all. A non-empty list implies `required`.                  |
-| `required` | `boolean`  | The plugin needs a valid Attraccess license (the non-profit key counts) but no specific module. Defaults to `false`. |
+| Field      | Type       | Meaning                                                                                                        |
+| ---------- | ---------- | -------------------------------------------------------------------------------------------------------------- |
+| `modules`  | `string[]` | License modules without which the plugin must not load at all. A non-empty list implies `required`.            |
+| `required` | `boolean`  | The plugin needs a valid Attraccess license (the free one counts) but no specific module. Defaults to `false`. |
 
 Anything declared here is a hard requirement. The host evaluates the license **once at startup**, before it loads any
 plugin. If the requirement is not met, the plugin is not loaded at all: no backend, migrations, flow nodes, audit
 domains, reader UI, hooks or frontend. **Settings → Plugins** shows it as **License missing**, with the missing modules.
-If the license cannot be determined (no key, a key that does not verify, unreadable settings), a gated plugin counts as
-unlicensed. A fresh install has no key until an administrator enters one in Settings, so its gated plugins load after
-the next restart. A plugin that has a required dependency on an unlicensed plugin does not load either; it shows the
+If the license cannot be determined (no license, one that does not verify, unreadable settings), a gated plugin counts as
+unlicensed. A fresh install has no license yet, so its gated plugins load only after it has one and has restarted. A plugin that has a required dependency on an unlicensed plugin does not load either; it shows the
 usual dependency error.
 
 Not loading for license reasons is not a failure: the plugin is not quarantined, and it loads after the next restart
@@ -215,11 +214,8 @@ npm plugins, set `attraccess.host` to the first version that enforces it; the ho
 plugin's `attraccessVersion` is not compared with the host version, so an old host loads a ZIP plugin without the
 gate.
 
-The license is the combination of all stored license keys. When an administrator adds or removes a key, the host checks
-the plugins again. It restarts automatically exactly when that changes whether at least one gated plugin loads. An
-invalid, expired or unverifiable key is not added, and there is no restart while keys are stored and none of them is
-valid, because the host refuses to start then. There is no periodic re-check: an expired license is noticed at the next
-startup.
+When the license changes, the host checks the plugins again. It restarts automatically exactly when that changes whether
+at least one gated plugin loads. There is no periodic re-check: an expired license is noticed at the next startup.
 
 ### Deciding at runtime
 
@@ -235,7 +231,7 @@ plugin.
 | `license.hasModule(module)`     | `true` only if the license is valid and grants the module. `false` when it cannot be determined.                                      |
 | `license.verify(requirements?)` | Resolves if the license is valid and satisfies `{ modules?, usageLimits? }`, otherwise throws a `PluginLicenseError` with a `reason`. |
 
-Every call checks the license anew (a local signature check, no network request), so a plugin sees a changed key
+Every call checks the license anew (locally, without a network request), so a plugin sees a changed license
 without a restart. An invalid license reports no modules and no usage limits. In hot paths, such as per message or per
 reader event, check once per operation rather than per item.
 

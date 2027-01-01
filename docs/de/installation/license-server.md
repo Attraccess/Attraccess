@@ -1,62 +1,38 @@
 # Lizenzserver und Telemetrie
 
-<!-- llms-description: Wie Lizenzen von selbst vom Lizenzserver zu Attraccess kommen, welche Daten Ihre Installation genau sendet und wie Sie das abschalten. -->
+<!-- llms-description: Wozu die Verbindung zum Lizenzserver dient, welche Daten Ihre Installation genau sendet und wie Sie das abschalten. -->
 
-Attraccess kann seine Lizenzen von unserem Lizenzserver holen, dann muss niemand Schlüssel kopieren. Über dieselbe Verbindung sendet es einmal am Tag einen Bericht mit Zahlen, nie mit Namen. Beides ist von Anfang an eingeschaltet, und beides [lässt sich abschalten](#abschalten).
+Attraccess verbindet sich für seine Lizenz mit unserem Lizenzserver. Über dieselbe Verbindung sendet es einmal am Tag einen Bericht mit Zahlen, nie mit Namen. Beides ist von Anfang an eingeschaltet, und beides [lässt sich abschalten](#abschalten).
 
 ```mermaid
 flowchart LR
   accTitle: Was zwischen Attraccess und dem Lizenzserver fließt
   A[Ihr Attraccess] -->|Adresse, Version, tägliche Zahlen| S[Lizenzserver]
-  S -->|signierte Lizenzen| A
+  S -->|Lizenz| A
 ```
 
-Attraccess hängt nie davon ab. Ist der Server nicht erreichbar, läuft alles mit den vorhandenen Lizenzen weiter.
+Ist der Server nicht erreichbar, läuft Attraccess weiter wie bisher.
 
 > [!WARNING]
 > Ein Update von einer Version ohne diese Funktion startet die Verbindung von selbst. Um das zu verhindern, [schalten Sie sie ab](#abschalten), **bevor** Sie aktualisieren.
 
-## Wie Lizenzen ankommen
+## Welche Lizenz Sie brauchen
 
-1. Attraccess registriert sich selbst. Sie sehen seine **Instanz-ID** unter **Einstellungen → Allgemein → Lizenzserver**, während der [Einrichtung](setup/first-time-setup.md#schritt-3-lizenz) im Lizenz-Schritt und in dem Hinweis, den Administratoren ohne Lizenz sehen.
-2. Schicken Sie diese ID der Stelle, von der Sie die Lizenz erhalten. Dort wird Ihre Installation bestätigt und die Lizenz zugewiesen.
-3. Die Lizenz kommt innerhalb von Sekunden an. **Jetzt synchronisieren** holt sie sofort, wenn Sie nicht warten möchten.
-
-Eine verlängerte Lizenz ersetzt die alte von selbst, eine entzogene verschwindet. Entscheidet die Änderung darüber, ob ein Plugin laufen darf, startet Attraccess kurz neu.
-
-Lizenzen gehören zur **Anwendungs-URL** in Ihren Einstellungen. Ändern Sie sie, stellt der Server die Lizenzen bei der nächsten Synchronisierung für die neue Adresse aus.
-
-## Verwaltete und manuelle Schlüssel
-
-| Kennzeichen   | Woher er kommt                                                             | Wer ihn entfernt                                              |
-| ------------- | -------------------------------------------------------------------------- | ------------------------------------------------------------- |
-| **Verwaltet** | Vom Lizenzserver                                                           | Nur der Lizenzserver. Es gibt keine Schaltfläche zum Löschen. |
-| **Manuell**   | Von Ihnen [eingefügt](settings/overview.md#lizenzschlüssel). Höchstens 20. | Nur Sie                                                       |
-
-Beide Arten zählen zusammen. Früher eingefügte Schlüssel bleiben, wie sie sind. Zum Umsteigen bitten Sie um eine Lizenz auf dem Server und entfernen danach den manuellen Schlüssel.
-
-Gar kein Internet? Schalten Sie den Lizenzserver ab und fügen Sie Schlüssel weiter von Hand ein.
-
-## Wenn ein Schlüssel abläuft
-
-Seine Leistungen enden sofort, und Plugins, die ihn brauchen, halten an.
-
-> [!WARNING]
-> Sind Schlüssel gespeichert, aber **keiner** davon ist mehr gültig, startet Attraccess nach dem nächsten Neustart nicht mehr. Fügen Sie rechtzeitig einen gültigen Schlüssel hinzu.
+Privatpersonen nutzen für ihr Hobby die kostenlose Lizenz, ebenso kleine gemeinnützige Organisationen, wenn sie die [Bedingungen](getting-started/overview.md#lizenzierung) erfüllen. Alle anderen wenden sich bitte an uns: [contact@attraccess.com](mailto:contact@attraccess.com).
 
 ## Abschalten
 
 Setzen Sie eine dieser [Umgebungsvariablen](installation/environment-variables.md) und starten Sie Attraccess neu:
 
-| Variable                       | Was sie bewirkt                                                      |
-| ------------------------------ | -------------------------------------------------------------------- |
-| `TELEMETRY_ENABLED=false`      | Kein täglicher Bericht. Lizenzen kommen weiter von selbst.           |
-| `LICENSE_SERVER_ENABLED=false` | Gar kein Kontakt zum Lizenzserver. Sie fügen Schlüssel von Hand ein. |
+| Variable                       | Was sie bewirkt                                               |
+| ------------------------------ | ------------------------------------------------------------- |
+| `TELEMETRY_ENABLED=false`      | Kein täglicher Bericht. Die Verbindung für die Lizenz bleibt. |
+| `LICENSE_SERVER_ENABLED=false` | Gar kein Kontakt zum Lizenzserver.                            |
 
 Die Karte **Lizenzserver** in den Einstellungen zeigt, was abgeschaltet ist.
 
 > [!NOTE]
-> Ist der Lizenzserver aus, bleibt ein bereits vorhandener verwalteter Schlüssel, bis er abläuft.
+> Haben Sie eine bezahlte Lizenz? Dann wenden Sie sich an uns, bevor Sie den Lizenzserver abschalten: [contact@attraccess.com](mailto:contact@attraccess.com).
 
 ## Was gesendet wird
 
@@ -105,4 +81,4 @@ Ist der Server nicht erreichbar, versucht Attraccess es mit wachsenden Pausen er
 - Die Adresse benennt meist eine Organisation. **Bei Privatpersonen und Einzelunternehmern können Adresse und IP-Adresse personenbezogene Daten im Sinne der DSGVO sein.**
 - Verantwortlich für diese Daten ist der Betreiber des Lizenzservers. Wenn es auf Sie zutrifft, erwähnen Sie das in Ihrer eigenen Datenschutzerklärung.
 - Berichte werden nach **24 Monaten** automatisch gelöscht.
-- Um die Daten Ihrer Installation löschen zu lassen, schicken Sie Ihre Instanz-ID an den Betreiber des Lizenzservers.
+- Um die Daten Ihrer Installation löschen zu lassen, schicken Sie Ihre Instanz-ID an den Betreiber des Lizenzservers. Sie steht unter **Einstellungen → Allgemein → Lizenzserver**.

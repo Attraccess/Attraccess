@@ -1,6 +1,6 @@
 # Überblick
 
-<!-- llms-description: Was Attraccess für Werkstatt, Labor oder Produktion leistet, aus welchen Teilen es besteht und wie Lizenzierung und Aktivierung funktionieren. -->
+<!-- llms-description: Was Attraccess für Werkstatt, Labor oder Produktion leistet, aus welchen Teilen es besteht und wer es kostenlos nutzen darf. -->
 
 Attraccess ist eine Plattform mit öffentlich einsehbarem Quellcode (source-available) für den Zugang zu Maschinen. Es sorgt dafür, dass nur Personen eine Maschine einschalten können, denen sie gezeigt wurde, und hält jede Nutzung fest. Sie betreiben es auf Ihrem eigenen Server und benutzen es im Browser: am Computer, auf dem Tablet oder auf dem Smartphone.
 
@@ -47,9 +47,9 @@ Attraccess ist **source-available** unter der [modifizierten Prosperity Public L
 - **Nur eigene Zwecke:** Nicht kostenlos ist die Nutzung im Auftrag oder anstelle einer anderen Organisation, die Attraccess selbst nicht kostenlos nutzen dürfte, zum Beispiel weil sie zu groß ist.
 - **Forks und weitergegebene Änderungen** unterliegen denselben Lizenzbedingungen. Separat lizenzierte Komponenten behalten ihre jeweilige Lizenz.
 - **Fortführung** – stellt der Lizenzgeber seine Geschäftstätigkeit ein, bietet er keine kommerziellen Lizenzen mehr an oder veröffentlicht er 12 Monate lang weder eine neue Version noch eine Sicherheitskorrektur, dürfen Inhaber einer gültigen kommerziellen Lizenz sie ohne neue Lizenz weiter nutzen und für eigene interne Zwecke ändern und pflegen. Eine Hinterlegung des Quellcodes bei einer neutralen Hinterlegungsstelle (Source-Code-Escrow) kann im kommerziellen Lizenzvertrag vereinbart werden.
-- **Plugins** stehen unter dieser Lizenz, sofern sie keine eigene mitbringen. Die Plugins **WAGO** und **Reservierungen** haben eine eigene kommerzielle Lizenz: Sie brauchen immer ein bezahltes Lizenzmodul (`wago`, `reservations`), der Schlüssel für gemeinnützige Nutzung schaltet sie nicht frei, und es gibt keine kostenlose Testphase. Das Fortführungsrecht gilt auch für sie. Siehe [Lizenz fehlt](plugins/installing-plugins.md#lizenz-fehlt).
+- **Plugins** stehen unter dieser Lizenz, sofern sie keine eigene mitbringen. Die Plugins **WAGO** und **Reservierungen** haben eine eigene kommerzielle Lizenz: Sie brauchen immer ein bezahltes Lizenzmodul (`wago`, `reservations`), die kostenlose Lizenz deckt sie nicht ab, und es gibt keine kostenlose Testphase. Das Fortführungsrecht gilt auch für sie. Siehe [Lizenz fehlt](plugins/installing-plugins.md#lizenz-fehlt).
 
-Für kommerzielle Lizenzen und Unterstützung bei der Integration wenden Sie sich an [contact@attraccess.com](mailto:contact@attraccess.com). Die vollständigen Bedingungen finden Sie in der verlinkten Lizenz.
+Die vollständigen Bedingungen finden Sie in der verlinkten Lizenz. Erfüllen Sie die Bedingungen für die kostenlose Nutzung, nutzen Sie die kostenlose Lizenz. Alle anderen wenden sich bitte an uns, auch zum Testen, bei Fragen zur Lizenz und für Unterstützung bei der Integration: [contact@attraccess.com](mailto:contact@attraccess.com).
 
 ### Größengrenze für gemeinnützige Organisationen
 
@@ -79,20 +79,6 @@ Alle Beispiele können ihre Gemeinnützigkeit rechtlich nachweisen und nutzen At
 | Nein       | Letzten Monat aus zwei Vereinen verschmolzene Organisation, die seit Jahren je 10 Beschäftigte hatten   |
 | Nein       | Kleiner Verein, der Attraccess für eine große Organisation betreibt                                     |
 | Nein       | Verein, der nach seinem verbrauchten Übergang erneut über die Grenze wächst                             |
-
-### Aktivierung
-
-Attraccess benötigt eine Lizenz, auch bei kostenlosen Installationen. Im Schritt **Lizenz** des [Einrichtungsassistenten](setup/first-time-setup.md#schritt-3-lizenz) aktivieren Sie die kostenlose Community-Lizenz, geben einen Lizenzschlüssel ein oder fordern eine Lizenz an, die dann [von selbst ankommt](installation/license-server.md#wie-lizenzen-ankommen). Später fügen Sie einen Schlüssel oder die Community-Lizenz unter **Einstellungen → Allgemein → Lizenzschlüssel** hinzu. Anfordern können Sie eine Lizenz dann über den Hinweis, den Administratoren sehen, solange keine da ist.
-
-Mehrere Lizenzschlüssel lassen sich kombinieren: Die Installation erhält alle Module jedes gültigen Schlüssels und die großzügigsten Nutzungsgrenzen (siehe [Lizenzschlüssel](settings/overview.md#lizenzschlüssel)). Eine gemeinnützige Organisation behält zum Beispiel den speziellen Schlüssel unten und fügt daneben einen kommerziellen Schlüssel für das Plugin Reservierungen hinzu.
-
-Wenn Sie Attraccess kostenlos nutzen dürfen, kopieren Sie nach Prüfung der Lizenzbedingungen den folgenden speziellen Schlüssel exakt:
-
-```text
-I AM USING THIS SOFTWARE ONLY FOR NON-PROFIT AND COMPLY TO ALL TERMS OF THE LICENSE.md at https://github.com/Attraccess/Attraccess/blob/main/LICENSE.md
-```
-
-Für eine Testphase oder jede andere Nutzung fordern Sie eine Lizenz bei [contact@attraccess.com](mailto:contact@attraccess.com) an.
 
 ## Nächste Schritte
 
