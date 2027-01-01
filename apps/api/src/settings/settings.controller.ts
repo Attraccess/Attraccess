@@ -1,6 +1,17 @@
 import { Auth, AuthenticatedRequest, NotAnMcpTool } from '@attraccess/plugins-backend-sdk';
 
-import { Body, Controller, ForbiddenException, Get, Patch, Post, Req, Delete } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  ForbiddenException,
+  Get,
+  HttpCode,
+  Patch,
+  Post,
+  Req,
+  Delete,
+  UseInterceptors,
+} from '@nestjs/common';
 
 import { ApiBody, ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
 
@@ -9,6 +20,9 @@ import { auditActorOf } from '../audit/recorder/audit-event';
 import { SettingsAdministrationService } from './settings-administration.service';
 import { AuditSettingsDto, UpdateAuditSettingsDto } from './dto/audit-settings.dto';
 
+import { RetryAfterInterceptor } from '../users-and-auth/rate-limiting/retry-after.interceptor';
+import { FirstTimeSetupMailService } from './first-time-setup-mail.service';
+import { FirstTimeSetupTestEmailDto } from './dto/first-time-setup-test-email.dto';
 import { FirstTimeSetupSettingsDto } from './dto/first-time-setup-settings.dto';
 import { FirstTimeSetupStatusDto } from './dto/first-time-setup-status.dto';
 
@@ -42,6 +56,7 @@ export class SettingsController {
   constructor(
     protected readonly settingsService: SettingsService,
     protected readonly administration: SettingsAdministrationService,
+    protected readonly setupMail: FirstTimeSetupMailService,
   ) {}
 
   @Get('language')
@@ -106,12 +121,42 @@ export class SettingsController {
   @ApiOperation({ summary: 'Apply first-time setup settings', operationId: 'applyFirstTimeSetupSettings' })
   @ApiResponse({ status: 200, description: 'System settings updated.', type: SystemSettingsDto })
   @ApiResponse({ status: 403, description: 'First-time setup is not available.' })
+  @ApiResponse({
+    status: 429,
+    description: 'Too many changes of the mail settings; `Retry-After` says how long to wait.',
+  })
+  @UseInterceptors(RetryAfterInterceptor)
   async applyFirstTimeSetupSettings(@Body() body: FirstTimeSetupSettingsDto): Promise<SystemSettingsDto> {
-    const available = await this.settingsService.isFirstTimeSetupAvailable();
-    if (!available) {
+    await this.assertFirstTimeSetupAvailable();
+    // Storing mail settings sends a mail to check them.
+    if (body.smtp) this.setupMail.countSave();
+    return this.settingsService.updateSystemSettings(body);
+  }
+
+  @Post('first-time-setup/test-email')
+  @HttpCode(204)
+  @ApiOperation({
+    summary: 'Send a test email during the first-time setup',
+    operationId: 'sendFirstTimeSetupTestEmail',
+    description:
+      'Unauthenticated. Only while no account exists. Sends a fixed message with the given mail settings and stores ' +
+      'nothing. Each API node sends one test at a time, at most 20 per hour and 5 per hour to the same address.',
+  })
+  @ApiResponse({ status: 204, description: 'The mail server accepted the message.' })
+  @ApiResponse({ status: 400, description: 'The message could not be sent; `code` is an SmtpFailureCode.' })
+  @ApiResponse({ status: 403, description: 'First-time setup is not available.' })
+  @ApiResponse({ status: 429, description: 'Too many test emails; `Retry-After` says how long to wait.' })
+  @UseInterceptors(RetryAfterInterceptor)
+  @NotAnMcpTool('First-time setup: works only before the first account exists')
+  async sendFirstTimeSetupTestEmail(@Body() body: FirstTimeSetupTestEmailDto): Promise<void> {
+    await this.assertFirstTimeSetupAvailable();
+    await this.setupMail.sendTest(body);
+  }
+
+  private async assertFirstTimeSetupAvailable(): Promise<void> {
+    if (!(await this.settingsService.isFirstTimeSetupAvailable())) {
       throw new ForbiddenException('First-time setup is no longer available');
     }
-    return this.settingsService.updateSystemSettings(body);
   }
 
   @Get('metrics')

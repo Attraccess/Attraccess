@@ -12,6 +12,7 @@ import { SettingsStoreService } from './settings-store.service';
 import { createTransport } from 'nodemailer';
 
 import { SMTP_KEYS, SMTP_PARENT } from './constants';
+import { classifySmtpFailure, SmtpCheckFailedException, smtpErrorCode } from './smtp-failure';
 
 export type SmtpSettingsInternal = {
   service: SmtpServiceType | null;
@@ -25,12 +26,30 @@ export type SmtpSettingsInternal = {
 };
 
 export const SMTP_VERIFY_TIMEOUT_MS = 10_000;
+/** Together with {@link SMTP_VERIFY_TIMEOUT_MS} the longest a check of the mail server takes. */
+export const SMTP_CHECK_SEND_TIMEOUT_MS = 15_000;
+
+/** nodemailer's own limits run to minutes, and would leave the connection of an abandoned check open that long. */
+const SMTP_CHECK_TIMEOUTS = {
+  dnsTimeout: SMTP_VERIFY_TIMEOUT_MS,
+  connectionTimeout: SMTP_VERIFY_TIMEOUT_MS,
+  greetingTimeout: SMTP_VERIFY_TIMEOUT_MS,
+  socketTimeout: SMTP_CHECK_SEND_TIMEOUT_MS,
+};
+
+export interface SmtpCheckMail {
+  /** A string is parsed and can name several recipients; an object is taken as the one address it is. */
+  to: string | { name: string; address: string };
+  subject: string;
+  text: string;
+}
 
 export const SMTP_ERROR_MESSAGES: Record<string, string> = {
   ECONNREFUSED: 'Could not connect to the SMTP server. Verify the host and port are correct and the server is running.',
   ENOTFOUND: 'DNS lookup failed for the SMTP host. Verify the hostname is correct.',
   ETIMEDOUT: 'Connection to the SMTP server timed out. Verify the host, port, and firewall settings.',
   ESOCKET: 'TLS/SSL error connecting to the SMTP server. Check the secure setting and port configuration.',
+  ETLS: 'TLS/SSL error connecting to the SMTP server. Check the secure setting and port configuration.',
   ECONNRESET: 'Connection to the SMTP server was reset. This may indicate a TLS configuration issue.',
   EDNS: 'DNS resolution failed for the SMTP host. Verify the hostname is correct.',
   EAI_AGAIN: 'Temporary DNS resolution failure. Please try again.',
@@ -64,9 +83,18 @@ export class SmtpSettingsService {
 
   async updateSettings(update: UpdateSmtpSettingsDto): Promise<void> {
     const merged = await this.mergeWithCurrentSettings(update);
-    await this.verifySmtpConnection(merged);
+    await this.verifySmtpConnection(merged, {
+      to: merged.from ?? '',
+      subject: 'Attraccess SMTP Configuration Test',
+      text: 'This is an automated test email to verify your SMTP configuration. If you received this email, your SMTP settings are working correctly.',
+    });
     await this.persistSettings(update);
     this.events?.emit(SmtpSettingsChangedEvent.EVENT_NAME, new SmtpSettingsChangedEvent());
+  }
+
+  /** Sends `mail` with the given settings, completed by the stored ones like {@link updateSettings}. Stores nothing. */
+  async sendCheckMail(update: UpdateSmtpSettingsDto, mail: SmtpCheckMail): Promise<void> {
+    await this.verifySmtpConnection(await this.mergeWithCurrentSettings(update), mail);
   }
 
   buildTransportOptions(config: SmtpSettingsInternal): SMTPTransport.Options {
@@ -109,14 +137,17 @@ export class SmtpSettingsService {
     return smtp;
   }
 
-  protected async verifySmtpConnection(config: SmtpSettingsInternal): Promise<void> {
+  protected async verifySmtpConnection(config: SmtpSettingsInternal, mail: SmtpCheckMail): Promise<void> {
     const transportOptions = this.buildTransportOptions(config);
-    const transporter = createTransport(transportOptions);
+    const transporter = createTransport({ ...transportOptions, ...SMTP_CHECK_TIMEOUTS });
     let phase: 'verify' | 'sendMail' = 'verify';
 
     try {
       await new Promise<void>((resolve, reject) => {
-        const timeoutId = setTimeout(() => reject(new Error('SMTP verification timed out')), SMTP_VERIFY_TIMEOUT_MS);
+        const timeoutId = setTimeout(
+          () => reject(Object.assign(new Error('SMTP verification timed out'), { code: 'ETIMEDOUT' })),
+          SMTP_VERIFY_TIMEOUT_MS,
+        );
 
         transporter
           .verify()
@@ -133,16 +164,15 @@ export class SmtpSettingsService {
       phase = 'sendMail';
       await transporter.sendMail({
         from: config.from ?? '',
-        to: config.from ?? '',
-        subject: 'Attraccess SMTP Configuration Test',
-        text: 'This is an automated test email to verify your SMTP configuration. If you received this email, your SMTP settings are working correctly.',
+        ...mail,
+        signal: AbortSignal.timeout(SMTP_CHECK_SEND_TIMEOUT_MS),
       });
     } catch (error) {
       const prefix =
         phase === 'verify'
           ? 'SMTP connection verification failed'
           : 'SMTP verification succeeded but sending a test email failed';
-      throw this.buildSmtpError(prefix, error);
+      throw this.buildSmtpError(prefix, error, transportOptions);
     } finally {
       if (typeof transporter.close === 'function') {
         transporter.close();
@@ -150,9 +180,13 @@ export class SmtpSettingsService {
     }
   }
 
-  protected buildSmtpError(prefix: string, error: unknown): BadRequestException {
+  protected buildSmtpError(
+    prefix: string,
+    error: unknown,
+    transportOptions: SMTPTransport.Options,
+  ): SmtpCheckFailedException {
     const err = error instanceof Error ? error : new Error(String(error));
-    const code = (err as NodeJS.ErrnoException).code;
+    const code = smtpErrorCode(error);
     const responseCode = (err as { responseCode?: number }).responseCode;
 
     let detail: string;
@@ -165,7 +199,10 @@ export class SmtpSettingsService {
     }
 
     this.logger.warn(`${prefix}: [${code ?? responseCode ?? 'UNKNOWN'}] ${err.message}`);
-    return new BadRequestException(`${prefix}: ${detail}`);
+    return new SmtpCheckFailedException(
+      classifySmtpFailure(error, { port: Number(transportOptions.port), secure: transportOptions.secure }),
+      `${prefix}: ${detail}`,
+    );
   }
 
   protected async mergeWithCurrentSettings(update: UpdateSmtpSettingsDto): Promise<SmtpSettingsInternal> {
