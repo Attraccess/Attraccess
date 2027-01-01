@@ -118,12 +118,12 @@ export function homed(print: Report): boolean | null {
 }
 
 /** The highest temperatures the firmware allows, where it says so. */
-export function maxTemperatures(print: Report): Record<Heater, number | null> {
+export function maxTemperatures(print: Report, model: BambuModel): Record<Heater, number | null> {
   const highest = (key: string) => {
     const range = print[key];
     return Array.isArray(range) && range.length > 1 ? asNumber(range[1]) : null;
   };
-  return { nozzle: highest('nozzle_temp_range'), bed: highest('bed_temp_range') };
+  return { nozzle: highest('nozzle_temp_range'), bed: highest('bed_temp_range') ?? model.maxBed };
 }
 
 /**

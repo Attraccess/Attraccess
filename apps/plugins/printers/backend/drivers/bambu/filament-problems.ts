@@ -21,7 +21,7 @@ const ADVICE: Record<number, FilamentProblem['advice']> = {
   },
   0x8005: {
     en: 'The filament does not come out of its slot. Cut its end straight, put it in again, then try again.',
-    de: 'Das Filament kommt nicht aus seinem Schacht. Schneiden Sie das Ende gerade ab, stecken Sie es wieder ein und versuchen Sie es erneut.',
+    de: 'Das Filament kommt nicht aus seinem Materialplatz. Schneiden Sie das Ende gerade ab, stecken Sie es wieder ein und versuchen Sie es erneut.',
   },
   0x8006: {
     en: 'The filament does not reach the print head. Check the spool and the tube, then try again.',

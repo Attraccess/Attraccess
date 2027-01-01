@@ -205,7 +205,13 @@ describe('what a command may contain', () => {
 });
 
 it('has an audit action for every command', () => {
-  const operations: Operation[] = [...ALL, { type: 'dry-stop', changer: 0 }, { type: 'retry' }, { type: 'done' }];
+  const operations: Operation[] = [
+    ...ALL,
+    { type: 'dry-stop', changer: 0 },
+    { type: 'retry' },
+    { type: 'done' },
+    { type: 'abort' },
+  ];
   expect(operations.map((operation) => auditOf(operation).action)).toEqual([
     'filament_loaded',
     'filament_unloaded',
@@ -219,5 +225,6 @@ it('has an audit action for every command', () => {
     'drying_stopped',
     'filament_continued',
     'filament_continued',
+    'filament_cancelled',
   ]);
 });

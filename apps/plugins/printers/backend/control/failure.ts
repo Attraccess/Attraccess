@@ -129,15 +129,15 @@ const FAILURES = {
   ],
   drying_filament_out: [
     409,
-    'Filament is still in the way out of the changer. Unload it first.',
+    'There is still filament in the outlet of the changer. Unload it first.',
     'Im Ausgang des Materialwechslers ist noch Filament. Entladen Sie es zuerst.',
   ],
   drying_blocked: [409, 'The changer cannot dry now.', 'Der Materialwechsler kann gerade nicht trocknen.'],
   not_drying: [409, 'Nothing is being dried.', 'Es wird nichts getrocknet.'],
   filament_waiting: [
     409,
-    'The printer waits for help with the filament. Answer it in the filament window first.',
-    'Der Drucker wartet auf Hilfe beim Filament. Antworten Sie ihm zuerst im Filamentfenster.',
+    'The printer is waiting for help with the filament. Answer it under Filament first.',
+    'Der Drucker wartet auf Hilfe beim Filament. Antworten Sie ihm zuerst unter „Filament“.',
   ],
   no_filament_problem: [409, 'The printer is not waiting for anything.', 'Der Drucker wartet auf nichts.'],
   nozzle_cold: [

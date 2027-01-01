@@ -91,6 +91,7 @@ describe('filament and movement on Klipper', () => {
     fake.script('ignored', 1500);
     expect(await connection.execute({ type: 'load', slot: 1 })).toEqual({ outcome: 'sent' });
     await until(() => snapshot().filament.problem?.code === 'failed', 'the failure');
+    expect(snapshot().filament.problem?.advice?.en).toContain('try again');
     fake.script('done');
     await connection.execute({ type: 'load', slot: 1 });
     expect(snapshot().filament.problem).toBeNull();
@@ -184,7 +185,7 @@ describe('reading a changer', () => {
     expect(changerOf({ mmu })?.slots.map(({ slot }) => slot.loaded)).toEqual([false, true]);
     expect(changerOf({ mmu: { ...mmu, is_paused: true, reason_for_pause: 'Clog' } })).toMatchObject({
       operation: null,
-      problem: { code: 'waiting', text: 'Clog' },
+      problem: { code: 'waiting', text: 'Clog', advice: { en: expect.stringContaining('resume it') } },
     });
   });
 

@@ -27,6 +27,10 @@ import {
 } from './scripts';
 
 /** A change of filament with heating and purging. */
+const NOT_DONE = {
+  en: 'That did not work. Look at the printer for the reason, then try again.',
+  de: 'Das hat nicht geklappt. Sehen Sie am Drucker nach dem Grund und versuchen Sie es dann erneut.',
+};
 const LONG_MS = 10 * 60_000;
 /** 50 mm of filament at 5 mm/s, and waiting for what still moves. */
 const MOVE_MS = 30_000;
@@ -91,10 +95,15 @@ export class KlipperHandling {
   state(): FilamentState {
     const changer = this.changer();
     return {
-      operation: changer?.operation ?? this.running,
+      // The changer names the slot it is at, which during a change is the old one for a while.
+      operation: changer?.operation ? { ...changer.operation, ...this.asked() } : this.running,
       changers: [],
       problem: changer?.problem ?? this.failed,
     };
+  }
+
+  private asked(): { slot: number } | null {
+    return this.running && this.running.slot !== null ? { slot: this.running.slot } : null;
   }
 
   capabilities(): Capability[] {
@@ -183,7 +192,8 @@ export class KlipperHandling {
       .catch(commandFailure)
       .then((result) => {
         this.running = null;
-        if (late && result.outcome === 'rejected') this.failed = { code: 'failed', text: '', answers: [] };
+        if (late && result.outcome === 'rejected')
+          this.failed = { code: 'failed', text: '', advice: NOT_DONE, answers: [] };
         this.host.changed();
         return result;
       });

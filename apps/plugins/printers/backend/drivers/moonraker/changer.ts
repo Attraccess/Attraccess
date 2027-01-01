@@ -20,6 +20,12 @@ export interface Changer {
   problem: FilamentProblem | null;
 }
 
+/** These changers take no answer: somebody puts it right there, and a paused print is resumed as always. */
+const LOOK_AT_IT = {
+  en: 'Put it right at the material changer. If a print is paused, resume it afterwards.',
+  de: 'Beheben Sie das Problem am Materialwechsler. Ist ein Druck pausiert, setzen Sie ihn danach fort.',
+};
+
 /** Far more than any changer has. */
 const MAX_SLOTS = 64;
 const LANE_OBJECT = /^AFC_(?:stepper|lane) ([A-Za-z0-9_-]{1,40})$/;
@@ -96,7 +102,9 @@ function happyHare(mmu: Record<string, unknown>): Changer {
     kind: 'happy-hare',
     slots,
     operation: step && !paused ? { step, slot: gate !== null && gate >= 0 ? gate : null } : null,
-    problem: paused ? { code: 'waiting', text: asText(mmu['reason_for_pause'], 200) ?? '', answers: [] } : null,
+    problem: paused
+      ? { code: 'waiting', text: asText(mmu['reason_for_pause'], 200) ?? '', advice: LOOK_AT_IT, answers: [] }
+      : null,
   };
 }
 
@@ -149,7 +157,12 @@ function afc(objects: ObjectStatus): Changer {
     slots,
     operation: step && !failed ? { step, slot: slot < 0 ? null : slot } : null,
     problem: failed
-      ? { code: 'waiting', text: asText(asObject(state['message'])?.['message'], 200) ?? '', answers: [] }
+      ? {
+          code: 'waiting',
+          text: asText(asObject(state['message'])?.['message'], 200) ?? '',
+          advice: LOOK_AT_IT,
+          answers: [],
+        }
       : null,
   };
 }

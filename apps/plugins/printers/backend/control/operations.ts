@@ -215,8 +215,9 @@ export function auditOf(operation: Operation) {
       return { action: 'drying_stopped', detail: { changer: operation.changer } } as const;
     case 'retry':
     case 'done':
-    case 'abort':
       return { action: 'filament_continued', detail: { answer: operation.type } } as const;
+    case 'abort':
+      return { action: 'filament_cancelled', detail: {} } as const;
     case 'extrude':
       return { action: 'extruded', detail: { millimetres: operation.millimetres } } as const;
     case 'home':

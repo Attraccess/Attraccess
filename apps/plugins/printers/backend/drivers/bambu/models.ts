@@ -12,15 +12,18 @@ export interface BambuModel {
   bedAxis: 'y' | 'z' | null;
   /** Dries filament only when its firmware says so (bit 5 of `print.fun2`). */
   dryingFlag: boolean;
+  /** °C, from the data sheet, where it is below what may be asked of any printer; the firmware seldom tells. */
+  maxBed: number | null;
 }
 
-const small = (name: string, bedAxis: 'y' | 'z'): BambuModel => ({
+const small = (name: string, bedAxis: 'y' | 'z', maxBed = 100): BambuModel => ({
   name,
   camera: true,
   chamberSensor: false,
   ftpUrl: true,
   bedAxis,
   dryingFlag: true,
+  maxBed,
 });
 const enclosed = (name: string): BambuModel => ({
   name,
@@ -29,10 +32,11 @@ const enclosed = (name: string): BambuModel => ({
   ftpUrl: false,
   bedAxis: 'z',
   dryingFlag: false,
+  maxBed: null,
 });
 
 const BY_SERIAL_PREFIX: Record<string, BambuModel> = {
-  '030': small('A1 mini', 'y'),
+  '030': small('A1 mini', 'y', 80),
   '039': small('A1', 'y'),
   '01S': small('P1P', 'z'),
   '01P': small('P1S', 'z'),
@@ -69,6 +73,7 @@ const UNKNOWN: BambuModel = {
   ftpUrl: false,
   bedAxis: null,
   dryingFlag: false,
+  maxBed: null,
 };
 
 export const modelOfSerial = (serial: string): BambuModel =>

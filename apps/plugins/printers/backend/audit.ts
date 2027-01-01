@@ -29,6 +29,7 @@ const ACTIONS = [
   'drying_started',
   'drying_stopped',
   'filament_continued',
+  'filament_cancelled',
   'extruded',
   'homed',
   'moved',

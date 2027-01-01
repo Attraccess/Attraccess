@@ -252,11 +252,11 @@ export class BambuConnection implements PrinterConnection {
       filament: { ...filament, operation: filament.operation ?? this.beginning },
       homed: homed(print),
       bedAxis: this.model.bedAxis,
-      maxTemperatures: maxTemperatures(print),
+      maxTemperatures: maxTemperatures(print, this.model),
       measuredGrams: null,
       // Its percentage is one of time: the start routine is more than half of a small print.
       progressIncludesStart: true,
-      faults: faults(print, this.state),
+      faults: faults(print, this.state, filament.problem?.answers.includes('abort')),
       controllable: signature !== true && !this.refusedUnsigned,
       capabilities,
       diagnostics: {
@@ -314,9 +314,12 @@ export class BambuConnection implements PrinterConnection {
   private async handle(command: HandlingCommand, snapshot: PrinterSnapshot): Promise<CommandResult> {
     const active = snapshot.materials.find((slot) => slot.active)?.slot ?? null;
     const result = await this.send(handlingRequest(command, this.report, active));
+    const begun = () => command.type === 'home' || !!this.snapshot().filament.operation;
+    // No answer and no sign of it in the reports: nobody knows whether it does anything.
+    if (result.outcome === 'unconfirmed' && !begun()) return result;
     const taken = result.outcome === 'confirmed' || result.outcome === 'unconfirmed';
     if (!taken || !LONG_COMMANDS.includes(command.type)) return result;
-    if (command.type !== 'home' && !this.snapshot().filament.operation && this.session) {
+    if (!begun() && this.session) {
       this.begins({ step: 'working', slot: command.type === 'load' ? command.slot : active });
       this.update();
     }

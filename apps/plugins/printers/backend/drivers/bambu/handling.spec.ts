@@ -116,13 +116,14 @@ describe('filament and movement on a Bambu Lab printer', () => {
     expect(fake.requests.filter((item) => item.body['command'] === 'ams_change_filament')).toHaveLength(1);
   });
 
-  it('tells a refused change of filament, but no missing answer', async () => {
+  it('tells a refused change of filament, and says when it does not answer and does nothing', async () => {
     await start({ setup: 'pro', serial: H2S });
     fake.answer = { result: 'fail', reason: 'busy' };
     expect(await connection.execute({ type: 'load', slot: 1 })).toEqual({ outcome: 'rejected', reason: 'busy' });
     expect(snapshot().filament.operation).toBeNull();
     fake.answer = null;
-    expect(await connection.execute({ type: 'unload' })).toEqual({ outcome: 'sent' });
+    expect((await connection.execute({ type: 'unload' })).outcome).toBe('unconfirmed');
+    expect(snapshot().filament.operation).toBeNull();
     expect((await connection.execute({ type: 'move', axis: 'x', millimetres: 1 })).outcome).toBe('unconfirmed');
   }, 20_000);
 
@@ -145,6 +146,22 @@ describe('filament and movement on a Bambu Lab printer', () => {
     await until(() => snapshot().filament.changers[0].drying?.active === false, 'the end of drying');
     await connection.execute({ type: 'rfid', slot: 3 });
     expect(fake.requests.at(-1)?.body).toMatchObject({ command: 'ams_get_rfid', ams_id: 0, slot_id: 3 });
+  });
+
+  it('knows how hot the bed of a small printer gets, which its firmware does not say', async () => {
+    await start({ setup: 'spool', serial: '030FAKE0000001' });
+    expect(snapshot().maxTemperatures.bed).toBe(80);
+  });
+
+  it('calls a question about filament no fault of the machine, but everything else', async () => {
+    await start({ setup: 'pro', serial: H2S });
+    const serious = () => snapshot().faults.filter(({ severity }) => severity === 'serious').length;
+    fake.push({ ams_status: 0x0105, print_error: 0x07ff8007 });
+    await until(() => snapshot().filament.problem !== null, 'the question');
+    expect(snapshot().faults).toHaveLength(1);
+    expect(serious()).toBe(0);
+    fake.push({ print_error: 0x03008000 });
+    await until(() => serious() === 1, 'the fault');
   });
 
   it('goes on after a filament problem', async () => {

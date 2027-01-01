@@ -33,23 +33,36 @@ export function printFault(error: number, severity: PrinterFault['severity'] = '
   };
 }
 
+/** The parts of the printer that handle filament, in the upper byte of `print_error` and of an HMS message. */
+const FILAMENT_PARTS = [0x07, 0x12, 0x18];
+export const isAboutFilament = (code: number): boolean => FILAMENT_PARTS.includes(code >>> 24);
+
 /** The messages of the health management system that stand at the moment. */
-export function hmsFaults(print: Record<string, unknown>): PrinterFault[] {
+export function hmsFaults(print: Record<string, unknown>, isAsking = false): PrinterFault[] {
   const list: PrinterFault[] = [];
   for (const item of Array.isArray(print['hms']) ? print['hms'].slice(0, 30) : []) {
     const entry = asObject(item);
     const attr = asNumber(entry?.['attr']);
     const code = asNumber(entry?.['code']);
-    if (attr !== null && code !== null) list.push(hmsFault(attr, code));
+    if (attr === null || code === null) continue;
+    const fault = hmsFault(attr, code);
+    list.push(
+      isAsking && fault.severity === 'serious' && isAboutFilament(attr) ? { ...fault, severity: 'warning' } : fault,
+    );
   }
   return list;
 }
 
-export function faults(print: Record<string, unknown>, state: PrinterState | null): PrinterFault[] {
+/**
+ * `isAsking`: a change of filament outside a print waits for an answer. Some printers always ask, so this is no reason
+ * to take the machine out of service.
+ */
+export function faults(print: Record<string, unknown>, state: PrinterState | null, isAsking = false): PrinterFault[] {
   const error = asNumber(print['print_error']);
-  const messages = hmsFaults(print);
+  const messages = hmsFaults(print, isAsking);
   if (!error || CANCEL_ERRORS.includes(error)) return messages;
-  return [printFault(error, state === 'failed' ? 'warning' : 'serious'), ...messages];
+  const isMinor = state === 'failed' || (isAsking && isAboutFilament(error));
+  return [printFault(error, isMinor ? 'warning' : 'serious'), ...messages];
 }
 
 export const CERTIFICATE_CHANGED: PrinterFault = {

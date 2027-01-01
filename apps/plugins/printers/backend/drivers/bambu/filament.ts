@@ -11,7 +11,7 @@ import {
   type MaterialSlot,
 } from '../contract';
 import { asNumber, asObject, asText } from '../shared/values';
-import { printFault } from './faults';
+import { isAboutFilament, printFault } from './faults';
 import { adviceFor, answersTo } from './filament-problems';
 import type { BambuModel } from './models';
 import { bit, type Report } from './report';
@@ -258,12 +258,9 @@ function operation(print: Report): FilamentOperation | null {
   return reading === null ? null : { step: 'reading', slot: reading };
 }
 
-/** The parts of the printer whose errors are about filament, in the upper byte of `print_error`. */
-const FILAMENT_ERRORS = [0x07, 0x12, 0x18];
-
 function problem(print: Report): FilamentProblem | null {
   const error = asNumber(print['print_error']);
-  if (!error || !FILAMENT_ERRORS.includes(error >>> 24)) return null;
+  if (!error || !isAboutFilament(error)) return null;
   const paused = asText(print['gcode_state'])?.toUpperCase() === 'PAUSE';
   if (!paused && !((asNumber(print['ams_status']) ?? 0) >> 8)) return null;
   const { text, url } = printFault(error);
