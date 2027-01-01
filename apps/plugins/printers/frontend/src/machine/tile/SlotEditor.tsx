@@ -39,6 +39,7 @@ export function SlotEditor({
   const { t } = usePrinterTranslations();
   const [material, setMaterial] = useState<string | null>(filamentOf(slot.type ?? '')?.name ?? null);
   const [color, setColor] = useState(slot.color?.toLowerCase() ?? '#ffffff');
+  const [isTouched, setIsTouched] = useState(false);
   const choose = (next: Color) => setColor(next.toString('hex').toLowerCase());
   const mayChange = view.capabilities.includes('slot-settings') && !slot.identified;
   const mayRead = view.capabilities.includes('rfid') && !isExternalSlot(slot);
@@ -67,7 +68,9 @@ export function SlotEditor({
                   const typed = filamentOf(text.trim().toUpperCase());
                   if (typed) setMaterial(typed.name);
                 }}
-                isInvalid={material === null}
+                // Nobody is told off before they chose anything.
+                isInvalid={material === null && isTouched}
+                onBlur={() => setIsTouched(true)}
                 validationBehavior="aria"
               >
                 <Label>{t('filament.material')}</Label>

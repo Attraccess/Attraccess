@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import { NumberField } from '@heroui/react';
 import { Button } from '@attraccess/plugins-frontend-ui';
 import { HeaterIcon, MinusIcon, PlusIcon, ThermometerIcon } from 'lucide-react';
-import { heatRange, type Heater } from '../../../../shared/filament/limits';
+import { heatRange, mayHeat, type Heater } from '../../../../shared/filament/limits';
 import type { MachineView } from '../../api';
 import { usePrinterTranslations } from '../../i18n';
 import type { Operate } from './useOperate';
@@ -27,9 +27,6 @@ function stepped(from: number, by: number, { min, max }: Range): number {
   return by > 0 ? min : 0;
 }
 
-const allowed = (typed: number, { min, max }: Range): number =>
-  typed <= 0 ? 0 : Math.min(max, Math.max(min, Math.round(typed)));
-
 export function HeaterRow({
   view,
   heater,
@@ -43,6 +40,7 @@ export function HeaterRow({
 }) {
   const { t } = usePrinterTranslations();
   const [draft, setDraft] = useState<{ celsius: number; isSent: boolean } | null>(null);
+  const [isRefused, setIsRefused] = useState(false);
   const now = view.temperatures?.[heater] ?? null;
   const target = Math.round(view.temperatures?.[`${heater}Target`] ?? 0);
   const range = heatRange(heater, view.maxTemperatures[heater]);
@@ -66,6 +64,18 @@ export function HeaterRow({
   }, [draft, busy, heater]);
   if (draft?.isSent && draft.celsius === target) setDraft(null);
 
+  const choose = (celsius: number) => {
+    setIsRefused(false);
+    setDraft({ celsius, isSent: false });
+  };
+  /** A slip of the finger must not heat to the limit: what is out of range is not taken. */
+  const type = (typed: number) => {
+    const isValid = mayHeat(heater, typed, view.maxTemperatures[heater]);
+    if (isValid) return choose(typed);
+    setIsRefused(!Number.isNaN(typed));
+    setDraft(null);
+  };
+
   const Icon = heater === 'bed' ? HeaterIcon : ThermometerIcon;
   return (
     <div className="pr:flex pr:flex-wrap pr:items-center pr:gap-x-3 pr:gap-y-1" data-cy={`printers-heater-${heater}`}>
@@ -86,7 +96,7 @@ export function HeaterRow({
           variant="secondary"
           aria-label={t('machine.cooler', { heater: name })}
           isDisabled={isDisabled || shown === 0}
-          onPress={() => setDraft({ celsius: stepped(shown, -STEP, range), isSent: false })}
+          onPress={() => choose(stepped(shown, -STEP, range))}
           data-cy={`printers-cooler-${heater}`}
         >
           <MinusIcon className="pr:size-4" />
@@ -96,9 +106,9 @@ export function HeaterRow({
           variant="secondary"
           aria-label={t('machine.target', { heater: name })}
           value={shown}
-          onChange={(typed) => !Number.isNaN(typed) && setDraft({ celsius: allowed(typed, range), isSent: false })}
+          onChange={type}
           minValue={0}
-          maxValue={range.max}
+          isInvalid={isRefused}
           isDisabled={isDisabled}
           formatOptions={{ style: 'unit', unit: 'celsius', maximumFractionDigits: 0 }}
         >
@@ -111,12 +121,17 @@ export function HeaterRow({
           variant="secondary"
           aria-label={t('machine.warmer', { heater: name })}
           isDisabled={isDisabled || shown >= range.max}
-          onPress={() => setDraft({ celsius: stepped(shown, STEP, range), isSent: false })}
+          onPress={() => choose(stepped(shown, STEP, range))}
           data-cy={`printers-warmer-${heater}`}
         >
           <PlusIcon className="pr:size-4" />
         </Button>
       </div>
+      {isRefused && (
+        <p role="alert" className="pr:w-full pr:text-[13px] pr:text-danger">
+          {t('machine.heatRange', range)}
+        </p>
+      )}
     </div>
   );
 }

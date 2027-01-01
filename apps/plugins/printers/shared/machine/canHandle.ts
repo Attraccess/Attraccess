@@ -11,7 +11,7 @@ interface AnyView {
   capabilities: readonly string[];
   materials: readonly unknown[];
   filament: {
-    operation: unknown;
+    operation: { step: string } | null;
     changers: readonly { drying: { active: boolean } | null }[];
     problem: { answers: readonly string[] } | null;
   };
@@ -36,6 +36,22 @@ export const isChanging = ({ filament }: AnyView): boolean =>
 /** The changer or the filament path is at work: further filament and movement commands would be refused. */
 export const isWorking = (view: AnyView): boolean =>
   isChanging(view) || view.filament.changers.some((changer) => changer.drying?.active);
+
+/** What goes on beside or before a print. */
+export type Work = 'needsHelp' | 'homing' | 'reading' | 'changing' | 'drying';
+
+/**
+ * What to call the printer by, before its plain state. While it prints it changes filament by itself, and drying says
+ * nothing about a print that runs or went wrong.
+ */
+export function workOf(view: AnyView): Work | null {
+  const { operation, problem, changers } = view.filament;
+  if (!view.online) return null;
+  if (problem) return 'needsHelp';
+  if (operation && (isFree(view) || view.state === 'paused'))
+    return operation.step === 'homing' || operation.step === 'reading' ? operation.step : 'changing';
+  return isFree(view) && view.state !== 'failed' && changers.some(({ drying }) => drying?.active) ? 'drying' : null;
+}
 
 export type TileScreen = 'print' | 'filament' | 'heat' | 'move';
 

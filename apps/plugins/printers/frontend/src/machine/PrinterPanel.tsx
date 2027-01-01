@@ -40,7 +40,7 @@ export function PrinterPanel({ resourceId }: { resourceId: number }) {
     print: <PrintScreen resourceId={resourceId} view={view} isShown={screen === 'print'} onDone={reload} />,
     filament: <FilamentScreen view={view} operate={operate} onHeat={() => show('heat')} />,
     heat: <HeatScreen view={view} operate={operate} />,
-    move: <MoveScreen view={view} operate={operate} />,
+    move: <MoveScreen view={view} isShown={screen === 'move'} operate={operate} />,
   };
   return (
     <div className="pr:@container pr:flex pr:flex-col pr:gap-4" data-cy="printers-card">
@@ -77,14 +77,15 @@ export function PrinterPanel({ resourceId }: { resourceId: number }) {
               </Tabs.Tab>
             ))}
           </Tabs.List>
-          {/* All screens lie on top of each other, so that the card keeps the height of the tallest. */}
+          {/* All screens lie on top of each other, so that the card keeps the height of the tallest. What hides them is not
+              `inert`: a list or dialog that closes takes that attribute away from everything around it. */}
           <div className="pr:grid pr:min-w-0 pr:flex-1">
             {screens.map((item) => (
               <Tabs.Panel
                 key={item}
                 id={item}
                 shouldForceMount
-                className="pr:m-0 pr:min-w-0 pr:p-0 pr:[grid-area:1/1] pr:inert:invisible"
+                className={`pr:m-0 pr:min-w-0 pr:p-0 pr:[grid-area:1/1] ${item === screen ? '' : 'pr:invisible'}`}
               >
                 {content[item]}
               </Tabs.Panel>

@@ -37,7 +37,8 @@
     "needsHelp": "Braucht Hilfe",
     "changing": "Filamentwechsel",
     "drying": "Trocknet Filament",
-    "homing": "Fährt"
+    "homing": "In Bewegung",
+    "reading": "Liest Spule ein"
   },
   "fields": {
     "name": "Name",
@@ -215,24 +216,25 @@
       "move": "Bewegen"
     },
     "busyWithFilament": "Drucken ist wieder möglich, sobald der Drucker mit dem Filament fertig ist.",
-    "moreControls": "Weitere Funktionen"
+    "moreControls": "Weitere Funktionen",
+    "filamentNeedsHelp": "Der Drucker braucht Ihre Hilfe beim Filament. Öffnen Sie „Filament“."
   },
   "filament": {
     "empty": "Leer",
     "load": "Laden",
     "unload": "Entladen",
     "readSpool": "Chip neu lesen",
-    "identified": "Vom Chip der Spule gelesen, deshalb lässt es sich hier nicht ändern.",
+    "identified": "Material und Farbe stammen vom Chip der Spule und lassen sich hier nicht ändern.",
     "material": "Material",
     "materialMissing": "Wählen Sie ein Material aus der Liste.",
     "color": "Farbe",
     "commonColors": "Häufige Farben",
     "hue": "Farbton",
     "problem": "Der Drucker braucht Hilfe beim Filament",
-    "retry": "Noch einmal",
+    "retry": "Erneut versuchen",
     "done": "Erledigt, weiter",
     "abort": "Abbrechen",
-    "humidity": "Feuchte {{value}} %",
+    "humidity": "Luftfeuchte {{value}} %",
     "dry": "Trocknen",
     "drying": "Filament wird getrocknet",
     "dryingLeft": "Filament wird getrocknet, noch {{left}}",
@@ -261,7 +263,7 @@
     "changer": "Materialwechsler",
     "units": "Materialwechsler",
     "unknown": "Unbekannt",
-    "notSet": "Offen",
+    "notSet": "Ohne Angabe",
     "edit": "{{slot}} bearbeiten",
     "loadSlot": "{{slot}} laden",
     "loaded": "Geladen",
@@ -287,7 +289,9 @@
       "loading": "Laden",
       "unloading": "Entladen",
       "purging": "Spülen"
-    }
+    },
+    "afterDrying": "Filament lässt sich nach dem Trocknen wechseln.",
+    "whenReady": "Filament lässt sich wechseln, wenn der Drucker bereit oder pausiert ist."
   },
   "machine": {
     "nozzle": "Düse",
@@ -310,12 +314,12 @@
     "headRight": "Kopf rechts",
     "headFront": "Kopf vor",
     "headBack": "Kopf zurück",
-    "headUp": "Kopf hoch",
-    "headDown": "Kopf runter",
+    "headUp": "Kopf nach oben",
+    "headDown": "Kopf nach unten",
     "bedFront": "Bett vor",
     "bedBack": "Bett zurück",
-    "bedUp": "Bett hoch",
-    "bedDown": "Bett runter",
+    "bedUp": "Bett nach oben",
+    "bedDown": "Bett nach unten",
     "closer": "Düse und Bett näher",
     "apart": "Düse und Bett auseinander",
     "cooler": "{{heater}} kühler",
@@ -334,7 +338,8 @@
       "front": "Vorn",
       "left": "Links",
       "right": "Rechts"
-    }
+    },
+    "heatRange": "Geben Sie {{min}} bis {{max}} °C ein oder 0 für aus."
   },
   "colors": {
     "white": "Weiß",

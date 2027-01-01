@@ -42,7 +42,14 @@ export function LoadedBar({ view, operate }: { view: MachineView; operate: Opera
     shown = slot ?? active;
     content = <ChangeStatus change={change} slot={slot} step={operation.step} />;
   } else content = <LoadedFilament view={view} inCharge={inCharge} />;
-  if (!problem && !operation && inCharge && view.capabilities.includes('load') && (active || !materials.length))
+  // A problem without answers of its own is over as soon as somebody tries something else.
+  if (
+    !problem?.answers.length &&
+    !operation &&
+    inCharge &&
+    view.capabilities.includes('load') &&
+    (active || !materials.length)
+  )
     actions = (
       <OperateButton operate={operate} name="unload" isDisabled={!isReady(view)} operations={[{ action: 'unload' }]}>
         {t('filament.unload')}
@@ -51,11 +58,14 @@ export function LoadedBar({ view, operate }: { view: MachineView; operate: Opera
 
   return (
     <div
-      className={`pr:flex pr:min-h-17 pr:flex-wrap pr:items-center pr:gap-x-3 pr:gap-y-2 pr:rounded-3xl pr:bg-surface-secondary pr:px-3 pr:py-2.5 pr:text-sm ${problem ? 'pr:border-l-4 pr:border-warning' : ''}`}
+      className={`pr:flex pr:min-h-17 pr:flex-wrap pr:items-center pr:gap-x-3 pr:gap-y-2 pr:rounded-3xl pr:bg-surface-secondary pr:px-3 pr:py-2.5 pr:text-sm pr:outline-none pr:focus-visible:ring-2 pr:focus-visible:ring-focus ${problem ? 'pr:border-l-4 pr:border-warning' : ''}`}
+      tabIndex={-1}
       data-cy="printers-loaded"
     >
       <Nozzle color={shown?.color ?? null} isLoaded={!!shown} />
-      <div className="pr:min-w-40 pr:flex-1">{content}</div>
+      <div className="pr:min-w-40 pr:flex-1" role={problem ? undefined : 'status'}>
+        {content}
+      </div>
       {actions && <div className="pr:ml-auto pr:flex pr:flex-wrap pr:gap-2 pr:empty:hidden">{actions}</div>}
     </div>
   );

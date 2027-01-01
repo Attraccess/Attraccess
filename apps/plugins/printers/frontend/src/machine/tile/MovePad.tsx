@@ -64,7 +64,7 @@ export function MovePad({
       viewBox={`0 0 ${SIZE} ${SIZE}`}
       role="group"
       aria-label={t('machine.movement')}
-      className="pr:size-50 pr:shrink-0 pr:touch-manipulation pr:select-none pr:@lg:size-52.5"
+      className="pr:w-full pr:touch-manipulation pr:select-none"
       data-cy="printers-move-pad"
     >
       <g className={mayMove ? undefined : 'pr:opacity-35'}>

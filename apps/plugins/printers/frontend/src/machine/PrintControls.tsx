@@ -41,6 +41,7 @@ export function PrintControls({ view, onDone }: { view: MachineView; onDone: () 
           label={t('card.cancel')}
           icon={<SquareIcon className="pr:size-4" />}
           status="error"
+          buttonProps={{ variant: 'danger-soft' }}
           confirm={{
             title: t('card.cancelTitle'),
             message: t('card.cancelText'),

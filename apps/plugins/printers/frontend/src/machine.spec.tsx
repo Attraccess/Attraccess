@@ -40,7 +40,7 @@ it('shows the running print and pauses it', async () => {
   expect(await screen.findByText('bracket.gcode')).toBeTruthy();
   expect(screen.getByRole('heading', { name: 'Ender' })).toBeTruthy();
   expect(screen.getByText('62 %')).toBeTruthy();
-  expect(screen.getByText(/layer 101 of 164/)).toBeTruthy();
+  expect(screen.getByText(/[Ll]ayer 101 of 164/)).toBeTruthy();
   expect(screen.getByText('220° nozzle, 60° bed')).toBeTruthy();
   expect(screen.getByText('about 21 g so far')).toBeTruthy();
   expect(screen.getByRole('link', { name: 'What does this mean?' })).toBeTruthy();

@@ -5,6 +5,8 @@ import { usePrinterTranslations } from '../i18n';
 import { formatDuration, formatGrams, isRunning } from '../shared/format';
 import { useClock } from '../shared/useClock';
 
+const sentence = (text: string): string => text.charAt(0).toLocaleUpperCase() + text.slice(1);
+
 export function PrintStatus({ view }: { view: MachineView }) {
   const { t, language } = usePrinterTranslations();
   const clock = useClock();
@@ -46,7 +48,7 @@ export function PrintStatus({ view }: { view: MachineView }) {
           </ProgressBar.Track>
         </ProgressBar>
       )}
-      {facts.length > 0 && <p className="pr:text-sm pr:tabular-nums">{facts.join(', ')}</p>}
+      {facts.length > 0 && <p className="pr:text-sm pr:tabular-nums">{sentence(facts.join(', '))}</p>}
       {details.length > 0 && <p className="pr:text-sm pr:text-muted">{details.join(' · ')}</p>}
     </div>
   );

@@ -167,7 +167,7 @@ describe('the filament screen', () => {
   it('shows the steps of a change and takes no other command meanwhile', async () => {
     show({ filament: { operation: { step: 'loading', slot: 1 }, changers: [changer], problem: null } });
     await open('Filament');
-    expect(loadedBar()).toBe('Loading A2, PETG whiteHeatingCuttingLoadingCleaning');
+    expect(loadedBar()).toBe('Loading A2, PETG whiteHeatingUnloadingLoadingCleaning');
     expect(document.querySelector('[aria-current="step"]')?.textContent).toBe('Loading');
     expect(litLines()).toEqual(['printers-line-1']);
     expect(isDisabled('Load A3')).toBe(true);
@@ -209,6 +209,30 @@ describe('the filament screen', () => {
     fireEvent.blur(input);
     await press('Save');
     await waitFor(() => expect(sent()).toMatchObject([{ action: 'slot', slot: 1, material: 'ABS' }]));
+  });
+
+  it('keeps the other screens hidden when the list of materials closes', async () => {
+    show();
+    await open('Filament');
+    await press('Edit A2');
+    const input = screen.getByRole('combobox', { name: 'Material' });
+    fireEvent.focus(input);
+    fireEvent.change(input, { target: { value: 'AB' } });
+    fireEvent.blur(input);
+    const shown = [...document.querySelectorAll('[role="tabpanel"]')].filter(
+      (panel) => !panel.className.includes('pr:invisible'),
+    );
+    expect(shown).toHaveLength(1);
+  });
+
+  it('unloads after a change that did not work', async () => {
+    const advice = { en: 'Look at the printer.', de: '' };
+    show({
+      filament: { operation: null, changers: [changer], problem: { code: 'failed', text: '', advice, answers: [] } },
+    });
+    await open('Filament');
+    await press('Unload');
+    await waitFor(() => expect(sent()).toEqual([{ action: 'unload' }]));
   });
 
   it('explains why a spool with a tag cannot be changed, and reads the tag again', async () => {
@@ -325,14 +349,38 @@ describe('the heat screen', () => {
     await press('Nozzle warmer');
     await waitFor(() => expect(sent()).toHaveLength(3));
     const bed = screen.getByRole('textbox', { name: 'Bed, target in °C' });
+    // Most likely a slip: nothing is sent, and nothing is made of it.
     fireEvent.change(bed, { target: { value: '300' } });
+    fireEvent.blur(bed);
+    expect(await screen.findByText(/110/)).toBeTruthy();
+    expect(sent()).toHaveLength(3);
+    fireEvent.change(bed, { target: { value: '100' } });
     fireEvent.blur(bed);
     await waitFor(() => expect(sent()).toHaveLength(4));
     await press('Off');
     await waitFor(() => expect(sent()).toHaveLength(6));
     expect(sent().slice(2)).toEqual([
       { action: 'temperature', heater: 'nozzle', celsius: 155 },
-      { action: 'temperature', heater: 'bed', celsius: 110 },
+      { action: 'temperature', heater: 'bed', celsius: 100 },
+      { action: 'temperature', heater: 'nozzle', celsius: 0 },
+      { action: 'temperature', heater: 'bed', celsius: 0 },
+    ]);
+  });
+
+  it('stays off when it is switched off while an earlier press is on its way', async () => {
+    let answer: ((value: { result: 'done' }) => void) | undefined;
+    vi.mocked(operatePrinter).mockReturnValueOnce(new Promise((resolve) => (answer = resolve)));
+    show();
+    await open('Heat');
+    await press('Bed warmer');
+    await waitFor(() => expect(sent()).toHaveLength(1));
+    await press('Nozzle warmer');
+    await press('Off');
+    answer?.({ result: 'done' });
+    await waitFor(() => expect(sent()).toHaveLength(3));
+    // Longer than a step waits for the next one.
+    await new Promise((resolve) => setTimeout(resolve, 1500));
+    expect(sent().slice(1)).toEqual([
       { action: 'temperature', heater: 'nozzle', celsius: 0 },
       { action: 'temperature', heater: 'bed', celsius: 0 },
     ]);
@@ -388,6 +436,16 @@ describe('the move screen', () => {
     vi.mocked(fetchMachineView).mockResolvedValue(idle);
     await client.invalidateQueries();
     expect(await screen.findByText('Is the build space clear?')).toBeTruthy();
+  });
+
+  it('locks again when another screen is opened', async () => {
+    show();
+    await open('Move');
+    await press('Yes, unlock movement');
+    await open('Heat');
+    await open('Move');
+    expect(screen.getByText('Is the build space clear?')).toBeTruthy();
+    expect(isOff('Home all axes')).toBe(true);
   });
 
   it('asks for the start position first and names the bed where the bed moves', async () => {

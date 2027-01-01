@@ -1,5 +1,5 @@
 // The spools, the way of the filament into the print head, and what is loaded. Editing a spool and drying lie over it.
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { isFilled, layoutOf } from '../../../../shared/filament/layout';
 import type { MachineView } from '../../api';
 import { usePrinterTranslations } from '../../i18n';
@@ -13,6 +13,8 @@ import { SpoolLines } from './SpoolLines';
 import { UnitHeader } from './UnitHeader';
 import { UnknownSpool } from './UnknownSpool';
 import type { Operate } from './useOperate';
+
+const isGone = (element: Element): boolean => !element.isConnected || element.matches(':disabled');
 
 export function FilamentScreen({
   view,
@@ -34,7 +36,8 @@ export function FilamentScreen({
   // The unit in use comes first, as long as nobody chose another one.
   const unit =
     units.find(({ key }) => key === chosen) ?? units.find(({ slots }) => slots.some((slot) => slot.active)) ?? units[0];
-  // A printer that began something meanwhile takes no change of a spool.
+  // A printer that began something meanwhile takes no change of a spool, and the editor does not come back later.
+  if (over && 'slot' in over && !isReady(view)) setOver(null);
   const edited = over && 'slot' in over && isReady(view) ? materials.find(({ slot }) => slot === over.slot) : undefined;
   const dried = over && 'dry' in over ? filament.changers.find(({ id }) => id === over.dry) : undefined;
   const close = () => {
@@ -43,6 +46,13 @@ export function FilamentScreen({
     // Back to the button that opened it, which was hidden until now.
     setTimeout(() => spools.current?.querySelector<HTMLElement>(`[data-cy="${from}"]`)?.focus({ preventScroll: true }));
   };
+
+  // A button that is pressed may be gone or off a moment later. Who works with the keyboard goes on at the bar below.
+  const hadFocus = useRef(false);
+  useEffect(() => {
+    if (!hadFocus.current || document.activeElement !== document.body) return;
+    spools.current?.querySelector<HTMLElement>('[data-cy="printers-loaded"]')?.focus({ preventScroll: true });
+  });
 
   const hasLoad = capabilities.includes('load');
   if (!materials.length && !hasLoad) return <ManualFilament onHeat={onHeat} />;
@@ -57,11 +67,15 @@ export function FilamentScreen({
     />
   );
   return (
-    <div className="pr:grid">
+    <div
+      className="pr:grid"
+      onFocus={() => (hadFocus.current = true)}
+      onBlur={({ relatedTarget, target }) => (hadFocus.current = !relatedTarget && isGone(target))}
+    >
       <div
         ref={spools}
         inert={!!edited || !!dried}
-        className="pr:min-w-0 pr:[grid-area:1/1] pr:inert:invisible"
+        className={`pr:min-w-0 pr:[grid-area:1/1] ${edited || dried ? 'pr:invisible' : ''}`}
         data-cy="printers-spools"
       >
         <div className={unit && external ? 'pr:grid pr:grid-cols-[4fr_1fr]' : 'pr:grid'}>

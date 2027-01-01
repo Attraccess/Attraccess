@@ -21,14 +21,14 @@ export function PushFilament({ view, operate }: { view: MachineView; operate: Op
         <div
           role="group"
           aria-labelledby={label}
-          className="pr:grid pr:w-full pr:grid-cols-4 pr:gap-2 pr:@lg:flex pr:@lg:w-auto"
+          className="pr:grid pr:w-full pr:grid-cols-4 pr:gap-1 pr:@lg:gap-2 pr:@lg:flex pr:@lg:w-auto"
         >
           {LENGTHS.map((millimetres) => (
             <OperateButton
               key={millimetres}
               operate={operate}
               name={`extrude-${millimetres}`}
-              className="pr:min-w-0 pr:px-2.5"
+              className="pr:min-w-0 pr:px-1 pr:text-[13px] pr:@lg:px-2.5 pr:@lg:text-sm"
               isDisabled={cold || !isReady(view)}
               operations={[{ action: 'extrude', millimetres }]}
               aria-label={t(millimetres > 0 ? 'machine.extrude' : 'machine.retract', { value: Math.abs(millimetres) })}

@@ -49,7 +49,7 @@ export function UnitHeader({
                   <>
                     <span
                       aria-hidden
-                      className="pr:absolute pr:top-0.5 pr:right-0.5 pr:size-2.5 pr:rounded-full pr:border pr:border-surface pr:bg-muted"
+                      className="pr:absolute pr:top-0.5 pr:right-0.5 pr:size-2.5 pr:rounded-full pr:border pr:border-muted pr:bg-muted"
                       style={{ backgroundColor: active.color ?? undefined }}
                     />
                     <span className="pr:sr-only">{t('filament.loaded')}</span>

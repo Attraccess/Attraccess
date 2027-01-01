@@ -13,6 +13,8 @@ export function OperateButton({
   isDisabled,
   fullWidth,
   className,
+  isNext,
+  onStart,
   onDone,
   'aria-label': ariaLabel,
 }: {
@@ -24,6 +26,9 @@ export function OperateButton({
   isDisabled?: boolean;
   fullWidth?: boolean;
   className?: string;
+  /** Waits for what is being sent instead of doing nothing meanwhile. */
+  isNext?: boolean;
+  onStart?: () => void;
   onDone?: () => void;
   'aria-label'?: string;
 }) {
@@ -35,7 +40,10 @@ export function OperateButton({
       isPending={operate.busy === name}
       isDisabled={isDisabled}
       aria-label={ariaLabel}
-      onPress={() => void operate.run(name, ...operations).then((done) => done && onDone?.())}
+      onPress={() => {
+        onStart?.();
+        void (isNext ? operate.runNext : operate.run)(name, ...operations).then((done) => done && onDone?.());
+      }}
       data-cy={`printers-operate-${name}`}
     >
       {children}

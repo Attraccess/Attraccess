@@ -1,6 +1,7 @@
 // One slot: its spool, what is on it, and the buttons that belong to it. The spool itself does nothing when pressed.
 import { Button } from '@attraccess/plugins-frontend-ui';
 import { PencilIcon } from 'lucide-react';
+import { moveOf } from '../../../../shared/filament/change';
 import { isExternalSlot, isFilled, slotLabel } from '../../../../shared/filament/layout';
 import type { MachineView, MaterialSlot } from '../../api';
 import { usePrinterTranslations } from '../../i18n';
@@ -9,6 +10,8 @@ import { OperateButton } from './OperateButton';
 import { colorText, remainingText } from './slotText';
 import { Spool } from './Spool';
 import type { Operate } from './useOperate';
+
+const MOVES = { load: 'filament.loadingNow', unload: 'filament.unloadingNow' } as const;
 
 export function SpoolCell({
   view,
@@ -23,7 +26,6 @@ export function SpoolCell({
 }) {
   const { t, language } = usePrinterTranslations();
   const { capabilities, rights, controllable } = view;
-  const { operation } = view.filament;
   const label = slotLabel(slot);
   const external = isExternalSlot(slot);
   const filled = isFilled(slot);
@@ -32,7 +34,7 @@ export function SpoolCell({
   // The printer does not see whether a spool hangs on the holder beside it.
   const usable = filled || external;
   const mayEdit = inCharge && usable && (capabilities.includes('slot-settings') || capabilities.includes('rfid'));
-  const isMoving = operation?.slot === slot.slot && operation.step !== 'reading';
+  const moves = moveOf(slot, view.filament.operation, view.materials);
   return (
     <li
       className="pr:relative pr:flex pr:min-w-0 pr:flex-col pr:items-center pr:text-center pr:text-sm"
@@ -54,7 +56,7 @@ export function SpoolCell({
             isIconOnly
             size="sm"
             variant="outline"
-            className="pr:absolute pr:-top-1 pr:-right-2.5 pr:size-7 pr:min-w-0 pr:rounded-full pr:bg-surface pr:p-0 pr:text-accent-soft-foreground pr:shadow-sm pr:@lg:size-8"
+            className="pr:absolute pr:z-10 pr:-top-1 pr:-right-2.5 pr:size-7 pr:min-w-0 pr:rounded-full pr:bg-surface pr:p-0 pr:text-accent-soft-foreground pr:shadow-sm pr:@lg:size-8"
             aria-label={t('filament.edit', { slot: label })}
             isDisabled={!ready}
             onPress={() => onEdit(slot.slot)}
@@ -74,9 +76,9 @@ export function SpoolCell({
         {remainingText(slot, t, language)}
       </span>
       <span className="pr:mt-1.5 pr:grid pr:min-h-9 pr:w-full pr:max-w-22 pr:place-items-center pr:px-0.5">
-        {isMoving || slot.active ? (
+        {moves || slot.active ? (
           <span className="pr:text-[13px] pr:font-semibold pr:text-accent-soft-foreground">
-            {t(isMoving ? (slot.active ? 'filament.unloadingNow' : 'filament.loadingNow') : 'filament.loaded')}
+            {t(moves ? MOVES[moves] : 'filament.loaded')}
           </span>
         ) : (
           inCharge &&

@@ -9,12 +9,14 @@ import { HeightButtons } from './HeightButtons';
 import { MovePad } from './MovePad';
 import type { Operate } from './useOperate';
 
-export function MoveScreen({ view, operate }: { view: MachineView; operate: Operate }) {
+export function MoveScreen({ view, isShown, operate }: { view: MachineView; isShown: boolean; operate: Operate }) {
   const { t } = usePrinterTranslations();
   const [isUnlocked, setIsUnlocked] = useState(false);
   const isPossible = canHandle(view) && isFree(view) && !isWorking(view);
   // Whatever begins in the printer meanwhile ends the promise that nothing is in the way. Homing is a move itself.
   if (isUnlocked && !isPossible && view.filament.operation?.step !== 'homing') setIsUnlocked(false);
+  // Who comes back later has to look again.
+  if (isUnlocked && !isShown) setIsUnlocked(false);
   const isLocked = !isUnlocked || !isPossible || operate.busy !== null;
   const mayMove = !isLocked && view.homed !== false;
   const move = (direction: Direction, millimetres: number) => {
@@ -27,7 +29,7 @@ export function MoveScreen({ view, operate }: { view: MachineView; operate: Oper
   return (
     <div className="pr:flex pr:h-full pr:flex-col pr:gap-3 pr:text-sm" data-cy="printers-move">
       <div className="pr:flex pr:flex-1 pr:items-center pr:justify-center pr:gap-3 pr:@lg:gap-6">
-        <div className="pr:flex pr:flex-col pr:items-center pr:gap-1">
+        <div className="pr:flex pr:min-w-0 pr:max-w-50 pr:flex-1 pr:flex-col pr:items-center pr:gap-1 pr:@lg:max-w-52.5">
           <span className="pr:text-[13px] pr:text-muted">{t(`machine.${padTitle(view.bedAxis)}`)}</span>
           <MovePad
             isLocked={isLocked}
@@ -37,7 +39,7 @@ export function MoveScreen({ view, operate }: { view: MachineView; operate: Oper
             onHome={() => void operate.run('home', { action: 'home' })}
           />
         </div>
-        <div className="pr:flex pr:w-26 pr:flex-col pr:items-center pr:gap-1 pr:@lg:w-30">
+        <div className="pr:flex pr:w-26 pr:shrink-0 pr:flex-col pr:items-center pr:gap-1 pr:@lg:w-30">
           <span className="pr:text-center pr:text-[13px] pr:text-muted">
             {t(`machine.${heightTitle(view.bedAxis)}`)}
           </span>

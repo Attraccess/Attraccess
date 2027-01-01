@@ -37,7 +37,8 @@
     "needsHelp": "Needs help",
     "changing": "Changing filament",
     "drying": "Drying filament",
-    "homing": "Moving"
+    "homing": "Moving",
+    "reading": "Reading the spool"
   },
   "fields": {
     "name": "Name",
@@ -215,7 +216,8 @@
       "move": "Move"
     },
     "busyWithFilament": "You can print again when the printer is done with the filament.",
-    "moreControls": "More controls"
+    "moreControls": "More controls",
+    "filamentNeedsHelp": "The printer needs your help with the filament. See Filament."
   },
   "filament": {
     "empty": "Empty",
@@ -287,7 +289,9 @@
       "loading": "Loading",
       "unloading": "Unloading",
       "purging": "Cleaning"
-    }
+    },
+    "afterDrying": "Filament can be changed after drying.",
+    "whenReady": "Filament can be changed when the printer is ready or paused."
   },
   "machine": {
     "nozzle": "Nozzle",
@@ -334,7 +338,8 @@
       "front": "Front",
       "left": "Left",
       "right": "Right"
-    }
+    },
+    "heatRange": "Enter {{min}} to {{max}} °C, or 0 for off."
   },
   "colors": {
     "white": "White",

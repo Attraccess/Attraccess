@@ -14,7 +14,6 @@ export function LightButton({ view, onDone }: { view: MachineView; onDone: () =>
     <>
       <ToggleButton
         isIconOnly
-        variant="ghost"
         aria-label={t('card.light')}
         isSelected={!!view.light}
         isDisabled={command.busy !== null}

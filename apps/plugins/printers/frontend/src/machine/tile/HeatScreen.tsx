@@ -1,4 +1,5 @@
 // Target temperatures of nozzle and bed, for a material or by hand, and pushing filament.
+import { useState } from 'react';
 import { HEATERS, HEAT_PRESETS, mayHeat } from '../../../../shared/filament/limits';
 import type { MachineView } from '../../api';
 import { usePrinterTranslations } from '../../i18n';
@@ -10,6 +11,7 @@ import type { Operate } from './useOperate';
 
 export function HeatScreen({ view, operate }: { view: MachineView; operate: Operate }) {
   const { t } = usePrinterTranslations();
+  const [presses, setPresses] = useState(0);
   const heaters = HEATERS.filter((heater) => view.capabilities.includes(`${heater}-heat`));
   const presets = [...HEAT_PRESETS, { name: t('machine.off'), nozzle: 0, bed: 0 }];
   // The printer sets the nozzle itself during a change of filament.
@@ -38,6 +40,9 @@ export function HeatScreen({ view, operate }: { view: MachineView; operate: Oper
                   !mayChange ||
                   !heaters.every((heater) => mayHeat(heater, preset[heater], view.maxTemperatures[heater]))
                 }
+                isNext
+                // What was stepped or typed and not sent yet must not follow after it.
+                onStart={() => setPresses(presses + 1)}
                 operations={heaters.map((heater) => ({ action: 'temperature', heater, celsius: preset[heater] }))}
               >
                 {preset.name}
@@ -45,10 +50,24 @@ export function HeatScreen({ view, operate }: { view: MachineView; operate: Oper
             ))}
           </div>
           {heaters.map((heater) => (
-            <HeaterRow key={heater} view={view} heater={heater} operate={operate} isDisabled={!mayChange} />
+            <HeaterRow
+              key={`${heater}-${presses}`}
+              view={view}
+              heater={heater}
+              operate={operate}
+              isDisabled={!mayChange}
+            />
           ))}
           <p className="pr:text-[13px] pr:text-muted">
-            {t(isChanging(view) ? 'machine.changing' : canHandle(view) ? 'machine.staysOn' : 'machine.heatNotNow')}
+            {t(
+              view.filament.problem && isChanging(view)
+                ? 'card.filamentNeedsHelp'
+                : isChanging(view)
+                  ? 'machine.changing'
+                  : canHandle(view)
+                    ? 'machine.staysOn'
+                    : 'machine.heatNotNow',
+            )}
           </p>
         </>
       )}

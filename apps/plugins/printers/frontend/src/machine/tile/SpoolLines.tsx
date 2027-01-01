@@ -29,7 +29,7 @@ export function SpoolLines({
     ...unit.map((line, at) => ({ ...line, x: lineOffset(at, unit.length, hasExternal) * WIDTH })),
     // Alone, the holder stands in the middle.
     ...(external ? [{ ...external, x: unit.length ? WIDTH * 0.9 : WIDTH / 2 }] : []),
-  ].filter((line) => line.isFilled);
+  ];
   const path = (x: number) => `M${x} 0V16H${NOZZLE_X}V34`;
   const isLit = ({ slot }: SpoolLine) =>
     !!slot && (isMoving && movingSlot !== null ? slot.slot === movingSlot : !!slot.active);
@@ -42,9 +42,17 @@ export function SpoolLines({
       aria-hidden
       data-cy="printers-spool-lines"
     >
-      {lines.map((line) => (
-        <path key={line.x} d={path(line.x)} vectorEffect="non-scaling-stroke" stroke="var(--border)" strokeWidth="2" />
-      ))}
+      {lines
+        .filter((line) => line.isFilled)
+        .map((line) => (
+          <path
+            key={line.x}
+            d={path(line.x)}
+            vectorEffect="non-scaling-stroke"
+            stroke="var(--border)"
+            strokeWidth="2"
+          />
+        ))}
       {lines.filter(isLit).map((line) => (
         <g key={line.x} data-cy={`printers-line-${line.slot?.slot}`}>
           <path d={path(line.x)} vectorEffect="non-scaling-stroke" stroke={OUTLINE} strokeWidth="7" />

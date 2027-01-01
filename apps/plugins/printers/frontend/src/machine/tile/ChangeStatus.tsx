@@ -22,7 +22,7 @@ export function ChangeStatus({ change, slot, step }: ChangeStatusProps) {
       ? t(TITLE[change.kind], { slot: `${slotLabel(slot)}, ${materialText(slot, t)}` })
       : [t(`filament.steps.${step}`), slot && slotLabel(slot)].filter(Boolean).join(' · ');
   return (
-    <div role="status" data-cy="printers-filament-progress">
+    <div data-cy="printers-filament-progress">
       <p className="pr:flex pr:items-center pr:gap-2 pr:font-semibold">
         {!change.steps.length && <Spinner size="sm" aria-hidden />}
         {title}
