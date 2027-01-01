@@ -16,6 +16,8 @@ export interface CatalogNode {
 
 export interface CatalogGroup {
   domain: string;
+  /** Translation key of the title of a core domain; plugin domains name themselves. */
+  labelKey: string;
   nodes: CatalogNode[];
 }
 
@@ -140,14 +142,18 @@ export function useNodeCatalog({ owner }: UseNodeCatalogArgs): UseNodeCatalogRes
       byDomain.set(domain, list);
     }
     // Static core domains first (in declared order), then plugin domains sorted alphabetically.
+    // Without billing only the metering nodes are left in that domain, and they are not about money.
+    const labelKey = (d: string) =>
+      d === 'billing' && !isModuleLicensed('billing') ? 'domains.metering' : `domains.${d}`;
     const staticGroups = DOMAIN_ORDER.filter((d) => byDomain.has(d)).map((d) => ({
       domain: d,
+      labelKey: labelKey(d),
       nodes: byDomain.get(d) ?? [],
     }));
     const pluginDomains = Array.from(byDomain.keys())
       .filter((d) => d.startsWith('plugin.'))
       .sort();
-    const pluginGroups = pluginDomains.map((d) => ({ domain: d, nodes: byDomain.get(d) ?? [] }));
+    const pluginGroups = pluginDomains.map((d) => ({ domain: d, labelKey: labelKey(d), nodes: byDomain.get(d) ?? [] }));
     return [...staticGroups, ...pluginGroups];
   }, [schemas, owner, isModuleLicensed]);
 

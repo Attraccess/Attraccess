@@ -18,6 +18,11 @@ const state = vi.hoisted(() => ({
   archivedError: false,
   toastSuccess: vi.fn(),
   toastError: vi.fn(),
+  billing: 'licensed',
+}));
+
+vi.mock('../../../../components/licenseRefusal/useModuleLicense', () => ({
+  useModuleLicense: () => ({ status: state.billing, refusal: null }),
 }));
 
 vi.mock('../../../../hooks/useAuth', () => ({
@@ -100,6 +105,7 @@ describe('removing meters', () => {
     state.permissions = new Set(['resources.update']);
     state.meters = [meter(1, 'Energy')];
     state.archivedError = false;
+    state.billing = 'licensed';
     for (const mutation of [state.archive, state.restore, state.remove]) mutation.mockResolvedValue({});
   });
 
@@ -195,6 +201,15 @@ describe('removing meters', () => {
     await waitFor(() => expect(state.toastSuccess).toHaveBeenCalledWith({ title: 'Old water restored' }));
     rerender(<MetersCard resourceId={7} />);
     await waitFor(() => expect(trigger('Old water')).toHaveFocus());
+  });
+
+  it('does not mention billing when asking to archive a meter while billing is missing', async () => {
+    state.billing = 'unlicensed';
+    render(<MetersCard resourceId={7} />);
+    await choose('Energy', en.archive);
+    const dialog = await screen.findByRole('alertdialog');
+    expect(within(dialog).getByText(en.archiveMessageWithoutBilling)).toBeInTheDocument();
+    expect(dialog).not.toHaveTextContent(/bill|charge/i);
   });
 
   it('runs nothing when a confirmation is cancelled', async () => {

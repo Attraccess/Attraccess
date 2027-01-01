@@ -7,8 +7,9 @@ import { ProjectChangeModeField } from './ProjectChangeModeField';
 
 const billing = vi.hoisted(() => ({ charging: 'continue' }));
 
+const license = vi.hoisted(() => ({ billing: 'licensed' }));
 vi.mock('../../../../../components/licenseRefusal/useModuleLicense', () => ({
-  useModuleLicense: () => ({ status: 'licensed', refusal: null }),
+  useModuleLicense: () => ({ status: license.billing, refusal: null }),
 }));
 
 vi.mock('@attraccess/react-query-client', () => ({
@@ -50,6 +51,7 @@ beforeEach(() => {
   vi.useFakeTimers({ toFake: ['Date'] });
   vi.setSystemTime(NOW);
   billing.charging = 'continue';
+  license.billing = 'licensed';
 });
 afterEach(() => vi.useRealTimers());
 
@@ -137,6 +139,29 @@ describe('the project each choice names', () => {
     mount({ project: rocket, target: null, previousUsageId: 21 });
 
     expect(screen.getByText(whole)).toBeInTheDocument();
+  });
+});
+
+describe('without billing', () => {
+  it.each([
+    ['en', 'Usage so far stays on Rocket; the session continues under R&D.'],
+    ['de', 'Die bisherige Nutzung bleibt bei Rocket; die Sitzung läuft unter R&D weiter.'],
+  ] as const)('in %s, does not say that the part so far is billed', (language, split) => {
+    license.billing = 'unlicensed';
+    useTranslationState.setState({ language });
+    mount({ project: { id: 7, name: 'Rocket' }, target: 'R&D' });
+
+    expect(screen.getByText(split)).toBeInTheDocument();
+  });
+
+  it('does not mention billing for a session without a project either', () => {
+    license.billing = 'unlicensed';
+    useTranslationState.setState({ language: 'en' });
+    mount({ target: 'Boat' });
+
+    expect(
+      screen.getByText('Usage so far stays without a project; the session continues under Boat.'),
+    ).toBeInTheDocument();
   });
 });
 

@@ -124,6 +124,13 @@
       },
       "splitUnassigned": {
         "project": "Die bisherige Nutzung bleibt ohne Projekt und wird jetzt abgerechnet; die Sitzung läuft unter {{target}} weiter."
+      },
+      "splitUnbilled": {
+        "project": "Die bisherige Nutzung bleibt bei {{project}}; die Sitzung läuft unter {{target}} weiter.",
+        "noProject": "Die bisherige Nutzung bleibt bei {{project}}; die Sitzung läuft ohne Projekt weiter."
+      },
+      "splitUnassignedUnbilled": {
+        "project": "Die bisherige Nutzung bleibt ohne Projekt; die Sitzung läuft unter {{target}} weiter."
       }
     },
     "newProject": "dem neuen Projekt",

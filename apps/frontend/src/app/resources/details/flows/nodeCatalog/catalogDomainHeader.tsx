@@ -6,18 +6,19 @@ import { getDomainDef, getPluginDomainLabel } from './domains';
 
 interface Props {
   domain: string;
+  labelKey: string;
   count: number;
   expanded: boolean;
   onToggle: () => void;
   tCatalog: TFunction;
 }
 
-export function CatalogDomainHeader({ domain, count, expanded, onToggle, tCatalog }: Props) {
+export function CatalogDomainHeader({ domain, labelKey, count, expanded, onToggle, tCatalog }: Props) {
   const def = getDomainDef(domain);
   const Icon = def.icon;
   const Chevron = expanded ? ChevronDownIcon : ChevronRightIcon;
   // Plugin domains supply their own label; static domains use i18n.
-  const label = getPluginDomainLabel(domain) ?? tCatalog('domains.' + domain);
+  const label = getPluginDomainLabel(domain) ?? tCatalog(labelKey);
 
   return (
     <button

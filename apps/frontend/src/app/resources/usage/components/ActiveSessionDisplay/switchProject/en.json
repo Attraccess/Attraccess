@@ -124,6 +124,13 @@
       },
       "splitUnassigned": {
         "project": "Usage so far stays without a project and is billed now; the session continues under {{target}}."
+      },
+      "splitUnbilled": {
+        "project": "Usage so far stays on {{project}}; the session continues under {{target}}.",
+        "noProject": "Usage so far stays on {{project}}; the session continues without a project."
+      },
+      "splitUnassignedUnbilled": {
+        "project": "Usage so far stays without a project; the session continues under {{target}}."
       }
     },
     "newProject": "the new project",

@@ -82,7 +82,7 @@ export const NodeCatalogPanel = forwardRef<NodeCatalogHandle, Props>(function No
                 {groups.map((group) => {
                   const def = getDomainDef(group.domain);
                   const Icon = def.icon;
-                  const label = getPluginDomainLabel(group.domain) ?? t('domains.' + group.domain);
+                  const label = getPluginDomainLabel(group.domain) ?? t(group.labelKey);
                   return (
                     <li key={group.domain}>
                       <button

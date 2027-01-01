@@ -100,6 +100,15 @@ it('opens the dedicated page of the clicked export type with the range in the UR
   expect(screen.getByTestId('location').textContent).toMatch(/^\/csv-export\/billing-transactions\?/);
 });
 
+it.each([
+  [['billing'], 'Export usage and billing data as CSV.'],
+  [[], 'Export usage data as CSV.'],
+])('names billing data on the landing page only with billing (%j)', (modules, subtitle) => {
+  access.modules = modules;
+  renderAt('/csv-export');
+  expect(screen.getByText(subtitle)).toBeInTheDocument();
+});
+
 it('keeps the range of the URL on the config page (reload or deep link)', () => {
   renderAt(`/csv-export/billing-transactions?start=${START}&end=${END}`);
   expect(screen.getByTestId('billing').textContent).toBe(`${START}|${END}`);

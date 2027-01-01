@@ -56,7 +56,11 @@ vi.mock('@attraccess/react-query-client', async (importOriginal) => {
             supportedFlowScopes: ['resource', 'global'],
             configSchema: {},
           },
-          ...['input.resource.maintenance.started', 'output.resource.billing.charge'].map((type) => ({
+          ...[
+            'input.resource.maintenance.started',
+            'output.resource.billing.charge',
+            'input.resource.metering.start',
+          ].map((type) => ({
             type,
             inputs: [],
             outputs: ['output'],
@@ -136,7 +140,7 @@ describe('useNodeCatalog', () => {
     missingModules.add('maintenance').add('billing');
     const { result } = renderHook(() => useNodeCatalog({ owner: RESOURCE_OWNER }));
     const domains = result.current.groups.map((g) => g.domain);
-    expect(domains).toEqual(['access-doors', 'devices', 'flow-control', 'plugin.example']);
+    expect(domains).toEqual(['billing', 'access-doors', 'devices', 'flow-control', 'plugin.example']);
     expect(result.current.groups.find((g) => g.domain === 'flow-control')?.nodes).toHaveLength(2);
     expect(result.current.groups.find((g) => g.domain === 'access-doors')?.nodes).toHaveLength(1);
     expect(result.current.groups.find((g) => g.domain === 'devices')?.nodes.map((n) => n.schema.type)).toContain(
@@ -158,6 +162,17 @@ describe('useNodeCatalog', () => {
     expect(types).not.toContain('input.resource.maintenance.started');
     expect(types).not.toContain('output.resource.billing.charge');
     expect(types).toContain('processing.wait');
+  });
+
+  it('names the group of the metering nodes after billing only while billing is there', () => {
+    const titleKey = () => {
+      const { result } = renderHook(() => useNodeCatalog({ owner: RESOURCE_OWNER }));
+      return result.current.groups.find((g) => g.domain === 'billing')?.labelKey;
+    };
+    expect(titleKey()).toBe('domains.billing');
+
+    missingModules.add('billing');
+    expect(titleKey()).toBe('domains.metering');
   });
 
   it('shows only nodes supporting the current flow scope', () => {
