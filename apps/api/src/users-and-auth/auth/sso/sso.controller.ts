@@ -106,7 +106,6 @@ export class SSOController {
   }
 
   @Post('/link-account')
-  @SkipLicenseCheck()
   @ApiOperation({
     summary: 'Link an account to an SSO identity via a signed token',
     operationId: 'linkUserToExternalAccount',

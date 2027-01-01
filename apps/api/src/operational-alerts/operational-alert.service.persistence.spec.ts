@@ -391,6 +391,33 @@ describe('OperationalAlertService on real PostgreSQL (ATT-1164)', () => {
     expect(entries.every((entry) => entry.resolvedAt !== null)).toBe(true);
   });
 
+  it('closes every alert of a type when its feature is gone, and lets none that is still pending open later', async () => {
+    const now = { minOccurrences: 1, openAfterMs: 0 };
+    const other = { ...ssoReport(), ...now, key: 'smtp.delivery.failed' };
+    await a.service.report({ ...ssoReport(), ...now });
+    await a.service.report({ ...ssoReport(), ...now, key: 'sso.oidc.resync_failed:provider:13' });
+    await a.service.report(other);
+    const pending = { ...ssoReport(), key: 'sso.oidc.resync_failed:provider:14' };
+    await a.service.report(pending);
+    advance(6 * MINUTE);
+    await a.service.report(pending);
+    await a.service.report(pending);
+
+    await Promise.all([
+      a.service.resolveAllOfType('sso.oidc.resync_failed'),
+      b.service.resolveAllOfType('sso.oidc.resync_failed'),
+    ]);
+    advance(5 * MINUTE);
+    await a.service.sweep();
+
+    expect(await query(`SELECT "key" FROM "operational_alert"`)).toEqual([{ key: other.key }]);
+    expect((await centreRows()).every((entry) => entry.resolvedAt !== null)).toBe(true);
+    const resolved = [a, b].flatMap((node) =>
+      node.metrics.operationalAlertsTotal.inc.mock.calls.filter(([labels]) => labels.event === 'resolved'),
+    );
+    expect(resolved).toHaveLength(2);
+  });
+
   it('stores no centre entry for an alert resolved before its notification is written', async () => {
     const centre = new NotificationCentreService(new TypeOrmUserNotificationStore(sources[0]), {
       emit: jest.fn(),

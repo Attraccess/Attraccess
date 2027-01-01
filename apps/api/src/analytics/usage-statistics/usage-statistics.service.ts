@@ -1,4 +1,4 @@
-import { Inject, Injectable, Optional } from '@nestjs/common';
+import { Inject, Injectable } from '@nestjs/common';
 import { LicenseService } from '../../license/license.service';
 import { isMaintenanceLicensed } from '../../resources/maintenances/maintenance-license';
 import type { UserSummary } from '@attraccess/application-models';
@@ -24,7 +24,7 @@ const MS_PER_DAY = 24 * 60 * 60_000;
 export class UsageStatisticsService {
   public constructor(
     @Inject(USAGE_STATISTICS_READER) private readonly reader: UsageStatisticsReader,
-    @Optional() private readonly license?: LicenseService,
+    private readonly license: LicenseService,
   ) {}
 
   /**
@@ -135,7 +135,7 @@ export class UsageStatisticsService {
   private async countMaintenances(
     scope: Parameters<UsageStatisticsReader['countMaintenancesCompleted']>[0],
   ): ReturnType<UsageStatisticsReader['countMaintenancesCompleted']> {
-    if (this.license && !(await isMaintenanceLicensed(this.license))) return new Map();
+    if (!(await isMaintenanceLicensed(this.license))) return new Map();
     return this.reader.countMaintenancesCompleted(scope);
   }
 }

@@ -1,4 +1,9 @@
+import { ResourceMaintenanceScheduleTriggerType, UsageDurationUnit } from '@attraccess/application-models';
 import { LicenseError } from '../../license/license.service';
+import {
+  registerMaintenanceScheduleEvaluatorServiceFixture,
+  scheduleRecord,
+} from './maintenance-schedule-evaluator.service.maintenance-schedule-evaluator-service.test-fixture';
 import { ResourceMaintenanceService } from './maintenance.service';
 
 describe('Maintenances while the maintenance module is missing', () => {
@@ -37,5 +42,45 @@ describe('Maintenances while the maintenance module is missing', () => {
   it('does not take a failed license lookup for a missing module', async () => {
     license.verifyLicense.mockRejectedValue(new Error('database is away'));
     await expect(service.hasActiveMaintenance(1)).rejects.toThrow('database is away');
+  });
+});
+
+describe('Maintenance schedules while the maintenance module is missing', () => {
+  const fixture = registerMaintenanceScheduleEvaluatorServiceFixture();
+  const available = () => fixture.maintenanceService.isAvailable as jest.Mock;
+  const created = () => fixture.maintenanceService.createMaintenanceFromSchedule as jest.Mock;
+
+  beforeEach(() => {
+    // Due for years.
+    const due = scheduleRecord({
+      id: fixture.scheduleId,
+      resourceId: fixture.resourceId,
+      triggerType: ResourceMaintenanceScheduleTriggerType.TIME_INTERVAL,
+      timeIntervalConfig: { id: 1, scheduleId: fixture.scheduleId, duration: 30, unit: UsageDurationUnit.DAYS },
+    });
+    fixture.store.listEnabledSchedules.mockResolvedValue([due]);
+    fixture.view.enabledSchedules.mockResolvedValue([due]);
+  });
+
+  it.each([
+    ['the cron run', () => fixture.service.runScheduledEvaluation()],
+    ['the evaluation after an event', () => fixture.service.evaluateResource(fixture.resourceId)],
+  ])('%s creates nothing, and creates the due maintenance once the module is back', async (_name, run) => {
+    available().mockResolvedValue(false);
+    await run();
+    expect(fixture.store.listEnabledSchedules).not.toHaveBeenCalled();
+    expect(fixture.store.inSnapshot).not.toHaveBeenCalled();
+    expect(fixture.store.inTransaction).not.toHaveBeenCalled();
+    expect(created()).not.toHaveBeenCalled();
+
+    available().mockResolvedValue(true);
+    await run();
+    expect(created()).toHaveBeenCalledTimes(1);
+  });
+
+  it('a failed license lookup creates nothing either', async () => {
+    available().mockRejectedValue(new Error('database is away'));
+    await expect(fixture.service.evaluateResource(fixture.resourceId)).rejects.toThrow('database is away');
+    expect(created()).not.toHaveBeenCalled();
   });
 });

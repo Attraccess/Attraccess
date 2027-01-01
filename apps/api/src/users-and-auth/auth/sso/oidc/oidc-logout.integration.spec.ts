@@ -6,7 +6,7 @@ import { SSOProviderOIDCConfiguration } from '@attraccess/database-entities';
 import { SSOProviderType, SsoSessionContext } from '@attraccess/application-models';
 import { OidcTokenVerifier } from './oidc-token-verifier.service';
 import { SsoLogoutService } from '../sso-logout.service';
-import type { LicenseService } from '../../../../license/license.service';
+import { licenseStub } from '../../../../license/license-stub.test-fixture';
 import { SessionService } from '../../session.service';
 import { SSOService } from '../sso.service';
 import { SessionStore } from '../../session-store/session-store';
@@ -24,6 +24,7 @@ describe('Signed OIDC logout with a local discovery/JWKS provider', () => {
   let key: Awaited<ReturnType<typeof generateKeyPair>>;
   let verifier: OidcTokenVerifier;
   let service: SsoLogoutService;
+  const license = licenseStub();
   let jwks: { keys: unknown[] };
   let discoveryOverride: Record<string, unknown> | undefined;
   const receipts = new Map<string, { value: string; expiry: number }>();
@@ -79,6 +80,8 @@ describe('Signed OIDC logout with a local discovery/JWKS provider', () => {
   });
   beforeEach(() => {
     receipts.clear();
+    license.missing.clear();
+    license.failure = undefined;
     jest.clearAllMocks();
     sessions.revokeSsoSessions.mockResolvedValue(1);
     discoveryOverride = undefined;
@@ -101,7 +104,7 @@ describe('Signed OIDC logout with a local discovery/JWKS provider', () => {
       { decrypt: (value: string) => value } as EncryptionService,
       verifier,
       {} as ModuleRef,
-      { verifyLicense: async () => ({}) } as unknown as LicenseService,
+      license.service,
     );
   });
   const token = async (overrides: JWTPayload = {}, kid = 'first', signingKey = key.privateKey, algorithm = 'RS256') => {
@@ -235,6 +238,22 @@ describe('Signed OIDC logout with a local discovery/JWKS provider', () => {
     await expect(service.consumeResult('x'.repeat(43))).rejects.toThrow('Expired or consumed');
     await expect(service.oidcReturn(1, state)).rejects.toThrow('Expired or consumed');
     await expect(service.oidcReturn(2, state)).rejects.toThrow();
+  });
+
+  it('offers no central logout while the SSO module is missing or cannot be checked', async () => {
+    const context: SsoSessionContext = { protocol: 'OIDC', providerId: 1, issuer, subject: 'person', sid: 'browser' };
+    await expect(service.capability(context)).resolves.toEqual({ available: true });
+
+    for (const unavailable of [
+      () => license.missing.add('sso'),
+      () => (license.failure = new Error('database is away')),
+    ]) {
+      unavailable();
+      await expect(service.capability(context)).resolves.toEqual({ available: false, reason: 'provider_unavailable' });
+      await expect(service.prepare(context)).resolves.toEqual({ kind: 'local_only', reason: 'provider_unavailable' });
+    }
+    // Nothing was prepared for the provider.
+    expect(receipts.size).toBe(0);
   });
 
   it('expires callback results and never issues them for uncorrelated returns', async () => {
