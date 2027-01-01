@@ -2,10 +2,9 @@
 // rules are checked where every command is, see `PrinterControl.operate`.
 import { READER_UI_BACK_ACTION } from '@attraccess/plugins-backend-sdk';
 import { FILAMENTS } from '../../../shared/filament/filaments';
-import { DRY_HOURS, type Heater } from '../../../shared/filament/limits';
+import { DRY_HOURS, dryingFor, type Heater } from '../../../shared/filament/limits';
 import type { MachineView } from '../../api/views';
 import type { Operation } from '../../control/operations';
-import { dryingOf } from './dry-page';
 import { changeOfSlot } from './edit-page';
 import { shownUnit } from './filament-page';
 import { nextTarget, presetOperations } from './heat-page';
@@ -67,9 +66,12 @@ function chooses({ action, value = 0, state, page, view }: TileTap): TileStep | 
     case 'color':
       return go(page, { ...state, color: `#${value.toString(16).padStart(6, '0')}` });
     case 'celsius':
-      return go(page, changer ? { ...state, celsius: dryingOf(view, changer, state).celsius + value } : state);
+      return go(
+        page,
+        changer ? { ...state, celsius: dryingFor(changer, view.materials, state).celsius + value } : state,
+      );
     case 'hours': {
-      const hours = changer ? dryingOf(view, changer, state).hours + value : DRY_HOURS.default;
+      const hours = changer ? dryingFor(changer, view.materials, state).hours + value : DRY_HOURS.default;
       return go(page, { ...state, hours });
     }
     default:
@@ -97,7 +99,7 @@ function filamentCommand({ action, value, state, view, now }: TileTap): TileStep
     }
     case 'dry': {
       if (!changer) return go('filament');
-      const { celsius, hours } = dryingOf(view, changer, state);
+      const { celsius, hours } = dryingFor(changer, view.materials, state);
       return go('filament', sent, { type: 'dry', changer: changer.id, temperature: celsius, hours });
     }
     case 'dry-stop':

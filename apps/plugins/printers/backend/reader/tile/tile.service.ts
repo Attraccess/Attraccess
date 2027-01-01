@@ -14,7 +14,7 @@ import { PrinterFailure } from '../../control/failure';
 import type { Operation } from '../../control/operations';
 import type { PrinterConnections } from '../../printers/connections.service';
 import type { PrinterRow } from '../../storage';
-import { isHeat, type HeatQueue } from '../heat-queue';
+import type { HeatQueue } from '../heat-queue';
 import type { LateWork } from '../late-work';
 import { failureLine } from '../texts';
 import { pageOf, settled, type Page, type TileState } from './state';
@@ -96,12 +96,7 @@ export class PrinterTile {
     if (!step.operations.length) return show();
     const actor = { id: ctx.userId, viaReader: true };
     const send = (operation: Operation) => this.control.operate(actor, printer, operation);
-    const { operations } = step;
-    const work = isHeat(operations)
-      ? this.heats.run(printer.id, operations, send)
-      : (async () => {
-          for (const operation of operations) await send(operation);
-        })();
+    const work = this.heats.send(printer.id, step.operations, send);
     try {
       return await this.late.within(ctx, printer.id, work, 'done', show, show);
     } catch (error) {

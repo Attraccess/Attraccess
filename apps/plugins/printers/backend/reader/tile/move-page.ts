@@ -1,6 +1,6 @@
 // Home and move the axes, after somebody said that the build space is clear.
 import { heightTitle, moveTo, padTitle, type Direction } from '../../../shared/machine/axes';
-import { canHandle, isFree, isWorking } from '../../../shared/machine/canHandle';
+import { canHandle, isFree, mayMoveAxes } from '../../../shared/machine/canHandle';
 import type { MachineView } from '../../api/views';
 import { text, type TextKey } from '../texts';
 import { button, label, WIDTH, type Shapes } from './draw';
@@ -24,11 +24,9 @@ const LOCK_TOP = 280;
 /** What a title of the pad or the buttons is called here. */
 const PARTS = { head: 'headOnly', bed: 'bedName', headAndBed: 'headAndBed', distance: 'distance' } as const;
 
-const isPossible = (view: MachineView): boolean => canHandle(view) && isFree(view) && !isWorking(view);
-
 /** Whatever begins in the printer meanwhile ends the promise that nothing is in the way. Homing is a move itself. */
 export const isUnlocked = (view: MachineView, state: TileState): boolean =>
-  !!state.clear && canHandle(view) && isFree(view) && (isPossible(view) || view.filament.operation?.step === 'homing');
+  !!state.clear && canHandle(view) && isFree(view) && (mayMoveAxes(view) || view.filament.operation?.step === 'homing');
 
 /** The command of a tap on the pad or the buttons beside it. */
 export function moveOperation(view: MachineView, direction: string, millimetres: number) {
@@ -78,14 +76,16 @@ const HEIGHTS = [
 
 export function movePage(tile: TileView): Shapes {
   const { lang, view, state } = tile;
-  const possible = isPossible(view);
+  const possible = mayMoveAxes(view);
   const unlocked = isUnlocked(view, state);
   const mayHome = unlocked && possible;
   const mayMove = mayHome && view.homed !== false;
   const words: TextKey = unlocked
-    ? view.homed === false
-      ? 'notHomed'
-      : 'unlocked'
+    ? !possible
+      ? 'busyNow'
+      : view.homed === false
+        ? 'notHomed'
+        : 'unlocked'
     : possible
       ? 'isClear'
       : view.state === 'paused'

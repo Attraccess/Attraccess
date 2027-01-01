@@ -37,7 +37,7 @@
         {
           "b": [0, 290, 190, 56],
           "f": 2,
-          "x": "Read spool again",
+          "x": "Read tag again",
           "c": 4,
           "i": "rfid",
           "v": 1

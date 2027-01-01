@@ -2,13 +2,13 @@
 // are checked where every command is, see `PrinterControl.operate`.
 import { READER_UI_BACK_ACTION, type ReaderUiNode, type ReaderUiScreen } from '@attraccess/plugins-backend-sdk';
 import { COMMON_COLORS, FILAMENTS } from '../../shared/filament/filaments';
-import { AXES, type Heater } from '../../shared/filament/limits';
+import { AXES, HEAT_STEP, type Heater } from '../../shared/filament/limits';
 import type { Operation } from '../control/operations';
 import type { MaterialSlot, PrinterSnapshot } from '../drivers/contract';
 import {
   colorsScreen,
   dryerScreen,
-  dryingFor,
+  dryOperation,
   filamentScreen,
   materialsScreen,
   settingsOf,
@@ -143,7 +143,7 @@ function filamentStep({ action, value, state }: Tap, snapshot: PrinterSnapshot):
       return then('slot', { type: 'slot', slot: slot.slot, material, color });
     }
     case 'dry':
-      return changer ? then('dryer', dryingFor(snapshot, changer)) : then('filament');
+      return changer ? then('dryer', dryOperation(snapshot, changer)) : then('filament');
     case 'dry-stop':
       return changer ? then('dryer', { type: 'dry-stop', changer: changer.id }) : then('filament');
     default:
@@ -170,7 +170,7 @@ function machineStep({ action, value, key, state }: Tap, snapshot: PrinterSnapsh
     case 'heat-nozzle':
     case 'heat-bed': {
       const heater = action === 'heat-bed' ? 'bed' : 'nozzle';
-      const celsius = nextTarget(snapshot, heater, targetOf(snapshot, state, heater), value ? 5 : -5);
+      const celsius = nextTarget(snapshot, heater, targetOf(snapshot, state, heater), value ? HEAT_STEP : -HEAT_STEP);
       return heatStep([{ type: 'temperature', heater, celsius }], state);
     }
     case 'push':

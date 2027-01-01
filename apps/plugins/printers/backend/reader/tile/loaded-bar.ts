@@ -2,7 +2,7 @@
 // or what is wrong with it.
 import { changeOf, moveOf } from '../../../shared/filament/change';
 import { slotLabel } from '../../../shared/filament/layout';
-import { isReady } from '../../../shared/machine/canHandle';
+import { canHandle, isReady } from '../../../shared/machine/canHandle';
 import type { MachineView } from '../../api/views';
 import type { FilamentAnswer } from '../../drivers/contract';
 import { problemText, text, type Lang, type TextKey } from '../texts';
@@ -32,13 +32,19 @@ const ANSWERS: Record<FilamentAnswer, TextKey> = { retry: 'answerRetry', done: '
 function problemShapes(lang: Lang, view: MachineView, top: number): Shapes {
   const { problem } = view.filament;
   if (!problem) return [];
-  const answers = view.rights.control && view.controllable ? problem.answers : [];
+  // Some printers take the answer only on their own screen.
+  const takesAnswers = view.capabilities.includes('filament-retry');
+  const answers = view.rights.control && view.controllable && takesAnswers ? problem.answers : [];
+  const isElsewhere = problem.answers.length > 0 && !takesAnswers;
   const places = columns(Math.max(answers.length, 2), [LEFT, top + PROBLEM_HEIGHT - 60, WIDTH - LEFT - 8, 52]);
   return [
-    label([LEFT, top + 6, WIDTH - LEFT - 8, answers.length ? 96 : 150], problemText(lang, problem), {
+    label([LEFT, top + 6, WIDTH - LEFT - 8, problem.answers.length ? 96 : 150], problemText(lang, problem), {
       align: 'left',
       wrap: true,
     }),
+    ...(isElsewhere
+      ? [label([LEFT, top + PROBLEM_HEIGHT - 46, WIDTH - LEFT - 8, 38], text(lang, 'answerThere'), { align: 'left' })]
+      : []),
     // The answer that goes on stands last, where the hand expects it.
     ...[...answers].reverse().map((id, at) =>
       button(places[at + places.length - answers.length], text(lang, ANSWERS[id]), {
@@ -82,6 +88,16 @@ function changeShapes(lang: Lang, view: MachineView, top: number): Shapes {
   ];
 }
 
+/** What is loaded, or that nothing is, and why that cannot be changed right now. */
+function loadedKey(view: MachineView, isLoaded: boolean, takesLoad: boolean): TextKey {
+  const inCharge = view.rights.control && view.controllable;
+  if (!takesLoad) return !isLoaded ? 'nothingLoaded' : inCharge ? 'atThePrinter' : 'loadedNow';
+  if (isReady(view)) return isLoaded ? 'loadedNow' : 'nothingLoadedChoose';
+  // With nothing else in the way, it is the drying.
+  if (canHandle(view)) return isLoaded ? 'changeAfterDrying' : 'loadAfterDrying';
+  return isLoaded ? 'changeWhenReady' : 'loadWhenReady';
+}
+
 function loadedShapes({ lang, view, state }: TileView, top: number): Shapes {
   const active = view.materials.filter((slot) => slot.active);
   const inCharge = view.rights.control && view.controllable;
@@ -103,11 +119,8 @@ function loadedShapes({ lang, view, state }: TileView, top: number): Shapes {
       : !view.materials.length
         ? one(text(lang, 'notReported'))
         : active.length
-          ? two(
-              text(lang, inCharge && !takesLoad ? 'atThePrinter' : 'loadedNow'),
-              active.map((slot) => spoolName(lang, slot)).join(' · '),
-            )
-          : one(text(lang, takesLoad && isReady(view) ? 'nothingLoadedChoose' : 'nothingLoaded'));
+          ? two(text(lang, loadedKey(view, true, takesLoad)), active.map((slot) => spoolName(lang, slot)).join(' · '))
+          : one(text(lang, loadedKey(view, false, takesLoad)));
   return [
     ...what,
     ...(mayUnload

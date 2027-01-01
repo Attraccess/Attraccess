@@ -1,0 +1,214 @@
+{
+  "name": "printer-heat-drying-de",
+  "kind": "screen",
+  "verdict": "accept",
+  "note": "Written by reader-pages.spec.ts of the 3D Printers plugin.",
+  "payload": {
+    "screenId": "scrAAAAAAAAAAAAAAAAAAA",
+    "revision": 1,
+    "resourceId": 1,
+    "owner": "printers",
+    "cardSessionId": "cs-1",
+    "serverNowMs": 1797340320000,
+    "back": "close",
+    "title": "H2S Workshop",
+    "body": {
+      "t": "canvas",
+      "s": [
+        {
+          "b": [0, 0, 108, 56],
+          "f": 2,
+          "x": "PLA",
+          "c": 4,
+          "i": "preset",
+          "v": 0
+        },
+        {
+          "b": [116, 0, 108, 56],
+          "f": 2,
+          "x": "PETG",
+          "c": 4,
+          "i": "preset",
+          "v": 1
+        },
+        {
+          "b": [232, 0, 108, 56],
+          "f": 2,
+          "x": "ABS",
+          "c": 4,
+          "i": "preset",
+          "v": 2
+        },
+        {
+          "b": [348, 0, 108, 56],
+          "f": 2,
+          "x": "Aus",
+          "c": 4,
+          "i": "preset",
+          "v": 3
+        },
+        {
+          "b": [0, 78, 24, 24],
+          "y": "nozzle"
+        },
+        {
+          "b": [32, 74, 168, 32],
+          "x": "Düse",
+          "h": 1
+        },
+        {
+          "b": [0, 106, 200, 30],
+          "x": "24 °C",
+          "z": 3,
+          "h": 1,
+          "c": 4
+        },
+        {
+          "b": [212, 74, 244, 60],
+          "e": 3
+        },
+        {
+          "b": [213, 75, 62, 58],
+          "f": 0,
+          "y": "minus",
+          "i": "nozzle",
+          "v": -5,
+          "d": 1
+        },
+        {
+          "b": [276, 74, 116, 60],
+          "x": "Aus",
+          "z": 0
+        },
+        {
+          "b": [393, 75, 62, 58],
+          "f": 0,
+          "y": "plus",
+          "i": "nozzle",
+          "v": 5
+        },
+        {
+          "b": [0, 154, 24, 24],
+          "y": "bed"
+        },
+        {
+          "b": [32, 150, 168, 32],
+          "x": "Bett",
+          "h": 1
+        },
+        {
+          "b": [0, 182, 200, 30],
+          "x": "61 °C",
+          "z": 3,
+          "h": 1,
+          "c": 12
+        },
+        {
+          "b": [212, 150, 244, 60],
+          "e": 3
+        },
+        {
+          "b": [213, 151, 62, 58],
+          "f": 0,
+          "y": "minus",
+          "i": "bed",
+          "v": -5
+        },
+        {
+          "b": [276, 150, 116, 60],
+          "x": "75 °C",
+          "z": 0
+        },
+        {
+          "b": [393, 151, 62, 58],
+          "f": 0,
+          "y": "plus",
+          "i": "bed",
+          "v": 5
+        },
+        {
+          "b": [0, 232, 128, 56],
+          "x": "Filament bewegen (mm)",
+          "h": 1,
+          "m": 1
+        },
+        {
+          "b": [136, 232, 76, 56],
+          "f": 2,
+          "x": "-50",
+          "c": 4,
+          "i": "push",
+          "v": -50,
+          "d": 1
+        },
+        {
+          "b": [218, 232, 75, 56],
+          "f": 2,
+          "x": "-10",
+          "c": 4,
+          "i": "push",
+          "v": -10,
+          "d": 1
+        },
+        {
+          "b": [299, 232, 76, 56],
+          "f": 2,
+          "x": "+10",
+          "c": 4,
+          "i": "push",
+          "v": 10,
+          "d": 1
+        },
+        {
+          "b": [381, 232, 75, 56],
+          "f": 2,
+          "x": "+50",
+          "c": 4,
+          "i": "push",
+          "v": 50,
+          "d": 1
+        },
+        {
+          "b": [0, 294, 456, 50],
+          "x": "Filament lässt sich nach dem Trocknen wieder bewegen. Die Heizungen bleiben an, bis Sie sie ausschalten.",
+          "z": 2,
+          "h": 1,
+          "m": 1,
+          "c": 5
+        }
+      ]
+    },
+    "tabs": [
+      {
+        "id": "tab-print",
+        "text": "Drucken",
+        "symbol": "print"
+      },
+      {
+        "id": "tab-filament",
+        "text": "Filament",
+        "symbol": "filament"
+      },
+      {
+        "id": "tab-heat",
+        "text": "Heizen",
+        "symbol": "heat",
+        "selected": true
+      },
+      {
+        "id": "tab-move",
+        "text": "Bewegen",
+        "symbol": "move"
+      }
+    ],
+    "status": {
+      "text": "Trocknet",
+      "tone": "primary"
+    },
+    "headerButton": {
+      "id": "light",
+      "symbol": "light",
+      "selected": true
+    }
+  }
+}

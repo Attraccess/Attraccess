@@ -79,14 +79,18 @@ function shapesOf(page: Page, tile: TileView): Shapes {
   }
 }
 
+const NOTICE_TOP = HEIGHT - 84;
+
 /** Why something did not work, over the lower part of the page until it is tapped or some time has passed. */
-const noticeShapes = ({ notice }: TileState): Shapes =>
+const withNotice = (shapes: Shapes, { notice }: TileState): Shapes =>
   notice
     ? [
-        { box: [0, HEIGHT - 84, WIDTH, 84], fill: 'danger-soft', border: 'danger', id: 'notice' },
-        label([12, HEIGHT - 80, WIDTH - 24, 76], notice.text, { align: 'left', wrap: true }),
+        // What lies under it cannot be seen or tapped, and the host takes only so much for one page.
+        ...shapes.filter((shape) => !('box' in shape) || shape.box[1] < NOTICE_TOP),
+        { box: [0, NOTICE_TOP, WIDTH, 84], fill: 'danger-soft', border: 'danger', id: 'notice' },
+        label([12, NOTICE_TOP + 4, WIDTH - 24, 76], notice.text, { align: 'left', wrap: true }),
       ]
-    : [];
+    : shapes;
 
 export function tileScreen(wanted: Page, tile: TileView): ReaderUiScreen {
   const { lang, view } = tile;
@@ -111,7 +115,7 @@ export function tileScreen(wanted: Page, tile: TileView): ReaderUiScreen {
       selected: name === tab,
       attention: name === 'filament' && !!view.filament.problem,
     })),
-    body: { t: 'canvas', shapes: [...shapesOf(page, shown), ...noticeShapes(state)] },
+    body: { t: 'canvas', shapes: withNotice(shapesOf(page, shown), state) },
     ...(page === 'edit' || page === 'dry' ? { back: 'action' as const } : {}),
     state,
   };

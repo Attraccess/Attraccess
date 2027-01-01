@@ -1,24 +1,25 @@
 // Target temperatures of nozzle and bed, for a material or by hand, and pushing filament.
 import {
   HEATERS,
+  HEAT_OFF,
   HEAT_PRESETS,
+  HEAT_STEP,
   heatRange,
   mayHeat,
   MIN_EXTRUDE_CELSIUS,
+  steppedHeat,
   type Heater,
 } from '../../../shared/filament/limits';
-import { canHandle, isChanging, isReady } from '../../../shared/machine/canHandle';
+import { canHandle, isChanging, isMoving, isReady } from '../../../shared/machine/canHandle';
 import type { MachineView } from '../../api/views';
 import type { Operation } from '../../control/operations';
-import { text, type Lang } from '../texts';
+import { text, type Lang, type TextKey } from '../texts';
 import { button, columns, icon, label, stepper, WIDTH, type Shapes } from './draw';
 import type { TileState, TileView } from './state';
 
-export const HEAT_STEP = 5;
 const WARM_CELSIUS = 50;
 const PUSH_LENGTHS = [-50, -10, 10, 50];
-const OFF = { name: null, nozzle: 0, bed: 0 };
-const PRESETS = [...HEAT_PRESETS, OFF];
+const PRESETS = [...HEAT_PRESETS, HEAT_OFF];
 
 const heatersOf = (view: MachineView): Heater[] =>
   HEATERS.filter((heater) => view.capabilities.includes(`${heater}-heat`));
@@ -27,17 +28,12 @@ const heatersOf = (view: MachineView): Heater[] =>
 export const targetOf = (view: MachineView, state: TileState, heater: Heater): number =>
   state.asked?.to[heater] ?? Math.round(view.temperatures?.[`${heater}Target`] ?? 0);
 
-/** From off to the lowest temperature, and from there back to off. */
-export function nextTarget(view: MachineView, state: TileState, heater: Heater, change: number): number {
-  const { min, max } = heatRange(heater, view.maxTemperatures[heater]);
-  const next = targetOf(view, state, heater) + change;
-  if (next >= min) return Math.min(next, max);
-  return change > 0 ? min : 0;
-}
+export const nextTarget = (view: MachineView, state: TileState, heater: Heater, change: number): number =>
+  steppedHeat(heatRange(heater, view.maxTemperatures[heater]), targetOf(view, state, heater), change);
 
 /** What a preset sets here, the one after the last switches off; nothing when the printer does not get that hot. */
 export function presetOperations(view: MachineView, index: number): Operation[] {
-  const preset = PRESETS[index] ?? OFF;
+  const preset = PRESETS[index] ?? HEAT_OFF;
   const heaters = heatersOf(view);
   if (!heaters.every((heater) => mayHeat(heater, preset[heater], view.maxTemperatures[heater]))) return [];
   return heaters.map((heater) => ({ type: 'temperature', heater, celsius: preset[heater] }));
@@ -63,6 +59,18 @@ function heaterRow(lang: Lang, { view, state }: TileView, heater: Heater, top: n
   ];
 }
 
+/** What keeps somebody from heating or pushing filament, and that nothing switches itself off. */
+function notes({ view, state }: TileView, cold: boolean): TextKey[] {
+  const { problem, operation } = view.filament;
+  if (isChanging(view)) return [problem ? 'helpFirst' : operation && !isMoving(view) ? 'busyNow' : 'changing'];
+  if (!canHandle(view)) return ['heatNotNow'];
+  const heaters = heatersOf(view);
+  const isOn = heaters.some((heater) => targetOf(view, state, heater) > 0);
+  const extrudes = view.capabilities.includes('extrude');
+  const push: TextKey[] = extrudes && !isReady(view) ? ['pushAfterDrying'] : cold ? ['cold'] : [];
+  return [...push, ...(isOn || (heaters.length && !push.length) ? (['staysOn'] as const) : [])];
+}
+
 export function heatPage(tile: TileView): Shapes {
   const { lang, view, state } = tile;
   const heaters = heatersOf(view);
@@ -71,17 +79,9 @@ export function heatPage(tile: TileView): Shapes {
   const places = columns(PRESETS.length, [0, 0, WIDTH, 56]);
   const extrudes = view.capabilities.includes('extrude');
   const cold = extrudes && (view.temperatures?.nozzle ?? 0) < MIN_EXTRUDE_CELSIUS;
-  const note = isChanging(view)
-    ? view.filament.problem
-      ? 'helpFirst'
-      : 'changing'
-    : !canHandle(view)
-      ? 'heatNotNow'
-      : cold
-        ? 'cold'
-        : heaters.length
-          ? 'staysOn'
-          : null;
+  const note = notes(tile, cold)
+    .map((key) => text(lang, key, { min: MIN_EXTRUDE_CELSIUS }))
+    .join(' ');
   return [
     ...(heaters.length
       ? PRESETS.map((preset, index) =>
@@ -109,7 +109,7 @@ export function heatPage(tile: TileView): Shapes {
       : []),
     ...(note
       ? [
-          label([0, 294, WIDTH, 50], text(lang, note, { min: MIN_EXTRUDE_CELSIUS }), {
+          label([0, 294, WIDTH, 50], note, {
             style: 'small',
             align: 'left',
             wrap: true,

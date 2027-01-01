@@ -29,7 +29,7 @@ import { PrinterConnections } from '../printers/connections.service';
 import { PrinterStore } from '../printers/store';
 import type { PrinterRow } from '../storage';
 import { handlingScreen, handlingStep, type HandlingState, type HandlingStep } from './handling';
-import { HeatQueue, isHeat } from './heat-queue';
+import { HeatQueue } from './heat-queue';
 import { LateWork, type LateOutcome } from './late-work';
 import { line } from './nodes';
 import { publishReaderServices } from './runtime';
@@ -290,11 +290,7 @@ export class PrinterReader implements OnModuleInit, OnModuleDestroy {
     const send = async (operation: Operation) => {
       if ((await this.control.operate(actor, printer, operation)) === 'sent') sent = true;
     };
-    const work = isHeat(operations)
-      ? this.heats.run(printer.id, operations, send)
-      : (async () => {
-          for (const operation of operations) await send(operation);
-        })();
+    const work = this.heats.send(printer.id, operations, send);
     try {
       return await this.withinBudget(
         ctx,

@@ -1,15 +1,10 @@
 // The reader's screens for the filament: what is in which slot, one slot, its material and colour, drying.
 import type { ReaderUiButtonNode, ReaderUiNode, ReaderUiScreen } from '@attraccess/plugins-backend-sdk';
 import { COMMON_COLORS, FILAMENTS, nearestColor } from '../../shared/filament/filaments';
-import { DRY_CELSIUS, DRY_HOURS } from '../../shared/filament/limits';
+import { isExternalSlot } from '../../shared/filament/layout';
+import { dryingFor } from '../../shared/filament/limits';
 import { isPossible, refusalOf, type Operation } from '../control/operations';
-import {
-  EXTERNAL_SPOOL_SLOT,
-  type FilamentState,
-  type MaterialChanger,
-  type MaterialSlot,
-  type PrinterSnapshot,
-} from '../drivers/contract';
+import type { FilamentState, MaterialChanger, MaterialSlot, PrinterSnapshot } from '../drivers/contract';
 import type { HandlingView } from './handling';
 import { button, column, grid, line, paged } from './nodes';
 import { duration, problemText, text, type Lang } from './texts';
@@ -22,7 +17,7 @@ export const offersFilament = ({ capabilities }: PrinterSnapshot): boolean =>
   (['load', 'slot-settings', 'rfid', 'drying', 'filament-retry'] as const).some((name) => capabilities.has(name));
 
 export const slotName = (lang: Lang, slot: MaterialSlot): string =>
-  slot.slot === EXTERNAL_SPOOL_SLOT ? text(lang, 'externalSpool') : slot.name;
+  isExternalSlot(slot) ? text(lang, 'externalSpool') : slot.name;
 
 /** For example `PLA, Black`. */
 export function materialText(lang: Lang, slot: Pick<MaterialSlot, 'type' | 'color' | 'loaded'>): string {
@@ -31,7 +26,7 @@ export function materialText(lang: Lang, slot: Pick<MaterialSlot, 'type' | 'colo
   return known || text(lang, slot.loaded ? 'slotUnknown' : 'slotEmpty');
 }
 
-export const slotLabel = (lang: Lang, slot: MaterialSlot): string =>
+export const slotText = (lang: Lang, slot: MaterialSlot): string =>
   `${slotName(lang, slot)}: ${materialText(lang, slot)}`;
 
 /** What the printer does with the filament at the moment, or what it waits for. */
@@ -66,7 +61,7 @@ export function filamentScreen({ lang, snapshot, state, notice }: HandlingView):
     ...possible(snapshot, { type: 'done' }, button('done', text(lang, 'problemDone'))),
   ];
   const slots = shown.map((slot) =>
-    button('slot', slotLabel(lang, slot), 'secondary', {
+    button('slot', slotText(lang, slot), 'secondary', {
       value: slot.slot,
       chevron: true,
       selected: !!slot.active,
@@ -184,17 +179,10 @@ export function colorsScreen({ lang, state, notice }: HandlingView, slot: Materi
   };
 }
 
-/** What the spools in the changer ask for, else the usual. */
-export function dryingFor(snapshot: PrinterSnapshot, changer: MaterialChanger): Extract<Operation, { type: 'dry' }> {
-  const wanted = snapshot.materials.find((slot) => slot.changer === changer.id && slot.drying)?.drying;
-  const max = changer.drying?.maxTemperature ?? DRY_CELSIUS.max;
-  const within = (value: number, min: number, limit: number) => Math.min(Math.max(Math.round(value), min), limit);
-  return {
-    type: 'dry',
-    changer: changer.id,
-    temperature: within(wanted?.temperature ?? DRY_CELSIUS.default, DRY_CELSIUS.min, max),
-    hours: within(wanted?.hours ?? DRY_HOURS.default, DRY_HOURS.min, DRY_HOURS.max),
-  };
+/** Drying the way the spools in the changer ask for. */
+export function dryOperation(snapshot: PrinterSnapshot, changer: MaterialChanger) {
+  const { celsius, hours } = dryingFor(changer, snapshot.materials);
+  return { type: 'dry', changer: changer.id, temperature: celsius, hours } as const;
 }
 
 export function dryerScreen(view: HandlingView, changer: MaterialChanger): ReaderUiScreen {
@@ -205,7 +193,7 @@ export function dryerScreen(view: HandlingView, changer: MaterialChanger): Reade
     temperature === null ? null : `${Math.round(temperature)} °C`,
   ].filter(Boolean);
   const left = drying?.minutesLeft ? ` · ${text(lang, 'timeLeft', { t: duration(drying.minutesLeft * 60) })}` : '';
-  const dry = dryingFor(snapshot, changer);
+  const dry = dryOperation(snapshot, changer);
   const refused = drying?.active ? null : refusalOf(snapshot, dry);
   return {
     key: 'dryer',

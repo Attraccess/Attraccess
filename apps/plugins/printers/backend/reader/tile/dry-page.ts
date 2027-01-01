@@ -1,28 +1,14 @@
 // Drying the filament in a changer: how it is in there, how warm and how long.
-import { DRY_CELSIUS, DRY_HOURS } from '../../../shared/filament/limits';
+import { DRY_CELSIUS, DRY_HOURS, dryingFor } from '../../../shared/filament/limits';
 import { isFree, isReady } from '../../../shared/machine/canHandle';
-import type { MachineView } from '../../api/views';
+import { DRYING_BLOCKED } from '../../control/operations';
 import type { MaterialChanger } from '../../drivers/contract';
 import { failureText } from '../../control/failure';
 import { duration, text } from '../texts';
 import { button, label, stepper, WIDTH, type Shapes } from './draw';
-import type { TileState, TileView } from './state';
+import type { TileView } from './state';
 
-export const CELSIUS_STEP = 5;
-const BLOCKED = { power: 'drying_no_power', filament: 'drying_filament_out', other: 'drying_blocked' } as const;
-
-const within = (value: number, min: number, max: number): number => Math.min(Math.max(Math.round(value), min), max);
-
-/** What was chosen here, else what the spools in the changer ask for, else the usual. */
-export function dryingOf(view: MachineView, changer: MaterialChanger, state: TileState) {
-  const wanted = view.materials.find((slot) => slot.changer === changer.id && slot.drying)?.drying;
-  const max = changer.drying?.maxTemperature ?? DRY_CELSIUS.max;
-  return {
-    celsius: within(state.celsius ?? wanted?.temperature ?? DRY_CELSIUS.default, DRY_CELSIUS.min, max),
-    hours: within(state.hours ?? wanted?.hours ?? DRY_HOURS.default, DRY_HOURS.min, DRY_HOURS.max),
-    max,
-  };
-}
+const CELSIUS_STEP = 5;
 
 export function dryPage({ lang, view, state }: TileView, changer: MaterialChanger): Shapes {
   const { drying, humidityPercent: humidity, temperature } = changer;
@@ -43,8 +29,8 @@ export function dryPage({ lang, view, state }: TileView, changer: MaterialChange
       button([0, 280, WIDTH, 60], text(lang, 'dryStop'), { id: 'dry-stop' }),
     ];
   }
-  const { celsius, hours, max } = dryingOf(view, changer, state);
-  const blocked = drying?.blocked ? failureText(BLOCKED[drying.blocked], {})[lang] : null;
+  const { celsius, hours, max } = dryingFor(changer, view.materials, state);
+  const blocked = drying?.blocked ? failureText(DRYING_BLOCKED[drying.blocked], {})[lang] : null;
   const reason = blocked ?? (isFree(view) ? null : text(lang, 'dryNotNow'));
   return [
     ...head,

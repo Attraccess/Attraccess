@@ -5,7 +5,7 @@ import { EXTERNAL_SPOOL_SLOT, type MaterialSlot, type PrinterSnapshot } from '..
 import type { SlicedFilament } from '../files/sliced-file';
 import { platesOf } from '../files/plates-of';
 import type { FileRow } from '../storage';
-import { materialText, slotLabel, SLOTS_PER_PAGE } from './filament-screens';
+import { materialText, slotText, SLOTS_PER_PAGE } from './filament-screens';
 import { button, column, line, paged } from './nodes';
 import type { FileState } from './screens';
 import { text, type Lang } from './texts';
@@ -69,7 +69,7 @@ export function slotQuestionScreen(lang: Lang, question: SlotQuestion, state: Fi
     body: column([
       line(text(lang, 'slotFor', { v: wanted })),
       ...shown.map((slot) =>
-        button('pick', slotLabel(lang, slot), 'secondary', { value: slot.slot, selected: holds(slot, filament) }),
+        button('pick', slotText(lang, slot), 'secondary', { value: slot.slot, selected: holds(slot, filament) }),
       ),
       ...paging,
     ]),

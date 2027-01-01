@@ -3,15 +3,19 @@ import type { ReaderUiButtonNode, ReaderUiNode, ReaderUiScreen } from '@attracce
 import {
   AXES,
   EXTRUDE_LENGTHS,
+  HEAT_OFF,
   HEAT_PRESETS,
+  HEAT_STEP,
   heatRange,
   mayHeat,
   MOVE_STEPS,
+  steppedHeat,
   stepsOf,
   type Axis,
   type Heater,
   HEATERS,
 } from '../../shared/filament/limits';
+import { axisLabels } from '../../shared/machine/axes';
 import { isPossible, refusalOf, type Operation } from '../control/operations';
 import type { PrinterSnapshot } from '../drivers/contract';
 import type { HandlingState, HandlingView } from './handling';
@@ -49,17 +53,12 @@ export function machineScreen({ lang, snapshot, notice }: HandlingView): ReaderU
 export const targetOf = (snapshot: PrinterSnapshot, state: HandlingState, heater: Heater): number =>
   state.asked?.[heater] ?? Math.round(snapshot.temperatures[`${heater}Target`] ?? 0);
 
-/** Five degrees more or less: from off to the lowest temperature, and from there back to off. */
-export function nextTarget(snapshot: PrinterSnapshot, heater: Heater, from: number, change: number): number {
-  const { min, max } = heatRange(heater, snapshot.maxTemperatures[heater]);
-  const next = from + change;
-  if (next >= min) return Math.min(next, max);
-  return change > 0 ? min : 0;
-}
+export const nextTarget = (snapshot: PrinterSnapshot, heater: Heater, from: number, change: number): number =>
+  steppedHeat(heatRange(heater, snapshot.maxTemperatures[heater]), from, change);
 
 /** What a preset sets here, the one after the last switches off; nothing when the printer does not get that hot. */
 export function presetOperations(snapshot: PrinterSnapshot, index: number): Operation[] {
-  const preset = HEAT_PRESETS[index] ?? { nozzle: 0, bed: 0 };
+  const preset = HEAT_PRESETS[index] ?? HEAT_OFF;
   const heaters = HEATERS.filter((heater) => canHeat(snapshot, heater));
   if (!heaters.every((heater) => mayHeat(heater, preset[heater], snapshot.maxTemperatures[heater]))) return [];
   return heaters.map((heater) => ({ type: 'temperature', heater, celsius: preset[heater] }));
@@ -80,7 +79,7 @@ export function heatScreen({ lang, snapshot, state, notice }: HandlingView): Rea
   const steps = heaters.map((heater) => {
     const target = targetOf(snapshot, state, heater);
     return row(
-      [-5, 5].map((value) =>
+      [-HEAT_STEP, HEAT_STEP].map((value) =>
         button(`heat-${heater}`, text(lang, `${heater}Step`, { v: value > 0 ? `+${value}` : value }), 'secondary', {
           // A button carries no negative number.
           value: value > 0 ? 1 : 0,
@@ -132,19 +131,11 @@ export function extrudeScreen({ lang, snapshot, state, notice }: HandlingView): 
   };
 }
 
-/** What moves, and where to, as a person in front of the printer sees it: towards minus and towards plus. */
-export function directionTexts(axis: Axis, bedAxis: PrinterSnapshot['bedAxis']): [TextKey, TextKey] {
-  if (axis === 'x') return ['headLeft', 'headRight'];
-  if (axis === 'y') return bedAxis === 'y' ? ['bedBack', 'bedFront'] : ['headFront', 'headBack'];
-  if (bedAxis === 'z') return ['bedUp', 'bedDown'];
-  return bedAxis === 'y' ? ['headDown', 'headUp'] : ['closer', 'apart'];
-}
-
 export const stepOf = (state: HandlingState): number =>
   (MOVE_STEPS as readonly number[]).includes(state.step ?? 0) ? (state.step as number) : MOVE_STEPS[0];
 
 function axisRow(lang: Lang, snapshot: PrinterSnapshot, axis: Axis, step: number): ReaderUiNode {
-  const labels = directionTexts(axis, snapshot.bedAxis);
+  const labels = axisLabels(axis, snapshot.bedAxis);
   const allowed = stepsOf(axis).includes(step) && isPossible(snapshot, { type: 'move', axis, millimetres: step });
   return row(
     labels.map((label, at): ReaderUiButtonNode =>

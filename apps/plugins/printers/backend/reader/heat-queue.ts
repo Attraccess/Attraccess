@@ -11,14 +11,24 @@ interface Waiting {
   tail: Promise<unknown>;
 }
 
-export const isHeat = (operations: readonly Operation[]): operations is Heat[] =>
+const isHeat = (operations: readonly Operation[]): operations is Heat[] =>
   operations.length > 0 && operations.every(({ type }) => type === 'temperature');
 
 export class HeatQueue {
   private readonly printers = new Map<number, Waiting>();
 
-  /** Sends one after the other, without what a later tap has replaced by then. */
-  run(printerId: number, heats: readonly Heat[], send: (heat: Heat) => Promise<unknown>): Promise<void> {
+  /** What a tap asks for: temperatures in their turn, everything else one after the other. */
+  async send(
+    printerId: number,
+    operations: readonly Operation[],
+    send: (operation: Operation) => Promise<unknown>,
+  ): Promise<void> {
+    if (isHeat(operations)) return this.heat(printerId, operations, send);
+    for (const operation of operations) await send(operation);
+  }
+
+  /** Without what a later tap has replaced by then. */
+  private heat(printerId: number, heats: readonly Heat[], send: (heat: Heat) => Promise<unknown>): Promise<void> {
     const waiting = this.printers.get(printerId) ?? { wanted: new Map(), tail: Promise.resolve() };
     this.printers.set(printerId, waiting);
     for (const heat of heats) waiting.wanted.set(heat.heater, heat);

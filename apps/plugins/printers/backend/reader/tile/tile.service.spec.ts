@@ -272,6 +272,20 @@ describe('the printer tile on a reader that draws', () => {
     expect(device.commands).toHaveLength(2);
   });
 
+  it('locks the page again when the printer printed meanwhile', async () => {
+    await press('main');
+    await press('tab-move');
+    await press('unlock');
+    expect(target('mv-right', 10)).toBeDefined();
+    report({ state: 'printing' });
+    await look();
+    report({ state: 'idle' });
+    await look();
+    expect(target('mv-right', 10)).toBeUndefined();
+    await press('mv-right', 10);
+    expect(device.commands).toEqual([]);
+  });
+
   it('tells a refusal on the page it was asked for, for a while or until it is tapped', async () => {
     await press('main');
     await press('tab-filament');

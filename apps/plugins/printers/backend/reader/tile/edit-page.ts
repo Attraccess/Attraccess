@@ -90,6 +90,13 @@ export function editPage(tile: TileView, slot: MaterialSlot): Shapes {
             : []),
         ]),
     ...(mayRead ? [button([0, FOOTER_TOP, 190, 56], text(lang, 'readSpool'), { id: 'rfid', value: slot.slot })] : []),
-    button([WIDTH - 130, FOOTER_TOP, 130, 56], text(lang, 'ok'), { id: 'save', primary: true, disabled: isIncomplete }),
+    ...(isIncomplete
+      ? [label([0, FOOTER_TOP - 28, WIDTH, 24], text(lang, 'chooseMaterial'), { style: 'small', align: 'left' })]
+      : []),
+    button([WIDTH - 130, FOOTER_TOP, 130, 56], text(lang, mayChange ? 'save' : 'ok'), {
+      id: 'save',
+      primary: true,
+      disabled: isIncomplete,
+    }),
   ];
 }

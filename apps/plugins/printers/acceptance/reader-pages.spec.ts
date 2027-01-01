@@ -6,7 +6,11 @@ import { PrinterFailure } from '../backend/control/failure';
 import { failureLine, type Lang } from '../backend/reader/texts';
 import {
   changing,
+  crowded,
+  drying,
+  homing,
   needsHelp,
+  pausedForChange,
   printing,
   sample,
   twoUnits,
@@ -28,6 +32,7 @@ const LONG_REFUSAL = new PrinterFailure('rejected_because', { text: LONG_FAULT, 
 const PAGES: [name: string, page: Page, view: MachineView, state?: TileState][] = [
   ['print', 'print', sample()],
   ['printing', 'print', printing()],
+  ['printing-paused', 'print', pausedForChange()],
   ['print-busy', 'print', changing()],
   ['print-unconfirmed', 'print', sample({ starting: 'unconfirmed' })],
   ['print-fault', 'print', sample({ faults: [{ severity: 'serious', text: LONG_FAULT, url: undefined }] })],
@@ -36,6 +41,13 @@ const PAGES: [name: string, page: Page, view: MachineView, state?: TileState][] 
   ['filament-two', 'filament', twoUnits()],
   ['filament-change', 'filament', changing()],
   ['filament-help', 'filament', needsHelp()],
+  [
+    'filament-help-there',
+    'filament',
+    sample({ ...needsHelp(), capabilities: sample().capabilities.filter((name) => name !== 'filament-retry') }),
+  ],
+  ['filament-drying', 'filament', drying()],
+  ['filament-printing', 'filament', printing()],
   [
     'filament-single',
     'filament',
@@ -51,11 +63,20 @@ const PAGES: [name: string, page: Page, view: MachineView, state?: TileState][] 
     }),
   ],
   ['edit', 'edit', sample(), { slot: 0 }],
+  [
+    'edit-color',
+    'edit',
+    sample({ materials: [{ ...sample().materials[0], type: null }] }),
+    { slot: 0, color: '#ffffff' },
+  ],
   ['edit-tag', 'edit', sample(), { slot: 1 }],
   ['dry', 'dry', sample(), { changer: 0 }],
   ['heat', 'heat', sample()],
+  ['heat-drying', 'heat', drying()],
   ['move-locked', 'move', sample()],
   ['move', 'move', sample(), { clear: true }],
+  ['move-homing', 'move', homing(), { clear: true }],
+  ['move-unknown', 'move', sample({ bedAxis: null }), { clear: true }],
   [
     'refused',
     'filament',
@@ -102,4 +123,20 @@ describe('the drawn pages of the printer tile', () => {
       expect(JSON.parse(readFileSync(file, 'utf8'))).toEqual(JSON.parse(JSON.stringify(fixture)));
     },
   );
+
+  // A host that refuses a page closes the tile, just when somebody should read what went wrong.
+  it.each(LANGS)('the host takes the fullest pages with a long notice as well: %s', (lang) => {
+    const state = { notice: { at: 0, text: failureLine(LONG_REFUSAL, 'de') }, clear: true, slot: 3, changer: 1 };
+    const full = crowded();
+    const idle = { ...full, filament: { ...full.filament, operation: null } };
+    const asking = {
+      ...full,
+      filament: { ...full.filament, ...needsHelp().filament, changers: full.filament.changers },
+    };
+    const paused = { ...full, state: 'paused' as const };
+    for (const view of [full, idle, asking, paused])
+      for (const page of ['print', 'filament', 'edit', 'dry', 'heat', 'move'] as const)
+        for (const kept of [state, { ...state, notice: undefined }])
+          expect({ page, ...wire(page, view, lang, kept) }).toEqual(expect.objectContaining({ page, ok: true }));
+  });
 });

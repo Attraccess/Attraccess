@@ -103,6 +103,50 @@ export const printing = (): MachineView =>
     totalLayers: 200,
   });
 
+/** Paused, and somebody changes the filament meanwhile. */
+export const pausedForChange = (): MachineView =>
+  sample({
+    ...printing(),
+    state: 'paused',
+    filament: changing().filament,
+  });
+
+export const drying = (): MachineView => {
+  const { filament } = sample();
+  const active = { active: true, minutesLeft: 270, maxTemperature: 65, blocked: null };
+  return sample({
+    temperatures: { nozzle: 24, nozzleTarget: 0, bed: 61, bedTarget: 75, chamber: null },
+    filament: { ...filament, changers: [{ ...filament.changers[0], drying: active }] },
+  });
+};
+
+export const homing = (): MachineView =>
+  sample({ homed: false, filament: { ...sample().filament, operation: { step: 'homing', slot: null } } });
+
+/** The most one page has to hold: three full changers, a change, long names. */
+export function crowded(): MachineView {
+  const one = sample();
+  const [changer] = one.filament.changers;
+  const look = { type: 'PETG-CF', color: '#0a2b3c', remainingPercent: 100 };
+  return sample({
+    name: 'Bambu Lab H2S in the workshop, left side',
+    fileName: `${'Bracket for the laser cutter, '.repeat(6)}plate 2.3mf`,
+    materials: [
+      ...[0, 1, 2].flatMap((unit) =>
+        [1, 2, 3, 4].map((place) =>
+          slot(4 * unit + place - 1, `${'ABC'[unit]}${place}`, { ...look, changer: unit, active: unit + place === 1 }),
+        ),
+      ),
+      slot(EXTERNAL_SPOOL_SLOT, 'External spool', { ...look, changer: null }),
+    ],
+    filament: {
+      operation: { step: 'loading', slot: 3 },
+      problem: null,
+      changers: [0, 1, 2].map((id) => ({ ...changer, id })),
+    },
+  });
+}
+
 export const changing = (): MachineView =>
   sample({ filament: { ...sample().filament, operation: { step: 'loading', slot: 3 } } });
 

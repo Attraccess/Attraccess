@@ -1,7 +1,14 @@
 // The spools, the way of the filament into the print head, and the bar about what is loaded.
 import { moveOf } from '../../../shared/filament/change';
-import { isExternalSlot, isFilled, layoutOf, lineOffset, slotLabel } from '../../../shared/filament/layout';
-import { isReady } from '../../../shared/machine/canHandle';
+import {
+  indexOfShown,
+  isExternalSlot,
+  isFilled,
+  layoutOf,
+  lineOffset,
+  slotLabel,
+} from '../../../shared/filament/layout';
+import { isMoving, isReady } from '../../../shared/machine/canHandle';
 import type { MachineView } from '../../api/views';
 import type { MaterialSlot } from '../../drivers/contract';
 import { text } from '../texts';
@@ -22,9 +29,7 @@ const layout = ({ materials, filament }: MachineView) => layoutOf(materials, fil
 /** The changer that shows: the chosen one, else the one in use. */
 export function shownUnit({ view, state }: TileView) {
   const { units } = layout(view);
-  const at = units.findIndex(({ key }) => key === state.unit);
-  const used = units.findIndex(({ slots }) => slots.some((slot) => slot.active));
-  return { units, at: Math.max(0, at >= 0 ? at : used) };
+  return { units, at: indexOfShown(units, state.unit) };
 }
 
 function unitHeader(tile: TileView, width: number): Shapes {
@@ -131,8 +136,7 @@ function spool({ lang, view, state }: TileView, slot: MaterialSlot, middle: numb
 /** From every filled slot down into the nozzle; the one in use in the colour of its filament. */
 function lines(view: MachineView, ways: { slot: MaterialSlot | null; x: number }[], from: number): Shapes {
   const { operation } = view.filament;
-  const isMoving = !!operation && !['reading', 'homing'].includes(operation.step);
-  const moving = isMoving ? operation.slot : null;
+  const moving = operation && isMoving(view) ? operation.slot : null;
   const to = barTop(view);
   const bend = Math.round((from + to) / 2);
   const way = (x: number) => [x, from, x, bend, NOZZLE_X, bend, NOZZLE_X, to];
