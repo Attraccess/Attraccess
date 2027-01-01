@@ -28,7 +28,7 @@ export function shownUnit({ view, state }: TileView) {
 }
 
 function unitHeader(tile: TileView, width: number): Shapes {
-  const { lang, view } = tile;
+  const { lang, view, state } = tile;
   const { units, at } = shownUnit(tile);
   const { changer, label: name } = units[at];
   const drying = changer?.drying;
@@ -69,7 +69,7 @@ function unitHeader(tile: TileView, width: number): Shapes {
         id: 'dry-open',
         value: changer.id,
         primary: drying.active,
-        disabled: !drying.active && !isReady(view),
+        disabled: !drying.active && (!isReady(view) || !!state.sentAt),
       }),
     );
   return shapes;
@@ -105,7 +105,7 @@ function spool({ lang, view, state }: TileView, slot: MaterialSlot, middle: numb
   ];
   if (mayEdit)
     shapes.push({
-      box: [Math.round(middle) + 16, CELL_TOP + 16, 28, 28],
+      box: [Math.round(middle) + 12, CELL_TOP + 16, 28, 28],
       radius: 14,
       fill: 'surface',
       border: 'border',
@@ -115,7 +115,7 @@ function spool({ lang, view, state }: TileView, slot: MaterialSlot, middle: numb
     });
   if (amount) shapes.push(label(line(CELL_TOP + 22 + SPOOL + 22, 18), amount, { style: 'small', color: 'muted' }));
   if (isInTheWay(view)) return shapes;
-  const place: Box = [left + 3, LOAD.top, width - 6, LOAD.height];
+  const place: Box = [left + 5, LOAD.top, width - 12, LOAD.height];
   if (moves || slot.active)
     shapes.push(
       label(place, text(lang, moves === 'unload' ? 'unloadingNow' : moves ? 'loadingNow' : 'loaded'), {

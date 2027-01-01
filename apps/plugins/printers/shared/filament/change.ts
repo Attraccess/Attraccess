@@ -25,9 +25,12 @@ export function changeOf(
   const { step } = operation;
   const target = slots.find(({ slot }) => slot === operation.slot);
   const comesIn = step === 'loading' || step === 'purging' || (!!target && !target.active);
-  const replaces = step === 'unloading' || slots.some(({ slot, active }) => active && slot !== operation.slot);
+  const replaces = slots.some(({ slot, active }) => active && slot !== operation.slot);
   const [kind, steps] = comesIn ? (['load', replaces ? REPLACE : LOAD] as const) : (['unload', UNLOAD] as const);
-  const current = steps.indexOf(steps === REPLACE && step === 'cutting' ? 'unloading' : step);
+  // Each way has one step for what has to go first, so that the steps do not change their names under way.
+  const first = steps === REPLACE ? 'unloading' : 'cutting';
+  const isFirst = steps !== UNLOAD && (step === 'cutting' || step === 'unloading');
+  const current = steps.indexOf(isFirst ? first : step);
   if (current >= 0) return { kind, steps, current };
   const isChange = !!target && (step === 'working' || step === 'switching');
   return { kind: isChange ? kind : 'other', steps: [], current: 0 };

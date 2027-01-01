@@ -22,13 +22,14 @@ import { PrinterControl, type ControlAction } from '../control/control.service';
 import { failureText, PrinterFailure } from '../control/failure';
 import { isStarting } from '../control/starting';
 import { PrinterFiles } from '../files/file.service';
-import { mayHandle } from '../control/operations';
+import { mayHandle, type Operation } from '../control/operations';
 import { platesOf } from '../files/plates-of';
 import { isActive } from '../drivers/contract';
 import { PrinterConnections } from '../printers/connections.service';
 import { PrinterStore } from '../printers/store';
 import type { PrinterRow } from '../storage';
 import { handlingScreen, handlingStep, type HandlingState, type HandlingStep } from './handling';
+import { HeatQueue, isHeat } from './heat-queue';
 import { LateWork, type LateOutcome } from './late-work';
 import { line } from './nodes';
 import { publishReaderServices } from './runtime';
@@ -57,6 +58,7 @@ export class PrinterReader implements OnModuleInit, OnModuleDestroy {
   private readonly trailing = new Map<number, NodeJS.Timeout>();
   invalidateMs = INVALIDATE_MS;
   readonly late: LateWork;
+  private readonly heats = new HeatQueue();
   private readonly tile: PrinterTile;
 
   constructor(
@@ -68,7 +70,7 @@ export class PrinterReader implements OnModuleInit, OnModuleDestroy {
     @Inject(PRINTERS_CLOCK) private readonly clock: Clock,
   ) {
     this.late = new LateWork(clock);
-    this.tile = new PrinterTile(control, connections, this.late, clock);
+    this.tile = new PrinterTile(control, connections, this.late, this.heats, clock);
   }
 
   onModuleInit(): void {
@@ -285,10 +287,14 @@ export class PrinterReader implements OnModuleInit, OnModuleDestroy {
     };
     if (!operations.length) return show(this.takeNotice(ctx, printer.id));
     let sent = false;
-    const work = (async () => {
-      for (const operation of operations)
-        if ((await this.control.operate(actor, printer, operation)) === 'sent') sent = true;
-    })();
+    const send = async (operation: Operation) => {
+      if ((await this.control.operate(actor, printer, operation)) === 'sent') sent = true;
+    };
+    const work = isHeat(operations)
+      ? this.heats.run(printer.id, operations, send)
+      : (async () => {
+          for (const operation of operations) await send(operation);
+        })();
     try {
       return await this.withinBudget(
         ctx,

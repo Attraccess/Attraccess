@@ -11,8 +11,10 @@ import { machineView } from '../../api/views';
 import type { Clock } from '../../constants';
 import type { PrinterControl } from '../../control/control.service';
 import { failureText, PrinterFailure } from '../../control/failure';
+import type { Operation } from '../../control/operations';
 import type { PrinterConnections } from '../../printers/connections.service';
 import type { PrinterRow } from '../../storage';
+import { isHeat, type HeatQueue } from '../heat-queue';
 import type { LateWork } from '../late-work';
 import { pageOf, settled, type Page, type TileState } from './state';
 import { tileScreen } from './tile-screen';
@@ -32,6 +34,7 @@ export class PrinterTile {
     private readonly control: PrinterControl,
     private readonly connections: PrinterConnections,
     private readonly late: LateWork,
+    private readonly heats: HeatQueue,
     private readonly clock: Clock,
   ) {}
 
@@ -91,9 +94,13 @@ export class PrinterTile {
     const show = async (): Promise<ReaderUiActionResult> => ({ screen: await this.screen(ctx, printer, step) });
     if (!step.operations.length) return show();
     const actor = { id: ctx.userId, viaReader: true };
-    const work = (async () => {
-      for (const operation of step.operations) await this.control.operate(actor, printer, operation);
-    })();
+    const send = (operation: Operation) => this.control.operate(actor, printer, operation);
+    const { operations } = step;
+    const work = isHeat(operations)
+      ? this.heats.run(printer.id, operations, send)
+      : (async () => {
+          for (const operation of operations) await send(operation);
+        })();
     try {
       return await this.late.within(ctx, printer.id, work, 'done', show, show);
     } catch (error) {

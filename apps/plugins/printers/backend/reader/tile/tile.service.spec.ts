@@ -1,3 +1,4 @@
+import { HEAT_PRESETS } from '../../../shared/filament/limits';
 import {
   READER_UI_BACK_ACTION,
   type ReaderUiActionContext,
@@ -218,6 +219,33 @@ describe('the printer tile on a reader that draws', () => {
       { type: 'temperature', heater: 'nozzle', celsius: 255 },
       { type: 'temperature', heater: 'bed', celsius: 70 },
     ]);
+  });
+
+  it('ends with both heaters off when that was tapped last, however slowly the printer answers', async () => {
+    await press('main');
+    await press('tab-heat');
+    reader.late.budgetMs = 1;
+    const operate = rig.control.operate.bind(rig.control);
+    jest.spyOn(rig.control, 'operate').mockImplementation(async (...wish) => {
+      await new Promise((resolve) => setTimeout(resolve, 20));
+      return operate(...wish);
+    });
+    await press('preset', 1);
+    await press('preset', HEAT_PRESETS.length);
+    await new Promise((resolve) => setTimeout(resolve, 150));
+    expect(device.commands).toEqual([
+      expect.objectContaining({ heater: 'nozzle', celsius: HEAT_PRESETS[1].nozzle }),
+      { type: 'temperature', heater: 'nozzle', celsius: 0 },
+      { type: 'temperature', heater: 'bed', celsius: 0 },
+    ]);
+  });
+
+  it('switches the bed off also when the nozzle did not take it', async () => {
+    await press('main');
+    await press('tab-heat');
+    jest.spyOn(rig.control, 'operate').mockRejectedValueOnce(new PrinterFailure('rejected'));
+    expect(await press('preset', HEAT_PRESETS.length)).toContain(failureText('rejected').en);
+    expect(device.commands).toEqual([{ type: 'temperature', heater: 'bed', celsius: 0 }]);
   });
 
   it('moves nothing before somebody unlocked the page, and locks it when it is left', async () => {

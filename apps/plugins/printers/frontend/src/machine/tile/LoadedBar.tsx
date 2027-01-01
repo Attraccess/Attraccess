@@ -39,7 +39,7 @@ export function LoadedBar({ view, operate }: { view: MachineView; operate: Opera
   } else if (operation) {
     const change = changeOf(operation, materials);
     const slot = materials.find((item) => item.slot === operation.slot) ?? (change.kind === 'unload' ? active : null);
-    shown = slot ?? active;
+    shown = change.kind === 'load' ? slot : active;
     content = <ChangeStatus change={change} slot={slot} step={operation.step} />;
   } else content = <LoadedFilament view={view} inCharge={inCharge} />;
   // A problem without answers of its own is over as soon as somebody tries something else.

@@ -1,6 +1,6 @@
 // The bar under the spools. Always about the filament in the print head and nothing else: what it is, a change of it,
 // or what is wrong with it.
-import { changeOf } from '../../../shared/filament/change';
+import { changeOf, moveOf } from '../../../shared/filament/change';
 import { slotLabel } from '../../../shared/filament/layout';
 import { isReady } from '../../../shared/machine/canHandle';
 import type { MachineView } from '../../api/views';
@@ -124,7 +124,7 @@ function loadedShapes({ lang, view, state }: TileView, top: number): Shapes {
 
 /** The filament the nozzle has, or is getting. */
 function nozzleColor({ materials, filament: { operation } }: MachineView): string | null | undefined {
-  const moving = operation && materials.find((slot) => slot.slot === operation.slot);
+  const moving = operation && materials.find((slot) => moveOf(slot, operation, materials) === 'load');
   const shown = moving ?? materials.find((slot) => slot.active);
   return shown ? shown.color : undefined;
 }

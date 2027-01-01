@@ -8,7 +8,7 @@ import { area, button, columns, HEIGHT, label, WIDTH, type Shapes } from './draw
 import type { TileState, TileView } from './state';
 import { materialName, spoolName } from './words';
 
-const MATERIALS_PER_PAGE = 5;
+const MATERIALS_PER_PAGE = 4;
 export const MATERIAL_PAGES = Math.ceil(FILAMENTS.length / MATERIALS_PER_PAGE);
 const COLORS_PER_ROW = 7;
 const FOOTER_TOP = HEIGHT - 56;
