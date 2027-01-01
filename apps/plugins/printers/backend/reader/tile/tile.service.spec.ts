@@ -11,7 +11,7 @@ import { EXTERNAL_SPOOL_SLOT, type Capability, type PrinterSnapshot } from '../.
 import { ALL_CAPABILITIES } from '../../testing/fake-brand.test-utils';
 import { PrinterRig } from '../../testing/rig.test-utils';
 import { PrinterReader } from '../reader.service';
-import { failureLine } from '../texts';
+import { failureLine, text } from '../texts';
 import { sample } from './samples.test-utils';
 
 const MEMBER = 7;
@@ -184,6 +184,34 @@ describe('the printer tile on a reader that draws', () => {
     await press('main');
     expect(await press('tab-filament')).toContain('Look at the printer.');
     expect([target('load'), target('unload')].map(Boolean)).toEqual([true, true]);
+  });
+
+  it('offers the answers the printer understands, and sends the tapped one', async () => {
+    const advice = { en: 'Pull out the filament.', de: '' };
+    const problem = { code: 'waiting' as const, text: null, advice, answers: ['retry' as const, 'abort' as const] };
+    report({ state: 'paused', filament: { ...sample().filament, problem } });
+    await press('main');
+    expect(await press('tab-filament')).toContain('Pull out the filament.');
+    expect([target('retry'), target('abort'), target('done'), target('load')].map(Boolean)).toEqual([
+      true,
+      true,
+      false,
+      false,
+    ]);
+    await press('retry');
+    expect(device.commands).toEqual([{ type: 'retry' }]);
+  });
+
+  it('sends somebody to the printer where only its own screen takes the answer', async () => {
+    const problem = { code: 'waiting' as const, text: null, advice: { en: 'Pull it out.', de: '' } };
+    report({
+      state: 'paused',
+      capabilities: new Set([...ALL_CAPABILITIES, 'load' as const]),
+      filament: { ...sample().filament, problem: { ...problem, answers: ['retry'] } },
+    });
+    await press('main');
+    expect(await press('tab-filament')).toContain(text('en', 'answerThere'));
+    expect(target('retry')).toBeUndefined();
   });
 
   it('calls a print a print while filament is dried beside it', async () => {
