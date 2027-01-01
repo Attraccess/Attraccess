@@ -1,30 +1,18 @@
 {
+  "title": "E-Mail-Adresse bestätigen",
   "success": {
-    "title": "E-Mail verifiziert!",
-    "message": "Ihre E-Mail wurde erfolgreich verifiziert. Sie können sich jetzt in Ihr Konto einloggen.",
-    "goToLogin": "Zur Anmeldung"
+    "title": "E-Mail-Adresse bestätigt",
+    "message": "Ihre E-Mail-Adresse wurde bestätigt. Sie können sich jetzt in Ihrem Konto anmelden.",
+    "messageSignedIn": "Ihre E-Mail-Adresse wurde bestätigt."
   },
-  "error": {
-    "title": "Verifizierung fehlgeschlagen",
-    "tryAgain": "E-Mail erneut verifizieren",
-    "backToLogin": "Zurück zur Anmeldung",
-    "errorTitle": "Fehler"
+  "deadLink": {
+    "advice": "Wenn Sie Ihre E-Mail-Adresse schon bestätigt haben, können Sie sich einfach anmelden. Andernfalls senden Sie sich einen neuen Link.",
+    "adviceSignedIn": "Sie sind angemeldet. Wenn der Link zu einer Adresse gehört, die noch nicht bestätigt ist, senden Sie einen neuen."
   },
   "resend": {
-    "prompt": "Neuen Verifizierungslink benötigt? Geben Sie Ihre E-Mail-Adresse ein und wir senden Ihnen einen neuen.",
     "emailLabel": "E-Mail-Adresse",
-    "button": "Verifizierungsmail erneut senden",
+    "button": "Neuen Link senden",
     "successTitle": "Link angefordert",
-    "successMessage": "Wenn ein Konto mit dieser E-Mail-Adresse existiert und noch nicht verifiziert ist, ist ein neuer Verifizierungslink unterwegs. Bitte überprüfen Sie Ihren Posteingang. Bitte warten Sie nach mehreren Anfragen eine Weile und verwenden Sie den neuesten Link, den Sie erhalten haben."
-  },
-  "apiErrors": {
-    "UserEmailInvalidVerificationTokenException": "Ungültiger Verifizierungstoken. Bitte fordern Sie einen neuen Verifizierungslink an.",
-    "UserEmailVerificationTokenExpiredException": "Ihr Verifizierungslink ist abgelaufen. Bitte fordern Sie unten einen neuen an.",
-    "TooManyAuthAttempts": "Zu viele Versuche. Bitte warten Sie {{wait}}, bevor Sie es erneut versuchen.",
-    "invalidLink": "Ungültiger Verifizierungslink. Bitte fordern Sie einen neuen an.",
-    "unexpectedError": "Ein unerwarteter Fehler ist aufgetreten",
-    "NetworkError": "Der Server ist nicht erreichbar. Prüfen Sie Ihre Verbindung und versuchen Sie es erneut.",
-    "ServerError": "Der Server hat gerade ein Problem. Bitte versuchen Sie es in ein paar Minuten erneut.",
-    "MailNotConfiguredException": "E-Mails können nicht gesendet werden, weil hier kein E-Mail-Versand eingerichtet ist. Bitte wenden Sie sich an einen Administrator."
+    "successMessage": "Wenn ein Konto mit dieser E-Mail-Adresse existiert und noch nicht bestätigt ist, ist ein neuer Bestätigungslink unterwegs. Bitte überprüfen Sie Ihren Posteingang. Bitte warten Sie nach mehreren Anfragen eine Weile und verwenden Sie den neuesten Link, den Sie erhalten haben."
   }
 }

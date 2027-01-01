@@ -1,17 +1,30 @@
 // @vitest-environment jsdom
 // What a person changes in the editor stays, whatever arrives from the server meanwhile, and what it says is true.
-import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { MeshInfo, PlateObject, ProjectView, SlicerContext } from '../../../shared/slicer/types';
-import { fetchMachineView, PrintersApiError, startPrint } from '../api';
-import { doneJob, meshBytes, plateObject, slicerContext, slicerProject } from '../slicer.test-utils';
-import { machineView, mount } from '../test-utils';
+import { fetchFiles, fetchMachineView, PrintersApiError, startPrint } from '../api';
+import {
+  doneJob,
+  meshBytes,
+  nozzleProfiles,
+  plateObject,
+  slicerContext,
+  offeredFilament,
+  pickTool,
+  slicerProject,
+  toolField,
+  turnPart,
+  stubLayout,
+} from '../slicer.test-utils';
+import { machineView, mount, printerFile } from '../test-utils';
 import { ProjectEditor } from './ProjectEditor';
 import {
   addModel,
   cancelJob,
   fetchJob,
   fetchMesh,
+  fetchProfiles,
   fetchFileOn,
   fetchStandings,
   saveFile,
@@ -20,6 +33,7 @@ import {
 
 vi.mock('../api', async (original) => ({
   ...(await original<typeof import('../api')>()),
+  fetchFiles: vi.fn(),
   fetchMachineView: vi.fn(),
   startPrint: vi.fn(),
 }));
@@ -29,6 +43,7 @@ vi.mock('./slicerApi', async (original) => ({
   cancelJob: vi.fn(),
   fetchJob: vi.fn(),
   fetchMesh: vi.fn(),
+  fetchProfiles: vi.fn(),
   fetchFileOn: vi.fn(),
   fetchStandings: vi.fn(),
   saveFile: vi.fn(),
@@ -41,18 +56,11 @@ const mesh = (patch: Partial<MeshInfo>): MeshInfo => ({ ...slicerProject.meshes[
 
 beforeEach(() => {
   vi.resetAllMocks();
-  // Asked for by the tabs, which jsdom cannot measure.
-  Element.prototype.getAnimations = () => [];
-  vi.stubGlobal(
-    'ResizeObserver',
-    class {
-      observe = vi.fn();
-      unobserve = vi.fn();
-      disconnect = vi.fn();
-    },
-  );
+  stubLayout();
   vi.mocked(fetchMesh).mockImplementation(async () => meshBytes(20, 20));
-  vi.mocked(fetchMachineView).mockResolvedValue(machineView);
+  vi.mocked(fetchMachineView).mockResolvedValue({ ...machineView, state: 'idle' });
+  vi.mocked(fetchProfiles).mockResolvedValue(nozzleProfiles);
+  vi.mocked(fetchFiles).mockResolvedValue([{ ...printerFile, id: 9 }]);
   vi.mocked(fetchJob).mockResolvedValue(null);
   vi.mocked(saveFile).mockImplementation(async (_file, _printer, patch) => ({ ...slicerProject, ...patch }));
 });
@@ -68,10 +76,11 @@ const editor = (patch: Partial<ProjectView> = {}, allowed: Partial<SlicerContext
       context={{ ...slicerContext, ...allowed }}
       isOwn
       isNewHere={false}
+      backTo="/printer-slicer"
       onPrinter={vi.fn()}
     />,
   );
-const field = (name: string) => screen.findByRole('textbox', { name }) as Promise<HTMLInputElement>;
+const field = toolField;
 const enter = async (name: string, value: string) => {
   const input = await field(name);
   fireEvent.change(input, { target: { value } });
@@ -96,6 +105,7 @@ it('keeps what was changed while a model was uploaded and adds only the new mode
     expect(addModel).toHaveBeenCalledWith(slicerProject.id, slicerProject.printerId, expect.any(File), {
       write: expect.any(String),
       seen: null,
+      keep: [],
     }),
   );
   await enter('Position X (mm)', '70');
@@ -110,7 +120,7 @@ it('keeps what was changed while a model was uploaded and adds only the new mode
       objects: [plateObject, second, lid],
     }),
   );
-  expect(await screen.findByRole('option', { name: 'lid' })).toBeTruthy();
+  expect(await screen.findByRole('option', { name: /lid$/ })).toBeTruthy();
   await waitFor(() => expect(stored()).toHaveLength(3));
   expect(stored().map(({ name, x }) => [name, x])).toEqual([
     ['bracket', 70],
@@ -126,7 +136,7 @@ it('shows the result of a slice that took over an edit made while it waited', as
   editor();
   await field('Position X (mm)');
   vi.mocked(fetchJob).mockResolvedValue(waiting);
-  fireEvent.click(button(/^Slice for/));
+  fireEvent.click(button('Slice'));
   await screen.findByText('Waiting to be sliced');
   vi.mocked(saveFile).mockResolvedValue({ ...slicerProject, revision: 'r2' });
   await enter('Position X (mm)', '70');
@@ -143,7 +153,7 @@ it('shows no result while the plate has a change the slicer cannot know', async 
   vi.mocked(sliceFile).mockResolvedValue(waiting);
   editor();
   await field('Position X (mm)');
-  fireEvent.click(button(/^Slice for/));
+  fireEvent.click(button('Slice'));
   await screen.findByText('Waiting to be sliced');
   let answer: () => void = () => undefined;
   vi.mocked(saveFile).mockReturnValue(
@@ -152,7 +162,7 @@ it('shows no result while the plate has a change the slicer cannot know', async 
   await enter('Position X (mm)', '70');
   vi.mocked(fetchJob).mockResolvedValue(doneJob);
   await pass(1_600);
-  await screen.findByRole('tab', { name: 'Layers' });
+  await screen.findByRole('radio', { name: 'Preview' });
   expect(screen.queryByText(/ready for/)).toBeNull();
 
   // Saved, the server is asked whether the slice still is one of this plate.
@@ -161,6 +171,22 @@ it('shows no result while the plate has a change the slicer cannot know', async 
   await act(async () => answer());
   await waitFor(() => expect(vi.mocked(fetchJob).mock.calls.length).toBeGreaterThan(asked));
   expect(screen.queryByText(/ready for/)).toBeNull();
+});
+
+it('says that an empty plate needs a model, and takes one there', async () => {
+  editor({ objects: [], meshes: [] });
+  const note = (await screen.findByText(/The plate is empty/)).closest('[data-cy=printers-slicer-notes]');
+  expect(within(note as HTMLElement).getByRole('button', { name: /Add/ })).toBeTruthy();
+});
+
+it('loads a model again that could not be loaded', async () => {
+  vi.mocked(fetchMesh).mockRejectedValue(new PrintersApiError('The model is not there.', 404));
+  editor();
+  const again = await screen.findByRole('button', { name: 'Try again' });
+  vi.mocked(fetchMesh).mockImplementation(async () => meshBytes(20, 20));
+  fireEvent.click(again);
+  await waitFor(() => expect(screen.queryByRole('button', { name: 'Try again' })).toBeNull());
+  expect(screen.queryByText('The model is not there.')).toBeNull();
 });
 
 it('loads and judges only the models that are on the plate', async () => {
@@ -180,13 +206,13 @@ it.each([
 });
 
 it('shows the material that is sliced when none was chosen: the loaded one', async () => {
-  const materials = [
-    { name: 'PLA', type: 'PLA' },
-    { name: 'Generic PETG', type: 'PETG' },
-  ];
+  vi.mocked(fetchProfiles).mockResolvedValue({
+    ...nozzleProfiles,
+    filaments: [offeredFilament('PLA', 'PLA'), offeredFilament('Generic PETG', 'PETG')],
+  });
   const spool = { slot: 254, name: 'Spool', type: 'PETG', color: null };
-  editor({}, { materials, spool });
-  expect(await screen.findByRole('button', { name: 'Generic PETG Material' })).toBeTruthy();
+  editor({}, { spool });
+  expect(await screen.findByRole('button', { name: /^Generic PETG/ })).toBeTruthy();
 });
 
 it('marks a slot nobody can slice for and slices nothing from it', async () => {
@@ -198,14 +224,14 @@ it('marks a slot nobody can slice for and slices nothing from it', async () => {
   await field('Position X (mm)');
   expect(screen.getByRole('button', { name: /Object$/ }).textContent).toContain('PA-CF · not offered for slicing');
   expect(screen.getByRole('alert').textContent).toMatch(/Slot 2 holds PA-CF, which is not offered/);
-  expect(button(/^Slice for/).disabled).toBe(true);
+  expect(button('Slice').disabled).toBe(true);
 });
 
 it('gives a typed number to the object it was typed for', async () => {
   editor({ objects: [plateObject, second] });
   fireEvent.change(await field('Position X (mm)'), { target: { value: '-12.5' } });
   // On a touch screen the other object is selected before the field loses the focus.
-  fireEvent.click(screen.getByRole('option', { name: 'cover' }));
+  fireEvent.click(screen.getByRole('option', { name: /cover$/ }));
   fireEvent.blur(await field('Position X (mm)'));
   await waitFor(() => expect(stored().map(({ x }) => x)).toEqual([-12.5, 120]));
   expect((await field('Position X (mm)')).value).toBe('120');
@@ -213,11 +239,11 @@ it('gives a typed number to the object it was typed for', async () => {
 
 it('keeps a change made between typing a number and leaving its field', async () => {
   editor();
-  fireEvent.change(await field('Position X (mm)'), { target: { value: '70' } });
-  fireEvent.click(button('90° around Z'));
-  fireEvent.blur(await field('Position X (mm)'));
-  await waitFor(() => expect(stored()[0]).toMatchObject({ x: 70 }));
-  expect(stored()[0].rotation[2]).toBeCloseTo(Math.SQRT1_2);
+  fireEvent.change(await field('Turn Z (°)'), { target: { value: '45' } });
+  await turnPart();
+  fireEvent.blur(await field('Turn Z (°)'));
+  await waitFor(() => expect(stored()).toHaveLength(1));
+  await waitFor(() => expect(stored()[0].rotation[2]).toBeCloseTo(Math.sin((67.5 * Math.PI) / 180)));
 });
 
 it('turns around every axis by a typed angle', async () => {
@@ -236,8 +262,9 @@ it('makes no more copies than a plate may hold, and says so', async () => {
   }));
   editor({ objects });
   await field('Position X (mm)');
-  expect(button('Copy').disabled).toBe(true);
+  fireEvent.click(button('Copy'));
   expect(screen.getByText(/at most 64 objects/)).toBeTruthy();
+  expect(saveFile).not.toHaveBeenCalled();
 });
 
 it('asks before an object is deleted and leaves the focus at the list', async () => {
@@ -248,7 +275,7 @@ it('asks before an object is deleted and leaves the focus at the list', async ()
   expect(dialog.textContent).toContain('“bracket” is removed');
   expect(screen.getAllByText('bracket').length).toBeGreaterThan(0);
   fireEvent.click([...dialog.querySelectorAll('button')].find((item) => item.textContent === 'Delete') as HTMLElement);
-  await waitFor(() => expect(screen.queryByRole('option', { name: 'bracket' })).toBeNull());
+  await waitFor(() => expect(screen.queryByRole('option', { name: /bracket$/ })).toBeNull());
   await waitFor(() => expect(document.activeElement?.closest('[role=listbox]')).toBeTruthy());
 });
 
@@ -258,14 +285,14 @@ it('moves the focus from a button that goes away to the one in its place', async
   editor();
   await field('Position X (mm)');
   vi.mocked(fetchJob).mockResolvedValue(waiting);
-  act(() => button(/^Slice for/).focus());
-  fireEvent.click(button(/^Slice for/));
+  act(() => button('Slice').focus());
+  fireEvent.click(button('Slice'));
   const cancel = await screen.findByRole('button', { name: 'Cancel' });
   await waitFor(() => expect(document.activeElement).toBe(cancel));
 
   vi.mocked(fetchJob).mockResolvedValue({ ...waiting, state: 'cancelled' });
   fireEvent.click(cancel);
-  await waitFor(() => expect(document.activeElement).toBe(screen.queryByRole('button', { name: /^Slice for/ })));
+  await waitFor(() => expect(document.activeElement).toBe(screen.queryByRole('button', { name: 'Slice' })));
 });
 
 it('leaves the focus where the person put it when a slice ends', async () => {
@@ -275,7 +302,7 @@ it('leaves the focus where the person put it when a slice ends', async () => {
   await screen.findByRole('button', { name: 'Cancel' });
   act(() => x.focus());
   vi.mocked(fetchJob).mockResolvedValue({ ...waiting, state: 'cancelled' });
-  await screen.findByRole('button', { name: /^Slice for/ });
+  await screen.findByRole('button', { name: 'Slice' });
   expect(document.activeElement).toBe(x);
 });
 
@@ -319,18 +346,15 @@ describe('a project that is changed elsewhere too', () => {
     expect(saveFile).not.toHaveBeenCalled();
 
     // The pressed button is gone.
-    await waitFor(() => expect(document.activeElement).toBe(button(/^Slice again for/)));
-
-    vi.mocked(sliceFile).mockResolvedValue({ ...waiting, id: 3, revision: 'r2' });
-    fireEvent.click(button(/^Slice again for/));
-    await waitFor(() => expect(sliceFile).toHaveBeenCalledWith(5, 3, 'r2', null));
+    await waitFor(() => expect(document.activeElement).toBe(button('Print')));
   });
 
   it('slices only what is shown, and offers the slice before no more', async () => {
-    vi.mocked(fetchJob).mockResolvedValue(doneJob);
+    const failed = { ...doneJob, id: 2, state: 'failed' as const, stats: null, fileId: null };
+    vi.mocked(fetchJob).mockResolvedValue({ ...failed, previous: doneJob });
     vi.mocked(sliceFile).mockRejectedValue(new PrintersApiError('Changed.', 409, 'project_changed'));
     editor();
-    fireEvent.click(await screen.findByRole('button', { name: /^Slice again for/ }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Slice again' }));
     await waitFor(() => expect(changed()).toBeTruthy());
     expect(screen.queryByText(/ready for/)).toBeNull();
     expect(sliceFile).toHaveBeenCalledWith(5, 3, 'r1', null);
@@ -344,7 +368,7 @@ describe('a project that is changed elsewhere too', () => {
     vi.mocked(sliceFile).mockResolvedValue({ ...waiting, revision: 'r3' });
     await enter('Position X (mm)', '70');
     expect(changed()).toBeNull();
-    fireEvent.click(button(/^Slice again for/));
+    fireEvent.click(button('Slice again'));
     await waitFor(() => expect(sliceFile).toHaveBeenLastCalledWith(5, 3, 'r3', null));
     expect(changed()).toBeNull();
   });
@@ -369,7 +393,7 @@ describe('a project that is changed elsewhere too', () => {
     await enter('Position X (mm)', '70');
     await waitFor(() => expect(saveFile).toHaveBeenCalled());
     await act(async () => undefined);
-    await waitFor(() => expect(button(/^Slice again for/)).toBeTruthy());
+    await waitFor(() => expect(button('Slice again')).toBeTruthy());
     expect(changed()).toBeNull();
   });
 
@@ -380,7 +404,14 @@ describe('a project that is changed elsewhere too', () => {
     cleanup();
     vi.mocked(fetchJob).mockReturnValue(new Promise(() => undefined));
     mount(
-      <ProjectEditor project={elsewhere} context={slicerContext} isOwn isNewHere={false} onPrinter={vi.fn()} />,
+      <ProjectEditor
+        project={elsewhere}
+        context={slicerContext}
+        isOwn
+        isNewHere={false}
+        backTo="/printer-slicer"
+        onPrinter={vi.fn()}
+      />,
       '/',
       client,
     );
@@ -420,7 +451,7 @@ describe('a project that is changed elsewhere too', () => {
     vi.mocked(sliceFile).mockResolvedValue({ ...waiting, revision: 'r3' });
     editor();
     await field('Position X (mm)');
-    fireEvent.click(button(/^Slice for/));
+    fireEvent.click(button('Slice'));
     await waitFor(() => expect(sliceFile).toHaveBeenCalledWith(5, 3, 'r1', null));
     savesAs('r3');
     vi.mocked(fetchJob).mockResolvedValue({ ...waiting, revision: 'r3' });
@@ -436,7 +467,7 @@ describe('a project that is changed elsewhere too', () => {
     vi.mocked(sliceFile).mockResolvedValue(waiting);
     editor();
     await field('Position X (mm)');
-    fireEvent.click(button(/^Slice for/));
+    fireEvent.click(button('Slice'));
     await screen.findByText('Waiting to be sliced');
     vi.mocked(fetchJob).mockResolvedValue({ ...doneJob, revision: 'r2' });
     await pass(1_600);
@@ -459,14 +490,14 @@ it('keeps the result of the slice before a failed one, to print or to slice agai
   vi.mocked(fetchJob).mockResolvedValue({ ...failed, previous: doneJob });
   editor();
   expect(await screen.findByText(/ready for/)).toBeTruthy();
-  expect(button(/^Slice again for/)).toBeTruthy();
+  expect(button('Slice again')).toBeTruthy();
 });
 
 it('does not show one from before a failure that is not of the plate any more', async () => {
   const failed = { ...doneJob, id: 2, state: 'failed' as const, stats: null, fileId: null };
   vi.mocked(fetchJob).mockResolvedValue({ ...failed, previous: { ...doneJob, outdated: true } });
   editor();
-  expect(await screen.findByRole('button', { name: /^Slice again for/ })).toBeTruthy();
+  expect(await screen.findByRole('button', { name: 'Slice again' })).toBeTruthy();
   expect(screen.queryByText(/ready for/)).toBeNull();
 });
 
@@ -480,7 +511,7 @@ it.each([
 });
 
 it.each([
-  [true, /Not used on this printer: Walls/],
+  [true, /Not used with this printer and nozzle: Walls/],
   [false, /Not available to you on this printer: Walls/],
 ])('says why a setting is left out (may set it: %s)', async (advanced, text) => {
   // Out of the printer's range when the person may set it, merely not theirs to set when not.
@@ -492,7 +523,7 @@ it('does not offer to slice for a printer whose profile is gone, and says why', 
   editor({}, { profileMissing: true });
   expect(await screen.findByText(/slicing profile of this printer is not available/)).toBeTruthy();
   await field('Position X (mm)');
-  expect(button(/^Slice for/).disabled).toBe(true);
+  expect(button('Slice').disabled).toBe(true);
 });
 
 it('shows the result although a save before the last one failed', async () => {
@@ -505,7 +536,7 @@ it('shows the result although a save before the last one failed', async () => {
   await pass(800);
   await enter('Position X (mm)', '75');
   vi.mocked(fetchJob).mockResolvedValue(doneJob);
-  fireEvent.click(button(/^Slice for/));
+  fireEvent.click(button('Slice'));
   await pass(5_000);
   await act(async () => fail());
   await pass(2_000);
@@ -518,16 +549,17 @@ it('shows the result although a save before the last one failed', async () => {
 
 it('keeps watching a new slice when an answer about the one before arrives late', async () => {
   vi.useFakeTimers({ shouldAdvanceTime: true });
-  vi.mocked(fetchJob).mockResolvedValue(doneJob);
+  const failed = { ...doneJob, state: 'failed' as const, stats: null, fileId: null };
+  vi.mocked(fetchJob).mockResolvedValue(failed);
   editor();
-  await screen.findByRole('button', { name: /^Slice again for/ });
+  await screen.findByRole('button', { name: 'Slice' });
   let late: () => void = () => undefined;
-  vi.mocked(fetchJob).mockReturnValueOnce(new Promise((resolve) => (late = () => resolve(doneJob))));
+  vi.mocked(fetchJob).mockReturnValueOnce(new Promise((resolve) => (late = () => resolve(failed))));
   await act(async () => void window.dispatchEvent(new Event('visibilitychange')));
   const next = { ...waiting, id: 2 };
   vi.mocked(sliceFile).mockResolvedValue(next);
   vi.mocked(fetchJob).mockResolvedValue(next);
-  fireEvent.click(button(/^Slice again for/));
+  fireEvent.click(button('Slice'));
   await screen.findByText('Waiting to be sliced');
   await act(async () => late());
   await pass(100);
@@ -620,7 +652,7 @@ describe('saving', () => {
     await waitFor(() => expect(addModel).toHaveBeenCalled());
     await arrive({ ...withLid, writes: { common: 'another', printer: null }, revision: 'r8' });
     expect(await screen.findByText('Changed elsewhere')).toBeTruthy();
-    expect(screen.queryByRole('option', { name: 'lid' })).toBeNull();
+    expect(screen.queryByRole('option', { name: /lid$/ })).toBeNull();
   });
 
   it('lets the person go without a question once the change under way is saved', async () => {
@@ -659,11 +691,11 @@ it('slices nothing before every model is loaded, and takes no picture without on
   });
   await waitFor(() => expect(fetchMesh).toHaveBeenCalledTimes(2));
   await act(async () => load(meshBytes(20, 20)));
-  expect(button(/^Slice for/).disabled).toBe(true);
+  expect(button('Slice').disabled).toBe(true);
   await act(async () => refuse(new Error()));
-  await waitFor(() => expect(button(/^Slice for/).disabled).toBe(false));
+  await waitFor(() => expect(button('Slice').disabled).toBe(false));
   vi.mocked(sliceFile).mockResolvedValue(doneJob);
-  fireEvent.click(button(/^Slice for/));
+  fireEvent.click(button('Slice'));
   await waitFor(() => expect(sliceFile).toHaveBeenCalled());
   expect(vi.mocked(sliceFile).mock.calls[0][3]).toBeNull();
 });
@@ -673,10 +705,11 @@ it('says that the result was deleted when a tab that still shows it tries to sta
   vi.mocked(fetchMachineView).mockResolvedValue({ ...machineView, state: 'idle' });
   vi.mocked(startPrint).mockRejectedValue(new PrintersApiError('The file does not exist.', 404, 'file_missing'));
   editor();
+  await pickTool('Print');
   fireEvent.click(await screen.findByRole('checkbox', { name: /print bed/i }));
   fireEvent.click(button('Start print'));
   expect(await screen.findByText('The sliced result was deleted. Slice again.')).toBeTruthy();
-  expect(screen.queryByRole('button', { name: 'Start print' })).toBeNull();
+  expect(button('Start print').disabled).toBe(true);
   expect(screen.queryByText('The file does not exist.')).toBeNull();
 });
 
@@ -688,6 +721,7 @@ it('says whose files hold the result of another person’s file', async () => {
       context={slicerContext}
       isOwn={false}
       isNewHere={false}
+      backTo="/printer-slicer"
       onPrinter={vi.fn()}
     />,
   );
@@ -714,7 +748,14 @@ it.each([true, false])(
     vi.mocked(saveFile).mockImplementation(() => new Promise((resolve) => (answer = () => resolve(slicerProject))));
     const onPrinter = vi.fn();
     const { unmount } = mount(
-      <ProjectEditor project={slicerProject} context={slicerContext} isOwn isNewHere={false} onPrinter={onPrinter} />,
+      <ProjectEditor
+        project={slicerProject}
+        context={slicerContext}
+        isOwn
+        isNewHere={false}
+        backTo="/printer-slicer"
+        onPrinter={onPrinter}
+      />,
     );
     await enter('Position X (mm)', '70');
     fireEvent.click(button('Change'));

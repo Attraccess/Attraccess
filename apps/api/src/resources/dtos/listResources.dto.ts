@@ -2,6 +2,7 @@ import { ApiProperty } from '@nestjs/swagger';
 import { IsOptional, IsInt, Min, IsString, IsBoolean } from 'class-validator';
 import { Type } from 'class-transformer';
 import { ToBoolean } from '../../common/request-transformers';
+import { IdListFilter } from '../../common/validation/id-list-filter.decorator';
 
 export class ListResourcesDto {
   @ApiProperty({
@@ -46,14 +47,7 @@ export class ListResourcesDto {
   @Type(() => Number)
   groupId?: number;
 
-  @ApiProperty({
-    description: 'Resource IDs to filter resources',
-    required: false,
-    type: [Number],
-  })
-  @IsInt({ each: true })
-  @IsOptional()
-  @Type(() => Number)
+  @IdListFilter('Resource IDs to filter resources')
   ids?: number[];
 
   @ApiProperty({

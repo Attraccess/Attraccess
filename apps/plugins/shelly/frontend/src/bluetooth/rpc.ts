@@ -5,6 +5,7 @@
 //   4. read the data char until that many bytes have arrived.
 // Calls the device answers with 401 are replayed with SHA-256 digest auth once
 // credentials are set.
+import { withDeadline } from './deadline';
 import { buildRpcAuth, parseChallenge, type DigestChallenge } from './digest';
 import { RpcError, ShellyBleError } from './errors';
 import { writeChunk, type RpcChannel } from './gatt';
@@ -41,16 +42,6 @@ interface RpcEnvelope {
   id?: number;
   result?: unknown;
   error?: { code?: number; message?: string };
-}
-
-/** Maps any transport-level failure to a link-lost error, never echoing request data. */
-async function transport<T>(action: () => Promise<T>): Promise<T> {
-  try {
-    return await action();
-  } catch (err) {
-    if (err instanceof ShellyBleError) throw err;
-    throw new ShellyBleError('linkLost', 'The Bluetooth connection to the device was lost');
-  }
 }
 
 function timeoutError(): ShellyBleError {
@@ -131,6 +122,22 @@ export class ShellyBleRpc implements AuthenticatingRpc {
     throw new ShellyBleError('wrongPassword', `${method}: the admin password was rejected`);
   }
 
+  /**
+   * One GATT operation. A failure becomes a link-lost error that never echoes request data. The browser puts no limit
+   * on an operation, so one the device never confirms times out here and leaves the link unusable.
+   */
+  private async transport<T>(action: () => Promise<T>): Promise<T> {
+    try {
+      return await withDeadline(this.timeoutMs, action, () => {
+        this.outOfStep = true;
+        return timeoutError();
+      });
+    } catch (err) {
+      if (err instanceof ShellyBleError) throw err;
+      throw new ShellyBleError('linkLost', 'The Bluetooth connection to the device was lost');
+    }
+  }
+
   private authFor(challenge: DigestChallenge, creds: { username: string; password: string }) {
     this.nc += 1;
     return buildRpcAuth(challenge, creds.username, creds.password, undefined, this.nc);
@@ -158,12 +165,10 @@ export class ShellyBleRpc implements AuthenticatingRpc {
       }),
     );
 
-    await transport(async () => {
-      await writeChunk(this.channel.txControl, uint32BE(frame.length));
-      for (let offset = 0; offset < frame.length; offset += this.chunkSize) {
-        await writeChunk(this.channel.data, frame.subarray(offset, offset + this.chunkSize));
-      }
-    });
+    await this.transport(() => writeChunk(this.channel.txControl, uint32BE(frame.length)));
+    for (let offset = 0; offset < frame.length; offset += this.chunkSize) {
+      await this.transport(() => writeChunk(this.channel.data, frame.subarray(offset, offset + this.chunkSize)));
+    }
 
     const deadline = this.now() + timeoutMs;
     for (;;) {
@@ -193,7 +198,7 @@ export class ShellyBleRpc implements AuthenticatingRpc {
         this.outOfStep = true;
         throw timeoutError();
       }
-      const view = await transport(() => this.channel.data.readValue());
+      const view = await this.transport(() => this.channel.data.readValue());
       if (view.byteLength === 0) {
         throw new ShellyBleError('linkLost', 'The device stopped sending its response');
       }
@@ -207,7 +212,7 @@ export class ShellyBleRpc implements AuthenticatingRpc {
 
   private async awaitResponseLength(deadline: number): Promise<number> {
     for (;;) {
-      const view = await transport(() => this.channel.rxControl.readValue());
+      const view = await this.transport(() => this.channel.rxControl.readValue());
       const length = view.byteLength >= 4 ? view.getUint32(0, false) : 0;
       if (length > 0) return length;
       if (this.now() >= deadline) throw timeoutError();

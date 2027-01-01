@@ -33,6 +33,12 @@ const isNews = (device: DeviceDetailsDto, { name, health, readings }: ValuesUpda
     return known !== undefined && known.value !== reading.value;
   });
 
+/** Whether the server has a value the loaded device has no place for: a device just added tells its parts late. */
+const hasUnknownState = (device: DeviceDetailsDto, { readings }: ValuesUpdate) =>
+  readings.some(
+    ({ part, state }) => !device.parts.find(({ key }) => key === part)?.states.some(({ key }) => key === state),
+  );
+
 /** Values, health and what needs attention, pushed by the server and put into the loaded device. */
 const withValues = (device: DeviceDetailsDto, update: ValuesUpdate) => {
   const readings = new Map(update.readings.map(({ part, state, reading }) => [`${part}/${state}`, reading]));
@@ -54,8 +60,8 @@ const withValues = (device: DeviceDetailsDto, update: ValuesUpdate) => {
  * The device of the page and what it reports while the page is open and visible: values and health go into the loaded
  * device at once, events are kept for the page. A live update carries attention notes only when the provider described the
  * device anew. Others (such as a low battery) may follow from a value, so news also has the device asked again, a few
- * seconds later. The device is asked again every few seconds while live
- * updates are not connected; a hidden browser tab neither observes the device nor asks.
+ * seconds later. A value of a part the page does not know has it asked at once. The device is asked again every few
+ * seconds while live updates are not connected; a hidden browser tab neither observes the device nor asks.
  */
 export function useDeviceLive(provider: string, deviceId: string) {
   const queryClient = useQueryClient();
@@ -67,10 +73,13 @@ export function useDeviceLive(provider: string, deviceId: string) {
   // Read when the query sets its timer, after the render that changed it.
   const isLiveRef = useRef(false);
   const refresh = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  // Asked at once only the first time: the answer may still lack the part, and the next updates must not hurry it.
+  const hasAskedForParts = useRef(false);
   useEffect(
     () => () => {
       clearTimeout(refresh.current);
       refresh.current = undefined;
+      hasAskedForParts.current = false;
     },
     [target],
   );
@@ -106,10 +115,14 @@ export function useDeviceLive(provider: string, deviceId: string) {
       const loaded = queryClient.getQueryData<DeviceDetailsDto>(queryKey);
       if (!loaded) return;
       queryClient.setQueryData<DeviceDetailsDto>(queryKey, withValues(loaded, update));
-      if (!isNews(loaded, update)) return;
+      const askAgain = () => void queryClient.invalidateQueries({ queryKey, exact: true });
+      const isIncomplete = hasUnknownState(loaded, update);
+      if (isIncomplete && !hasAskedForParts.current) askAgain();
+      hasAskedForParts.current = isIncomplete;
+      if (!isIncomplete && !isNews(loaded, update)) return;
       refresh.current ??= setTimeout(() => {
         refresh.current = undefined;
-        void queryClient.invalidateQueries({ queryKey, exact: true });
+        askAgain();
       }, ATTENTION_REFRESH_MS);
     },
     [queryClient, provider, deviceId, target],

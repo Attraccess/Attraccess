@@ -49,7 +49,7 @@ Every code works once. Attraccess then sends you an email that says how many are
 
 ## Create an account
 
-**You got an invitation by email:** open the link, choose a password and select **Accept Invitation**. You are signed in.
+**You got an invitation by email:** open the link, choose a password and select **Accept invitation**. You are signed in.
 
 **Without an invitation:**
 
@@ -68,6 +68,8 @@ If there is no **Create an account**, your workshop creates the accounts itself.
 2. Enter your email address and select **Send password reset link**
 3. Open the link in the email. It works for 24 hours
 4. Choose a new password
+
+If the page says **This link no longer works**, the link was already used, has expired, was replaced by a newer one or is incomplete. Select **Request a new link** and use the newest email.
 
 > [!NOTE]
 > **No email?** Look in your spam folder. After several requests in a row no more emails are sent for a while, so use the newest link you have. If you sign in with your company account, you get no email: change your password there. If your workshop removes the company login, you get an email with a link to set a password. Otherwise ask an administrator.

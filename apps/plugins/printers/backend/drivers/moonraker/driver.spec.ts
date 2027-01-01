@@ -63,7 +63,7 @@ describe('moonraker driver', () => {
     await start();
     fake.klippy('shutdown');
     await until(() => snapshot().state === 'error', 'error');
-    await until(() => snapshot().faults[0]?.text === 'MCU shutdown: Timer too close', 'the reason');
+    await until(() => snapshot().faults[0]?.text.en === 'MCU shutdown: Timer too close', 'the reason');
     expect(snapshot().faults[0]).toMatchObject({ code: 'klippy.shutdown', severity: 'serious' });
     expect(snapshot().online).toBe(true);
     fake.klippy('ready');

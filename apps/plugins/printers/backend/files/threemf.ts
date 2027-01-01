@@ -10,6 +10,8 @@ import {
   MAX_LINE_LENGTH,
   MAX_PLATES,
   modelName,
+  nozzleDiameter,
+  plateType,
 } from './limits';
 import type { SlicedFileInfo, SlicedPlate } from './sliced-file';
 import { readZipEntries } from './zip';
@@ -19,7 +21,7 @@ const PLATE_GCODE = /^Metadata\/plate_([1-9]\d{0,2})\.gcode$/;
 const PLATE_IMAGE = /^Metadata\/plate_[1-9]\d{0,2}\.png$/;
 const CONFIG = ['Metadata/slice_info.config', 'Metadata/project_settings.config'];
 
-type PlateSummary = Omit<SlicedPlate, 'preview'>;
+type PlateSummary = Omit<SlicedPlate, 'preview' | 'nozzle' | 'plateType'>;
 
 const attribute = (tag: string, name: string): string | null =>
   new RegExp(`\\s${name}="([^"]*)"`).exec(tag)?.[1] ?? null;
@@ -73,14 +75,20 @@ function readPlates(xml: string): Map<number, PlateSummary> {
   return plates;
 }
 
-function readPrinterModel(json: Buffer | undefined): string | null {
-  if (!json) return null;
+/** What the settings of the whole file say. */
+function readProject(json: Buffer | undefined) {
+  let settings: Record<string, unknown> = {};
   try {
-    const model: unknown = (JSON.parse(json.toString('utf8')) as Record<string, unknown>)['printer_model'];
-    return typeof model === 'string' ? modelName(model) : null;
+    settings = (JSON.parse(json?.toString('utf8') ?? '{}') ?? {}) as Record<string, unknown>;
   } catch {
-    return null;
+    // Then nothing of it is known.
   }
+  const { printer_model: model, nozzle_diameter: nozzles, curr_bed_type: plate } = settings;
+  return {
+    printerModel: typeof model === 'string' ? modelName(model) : null,
+    nozzle: nozzleDiameter(Array.isArray(nozzles) ? nozzles.map(String) : []),
+    plateType: plateType(plate),
+  };
 }
 
 export async function parse3mf(path: string): Promise<SlicedFileInfo> {
@@ -95,13 +103,16 @@ export async function parse3mf(path: string): Promise<SlicedFileInfo> {
     LIMITS,
   );
   const sliced = readPlates(entries.get(CONFIG[0])?.toString('utf8') ?? '');
+  const { printerModel, nozzle, plateType: bed } = readProject(entries.get(CONFIG[1]));
   // Only plates with G-code can be printed: a project file that was never sliced has none.
   const plates = [...gcodePlates]
     .sort((a, b) => a - b)
     .slice(0, MAX_PLATES)
     .map((plate) => ({
       ...(sliced.get(plate) ?? { plate, grams: null, durationSeconds: null, filaments: [] }),
+      nozzle,
+      plateType: bed,
       preview: entries.get(`Metadata/plate_${plate}.png`) ?? null,
     }));
-  return { plates, printerModel: readPrinterModel(entries.get(CONFIG[1])) };
+  return { plates, printerModel };
 }

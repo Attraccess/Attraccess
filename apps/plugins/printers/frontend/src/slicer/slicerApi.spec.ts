@@ -39,7 +39,7 @@ const calls: Record<string, [handler: string, call: () => Promise<unknown>]> = {
   fetchStandings: ['printers', () => api.fetchStandings(5)],
   deleteModel: ['remove', () => api.deleteModel(5)],
   fetchFileOn: ['view', () => api.fetchFileOn(5, 3)],
-  addModel: ['addModel', () => api.addModel(5, 3, file, { write: 'w1', seen: null })],
+  addModel: ['addModel', () => api.addModel(5, 3, file, { write: 'w1', seen: null, keep: [] })],
   saveFile: ['update', () => api.saveFile(5, 3, { name: 'x' })],
   sliceFile: ['slice', () => api.sliceFile(5, 3, 'r1', null)],
   fetchJob: ['job', () => api.fetchJob(5, 3)],
@@ -54,7 +54,11 @@ const calls: Record<string, [handler: string, call: () => Promise<unknown>]> = {
   saveSlicerSettings: ['save', () => api.saveSlicerSettings({ concurrency: 1 })],
   fetchSlicerStatus: ['status', () => api.fetchSlicerStatus()],
   fetchMachineProfiles: ['machines', () => api.fetchMachineProfiles()],
-  fetchMachineOptions: ['options', () => api.fetchMachineOptions('BBL', 'A1 mini')],
+  fetchProfiles: ['profiles', () => api.fetchProfiles(3, 'n04')],
+  fetchMachineOptions: [
+    'options',
+    () => api.fetchMachineOptions({ source: 'builtin', vendor: 'BBL', name: 'A1 mini' }),
+  ],
   fetchImportedProfiles: ['imported', () => api.fetchImportedProfiles()],
   importProfile: ['import', () => api.importProfile('{}')],
   deleteProfile: ['removeProfile', () => api.deleteProfile(4)],
@@ -81,9 +85,10 @@ it.each(Object.entries(calls))('%s asks a route the backend has', async (_name, 
 
 it('tells why a model or the layers cannot be loaded, in the language of the page', async () => {
   const text = { en: 'The project does not exist.', de: 'Das Projekt gibt es nicht.' };
-  answer(JSON.stringify({ message: text.en, code: 'project_missing', text }), 404);
+  const help = { en: 'https://wiki.example/en', de: 'https://wiki.example/de' };
+  answer(JSON.stringify({ message: text.en, code: 'project_missing', text, help }), 404);
   const refused = await api.fetchMesh(5, 'm1').catch((failure: unknown) => failure);
-  expect(refused).toMatchObject({ status: 404, code: 'project_missing' });
+  expect(refused).toMatchObject({ status: 404, code: 'project_missing', help });
   expect(errorText(refused, 'de')).toBe(text.de);
 
   answer('<html>Bad gateway</html>', 502);
@@ -100,12 +105,16 @@ it('reads the layers the way the backend writes them', () => {
     ';LAYER_CHANGE',
     ';Z:0.2',
     ';TYPE:Outer wall',
+    ';WIDTH:0.42',
+    ';HEIGHT:0.2',
     'G1 X10 Y10',
     'G1 X20 Y10 E1',
     ';LAYER_CHANGE',
     ';Z:0.4',
     'T1',
     ';TYPE:Brücke',
+    ';WIDTH:0.6',
+    ';HEIGHT:0.28',
     'G1 X20 Y30.5 E1',
     'G1 X5 Y30.5 E1',
   ].join('\n');
@@ -119,5 +128,9 @@ it('reads the layers the way the backend writes them', () => {
   expect([...read.lines]).toEqual([10, 10, 20, 10, 20, 10, 20, 30.5, 20, 30.5, 5, 30.5]);
   expect([...read.feature].map((index) => read.features[index])).toEqual(['Outer wall', 'Brücke', 'Brücke']);
   expect([...read.tool]).toEqual([0, 1, 1]);
+  expect([[...read.width], [...read.height]]).toEqual([
+    [42, 60, 60],
+    [20, 28, 28],
+  ]);
   expect(read.truncated).toBe(false);
 });

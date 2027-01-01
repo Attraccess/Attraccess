@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react';
 import { Spinner } from '@heroui/react';
 import { Button, StatusAlert, useTranslations } from '@attraccess/plugins-frontend-ui';
 import { useQueryClient } from '@tanstack/react-query';
@@ -12,7 +13,7 @@ import {
 import { CopyInstanceIdButton } from '../../../../components/licenseRequest/CopyInstanceIdButton';
 import { LicenseRequestMailLink } from '../../../../components/licenseRequest/LicenseRequestMailLink';
 import { LICENSE_CONTACT_EMAIL } from '../../../../components/licenseRequest/licenseRequestMailto';
-import { useToastMessage } from '../../../../components/toastProvider';
+import { isSetupClosedError } from '../../../../utils/apiError';
 import en from './en.json';
 import de from './de.json';
 
@@ -35,14 +36,27 @@ interface LicenseRequestProps {
   onEnterKey: () => void;
   onSkip: () => void;
   onBack: () => void;
+  onSetupClosed: () => void;
 }
 
 /** No key yet: how to request a license, and whether it can arrive by itself. The wizard notices when it did. */
-export function LicenseRequest({ isActive, url, onEnterKey, onSkip, onBack }: Readonly<LicenseRequestProps>) {
+export function LicenseRequest({
+  isActive,
+  url,
+  onEnterKey,
+  onSkip,
+  onBack,
+  onSetupClosed,
+}: Readonly<LicenseRequestProps>) {
   const { t } = useTranslations({ en, de });
-  const toast = useToastMessage();
+  /** What "Check again" found, when the step does not say it anyway. */
+  const [checkResult, setCheckResult] = useState<'notYet' | 'noAnswer' | 'loadFailed' | null>(null);
   const queryClient = useQueryClient();
-  const { data: status, isFetchedAfterMount } = useGetFirstTimeSetupLicenseServer({}, undefined, {
+  const {
+    data: status,
+    error: statusError,
+    isFetchedAfterMount,
+  } = useGetFirstTimeSetupLicenseServer({}, undefined, {
     enabled: isActive,
     refetchInterval: STATUS_POLL_MS,
   });
@@ -53,21 +67,34 @@ export function LicenseRequest({ isActive, url, onEnterKey, onSkip, onBack }: Re
       const setup = queryClient.getQueryData<FirstTimeSetupStatusDto>(UseGetFirstTimeSetupStatusKeyFn());
       // With a license the step says so itself.
       if (setup?.stepsCompleted.license) return;
-      if (next.connection === 'unreachable') toast.warning({ title: t('request.unreachable.title') });
-      else toast.info({ title: t('request.notYet.title'), description: t('request.notYet.description') });
+      setCheckResult(next.connection === 'unreachable' ? 'noAnswer' : 'notYet');
     },
-    onError() {
+    onError(error) {
+      if (isSetupClosedError(error)) {
+        onSetupClosed();
+        return;
+      }
       // Attraccess did not answer, for example because the license it just fetched restarts it.
       queryClient.invalidateQueries({ queryKey: UseGetFirstTimeSetupStatusKeyFn() });
-      toast.error({ title: t('request.loadFailed.title'), description: t('request.loadFailed.description') });
+      setCheckResult('loadFailed');
     },
   });
+  const isClosed = isSetupClosedError(statusError);
+  useEffect(() => {
+    if (isClosed) onSetupClosed();
+  }, [isClosed, onSetupClosed]);
 
   // Not `isError`: every new try resets it as long as there is no answer.
   const state = requestState(status, isFetchedAfterMount);
   const instanceId = status?.instanceId;
   const needsKey = state === 'off' || state === 'unreachable';
   const email = LICENSE_CONTACT_EMAIL;
+  // Gone once the connection is back.
+  const shownResult = checkResult === 'noAnswer' && state !== 'unreachable' ? null : checkResult;
+  const startCheck = () => {
+    setCheckResult(null);
+    checkAgain({});
+  };
 
   return (
     <>
@@ -93,7 +120,7 @@ export function LicenseRequest({ isActive, url, onEnterKey, onSkip, onBack }: Re
             <code className="min-w-0 break-all text-sm" data-cy="setup-instance-id">
               {instanceId}
             </code>
-            <CopyInstanceIdButton instanceId={instanceId} />
+            <CopyInstanceIdButton instanceId={instanceId} showsResultInline />
           </div>
         </div>
       )}
@@ -103,10 +130,20 @@ export function LicenseRequest({ isActive, url, onEnterKey, onSkip, onBack }: Re
           {t(`request.${state}`)}
         </div>
       )}
+      <div role="status">
+        {shownResult && (
+          <StatusAlert
+            status={shownResult === 'notYet' ? 'default' : 'warning'}
+            title={t(`request.${shownResult}.title`)}
+          >
+            {t(`request.${shownResult}.description`)}
+          </StatusAlert>
+        )}
+      </div>
       <div className="flex flex-wrap gap-2">
         {(needsKey || state === 'waiting') && <LicenseRequestMailLink instanceId={instanceId} url={url} />}
         {(state === 'waiting' || state === 'unreachable') && (
-          <Button variant="secondary" isPending={isChecking} onPress={() => checkAgain({})}>
+          <Button variant="secondary" isPending={isChecking} onPress={startCheck}>
             {t('request.checkAgain')}
           </Button>
         )}

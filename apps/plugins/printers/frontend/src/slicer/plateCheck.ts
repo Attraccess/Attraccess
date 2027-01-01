@@ -2,6 +2,7 @@
 import { colorUses, slotPicker } from '../../../shared/slicer/colors';
 import { footprint, placementIssue, type PlacementIssue, type Rect } from '../../../shared/slicer/geometry';
 import { isOffered } from '../../../shared/slicer/materials';
+import type { OfferedFilament } from '../../../shared/slicer/materials';
 import type { BuildVolume, FilamentSlot, MeshInfo, PlateObject, SlicerContext } from '../../../shared/slicer/types';
 import { hasOverhangs, placedBounds, type DisplayMesh } from './scene/meshData';
 import { slotName } from '../shared/slotName';
@@ -54,10 +55,12 @@ export interface PlateColors {
 export function plateColors(
   objects: PlateObject[],
   meshInfos: MeshInfo[],
-  { slots, spool, materials }: Pick<SlicerContext, 'slots' | 'spool' | 'materials'>,
+  { slots, spool }: Pick<SlicerContext, 'slots' | 'spool'>,
+  /** Missing while they are read: then nothing is refused yet. */
+  filaments: readonly OfferedFilament[] | undefined,
 ): PlateColors {
   const meshOf = (id: string) => meshInfos.find((mesh) => mesh.id === id);
-  const offered = (slot: FilamentSlot) => isOffered(slot.type, materials);
+  const offered = (slot: FilamentSlot) => !filaments || isOffered(slot, filaments);
   const pick = slotPicker(objects, meshOf, slots, offered);
   const slotFor = (chosen: number | null, color: string | null) => {
     const number = pick(chosen, color);

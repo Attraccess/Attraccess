@@ -146,6 +146,15 @@ describe('the device management service', () => {
     );
   });
 
+  it('hands on why an action did not work in both languages, when the device has a sentence', async () => {
+    const run = () => service.runAction(device, { part: 'main', action: 'dim', arguments: { level: 40 } }, actor, none);
+    const reasonText = { en: 'The lid is open.', de: 'Der Deckel ist offen.' };
+    provider.answer = async () => ({ outcome: 'rejected', reason: reasonText.en, reasonText });
+    await expect(run()).resolves.toMatchObject({ outcome: 'rejected', reason: reasonText.en, reasonText });
+    provider.answer = async () => ({ outcome: 'rejected', reason: 'busy' });
+    await expect(run()).resolves.toMatchObject({ reason: 'busy', reasonText: null });
+  });
+
   it('refuses an argument that does not fit with a 400, and neither sends nor audits it', async () => {
     const run = (level: unknown) =>
       service.runAction(device, { part: 'main', action: 'dim', arguments: { level } }, actor, none);

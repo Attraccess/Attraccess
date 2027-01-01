@@ -1,6 +1,7 @@
 // Profiles a manager imports from OrcaSlicer.
-import type { ProfileRef } from '../../shared/slicer/types';
-import { builtin, request, SETUP, SlicingRig } from '../testing/slicing-rig.test-utils';
+import { importedKey, type ProfileRef } from '../../shared/slicer/types';
+import { builtin, request, SETUP, SlicingRig, until } from '../testing/slicing-rig.test-utils';
+import { SlicerError } from './client';
 
 describe('imported profiles', () => {
   let slicing: SlicingRig;
@@ -20,9 +21,16 @@ describe('imported profiles', () => {
     const machine = await imported({ ...own, post_process: 'rm -rf /' });
     const pla = await imported({ type: 'filament', name: 'Our PLA', filament_type: ['PLA'] });
     slicing.slicer.named['standard'] = { compatible_printers: ['machine'] };
-    const materials = [{ name: 'PLA', profile: pla }];
-    const row = await slicing.setUp({ ...SETUP, machine, materials });
-    expect(row.machine).toMatchObject({ volume: { height: 150 }, materialTypes: { PLA: 'PLA' } });
+    const nozzle = importedKey(machine.id);
+    const row = await slicing.setUp({
+      ...SETUP,
+      nozzles: [{ ...SETUP.nozzles[0], machine }],
+      nozzle,
+      filaments: [importedKey(pla.id)],
+    });
+    expect(row.machine).toMatchObject({
+      [nozzle]: { name: 'Our printer', system: 'machine', volume: { height: 150 } },
+    });
 
     const project = await slicing.createProject();
     await expect(slicing.slice(project.id)).resolves.toMatchObject({ state: 'done' });
@@ -42,12 +50,36 @@ describe('imported profiles', () => {
     expect(context.json).toHaveBeenCalledWith(expect.objectContaining({ profileMissing: true }));
   });
 
+  it('are read later when the slicer was away, without anybody waiting for it', async () => {
+    const { id } = await imported({ type: 'filament', name: 'Our PLA', filament_type: ['PLA'] });
+    const rows = slicing.rig.store.tables.slicerProfiles;
+    await rows.update({ id }, { info: null });
+    let goAway: () => void = () => undefined;
+    const resolve = jest
+      .spyOn(slicing.rig.slicerClient, 'resolve')
+      .mockImplementation(() => new Promise((_, reject) => (goAway = () => reject(new SlicerError('unreachable')))));
+    const offer = () => slicing.controller.api.profiles(slicing.printerId, 'machine', request(2));
+    await offer();
+    await offer();
+    await until(() => resolve.mock.calls.length > 0);
+    goAway();
+    // It is left alone for a while, and then read.
+    await new Promise((done) => setTimeout(done, 20));
+    await offer();
+    expect(resolve).toHaveBeenCalledTimes(1);
+    resolve.mockRestore();
+    slicing.rig.passes(6 * 60);
+    await offer();
+    await until(async () => !!(await rows.findOne({ where: { id } }))?.info);
+  });
+
   it('are refused when the printer has several nozzles', async () => {
     const machine = { type: 'machine', name: 'Twin', inherits: 'machine' };
     for (const nozzles of [{ nozzle_diameter: ['0.4', '0.4'] }, { extruder_max_nozzle_count: ['1', '6'] }])
       await expect(imported({ ...machine, ...nozzles })).rejects.toMatchObject({ code: 'profile_nozzles' });
     slicing.slicer.named['twin'] = { nozzle_diameter: ['0.4', '0.4'] };
-    await expect(slicing.setUp({ ...SETUP, machine: builtin('twin') })).rejects.toMatchObject({
+    const twin = { ...SETUP, nozzles: [{ ...SETUP.nozzles[0], machine: builtin('twin') }], nozzle: 'twin' };
+    await expect(slicing.setUp(twin)).rejects.toMatchObject({
       code: 'profile_nozzles',
     });
   });

@@ -39,15 +39,10 @@ const makeUpdateDto = (overrides: Partial<UpdateSmtpSettingsDto> = {}): UpdateSm
   ...overrides,
 });
 
-const setupMockTransporter = (verifyResult: unknown = undefined, sendMailResult: unknown = undefined) => {
-  const verify = typeof verifyResult === 'function' ? verifyResult : jest.fn().mockResolvedValue(verifyResult ?? true);
-  const sendMail =
-    typeof sendMailResult === 'function'
-      ? sendMailResult
-      : jest.fn().mockResolvedValue(sendMailResult ?? { messageId: 'test-id' });
+const setupMockTransporter = (sendMail = jest.fn().mockResolvedValue({ messageId: 'test-id' })) => {
   const close = jest.fn();
-  (createTransport as jest.Mock).mockReturnValue({ verify, sendMail, close });
-  return { verify, sendMail, close };
+  (createTransport as jest.Mock).mockReturnValue({ sendMail, close });
+  return { sendMail, close };
 };
 
 const setupService = () => {

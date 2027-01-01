@@ -31,17 +31,20 @@ import {
   type Answer,
 } from './commands';
 import type { BambuConfig } from './config';
-import { CERTIFICATE_CHANGED, faults } from './faults';
-import { PrinterStorage, printable, withoutExtension } from './files';
+import { CERTIFICATE_CHANGED, faults, refusalOf } from './faults';
+import { PrinterStorage, printable, storedName, withoutExtension } from './files';
 import { readJobMetadata } from './metadata';
 import { type BambuModel, modelOfSerial } from './models';
 import { type MqttSession, openMqttSession } from './mqtt-session';
 import {
   chamberLight,
+  externalSpoolId,
   materials,
   mergeReport,
+  nozzleDiameter,
   printState,
   progress,
+  seriousMessages,
   signatureRequired,
   startsJob,
   temperatures,
@@ -65,6 +68,8 @@ export class BambuConnection implements PrinterConnection {
   private session: MqttSession | null = null;
   private report: Report = {};
   private state: PrinterState | null = null;
+  /** Serious messages that were there when the running job began. */
+  private standing: string[] = [];
   /** The last start sent, until the printer reports the job; then it is `started`. */
   private starting: StartedJob | null = null;
   private started: StartedJob | null = null;
@@ -188,7 +193,8 @@ export class BambuConnection implements PrinterConnection {
   private update(): void {
     const print = this.report;
     const before = this.state;
-    this.state = printState(print, before);
+    this.state = printState(print, before, this.standing);
+    if (isActive(this.state) && !isActive(before)) this.standing = seriousMessages(print);
     const signature = signatureRequired(print);
     if (signature === false) this.refusedUnsigned = false;
     const slots = materials(print);
@@ -211,10 +217,11 @@ export class BambuConnection implements PrinterConnection {
       temperatures: temperatures(print, this.model),
       light: chamberLight(print),
       materials: slots,
+      nozzleDiameter: nozzleDiameter(print),
       measuredGrams: null,
       // Its percentage is one of time: the start routine is more than half of a small print.
       progressIncludesStart: true,
-      faults: faults(print, this.state),
+      faults: faults(print, this.state, this.context.errorText),
       controllable: signature !== true && !this.refusedUnsigned,
       capabilities,
       diagnostics: {
@@ -254,7 +261,7 @@ export class BambuConnection implements PrinterConnection {
       if (command.type === 'start') {
         if (isActive(snapshot.state)) return { outcome: 'refused', reason: 'busy' };
         const hasAms = snapshot.materials.some((slot) => slot.slot !== EXTERNAL_SPOOL_SLOT);
-        const start = startRequest(command, this.model, hasAms);
+        const start = startRequest(command, this.model, hasAms, externalSpoolId(this.report));
         this.starting = start.job;
         request = start.request;
       } else request = controlRequest(command);
@@ -300,7 +307,9 @@ export class BambuConnection implements PrinterConnection {
       if (this.session) this.update();
       return { outcome: 'rejected', reason: 'developer_mode_required' };
     }
-    return { outcome: 'rejected', reason: answer.reason };
+    // The printer's own words stay out of it: only the number says something for sure.
+    if (answer.errorCode === null) return { outcome: 'rejected' };
+    return { outcome: 'rejected', refusal: refusalOf(answer.errorCode, this.context.errorText) };
   }
 
   listFiles(): Promise<PrinterFile[]> {
@@ -312,7 +321,8 @@ export class BambuConnection implements PrinterConnection {
   }
 
   uploadFile(localPath: string, fileName: string): Promise<string> {
-    return this.storage.upload(localPath, fileName);
+    // The newer firmware refuses some paths: there the file travels under a plain name.
+    return this.storage.upload(localPath, this.model.start === 'h2' ? storedName(fileName) : fileName);
   }
 
   jobMetadata(job: PrinterJob): Promise<FileMetadata | null> {

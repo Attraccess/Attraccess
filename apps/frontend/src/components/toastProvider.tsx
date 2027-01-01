@@ -7,6 +7,7 @@ import { LicenseRefusalToastDescription } from './licenseRefusal/LicenseRefusalT
 import { formatRetryWait, getRetryAfterSeconds } from '../utils/retryAfterSeconds';
 import { useAppTheme } from '@attraccess/ui';
 import { useIsOverlayOpen } from './useIsOverlayOpen';
+import { useToastPlacementStore } from '../stores/toastPlacement.store';
 import './toastProvider.css';
 
 export type ToastType = 'success' | 'error' | 'info' | 'warning';
@@ -53,6 +54,8 @@ export function ToastProvider({ children }: ToastProviderProps) {
   const { resolvedTheme } = useAppTheme();
   // Bottom-right would cover the buttons of bottom drawers and modals; top-center also clears the × of right ones.
   const isOverlayOpen = useIsOverlayOpen();
+  const isBottomTaken = useToastPlacementStore((state) => state.isBottomTaken);
+  const isOnTop = isOverlayOpen || isBottomTaken;
 
   return (
     <>
@@ -60,8 +63,8 @@ export function ToastProvider({ children }: ToastProviderProps) {
       <Toaster
         // Never change `position` at runtime, see toastProvider.css.
         position="bottom-right"
-        className={isOverlayOpen ? 'toaster-top' : undefined}
-        swipeDirections={isOverlayOpen ? ['top'] : ['bottom', 'right']}
+        className={isOnTop ? 'toaster-top' : undefined}
+        swipeDirections={isOnTop ? ['top'] : ['bottom', 'right']}
         // Without a tab bar or insets these are sonner's own offsets (24px, 16px on phones).
         offset={toastOffset('24px')}
         mobileOffset={toastOffset('16px')}

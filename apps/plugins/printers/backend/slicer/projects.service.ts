@@ -8,13 +8,14 @@ import { mkdir, readdir, rm, stat, utimes } from 'node:fs/promises';
 import { basename, extname, join } from 'node:path';
 import type { Readable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
-import { MAX_OBJECTS } from '../../shared/slicer/limits';
+import { MAX_OBJECTS, MAX_POSITION, OBJECT_SCALE } from '../../shared/slicer/limits';
 import { cleanName } from '../../shared/slicer/names';
-import { invalidOption, type PrinterLimits } from '../../shared/slicer/options';
+import { invalidOption, PLATE_TYPES, type PrinterLimits } from '../../shared/slicer/options';
 import { commonContent, commonObject, splitChoices } from '../../shared/slicer/revision';
 import {
   DEFAULT_CHOICES,
   QUALITIES,
+  SINGLE_MATERIAL,
   STRENGTHS,
   type CommonObject,
   type MeshInfo,
@@ -57,15 +58,15 @@ export function checkedObjects(objects: unknown, meshes: readonly MeshInfo[]): P
       typeof object.id !== 'string' ||
       !/^[\w-]{1,64}$/.test(object.id) ||
       ids.has(object.id) ||
-      !finite(object.x, -10_000, 10_000) ||
-      !finite(object.y, -10_000, 10_000) ||
+      !finite(object.x, -MAX_POSITION, MAX_POSITION) ||
+      !finite(object.y, -MAX_POSITION, MAX_POSITION) ||
       !Array.isArray(object.rotation) ||
       object.rotation.length !== 4 ||
       !object.rotation.every((value) => finite(value, -1.001, 1.001)) ||
       Math.hypot(...object.rotation) < 0.5 ||
       !Array.isArray(object.scale) ||
       object.scale.length !== 3 ||
-      !object.scale.every((value) => finite(value, 0.001, 1000)) ||
+      !object.scale.every((value) => finite(value, OBJECT_SCALE.min, OBJECT_SCALE.max)) ||
       !slot(object.slot) ||
       !Array.isArray(object.paintSlots) ||
       object.paintSlots.length > mesh.paintColors.length ||
@@ -90,22 +91,45 @@ export function checkedObjects(objects: unknown, meshes: readonly MeshInfo[]): P
   return checked;
 }
 
+const isRecord = (value: unknown, max: number): value is Record<string, unknown> =>
+  !!value && typeof value === 'object' && !Array.isArray(value) && Object.keys(value).length <= max;
+
+const isKey = (value: unknown): value is string | null =>
+  value === null || (typeof value === 'string' && value.length > 0 && value.length <= 300);
+
+/** By printer slot, or for the one material. */
+const isFilaments = (value: unknown): value is Record<string, string> =>
+  isRecord(value, 64) &&
+  Object.entries(value).every(
+    ([place, key]) => (place === SINGLE_MATERIAL || /^\d{1,4}$/.test(place)) && key !== null && isKey(key),
+  );
+
 export function checkedChoices(choices: SliceChoices): SliceChoices {
-  const advanced = choices?.advanced;
   if (
     !QUALITIES.includes(choices?.quality) ||
     !STRENGTHS.includes(choices.strength) ||
     typeof choices.supports !== 'boolean' ||
-    !(choices.material === null || (typeof choices.material === 'string' && choices.material.length <= 255)) ||
-    !advanced ||
-    typeof advanced !== 'object' ||
-    Array.isArray(advanced) ||
-    Object.keys(advanced).length > 64 ||
-    !Object.values(advanced).every((value) => typeof value === 'number' || typeof value === 'string')
+    !isKey(choices.nozzle) ||
+    !(choices.plate === null || PLATE_TYPES.includes(choices.plate)) ||
+    !isKey(choices.process) ||
+    typeof choices.profileStrength !== 'boolean' ||
+    !isFilaments(choices.filaments) ||
+    !isRecord(choices.advanced, 64) ||
+    !Object.values(choices.advanced).every((value) => typeof value === 'number' || typeof value === 'string')
   )
     throw new PrinterFailure('invalid_project');
-  const { quality, strength, supports, material } = choices;
-  return { quality, strength, supports, material, advanced: { ...advanced } };
+  const { quality, strength, supports, nozzle, plate, process, profileStrength, filaments, advanced } = choices;
+  return {
+    quality,
+    strength,
+    supports,
+    nozzle,
+    plate,
+    process,
+    profileStrength,
+    filaments: { ...filaments },
+    advanced: { ...advanced },
+  };
 }
 
 /** A new object of a mesh, not placed on any printer yet. */
@@ -131,7 +155,10 @@ export interface ProjectChange {
 
 /** What a change is made against and stored for. */
 export interface ChangeTarget {
+  /** Of the nozzle the change is for. */
   limits: PrinterLimits;
+  /** Refuses a changed nozzle, plate or profile that the printer does not offer. */
+  requireOffered(changed: SliceChoices): void;
   /** The plate and choices as they are stored. */
   objects: PlateObject[];
   choices: SliceChoices;
@@ -145,6 +172,8 @@ export interface Joining<T> {
   prepare(added: readonly CommonObject[]): Promise<unknown>;
   /** What the file's write id becomes, told the one before. */
   stamp(before: string | null): string;
+  /** Models that stay although no object uses them: the sender may put their objects back. */
+  keep?: ReadonlySet<string>;
   /** Told the file as it is just before the model joins it. */
   before(row: SliceProjectRow, scope: PluginTransactionScope): Promise<void>;
   /** Reads the answer in the same transaction, so nobody else's change gets into it. */
@@ -294,7 +323,7 @@ export class SliceProjects {
     );
   }
 
-  /** Adds a model to the file as it is by then, and forgets the models that no object uses any more. */
+  /** Adds a model to the file as it is by then, and forgets the models that nothing needs any more. */
   addModel<T>(project: SliceProjectRow, fileName: string, body: Readable, joining: Joining<T>): Promise<T> {
     // Counts against the owner of the file, also when a manager adds it.
     return this.receive(project.userId, fileName, body, async (added) => {
@@ -306,7 +335,9 @@ export class SliceProjects {
         await joining.before(row, scope);
         const standing = row.objects as CommonObject[];
         const stored = row.meshes as MeshInfo[];
-        const kept = stored.filter((mesh) => standing.some((object) => object.meshId === mesh.id));
+        const kept = stored.filter(
+          (mesh) => joining.keep?.has(mesh.id) || standing.some((object) => object.meshId === mesh.id),
+        );
         const dropped = stored.filter((mesh) => !kept.includes(mesh));
         const meshes = [...kept, ...added];
         const objects = [...standing, ...fresh];
@@ -334,7 +365,7 @@ export class SliceProjects {
     scope: PluginTransactionScope,
     project: SliceProjectRow,
     change: ProjectChange,
-    { limits, objects: shown, choices: stored, writeId }: ChangeTarget,
+    { limits, requireOffered, objects: shown, choices: stored, writeId }: ChangeTarget,
     plate: (objects: PlateObject[] | null, choices: SliceChoices | null) => Promise<void>,
   ): Promise<SliceProjectRow> {
     const choices = change.choices === undefined ? null : checkedChoices(change.choices);
@@ -342,6 +373,7 @@ export class SliceProjects {
       const changed = Object.entries(choices.advanced).filter(([key, value]) => stored.advanced[key] !== value);
       const refused = invalidOption(Object.fromEntries(changed), limits);
       if (refused) throw new PrinterFailure('invalid_option', { key: refused });
+      requireOffered(choices);
     }
     const objects = change.objects === undefined ? null : checkedObjects(change.objects, project.meshes as MeshInfo[]);
     const name = cleanName(change.name);

@@ -234,7 +234,7 @@ export class PrinterDeviceProvider implements DeviceProvider, OnModuleInit, OnAp
           event: 'errorRaised',
           id: `error:${printerId}:${fault.code}:${Math.floor(this.clock().getTime() / 60_000)}`,
           observedAt: this.clock().toISOString(),
-          data: { message: fault.text, code: fault.code, severity: fault.severity },
+          data: { message: fault.text.en, code: fault.code, severity: fault.severity },
         });
     });
   }

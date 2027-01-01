@@ -13,7 +13,11 @@ describe('durable audit (PostgreSQL)', () => {
     async (update) => {
       const settings = new SettingsService(null, fixture.store, null);
       await settings.updateAuditSettings(fixture.config);
-      const controller = new SettingsController(settings, new SettingsAdministrationService(settings, fixture.service));
+      const controller = new SettingsController(
+        settings,
+        new SettingsAdministrationService(settings, fixture.service),
+        {} as never,
+      );
       await controller.updateAuditSettings(update, {
         user: { id: 42, authenticationMethod: 'session' },
       } as AuthenticatedRequest);

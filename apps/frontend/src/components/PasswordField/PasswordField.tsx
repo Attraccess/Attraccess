@@ -1,4 +1,4 @@
-import React, { useCallback, useMemo } from 'react';
+import React, { useCallback, useMemo, useState } from 'react';
 import { Button } from '@heroui/react';
 import { Wand2 } from 'lucide-react';
 import { PasswordInput, useTranslations } from '@attraccess/plugins-frontend-ui';
@@ -33,6 +33,8 @@ interface BasePasswordFieldProps {
   autoComplete?: 'new-password' | 'current-password';
   dataCyPrefix?: string;
   hintsHidden?: boolean;
+  /** Says below the button that a password was generated, where a toast would cover other controls. */
+  showsGeneratedInline?: boolean;
 }
 
 interface PasswordFieldWithoutConfirmation {
@@ -66,6 +68,7 @@ export function PasswordField(props: PasswordFieldProps) {
     autoComplete = 'new-password',
     dataCyPrefix,
     hintsHidden = false,
+    showsGeneratedInline = false,
   } = props;
   const showConfirmation = props.showConfirmation === true;
   const confirmationValue = showConfirmation ? props.confirmationValue : '';
@@ -73,6 +76,8 @@ export function PasswordField(props: PasswordFieldProps) {
   const confirmationLabel = showConfirmation ? props.confirmationLabel : undefined;
   const { t } = useTranslations({ en, de });
   const toast = useToastMessage();
+
+  const [generatedNotice, setGeneratedNotice] = useState<{ password: string; text: string } | null>(null);
 
   const { data: fetchedPolicy } = useGetPublicPasswordPolicy({}, undefined, {
     enabled: !policy,
@@ -102,17 +107,21 @@ export function PasswordField(props: PasswordFieldProps) {
     if (showConfirmation && onConfirmationChange) {
       onConfirmationChange(generated);
     }
+    const notify = (text: string) => {
+      if (showsGeneratedInline) setGeneratedNotice({ password: generated, text });
+      else toast.success({ title: text });
+    };
     try {
       if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
         await navigator.clipboard.writeText(generated);
-        toast.success({ title: t('generatedCopied') });
+        notify(t('generatedCopied'));
       } else {
-        toast.success({ title: t('generated') });
+        notify(t('generated'));
       }
     } catch {
-      toast.success({ title: t('generated') });
+      notify(t('generated'));
     }
-  }, [effectivePolicy, onValueChange, onConfirmationChange, showConfirmation, toast, t]);
+  }, [effectivePolicy, onValueChange, onConfirmationChange, showConfirmation, showsGeneratedInline, toast, t]);
 
   const cy = (suffix: string) => (dataCyPrefix ? `${dataCyPrefix}-${suffix}` : undefined);
 
@@ -139,6 +148,12 @@ export function PasswordField(props: PasswordFieldProps) {
           <Wand2 className="h-4 w-4" />
           {t('generate')}
         </Button>
+      )}
+
+      {showsGeneratedInline && (
+        <div role="status" className="text-sm text-muted empty:-mt-3">
+          {generatedNotice?.password === value ? generatedNotice.text : null}
+        </div>
       )}
 
       {!hintsHidden && (

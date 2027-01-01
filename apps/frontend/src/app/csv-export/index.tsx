@@ -54,7 +54,7 @@ export function CsvExport() {
 
   return (
     <div className="mx-auto w-full max-w-5xl px-4 md:px-6 lg:px-8 py-6 flex flex-col gap-6">
-      <PageHeader title={t('title')} subtitle={t('subtitle')} noMargin />
+      <PageHeader title={t('title')} subtitle={t('subtitle')} backTo="/statistics" noMargin />
 
       <DateRangeSection
         preset={preset}

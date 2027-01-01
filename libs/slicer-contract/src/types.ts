@@ -25,8 +25,14 @@ export interface MachineProfileInfo {
 }
 
 export interface MachineOptions {
-  processes: { name: string; layerHeight: number | null }[];
-  filaments: { name: string; type: string | null }[];
+  processes: { name: string; layerHeight: number | null; values?: ProfileValues }[];
+  filaments: {
+    name: string;
+    type: string | null;
+    /** What a Bambu Lab printer calls a spool of it, such as `GFA01`. */
+    filamentId?: string | null;
+    values?: ProfileValues;
+  }[];
 }
 
 export interface SlicerVersion {

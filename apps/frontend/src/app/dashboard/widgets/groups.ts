@@ -14,6 +14,7 @@ export const GALLERY_GROUP_BY_SIDEBAR_KEY: Readonly<Record<string, BuiltInGaller
   messages: 'messages',
   resources: 'resources',
   projects: 'resources',
+  statistics: 'resources',
   csvExport: 'resources',
   users: 'users',
   billing: 'billing',

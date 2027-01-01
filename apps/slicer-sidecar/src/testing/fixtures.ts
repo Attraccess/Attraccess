@@ -45,6 +45,13 @@ const PROFILES: Record<string, unknown> = {
     filament_type: ['PLA'],
   },
   'OrcaFilamentLibrary/filament/generic.json': { name: 'Generic PETG @System', filament_type: ['PETG'] },
+  // Made for this printer: goes before the generic one of the same name.
+  'OrcaFilamentLibrary/filament/Mini/generic.json': {
+    name: 'Generic PETG @Mini',
+    filament_type: ['PETG'],
+    setting_id: 'GFSG99_07',
+    compatible_printers: ['Mini 0.4 nozzle'],
+  },
 };
 
 export async function writeProfiles(dir: string): Promise<void> {

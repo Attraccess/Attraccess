@@ -2,7 +2,7 @@
 // FEATURE: project usage statistics show which resources the project used most
 import { DataTable, DataTableColumn, useNumberFormatter, useTranslations } from '@attraccess/plugins-frontend-ui';
 import { dbCurrencyToUserCurrency } from '@attraccess/shared';
-import { HOURS_FORMAT } from '../hours';
+import { HOURS_FORMAT } from '../../../../../utils/hours';
 import en from './en.json';
 import de from './de.json';
 

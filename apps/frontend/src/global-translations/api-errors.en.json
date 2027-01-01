@@ -171,6 +171,14 @@
     "title": "Invalid two-factor code",
     "description": "The code is invalid or expired. Please try again."
   },
+  "First-time setup is already complete": {
+    "title": "The setup is already complete",
+    "description": "Someone has already finished the setup. Sign in with your account."
+  },
+  "First-time setup is no longer available": {
+    "title": "An administrator already exists",
+    "description": "Confirm the address with the link in the email, then sign in. You can change the settings later under Settings."
+  },
   "TwoFactorSetupRequired": {
     "title": "Two-factor setup required",
     "description": "Your account must enable two-factor authentication before continuing."

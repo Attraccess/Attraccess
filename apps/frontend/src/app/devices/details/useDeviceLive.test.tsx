@@ -187,3 +187,36 @@ it('asks for the device again after news, for the notes a live update does not c
     vi.useRealTimers();
   }
 });
+
+it('asks for the device at once when a part it does not know reports, then only every few seconds', () => {
+  vi.useFakeTimers();
+  try {
+    const { client, key } = setup();
+    client.setQueryData(key, { ...device, parts: [] });
+    const invalidate = vi.spyOn(client, 'invalidateQueries');
+    act(() => live.options.onUpdate(values(1)));
+    expect(invalidate).toHaveBeenCalledExactlyOnceWith({ queryKey: key, exact: true });
+    act(() => live.options.onUpdate(values(2)));
+    act(() => live.options.onUpdate(values(3)));
+    expect(invalidate).toHaveBeenCalledTimes(1);
+    act(() => void vi.advanceTimersByTime(ATTENTION_REFRESH_MS));
+    expect(invalidate).toHaveBeenCalledTimes(2);
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
+it('asks at once again for the next part that appears', () => {
+  const { client, key } = setup();
+  const invalidate = vi.spyOn(client, 'invalidateQueries');
+  const unchanged = { ...values(1), health: { state: 'online', reason: undefined, since: null } };
+  const withoutParts = () => client.setQueryData(key, { ...device, parts: [] });
+  withoutParts();
+  act(() => live.options.onUpdate(unchanged as unknown as DeviceLiveUpdate));
+  client.setQueryData(key, device);
+  act(() => live.options.onUpdate(unchanged as unknown as DeviceLiveUpdate));
+  expect(invalidate).toHaveBeenCalledTimes(1);
+  withoutParts();
+  act(() => live.options.onUpdate(unchanged as unknown as DeviceLiveUpdate));
+  expect(invalidate).toHaveBeenCalledTimes(2);
+});

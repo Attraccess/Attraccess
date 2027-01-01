@@ -57,7 +57,8 @@ export function describeConnectError(err: unknown, t: TFunction): string {
   if (isAdapterUnavailable(err)) return t('ble.connect.adapterOff');
   if (err instanceof ShellyBleError) {
     if (err.kind === 'noRpcService') return t('ble.connect.noRpcService');
-    if (err.kind === 'linkLost' || err.kind === 'timeout') return t('ble.connect.linkLost');
+    if (err.kind === 'timeout') return t('ble.connect.timeout');
+    if (err.kind === 'linkLost') return t('ble.connect.linkLost');
   }
   return t('ble.connect.generic');
 }

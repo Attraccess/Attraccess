@@ -8,20 +8,22 @@
   "success": {
     "title": "Account deleted",
     "message": "Your account has been deleted and can no longer be used to sign in.",
-    "backToLogin": "Back to login"
+    "backToLogin": "Back to sign in"
   },
   "error": {
     "title": "Unable to delete account",
     "tryAgain": "Try again",
-    "backToLogin": "Back to login"
+    "backToLogin": "Back to sign in",
+    "openApp": "Open Attraccess"
   },
   "apiErrors": {
-    "invalidLink": "The confirmation link is invalid.",
-    "DeleteAccountTokenInvalidException": "The confirmation link is invalid or already used.",
-    "DeleteAccountTokenExpiredException": "The confirmation link has expired. Please request a new one.",
     "UserHasActiveUsageSessions": "Your account still has active usage sessions. End them before deleting your account.",
     "Cannot delete the last administrator": "You are the last administrator, so your account cannot be deleted. Make another user an administrator first.",
     "TooManyAuthAttempts": "Too many attempts. Please wait {{wait}} before trying again.",
     "unexpectedError": "Something went wrong. Please try again."
+  },
+  "deadLink": {
+    "advice": "To delete your account, request a new link on the account page. If your account is already deleted, there is nothing else to do.",
+    "account": "Go to account page"
   }
 }

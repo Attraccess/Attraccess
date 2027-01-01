@@ -1,0 +1,15 @@
+{
+  "deadLink": {
+    "title": "This link no longer works",
+    "explanation": "It was already used, has expired, was replaced by a newer one or is incomplete. If you got several emails, only the link in the newest one counts."
+  },
+  "problem": {
+    "title": "That did not work",
+    "description": "The server could not be reached or ran into a problem. Please try again.",
+    "refused": "The request was not accepted. If you entered something, please check it and try again. If it keeps failing, ask an administrator.",
+    "tooMany": "Please wait a while before trying again.",
+    "tryAgain": "Try again"
+  },
+  "signIn": "Go to sign in",
+  "openApp": "Open Attraccess"
+}

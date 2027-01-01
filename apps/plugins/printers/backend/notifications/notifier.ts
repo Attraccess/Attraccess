@@ -1,6 +1,6 @@
 // Sends the plugin's messages, once each, in the language of the person.
 import { Inject, Injectable } from '@nestjs/common';
-import type { PluginContext } from '@attraccess/plugins-backend-sdk';
+import type { DeviceText, PluginContext } from '@attraccess/plugins-backend-sdk';
 import { PLUGIN_CONTEXT } from '../constants';
 import { CATEGORY_FINISHED, CATEGORY_NO_SESSION, CATEGORY_PROBLEM } from './templates';
 
@@ -48,24 +48,46 @@ export class PrinterNotifier {
     });
   }
 
-  async problem(userId: number, message: PrintMessage, reason: { en: string; de: string }): Promise<void> {
-    const de = await this.german(userId);
+  /** What keeps a print from going on, or from beginning. */
+  private async trouble(
+    userId: number,
+    message: PrintMessage,
+    reason: DeviceText,
+    { title, template, key }: { title: DeviceText; template: string; key: string },
+  ): Promise<void> {
+    const language = (await this.german(userId)) ? 'de' : 'en';
     await this.dispatch({
       category: CATEGORY_PROBLEM,
       recipients: [userId],
-      title: de ? 'Problem mit Ihrem Druck' : 'Problem with your print',
-      body: `${message.fileName} · ${message.printerName}: ${de ? reason.de : reason.en}`,
+      title: title[language],
+      body: `${message.fileName} · ${message.printerName}: ${reason[language]}`,
       url: message.url,
       severity: 'warning',
-      dedupeKey: `${message.key}-problem`,
+      dedupeKey: `${message.key}-${key}`,
       email: {
-        template: 'print-problem',
+        template,
         variables: {
           printer: { name: message.printerName, path: message.url },
-          print: { fileName: message.fileName, reason: de ? reason.de : reason.en },
+          print: { fileName: message.fileName, reason: reason[language] },
         },
       },
     });
+  }
+
+  problem(userId: number, message: PrintMessage, reason: DeviceText): Promise<void> {
+    const title = { en: 'Problem with your print', de: 'Problem mit Ihrem Druck' };
+    return this.trouble(userId, message, reason, { title, template: 'print-problem', key: 'problem' });
+  }
+
+  notStarted(userId: number, message: PrintMessage, reason: DeviceText): Promise<void> {
+    const title = { en: 'Your print was not started', de: 'Ihr Druck wurde nicht gestartet' };
+    return this.trouble(userId, message, reason, { title, template: 'print-not-started', key: 'not-started' });
+  }
+
+  /** The printer never answered: it may print all the same. */
+  unconfirmed(userId: number, message: PrintMessage, reason: DeviceText): Promise<void> {
+    const title = { en: 'Did your print start?', de: 'Hat Ihr Druck begonnen?' };
+    return this.trouble(userId, message, reason, { title, template: 'print-unconfirmed', key: 'not-started' });
   }
 
   async withoutSession(recipients: number[], message: PrintMessage, resourceName: string): Promise<void> {

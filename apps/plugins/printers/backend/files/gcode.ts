@@ -10,6 +10,8 @@ import {
   MAX_LINE_LENGTH,
   MAX_PREVIEW_BYTES,
   modelName,
+  nozzleDiameter,
+  plateType,
 } from './limits';
 import type { SlicedFileInfo, SlicedFilament } from './sliced-file';
 
@@ -26,6 +28,8 @@ const SETTINGS: ReadonlySet<string> = new Set([
   TOTAL_TIME,
   'time',
   'printer_model',
+  'nozzle_diameter',
+  'curr_bed_type',
 ]);
 
 /** `1d 2h 3m 4s` in seconds; null when nothing of it is there. */
@@ -132,6 +136,9 @@ export function parseGcodeText(text: string, commented = true): SlicedFileInfo {
         settings.get('model printing time') ??
         null,
     ) ?? asNumber(settings.get('time'));
+  const printerModel = modelName(settings.get('printer_model') ?? null);
+  // OrcaSlicer names a plate for every printer, also for those that have only one.
+  const hasPlates = /^bambu/i.test(printerModel ?? '');
   return {
     plates: [
       {
@@ -139,9 +146,11 @@ export function parseGcodeText(text: string, commented = true): SlicedFileInfo {
         grams: grams ?? believableGrams(asNumber(settings.get('total filament used [g]'))),
         durationSeconds: believableSeconds(seconds),
         filaments,
+        nozzle: nozzleDiameter(list(settings.get('nozzle_diameter'))),
+        plateType: hasPlates ? plateType(settings.get('curr_bed_type')) : null,
         preview: commented ? parseThumbnail(text) : null,
       },
     ],
-    printerModel: modelName(settings.get('printer_model') ?? null),
+    printerModel,
   };
 }

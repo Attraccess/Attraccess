@@ -51,7 +51,12 @@ vi.mock('@attraccess/react-query-client', () => ({
 }));
 const useAllRoutesMock = vi.hoisted(() => vi.fn());
 vi.mock('./routes', () => ({ useAllRoutes: useAllRoutesMock }));
-vi.mock('./layout/layout', () => ({ Layout: ({ children }: PropsWithChildren) => <main>{children}</main> }));
+vi.mock('./plugins/sessionStart/HostSessionStart', () => ({ HostSessionStart: () => null }));
+vi.mock('./layout/layout', () => ({
+  Layout: ({ children, isFullHeight }: PropsWithChildren<{ isFullHeight?: boolean }>) => (
+    <main data-full-height={String(!!isFullHeight)}>{children}</main>
+  ),
+}));
 vi.mock('../components/toastProvider', () => ({ ToastProvider: ({ children }: PropsWithChildren) => children }));
 vi.mock('../components/attraccessUserActionsBridge', () => ({
   AttraccessUserActionsBridge: ({ children }: PropsWithChildren) => children,
@@ -70,6 +75,7 @@ vi.mock('./unauthorized/unauthorized-layout/layout', () => ({
   UnauthorizedLayout: ({ children }: PropsWithChildren) => <div data-testid="unauthorized-layout">{children}</div>,
 }));
 vi.mock('./verify-email', () => ({ VerifyEmail: () => <p>Verify email page</p> }));
+vi.mock('./forgot-password/ForgotPassword', () => ({ ForgotPassword: () => <p>Forgot password page</p> }));
 vi.mock('./reset-password/resetPassword', () => ({ ResetPassword: () => null }));
 vi.mock('./accept-invitation', () => ({ AcceptInvitation: () => null }));
 vi.mock('./two-factor-gate', () => ({ TwoFactorGate: ({ children }: PropsWithChildren) => children }));
@@ -154,6 +160,12 @@ it('renders /verify-email inside the unauthorized layout so its actions stay scr
     </MemoryRouter>,
   );
   expect(screen.getByTestId('unauthorized-layout')).toContainElement(screen.getByText('Verify email page'));
+});
+it('opens "Forgot password" at the address the pages behind email links lead to', () => {
+  state.initialized = true;
+  state.status = 'unauthenticated';
+  renderApp('/forgot-password');
+  expect(screen.getByText('Forgot password page')).toBeInTheDocument();
 });
 it('allows theme switching during two-factor setup and refreshes queries only for touch devices', () => {
   state.authenticated = true;
@@ -319,6 +331,22 @@ it('shows the development-license banner above every page, signed in or not, whi
   renderApp();
   expect(screen.getByText('Home route')).toBeInTheDocument();
   expect(banner()).toBeInTheDocument();
+});
+
+it.each([
+  ['/editor/7', 'Editor', 'true'],
+  ['/editor', 'List', 'false'],
+])('gives only the page that asks for it the full height: %s', (path, page, isFullHeight) => {
+  useAllRoutesMock.mockReturnValue([
+    { path: '/editor', element: <p>List</p>, authRequired: true },
+    { path: '/editor/:id', element: <p>Editor</p>, authRequired: true, fullHeight: true },
+  ]);
+  state.initialized = true;
+  state.status = 'authenticated';
+  state.authenticated = true;
+  renderApp(path);
+
+  expect(screen.getByText(page).closest('main')).toHaveAttribute('data-full-height', isFullHeight);
 });
 
 it('puts bare pages in a scroll box of the visible height, so the banner cannot push their bottom out of reach', () => {

@@ -29,7 +29,14 @@ const plateXml = (index: number, inner: string) =>
 describe('a sliced 3MF', () => {
   it('gives the plates with G-code, their filaments and pictures', async () => {
     const info = await parse([
-      { name: 'Metadata/project_settings.config', data: JSON.stringify({ printer_model: 'Bambu Lab A1 mini' }) },
+      {
+        name: 'Metadata/project_settings.config',
+        data: JSON.stringify({
+          printer_model: 'Bambu Lab A1 mini',
+          nozzle_diameter: ['0.4'],
+          curr_bed_type: 'Textured PEI Plate',
+        }),
+      },
       config(
         plateXml(1, '') +
           plateXml(
@@ -55,9 +62,19 @@ describe('a sliced 3MF', () => {
             { index: 0, type: 'PLA', color: '#FF0000', grams: 10.5 },
             { index: 2, type: 'PETG', color: null, grams: null },
           ],
+          nozzle: 0.4,
+          plateType: 'Textured PEI Plate',
           preview: Buffer.from('picture'),
         },
-        { plate: 10, grams: null, durationSeconds: null, filaments: [], preview: null },
+        {
+          plate: 10,
+          grams: null,
+          durationSeconds: null,
+          filaments: [],
+          nozzle: 0.4,
+          plateType: 'Textured PEI Plate',
+          preview: null,
+        },
       ],
     });
   });

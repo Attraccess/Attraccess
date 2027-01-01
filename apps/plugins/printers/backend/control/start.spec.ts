@@ -1,10 +1,10 @@
 import { Readable } from 'node:stream';
 import { PENDING_START_MS } from '../constants';
-import type { MaterialSlot } from '../drivers/contract';
+import { PrinterError, type MaterialSlot } from '../drivers/contract';
 import { actor, PrinterRig } from '../testing/rig.test-utils';
 import type { FileRow, PendingStart } from '../storage';
 import { PrinterFailure } from './failure';
-import { isStarting } from './starting';
+import { startState } from './starting';
 
 const USER = 7;
 
@@ -19,6 +19,7 @@ describe('starting a file', () => {
   let sends = 0;
 
   beforeEach(async () => {
+    sends = 0;
     rig = await new PrinterRig().start();
     ({ id, device } = await rig.addPrinter());
     device.report({});
@@ -65,11 +66,11 @@ describe('starting a file', () => {
   it('answers while a large file still travels, and starts it afterwards', async () => {
     slowUpload();
     expect(await start()).toBe('sending');
-    expect(isStarting(await printer(), rig.now)).toBe(true);
+    expect(startState(await printer(), rig.now)).toBe('sending');
     expect(device.commands).toEqual([]);
     arrive();
     await soon();
-    expect(device.commands).toEqual([{ type: 'start', path: '/files/Wurfel.gcode', plate: 1 }]);
+    expect(device.commands).toEqual([{ type: 'start', path: '/files/Wurfel.gcode', name: 'Würfel.gcode', plate: 1 }]);
     // The printer names the file as it stored it; the print still belongs to the person.
     rig.startSession(8);
     device.printing('Wurfel.gcode');
@@ -87,10 +88,38 @@ describe('starting a file', () => {
     expect(rig.dispatch).toHaveBeenCalledTimes(1);
     expect(rig.dispatch.mock.calls[0][0]).toMatchObject({
       recipients: [USER],
+      title: 'Your print was not started',
       body: expect.stringContaining('could not be sent'),
+      email: { template: 'print-not-started' },
     });
     expect(JSON.stringify(rig.dispatch.mock.calls)).not.toContain('secret');
     expect(await pending()).toBeNull();
+  });
+
+  it('does not say that a print did not start when nobody knows', async () => {
+    slowUpload();
+    device.result = { outcome: 'unconfirmed' };
+    expect(await start()).toBe('sending');
+    arrive();
+    await soon();
+    expect(rig.dispatch).toHaveBeenCalledTimes(1);
+    expect(rig.dispatch.mock.calls[0][0]).toMatchObject({
+      title: 'Did your print start?',
+      email: { template: 'print-unconfirmed' },
+    });
+    expect(startState(await printer(), rig.now)).toBe('unconfirmed');
+  });
+
+  it.each([
+    [new PrinterError('auth_failed'), 'rejected_credentials'],
+    [new PrinterError('rejected', 'status_507'), 'rejected_status'],
+    [new PrinterError('rejected', '192.0.2.3 said no'), 'upload_failed'],
+  ])('says why the printer did not take the file: %s', async (error, expected) => {
+    slowUpload();
+    const refused = start(60_000);
+    while (sends === 0) await soon();
+    arrive(error);
+    expect(await code(refused)).toBe(expected);
   });
 
   it('answers with the failure itself when it is known in time', async () => {
@@ -98,6 +127,17 @@ describe('starting a file', () => {
     expect(await code(start(5000))).toBe('rejected');
     expect(rig.dispatch).not.toHaveBeenCalled();
     expect(await pending()).toBeNull();
+  });
+
+  it('says for a while that a start was never confirmed, and still knows whose it is', async () => {
+    device.result = { outcome: 'unconfirmed' };
+    expect(await code(start(5000))).toBe('unconfirmed');
+    expect(startState(await printer(), rig.now)).toBe('unconfirmed');
+    expect(await pending()).toMatchObject({ userId: USER, path: expect.any(String) });
+    expect(await code(start(5000))).toBe('start_open');
+    rig.passes(PENDING_START_MS / 1000);
+    device.result = { outcome: 'confirmed' };
+    expect(await code(start(5000))).toBeNull();
   });
 
   it('does not send a result that is outdated', async () => {

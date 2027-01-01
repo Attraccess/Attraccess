@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { ForbiddenException, Inject, Injectable, Logger } from '@nestjs/common';
-import type { UserAccount } from '@attraccess/application-models';
+import type { UserAccount, UserRecord } from '@attraccess/application-models';
 import { UsersService } from './users.service';
 import { AuthService, type ChangePasswordOptions } from '../auth/auth.service';
 import { EmailService } from '../../email/email.service';
@@ -14,6 +14,7 @@ import { BackgroundMailRequests, stackWithoutAddress } from './background-mail-r
 import { assertMailConfigured, isMailConfigured } from './email-send-error.util';
 import { ChangePasswordDto } from './dtos/changePassword.dto';
 import { SetUserPasswordDto } from './dtos/setUserPassword.dto';
+import type { PasswordResetTokenStatus } from './dtos/checkPasswordResetToken.dto';
 import { BruteForceProtectionService } from '../rate-limiting/brute-force.service';
 import { RecoveryNoticesService } from '../auth/two-factor-recovery/recovery-notices.service';
 import { RECOVERY_CHAIN_BLOCK_MS } from '../auth/two-factor-recovery/recovery-constants';
@@ -150,30 +151,36 @@ export class UserPasswordService {
     }
   }
 
+  /** What a reset link is good for. Changes nothing and leaves the link usable. */
+  public async checkPasswordResetToken(userId: number, token: string): Promise<PasswordResetTokenStatus> {
+    await this.userOfResetToken(userId, token);
+    return (await this.resetBlockedUntil(userId)) ? 'blockedAfterTwoFactorRecovery' : 'usable';
+  }
+
+  /**
+   * The account a reset link belongs to. Every link that does not work gets the same answer, so that the answer does
+   * not tell whether an account exists or signs in through SSO.
+   */
+  private async userOfResetToken(userId: number, token: string): Promise<UserRecord> {
+    const refuse = (reason: string) => {
+      this.logger.debug(`${reason} for user ID: ${userId}`);
+      return new ForbiddenException('Invalid token');
+    };
+
+    const user = await this.usersService.findOne({ id: userId });
+    if (!user) throw refuse('No user');
+    if (user.passwordResetToken !== this.tokenHashService.hashToken(token)) throw refuse('Invalid reset token');
+    if (!user.passwordResetTokenExpiresAt || user.passwordResetTokenExpiresAt < new Date()) {
+      throw refuse('Expired reset token');
+    }
+    if (await this.usersService.isSSOUser(userId)) throw refuse('Reset token of an SSO user');
+    return user;
+  }
+
   public async changePasswordViaResetToken(userId: number, body: ChangePasswordDto): Promise<void> {
     this.logger.debug(`Changing password for user ID: ${userId}`);
 
-    const user = await this.usersService.findOne({ id: userId });
-    if (!user) {
-      this.logger.debug(`User not found with ID: ${userId}`);
-      throw new UserNotFoundException(userId);
-    }
-
-    const isSSOUser = await this.usersService.isSSOUser(userId);
-    if (isSSOUser) {
-      throw new ForbiddenException('You cannot reset the password of an SSO user');
-    }
-
-    const expected = this.tokenHashService.hashToken(body.token);
-    if (user.passwordResetToken !== expected) {
-      this.logger.debug(`Invalid token for user ID: ${userId}`);
-      throw new ForbiddenException('Invalid token');
-    }
-
-    if (!user.passwordResetTokenExpiresAt || user.passwordResetTokenExpiresAt < new Date()) {
-      this.logger.debug(`Expired reset token for user ID: ${userId}`);
-      throw new ForbiddenException('Invalid token');
-    }
+    const user = await this.userOfResetToken(userId, body.token);
 
     // Checked only after the token: before it, the answer would tell anyone which accounts were recently recovered.
     if (await this.resetBlockedUntil(userId)) {
@@ -182,8 +189,7 @@ export class UserPasswordService {
 
     await this.assertPolicyAllows(user, body.password);
 
-    // Consume the token before changing the password: a notification email goes out afterwards, and a failed send must
-    // not leave the link usable again.
+    // Consume the token before changing the password, so that a failure on the way never leaves the link usable again.
     // The consumption is a single conditional write, so exactly one of any number of concurrent requests with the
     // same token gets to change the password.
     if (!(await this.usersService.consumePasswordResetToken(userId, user.passwordResetToken))) {
@@ -191,11 +197,14 @@ export class UserPasswordService {
       throw new ForbiddenException('Invalid token');
     }
 
-    // Recorded before the password changes: a notification email goes out afterwards and a failed send must not leave a
-    // reset by email unrecorded, which would let an administrator recovery follow it without the 7-day wait.
+    // Recorded before the password changes: a failure afterwards must not leave a reset by email unrecorded, which would
+    // let an administrator recovery follow it without the 7-day wait.
     await this.recoveryStore.markPasswordResetByEmail(userId, new Date());
     this.mailLimits.forget('passwordReset', user.email);
-    await this.replaceAndNotify(user, body.password);
+    await this.replacePassword(user, body.password);
+    // Not awaited: the link is used up by now, so an answer that fails with the mail server would send the visitor on
+    // to a dead link although the new password works.
+    this.notifyOwnPasswordChanged(user);
   }
 
   /**
@@ -214,7 +223,8 @@ export class UserPasswordService {
     // recovery of this user needs the method in person. Recorded before the change: an email goes out afterwards,
     // and a failed send must not leave the password changed but unrecorded.
     await this.recoveryStore.markPasswordSetByAdmin(id, new Date());
-    await this.replaceAndNotify(user, body.password, onReplaced);
+    await this.replacePassword(user, body.password, onReplaced);
+    await this.authService.notifyPasswordChanged(user);
 
     this.logger.debug(`Password successfully updated for user ID: ${id}`);
   }
@@ -233,7 +243,10 @@ export class UserPasswordService {
     void this.authService
       .notifyPasswordChanged(user)
       .catch((error: Error) =>
-        this.logger.error(`Could not send the password change notice to user ${user.id}`, error.stack),
+        this.logger.error(
+          `Could not send the password change notice to user ${user.id}`,
+          stackWithoutAddress(error, user.email),
+        ),
       );
   }
 
@@ -242,11 +255,10 @@ export class UserPasswordService {
    * password would otherwise open a session after the others have ended. A sign-in opens its session just after it
    * released the lock; hashing the new password inside the lock leaves it the time to do so before the sessions end.
    */
-  private async replaceAndNotify(user: UserAccount, password: string, onReplaced?: () => Promise<void>): Promise<void> {
+  private async replacePassword(user: UserAccount, password: string, onReplaced?: () => Promise<void>): Promise<void> {
     await this.bruteForce.runAccountAttempt(user.id, () =>
       this.authService.changePassword(user, password, { onReplaced }),
     );
-    await this.authService.notifyPasswordChanged(user);
   }
 
   private async assertPolicyAllows(user: UserAccount, password: string): Promise<void> {

@@ -1,9 +1,14 @@
 {
-  "title": "Fertig",
-  "subtitle": "Überprüfen Sie Ihre E-Mails zur Verifizierung.",
-  "message": "Wir haben Ihnen eine Bestätigungs-E-Mail geschickt. Bitte öffnen Sie sie und klicken Sie auf den Link, um Ihr Konto zu bestätigen. Anschließend können Sie sich anmelden und die Anwendung nutzen.",
+  "unconfirmed": {
+    "title": "Bestätigen Sie die E-Mail-Adresse",
+    "description": "Wir haben dem Administrator eine Bestätigungs-E-Mail geschickt. Öffnen Sie sie und klicken Sie auf den Link darin, bevor Sie sich anmelden. Diese Seite merkt von selbst, wenn die Adresse bestätigt ist."
+  },
+  "finished": {
+    "title": "Die Einrichtung ist abgeschlossen",
+    "description": "Sie können sich jetzt mit Ihrem Konto anmelden."
+  },
   "actions": {
-    "goToLogin": "Zur Anmeldung",
+    "goToSignIn": "Zur Anmeldung",
     "wrongDetails": "Etwas Falsches eingegeben? Admin-Daten korrigieren."
   }
 }

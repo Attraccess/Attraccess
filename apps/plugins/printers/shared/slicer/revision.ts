@@ -3,7 +3,15 @@
 // stands for the content and for the write that made it, so a change that is undone elsewhere does not bring an old
 // revision back. A writer whose answer got lost knows its own writes by the ids it gave them.
 import { isPrinterOption } from './options';
-import type { CommonChoices, CommonObject, PlateObject, PlateSpot, SliceChoices, WriteIds } from './types';
+import type {
+  CommonChoices,
+  CommonObject,
+  PlateObject,
+  PlateSpot,
+  PrinterChoices,
+  SliceChoices,
+  WriteIds,
+} from './types';
 
 export const commonObject = ({ id, meshId, name, rotation, scale }: PlateObject): CommonObject => ({
   id,
@@ -15,14 +23,18 @@ export const commonObject = ({ id, meshId, name, rotation, scale }: PlateObject)
 
 export const spotOf = ({ x, y, slot, paintSlots }: PlateObject): PlateSpot => ({ x, y, slot, paintSlots });
 
-/** The common choices, and the printer's own: its material and its part of "More options". */
-export function splitChoices({ material, advanced, ...rest }: SliceChoices) {
+/** The common choices, and the printer's own: its nozzle, plate and profiles, and its part of "More options". */
+export function splitChoices({ quality, strength, supports, advanced, ...choices }: SliceChoices) {
   const entries = Object.entries(advanced);
+  const { nozzle, plate, process, profileStrength, filaments } = choices;
   const common: CommonChoices = {
-    ...rest,
+    quality,
+    strength,
+    supports,
     advanced: Object.fromEntries(entries.filter(([key]) => !isPrinterOption(key))),
   };
-  return { common, material, printer: Object.fromEntries(entries.filter(([key]) => isPrinterOption(key))) };
+  const own: PrinterChoices = { nozzle, plate, process, profileStrength, filaments };
+  return { common, own, printer: Object.fromEntries(entries.filter(([key]) => isPrinterOption(key))) };
 }
 
 /** Keys in a fixed order: the database does not keep the order a JSON value was written in. */
@@ -53,9 +65,9 @@ export const commonContent = (objects: readonly PlateObject[], choices: SliceCho
 
 /** What one printer keeps of its own, for telling whether a write changes it. */
 export function printerContent(objects: readonly PlateObject[], choices: SliceChoices): string {
-  const { material, printer } = splitChoices(choices);
+  const { own, printer } = splitChoices(choices);
   const spots = Object.fromEntries(objects.map((object) => [object.id, spotOf(object)]));
-  return canonical([spots, material, printer]);
+  return canonical([spots, own, printer]);
 }
 
 /**

@@ -18,6 +18,7 @@ import {
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import { PrinterAudit } from '../audit';
 import { PrinterFailure } from '../control/failure';
+import { isDualNozzle } from '../drivers/bambu/models';
 import { MANAGE_PRINTERS } from '../permissions';
 import { PrinterAdmin } from '../printers/admin.service';
 import { SlicerClient, SlicerError } from '../slicer/client';
@@ -89,9 +90,19 @@ export class SlicerAdminController {
   }
 
   @Get('slicer/options')
-  @ApiOperation({ summary: 'The process and filament profiles made for a printer profile' })
-  options(@Query('vendor') vendor: string | undefined, @Query('machine') machine: string | undefined) {
-    return this.ask(this.client.options(String(vendor ?? ''), String(machine ?? '')));
+  @ApiOperation({ summary: 'The process and filament profiles that fit a built-in or an imported printer profile' })
+  options(
+    @Query('vendor') vendor: string | undefined,
+    @Query('machine') machine: string | undefined,
+    @Query('imported') imported: string | undefined,
+  ) {
+    return this.ask(
+      this.profiles.fitting(
+        imported
+          ? { source: 'imported', id: Number.parseInt(imported, 10) || 0 }
+          : { source: 'builtin', vendor: String(vendor ?? ''), name: String(machine ?? '') },
+      ),
+    );
   }
 
   @Get('slicer/profiles')
@@ -139,6 +150,8 @@ export class SlicerAdminController {
       membersAdvanced: row?.membersAdvanced ?? true,
       setup: row?.setup ?? null,
       suggestion,
+      /** Known to have two nozzles, which the slicer cannot be asked for yet. */
+      hasTwoNozzles: isDualNozzle(printer.model),
     };
   }
 

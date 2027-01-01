@@ -7,6 +7,7 @@ import { PrintersApiError } from '../api';
 import { usePrinterTranslations } from '../i18n';
 import { errorText } from '../shared/errorText';
 import { randomId } from '../shared/randomId';
+import { isSameDraft, meshesOf, NO_HISTORY, record, stepBack, stepForward } from './draftHistory';
 import { differingParts, isOwnState, mayPass, named } from './ownChanges';
 import { keepProject, trackSave } from './projectCache';
 import { addModel, fetchFileOn, saveFile } from './slicerApi';
@@ -53,6 +54,8 @@ export function useDraft(project: ProjectView) {
   /** Why the last change is not saved. */
   const [failure, setFailure] = useState<unknown>(null);
   const latest = useRef(draft);
+  /** What was done since the file was opened here, to take it back. */
+  const history = useRef(NO_HISTORY);
   const dirty = useRef(false);
   /** What the server has as far as this editor knows: every save starts from its revision. */
   const base = useRef<Pick<ProjectView, 'revision' | 'writes'>>(project);
@@ -106,11 +109,47 @@ export function useDraft(project: ProjectView) {
     [client],
   );
 
-  const change = useCallback((patch: (current: Draft) => Partial<Draft>) => {
-    latest.current = { ...latest.current, ...patch(latest.current) };
+  const show = useCallback((next: Draft) => {
+    latest.current = next;
     dirty.current = true;
-    setDraft(latest.current);
+    setDraft(next);
   }, []);
+
+  /**
+   * `step`: changes with the same name in a row are taken back together, as those of one drag; without one each is a
+   * step of its own, and null is none.
+   */
+  const change = useCallback(
+    (patch: (current: Draft) => Partial<Draft>, step?: string | null) => {
+      const next = { ...latest.current, ...patch(latest.current) };
+      // The same number typed again is no step, and what was taken back can still be done again.
+      if (isSameDraft(next, latest.current)) return;
+      if (step !== null) history.current = record(history.current, latest.current, step);
+      show(next);
+    },
+    [show],
+  );
+
+  /** `fit` makes of the draft of a step what can be saved now. */
+  const undo = useCallback(
+    (fit: (next: Draft, now: Draft) => Draft) => {
+      const back = stepBack(history.current, latest.current);
+      if (!back) return;
+      history.current = back.history;
+      show(fit(back.draft, latest.current));
+    },
+    [show],
+  );
+
+  const redo = useCallback(
+    (fit: (next: Draft, now: Draft) => Draft) => {
+      const forward = stepForward(history.current, latest.current);
+      if (!forward) return;
+      history.current = forward.history;
+      show(fit(forward.draft, latest.current));
+    },
+    [show],
+  );
 
   const learn = useCallback((meshes: ProjectView['meshes']) => {
     meshes.forEach((mesh) => meshIds.current.add(mesh.id));
@@ -258,6 +297,7 @@ export function useDraft(project: ProjectView) {
         setFailure(null);
         learn(view.meshes);
         latest.current = { objects: view.objects, choices: view.choices };
+        history.current = NO_HISTORY;
         setDraft(latest.current);
         keep(latest.current, view);
         settle();
@@ -279,7 +319,11 @@ export function useDraft(project: ProjectView) {
       lost.current = [...lost.current, model];
       let view: ProjectView;
       try {
-        view = await addModel(id, printerId, file, { write: model.id, seen: base.current.writes.common });
+        view = await addModel(id, printerId, file, {
+          write: model.id,
+          seen: base.current.writes.common,
+          keep: meshesOf(history.current),
+        });
       } catch (reason) {
         if (!mayPass(reason)) {
           forget();
@@ -399,6 +443,10 @@ export function useDraft(project: ProjectView) {
     draft,
     meshInfos,
     change,
+    undo,
+    redo,
+    canUndo: !!stepBack(history.current, draft),
+    canRedo: history.current.future.length > 0,
     saved,
     reload,
     flush,

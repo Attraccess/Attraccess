@@ -10,7 +10,12 @@ import { TestWrapper } from '../../../test-utils/wrappers';
 const state = vi.hoisted(() => ({ locale: 'en', pending: false }));
 const requestResetMock = vi.fn();
 const goBackMock = vi.fn();
-let resetOptions: { onSuccess: () => void; onError: (error: unknown) => void; onSettled: () => void };
+let resetOptions: {
+  networkMode?: string;
+  onSuccess: () => void;
+  onError: (error: unknown) => void;
+  onSettled: () => void;
+};
 vi.mock('@attraccess/plugins-frontend-ui', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@attraccess/plugins-frontend-ui')>()),
   ...(await (() => ({
@@ -116,6 +121,11 @@ describe('PasswordResetForm labels', () => {
     );
     expect(await screen.findByText(title)).toBeInTheDocument();
     expect(screen.getByText(wait)).toBeInTheDocument();
+  });
+
+  it('tries while offline instead of waiting and sending the mail later', () => {
+    render(<PasswordResetForm onGoBack={goBackMock} />, { wrapper: TestWrapper });
+    expect(resetOptions.networkMode).toBe('always');
   });
 
   it('can request again after an answer, but not by holding Enter', async () => {

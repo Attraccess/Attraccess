@@ -9,7 +9,10 @@ export const NOTIFICATION_CATEGORIES: PluginNotificationCategory[] = [
   { id: CATEGORY_FINISHED, label: { en: 'Print finished', de: 'Druck fertig' } },
   {
     id: CATEGORY_PROBLEM,
-    label: { en: 'Print failed or paused by the printer', de: 'Druck fehlgeschlagen oder vom Drucker pausiert' },
+    label: {
+      en: 'Print not started, failed or paused by the printer',
+      de: 'Druck nicht gestartet, fehlgeschlagen oder vom Drucker pausiert',
+    },
   },
   { id: CATEGORY_NO_SESSION, label: { en: 'Print without a session', de: 'Druck ohne Sitzung' } },
 ];
@@ -42,6 +45,28 @@ const SPECS: Spec[] = [
     text: [
       'Your print “{{print.fileName}}” on {{printer.name}} did not go on: {{print.reason}}',
       'Ihr Druck „{{print.fileName}}“ auf {{printer.name}} läuft nicht weiter: {{print.reason}}',
+    ],
+    button: ['Open in Attraccess', 'In Attraccess öffnen'],
+    variables: ['printer.name', 'print.fileName', 'print.reason'],
+  },
+  {
+    id: 'print-not-started',
+    label: { en: '3D print not started', de: '3D-Druck nicht gestartet' },
+    subject: ['Your print on {{printer.name}} was not started', 'Ihr Druck auf {{printer.name}} wurde nicht gestartet'],
+    text: [
+      'Your print “{{print.fileName}}” on {{printer.name}} was not started: {{print.reason}}',
+      'Ihr Druck „{{print.fileName}}“ auf {{printer.name}} wurde nicht gestartet: {{print.reason}}',
+    ],
+    button: ['Open in Attraccess', 'In Attraccess öffnen'],
+    variables: ['printer.name', 'print.fileName', 'print.reason'],
+  },
+  {
+    id: 'print-unconfirmed',
+    label: { en: '3D print start not confirmed', de: 'Start des 3D-Drucks nicht bestätigt' },
+    subject: ['Did your print on {{printer.name}} start?', 'Hat Ihr Druck auf {{printer.name}} begonnen?'],
+    text: [
+      'It is not known whether your print “{{print.fileName}}” on {{printer.name}} started: {{print.reason}}',
+      'Es ist nicht bekannt, ob Ihr Druck „{{print.fileName}}“ auf {{printer.name}} begonnen hat: {{print.reason}}',
     ],
     button: ['Open in Attraccess', 'In Attraccess öffnen'],
     variables: ['printer.name', 'print.fileName', 'print.reason'],

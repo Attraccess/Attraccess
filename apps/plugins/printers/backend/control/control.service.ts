@@ -14,12 +14,14 @@ import { weightMg } from '../prints/material';
 import { pageOf } from '../prints/message';
 import { PrinterConnections } from '../printers/connections.service';
 import { PrinterStore } from '../printers/store';
+import { mixesSpools } from '../../shared/slicer/colors';
 import type { Whose } from '../slicer/readiness.service';
 import type { FileRow, PendingStart, PrinterRow, PrintRow } from '../storage';
 import { PrinterAccess, type PrinterRights } from './access.service';
-import { failureText, PrinterFailure } from './failure';
-import { checkedMapping, mixesSpools, suggestedMapping } from './materials';
-import { isStarting } from './starting';
+import { PrinterFailure } from './failure';
+import { checkedMapping, suggestedMapping } from './materials';
+import { explained, refusalFailure, uploadFailure } from './refusal';
+import { startState } from './starting';
 
 export type ControlAction = 'pause' | 'resume' | 'cancel' | 'light';
 
@@ -107,11 +109,8 @@ export class PrinterControl {
   private async send(printerId: number, command: PrinterCommand): Promise<void> {
     const connection = this.connections.connection(printerId);
     if (!connection) throw new PrinterFailure('offline');
-    const { outcome, reason } = await connection.execute(command);
-    if (outcome === 'confirmed' || outcome === 'sent') return;
-    if (reason === 'developer_mode_required') throw new PrinterFailure('developer_mode_required');
-    if (outcome === 'unreachable') throw new PrinterFailure('offline');
-    throw new PrinterFailure(outcome === 'unconfirmed' ? 'unconfirmed' : 'rejected');
+    const failure = refusalFailure(await connection.execute(command));
+    if (failure) throw failure;
   }
 
   /** Holds the printer for one start at a time, across API instances. */
@@ -121,8 +120,9 @@ export class PrinterControl {
       this.store.tables.printers.update({ id: printer.id, startToken: from }, { startToken, pendingStart: pending });
     if (!(await claim(null))) {
       const current = await this.store.get(printer.id);
-      if (!current || isStarting(current, this.clock()) || !(await claim(current.startToken)))
-        throw new PrinterFailure('busy');
+      const state = current && startState(current, this.clock());
+      if (state === 'unconfirmed') throw new PrinterFailure('start_open');
+      if (!current || state || !(await claim(current.startToken))) throw new PrinterFailure('busy');
     }
     this.store.changed(printer.id);
     return startToken;
@@ -203,14 +203,15 @@ export class PrinterControl {
     }, PENDING_START_MS / 4);
     renewing.unref();
     let current: PrinterRow;
+    let held = pending;
     try {
       const connection = this.connections.connection(printer.id);
       if (!connection) throw new PrinterFailure('offline');
       const copy = await this.files.copyToSend(file);
       const path = await connection
         .uploadFile(copy.path, file.name)
-        .catch(() => {
-          throw new PrinterFailure('upload_failed');
+        .catch((error) => {
+          throw uploadFailure(error);
         })
         .finally(copy.remove);
       clearInterval(renewing);
@@ -218,11 +219,21 @@ export class PrinterControl {
       if (!(await this.files.stillFits(current, file)))
         throw new PrinterFailure(file.projectId === null ? 'file_missing' : 'file_outdated');
       const usageId = await this.sessionOf(actor, current);
-      if (!(await this.renew(printer.id, token, { ...pending, usageId, path }))) throw new PrinterFailure('busy');
-      await this.send(printer.id, { type: 'start', path, plate, ...(mapping ? { materialMapping: mapping } : {}) });
+      held = { ...pending, usageId, path };
+      if (!(await this.renew(printer.id, token, held))) throw new PrinterFailure('busy');
+      await this.send(printer.id, {
+        type: 'start',
+        path,
+        name: file.name,
+        plate,
+        ...(mapping ? { materialMapping: mapping } : {}),
+      });
     } catch (error) {
       // An unconfirmed start may run after all: then the reservation still names who started it.
-      if (!(error instanceof PrinterFailure && error.code === 'unconfirmed')) await this.release(printer.id, token);
+      if (error instanceof PrinterFailure && error.code === 'unconfirmed') {
+        await this.renew(printer.id, token, { ...held, unconfirmed: true });
+        this.store.changed(printer.id);
+      } else await this.release(printer.id, token);
       throw error;
     } finally {
       clearInterval(renewing);
@@ -267,7 +278,8 @@ export class PrinterControl {
     if (!(error instanceof PrinterFailure))
       this.context.logger.warn?.(`A print was not started: ${error instanceof Error ? error.message : error}`);
     const message = { key: `start-${token}`, printerName: printer.name, fileName: file.name, url: pageOf(printer) };
-    const reason = failureText(error instanceof PrinterFailure ? error.code : 'rejected');
-    await this.notifier.problem(actor.id, message, reason);
+    const failure = error instanceof PrinterFailure ? error : new PrinterFailure('rejected');
+    if (failure.code === 'unconfirmed') await this.notifier.unconfirmed(actor.id, message, explained(failure));
+    else await this.notifier.notStarted(actor.id, message, explained(failure));
   }
 }

@@ -26,7 +26,14 @@ import { useGetProjectUsageStats } from '@attraccess/react-query-client';
 import en from './en.json';
 import de from './de.json';
 import { TopResourcesTable } from './TopResourcesTable';
-import { HOURS_FORMAT, MINUTES_PER_HOUR } from '../hours';
+import {
+  CHART_COLORS,
+  TOOLTIP_CONTAINER_CLASS,
+  TOOLTIP_DOT_CLASS,
+  TOOLTIP_LABEL_CLASS,
+  TOOLTIP_VALUE_CLASS,
+} from '../../../../../utils/chartStyles';
+import { HOURS_FORMAT, MINUTES_PER_HOUR } from '../../../../../utils/hours';
 import type { Payload as TooltipPayload } from 'recharts/types/component/DefaultTooltipContent';
 import type { TooltipContentProps } from 'recharts/types/component/Tooltip';
 
@@ -37,22 +44,6 @@ export type ChartTooltipProps = TooltipContentProps;
 export type ProjectUsageChartsProps = {
   projectId: number;
 };
-
-export const CHART_COLORS = {
-  sessions: { base: 'var(--chart-sessions)', active: 'var(--chart-sessions-active)' },
-  personHours: { base: 'var(--chart-minutes)', active: 'var(--chart-minutes-active)' },
-  machineHours: { base: 'var(--chart-machine)', active: 'var(--chart-machine-active)' },
-  spend: 'var(--chart-spend)',
-};
-
-export const TOOLTIP_CONTAINER_CLASS =
-  'rounded-lg border border-border bg-surface/95 px-3 py-2 text-foreground shadow-xl backdrop-blur-md';
-
-export const TOOLTIP_DOT_CLASS = 'h-2 w-2 rounded-full';
-
-export const TOOLTIP_LABEL_CLASS = 'text-xs font-medium text-muted';
-
-export const TOOLTIP_VALUE_CLASS = 'ml-auto font-semibold text-foreground';
 
 export function ProjectUsageCharts({ projectId }: ProjectUsageChartsProps) {
   const { t } = useTranslations({ en, de });

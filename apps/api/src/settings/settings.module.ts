@@ -6,6 +6,7 @@ import { EncryptionModule } from '../encryption/encryption.module';
 import { SettingsStoreService } from './settings-store.service';
 import { SmtpSettingsService } from './smtp-settings.service';
 import { ServerSettingsService } from './server-settings.service';
+import { FirstTimeSetupMailService } from './first-time-setup-mail.service';
 import { SettingsAdministrationService } from './settings-administration.service';
 
 @Module({
@@ -16,6 +17,7 @@ import { SettingsAdministrationService } from './settings-administration.service
     SettingsService,
     ServerSettingsService,
     SettingsAdministrationService,
+    FirstTimeSetupMailService,
   ],
   controllers: [SettingsController],
   exports: [SettingsService, ServerSettingsService, SettingsStoreService],

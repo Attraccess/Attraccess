@@ -359,6 +359,7 @@ Attraccess checks the arguments against your description before it calls `execut
 | `unreachable` | Not sent, because the device could not be reached                                       |
 
 - `reason` is a short stable code or a sentence, and `data` what the device answered. Both reach the flow and its log, so never put secrets there.
+- `reasonText` (`{ en, de }`) is the sentence of `reason` in both languages. The device page shows it in the language of the person. Fill `reason` all the same: the flow log and older versions of Attraccess read only that.
 - A rejected promise means: unknown what happened.
 - `executionId` names this one execution. A node that runs again, as in a loop, gets a new one. Send it along when the device can recognise a message it received twice, and never send an action twice yourself.
 - `origin` is `flow`, `test` (somebody tried the action on the device page) or `restore` (see [`sets`](#states-that-are-restored)). `flow` names the run and the node for your own log.

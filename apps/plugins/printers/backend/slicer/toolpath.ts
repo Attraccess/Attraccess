@@ -11,6 +11,9 @@ export interface Toolpath {
   lines: ReturnType<typeof floatList>;
   feature: ReturnType<typeof byteList>;
   tool: ReturnType<typeof byteList>;
+  /** How wide and how high each segment was laid, in hundredths of a mm. */
+  width: ReturnType<typeof byteList>;
+  height: ReturnType<typeof byteList>;
   /** Too long to keep whole: the picture stops, the figures count everything. */
   truncated: boolean;
 }
@@ -24,28 +27,43 @@ export interface ToolpathSummary {
 }
 
 const TOWER = /prime tower|wipe tower/i;
-const OUTER = /outer|external/i;
 /** More segments than this are not kept. */
 const MAX_SEGMENTS = 4_000_000;
 /** Feature numbers are stored in one byte. */
 const MAX_FEATURES = 256;
 /** Higher tool numbers unload or park; they are no filament. */
 const MAX_TOOLS = 32;
+/** An arc is drawn as straight lines that leave it by no more than this, in mm. */
+const ARC_ERROR = 0.04;
 const ARC_STEP = Math.PI / 12;
+/** What a file without such comments was most likely printed with, in mm. */
+const USUAL_WIDTH = 0.45;
+const USUAL_HEIGHT = 0.2;
+export const MAX_HUNDREDTHS = 255;
 
-const emptyPath = (features: string[] = [], truncated = false): Toolpath => ({
+export const emptyPath = (features: string[] = [], truncated = false): Toolpath => ({
   layers: [],
   features,
   lines: floatList(),
   feature: byteList(),
   tool: byteList(),
+  width: byteList(),
+  height: byteList(),
   truncated,
 });
 
-function addSegment(path: Toolpath, ends: readonly number[], feature: number, tool: number): void {
-  for (const value of ends) path.lines.push(value);
-  path.feature.push(feature);
-  path.tool.push(tool);
+const hundredths = (mm: number): number => Math.min(MAX_HUNDREDTHS, Math.max(1, Math.round(mm * 100)));
+
+/** Repeats segment `at` of `from`, ending where segment `last` ends and `layers` times as high. */
+export function copySegment(to: Toolpath, from: Toolpath, at: number, last = at, layers = 1): void {
+  to.lines.push(from.lines.at(at * 4));
+  to.lines.push(from.lines.at(at * 4 + 1));
+  to.lines.push(from.lines.at(last * 4 + 2));
+  to.lines.push(from.lines.at(last * 4 + 3));
+  to.feature.push(from.feature.at(at));
+  to.tool.push(from.tool.at(at));
+  to.width.push(from.width.at(at));
+  to.height.push(Math.min(MAX_HUNDREDTHS, from.height.at(at) * layers));
 }
 
 const word = (line: string, letter: string): number | null => {
@@ -75,7 +93,11 @@ class GcodeReader {
   private feature = 0;
   private inTower = false;
   private flushing = false;
-  private height = 0;
+  private z = 0;
+  private width = USUAL_WIDTH;
+  private height = USUAL_HEIGHT;
+  /** The file tells the height of its lines, so it is not taken from the distance of the layers. */
+  private tellsHeight = false;
 
   constructor(private readonly maxSegments: number) {}
 
@@ -93,24 +115,40 @@ class GcodeReader {
 
   private comment(comment: string): void {
     if (comment === 'CHANGE_LAYER' || comment === 'LAYER_CHANGE')
-      this.path.layers.push({ z: this.height, start: this.path.feature.length, count: 0 });
+      this.path.layers.push({ z: this.z, start: this.path.feature.length, count: 0 });
     else if (comment === 'FLUSH_START') this.flushing = true;
     else if (comment === 'FLUSH_END') this.flushing = false;
     else this.detail(comment);
   }
 
   private detail(comment: string): void {
-    const height = /^(?:Z_HEIGHT:|Z:)\s*([\d.]+)/.exec(comment);
-    if (height) {
-      this.height = Number(height[1]);
-      const layer = this.path.layers.at(-1);
-      if (layer) layer.z = this.height;
+    const z = /^(?:Z_HEIGHT:|Z:)\s*([\d.]+)/.exec(comment);
+    if (z) return this.layerAt(Number(z[1]));
+    const size = /^(LINE_WIDTH|WIDTH|LAYER_HEIGHT|HEIGHT):\s*([\d.]+)/.exec(comment);
+    if (size) {
+      const value = Number(size[2]);
+      if (!(value > 0)) return;
+      if (size[1].endsWith('WIDTH')) this.width = value;
+      else {
+        this.height = value;
+        this.tellsHeight = true;
+      }
       return;
     }
     const type = /^(?:FEATURE:|TYPE:)\s*(.+)$/.exec(comment);
     if (!type) return;
     this.feature = this.featureOf(type[1]);
     this.inTower = TOWER.test(type[1]);
+  }
+
+  private layerAt(z: number): void {
+    const { layers } = this.path;
+    const layer = layers.at(-1);
+    if (layer) layer.z = z;
+    this.z = z;
+    if (this.tellsHeight) return;
+    const below = layers.at(-2)?.z ?? 0;
+    if (z - below > 0.01 && z - below <= 1) this.height = z - below;
   }
 
   private featureOf(name: string): number {
@@ -152,8 +190,9 @@ class GcodeReader {
     let sweep = Math.atan2(toY - cy, toX - cx) - from;
     if (clockwise && sweep >= -1e-9) sweep -= 2 * Math.PI;
     if (!clockwise && sweep <= 1e-9) sweep += 2 * Math.PI;
-    const steps = Math.max(1, Math.ceil(Math.abs(sweep) / ARC_STEP));
     const radius = Math.hypot(i, j);
+    const widest = 2 * Math.acos(Math.max(0, 1 - ARC_ERROR / Math.max(radius, ARC_ERROR)));
+    const steps = Math.max(1, Math.ceil(Math.abs(sweep) / Math.min(ARC_STEP, widest)));
     let [px, py] = [this.x, this.y];
     for (let step = 1; step <= steps; step++) {
       const angle = from + (sweep * step) / steps;
@@ -172,7 +211,12 @@ class GcodeReader {
       this.path.truncated = true;
       return;
     }
-    addSegment(this.path, [fromX, fromY, toX, toY], this.feature, this.tool);
+    const { lines, feature, tool, width, height } = this.path;
+    for (const value of [fromX, fromY, toX, toY]) lines.push(value);
+    feature.push(this.feature);
+    tool.push(this.tool);
+    width.push(hundredths(this.width));
+    height.push(hundredths(this.height));
     layer.count += 1;
   }
 }
@@ -184,77 +228,13 @@ export function readToolpath(gcode: Buffer, maxSegments = MAX_SEGMENTS): Toolpat
   return { toolpath: path, tower, wasteShare: used > 0 ? waste / used : 0 };
 }
 
-/** Whether segment `next` goes on where `at` ends, as the same kind of line. */
-function continues({ lines, feature, tool }: Toolpath, at: number, next: number): boolean {
-  return (
-    feature.at(next) === feature.at(at) &&
-    tool.at(next) === tool.at(at) &&
-    lines.at(next * 4) === lines.at(at * 4 + 2) &&
-    lines.at(next * 4 + 1) === lines.at(at * 4 + 3)
-  );
-}
-
-/** Joins segments that are shorter than `step` with the next one of the same line. */
-function thinned(path: Toolpath, step: number): Toolpath {
-  const out = emptyPath(path.features, path.truncated);
-  const { lines } = path;
-  for (const layer of path.layers) {
-    const start = out.feature.length;
-    const end = layer.start + layer.count;
-    for (let i = layer.start; i < end; i++) {
-      const [x1, y1] = [lines.at(i * 4), lines.at(i * 4 + 1)];
-      const isShort = (j: number) => Math.hypot(lines.at(j * 4 + 2) - x1, lines.at(j * 4 + 3) - y1) < step;
-      let last = i;
-      while (last + 1 < end && isShort(last) && continues(path, last, last + 1)) last++;
-      const ends = [x1, y1, lines.at(last * 4 + 2), lines.at(last * 4 + 3)];
-      addSegment(out, ends, path.feature.at(i), path.tool.at(i));
-      i = last;
-    }
-    out.layers.push({ z: layer.z, start, count: out.feature.length - start });
-  }
-  return out;
-}
-
-/** Every so many segments, so that at most `maxSegments` are left: the outer walls before what lies inside. */
-function sparse(path: Toolpath, maxSegments: number): Toolpath {
-  const isOuter = path.features.map((name) => OUTER.test(name));
-  let walls = 0;
-  for (let i = 0; i < path.feature.length; i++) if (isOuter[path.feature.at(i)]) walls += 1;
-  const wallStride = Math.max(1, Math.ceil(walls / maxSegments));
-  const room = maxSegments - Math.ceil(walls / wallStride);
-  const insideStride = room > 0 ? Math.max(1, Math.ceil((path.feature.length - walls) / room)) : Infinity;
-  const seen = { wall: 0, inside: 0 };
-  const keep = (segment: number): boolean =>
-    isOuter[path.feature.at(segment)] ? seen.wall++ % wallStride === 0 : room > 0 && seen.inside++ % insideStride === 0;
-  const out = emptyPath(path.features, path.truncated);
-  for (const layer of path.layers) {
-    const start = out.feature.length;
-    for (let i = layer.start; i < layer.start + layer.count; i++) {
-      if (!keep(i)) continue;
-      const ends = [0, 1, 2, 3].map((offset) => path.lines.at(i * 4 + offset));
-      addSegment(out, ends, path.feature.at(i), path.tool.at(i));
-    }
-    out.layers.push({ z: layer.z, start, count: out.feature.length - start });
-  }
-  return out;
-}
-
-/** Keeps the picture within what a browser draws: coarser lines, and at last only some of them. */
-export function reduced(path: Toolpath, maxSegments: number): Toolpath {
-  let result = path;
-  for (const step of [0.5, 1, 2, 4]) {
-    if (result.feature.length <= maxSegments) return result;
-    result = thinned(path, step);
-  }
-  return result.feature.length <= maxSegments ? result : sparse(result, maxSegments);
-}
-
-/** Header length, JSON header, then Float32 lines, Uint8 features and Uint8 tools. */
+/** Header length, JSON header, then Float32 lines and one byte each of feature, tool, width and height. */
 export function serializeToolpath(path: Toolpath): Buffer {
   const { layers, features, truncated } = path;
   let header = JSON.stringify({ layers, features, segments: path.feature.length, truncated });
   header += ' '.repeat((4 - (Buffer.byteLength(header) % 4)) % 4);
   const length = Buffer.alloc(4);
   length.writeUInt32LE(Buffer.byteLength(header));
-  return Buffer.concat([length, Buffer.from(header), path.lines.bytes(), path.feature.bytes(), path.tool.bytes()]);
+  const perSegment = [path.lines, path.feature, path.tool, path.width, path.height];
+  return Buffer.concat([length, Buffer.from(header), ...perSegment.map((list) => list.bytes())]);
 }
