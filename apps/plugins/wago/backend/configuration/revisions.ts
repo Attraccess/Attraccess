@@ -4,23 +4,35 @@ import { type WagoAuditLifecycle, WagoAudit } from '../audit/index';
 
 import { NotFoundException, ConflictException } from '@nestjs/common';
 
-import { configurationFlowImpacts } from './flow-references';
+import { configurationFlowImpacts, type ConfigurationImpact } from './flow-references';
 
 import { PluginStorageUniqueViolation, type PluginAuditPrincipal } from '@attraccess/plugins-backend-sdk';
 
-import { configurationHash, configurationDiff, canonicalSnapshot, type ConfigurationValidationError } from './model';
+import { configurationHash, type ConfigurationValidationError } from './model';
 
-import { validateEditorSnapshot, editorMetadata, type ConfigurationEditorMetadata } from './editor';
+import { validateEditorSnapshot } from './editor';
 
-import type { WagoConfigurationDraft, WagoConfigurationDraftInput } from './draft.entity';
+import type { WagoConfigurationDraft } from './draft.entity';
 
 import { compatibilityError } from '../protocol/index';
 
 import type { WagoControllerRow } from '../storage';
 
-import { WagoDrafts } from './drafts';
+import { WagoDrafts, assertExpectedDraft, type WagoExpectedDraft } from './drafts';
 
-import { runtimeSupportErrors, requireRuntimeSupport } from './channel-enabled';
+import { requireRuntimeSupport } from './channel-enabled';
+
+export interface WagoApplyOptions {
+  /** Apply although flows would break. */
+  force?: boolean;
+  /** The saved draft the caller means; refused when somebody else saved another one since. */
+  expectedDraft?: WagoExpectedDraft;
+}
+
+export type WagoApplyResult =
+  | { status: 'applied'; revision: Omit<WagoConfigurationRevision, 'snapshot'> }
+  | { status: 'invalid'; errors: ConfigurationValidationError[] }
+  | { status: 'confirm'; impacts: ConfigurationImpact[] };
 
 export abstract class WagoRevisions extends WagoDrafts {
   protected async latestRevision(controllerId: number): Promise<WagoConfigurationRevision | null> {
@@ -48,88 +60,6 @@ export abstract class WagoRevisions extends WagoDrafts {
     }
   }
 
-  protected async publishDraftWhileLocked(
-    controllerId: number,
-    force = false,
-    reviewedHash?: string,
-    principal?: PluginAuditPrincipal,
-    preparedDraft?: WagoConfigurationDraftInput,
-    onAllocated?: (revision: number) => void,
-  ): Promise<WagoConfigurationRevision> {
-    const controller = await this.claimedController(controllerId);
-    this.requireConfigurationCompatibility(controller);
-    const draft = preparedDraft ?? (await this.drafts.findOne({ where: { controllerId } }));
-    if (!draft) throw new NotFoundException(`WAGO controller ${controllerId} has no configuration draft`);
-    const validation = validateEditorSnapshot(JSON.parse(draft.snapshot), controller.controllerModel);
-    if (validation.length)
-      throw new ConflictException({ message: 'configuration draft is invalid', errors: validation });
-    requireRuntimeSupport(JSON.parse(draft.snapshot), controller.capabilities);
-    const contentHash = configurationHash(JSON.parse(draft.snapshot));
-    const previous = await this.latestRevision(controllerId);
-    const impacts = await configurationFlowImpacts(
-      this.context,
-      controllerId,
-      previous ? JSON.parse(previous.snapshot) : null,
-      JSON.parse(draft.snapshot),
-    );
-    const reviewIdentity = this.reviewIdentity(draft, previous, impacts);
-    if (reviewedHash !== undefined && reviewedHash !== reviewIdentity)
-      throw new ConflictException('draft changed since your review; review it again');
-    if (draft.reviewedHash !== reviewIdentity)
-      throw new ConflictException('review the current configuration draft before publishing it');
-    if (impacts.length && !force)
-      throw new ConflictException({ message: 'acknowledge potential flow impacts before publishing', impacts });
-    let allocatedRevision: number | undefined;
-    const dispatch = (revision: WagoConfigurationRevision) => {
-      allocatedRevision = revision.revision;
-      onAllocated?.(revision.revision);
-      return this.publishRevision(controller, revision);
-    };
-    // Forced only when there were impacts to override; `force` without any changed nothing.
-    const lifecycle = principal
-      ? new WagoAudit(this.context).begin(
-          principal,
-          controllerId,
-          force && impacts.length > 0 ? 'forced_publication' : 'publication',
-        )
-      : undefined;
-    const persist = async () => {
-      // The draft and the new revision are stored together; the dispatch to the controller follows the commit.
-      const stored = await this.context.persistence.transaction(async (scope) => {
-        if (preparedDraft) await this.storeDraft(preparedDraft, scope);
-        if (
-          previous?.state === 'pending' &&
-          previous.contentHash === contentHash &&
-          (previous.presetProvenance ?? null) === (draft.presetProvenance ?? null)
-        )
-          return previous;
-        try {
-          return await this.revisions.insert(
-            {
-              controllerId,
-              revision: (previous?.revision ?? 0) + 1,
-              snapshot: draft.snapshot,
-              presetProvenance: draft.presetProvenance ?? null,
-              contentHash,
-              state: 'pending',
-              rejectionErrors: null,
-              publishedAt: new Date().toISOString(),
-              reportedAt: null,
-            },
-            { scope },
-          );
-        } catch (error) {
-          // Another writer allocated this revision number first.
-          if (error instanceof PluginStorageUniqueViolation)
-            throw new ConflictException('configuration changed while publishing; review it again');
-          throw error;
-        }
-      });
-      return dispatch(stored);
-    };
-    return this.auditRevision(lifecycle, persist, () => allocatedRevision);
-  }
-
   protected requireConfigurationCompatibility(controller: WagoControllerRow): void {
     const incompatibility = compatibilityError({
       protocolVersion: controller.protocolVersion,
@@ -138,314 +68,112 @@ export abstract class WagoRevisions extends WagoDrafts {
     if (incompatibility) throw new ConflictException(`Cannot publish configuration: ${incompatibility}`);
   }
 
-  protected async reviewDraftWhileLocked(controllerId: number): Promise<{
-    impacts: Awaited<ReturnType<typeof configurationFlowImpacts>>;
-    draft: WagoConfigurationDraft;
-    previous: WagoConfigurationRevision | null;
-    changed: boolean;
-    diff: ReturnType<typeof configurationDiff>;
-    metadataDiff: ReturnType<typeof configurationDiff>;
-  }> {
-    await this.claimedController(controllerId);
-    const draft = await this.drafts.findOne({ where: { controllerId } });
-    if (!draft) throw new NotFoundException(`WAGO controller ${controllerId} has no configuration draft`);
-    const previous = await this.latestRevision(controllerId);
-    const impacts = await configurationFlowImpacts(
-      this.context,
-      controllerId,
-      previous ? JSON.parse(previous.snapshot) : null,
-      JSON.parse(draft.snapshot),
-    );
-    draft.reviewedHash = this.reviewIdentity(draft, previous, impacts);
-    await this.drafts.update({ id: draft.id }, { reviewedHash: draft.reviewedHash });
-    const diff = configurationDiff(previous ? JSON.parse(previous.snapshot) : null, JSON.parse(draft.snapshot));
-    const metadataDiff = configurationDiff(
-      this.metadataFromProvenance(previous?.presetProvenance),
-      this.metadataFromProvenance(draft.presetProvenance),
-    );
-    return {
-      draft,
-      previous,
-      changed: diff.length > 0 || metadataDiff.length > 0,
-      diff,
-      metadataDiff,
-      impacts,
-    };
-  }
-
-  protected async saveDraftWhileLocked(
+  /** Publishes the saved draft as a new version, unless it is invalid or would break flows. */
+  async applyDraft(
     controllerId: number,
-    snapshot: unknown,
-    metadata?: ConfigurationEditorMetadata,
-  ): Promise<WagoConfigurationDraft> {
-    await this.claimedController(controllerId);
-    const provenance = metadata && JSON.stringify({ editor: metadata });
-    const serialized = canonicalSnapshot(snapshot);
-    const existing = await this.drafts.findOne({ where: { controllerId } });
-    const draft: WagoConfigurationDraftInput = existing ?? {
-      controllerId,
-      snapshot: serialized,
-      reviewedHash: null,
-      presetProvenance: null,
-      updatedAt: '',
-    };
-    draft.snapshot = serialized;
-    if (provenance !== undefined) draft.presetProvenance = provenance;
-    draft.reviewedHash = null;
-    draft.updatedAt = new Date().toISOString();
-    return this.storeDraft(draft);
-  }
-
-  protected metadataFromProvenance(provenance: string | null | undefined): ConfigurationEditorMetadata {
-    if (!provenance) return { names: {}, presets: [] };
-    try {
-      return editorMetadata(JSON.parse(provenance).editor);
-    } catch {
-      return { names: {}, presets: [] };
-    }
-  }
-
-  protected draftIdentity(draft: WagoConfigurationDraftInput | null): string {
-    return configurationHash({
-      draft: draft ? { snapshot: draft.snapshot, metadata: draft.presetProvenance ?? null } : null,
-    });
-  }
-
-  protected rollbackIdentity(
-    draft: WagoConfigurationDraftInput | null,
-    current: WagoConfigurationRevision | null,
-    source: WagoConfigurationRevision,
-    impacts: Awaited<ReturnType<typeof configurationFlowImpacts>>,
-  ): string {
-    return configurationHash({
-      draft: this.draftIdentity(draft),
-      current: this.revisionIdentity(current),
-      source: this.revisionIdentity(source),
-      impacts: this.impactIdentity(impacts),
-    });
-  }
-
-  protected reviewIdentity(
-    draft: WagoConfigurationDraftInput,
-    current: WagoConfigurationRevision | null,
-    impacts: Awaited<ReturnType<typeof configurationFlowImpacts>>,
-  ): string {
-    return configurationHash({
-      draft: this.draftIdentity(draft),
-      current: this.revisionIdentity(current),
-      impacts: this.impactIdentity(impacts),
-    });
-  }
-
-  protected impactIdentity(impacts: Awaited<ReturnType<typeof configurationFlowImpacts>>): unknown {
-    return impacts
-      .map((impact) => ({
-        ...impact,
-        references: [...impact.references].sort((a, b) => configurationHash(a).localeCompare(configurationHash(b))),
-      }))
-      .sort((a, b) => a.channelId.localeCompare(b.channelId));
-  }
-
-  protected revisionIdentity(revision: WagoConfigurationRevision | null): unknown {
-    return revision
-      ? { revision: revision.revision, contentHash: revision.contentHash, metadata: revision.presetProvenance ?? null }
-      : null;
-  }
-
-  async previewRevision(
-    controllerId: number,
-    revision: number,
-  ): Promise<{
-    impacts: Awaited<ReturnType<typeof configurationFlowImpacts>>;
-    revision: WagoConfigurationRevision;
-    draftHash: string;
-    current: WagoConfigurationRevision | null;
-    diff: ReturnType<typeof configurationDiff>;
-    metadataDiff: ReturnType<typeof configurationDiff>;
-    errors: ConfigurationValidationError[];
-  }> {
+    { force = false, expectedDraft }: WagoApplyOptions = {},
+    principal?: PluginAuditPrincipal,
+  ): Promise<WagoApplyResult> {
     return this.withConfigurationLock(controllerId, async () => {
       const controller = await this.claimedController(controllerId);
-      const selected = await this.revisions.findOne({ where: { controllerId, revision } });
-      if (!selected) throw new NotFoundException(`WAGO configuration revision ${revision} not found`);
+      this.requireConfigurationCompatibility(controller);
+      const draft = await this.drafts.findOne({ where: { controllerId } });
+      if (expectedDraft !== undefined) assertExpectedDraft(expectedDraft, draft);
+      if (!draft) throw new NotFoundException(`WAGO controller ${controllerId} has no configuration draft`);
+      const snapshot = JSON.parse(draft.snapshot);
+      const errors = validateEditorSnapshot(snapshot, controller.controllerModel);
+      if (errors.length) return { status: 'invalid', errors };
+      requireRuntimeSupport(snapshot, controller.capabilities);
+      // Flows run against what the controller accepted; a rejected version never reached them.
       const [current] = await this.revisions.find({
-        where: { controllerId },
+        where: { controllerId, state: { in: ['pending', 'published', 'applied'] } },
         orderBy: [{ field: 'revision', direction: 'desc' }],
         limit: 1,
       });
-      const draft = await this.drafts.findOne({ where: { controllerId } });
-      const snapshot = JSON.parse(selected.snapshot);
       const impacts = await configurationFlowImpacts(
         this.context,
         controllerId,
         current ? JSON.parse(current.snapshot) : null,
         snapshot,
       );
-      return {
-        draftHash: this.rollbackIdentity(draft, current ?? null, selected, impacts),
-        impacts,
-        revision: selected,
-        current: current ?? null,
-        diff: configurationDiff(current ? JSON.parse(current.snapshot) : null, snapshot),
-        metadataDiff: configurationDiff(
-          this.metadataFromProvenance(current?.presetProvenance),
-          this.metadataFromProvenance(selected.presetProvenance),
-        ),
-        // The same checks `rollback` runs, so the editor can refuse the rollback before publishing.
-        errors: [
-          ...validateEditorSnapshot(snapshot, controller.controllerModel),
-          ...runtimeSupportErrors(snapshot, controller.capabilities),
-        ],
-      };
+      if (impacts.length && !force) return { status: 'confirm', impacts };
+      // Forced only when there were impacts to override; `force` without any changed nothing.
+      const lifecycle = principal
+        ? new WagoAudit(this.context).begin(
+            principal,
+            controllerId,
+            impacts.length ? 'forced_publication' : 'publication',
+          )
+        : undefined;
+      const { snapshot: _snapshot, ...revision } = await this.publishAudited(controller, draft, lifecycle);
+      void _snapshot;
+      return { status: 'applied', revision };
     });
   }
 
-  async acknowledgeRejection(
-    controllerId: number,
-    revision: number,
-    expected: { contentHash: string; reportedAt: string },
-    principal: PluginAuditPrincipal,
+  private async publishAudited(
+    controller: WagoControllerRow,
+    draft: WagoConfigurationDraft,
+    lifecycle: WagoAuditLifecycle | undefined,
   ): Promise<WagoConfigurationRevision> {
+    await lifecycle?.attempt();
+    let allocated: number | undefined;
+    try {
+      const stored = await this.storeRevision(draft);
+      allocated = stored.revision;
+      const result = await this.publishRevision(controller, stored);
+      await lifecycle?.finish('succeeded', { revision: result.revision });
+      return result;
+    } catch (error) {
+      await lifecycle?.finish('failed', { revision: allocated });
+      throw error;
+    }
+  }
+
+  /** The version to dispatch: the next number, or the one that is still waiting to be delivered. */
+  private async storeRevision(draft: WagoConfigurationDraft): Promise<WagoConfigurationRevision> {
+    const { controllerId } = draft;
+    const contentHash = configurationHash(JSON.parse(draft.snapshot));
+    const previous = await this.latestRevision(controllerId);
+    if (
+      previous?.state === 'pending' &&
+      previous.contentHash === contentHash &&
+      (previous.presetProvenance ?? null) === (draft.presetProvenance ?? null)
+    )
+      return previous;
+    try {
+      return await this.revisions.insert({
+        controllerId,
+        revision: (previous?.revision ?? 0) + 1,
+        snapshot: draft.snapshot,
+        presetProvenance: draft.presetProvenance ?? null,
+        contentHash,
+        state: 'pending',
+        rejectionErrors: null,
+        publishedAt: new Date().toISOString(),
+        reportedAt: null,
+      });
+    } catch (error) {
+      // Another writer allocated this revision number first.
+      if (error instanceof PluginStorageUniqueViolation)
+        throw new ConflictException('configuration changed while publishing; apply it again');
+      throw error;
+    }
+  }
+
+  /** Loads an earlier version into the draft. Nothing reaches the controller until it is applied. */
+  async restoreRevision(controllerId: number, revision: number): Promise<WagoConfigurationDraft> {
     return this.withConfigurationLock(controllerId, async () => {
       await this.claimedController(controllerId);
-      const rejected = await this.revisions.findOne({ where: { controllerId, revision } });
-      if (!rejected) throw new NotFoundException(`WAGO configuration revision ${revision} not found`);
-      if (
-        rejected.state !== 'rejected' ||
-        !rejected.reportedAt ||
-        expected.contentHash !== rejected.contentHash ||
-        expected.reportedAt !== rejected.reportedAt
-      )
-        throw new ConflictException('rejection changed; refresh and review it before acknowledging');
-      if (rejected.rejectionAcknowledgedAt) return rejected;
-      return new WagoAudit(this.context).run(
-        principal,
-        controllerId,
-        'rejection_acknowledgement',
-        { revision },
-        async () => {
-          const acknowledged = {
-            rejectionAcknowledgedAt: new Date().toISOString(),
-            rejectionAcknowledgedBy: principal.userId,
-          };
-          // Compare-and-set: an acknowledgement that raced this one, or a re-report, wins.
-          const changed = await this.revisions.update(
-            {
-              id: rejected.id,
-              state: 'rejected',
-              reportedAt: rejected.reportedAt,
-              rejectionAcknowledgedAt: { isNull: true },
-            },
-            acknowledged,
-          );
-          if (!changed) throw new ConflictException('rejection changed; refresh and review it before acknowledging');
-          return { ...rejected, ...acknowledged };
-        },
-      );
-    });
-  }
-
-  async rollback(
-    controllerId: number,
-    revision: number,
-    force = false,
-    sourceHash?: string,
-    currentHash?: string | null,
-    draftHash?: string,
-    principal?: PluginAuditPrincipal,
-  ): Promise<WagoConfigurationRevision> {
-    return this.withConfigurationLock(controllerId, async () => {
-      const controller = await this.claimedController(controllerId);
-      this.requireConfigurationCompatibility(controller);
       const source = await this.revisions.findOne({ where: { controllerId, revision } });
       if (!source) throw new NotFoundException(`WAGO configuration revision ${revision} not found`);
-      const current = await this.latestRevision(controllerId);
-      const draft = await this.drafts.findOne({ where: { controllerId } });
-      const snapshot = JSON.parse(source.snapshot);
-      const errors = validateEditorSnapshot(snapshot, controller.controllerModel);
-      if (errors.length) throw new ConflictException({ message: 'rollback configuration is invalid', errors });
-      requireRuntimeSupport(snapshot, controller.capabilities);
-      const approvedImpacts = await configurationFlowImpacts(
-        this.context,
+      return this.storeDraft({
+        ...(await this.drafts.findOne({ where: { controllerId } })),
         controllerId,
-        current ? JSON.parse(current.snapshot) : null,
-        snapshot,
-      );
-      const assertPreview = (impacts: typeof approvedImpacts) => {
-        if (
-          draftHash !== this.rollbackIdentity(draft, current, source, impacts) ||
-          sourceHash !== source.contentHash ||
-          currentHash !== (current?.contentHash ?? null)
-        )
-          throw new ConflictException('configuration changed since rollback preview; preview and confirm again');
-      };
-      assertPreview(approvedImpacts);
-      if (approvedImpacts.length && !force)
-        throw new ConflictException({
-          message: 'acknowledge potential flow impacts before publishing',
-          impacts: approvedImpacts,
-        });
-      let allocatedRevision: number | undefined;
-      const lifecycle = principal
-        ? new WagoAudit(this.context).begin(principal, controllerId, 'rollback', { sourceRevision: revision })
-        : undefined;
-      const persist = async () => {
-        // Flow edits use a separate lock. Recheck before replacing the draft, then
-        // carry the original consent into publication instead of silently re-reviewing.
-        assertPreview(
-          await configurationFlowImpacts(
-            this.context,
-            controllerId,
-            current ? JSON.parse(current.snapshot) : null,
-            snapshot,
-          ),
-        );
-        const replacement: WagoConfigurationDraftInput = {
-          ...draft,
-          controllerId,
-          snapshot: canonicalSnapshot(snapshot),
-          presetProvenance: JSON.stringify({
-            editor: editorMetadata(
-              (source.presetProvenance ? JSON.parse(source.presetProvenance).editor : null) ?? {
-                names: {},
-                presets: [],
-              },
-            ),
-          }),
-          reviewedHash: null,
-          updatedAt: new Date().toISOString(),
-        };
-        const approvedHash = this.reviewIdentity(replacement, current, approvedImpacts);
-        replacement.reviewedHash = approvedHash;
-        // Publication validates the prepared replacement before persisting either
-        // the draft or a revision, so late admission failures preserve editor work.
-        return this.publishDraftWhileLocked(controllerId, force, approvedHash, undefined, replacement, (value) => {
-          allocatedRevision = value;
-        });
-      };
-      return this.auditRevision(lifecycle, persist, () => allocatedRevision);
+        snapshot: source.snapshot,
+        presetProvenance: source.presetProvenance ?? null,
+        updatedAt: new Date().toISOString(),
+      });
     });
-  }
-
-  async publishDraft(
-    controllerId: number,
-    force = false,
-    reviewedHash?: string,
-    principal?: PluginAuditPrincipal,
-  ): Promise<WagoConfigurationRevision> {
-    return this.withConfigurationLock(controllerId, () =>
-      this.publishDraftWhileLocked(controllerId, force, reviewedHash, principal),
-    );
-  }
-
-  async reviewDraft(controllerId: number): Promise<{
-    impacts: Awaited<ReturnType<typeof configurationFlowImpacts>>;
-    draft: WagoConfigurationDraft;
-    previous: WagoConfigurationRevision | null;
-    changed: boolean;
-    diff: ReturnType<typeof configurationDiff>;
-    metadataDiff: ReturnType<typeof configurationDiff>;
-  }> {
-    return this.withConfigurationLock(controllerId, () => this.reviewDraftWhileLocked(controllerId));
   }
 }

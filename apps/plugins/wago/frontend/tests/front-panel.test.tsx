@@ -20,9 +20,7 @@ const api = vi.hoisted(() => ({
   getDraft: vi.fn(),
   baseline: vi.fn(),
   save: vi.fn(),
-  validate: vi.fn(),
-  review: vi.fn(),
-  publish: vi.fn(),
+  apply: vi.fn(),
   manual: vi.fn(),
   diagnostics: vi.fn(),
 }));
@@ -31,9 +29,7 @@ vi.mock('../src/api/client', async (original) => ({
   getDraft: api.getDraft,
   getConfigurationBaseline: api.baseline,
   saveDraft: api.save,
-  validateConfiguration: api.validate,
-  reviewConfiguration: api.review,
-  publishConfiguration: api.publish,
+  applyConfiguration: api.apply,
   manualCommand: api.manual,
 }));
 vi.mock('../src/diagnostics/diagnostics', () => ({ useWagoDiagnostics: () => api.diagnostics() }));
@@ -56,8 +52,14 @@ const draft = {
   snapshot: JSON.stringify(snapshot),
   presetProvenance: JSON.stringify({ editor: { names: { output: 'Laser power' }, presets: [] } }),
   updatedAt: '2026-09-30T10:00:00.000Z',
-  reviewedHash: null,
 };
+const applied = { status: 'applied', revision: { revision: 8, state: 'published' } };
+const breaksFlows = {
+  status: 'confirm',
+  impacts: [{ channelId: 'output', change: 'removed', flows: [{ resourceId: 1, flowId: 2, flowName: 'Lock up' }] }],
+};
+/** The server asks once and applies when told to anyway. */
+const askFirst = () => api.apply.mockImplementation(async (_id, force) => (force ? applied : breaksFlows));
 let client: QueryClient;
 const wrapper = ({ children }: { children: ReactNode }) => (
   <MemoryRouter>
@@ -139,9 +141,7 @@ beforeEach(() => {
     snapshot: JSON.stringify(snapshot),
     presetProvenance: JSON.stringify({ editor: metadata }),
   }));
-  api.validate.mockResolvedValue({ valid: true, errors: [] });
-  api.review.mockResolvedValue({ draft: { ...draft, reviewedHash: 'reviewed' }, impacts: [] });
-  api.publish.mockResolvedValue({ revision: 8, state: 'published' });
+  api.apply.mockResolvedValue(applied);
   api.manual.mockResolvedValue({ result: 'acknowledged' });
   api.diagnostics.mockReturnValue({
     isSuccess: true,
@@ -493,25 +493,7 @@ describe('front panel', () => {
     });
   });
 
-  it('requires confirmation even without flow impacts and retains the revision acknowledgement wait', async () => {
-    const { result } = renderHook(() => useFrontPanel(1), { wrapper: wrapper });
-    await waitFor(() => expect(result.current.ready).toBe(true));
-    act(() =>
-      result.current.edit(
-        updateTerminal(required(result.current.configuration), DIGITAL_TERMINALS[0], 'Renamed output', {}),
-      ),
-    );
-    act(() => result.current.apply());
-    await waitFor(() => expect(result.current.review).not.toBeNull());
-    expect(api.publish).not.toHaveBeenCalled();
-    act(() => result.current.confirmApply());
-    await waitFor(() => expect(api.publish).toHaveBeenCalledWith(1, false, 'reviewed'));
-    expect(api.validate).toHaveBeenCalledTimes(1);
-    expect(api.save).toHaveBeenCalledWith(1, expect.anything(), expect.anything(), draft);
-    await waitFor(() => expect(result.current.pending).toBe(true));
-  });
-
-  it('invalidates cached flow node previews once a front-panel publish succeeds', async () => {
+  it('applies at once and waits for the controller to report the version', async () => {
     const { result } = renderHook(() => useFrontPanel(1), { wrapper: wrapper });
     await waitFor(() => expect(result.current.ready).toBe(true));
     const key = [...FLOW_NODE_PREVIEW_QUERY_KEY, 6, 'output.device.control', { controllerId: 1 }];
@@ -522,131 +504,122 @@ describe('front panel', () => {
       ),
     );
     act(() => result.current.apply());
-    await waitFor(() => expect(result.current.review).not.toBeNull());
-    expect(client.getQueryState(key)?.isInvalidated).toBe(false);
-    act(() => result.current.confirmApply());
-    await waitFor(() => expect(api.publish).toHaveBeenCalled());
+    await waitFor(() => expect(api.apply).toHaveBeenCalledWith(1, false, expect.anything()));
+    expect(api.save).toHaveBeenCalledWith(1, expect.anything(), expect.anything(), draft);
+    await waitFor(() => expect(result.current.pending).toBe(true));
+    expect(result.current.impacts).toBeNull();
     await waitFor(() => expect(client.getQueryState(key)?.isInvalidated).toBe(true));
   });
 
-  it.each([
-    { value: true, current: true, label: 'HIGH (on)' },
-    { value: false, current: true, label: 'LOW (off)' },
-    { value: true, current: false, label: 'State unavailable' },
-  ])('shows $label and allows confirmation regardless of output state', async ({ value, current, label }) => {
-    const diagnostics = api.diagnostics();
-    diagnostics.data.channels[0].samples[0] = { kind: 'output', value, current };
-    render(<FrontPanel controllerId={1} />, { wrapper: wrapper });
-    fireEvent.click(await screen.findByRole('button', { name: /^Configure DO1/ }));
-    fireEvent.change(await screen.findByRole('textbox', { name: 'Name' }), { target: { value: 'Changed label' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Done' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Apply to controller' }));
-    const dialog = await screen.findByRole('alertdialog', { name: 'Apply configuration?' });
-    expect(within(dialog).getByText(label)).toBeTruthy();
-    expect(dialog.textContent).toContain('DO1 · Laser power');
-    expect(api.publish).not.toHaveBeenCalled();
-    const confirm = within(dialog).getByRole('button', { name: 'Apply to controller' });
-    await waitFor(() => expect(confirm.hasAttribute('disabled')).toBe(false));
-    fireEvent.click(confirm);
-    await waitFor(() => expect(api.publish).toHaveBeenCalledWith(1, false, 'reviewed'));
+  it('asks only when flows would break and then applies anyway', async () => {
+    askFirst();
+    const { result } = renderHook(() => useFrontPanel(1), { wrapper: wrapper });
+    await waitFor(() => expect(result.current.ready).toBe(true));
+    act(() => result.current.apply());
+    await waitFor(() => expect(result.current.impacts).toHaveLength(1));
+    expect(result.current.pending).toBe(false);
+    act(() => result.current.applyAnyway());
+    await waitFor(() => expect(api.apply).toHaveBeenLastCalledWith(1, true, expect.anything()));
+    await waitFor(() => expect(result.current.pending).toBe(true));
+    // The second call applies the draft the question was about.
+    expect(api.save).toHaveBeenCalledTimes(1);
   });
 
-  async function openApplyReview() {
+  it('shows validation errors instead of applying', async () => {
+    api.apply.mockResolvedValue({
+      status: 'invalid',
+      errors: [{ path: '$.logicalChannels[0]', code: 'unsupported_capability', message: 'Cannot drive this.' }],
+    });
+    const { result } = renderHook(() => useFrontPanel(1), { wrapper: wrapper });
+    await waitFor(() => expect(result.current.ready).toBe(true));
+    act(() => result.current.apply());
+    await waitFor(() => expect(result.current.validationErrors).toHaveLength(1));
+    expect(result.current.errorKey).toBe('panel.applyError');
+    expect(result.current.pending).toBe(false);
+  });
+
+  async function changeName() {
     render(<FrontPanel controllerId={1} />, { wrapper: wrapper });
     fireEvent.click(await screen.findByRole('button', { name: /^Configure DO1/ }));
     fireEvent.change(await screen.findByRole('textbox', { name: 'Name' }), { target: { value: 'Changed label' } });
     fireEvent.click(screen.getByRole('button', { name: 'Done' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Apply to controller' }));
-    return screen.findByRole('alertdialog', { name: 'Apply configuration?' });
+    return screen.getByRole('button', { name: 'Apply to controller' });
   }
 
-  it('closes the apply review with its Cancel button without publishing', async () => {
-    const dialog = await openApplyReview();
+  async function openImpactDialog() {
+    fireEvent.click(await changeName());
+    return screen.findByRole('alertdialog', { name: '1 flow uses what you changed' });
+  }
+
+  it('applies a change that breaks no flow without a dialog', async () => {
+    fireEvent.click(await changeName());
+    await waitFor(() => expect(api.apply).toHaveBeenCalledWith(1, false, expect.anything()));
+    expect(screen.queryByRole('alertdialog')).toBeNull();
+  });
+
+  it('closes the flow question with its Cancel button without applying', async () => {
+    askFirst();
+    const dialog = await openImpactDialog();
     fireEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }));
     await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
-    expect(api.publish).not.toHaveBeenCalled();
+    expect(api.apply).toHaveBeenCalledTimes(1);
   });
 
-  it('closes the idle apply review with Escape without publishing', async () => {
-    const dialog = await openApplyReview();
+  it('closes the idle flow question with Escape without applying', async () => {
+    askFirst();
+    const dialog = await openImpactDialog();
     fireEvent.keyDown(dialog, { key: 'Escape' });
     await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
-    expect(api.publish).not.toHaveBeenCalled();
+    expect(api.apply).toHaveBeenCalledTimes(1);
   });
 
-  it('keeps the apply review open while publishing: Cancel is disabled and Escape is ignored', async () => {
-    let finishPublish: (value: { revision: number; state: string }) => void = () => undefined;
-    api.publish.mockImplementation(() => new Promise((resolve) => (finishPublish = resolve)));
-    const dialog = await openApplyReview();
-    const confirm = within(dialog).getByRole('button', { name: 'Apply to controller' });
-    await waitFor(() => expect(confirm.hasAttribute('disabled')).toBe(false));
-    fireEvent.click(confirm);
-    await waitFor(() => expect(api.publish).toHaveBeenCalledWith(1, false, 'reviewed'));
+  it('keeps the flow question open while applying: Cancel is disabled and Escape is ignored', async () => {
+    let finish: (value: unknown) => void = () => undefined;
+    api.apply.mockImplementation((_id, force) =>
+      force ? new Promise((resolve) => (finish = resolve)) : Promise.resolve(breaksFlows),
+    );
+    const dialog = await openImpactDialog();
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Apply anyway' }));
     const cancel = within(dialog).getByRole('button', { name: 'Cancel' });
     await waitFor(() => expect(cancel.hasAttribute('disabled')).toBe(true));
     fireEvent.keyDown(dialog, { key: 'Escape' });
     fireEvent.click(cancel);
-    expect(screen.getByRole('alertdialog', { name: 'Apply configuration?' })).toBeTruthy();
-    await act(async () => finishPublish({ revision: 8, state: 'published' }));
+    expect(screen.getByRole('alertdialog')).toBeTruthy();
+    await act(async () => finish(applied));
   });
 
-  it('closes the apply review when publishing fails, shows the error and keeps the unapplied edits', async () => {
-    api.publish.mockRejectedValueOnce(new Error('Failed to publish WAGO command: Error: broker offline'));
-    const dialog = await openApplyReview();
-    const confirm = within(dialog).getByRole('button', { name: 'Apply to controller' });
-    await waitFor(() => expect(confirm.hasAttribute('disabled')).toBe(false));
+  it('shows why applying failed and keeps the unapplied edits', async () => {
+    api.apply.mockRejectedValueOnce(new Error('Failed to publish WAGO command: Error: broker offline'));
+    const trigger = await changeName();
     const draftLoads = api.getDraft.mock.calls.length;
-    fireEvent.click(confirm);
-    await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
+    fireEvent.click(trigger);
+    expect(await screen.findByText('Failed to publish WAGO command: Error: broker offline')).toBeTruthy();
     await waitFor(() => expect(api.getDraft.mock.calls.length).toBeGreaterThan(draftLoads));
     expect(screen.getByText('Could not apply configuration')).toBeTruthy();
-    expect(screen.getByText('Failed to publish WAGO command: Error: broker offline')).toBeTruthy();
     expect(screen.getByText('Unapplied changes')).toBeTruthy();
     expect(screen.getByRole('button', { name: /^Configure DO1.*Changed label/ })).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: 'Apply to controller' }));
-    expect(await screen.findByRole('alertdialog', { name: 'Apply configuration?' })).toBeTruthy();
-    expect(api.review).toHaveBeenCalledTimes(2);
   });
 
-  it('keeps focus on Apply to controller while the review loads and returns it when the review closes', async () => {
-    let finishReview: (value: unknown) => void = () => undefined;
-    api.review.mockImplementationOnce(() => new Promise((resolve) => (finishReview = resolve)));
-    render(<FrontPanel controllerId={1} />, { wrapper: wrapper });
-    fireEvent.click(await screen.findByRole('button', { name: /^Configure DO1/ }));
-    fireEvent.change(await screen.findByRole('textbox', { name: 'Name' }), { target: { value: 'Changed label' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Done' }));
-    const trigger = screen.getByRole('button', { name: 'Apply to controller' });
+  it('keeps focus on Apply to controller while applying and returns it when the flow question closes', async () => {
+    let finish: (value: unknown) => void = () => undefined;
+    api.apply.mockImplementationOnce(() => new Promise((resolve) => (finish = resolve)));
+    const trigger = await changeName();
     act(() => trigger.focus());
     fireEvent.click(trigger);
-    await waitFor(() => expect(api.review).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(api.apply).toHaveBeenCalledTimes(1));
     // A disabled button drops focus in the browser (jsdom keeps it), so this is what guards the focus return.
     expect(trigger.hasAttribute('disabled')).toBe(false);
     expect(document.activeElement).toBe(trigger);
     fireEvent.click(trigger);
     await act(async () => new Promise((resolve) => setTimeout(resolve, 50)));
-    expect(api.validate).toHaveBeenCalledTimes(1);
-    expect(api.review).toHaveBeenCalledTimes(1);
-    await act(async () => finishReview({ draft: { ...draft, reviewedHash: 'reviewed' }, impacts: [] }));
-    const dialog = await screen.findByRole('alertdialog', { name: 'Apply configuration?' });
+    expect(api.apply).toHaveBeenCalledTimes(1);
+    await act(async () => finish(breaksFlows));
+    const dialog = await screen.findByRole('alertdialog');
     fireEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }));
     await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
     await waitFor(() =>
       expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Apply to controller' })),
     );
-  });
-
-  it('requires flow impact confirmation before publication', async () => {
-    api.review.mockResolvedValue({
-      draft: { ...draft, reviewedHash: 'reviewed' },
-      impacts: [{ channelId: 'output', references: [{ resourceId: 1, nodeId: 'flow' }] }],
-    });
-    const { result } = renderHook(() => useFrontPanel(1), { wrapper: wrapper });
-    await waitFor(() => expect(result.current.ready).toBe(true));
-    act(() => result.current.apply());
-    await waitFor(() => expect(result.current.review?.impacts).toHaveLength(1));
-    expect(api.publish).not.toHaveBeenCalled();
-    act(() => result.current.confirmApply());
-    await waitFor(() => expect(api.publish).toHaveBeenCalledWith(1, true, 'reviewed'));
   });
 
   it('discards persisted draft changes back to the applied configuration', async () => {
@@ -666,7 +639,7 @@ describe('front panel', () => {
       { names: { output: 'Laser power' }, presets: [] },
       expect.objectContaining({ snapshot: JSON.stringify({ ...snapshot, logicalChannels: [] }) }),
     );
-    expect(api.publish).not.toHaveBeenCalled();
+    expect(api.apply).not.toHaveBeenCalled();
   });
 
   it('disables live commands when diagnostics fail or the runtime lacks support', async () => {
@@ -690,7 +663,7 @@ describe('front panel page actions', () => {
     fireEvent.click(within(dialog).getByRole('button', { name: 'Discard' }));
     await waitFor(() => expect(screen.queryByText('Unapplied changes')).toBeNull());
     expect(api.save).toHaveBeenCalledWith(1, snapshot, expect.anything(), expect.anything());
-    expect(api.publish).not.toHaveBeenCalled();
+    expect(api.apply).not.toHaveBeenCalled();
   });
 
   it('disables Apply to controller without a spinner while discarding', async () => {

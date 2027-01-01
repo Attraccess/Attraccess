@@ -10,7 +10,7 @@ import { DeviceSettings } from './settings/DeviceSettings';
 import { BusSettings } from './settings/BusSettings';
 import { TerminalSettings } from './settings/TerminalSettings';
 import { AddDeviceButton } from './working-copy/AddDeviceButton';
-import { ApplyReviewDialog } from './working-copy/ApplyReviewDialog';
+import { FlowImpactDialog } from './working-copy/FlowImpactDialog';
 import { FrontPanelStatusAlerts } from './working-copy/FrontPanelStatusAlerts';
 import { ManualOverrideAlert } from './working-copy/ManualOverrideAlert';
 import { UnappliedChangesAlert } from './working-copy/UnappliedChangesAlert';
@@ -115,7 +115,7 @@ export function FrontPanel({ controllerId }: FrontPanelProps) {
           )}
         </>
       )}
-      <ApplyReviewDialog panel={panel} model={model} />
+      <FlowImpactDialog panel={panel} model={model} />
     </section>
   );
 }

@@ -32,7 +32,6 @@ export function UnappliedChangesAlert({ panel }: UnappliedChangesAlertProps) {
       <AlertStatusIcon status="warning" />
       <Alert.Content>
         <Alert.Title>{t('panel.unapplied')}</Alert.Title>
-        <Alert.Description>{t('panel.unappliedHint')}</Alert.Description>
       </Alert.Content>
       <div className="wg:flex wg:flex-wrap wg:gap-2">
         <ConfirmableButton
@@ -46,7 +45,7 @@ export function UnappliedChangesAlert({ panel }: UnappliedChangesAlertProps) {
             cancelLabel: t('panel.discardConfirmKeep'),
           }}
         />
-        {/* Pending, not disabled, while applying: the button keeps focus, so the apply review returns focus to it. */}
+        {/* Pending, not disabled, while applying: the button keeps focus, so the impact dialog returns focus to it. */}
         <Button
           isDisabled={(panel.busy && !panel.applying) || panel.pending || panel.conflict}
           isPending={panel.applying}
