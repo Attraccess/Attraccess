@@ -25,7 +25,7 @@ export function RegisterView() {
   if (!isOpen && localSignup?.value && !isCheckingSetup) setIsOpen(true);
   // A retry makes the query "pending" again. The error stays meanwhile, so its button keeps the focus.
   const [hasFailed, setHasFailed] = useState(false);
-  if (!hasFailed && isError) setHasFailed(true);
+  if (!hasFailed && !isOpen && isError) setHasFailed(true);
 
   // The form takes the place of the button that was pressed: without this, the focus would be nowhere.
   const opensAfterRetry = isOpen && hasFailed;

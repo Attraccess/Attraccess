@@ -199,6 +199,14 @@ describe('/register', () => {
     expect(address()).toHaveTextContent('/register');
   });
 
+  it('leaves the focus alone when a later check of the setting fails', async () => {
+    const view = open('/register');
+    state.signupFailed = true;
+    view.rerender(pages('/register'));
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(document.body).toHaveFocus();
+  });
+
   it('shows a loading state while first-time setup may still be open', () => {
     state.setup = undefined;
     open('/register');
