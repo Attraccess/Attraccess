@@ -40,7 +40,7 @@ import type { TransactionContext } from '../../../database/transaction-context';
 import { isUniqueViolation } from '../../../database/persistence-errors';
 import { UNIT_OF_WORK, type UnitOfWork } from '../../../database/unit-of-work';
 import { MailRequestLimitService } from '../../rate-limiting/mail-request-limit.service';
-import { USER_STORE, type UserStore } from '../user-store.port';
+import { USER_STORE, UserIdentityTakenError, type UserStore } from '../user-store.port';
 
 /** Listing and searching users, and changes to an existing account's identity. */
 @Injectable()
@@ -159,7 +159,13 @@ export class UserDirectory {
 
     const lastUsernameChangeAt = isSelf ? new Date() : undefined;
 
-    await this.store.updateUser(targetUserId, { username: newUsername, lastUsernameChangeAt });
+    try {
+      await this.store.updateUser(targetUserId, { username: newUsername, lastUsernameChangeAt });
+    } catch (error) {
+      // Somebody else took the name after the check.
+      if (error instanceof UserIdentityTakenError) throw identityTakenException(error.field);
+      throw error;
+    }
 
     const updated = await this.accounts.findOne({ id: targetUserId });
     if (!updated) {

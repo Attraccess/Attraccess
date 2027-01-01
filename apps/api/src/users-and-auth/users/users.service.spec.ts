@@ -12,6 +12,7 @@ import { ForbiddenException, BadRequestException } from '@nestjs/common';
 import { LicenseRefusalCode } from '@attraccess/application-models';
 import { LicenseRefusedException } from '../../license/license-refused.exception';
 import { UserNotFoundException } from './../../exceptions/user.notFound.exception';
+import { UserIdentityTakenError } from './user-store.port';
 import { SSOUsernameChangeForbiddenException } from './errors/ssoUsernameChangeForbidden.exception';
 import { SSONameChangeForbiddenException } from './errors/ssoNameChangeForbidden.exception';
 import { UserHasActiveUsageSessionsException } from './accounts/user-accounts';
@@ -329,6 +330,17 @@ describe('UsersService', () => {
         'Username already exists',
       );
       await expect(fixture.accounts.findOne({ id: 20 })).resolves.toMatchObject({ username: 'target' });
+      expect(fixture.emailService.sendUsernameChangedEmail).not.toHaveBeenCalled();
+    });
+
+    it('refuses a username another account took between the check and the write', async () => {
+      const [target] = fixture.store.seed({ id: 20, username: 'target' });
+      const admin = { id: 1, effectivePermissions: new Set(['users.update']) };
+      jest.spyOn(fixture.store, 'updateUser').mockRejectedValue(new UserIdentityTakenError('username'));
+
+      await expect(fixture.service.changeUsername(target.id, 'taken', admin)).rejects.toThrow(
+        'Username already exists',
+      );
       expect(fixture.emailService.sendUsernameChangedEmail).not.toHaveBeenCalled();
     });
 
