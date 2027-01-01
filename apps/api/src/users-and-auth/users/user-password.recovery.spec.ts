@@ -336,13 +336,13 @@ describe('UserPasswordService two-factor recovery rules (ATT-1471)', () => {
 
     it('only logs when the notice about an own password change cannot be sent', async () => {
       const logged = jest.spyOn(Logger.prototype, 'error').mockImplementation(() => undefined);
-      authService.notifyPasswordChanged.mockRejectedValue(new Error('SMTP down'));
+      authService.notifyPasswordChanged.mockRejectedValue(new Error(`550 <${user.email}> rejected`));
 
       expect(service.notifyOwnPasswordChanged(user as never)).toBeUndefined();
       await new Promise(setImmediate);
 
       expect(authService.notifyPasswordChanged).toHaveBeenCalledWith(user);
-      expect(logged).toHaveBeenCalledTimes(1);
+      expect(logged).toHaveBeenCalledWith(expect.any(String), expect.stringContaining('550 <[address]>'));
       logged.mockRestore();
     });
 

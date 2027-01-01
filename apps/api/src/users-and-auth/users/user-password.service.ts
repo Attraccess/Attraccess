@@ -243,7 +243,10 @@ export class UserPasswordService {
     void this.authService
       .notifyPasswordChanged(user)
       .catch((error: Error) =>
-        this.logger.error(`Could not send the password change notice to user ${user.id}`, error.stack),
+        this.logger.error(
+          `Could not send the password change notice to user ${user.id}`,
+          stackWithoutAddress(error, user.email),
+        ),
       );
   }
 

@@ -180,6 +180,20 @@ describe('ResetPassword', () => {
     expect(screen.getByRole('button', { name: en.submit })).toBeInTheDocument();
   });
 
+  it.each([
+    ['dead link', refusal(403, 'Invalid token'), DEAD],
+    ['problem', new TypeError('Failed to fetch'), en.title],
+  ])('keeps showing a %s when everything is refetched', async (_case, error, title) => {
+    api.check.mockRejectedValue(error);
+    open();
+    await waitFor(() => expect(heading()).toEqual([title]));
+
+    await act(() => queryClient.invalidateQueries());
+
+    expect(api.check).toHaveBeenCalledTimes(1);
+    expect(heading()).toEqual([title]);
+  });
+
   it('does not ask about the link while the change runs, also when the ended session drops the answers', async () => {
     let finish: (value: object) => void = () => undefined;
     api.change.mockReturnValue(new Promise((resolve) => (finish = resolve)));
