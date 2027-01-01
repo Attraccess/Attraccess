@@ -47,7 +47,7 @@ export function PlateArea({
   const [area, { width }] = useSize();
   const [tools, { width: toolsWidth }] = useSize();
   const [numbers, { width: numbersWidth, height: numbersHeight }] = useSize();
-  const { isBeside, insets } = plateRoom(room, width, toolsWidth, { width: numbersWidth, height: numbersHeight });
+  const { hasListRoom, insets } = plateRoom(room, width, toolsWidth, { width: numbersWidth, height: numbersHeight });
   const change = (id: string, to: (object: PlateObject) => PlateObject, step?: string) =>
     onObjects((list) => list.map((item) => (item.id === id ? to(item) : item)), step);
   return (
@@ -76,7 +76,7 @@ export function PlateArea({
       {isLoading && <Spinner className="pr:absolute pr:inset-0 pr:m-auto" />}
       <PlateTools
         room={room}
-        isBeside={isBeside}
+        hasListRoom={hasListRoom}
         toolsRef={tools}
         numbersRef={numbers}
         objects={objects}

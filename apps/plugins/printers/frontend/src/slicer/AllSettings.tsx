@@ -28,11 +28,11 @@ export function AllSettings({
   const count = Object.keys(advanced).length;
   const isSearching = search.trim() !== '';
   const box = useRef<HTMLElement>(null);
-  const isFirst = useRef(true);
+  const wasSearching = useRef(false);
   // The tabs are drawn anew after a search, scrolled to their start.
   useEffect(() => {
-    const isBack = !isFirst.current && !isSearching;
-    isFirst.current = false;
+    const isBack = wasSearching.current && !isSearching;
+    wasSearching.current = isSearching;
     if (!isBack) return undefined;
     // The list of tabs fills itself only after this.
     const frame = requestAnimationFrame(() =>

@@ -6,6 +6,8 @@ import type { Insets } from './scene/stage';
 const GAP = 12;
 /** So much of the width is kept for the plate before it moves aside for the numbers of a tool. */
 const LEAST_WIDTH = 420;
+/** The list of objects at the bottom left. */
+const LIST_WIDTH = 240;
 
 /** All sizes are 0 while they are not measured or, for the numbers, while no tool shows any. */
 export function plateRoom(
@@ -13,16 +15,23 @@ export function plateRoom(
   width: number,
   toolsWidth: number,
   numbers: { width: number; height: number },
-): { isBeside: boolean; insets: Insets } {
+): {
+  isBeside: boolean;
+  /** The list of objects stays while a tool shows its numbers; elsewhere they would cover the plate together. */
+  hasListRoom: boolean;
+  insets: Insets;
+} {
   const { insets, isSheet } = room;
   const left = toolsWidth + GAP;
   // On a phone they lie below the plate, elsewhere at its side, or above it in a window too low or too narrow for that.
-  const isBeside =
-    !isSheet && room.toolColumns === 1 && (!width || width - insets.right - left - numbers.width >= LEAST_WIDTH);
+  const isRoomy = !isSheet && room.toolColumns === 1;
+  const free = width ? width - insets.right : Infinity;
+  const isBeside = isRoomy && free - left - numbers.width >= LEAST_WIDTH;
   const aside = numbers.width ? numbers.width + GAP : 0;
   const covered = numbers.height ? numbers.height + GAP : 0;
   return {
     isBeside,
+    hasListRoom: isRoomy && free >= LEAST_WIDTH + LIST_WIDTH,
     insets: {
       right: insets.right + room.cornerWidth,
       left: left + (isBeside ? aside : 0),
