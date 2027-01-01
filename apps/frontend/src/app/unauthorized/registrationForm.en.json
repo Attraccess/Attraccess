@@ -13,11 +13,11 @@
   "invalidEmail": "Enter a valid email address.",
   "errors": {
     "serverUnreachable": {
-      "title": "No connection to the server",
-      "description": "The server cannot be reached. Check your connection and try again."
+      "title": "No answer from the server",
+      "description": "Check your connection and try again. If your email address is then already in use, your account may have been created: check your inbox."
     },
     "mailNotConfigured": {
-      "title": "Email is not set up",
+      "title": "Emails cannot be sent",
       "description": "Your account was not created, because no confirmation email can be sent. Contact an administrator."
     }
   },

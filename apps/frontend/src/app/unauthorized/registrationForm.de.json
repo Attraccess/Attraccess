@@ -13,11 +13,11 @@
   "invalidEmail": "Geben Sie eine gültige E-Mail-Adresse ein.",
   "errors": {
     "serverUnreachable": {
-      "title": "Keine Verbindung zum Server",
-      "description": "Der Server ist nicht erreichbar. Prüfen Sie Ihre Verbindung und versuchen Sie es erneut."
+      "title": "Keine Antwort vom Server",
+      "description": "Prüfen Sie Ihre Verbindung und versuchen Sie es erneut. Ist Ihre E-Mail-Adresse dann schon vergeben, wurde Ihr Konto möglicherweise bereits erstellt: Sehen Sie in Ihrem Posteingang nach."
     },
     "mailNotConfigured": {
-      "title": "E-Mail ist nicht eingerichtet",
+      "title": "E-Mails können nicht gesendet werden",
       "description": "Ihr Konto wurde nicht erstellt, weil keine Bestätigungs-E-Mail gesendet werden kann. Wenden Sie sich an einen Administrator."
     }
   },

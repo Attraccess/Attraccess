@@ -15,12 +15,12 @@ import {
 import { useQueryClient } from '@tanstack/react-query';
 import API_ERROR_TRANSLATIONS_DE from '../../global-translations/api-errors.de.json';
 import API_ERROR_TRANSLATIONS_EN from '../../global-translations/api-errors.en.json';
-import { PolicyError, PublicPasswordPolicy, validatePassword } from '@attraccess/shared';
+import { PublicPasswordPolicy, validatePassword } from '@attraccess/shared';
+import { useAfterPress } from '../../hooks/useAfterPress';
 import { isValidEmail } from '../../utils/email';
-import { extractPolicyErrors } from '../../utils/policyErrors';
 import { RegistrationConfirmation } from './RegistrationConfirmation';
 import { RegistrationErrorAlert } from './RegistrationErrorAlert';
-import { RegistrationField, toRegistrationFieldError } from './registrationFieldError';
+import { RegistrationFailure, toRegistrationFailure } from './registrationFailure';
 
 export interface RegisterFormProps {
   onHasAccount: () => void;
@@ -62,12 +62,13 @@ export function RegistrationForm({ onHasAccount }: RegisterFormProps) {
   const [password, setPassword] = useState<string>('');
   const [passwordConfirmation, setPasswordConfirmation] = useState<string>('');
   const [leftEmailInvalid, setLeftEmailInvalid] = useState(false);
-  const [serverErrors, setServerErrors] = useState<PolicyError[]>([]);
-  // Translation keys, so a shown message follows a language change.
-  const [fieldErrors, setFieldErrors] = useState<Partial<Record<RegistrationField, string>>>({});
-  const [generalError, setGeneralError] = useState<unknown>(null);
-  // A new object per failed attempt: what to bring into view once its message is on the page.
-  const [failure, setFailure] = useState<{ at: RegistrationField | 'password' | 'form' } | null>(null);
+  const afterPress = useAfterPress();
+  // Why the last attempt failed, until its field changes or the next attempt. A new object per failed attempt.
+  const [failure, setFailure] = useState<(RegistrationFailure & { takesFocus: boolean; isAnnounced: boolean }) | null>(
+    null,
+  );
+  const clearFailureAt = (at: RegistrationFailure['at']) =>
+    setFailure((current) => (current?.at === at ? null : current));
   const usernameRef = useRef<HTMLDivElement>(null);
   const emailRef = useRef<HTMLDivElement>(null);
   const passwordRef = useRef<HTMLDivElement>(null);
@@ -75,17 +76,12 @@ export function RegistrationForm({ onHasAccount }: RegisterFormProps) {
 
   // On a phone the fields are far above the button: without this, nothing would seem to happen.
   useEffect(() => {
-    if (!failure) return;
+    if (!failure?.takesFocus) return;
     const target = { username: usernameRef, email: emailRef, password: passwordRef, form: generalErrorRef }[failure.at];
-    target.current?.querySelector('input')?.focus({ preventScroll: true });
+    // Not for a rejected password: its message is further down, and the keyboard could cover it.
+    if (failure.at !== 'password') target.current?.querySelector('input')?.focus({ preventScroll: true });
     target.current?.scrollIntoView({ block: 'center' });
   }, [failure]);
-
-  const clearServerErrors = useCallback(() => {
-    setServerErrors([]);
-    setFieldErrors({});
-    setGeneralError(null);
-  }, []);
 
   const { data: policyData } = useGetPublicPasswordPolicy();
   const policy = useMemo<PublicPasswordPolicy>(
@@ -117,7 +113,8 @@ export function RegistrationForm({ onHasAccount }: RegisterFormProps) {
   );
   const trimmedEmail = useMemo(() => email.trim(), [email]);
   const isEmailValid = isValidEmail(trimmedEmail);
-  const emailError = leftEmailInvalid ? 'invalidEmail' : fieldErrors.email;
+  const emailError = leftEmailInvalid ? 'invalidEmail' : failure?.at === 'email' ? failure.key : undefined;
+  const usernameError = failure?.at === 'username' ? failure.key : undefined;
 
   const localPolicyResult = useMemo(
     () =>
@@ -152,24 +149,23 @@ export function RegistrationForm({ onHasAccount }: RegisterFormProps) {
       queryClient.invalidateQueries({
         queryKey: [useFindManyKey],
       });
-      clearServerErrors();
       setRegistered(submitted.current);
     },
     onError: (error) => {
-      const policyErrors = extractPolicyErrors(error);
-      if (policyErrors) {
-        setServerErrors(policyErrors);
-        setFailure({ at: 'password' });
-        return;
-      }
-      const fieldError = toRegistrationFieldError(error);
-      if (fieldError) {
-        setFieldErrors({ [fieldError.field]: fieldError.key });
-        setFailure({ at: fieldError.field });
-        return;
-      }
-      setGeneralError(error);
-      setFailure({ at: 'form' });
+      const next = toRegistrationFailure(error);
+      // The fields stay editable while the request runs. An answer about an older value says nothing about the new one,
+      // and whoever is typing keeps the focus.
+      const current = { username: trimmedUsername, email: trimmedEmail, password };
+      const isChanged = (field: keyof typeof current) => submitted.current?.[field] !== current[field];
+      if (next.at !== 'form' && isChanged(next.at)) return;
+      const takesFocus = !isChanged('username') && !isChanged('email') && !isChanged('password');
+      // A screen reader reads the message of a field that takes the focus, but not of one that already has it.
+      const field = { username: usernameRef, email: emailRef, password: null, form: null }[next.at]?.current;
+      setFailure({
+        ...next,
+        takesFocus,
+        isAnnounced: !!field && (!takesFocus || field.contains(document.activeElement)),
+      });
     },
   });
 
@@ -179,7 +175,7 @@ export function RegistrationForm({ onHasAccount }: RegisterFormProps) {
       if (!canSubmit) {
         return;
       }
-      clearServerErrors();
+      setFailure(null);
       submitted.current = { email: trimmedEmail, username: trimmedUsername, password };
       createUserMutate({
         body: {
@@ -192,7 +188,7 @@ export function RegistrationForm({ onHasAccount }: RegisterFormProps) {
         },
       });
     },
-    [canSubmit, clearServerErrors, createUserMutate, password, trimmedEmail, trimmedUsername, firstName, lastName],
+    [canSubmit, createUserMutate, password, trimmedEmail, trimmedUsername, firstName, lastName],
   );
 
   if (registered) {
@@ -213,6 +209,10 @@ export function RegistrationForm({ onHasAccount }: RegisterFormProps) {
 
       {/* noValidate: every rule is explained at its field, and a shown server error must not block the next attempt. */}
       <form className="mt-8 space-y-6" noValidate onSubmit={handleSubmit} data-cy="registration-form">
+        {/* Always rendered: screen readers only announce text that appears in an existing status region. */}
+        <p role="status" className="sr-only">
+          {failure?.isAnnounced && 'key' in failure && t(failure.key)}
+        </p>
         <UsernameInput
           id="username"
           name="username"
@@ -225,9 +225,9 @@ export function RegistrationForm({ onHasAccount }: RegisterFormProps) {
           value={username}
           onChange={(value) => {
             setUsername(value);
-            setFieldErrors((errors) => ({ ...errors, username: undefined }));
+            clearFailureAt('username');
           }}
-          errorMessage={fieldErrors.username && t(fieldErrors.username)}
+          errorMessage={usernameError && t(usernameError)}
           autoComplete="username"
           ref={usernameRef}
           data-cy="registration-form-username-input"
@@ -240,10 +240,10 @@ export function RegistrationForm({ onHasAccount }: RegisterFormProps) {
           value={email}
           onChange={(value) => {
             setEmail(value);
-            setFieldErrors((errors) => ({ ...errors, email: undefined }));
+            clearFailureAt('email');
             if (!value.trim() || isValidEmail(value.trim())) setLeftEmailInvalid(false);
           }}
-          onBlur={() => setLeftEmailInvalid(!!trimmedEmail && !isEmailValid)}
+          onBlur={() => afterPress(() => setLeftEmailInvalid(!!trimmedEmail && !isEmailValid))}
           isInvalid={!!emailError}
         >
           <Label>{t('email')}</Label>
@@ -278,12 +278,12 @@ export function RegistrationForm({ onHasAccount }: RegisterFormProps) {
             value={password}
             onValueChange={(v) => {
               setPassword(v);
-              setServerErrors([]);
+              clearFailureAt('password');
             }}
             username={trimmedUsername}
             email={trimmedEmail}
             policy={policy}
-            serverErrors={serverErrors}
+            serverErrors={failure?.at === 'password' ? failure.policyErrors : undefined}
             passwordLabel={t('password')}
             confirmationLabel={t('passwordConfirmation')}
             showConfirmation
@@ -295,9 +295,9 @@ export function RegistrationForm({ onHasAccount }: RegisterFormProps) {
           />
         </div>
 
-        {generalError !== null && (
+        {failure?.at === 'form' && (
           <div ref={generalErrorRef}>
-            <RegistrationErrorAlert error={generalError} />
+            <RegistrationErrorAlert error={failure.error} />
           </div>
         )}
 

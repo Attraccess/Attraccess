@@ -7,6 +7,7 @@ import { RegistrationForm } from './registrationForm';
 import { TestWrapper } from '../../test-utils/wrappers';
 import en from './registrationForm.en.json';
 import de from './registrationForm.de.json';
+import { LicenseRefusalCode } from '@attraccess/application-models';
 import { ApiError } from '@attraccess/react-query-client';
 import apiDe from '../../global-translations/api-errors.de.json';
 import apiEn from '../../global-translations/api-errors.en.json';
@@ -84,6 +85,7 @@ vi.mock('@attraccess/react-query-client', () => ({
     },
   }),
   useFindManyKey: 'useFindManyKey',
+  UseGetCurrentKeyFn: () => ['useGetCurrentKey'],
   UseFindManyKeyFn: () => ['useFindManyKey'],
   ApiError: class ApiError extends Error {
     constructor(
@@ -224,6 +226,9 @@ describe('RegistrationForm', () => {
     const fail = (status: number, body: unknown) =>
       act(() => createAccountOptions.current?.onError?.(new FakeApiError(status, body)));
 
+    /** What a screen reader is told on top of the focused field: the form's own status line, before the fields. */
+    const announcement = () => screen.getAllByRole('status')[0].textContent;
+
     beforeEach(() => {
       scrollIntoView.mockReset();
       Element.prototype.scrollIntoView = scrollIntoView;
@@ -263,21 +268,79 @@ describe('RegistrationForm', () => {
         expect(input).toHaveFocus();
         expect(scrollIntoView).toHaveBeenCalled();
         expect(screen.queryByRole('alert')).toBeNull();
+        // Read with the field that took the focus; twice would be too much.
+        expect(announcement()).toBe('');
         cleanup();
       }
     });
 
-    it('keeps a field error until that field changes', async () => {
+    it.each([
+      ['Username already exists', 'Username', 'Email address'],
+      ['Email already exists', 'Email address', 'Username'],
+    ] as const)('keeps "%s" until that field changes, also in another language', async (message, own, other) => {
       const user = userEvent.setup();
       await submit(user);
-      fail(400, { message: 'Username already exists' });
-      const text = apiEn['Username already exists'].description;
+      fail(400, { message });
 
-      await user.type(screen.getByLabelText('Email address'), 'x');
-      expect(screen.getByText(text)).toBeInTheDocument();
-      await user.type(screen.getByLabelText('Username'), '2');
-      expect(screen.queryByText(text)).toBeNull();
-      expect(screen.getByLabelText('Username')).toBeValid();
+      await user.type(screen.getByLabelText(other), 'x');
+      expect(screen.getByLabelText(own)).toHaveAccessibleDescription(
+        expect.stringContaining(apiEn[message].description),
+      );
+      locale.current = 'de';
+      await user.type(screen.getByLabelText(other), 'x');
+      const input = screen.getByLabelText(own === 'Username' ? de.username : de.email);
+      expect(input).toHaveAccessibleDescription(expect.stringContaining(apiDe[message].description));
+      await user.type(input, '2');
+      expect(screen.queryByText(apiDe[message].description)).toBeNull();
+      expect(input).toBeValid();
+    });
+
+    it('announces the error of a field that already has the focus', async () => {
+      const user = userEvent.setup();
+      await submit(user);
+      await user.type(screen.getByLabelText('Email address'), '{Enter}');
+      fail(400, { message: 'Email already exists' });
+      expect(announcement()).toBe(apiEn['Email already exists'].description);
+    });
+
+    it.each([
+      ['Email address', { message: 'Email already exists' }],
+      ['Password', { message: 'x', policyErrors: [{ code: 'COMMON_PASSWORD' }] }],
+    ])('ignores an answer about a value that changed while the request ran: %s', async (label, body) => {
+      const user = userEvent.setup();
+      await submit(user);
+      await user.type(screen.getByLabelText(label), 'x');
+      fail(400, body);
+      expect(screen.getByLabelText('Email address')).toBeValid();
+      expect(screen.getByTestId('policy-hints')).toBeEmptyDOMElement();
+      expect(scrollIntoView).not.toHaveBeenCalled();
+    });
+
+    it('leaves the focus with whoever types in another field meanwhile', async () => {
+      const user = userEvent.setup();
+      await submit(user);
+      await user.type(screen.getByLabelText('Password'), 'x');
+      fail(400, { message: 'Username already exists' });
+      expect(screen.getByLabelText('Password')).toHaveFocus();
+      expect(screen.getByLabelText('Username')).toBeInvalid();
+      expect(announcement()).toBe(apiEn['Username already exists'].description);
+    });
+
+    it('explains a license refusal in the form', async () => {
+      await submit(userEvent.setup());
+      fail(403, { message: 'x', code: LicenseRefusalCode.UsageLimitReached, usageLimits: ['users'] });
+      const alert = screen.getByRole('alert');
+      expect(alert).toHaveTextContent(/license/i);
+      expect(alert.compareDocumentPosition(screen.getByRole('button', { name: 'Create account' }))).toBe(
+        Node.DOCUMENT_POSITION_FOLLOWING,
+      );
+    });
+
+    it('does not blame the email field for another rejected value', async () => {
+      await submit(userEvent.setup());
+      fail(400, { message: ['firstName must be a string'] });
+      expect(screen.getByRole('alert')).toHaveTextContent('firstName must be a string');
+      expect(screen.getByLabelText('Email address')).toBeValid();
     });
 
     it('shows an error without a field above the button and removes it with the next attempt', async () => {
@@ -288,6 +351,7 @@ describe('RegistrationForm', () => {
       const alert = screen.getByRole('alert');
       const button = screen.getByRole('button', { name: 'Create account' });
       expect(alert).toHaveTextContent('Please wait 30 seconds');
+      expect(scrollIntoView.mock.contexts[0]).toContainElement(alert);
       expect(alert.compareDocumentPosition(button)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
 
       await user.click(button);
@@ -329,7 +393,11 @@ describe('RegistrationForm', () => {
       fail(403, { message: 'ForbiddenSignupDomainException' });
       await user.click(screen.getByRole('button', { name: 'Create account' }));
       expect(mutateMock).toHaveBeenCalledTimes(2);
-      expect(screen.getByLabelText('Email address')).toBeValid();
+      const email = screen.getByLabelText('Email address');
+      expect(email).toBeValid();
+
+      fail(403, { message: 'ForbiddenSignupDomainException' });
+      expect(email).toHaveFocus();
     });
 
     it('brings rejected passwords into view at the password', async () => {
@@ -337,8 +405,12 @@ describe('RegistrationForm', () => {
       await submit(user);
       fail(400, { message: 'x', policyErrors: [{ code: 'COMMON_PASSWORD' }] });
       expect(screen.getByTestId('policy-hints')).toHaveTextContent('COMMON_PASSWORD');
-      expect(screen.getByLabelText('Password')).toHaveFocus();
-      expect(scrollIntoView).toHaveBeenCalled();
+      expect(scrollIntoView.mock.contexts[0]).toContainElement(screen.getByTestId('policy-hints'));
+      // The keyboard of a phone would open over the message.
+      expect(screen.getByLabelText('Password')).not.toHaveFocus();
+
+      await user.click(screen.getByRole('button', { name: 'Create account' }));
+      expect(screen.getByTestId('policy-hints')).toBeEmptyDOMElement();
     });
 
     it('explains an invalid address after leaving the field, not while typing', async () => {
@@ -353,8 +425,27 @@ describe('RegistrationForm', () => {
       expect(screen.queryByText(en.invalidEmail)).toBeNull();
       await user.tab();
       expect(screen.getByText(en.invalidEmail)).toBeInTheDocument();
+
+      await user.type(screen.getByLabelText('Username'), 'jane');
+      await user.type(screen.getByLabelText('Password'), 'correct-horse-battery-staple-42');
+      await user.type(screen.getByLabelText('Confirm your password'), 'correct-horse-battery-staple-42{Enter}');
+      expect(screen.getByRole('button', { name: 'Create account' })).toBeDisabled();
+      expect(mutateMock).not.toHaveBeenCalled();
+
       await user.type(email, '.org');
       expect(screen.queryByText(en.invalidEmail)).toBeNull();
+    });
+
+    it('waits for the end of a click before the message moves the clicked button', async () => {
+      const user = userEvent.setup();
+      renderForm();
+      await user.type(screen.getByLabelText('Email address'), 'jane@example');
+      const button = screen.getByRole('button', { name: /generate/i });
+      await user.pointer({ keys: '[MouseLeft>]', target: button });
+      expect(screen.getByLabelText('Email address')).not.toHaveFocus();
+      expect(screen.queryByText(en.invalidEmail)).toBeNull();
+      await user.pointer({ keys: '[/MouseLeft]', target: button });
+      expect(await screen.findByText(en.invalidEmail)).toBeInTheDocument();
     });
 
     it('lets browsers fill in the username and the email address', () => {
