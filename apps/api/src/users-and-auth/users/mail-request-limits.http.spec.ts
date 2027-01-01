@@ -515,6 +515,7 @@ describe('mails that people can trigger (HTTP)', () => {
         await post('reset-password', { email: 'nobody@example.org' }, ip),
         await post('resend-verification-email', { email: 'jane@example.org' }, ip),
         await post('change-unverified-email', { identifier: 'x', password: 'x', newEmail: 'x@example.org' }, ip),
+        await post('resend-verification-email-by-credentials', { identifier: 'x', password: 'x' }, ip),
       ];
       for (const { status, body, headers } of refused) {
         expect(status).toBe(429);

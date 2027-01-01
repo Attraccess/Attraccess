@@ -246,6 +246,9 @@ describe('POST /users/change-unverified-email (HTTP integration)', () => {
     expect(recipient).toMatchObject({ id: user.id, email: 'jane@typo.example' });
     // generateEmailVerificationToken stores only the hash of the token it mails.
     expect(stored(user.id).emailVerificationToken).toBe(`hashed:${token}`);
+    expect(audit.record).toHaveBeenCalledWith(
+      expect.objectContaining({ action: 'identity.verification_email_resent', outcome: 'succeeded' }),
+    );
   });
 
   it('answers an unknown identifier and a wrong password identically (401, same body)', async () => {
@@ -309,6 +312,19 @@ describe('POST /users/change-unverified-email (HTTP integration)', () => {
     expectUnchanged(user);
     expect(emailService.sendVerificationEmail).not.toHaveBeenCalled();
   });
+
+  it.each(['jane@example.org', 'jane@typo.example'])(
+    'sends nothing for a disabled account (to %s)',
+    async (newEmail) => {
+      const user = seed({ isDisabled: true });
+
+      const res = await change(valid({ newEmail }));
+
+      expect(res.body).toMatchObject({ message: 'UserDisabledException' });
+      expectUnchanged(user);
+      expect(emailService.sendVerificationEmail).not.toHaveBeenCalled();
+    },
+  );
 
   it('refuses an account with two-factor authentication with 403 UnverifiedEmailChangeNotAllowed', async () => {
     const user = seed();
@@ -462,6 +478,19 @@ describe('POST /users/change-unverified-email (HTTP integration)', () => {
       expect(lockoutStore.recordFailureStreak).toHaveBeenCalledTimes(1);
       expectUnchanged(user);
       expect(emailService.sendVerificationEmail).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      ['verified', { isEmailVerified: true }],
+      ['disabled', { isDisabled: true }],
+    ])('does not tell a wrong password that the account is %s', async (_state, overrides) => {
+      seed(overrides);
+
+      const unknown = await resend({ identifier: 'nobody' });
+      const wrongPassword = await resend({ password: 'Wrong-Hummingbird-9!plate' });
+
+      expect(wrongPassword.status).toBe(401);
+      expect(wrongPassword.body).toEqual(unknown.body);
     });
 
     it('refuses a verified account with EmailAlreadyVerified', async () => {

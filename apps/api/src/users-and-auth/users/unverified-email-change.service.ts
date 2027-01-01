@@ -50,6 +50,7 @@ export class UnverifiedEmailChangeService {
         if (user.email.trim().toLowerCase() === body.newEmail.trim().toLowerCase()) {
           // Nothing to change: the user wants the link again, so send a fresh one.
           await this.sendLink(user);
+          await this.recordSuccess('verification_email_resent', user.id, request);
           return;
         }
         await this.usersService.changeEmail(user.id, body.newEmail, { id: user.id });
@@ -68,9 +69,6 @@ export class UnverifiedEmailChangeService {
   public async resendVerificationEmail(body: AccountCredentialsDto, request?: AuditOrigin['request']): Promise<void> {
     await assertMailConfigured(this.emailService);
     await this.withProvenAccount(body, 'verification_email_resent', request, async (user) => {
-      if (user.isDisabled) {
-        throw new UserDisabledException();
-      }
       try {
         await this.sendLink(user);
       } catch (error) {
@@ -120,6 +118,10 @@ export class UnverifiedEmailChangeService {
 
       if (user.isEmailVerified) {
         throw new ForbiddenException('EmailAlreadyVerified');
+      }
+      // Neither link would help: a disabled account cannot sign in with a confirmed address either.
+      if (user.isDisabled) {
+        throw new UserDisabledException();
       }
       await action(user);
     });

@@ -210,7 +210,7 @@ export class UsersRegistrationController {
   @ApiResponse({
     status: 403,
     description:
-      'The account is already verified or protected by two-factor authentication, or the domain of the new email is not allowed.',
+      'The account is already verified, disabled or protected by two-factor authentication, or the domain of the new email is not allowed.',
   })
   @ApiResponse({
     status: 429,
