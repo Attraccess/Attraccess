@@ -80,6 +80,17 @@ describe('starting a file', () => {
     expect(rig.dispatch).not.toHaveBeenCalled();
   });
 
+  it('does not start over a change of filament that began while the file travelled', async () => {
+    slowUpload();
+    expect(await start()).toBe('sending');
+    device.report({ filament: { operation: { step: 'loading', slot: 1 }, changers: [], problem: null } });
+    arrive();
+    await soon();
+    expect(device.commands).toEqual([]);
+    expect(rig.dispatch).toHaveBeenCalledTimes(1);
+    expect(await pending()).toBeNull();
+  });
+
   it('tells the person when it fails after the answer', async () => {
     slowUpload();
     expect(await start()).toBe('sending');

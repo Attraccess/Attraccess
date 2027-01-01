@@ -108,6 +108,59 @@ describe('filament and movement for people', () => {
     expect(await operate(actor(MEMBER))).toBe('done');
   });
 
+  it('lets "off" wait for what is on its way, so that it does not get lost', async () => {
+    const connection = rig.connections.connection(id);
+    if (!connection) throw new Error('no connection');
+    const order: string[] = [];
+    let answer: () => void = () => undefined;
+    jest.spyOn(connection, 'execute').mockImplementation(async (command) => {
+      order.push(command.type === 'temperature' ? `heat ${command.celsius}` : command.type);
+      if (command.type === 'home') await new Promise<void>((resolve) => (answer = resolve));
+      return { outcome: 'confirmed' };
+    });
+    const home = operate(actor(MEMBER));
+    while (!order.length) await new Promise((resolve) => setTimeout(resolve, 5));
+    expect(await operate(actor(MEMBER), { type: 'temperature', heater: 'bed', celsius: 60 })).toBe('busy');
+    const off = operate(actor(MEMBER), { type: 'temperature', heater: 'bed', celsius: 0 });
+    await new Promise((resolve) => setTimeout(resolve, 30));
+    expect(order).toEqual(['home']);
+    answer();
+    expect(await Promise.all([home, off])).toEqual(['done', 'done']);
+    expect(order).toEqual(['home', 'heat 0']);
+  });
+
+  it('sees a start that was reserved after the page was drawn', async () => {
+    const known = await rig.admin.require(id);
+    const pendingStart = { userId: MEMBER, usageId: 107, fileName: 'a', fileMg: null, at: rig.now.toISOString() };
+    await rig.store.tables.printers.update({ id }, { pendingStart });
+    await expect(rig.control.operate(actor(MEMBER), known, HOME)).rejects.toMatchObject({ code: 'busy' });
+  });
+
+  it('does not go on with a paused print while its filament is changed', async () => {
+    device.printing('a.gcode');
+    await rig.settle(id);
+    device.report({
+      state: 'paused',
+      capabilities: new Set<Capability>([...device.snapshot.capabilities, 'pause']),
+      filament: { operation: { step: 'loading', slot: 1 }, changers: [], problem: null },
+    });
+    const resume = async () => rig.control.command(actor(MEMBER), await rig.admin.require(id), 'resume');
+    await expect(resume()).rejects.toMatchObject({ code: 'filament_running' });
+    device.report({ filament: { operation: null, changers: [], problem: null } });
+    await resume();
+    expect(device.commands).toEqual([{ type: 'resume' }]);
+  });
+
+  it('writes down what the printer never answered, as it may have done it', async () => {
+    rig.audit.record.mockClear();
+    device.result = { outcome: 'unconfirmed' };
+    expect(await operate(actor(MEMBER))).toBe('unconfirmed');
+    expect(rig.audit.record).toHaveBeenCalledTimes(1);
+    expect(rig.audit.record).toHaveBeenCalledWith(
+      expect.objectContaining({ action: 'printers.homed', details: expect.objectContaining({ unconfirmed: true }) }),
+    );
+  });
+
   it.each([
     [{ outcome: 'sent' }, 'sent'],
     [{ outcome: 'rejected', reason: 'x' }, 'rejected'],
@@ -156,6 +209,24 @@ describe('filament and movement for people', () => {
       device.result = { outcome: 'refused', reason: 'mapping_failed' };
       expect(await start([0])).toBe('mapping_failed');
       expect((await rig.admin.require(id)).pendingStart).toBeNull();
+    });
+
+    it('waits while a command for filament or movement is on its way', async () => {
+      const connection = rig.connections.connection(id);
+      if (!connection) throw new Error('no connection');
+      let answer: () => void = () => undefined;
+      let isSent = false;
+      jest.spyOn(connection, 'execute').mockImplementationOnce(async () => {
+        isSent = true;
+        await new Promise<void>((resolve) => (answer = resolve));
+        return { outcome: 'confirmed' };
+      });
+      const home = operate(actor(MEMBER));
+      while (!isSent) await new Promise((resolve) => setTimeout(resolve, 5));
+      expect(await start([0])).toBe('busy');
+      answer();
+      await home;
+      expect(device.uploads).toEqual([]);
     });
 
     it('waits until a change of filament is over', async () => {

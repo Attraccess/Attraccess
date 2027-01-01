@@ -3,6 +3,7 @@ import { filamentState, materials } from '../drivers/bambu/filament';
 import { modelOfSerial } from '../drivers/bambu/models';
 import type { Capability, FilamentAnswer, PrinterSnapshot, PrinterState } from '../drivers/contract';
 import { reachable } from '../testing/fake-brand.test-utils';
+import { PRINTERS_AUDIT_DOMAIN } from '../audit';
 import { PrinterFailure } from './failure';
 import { auditOf, checkOperation, type Operation } from './operations';
 
@@ -70,6 +71,23 @@ describe('when a command for filament or movement is taken', () => {
       expect(refusal(paused, operation)).toBe('not_while_paused');
   });
 
+  it.each<[Operation, Capability]>([
+    [LOAD, 'load'],
+    [{ type: 'unload' }, 'load'],
+    [SLOT, 'slot-settings'],
+    [{ type: 'rfid', slot: 1 }, 'rfid'],
+    [DRY, 'drying'],
+    [EXTRUDE, 'extrude'],
+    [{ type: 'home' }, 'move'],
+    [MOVE, 'move'],
+    [HEAT, 'nozzle-heat'],
+    [{ ...HEAT, heater: 'bed', celsius: 60 } as Operation, 'bed-heat'],
+  ])('takes %j only from a printer with "%s"', (operation, capability) => {
+    expect(refusal(h2s({ capabilities: new Set([capability]) }), operation)).toBeNull();
+    const others = new Set(HANDLING.filter((name) => name !== capability));
+    expect(refusal(h2s({ capabilities: others }), operation)).toBe('not_supported');
+  });
+
   it('refuses what the printer cannot do', () => {
     for (const operation of ALL) expect(refusal(h2s({ capabilities: new Set() }), operation)).toBe('not_supported');
   });
@@ -91,7 +109,13 @@ describe('when a command for filament or movement is taken', () => {
       },
     });
     for (const operation of [LOAD, MOVE, EXTRUDE, DRY]) expect(refusal(drying, operation)).toBe('drying_running');
-    expect(refusal(drying, { type: 'dry-stop', changer: 0 })).toBeNull();
+    // Whatever the printer does: drying goes on beside a print too.
+    for (const state of ['idle', 'printing', 'paused', 'error', null] as const)
+      expect([state, refusal({ ...drying, state }, { type: 'dry-stop', changer: 0 })]).toEqual([state, null]);
+    // A question of the printer gets its answer all the same.
+    const problem = { code: 'waiting', text: null, answers: ['retry', 'abort'] } as const;
+    const asking = { ...drying, filament: { ...drying.filament, problem } };
+    for (const type of ['retry', 'abort'] as const) expect(refusal(asking, { type })).toBeNull();
     expect(refusal(h2s(), { type: 'dry-stop', changer: 0 })).toBe('not_drying');
   });
 
@@ -227,4 +251,8 @@ it('has an audit action for every command', () => {
     'filament_continued',
     'filament_cancelled',
   ]);
+  // The audit service drops an event with a detail that is not declared.
+  const declared = PRINTERS_AUDIT_DOMAIN.actions.find(({ action }) => action === 'printers.moved')?.details ?? {};
+  for (const operation of operations)
+    expect(Object.keys(declared)).toEqual(expect.arrayContaining(Object.keys(auditOf(operation).detail)));
 });

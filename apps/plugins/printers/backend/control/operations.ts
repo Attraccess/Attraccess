@@ -1,5 +1,6 @@
 // What may be asked of a printer by hand, and when. The pages and the reader hide what is refused here, but this is
 // the place that decides.
+import { isFree } from '../../shared/machine/canHandle';
 import { COLOR_PATTERN, filamentOf } from '../../shared/filament/filaments';
 import {
   DRY_CELSIUS,
@@ -16,7 +17,6 @@ import {
   type HandlingCommand,
   type MaterialSlot,
   type PrinterSnapshot,
-  type PrinterState,
 } from '../drivers/contract';
 import type { DeviceText } from '@attraccess/plugins-backend-sdk';
 import { failureText, PrinterFailure } from './failure';
@@ -41,17 +41,16 @@ const NEEDS: Record<Exclude<Operation['type'], 'temperature'>, Capability> = {
 const capabilityOf = (operation: Operation): Capability =>
   operation.type === 'temperature' ? `${operation.heater}-heat` : NEEDS[operation.type];
 
-/** Nothing prints, and nothing is about to. */
-const FREE: readonly (PrinterState | null)[] = ['idle', 'finished', 'cancelled', 'failed'];
 /** The print stands on the bed: the head must not move across it. */
 const NOT_WHILE_PAUSED: readonly Operation['type'][] = ['home', 'move', 'dry'];
 
 /** Whether filament, movement and heat may be offered at all in this state. */
-export const mayHandle = ({ state }: Pick<PrinterSnapshot, 'state'>): boolean =>
-  state === 'paused' || FREE.includes(state);
+export const mayHandle = (snapshot: Pick<PrinterSnapshot, 'state'>): boolean =>
+  snapshot.state === 'paused' || isFree(snapshot);
 
-function checkState(state: PrinterState | null, operation: Operation): void {
-  if (FREE.includes(state)) return;
+function checkState({ state }: PrinterSnapshot, operation: Operation): void {
+  // Drying goes on beside a print, and can be stopped whatever the printer does.
+  if (isFree({ state }) || operation.type === 'dry-stop') return;
   if (state === 'error') throw new PrinterFailure('printer_error');
   if (state !== 'paused') throw new PrinterFailure('busy');
   if (NOT_WHILE_PAUSED.includes(operation.type)) throw new PrinterFailure('not_while_paused');
@@ -62,9 +61,9 @@ function checkBusy({ filament }: PrinterSnapshot, operation: Operation): void {
   // The printer sets the nozzle itself during a change of filament, and ignores what others tell it.
   if (filament.operation) throw new PrinterFailure('filament_running');
   // A change that waits for an answer is not over: the printer would ignore anything else.
-  const answers = filament.problem?.answers ?? [];
-  if (answers.includes('abort') && !(answers as readonly string[]).includes(operation.type))
-    throw new PrinterFailure('filament_waiting');
+  const answers: readonly string[] = filament.problem?.answers ?? [];
+  if (answers.includes(operation.type)) return;
+  if (answers.includes('abort')) throw new PrinterFailure('filament_waiting');
   if (operation.type === 'temperature') return;
   if (filament.changers.some((changer) => changer.drying?.active)) throw new PrinterFailure('drying_running');
 }
@@ -109,7 +108,12 @@ function dryingOf(snapshot: PrinterSnapshot, id: number) {
   return drying;
 }
 
-const BLOCKED = { power: 'drying_no_power', filament: 'drying_filament_out', other: 'drying_blocked' } as const;
+/** Why drying cannot begin, by what the changer says about it. */
+export const DRYING_BLOCKED = {
+  power: 'drying_no_power',
+  filament: 'drying_filament_out',
+  other: 'drying_blocked',
+} as const;
 
 function checkDry(snapshot: PrinterSnapshot, operation: Extract<Operation, { type: 'dry' }>): void {
   const { blocked, maxTemperature: max } = dryingOf(snapshot, operation.changer);
@@ -117,7 +121,7 @@ function checkDry(snapshot: PrinterSnapshot, operation: Extract<Operation, { typ
     throw new PrinterFailure('temperature_range', { min: DRY_CELSIUS.min, max });
   if (!isWhole(operation.hours, DRY_HOURS.min, DRY_HOURS.max))
     throw new PrinterFailure('drying_hours', { min: DRY_HOURS.min, max: DRY_HOURS.max });
-  if (blocked) throw new PrinterFailure(BLOCKED[blocked]);
+  if (blocked) throw new PrinterFailure(DRYING_BLOCKED[blocked]);
 }
 
 function checkDetails(snapshot: PrinterSnapshot, operation: Operation): void {
@@ -173,7 +177,7 @@ function checkDetails(snapshot: PrinterSnapshot, operation: Operation): void {
 /** Throws the reason when the printer must not do this now. */
 export function checkOperation(snapshot: PrinterSnapshot, operation: Operation): void {
   if (!snapshot.capabilities.has(capabilityOf(operation))) throw new PrinterFailure('not_supported');
-  checkState(snapshot.state, operation);
+  checkState(snapshot, operation);
   checkBusy(snapshot, operation);
   checkDetails(snapshot, operation);
 }

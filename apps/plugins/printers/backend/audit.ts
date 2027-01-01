@@ -58,6 +58,8 @@ const details = {
   heater: { type: 'string', maxLength: 10 },
   celsius: { type: 'number', integer: true, min: 0 },
   hours: { type: 'number', integer: true, min: 1 },
+  /** The printer did not answer, and may have done it all the same. */
+  unconfirmed: { type: 'boolean' },
 } as const;
 
 export const PRINTERS_AUDIT_DOMAIN: PluginAuditDomainDeclaration = {
@@ -95,6 +97,7 @@ export interface AuditDetails {
   heater?: string;
   celsius?: number;
   hours?: number;
+  unconfirmed?: boolean;
 }
 
 @Injectable()

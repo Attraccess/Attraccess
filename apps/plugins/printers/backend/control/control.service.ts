@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto';
 import { Inject, Injectable } from '@nestjs/common';
 import type { PluginContext } from '@attraccess/plugins-backend-sdk';
 import { isChanging } from '../../shared/machine/canHandle';
-import { PrinterAudit, type PrinterActor } from '../audit';
+import { PrinterAudit, type AuditDetails, type PrinterActor, type PrinterAuditAction } from '../audit';
 import { PENDING_START_MS, PLUGIN_CONTEXT, PRINTERS_CLOCK, type Clock } from '../constants';
 import { isActive, type PrinterCommand, type PrinterConnection, type PrinterSnapshot } from '../drivers/contract';
 import { isOtherModel } from '../files/model-match';
@@ -52,7 +52,7 @@ interface Start {
 @Injectable()
 export class PrinterControl {
   /** Printers a command for filament or movement is on its way to: a second press is not a second command. */
-  private readonly operating = new Set<number>();
+  private readonly operating = new Map<number, Promise<unknown>>();
 
   constructor(
     @Inject(PLUGIN_CONTEXT) private readonly context: PluginContext,
@@ -71,7 +71,7 @@ export class PrinterControl {
 
   async rightsOf(actor: PrinterActor, printer: PrinterRow): Promise<PrinterRights> {
     const rights = await this.access.rights(actor, printer, await this.openPrint(printer.id));
-    // At a reader a manager without a session may only stop things, not resume or switch the light.
+    // At a reader a manager without a session may only stop things: no resuming, light, filament, movement or heat.
     if (!actor.viaReader || !rights.manager || rights.hasSession) return rights;
     return { ...rights, control: false };
   }
@@ -99,43 +99,64 @@ export class PrinterControl {
     if (!snapshot.capabilities.has(capability)) throw new PrinterFailure('not_supported');
     if (action === 'pause' && snapshot.state !== 'printing') throw new PrinterFailure('not_printing');
     if (action === 'resume' && snapshot.state !== 'paused') throw new PrinterFailure('not_printing');
+    // Half loaded, the filament would be missing in the print.
+    if (action === 'resume' && snapshot.filament.operation) throw new PrinterFailure('filament_running');
     if (action === 'cancel' && !isActive(snapshot.state)) throw new PrinterFailure('not_printing');
     const command: PrinterCommand =
       action === 'light' ? { type: 'light', on: on ?? !snapshot.light } : { type: action };
-    await this.send(printer.id, command);
     const names = { pause: 'paused', resume: 'resumed', cancel: 'cancelled', light: 'light' } as const;
-    await this.audit.record(names[action], actor, printer.id, {
-      printerName: printer.name,
-      resourceId: printer.resourceId ?? undefined,
-      ...(command.type === 'light' ? { on: command.on } : {}),
-    });
+    const detail = command.type === 'light' ? { on: command.on } : {};
+    await this.sendAudited(actor, printer, command, { action: names[action], detail });
+  }
+
+  /** Writes an entry too when the printer did not answer: it may have done it all the same. */
+  private async sendAudited(
+    actor: PrinterActor,
+    printer: PrinterRow,
+    command: PrinterCommand,
+    { action, detail }: { action: PrinterAuditAction; detail: AuditDetails },
+  ): Promise<'done' | 'sent'> {
+    const record = (more: AuditDetails = {}) =>
+      this.audit.record(action, actor, printer.id, {
+        printerName: printer.name,
+        resourceId: printer.resourceId ?? undefined,
+        ...detail,
+        ...more,
+      });
+    try {
+      const result = await this.send(printer.id, command);
+      await record();
+      return result;
+    } catch (error) {
+      if (error instanceof PrinterFailure && error.code === 'unconfirmed') await record({ unconfirmed: true });
+      throw error;
+    }
   }
 
   /** Filament, movement and temperatures. `sent`: it takes longer, and the printer's reports tell how it goes. */
-  async operate(actor: PrinterActor, printer: PrinterRow, operation: Operation): Promise<'done' | 'sent'> {
+  async operate(actor: PrinterActor, known: PrinterRow, operation: Operation): Promise<'done' | 'sent'> {
+    // A start may have been reserved since the page was drawn or while the tap waited.
+    const printer = (await this.store.get(known.id)) ?? known;
     const rights = await this.rightsOf(actor, printer);
     if (!rights.control)
       throw new PrinterFailure(
         rights.hasSession || (rights.manager && !actor.viaReader) ? 'not_allowed' : 'no_session',
       );
+    // Switching a heater off must not get lost: it waits for its turn.
+    if (operation.type === 'temperature' && operation.celsius === 0)
+      while (this.operating.has(printer.id)) await this.operating.get(printer.id);
     const snapshot = this.requireOnline(printer.id);
     if (!snapshot.controllable) throw new PrinterFailure('status_only');
     checkOperation(snapshot, operation);
     if (startState(printer, this.clock()) || this.operating.has(printer.id)) throw new PrinterFailure('busy');
-    this.operating.add(printer.id);
-    let result: 'done' | 'sent';
-    try {
-      result = await this.send(printer.id, operation);
-    } finally {
-      this.operating.delete(printer.id);
-    }
-    const { action, detail } = auditOf(operation);
-    await this.audit.record(action, actor, printer.id, {
-      printerName: printer.name,
-      resourceId: printer.resourceId ?? undefined,
-      ...detail,
-    });
-    return result;
+    const work = this.sendAudited(actor, printer, operation, auditOf(operation)).finally(() =>
+      this.operating.delete(printer.id),
+    );
+    this.operating.set(
+      printer.id,
+      work.catch(() => undefined),
+    );
+    return work;
   }
 
   private async send(printerId: number, command: PrinterCommand): Promise<'done' | 'sent'> {
@@ -173,14 +194,21 @@ export class PrinterControl {
     this.store.changed(printerId);
   }
 
+  /** A print starts only on a printer that does nothing else and waits for nobody. */
+  private checkFree(printerId: number, snapshot: PrinterSnapshot): void {
+    // The printer may not show yet what it was just told.
+    if (isActive(snapshot.state) || snapshot.state === 'error' || this.operating.has(printerId))
+      throw new PrinterFailure('busy');
+    if (snapshot.filament.operation) throw new PrinterFailure('filament_running');
+    if (isChanging(snapshot)) throw new PrinterFailure('filament_waiting');
+  }
+
   /** Everything that can be refused before the file travels. */
   private prepare(printer: PrinterRow, snapshot: PrinterSnapshot, file: FileRow, request: StartRequest) {
     if (!snapshot.controllable) throw new PrinterFailure('status_only');
     if (!snapshot.capabilities.has('start') || !snapshot.capabilities.has('upload'))
       throw new PrinterFailure('not_supported');
-    if (isActive(snapshot.state) || snapshot.state === 'error') throw new PrinterFailure('busy');
-    if (snapshot.filament.operation) throw new PrinterFailure('filament_running');
-    if (isChanging(snapshot)) throw new PrinterFailure('filament_waiting');
+    this.checkFree(printer.id, snapshot);
     if (request.bedConfirmed !== true) throw new PrinterFailure('bed_not_confirmed');
     if (isOtherModel(file.printerModel, printer.model)) throw new PrinterFailure('wrong_model');
     const plates = platesOf(file);
@@ -229,7 +257,7 @@ export class PrinterControl {
     if (!printer || this.connections.connection(printerId) !== used) throw new PrinterFailure('offline');
     const rights = await this.rightsOf(actor, printer);
     if (!rights.start) throw new PrinterFailure(rights.hasSession ? 'not_allowed' : 'no_session');
-    if (isActive(this.requireOnline(printerId).state)) throw new PrinterFailure('busy');
+    this.checkFree(printerId, this.requireOnline(printerId));
     return printer;
   }
 
