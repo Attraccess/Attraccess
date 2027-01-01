@@ -10,6 +10,8 @@ export function sessionMeterReadings(
   meters: Awaited<ReturnType<ResourceMeteringService['getLive']>>['meters'],
   usageId: number,
   billingConfiguration: Awaited<ReturnType<BillingService['getConfiguration']>>,
+  /** Without billing the reader gets the readings and no prices. */
+  billed: boolean,
 ) {
   return meters.flatMap((entry) => {
     const own = (entry.sessions ?? [entry.session]).find((session) => session?.usageId === usageId);
@@ -18,8 +20,8 @@ export function sessionMeterReadings(
           {
             id: entry.id,
             name: own.meterName,
-            creditsPerUnit: own.creditsPerUnit,
-            formattedRate: formatReaderMoney(own.creditsPerUnit, billingConfiguration),
+            creditsPerUnit: billed ? own.creditsPerUnit : 0,
+            formattedRate: billed ? formatReaderMoney(own.creditsPerUnit, billingConfiguration) : '',
             value: own.latestValue,
           },
         ]

@@ -37,6 +37,8 @@ export function createUsageLifecyclePersistenceAroundExternalFlowsFixture() {
     chargeForResourceUsage: jest.Mock;
     notifyResourceUsageCharge: jest.Mock;
     flowsMayLowerCharge: jest.Mock;
+    hasUsageBill: jest.Mock;
+    discardUsageBill: jest.Mock;
   };
 
   let maintenance: { hasActiveMaintenance: jest.Mock; canManageMaintenance: jest.Mock };

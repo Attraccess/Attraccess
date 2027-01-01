@@ -1,4 +1,5 @@
 // Ending a session whose device does not do its part (ATT-1760), on a real database with the real maintenances.
+import { LicenseError } from '../../../license/license.service';
 import { EndedDespiteDevice, FailedSessionEndAction, ProjectChangeMode } from '@attraccess/application-models';
 import { FlowExecutionError } from '../../flows/errors/flow-execution.error';
 import { NotAllowedToForceEndError } from '../errors/not-allowed-to-force-end.error';
@@ -86,7 +87,7 @@ describe('Ending a session whose device does not answer (persistence)', () => {
     ['the maintenance license is missing', FailedSessionEndAction.START_MAINTENANCE, false],
   ])('keeps the session running however often it fails when %s', async (_why, action, licensed) => {
     await setAction(action);
-    if (!licensed) license.verifyLicense.mockRejectedValue(new Error('not licensed'));
+    if (!licensed) license.verifyLicense.mockRejectedValue(new LicenseError('not licensed'));
     const { id } = await scope.seedActiveSession();
 
     for (let tries = 0; tries < 3; tries++) {
@@ -114,7 +115,7 @@ describe('Ending a session whose device does not answer (persistence)', () => {
     const { id } = await scope.seedActiveSession();
     await expect(endBy(owner, { force: true })).rejects.toBeInstanceOf(NotAllowedToForceEndError);
     expect(scope.flow.runFlow).not.toHaveBeenCalled();
-    license.verifyLicense.mockRejectedValue(new Error('not licensed'));
+    license.verifyLicense.mockRejectedValue(new LicenseError('not licensed'));
 
     expect(await endBy(manager, { usageId: id, force: true })).toMatchObject({
       endedDespite: EndedDespiteDevice.FORCED,

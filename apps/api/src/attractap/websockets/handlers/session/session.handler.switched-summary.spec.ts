@@ -26,6 +26,7 @@ describe('AttractapSessionHandler end summary of a switched session', () => {
       startGate: { afterStop: jest.fn() },
       endMaintenanceRequests: { fileAfterEnd: jest.fn() },
       billingService,
+      licenseService: { verifyLicense: jest.fn().mockResolvedValue(undefined) },
     });
     return { handler, socket };
   };

@@ -108,6 +108,19 @@ export class BillingService {
   }
 
   /**
+   * Whether the usage has a bill. Every running usage that started with billing has its pending one, so a running usage
+   * without a bill started while billing was missing.
+   */
+  public async hasUsageBill(usageId: number, context: BillingTransactionContext): Promise<boolean> {
+    return (await this.ledgerStore.findUsageTransaction(usageId, context)) !== null;
+  }
+
+  /** Removes the pending bill of a usage that ends without being charged because billing is missing. */
+  public async discardUsageBill(usageId: number, context: BillingTransactionContext): Promise<void> {
+    await this.ledgerStore.discardPendingUsageBill(usageId, context);
+  }
+
+  /**
    * Whether a flow can lower what a running usage of the resource costs, with a billing item priced below zero: the
    * resource's own flow, or a global flow that a project switch runs.
    */

@@ -143,6 +143,16 @@ export class TypeOrmBillingLedgerStore implements BillingLedgerStore {
            FROM "resource_usage" "part"
            JOIN "chain" ON "part"."id" = "chain"."previousUsageId"
            WHERE "chain"."projectSwitchCharging" = $2
+             -- A part without any price (billing was missing when it started) is not rounded with.
+             AND NOT (
+               "part"."creditsPerUsage" IS NOT DISTINCT FROM 0
+               AND "part"."sessionDurationCreditsPerMinute" IS NOT DISTINCT FROM 0
+               AND "part"."operatingDurationCreditsPerMinute" IS NOT DISTINCT FROM 0
+               AND NOT EXISTS (
+                 SELECT 1 FROM jsonb_array_elements(COALESCE("part"."meterRates", '[]'::jsonb)) "meter"
+                 WHERE ("meter"->>'creditsPerUnit')::numeric > 0
+               )
+             )
          )
          SELECT "chain"."startTime", "chain"."attributedOperatingDurationInMinutes", "chain"."projectSwitchCharging",
            (SELECT COALESCE(SUM("item"."unitPrice" * "item"."quantity"), 0)::text

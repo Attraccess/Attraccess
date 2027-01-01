@@ -32,7 +32,10 @@ export class TypeOrmFlowBillingItemStore implements FlowBillingItemStore {
         status: BillingTransactionStatus.Pending,
       },
     });
-    if (!billingTransaction) return false;
+    // A session without any bill started while billing was missing: it takes no billing items.
+    if (!billingTransaction) {
+      return !(await manager.existsBy(BillingTransaction, { resourceUsageId: usage.usageId }));
+    }
 
     const { quantity, ...identity } = item;
     const dedupData = { billingTransactionId: billingTransaction.id, ...identity };

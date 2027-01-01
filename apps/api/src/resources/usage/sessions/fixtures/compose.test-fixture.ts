@@ -85,6 +85,7 @@ export function composeResourceUsageService(
     operatingAttributionService as never,
     flowExecutorService as never,
     new InMemoryDesiredStateStore(),
+    license as never,
     metering as never,
   );
   const records = new UsageSessionRecords(store, projectsService as never, eventEmitter as never);
@@ -106,6 +107,7 @@ export function composeResourceUsageService(
     billingService as never,
     projectsService as never,
     resourceFormsService as never,
+    license as never,
   );
   const ends = new UsageSessionEnds(
     lifecycle,
@@ -146,6 +148,7 @@ export function composeResourceUsageService(
     lifecycle,
     projectChanges,
     billingService as never,
+    license as never,
     resourceFormsService as never,
     audit as never,
     notifications,

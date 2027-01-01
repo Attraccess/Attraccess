@@ -3,7 +3,9 @@ import type {
   ScadaFeedRecord,
   ScadaPluginDataRecord,
 } from '@attraccess/application-models';
-import { Inject, Injectable, Logger } from '@nestjs/common';
+import { LicenseService } from '../../license/license.service';
+import { isMaintenanceLicensed } from '../../resources/maintenances/maintenance-license';
+import { Inject, Injectable, Optional, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { ClusterService } from '../../cluster/cluster.service';
 import type { AppConfigType } from '../../config/app.config';
@@ -69,6 +71,7 @@ export class ScadaSnapshotService {
     private readonly cluster: ClusterService,
     private readonly settings: SettingsService,
     private readonly config: ConfigService,
+    @Optional() private readonly license?: LicenseService,
   ) {}
 
   source(settings: ScadaSnapshotSettings): ScadaSnapshotSource {
@@ -109,6 +112,9 @@ export class ScadaSnapshotService {
       this.store.stats(),
       this.decisions.totals(),
     ]);
+    if (this.license && !(await isMaintenanceLicensed(this.license))) {
+      for (const row of rows) Object.assign(row, { maintenance: null, openMaintenanceRequests: 0 });
+    }
     const online = await this.onlineReaders(readerRows);
     const devices: ScadaSnapshot['devices'] = new Map();
     const completePrefixes: string[] = [];

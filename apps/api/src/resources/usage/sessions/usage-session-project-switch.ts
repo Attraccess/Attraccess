@@ -13,10 +13,13 @@ import type {
 import { Inject, Injectable } from '@nestjs/common';
 
 import { AUDIT_RECORDER, AuditRecorder } from '../../../audit/recorder/audit-event';
+import { isBillingLicensed, unbilledPricing } from '../../../billing/billing-license';
+import { LicenseService } from '../../../license/license.service';
 import { BillingService } from '../../../billing/charges/billing.service';
 import type { TransactionScope } from '../../../database/unit-of-work';
 import { ResourceFormsService } from '../../forms/forms.service';
 import type { FinalCollection } from '../../metering/resource-metering.service';
+import type { ContinuationDraft } from '../usage-session-store.port';
 import type { SwitchUsageSessionProjectDto } from '../dtos/switchUsageSessionProject.dto';
 import { SessionChangeInterruptedError } from '../errors/session-change-interrupted.error';
 import { ActiveSessionCounts, UsageLifecycle } from '../lifecycle/usage-lifecycle';
@@ -37,6 +40,8 @@ interface PreparedProjectSwitch {
   switchTime: Date;
   formSubmissions: UsageFormSubmissionDraft[];
   activeSessions: ActiveSessionCounts;
+  /** Whether billing was there when the switch began, for the part that ends and the one that starts. */
+  billing: boolean;
 }
 
 /**
@@ -50,6 +55,7 @@ export class UsageSessionProjectSwitch {
     private readonly lifecycle: UsageLifecycle,
     private readonly changes: UsageSessionProjectChanges,
     private readonly billingService: BillingService,
+    private readonly licenseService: LicenseService,
     private readonly resourceFormsService: ResourceFormsService,
     @Inject(AUDIT_RECORDER) private readonly audit: AuditRecorder,
     private readonly notifications: UsageSessionNotifications,
@@ -70,14 +76,16 @@ export class UsageSessionProjectSwitch {
     dto: SwitchUsageSessionProjectDto,
     { attemptId, auditOrigin, projectId }: ProjectChangeRun,
   ): Promise<UsageSession> {
-    const prepared = await this.prepare(resourceId, user, dto, projectId, attemptId);
+    // Before any transaction, like the other reads that use a connection of their own.
+    const billing = await isBillingLicensed(this.licenseService);
+    const prepared = await this.prepare(resourceId, user, dto, projectId, attemptId, billing);
     const { previous, continuation, switchTime, formSubmissions } = prepared;
 
     let chargeTransactionId: number | undefined;
     const switched = await this.changes.abortOnFailure(attemptId, resourceId, async () => {
       // The meter boundary comes first: a meter that cannot be read refuses the switch before any flow ran.
       const final: FinalCollection = await this.lifecycle.handOverMeters(previous.id, continuation.id, switchTime);
-      if (continuation.projectSwitchCharging === ProjectSwitchCharging.NEW_SESSION) {
+      if (billing && continuation.projectSwitchCharging === ProjectSwitchCharging.NEW_SESSION) {
         await assertNewSessionPayableAfterCharge(this.lifecycle, this.billingService, {
           resourceId,
           previousUsageId: previous.id,
@@ -131,6 +139,7 @@ export class UsageSessionProjectSwitch {
     dto: SwitchUsageSessionProjectDto,
     projectId: number | null,
     attemptId: string,
+    billing: boolean,
   ): Promise<PreparedProjectSwitch> {
     const { sessions } = this.lifecycle;
     return this.lifecycle.transaction(async (scope) => {
@@ -143,8 +152,9 @@ export class UsageSessionProjectSwitch {
       );
       const switchTime = new Date();
       const { projectSwitchCharging } = await this.billingService.getResourceBillingConfiguration(resourceId, scope);
+      const pricing = await this.continuationPricing(resourceId, previous, billing, scope);
       const continuation = await sessions.createContinuationSession(
-        { previousUsageId: previous.id, startTime: switchTime, projectId, projectSwitchCharging },
+        { previousUsageId: previous.id, startTime: switchTime, projectId, projectSwitchCharging, pricing },
         scope,
       );
       const formSubmissions = await this.resourceFormsService.prepareRequiredSubmissions({
@@ -155,7 +165,7 @@ export class UsageSessionProjectSwitch {
         resourceUsageId: continuation.id,
         scope,
       });
-      if (projectSwitchCharging === ProjectSwitchCharging.NEW_SESSION) {
+      if (billing && projectSwitchCharging === ProjectSwitchCharging.NEW_SESSION) {
         // Refused before anything happens when the balance cannot pay for another session even now.
         await this.billingService.validateResourceUsageStart(resourceId, continuation, user, scope);
       }
@@ -172,8 +182,29 @@ export class UsageSessionProjectSwitch {
         },
         scope,
       );
-      return { previous, continuation, switchTime, formSubmissions, activeSessions };
+      return { previous, continuation, switchTime, formSubmissions, activeSessions, billing };
     });
+  }
+
+  /**
+   * The prices of the continuation when it cannot take over those of the part that ends: none without billing, and the
+   * current ones after a part that started without billing. Undefined keeps the prices frozen at the session start.
+   */
+  private async continuationPricing(
+    resourceId: number,
+    previous: UsageSession,
+    billing: boolean,
+    scope: TransactionScope,
+  ): Promise<ContinuationDraft['pricing']> {
+    if (!billing) return unbilledPricing(previous.meterRates);
+    if (await this.billingService.hasUsageBill(previous.id, scope)) return undefined;
+    const configuration = await this.billingService.getResourceBillingConfiguration(resourceId, scope);
+    return {
+      sessionDurationCreditsPerMinute: configuration.creditsPerMinute,
+      operatingDurationCreditsPerMinute: configuration.creditsPerOperatingMinute,
+      creditsPerUsage: configuration.creditsPerUsage,
+      meterRates: this.lifecycle.metered ? await this.lifecycle.sessions.findMeterRates(resourceId, scope) : [],
+    };
   }
 
   /** Ends and bills the old part and publishes the continuation, as one change. */
@@ -181,7 +212,7 @@ export class UsageSessionProjectSwitch {
     scope: TransactionScope,
     resourceId: number,
     user: UsageSessionUser,
-    { previous, continuation, switchTime }: PreparedProjectSwitch,
+    { previous, continuation, switchTime, billing }: PreparedProjectSwitch,
     attemptId: string,
     final: FinalCollection,
   ) {
@@ -196,10 +227,11 @@ export class UsageSessionProjectSwitch {
       previous.id,
       { endTime: switchTime, endNotes: null },
       final,
+      billing,
       'Usage session changed during the project switch',
     );
     // After the old part's charge, which a charging mode with its own balance check has to see.
-    await this.billingService.handleResourceUsageContinuation(resourceId, continuation, user, scope);
+    if (billing) await this.billingService.handleResourceUsageContinuation(resourceId, continuation, user, scope);
     if (!(await sessions.publishSession(continuation.id, scope))) throw new SessionChangeInterruptedError();
     await sessions.deleteAttempt(attemptId, resourceId, scope);
     return {

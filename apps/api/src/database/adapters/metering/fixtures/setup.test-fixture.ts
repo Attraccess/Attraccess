@@ -138,6 +138,14 @@ export async function resetTestFixture(scope: FlowDefinedMeteringTestScope) {
         }),
     ),
     notifyResourceUsageCharge: jest.fn().mockResolvedValue(undefined),
+    hasUsageBill: jest.fn(async (resourceUsageId: number, transaction: TransactionScope) =>
+      unitOfWork.handleOf(transaction).existsBy(BillingTransaction, { resourceUsageId }),
+    ),
+    discardUsageBill: jest.fn(async (resourceUsageId: number, transaction: TransactionScope) =>
+      unitOfWork
+        .handleOf(transaction)
+        .delete(BillingTransaction, { resourceUsageId, status: BillingTransactionStatus.Pending }),
+    ),
   };
   scope.usage = composeResourceUsageService(
     scope.source.getRepository(Resource),

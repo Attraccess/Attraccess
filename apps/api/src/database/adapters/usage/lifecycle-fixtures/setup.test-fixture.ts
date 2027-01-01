@@ -79,6 +79,12 @@ export async function resetTestFixture(scope: UsageLifecyclePersistenceAroundExt
         }),
     ),
     notifyResourceUsageCharge: jest.fn().mockResolvedValue(undefined),
+    hasUsageBill: jest.fn(async (resourceUsageId: number, transaction: TransactionScope) =>
+      managerOf(transaction).existsBy(BillingTransaction, { resourceUsageId }),
+    ),
+    discardUsageBill: jest.fn(async (resourceUsageId: number, transaction: TransactionScope) =>
+      managerOf(transaction).delete(BillingTransaction, { resourceUsageId, status: BillingTransactionStatus.Pending }),
+    ),
     flowsMayLowerCharge: jest.fn().mockResolvedValue(false),
   };
   scope.maintenance = {

@@ -143,7 +143,8 @@ export class AttractapSessionHandler {
         this.operatingAttributionService.getForResource(resourceId, asOf, usage.startTime),
         this.billingService.getConfiguration(),
       ]);
-      const showsCost = socket.state.billing === true && (await isBillingLicensed(this.licenseService));
+      const billed = await isBillingLicensed(this.licenseService);
+      const showsCost = socket.state.billing === true && billed;
       const cost = showsCost ? await this.costs.costOf(usage, meter.meters, billingConfiguration) : undefined;
       if (socket.state.verifiedUserId !== userId) return;
       await this.reply(socket, data, AttractapEventType.RESOURCE_USAGE_STATS, {
@@ -157,7 +158,7 @@ export class AttractapSessionHandler {
               )
             : null,
           isOperating: operating.operatingDataAvailable ? operating.isOperating : null,
-          meters: sessionMeterReadings(meter.meters, usage.id, billingConfiguration),
+          meters: sessionMeterReadings(meter.meters, usage.id, billingConfiguration, billed),
           ...(cost ? { cost } : {}),
         },
       } satisfies ResourceUsageStatsPayload);
@@ -551,7 +552,10 @@ export class AttractapSessionHandler {
         user.id,
         maintenanceRequest,
       );
-      const summary = await sessionEndSummary(this.billingService, this.logger, usage, user.id);
+      // The session has ended: a failed license lookup only leaves out the receipt.
+      const billed = await isBillingLicensed(this.licenseService).catch(() => false);
+      const billing = billed ? this.billingService : null;
+      const summary = await sessionEndSummary(billing, this.logger, usage, user.id);
       await this.reply(socket, data, AttractapEventType.STOP_RESOURCE_USAGE_SESSION, {
         success: true,
         endedOwnSession: usage?.userId === user.id,

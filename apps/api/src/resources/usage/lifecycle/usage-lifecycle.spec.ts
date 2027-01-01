@@ -17,7 +17,7 @@ describe('UsageLifecycle.applyLifecycleDrafts', () => {
       {} as never,
     );
   const scope = {} as TransactionScope;
-  const attempt = { id: 'attempt-1' } as UsageLifecycleAttempt;
+  const attempt = { id: 'attempt-1', billingItems: [] } as unknown as UsageLifecycleAttempt;
 
   it.each([
     ['an image of the answer is no longer available', new FormImageUnavailableError()],

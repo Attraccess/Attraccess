@@ -58,6 +58,7 @@ import { handOverMeters, returnToSwitchedSession } from './metering-handover';
 
 import { recordMeterUpdate } from './meter-audit';
 import { findMeterStartRefusals, listMeterRates, meterStartRefusal, MeterStartRefusal } from './meter-start-refusals';
+import { LicenseService } from '../../license/license.service';
 import { sleepSeconds } from './sleep-seconds';
 import { KeyedQueue } from './keyed-queue';
 
@@ -75,10 +76,11 @@ export class ResourceMeteringService implements OnModuleInit {
     @Inject(AUDIT_RECORDER) protected readonly audit: AuditRecorder,
     liveNotifications: LiveNotificationsService,
     @Optional() events?: EventEmitter2,
+    @Optional() license?: LicenseService,
   ) {
     this.catalog = new MeteringCatalog(this.store);
     this.readings = new MeteringReadings(this.store, this.unitOfWork, this.freshAfter, announceResourceData(events));
-    this.settlement = new MeteringSettlement(this.store, this.unitOfWork, audit, liveNotifications, this.logger);
+    this.settlement = new MeteringSettlement(store, unitOfWork, audit, liveNotifications, this.logger, license);
     this.segments = new MeteringSegments(
       this.store,
       this.unitOfWork,
@@ -148,8 +150,7 @@ export class ResourceMeteringService implements OnModuleInit {
     options: { trigger: ResourceFlowNodeType; timeoutSeconds: number; freshAfter?: Date },
   ): Promise<ResourceMeteringOperationRecord> {
     return this.queue.run(session.resourceId, async () => {
-      // The cron listed its meters earlier: a meter archived meanwhile gets no further request. This check is not
-      // locked, so an archive right after it still lets one request out; `complete()` then refuses its reply.
+      // A meter archived since the cron listed it gets no request; unlocked, so `complete()` refuses a late reply.
       if (!archivedMeterAccepts(kind) && (await this.store.findMeterById(session.meterId))?.archivedAt)
         throw new MeteringOperationError('METER_ARCHIVED');
       const requestedAt = new Date();
@@ -245,8 +246,7 @@ export class ResourceMeteringService implements OnModuleInit {
           if (await this.store.existsMeterBoundaryAttempt(meter.resourceId)) continue;
           const { byMeter } = await findActiveMeterSessions(this.store, meter.resourceId, [meter.id]);
           const running = (byMeter.get(meter.id) ?? []).flatMap(({ session }) => (session ? [session] : []));
-          // A session measured per session is read at its own measuring point; everyone else shares one reading.
-          // Each session follows the allocation it captured at its start.
+          // Per-session sessions (allocation captured at start) are read at their own point; the rest share a reading.
           const own = running.filter((session) => session.accounting === 'per-session');
           const shared = running.filter((session) => session.accounting !== 'per-session');
           const targets = [...own, ...shared.slice(0, 1)];
@@ -389,8 +389,8 @@ export class ResourceMeteringService implements OnModuleInit {
   }
 
   /** Runs inside the transaction that ends the usage, before the bill is finalized. Idempotent. */
-  settleInTransaction(context: TransactionContext, usageId: number, final: FinalCollection): Promise<void> {
-    return this.settlement.settleInTransaction(context, usageId, final);
+  settleInTransaction(...args: Parameters<MeteringSettlement['settleInTransaction']>): Promise<void> {
+    return this.settlement.settleInTransaction(...args);
   }
 
   protected async collectSessionFinal(

@@ -152,6 +152,7 @@ export class UsageSessionStarts {
               endReason: 'takeover',
             },
             outgoingFinal,
+            prepared.billing,
             'Usage session changed during takeover',
           ));
         } else {
@@ -159,7 +160,9 @@ export class UsageSessionStarts {
         }
         // The outgoing charge must affect the final balance check, including same-user takeovers.
         // Both changes remain atomic if the replacement can no longer be afforded.
-        await this.billingService.handleResourceUsageStart(resourceId, createdSession, user, scope);
+        if (prepared.billing) {
+          await this.billingService.handleResourceUsageStart(resourceId, createdSession, user, scope);
+        }
         if (!existingActiveSession) await this.lifecycle.applyLifecycleDrafts(scope, currentAttempt);
         // The attempt row is locked since the read above, so nothing removes the candidate meanwhile; a missing one
         // means the change was cleaned up, and nothing of it (charge, audit) may commit.
