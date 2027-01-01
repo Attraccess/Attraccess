@@ -44,6 +44,7 @@ import { PluginSessionStartProvider, RouteConfig } from '@attraccess/plugins-fro
 import { hasRequiredPermissions } from './routes/routeAccess';
 import { AccessDenied } from './unauthorized/accessDenied';
 import usePluginState from './plugins/plugin.state';
+import { useIsBarePluginPage } from './plugins/useIsBarePluginPage';
 import { useFocusPageHeading } from '../utils/page-transitions/useFocusPageHeading';
 import { DevelopmentLicenseBanner } from '../components/DevelopmentLicenseBanner';
 import { useForgetHiddenSystemAlertsOnSignOut } from '../components/SystemAlertBanner/useForgetHiddenSystemAlertsOnSignOut';
@@ -218,24 +219,6 @@ export function AppContent() {
       <KioskGuard />
       <AppRoutes />
     </TwoFactorGate>
-  );
-}
-
-/** Whether the current page is a plugin page without the app shell (for example a public display screen). */
-function useIsBarePluginPage(pathname: string): boolean {
-  const plugins = usePluginState((state) => state.plugins);
-  return useMemo(
-    () =>
-      plugins.some((manifest) => {
-        try {
-          return (manifest.plugin.getRoutes?.() ?? []).some(
-            (route) => route.noLayout && route.path && matchPath(route.path, pathname),
-          );
-        } catch {
-          return false;
-        }
-      }),
-    [plugins, pathname],
   );
 }
 

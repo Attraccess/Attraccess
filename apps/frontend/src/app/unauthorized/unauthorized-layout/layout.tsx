@@ -73,7 +73,7 @@ export function UnauthorizedLayout({ children }: UnauthorizedLayoutProps) {
           </div>
         </div>
 
-        <div
+        <main
           className="relative w-full lg:w-1/2 flex items-start lg:items-center justify-center p-6 pt-[calc(1.5rem+var(--page-top-inset))] sm:p-12 lg:p-16"
           data-cy="unauthorized-form-column"
         >
@@ -82,11 +82,11 @@ export function UnauthorizedLayout({ children }: UnauthorizedLayoutProps) {
             <div className="flex items-center justify-between gap-2 lg:contents">
               {/* min-w-0: the logo gives way when the controls need the room on a narrow phone. */}
               <AttraccessLogo className="h-12 w-auto min-w-0 lg:hidden" />
-              <SignedOutControls className="lg:absolute lg:top-3 lg:right-4" />
+              <SignedOutControls className="lg:absolute lg:top-[calc(0.75rem+var(--page-top-inset))] lg:right-4" />
             </div>
             {children}
           </div>
-        </div>
+        </main>
       </div>
     </div>
   );

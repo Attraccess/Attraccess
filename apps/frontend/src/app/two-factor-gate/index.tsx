@@ -22,7 +22,7 @@ export function TwoFactorGate({ children }: TwoFactorGateProps) {
   return (
     <div className="flex h-[var(--vvh,100dvh)] w-full flex-col overflow-y-auto px-4 pb-8 pt-[calc(1rem+var(--page-top-inset))]">
       <SignedOutControls className="self-end" />
-      <section className="my-auto mx-auto max-w-lg w-full pt-4 flex flex-col gap-6">
+      <main className="my-auto mx-auto max-w-lg w-full pt-4 flex flex-col gap-6">
         <header className="flex flex-col gap-2 border-b border-separator pb-4">
           <h2 className="text-2xl font-bold">{t('title')}</h2>
           <p className="text-sm text-muted">
@@ -30,7 +30,7 @@ export function TwoFactorGate({ children }: TwoFactorGateProps) {
           </p>
         </header>
         <TwoFactorCard />
-      </section>
+      </main>
     </div>
   );
 }

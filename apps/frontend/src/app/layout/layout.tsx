@@ -86,7 +86,7 @@ export function Layout({ children, isFullHeight = false }: LayoutProps) {
   });
 
   if (!isAuthenticated) {
-    return <SignedOutLayout>{children}</SignedOutLayout>;
+    return <SignedOutLayout isFullHeight={isFullHeight}>{children}</SignedOutLayout>;
   }
 
   // --vvh tracks the visually-visible height, so the shell shrinks when the mobile

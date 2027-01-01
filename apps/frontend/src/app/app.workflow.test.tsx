@@ -145,6 +145,7 @@ it('shows the boot screen before initialization, then routes the authenticated a
     </MemoryRouter>,
   );
   expect(screen.getByText('Home route')).toBeInTheDocument();
+  expect(screen.getByText('Install prompts')).toBeInTheDocument();
   expect(screen.getByText('Supervisor listener')).toBeInTheDocument();
   expect(screen.getByText('Session billing listener')).toBeInTheDocument();
   expect(state.sync).toHaveBeenCalled();

@@ -1,5 +1,6 @@
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter, useNavigate } from 'react-router-dom';
+import { ReactNode } from 'react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { usePtrStore } from '../../stores/ptr.store';
 import { useToastPlacementStore } from '../../stores/toastPlacement.store';
@@ -125,16 +126,29 @@ it('gives signed-out pages the normal page margin and one set of controls', () =
 });
 it('leaves the margin and the controls to a page that brings its own full-page layout', () => {
   state.authenticated = false;
+  const page = (content: ReactNode) => (
+    <MemoryRouter>
+      <Layout>{content}</Layout>
+    </MemoryRouter>
+  );
+  const { container, rerender } = render(page(<UnauthorizedLayout>Sign in</UnauthorizedLayout>));
+  expect(screen.getAllByText('Signed-out controls')).toHaveLength(1);
+  expect(screen.getAllByRole('main')).toHaveLength(1);
+  expect(container.querySelector('.p-4')).toBeNull();
+
+  rerender(page(<p>Changelog</p>));
+  expect(screen.getAllByText('Signed-out controls')).toHaveLength(1);
+  expect(screen.getByRole('main')).toHaveClass('p-4');
+});
+it('gives a signed-out page of full height the whole area below the controls', () => {
+  state.authenticated = false;
   render(
     <MemoryRouter>
-      <Layout>
-        <UnauthorizedLayout>Sign in</UnauthorizedLayout>
-      </Layout>
+      <Layout isFullHeight>Editor</Layout>
     </MemoryRouter>,
   );
-  expect(screen.getAllByText('Signed-out controls')).toHaveLength(1);
-  const page = screen.getByText('Sign in').closest('.h-\\[var\\(--vvh\\,100dvh\\)\\]');
-  expect(page?.parentElement).toHaveClass('contents');
+  expect(screen.getByRole('main')).toHaveClass('flex-1', 'min-h-0', 'overflow-hidden');
+  expect(screen.getByRole('main')).not.toHaveClass('p-4');
 });
 it('keeps the mobile bars out of the unauthenticated layout below md', () => {
   state.authenticated = false;

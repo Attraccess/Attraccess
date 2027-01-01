@@ -1,6 +1,7 @@
 import { cleanup, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import usePluginState, { PluginManifestWithPlugin } from '../app/plugins/plugin.state';
 import { SignedOutControls } from './SignedOutControls';
 
 const auth = vi.hoisted(() => ({ isAuthenticated: false, needsTwoFactorSetup: false }));
@@ -18,6 +19,7 @@ function open(path = '/') {
 beforeEach(() => {
   auth.isAuthenticated = false;
   auth.needsTwoFactorSetup = false;
+  usePluginState.setState({ plugins: [] });
 });
 afterEach(cleanup);
 
@@ -38,5 +40,14 @@ it('leaves both to the app shell once signed in, but not before a required two-f
   cleanup();
   auth.needsTwoFactorSetup = true;
   open();
+  expect(screen.getByRole('button', { name: 'Theme' })).toBeInTheDocument();
+});
+it('keeps off plugin pages without the app shell, such as a status wall', () => {
+  const plugin = { getRoutes: () => [{ path: '/wall/:id', noLayout: true }, { path: '/list' }] };
+  usePluginState.setState({ plugins: [{ plugin } as unknown as PluginManifestWithPlugin] });
+  open('/wall/1');
+  expect(screen.queryByRole('button')).toBeNull();
+  cleanup();
+  open('/list');
   expect(screen.getByRole('button', { name: 'Theme' })).toBeInTheDocument();
 });
