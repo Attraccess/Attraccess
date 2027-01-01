@@ -1,6 +1,7 @@
 import { createMock } from '@golevelup/ts-jest';
 import { IntroductionHistoryAction } from '@attraccess/application-models';
-import { ResourceIntroductionsService } from './resouceIntroductions.service';
+import { AuthenticatedRequest } from '@attraccess/plugins-backend-sdk';
+import { UserResourceAccessService } from './userResourceAccess.service';
 import { UserIntroductionsController } from './userIntroductions.controller';
 
 describe('UserIntroductionsController', () => {
@@ -10,8 +11,8 @@ describe('UserIntroductionsController', () => {
   const resourceGroup = { id: 2, name: 'Wood', resources: [{ id: 3, name: 'Saw' }] };
 
   it('tells granted, revoked and never granted introductions apart', async () => {
-    const service = createMock<ResourceIntroductionsService>();
-    service.getManyOfUser.mockResolvedValue([
+    const service = createMock<UserResourceAccessService>();
+    service.getIntroductions.mockResolvedValue([
       {
         id: 10,
         resource,
@@ -41,7 +42,9 @@ describe('UserIntroductionsController', () => {
       },
     ]);
 
-    await expect(new UserIntroductionsController(service).getMany(7)).resolves.toEqual([
+    const request = createMock<AuthenticatedRequest>({ user: { id: 1 } });
+
+    await expect(new UserIntroductionsController(service).getMany(7, request)).resolves.toEqual([
       { id: 10, resource, resourceGroup: null, isGranted: true, isRetrainingDue: true, changedAt, comment: null },
       {
         id: 11,
@@ -62,6 +65,6 @@ describe('UserIntroductionsController', () => {
         comment: null,
       },
     ]);
-    expect(service.getManyOfUser).toHaveBeenCalledWith(7);
+    expect(service.getIntroductions).toHaveBeenCalledWith(7, request.user);
   });
 });
