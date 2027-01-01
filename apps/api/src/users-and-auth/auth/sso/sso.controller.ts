@@ -26,7 +26,8 @@ import {
   ApiResponse,
 } from '@nestjs/swagger';
 import { CookieConfigService } from '../../../common/services/cookie-config.service';
-import { LicenseModuleType } from '../../../license/license.service';
+import { LicenseModuleType, LicenseService } from '../../../license/license.service';
+import { isModuleAvailable } from '../../../license/module-available';
 import { RequiresLicense, SkipLicenseCheck } from '../../../license/require-license.decorator';
 import { MetricsService } from '../../../metrics/metrics.service';
 import { SsoProviderResponseDto, toSsoProviderResponse } from './dto/sso-provider-response.dto';
@@ -83,6 +84,7 @@ export class SSOController {
     private readonly cookieConfigService: CookieConfigService,
     private readonly metricsService: MetricsService,
     private readonly ipThrottle: SsoIpThrottleService,
+    private readonly licenseService: LicenseService,
   ) {}
 
   private readonly logger = new Logger(SSOController.name);
@@ -97,6 +99,8 @@ export class SSOController {
     isArray: true,
   })
   async getAll(): Promise<SsoProviderResponseDto[]> {
+    // Public, for the sign-in page: without the SSO module there is nothing to sign in with.
+    if (!(await isModuleAvailable(this.licenseService, LicenseModuleType.SSO))) return [];
     return (await this.providers.getAll()).map(toSsoProviderResponse);
   }
 
