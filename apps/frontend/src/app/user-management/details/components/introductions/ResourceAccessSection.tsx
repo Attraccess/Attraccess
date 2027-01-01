@@ -100,13 +100,13 @@ export function ResourceAccessSection({ userId }: Readonly<{ userId: number }>) 
   const total = search ? found.length : rows.length;
   const page = Math.min(state.page, Math.max(1, Math.ceil(total / PAGE_SIZE)));
   const pageStart = (page - 1) * PAGE_SIZE;
-  const grantLabel = t(isPhone ? 'row.grant' : 'grant');
-  const grantButton = (
+  const grantButton = (label: string) => (
     <Button variant="primary" onPress={() => setIsGranting(true)} aria-haspopup="dialog" data-cy="user-access-grant">
       <PlusIcon className="size-4" aria-hidden="true" />
-      {grantLabel}
+      {label}
     </Button>
   );
+  const hasSomethingToGrant = resources.length > 0 || groups.length > 0;
   const isEmptyNoticeShown = hasNoIntroductions && !mayUseEveryResource && resources.length > 0;
 
   const clear = () => state.clearSearchAndFilters();
@@ -120,7 +120,9 @@ export function ResourceAccessSection({ userId }: Readonly<{ userId: number }>) 
             {t('count', { introduced: introducedCount, total: resources.length })}
           </p>
         </div>
-        {canManage && !isEmptyNoticeShown ? grantButton : null}
+        {canManage && hasSomethingToGrant && !isEmptyNoticeShown
+          ? grantButton(t(isPhone ? 'row.grant' : 'grant'))
+          : null}
       </div>
 
       {mayUseEveryResource ? <EveryResourceNotice userId={userId} name={name} /> : null}
@@ -128,7 +130,7 @@ export function ResourceAccessSection({ userId }: Readonly<{ userId: number }>) 
         <StatusAlert status="default" title={t('empty.title')} data-cy="user-access-empty">
           <span className="flex flex-col items-start gap-2">
             {t('empty.description', { name })}
-            {canManage ? grantButton : null}
+            {canManage ? grantButton(t('grant')) : null}
           </span>
         </StatusAlert>
       ) : null}
@@ -139,7 +141,7 @@ export function ResourceAccessSection({ userId }: Readonly<{ userId: number }>) 
         </p>
       ) : null}
 
-      {resources.length > 0 || groups.length > 0 ? (
+      {hasSomethingToGrant ? (
         <>
           <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
             <SearchField
@@ -172,7 +174,7 @@ export function ResourceAccessSection({ userId }: Readonly<{ userId: number }>) 
           ) : null}
 
           {search ? (
-            <ul className="flex flex-col divide-y divide-separator">
+            <ul className="flex flex-col divide-y divide-separator [&>li]:py-2">
               {found.slice(pageStart, pageStart + PAGE_SIZE).map((resource) => (
                 <SearchResult
                   key={resource.id}
@@ -185,7 +187,8 @@ export function ResourceAccessSection({ userId }: Readonly<{ userId: number }>) 
               ))}
             </ul>
           ) : (
-            <div>
+            // The rows share the columns, so the counts line up whatever the actions are.
+            <div className="grid grid-cols-[minmax(0,1fr)_auto] md:gap-x-2">
               {rows.slice(pageStart, pageStart + PAGE_SIZE).map((row) => (
                 <GroupRow
                   key={row.id}

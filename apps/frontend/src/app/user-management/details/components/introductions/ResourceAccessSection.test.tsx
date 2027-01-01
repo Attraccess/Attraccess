@@ -265,3 +265,26 @@ it('grants groups and single resources together, and keeps only what failed for 
   expect(state.grantGroup).toHaveBeenCalledTimes(1);
   await waitFor(() => expect(screen.queryByRole('option', { name: /Metal/ })).toBeNull());
 });
+
+it('asks to grant, not to renew, when a revoked introduction is granted again', async () => {
+  show();
+  openGroup(0);
+  fireEvent.click(await openMenu('resource-11', 'Re-grant introduction'));
+  expect(await screen.findByText('Grant introduction?')).toBeTruthy();
+  expect(screen.queryByText('Renew introduction?')).toBeNull();
+});
+
+it('opens and closes a group from the Show button, which stays in place', () => {
+  show();
+  const group = () => within(byCy('user-access-group-0'));
+  fireEvent.click(group().getByRole('button', { name: 'Show: Not in a group' }));
+  expect(screen.getByRole('link', { name: 'Lathe' })).toBeTruthy();
+  fireEvent.click(group().getByRole('button', { name: 'Hide: Not in a group' }));
+  expect(screen.queryByRole('link', { name: 'Lathe' })).toBeNull();
+});
+
+it('names the group of a found resource', () => {
+  show('/users/7?introductions.q=a');
+  expect(byCy('user-access-resource-13')).toHaveTextContent('SawWood');
+  expect(byCy('user-access-resource-14')).toHaveTextContent('LatheNot in a group');
+});

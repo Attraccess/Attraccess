@@ -30,5 +30,8 @@ export function SearchResult({ explanation, ...entry }: Readonly<SearchResultPro
   }
   if (isRetrainingDue) parts.push(t(isBlocked ? 'reason.dueBlocked' : 'reason.dueNotBlocked'));
 
-  return <ResourceEntry {...entry} reason={parts.join(' ')} />;
+  const { groups, resource } = entry;
+  const groupNames = groups.filter((group) => resource.groupIds.includes(group.id)).map((group) => group.name);
+
+  return <ResourceEntry {...entry} reason={parts.join(' ')} groupNames={groupNames.join(', ') || t('ungrouped')} />;
 }

@@ -49,10 +49,16 @@ export function GroupRow(props: Readonly<GroupRowProps>) {
 
   const action = (() => {
     if (row.action === 'show') {
+      const label = t(isOpen ? 'row.hide' : 'row.show');
       return isPhone ? null : (
-        <Button variant="ghost" size="sm" className="text-accent" onPress={() => onOpenChange(true)}>
-          {t('row.show')}
-          <span className="sr-only">: {name}</span>
+        <Button
+          variant="ghost"
+          size="sm"
+          className="text-accent"
+          aria-label={`${label}: ${name}`}
+          onPress={() => onOpenChange(!isOpen)}
+        >
+          {label}
         </Button>
       );
     }
@@ -82,11 +88,11 @@ export function GroupRow(props: Readonly<GroupRowProps>) {
     <Disclosure
       isExpanded={isOpen}
       onExpandedChange={onOpenChange}
-      className="border-b border-separator last:border-b-0"
+      className="col-span-full grid grid-cols-subgrid border-b border-separator last:border-b-0"
       data-cy={`user-access-group-${row.id}`}
     >
-      <div className="flex items-center gap-2 py-2">
-        <Disclosure.Heading className="min-w-0 flex-1">
+      <div className="col-span-full grid grid-cols-subgrid items-center py-2">
+        <Disclosure.Heading className="min-w-0">
           <DisclosureTrigger
             slot="trigger"
             variant="ghost"
@@ -96,26 +102,49 @@ export function GroupRow(props: Readonly<GroupRowProps>) {
               className={cn('size-4 shrink-0 text-muted transition-transform', isOpen && 'rotate-90')}
               aria-hidden="true"
             />
-            <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-1">
-              <span className="min-w-0 flex-1 basis-32 font-medium wrap-anywhere">{name}</span>
-              <Chip color={STATUS_COLOR[row.status]} variant="soft" size="sm">
-                {t(`status.${row.status}`)}
-              </Chip>
-              <span className="hidden h-1.5 w-24 overflow-hidden rounded-full bg-default @2xl:block" aria-hidden="true">
-                <span
-                  className={cn('block h-full', row.status === 'retraining' ? 'bg-warning' : 'bg-accent')}
-                  style={{ width: `${total ? (row.introducedCount / total) * 100 : 0}%` }}
-                />
+            {/* Narrow: the state goes below the name, for every row alike. */}
+            <span
+              className={cn(
+                'flex min-w-0 flex-1 flex-col items-start gap-1',
+                isPhone ? '@xs:flex-row @xs:items-center @xs:gap-3' : '@2xl:flex-row @2xl:items-center @2xl:gap-3',
+              )}
+            >
+              <span className={cn('min-w-0 font-medium wrap-anywhere', isPhone ? '@xs:flex-1' : '@2xl:flex-1')}>
+                {name}
               </span>
-              <span className="min-w-14 text-right text-sm text-muted">
-                {t('ofCount', { introduced: row.introducedCount, total })}
+              <span
+                className={cn(
+                  'flex flex-wrap items-center gap-x-3 gap-y-1',
+                  isPhone ? '@xs:shrink-0 @xs:flex-nowrap' : '@2xl:shrink-0 @2xl:flex-nowrap',
+                )}
+              >
+                <Chip color={STATUS_COLOR[row.status]} variant="soft" size="sm">
+                  {t(`status.${row.status}`)}
+                </Chip>
+                <span
+                  className="hidden h-1.5 w-24 overflow-hidden rounded-full bg-default @2xl:block"
+                  aria-hidden="true"
+                >
+                  <span
+                    className={cn('block h-full', row.status === 'retraining' ? 'bg-warning' : 'bg-accent')}
+                    style={{ width: `${total ? (row.introducedCount / total) * 100 : 0}%` }}
+                  />
+                </span>
+                <span
+                  className={cn(
+                    'text-sm text-muted',
+                    isPhone ? '@xs:min-w-14 @xs:text-right' : '@2xl:min-w-14 @2xl:text-right',
+                  )}
+                >
+                  {t('ofCount', { introduced: row.introducedCount, total })}
+                </span>
               </span>
             </span>
           </DisclosureTrigger>
         </Disclosure.Heading>
-        {isPhone ? null : <div className="flex min-w-36 shrink-0 items-center justify-end gap-1">{action}</div>}
+        {isPhone ? null : <div className="flex items-center justify-end gap-1">{action}</div>}
       </div>
-      <Disclosure.Content>
+      <Disclosure.Content className="col-span-full">
         {isOpen ? (
           <div className="flex flex-col gap-3 pb-3 pl-7">
             {total === 0 ? <p className="text-sm text-muted">{t('emptyGroup')}</p> : null}

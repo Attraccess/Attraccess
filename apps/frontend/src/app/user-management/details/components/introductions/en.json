@@ -28,6 +28,7 @@
   "row": {
     "renew": "Renew",
     "show": "Show",
+    "hide": "Hide",
     "grantGroup": "Grant whole group",
     "grant": "Grant"
   },

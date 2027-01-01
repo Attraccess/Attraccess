@@ -6,6 +6,7 @@ import {
   explainResource,
   matchesStatus,
   renewTarget,
+  revokedSince,
   searchResources,
   UNGROUPED_ID,
 } from './accessModel';
@@ -143,6 +144,39 @@ describe('explainResource', () => {
       groupIntroductions: [{ groupId: 1, ...given() }],
     });
     expect(explainResource(both, groups).reason).toMatchObject({ kind: 'group', isDue: false });
+  });
+
+  it('names the due introduction while retraining is due, although another one is not', () => {
+    const direct = resource(1, 'Saw', {
+      isRetrainingDue: true,
+      introduction: given('2029-01-01T00:00:00Z', true),
+      groupIntroductions: [{ groupId: 1, ...given() }],
+    });
+    expect(explainResource(direct, groups).reason).toMatchObject({ kind: 'direct', isDue: true });
+
+    const throughGroup = resource(1, 'Saw', {
+      isRetrainingDue: true,
+      introduction: given(),
+      groupIntroductions: [{ groupId: 1, ...given('2029-01-01T00:00:00Z', true) }],
+    });
+    expect(explainResource(throughGroup, groups).reason).toMatchObject({ kind: 'group', isDue: true });
+  });
+});
+
+describe('revokedSince', () => {
+  it('is the latest revocation, of the resource or of a group of it, unless still introduced', () => {
+    const revocations = {
+      introduction: revoked('2030-01-01T00:00:00Z'),
+      groupIntroductions: [{ groupId: 1, ...revoked('2030-03-01T00:00:00Z') }],
+    };
+    expect(revokedSince(resource(1, 'Saw', revocations))).toBe('2030-03-01T00:00:00Z');
+    expect(
+      revokedSince(resource(1, 'Saw', { groupIntroductions: [{ groupId: 1, ...revoked('2030-03-01T00:00:00Z') }] })),
+    ).toBe('2030-03-01T00:00:00Z');
+    expect(
+      revokedSince(resource(1, 'Saw', { introduction: given(), groupIntroductions: revocations.groupIntroductions })),
+    ).toBeNull();
+    expect(revokedSince(resource(1, 'Saw'))).toBeNull();
   });
 });
 

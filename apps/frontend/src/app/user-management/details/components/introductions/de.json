@@ -28,6 +28,7 @@
   "row": {
     "renew": "Erneuern",
     "show": "Anzeigen",
+    "hide": "Ausblenden",
     "grantGroup": "Ganze Gruppe gewähren",
     "grant": "Gewähren"
   },
@@ -47,7 +48,7 @@
   },
   "resource": {
     "introducer": "Darf sie als Einweiser nutzen",
-    "maintainer": "Darf sie als Betreuer nutzen",
+    "maintainer": "Darf sie als Wartender nutzen",
     "revokedOn": "Widerrufen am {{date}}",
     "retrainingDue": "Nachschulung fällig",
     "introduced": "Eingewiesen:",
@@ -55,7 +56,7 @@
   },
   "reason": {
     "introducer": "Darf sie als Einweiser nutzen.",
-    "maintainer": "Darf sie als Betreuer nutzen.",
+    "maintainer": "Darf sie als Wartender nutzen.",
     "direct": "Direkt eingewiesen seit {{date}}.",
     "group": "Über die Gruppe {{{group}}} eingewiesen seit {{date}}.",
     "hiddenGroup": "Über eine Gruppe eingewiesen seit {{date}}.",

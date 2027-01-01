@@ -37,6 +37,15 @@ export function isIntroduced(resource: AccessResourceDto): boolean {
   return !!resource.introduction?.isGranted || resource.groupIntroductions.some((entry) => entry.isGranted);
 }
 
+/** The day of the latest revocation, of the resource itself or of a group of it; null while it is introduced. */
+export function revokedSince(resource: AccessResourceDto): string | null {
+  if (isIntroduced(resource)) return null;
+  const dates = [resource.introduction, ...resource.groupIntroductions].flatMap((entry) =>
+    entry ? [entry.changedAt] : [],
+  );
+  return dates.sort((a, b) => b.localeCompare(a))[0] ?? null;
+}
+
 function buildRow(id: number, group: AccessGroupDto | null, resources: AccessResourceDto[]): AccessGroupRow {
   const introducedCount = resources.filter(isIntroduced).length;
   const introduction = group?.introduction ?? null;
@@ -122,7 +131,8 @@ export interface ResourceExplanation {
 
 /**
  * Why the user may, or may not, use a resource. Introducer and maintainer come first as they need no introduction; a
- * valid introduction is preferred over a due one, and a direct one over a group's.
+ * direct introduction is preferred over a group's. With retraining due the due one is named, as it is what makes it due
+ * (an introduction no rule applies to does not count); else a valid one is preferred over a due one.
  */
 export function explainResource(resource: AccessResourceDto, groups: AccessGroupDto[]): ResourceExplanation {
   const state = { isRetrainingDue: resource.isRetrainingDue, isBlocked: resource.isBlocked };
@@ -133,11 +143,11 @@ export function explainResource(resource: AccessResourceDto, groups: AccessGroup
   if (resource.isIntroducer) return { ...state, reason: { kind: 'introducer' } };
   if (resource.isMaintainer) return { ...state, reason: { kind: 'maintainer' } };
 
-  const freshGroup = granted.find((entry) => !entry.isRetrainingDue);
-  if (direct?.isGranted && (!direct.isRetrainingDue || !freshGroup)) {
+  const preferred = granted.find((entry) => entry.isRetrainingDue === resource.isRetrainingDue);
+  if (direct?.isGranted && (direct.isRetrainingDue === resource.isRetrainingDue || !preferred)) {
     return { ...state, reason: { kind: 'direct', since: direct.changedAt, isDue: direct.isRetrainingDue } };
   }
-  const group = freshGroup ?? granted[0];
+  const group = preferred ?? granted[0];
   if (group) {
     const found = groupOf(group.groupId);
     return {
@@ -151,10 +161,8 @@ export function explainResource(resource: AccessResourceDto, groups: AccessGroup
     };
   }
 
-  const revoked = [direct, ...resource.groupIntroductions]
-    .filter((entry): entry is NonNullable<typeof entry> => !!entry)
-    .sort((a, b) => b.changedAt.localeCompare(a.changedAt))[0];
-  return { ...state, reason: revoked ? { kind: 'revoked', since: revoked.changedAt } : { kind: 'none' } };
+  const since = revokedSince(resource);
+  return { ...state, reason: since ? { kind: 'revoked', since } : { kind: 'none' } };
 }
 
 export interface IntroductionTargetRef {

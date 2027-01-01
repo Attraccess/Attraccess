@@ -28,6 +28,8 @@ export function IntroductionMenu(props: Readonly<IntroductionMenuProps>) {
   }, []);
   const { type, id, name } = target;
   const message = (key: string) => <IntroductionCommentField message={t(key, { name })} onCommentChange={setComment} />;
+  // A revoked introduction is granted anew, a due one is renewed.
+  const again = introduction.isGranted ? 'renew' : 'grant';
 
   return (
     <TableRowActions
@@ -48,10 +50,10 @@ export function IntroductionMenu(props: Readonly<IntroductionMenuProps>) {
           isHidden: !canManage || (introduction.isGranted && !introduction.isRetrainingDue),
           onPress: () => grant(target, commentRef.current),
           confirm: {
-            title: t('confirm.renew.title'),
-            message: message(`confirm.renew.${type}`),
+            title: t(`confirm.${again}.title`),
+            message: message(`confirm.${again}.${type}`),
             status: 'info',
-            confirmLabel: t('confirm.renew.label'),
+            confirmLabel: t(`confirm.${again}.label`),
             confirmDataCy: 'user-introduction-grant-confirm',
           },
           'data-cy': `user-introduction-grant-${type}-${id}`,
