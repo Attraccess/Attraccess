@@ -123,6 +123,8 @@ describe('LoginForm – resend verification email', () => {
     pending.login = false;
     pending.resend = false;
     signup.enabled = true;
+    signup.state = 'loaded';
+    window.localStorage.clear();
   });
 
   it('does not show resend section when there is no login error', () => {
@@ -176,6 +178,23 @@ describe('LoginForm – resend verification email', () => {
     expect(screen.queryByRole('button', { name: 'Create an account' }) !== null).toBe(offersSignup);
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(en.title);
     signup.state = 'loaded';
+  });
+
+  it('keeps room for the sign-up offer while unknown, but none once this browser saw it off', () => {
+    signup.state = 'loading';
+    const first = renderLogin();
+    expect(screen.getByText(en.noAccount).closest('p')).toHaveAttribute('aria-hidden', 'true');
+    first.unmount();
+
+    signup.state = 'loaded';
+    signup.enabled = false;
+    const answered = renderLogin();
+    expect(screen.queryByText(en.noAccount)).not.toBeInTheDocument();
+    answered.unmount();
+
+    signup.state = 'loading';
+    renderLogin();
+    expect(screen.queryByText(en.noAccount)).not.toBeInTheDocument();
   });
 
   it('renders descriptive German navigation, field, recovery, and resend labels', () => {
@@ -784,7 +803,9 @@ describe('LoginForm credential and authenticator steps', () => {
       expect(screen.getByRole('status')).toHaveTextContent('new@example.org');
       expect(screen.getByRole('button', { name: 'Change email address' })).toHaveFocus();
       expect(window.sessionStorage.length).toBe(0);
-      expect(window.localStorage.length).toBe(0);
+      // Nothing of the credentials is stored, only whether sign-up is offered.
+      expect(window.localStorage.length).toBe(1);
+      expect(window.localStorage.getItem('attraccess.localSignup')).toBe('on');
     });
 
     it('proves the account with the submitted password even after the field was edited', async () => {

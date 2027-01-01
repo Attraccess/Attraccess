@@ -15,8 +15,8 @@ export function LoginFormHeader(props: Readonly<LoginFormHeaderProps>) {
     <div>
       <h1 className="text-3xl font-bold">{t('title')}</h1>
       {onNeedsAccount && (
-        // Invisible rather than absent while not offered: the row wraps on narrow screens, and the form must not
-        // move when the setting arrives.
+        // Invisible rather than absent while the setting is unknown: the row wraps on narrow screens, and the form
+        // must not move when the answer arrives.
         <p
           className={`mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-gray-600 dark:text-gray-300 ${
             isLocalSignupEnabled ? '' : 'invisible'
