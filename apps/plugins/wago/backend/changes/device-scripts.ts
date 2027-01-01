@@ -13,6 +13,7 @@ import { wagoShellFilesystemGuard } from '../host/shell/filesystem';
 import { boundedDocker, runtimeUpdateCapacityPreflightScript } from '../runtime/install';
 import stageShell from '../scripts/stage.sh';
 import switchShell from '../scripts/switch.sh';
+import { fillShell } from '../shell-template';
 import { shellQuote } from '../ssh/quote';
 
 export const SWITCH_DIRECTORY = '/var/lib/attraccess-wago-switch';
@@ -80,22 +81,48 @@ timeout -k 5 60 docker --host unix:///var/run/docker.sock create --pull=never --
 `;
 }
 
-/** Streams the bundle (the script's file) to the controller and loads its image. */
+/** The preparation leaves this in the private configuration once it has made the firmware's Docker usable. */
+export const DOCKER_READY = 'docker-ready';
+
+/** Waits until the setup's preparation, which runs at the same time, has made Docker usable. */
+const awaitDocker = (testRoot: string) => `root=${rootValue(testRoot)}
+docker_usable() {
+  test -f "$root/etc/attraccess-wago/${DOCKER_READY}" && return 0
+  # The preparation has begun: it creates the lock file first, and this step never creates the configuration itself.
+  test -f "$root/etc/attraccess-wago/install.lock" && test -x "$root/etc/rc.d/S99_docker" &&
+    test "$(timeout -k 5 10 docker --host unix:///var/run/docker.sock version --format '{{.Server.Version}}' 2>/dev/null)" = 25.0.4
+}
+waited=0
+until docker_usable; do
+  test -f "$archive" && test "$waited" -lt 300 || fail 'The preparation did not finish'
+  sleep 1
+  waited=$((waited + 1))
+done
+`;
+
+/**
+ * Streams the bundle (the script's file) to the controller and loads its image. A switch checks storage and hardware
+ * before the upload, as the old runtime keeps running then. The setup uploads while it still prepares the controller
+ * (`awaitPreparation`), so it checks storage once Docker is usable and leaves the hardware to the first start.
+ */
 export function stageScript(
   bundle: RuntimeBundle,
-  profile: Cc100HardwareProfile = CC100_DIGITAL_PROFILE_ID,
-  testRoot = '',
+  {
+    profile = CC100_DIGITAL_PROFILE_ID,
+    testRoot = '',
+    awaitPreparation = false,
+  }: { profile?: Cc100HardwareProfile; testRoot?: string; awaitPreparation?: boolean } = {},
 ): string {
   if (!Number.isSafeInteger(bundle.bytes) || bundle.bytes <= 0 || !/^[a-f0-9]{64}$/.test(bundle.digest))
     throw new Error('Invalid delivery metadata');
   if (!/^\S+@sha256:[a-f0-9]{64}$/i.test(bundle.image)) throw new Error('Runtime image must be digest-pinned');
-  return `${runtimeUpdateCapacityPreflightScript(bundle.bytes, testRoot)}
-${wagoHardwareDeploymentPreflightScript(testRoot, profile)}
-state=${rootValue(testRoot)}${SWITCH_DIRECTORY}
+  const capacity = runtimeUpdateCapacityPreflightScript(bundle.bytes, testRoot);
+  const checks = awaitPreparation ? '' : `${capacity}\n${wagoHardwareDeploymentPreflightScript(testRoot, profile)}\n`;
+  return `${checks}state=${rootValue(testRoot)}${SWITCH_DIRECTORY}
 bytes=${bundle.bytes}
 digest=${shellQuote(bundle.digest)}
 reference=${shellQuote(bundle.image)}
-${stageShell}`;
+${fillShell(stageShell, { AFTER_UPLOAD: awaitPreparation ? `${awaitDocker(testRoot)}${capacity}` : '' })}`;
 }
 
 /** The setup's installation of the staged image. The reset before it left nothing to go back to. */
@@ -119,6 +146,8 @@ ${file(createContainerScript(profile, testRoot), '$state/create.sh')}sh "$state/
 : > "$config/runtime-enabled"
 chmod 0600 "$config/runtime-enabled"
 exec 9>&-
+# Started right after the checks of create.sh, so the boot hook only has to verify the running service once.
+docker start attraccess-wago >/dev/null
 "$hook" start </dev/null >/dev/null
 rm -rf "$state"
 `;

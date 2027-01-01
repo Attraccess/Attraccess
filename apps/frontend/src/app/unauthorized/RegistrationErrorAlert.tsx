@@ -3,20 +3,16 @@ import { useTranslations } from '@attraccess/plugins-frontend-ui';
 import { LicenseRefusalAlert } from '../../components/licenseRefusal/LicenseRefusalAlert';
 import API_ERROR_TRANSLATIONS_DE from '../../global-translations/api-errors.de.json';
 import API_ERROR_TRANSLATIONS_EN from '../../global-translations/api-errors.en.json';
-import { getApiErrorMessage, getLicenseRefusal } from '../../utils/apiError';
+import { getApiErrorMessage, getLicenseRefusal, isNetworkFailure } from '../../utils/apiError';
 import { toApiErrorNotice } from './apiErrorNotice';
 import de from './registrationForm.de.json';
 import en from './registrationForm.en.json';
 
 /** Errors whose own English text means nothing to a visitor. */
 function toOwnErrorKey(error: unknown): string | null {
-  // What `fetch` throws when there is no answer at all.
-  if (error instanceof TypeError) return 'serverUnreachable';
-  // The server's sentences for missing and incomplete mail settings. One has dots in it, so it cannot be a key of the
-  // shared `api` translations.
-  return /^SMTP (is not configured|configuration is incomplete)/.test(getApiErrorMessage(error as Error))
-    ? 'mailNotConfigured'
-    : null;
+  if (isNetworkFailure(error)) return 'serverUnreachable';
+  // The shared text does not say what became of the account.
+  return getApiErrorMessage(error as Error) === 'MailNotConfiguredException' ? 'mailNotConfigured' : null;
 }
 
 /** Why a registration failed when no single field is the cause: too many attempts, mail, network or the license. */

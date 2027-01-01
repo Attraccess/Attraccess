@@ -34,7 +34,7 @@ If the new version does not start and report in, **the controller itself restore
 A failed update shows what went wrong and whether the old version is running again. Attraccess says that it is running only when the controller confirmed it. If the controller could not be reached after the switch began, the card says that the result is not confirmed and updates this when the controller is back. Then choose one of:
 
 - **Try again** repeats the update. Attraccess does not repeat a failed update for the same version by itself; a newer server version is tried automatically.
-- **Set up again** installs the controller from scratch (about 25 minutes). It keeps the name, configuration and flows.
+- **Set up again** installs the controller from scratch (about four minutes). It keeps the name, configuration and flows.
 - **Details for support** shows the technical details.
 
 A controller that cannot be reached before anything was changed is not marked as failed. It is updated when it is back.
@@ -61,7 +61,7 @@ Before you put the controller into productive use, identify the physical or vend
 
 ## Controllers set up before this change
 
-A controller that was set up with an earlier version keeps its device, name, configuration, history and flows. Its card says that it needs **Set up again** for software updates and connection changes. Attraccess does not convert it and does not retry anything for it. Choose **Set up again** when it suits you (about 25 minutes). If Attraccess can no longer log in, reset the controller to its factory settings first: a controller that Attraccess set up usually refuses password logins over SSH. You can also remove such a controller.
+A controller that was set up with an earlier version keeps its device, name, configuration, history and flows. Its card says that it needs **Set up again** for software updates and connection changes. Attraccess does not convert it and does not retry anything for it. Choose **Set up again** when it suits you (about four minutes). If Attraccess can no longer log in, reset the controller to its factory settings first: a controller that Attraccess set up usually refuses password logins over SSH. You can also remove such a controller.
 
 ## On the controller
 

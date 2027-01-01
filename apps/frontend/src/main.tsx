@@ -13,9 +13,11 @@ import { registerInstallPrompt } from './pwa-install';
 import { detectAndSetLanguage, MotionLevelSync } from '@attraccess/plugins-frontend-ui';
 import { trackVisualViewportHeight } from './viewport-height';
 import { Providers } from '@attraccess/ui';
+import { syncDocumentLanguage } from './utils/syncDocumentLanguage';
 import { installViewTransitions } from './utils/page-transitions/installViewTransitions';
 
 detectAndSetLanguage();
+syncDocumentLanguage();
 trackVisualViewportHeight();
 
 registerInstallPrompt();

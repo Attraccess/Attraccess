@@ -1,5 +1,6 @@
 # Leaves one way in: Attraccess's key. Root gets a random password for the local console, and SSH stops taking any.
 # The caller sets: public_key, password, comment (marks the key), root (empty on a controller).
+# shellcheck shell=sh
 # shellcheck disable=SC2154,SC2015 # the caller sets the variables
 set -eu
 umask 077

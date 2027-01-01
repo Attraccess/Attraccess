@@ -1,4 +1,4 @@
-import { type Cc100HardwareProfile } from '../../shared/hardware-profile';
+import { type Cc100HardwareProfile, CC100_MODBUS_PROFILE_ID } from '../../shared/hardware-profile';
 import { wagoCc100IdentityCheck } from '../host/firmware-identity';
 import {
   checks,
@@ -8,7 +8,12 @@ import {
   WAGO_HARDWARE_PROFILE,
   wagoHardwareDeploymentPreflightScript,
 } from '../host/hardware-deployment';
-import { wagoRuntimeSupervisorAcknowledgeShell, wagoRuntimeSupervisorLaunchShell } from './supervisor';
+import {
+  wagoRuntimeSupervisorAcknowledgeShell,
+  wagoRuntimeSupervisorLaunchShell,
+  wagoRuntimeSupervisorRestShell,
+} from './supervisor';
+import { wagoSerialDeploymentPreflight } from '../host/serial-deployment';
 import { wagoShellFilesystemGuard } from '../host/shell/filesystem';
 import bootShell from '../scripts/boot.sh';
 import { fillShell } from '../shell-template';
@@ -25,5 +30,8 @@ export function wagoRuntimeBootScript(testRoot = '', profile: Cc100HardwareProfi
     HOST_CHECKS: checks(testRoot, false),
     HARDWARE_OWNERSHIP: hardwareOwnership(),
     PREFLIGHT: wagoHardwareDeploymentPreflightScript(testRoot, profile),
+    REST: wagoRuntimeSupervisorRestShell(),
+    COMPLETE_CHECKS: checks(testRoot),
+    SERIAL_PREFLIGHT: profile === CC100_MODBUS_PROFILE_ID ? wagoSerialDeploymentPreflight() : '',
   })}`;
 }

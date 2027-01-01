@@ -204,6 +204,8 @@ export function useAuth() {
 
   const logoutMutation = useMutation({
     mutationKey: ['auth-logout'],
+    // Offline, the page is signed out at once and the server session ends when the connection is back.
+    networkMode: 'online',
     mutationFn: (everywhere: boolean) =>
       everywhere
         ? requestLogoutEverywhere({ throwOnError: true }).then(({ data }) => data)

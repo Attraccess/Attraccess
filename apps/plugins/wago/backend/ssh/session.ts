@@ -2,9 +2,10 @@ import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { shellQuote } from './quote';
-import { runtimeBundleStreamReceiver } from './stream-receiver';
+import { runtimeBundleStreamReceiver, scriptReceiver } from './stream-receiver';
 import { pinnedHostKey } from './host-identity';
 import { run } from './run';
+import { forgetVerifiedKey, rememberVerifiedKey, verifiedKey } from './verified-keys';
 import { classifySshStderr, WagoSshError } from './ssh-errors';
 
 export type SshAuth = { password: string } | { privateKey: string };
@@ -72,7 +73,11 @@ async function call(target: SshTarget, command: string | null, input: string, op
   options.signal?.throwIfAborted();
   const directory = await mkdtemp(join(tmpdir(), 'attraccess-cc100-'));
   try {
-    const pinned = await pinnedHostKey(target.host, target.fingerprint);
+    let pinned = verifiedKey(target.host, target.fingerprint);
+    if (!pinned) {
+      pinned = await pinnedHostKey(target.host, target.fingerprint);
+      rememberVerifiedKey(target.host, target.fingerprint, pinned);
+    }
     const knownHosts = join(directory, 'known_hosts');
     await writeFile(knownHosts, pinned.knownHosts, { mode: 0o600 });
     const args = [...OPTIONS, '-o', `HostKeyAlgorithms=${pinned.algorithms}`, '-o', `UserKnownHostsFile=${knownHosts}`];
@@ -106,7 +111,10 @@ async function call(target: SshTarget, command: string | null, input: string, op
     if (result.stopped === 'missing') throw new WagoSshError('tools-missing');
     if (result.code === 0) return result.stdout;
     const failure = classifySshStderr(result.stderr, result.code);
-    if (failure) throw new WagoSshError(failure);
+    if (failure) {
+      forgetVerifiedKey(target.host, target.fingerprint);
+      throw new WagoSshError(failure);
+    }
     throw new ControllerCommandError(result.code, `${result.stdout}\n${result.stderr}`, result.stopped === 'timeout');
   } finally {
     await rm(directory, { recursive: true, force: true });
@@ -122,7 +130,8 @@ export async function runScript(target: SshTarget, script: string, options: Scri
   const password = 'password' in target.auth ? target.auth.password : '';
   return call(
     target,
-    `${sudo ? "sudo -S -p '' " : ''}sh -c ${shellQuote(runtimeBundleStreamReceiver)}`,
+    // With a file the script is the first line, and the file follows it; without one the script is all there is.
+    `${sudo ? "sudo -S -p '' " : ''}sh -c ${shellQuote(options.file ? runtimeBundleStreamReceiver : scriptReceiver(Buffer.byteLength(script)))}`,
     `${sudo ? `${password}\n` : ''}${Buffer.from(script).toString('base64')}\n`,
     options,
   );

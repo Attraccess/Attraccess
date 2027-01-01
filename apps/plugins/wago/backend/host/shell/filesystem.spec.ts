@@ -30,6 +30,23 @@ echo guarded`;
     expect(fixture.read(lock)).toBe('existing lock contents');
   });
 
+  it.each([
+    [2, 'guarded\n'],
+    [3, ''],
+  ])(
+    "outlasts the watcher that the firmware's timeout leaves on the lock, and nothing longer (%s looks)",
+    (busy, out) => {
+      fixture.file(
+        'bin/flock',
+        `#!/bin/sh\nprintf x >> "$FIXTURE_ROOT/looks"\ntest "$(wc -c < "$FIXTURE_ROOT/looks")" -gt ${busy}\n`,
+        0o700,
+      );
+      const result = fixture.run(guard());
+      expect(result.stdout).toBe(out);
+      if (!out) expect(result.stderr).toContain('Another runtime transaction holds the controller lock');
+    },
+  );
+
   it.each(['configuration', 'parent'])('rejects a non-root-owned %s directory without changing ownership', (path) => {
     const target = path === 'configuration' ? config : 'etc';
     owner(target, '10001:10001');

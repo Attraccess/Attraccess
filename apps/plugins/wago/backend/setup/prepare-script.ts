@@ -9,6 +9,7 @@ import {
 import { wagoSerialDeploymentPreflight } from '../host/serial-deployment';
 import { wagoShellFilesystemGuard } from '../host/shell/filesystem';
 import { wagoShellStat } from '../host/shell/stat';
+import { DOCKER_READY } from '../changes/device-scripts';
 import { wagoRuntimeBootScript } from '../runtime/boot';
 import prepareShell from '../scripts/prepare.sh';
 import { fillShell } from '../shell-template';
@@ -23,7 +24,8 @@ export function prepareScript(profile: Cc100HardwareProfile, testRoot = ''): str
     TEST_ROOT: testRoot,
     SHELL_STAT: wagoShellStat(),
     LOCK_WAIT: wagoShellFilesystemGuard({ waitForLock: true }),
-    HOST_CHECKS: checks(testRoot),
+    HOST_CHECKS: checks(testRoot, false),
+    DOCKER_READY,
     SERIAL_PREFLIGHT: profile === CC100_MODBUS_PROFILE_ID ? wagoSerialDeploymentPreflight() : '',
     CODESYS_STOPPED: codesysStopped(),
     CODESYS_DISABLED: codesysDisabled(),

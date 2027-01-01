@@ -26,7 +26,7 @@ const isSmtpIncomplete = (error: unknown): boolean =>
  * the focused user controllers/services can share identical behavior.
  */
 export function mapEmailSendError(error: unknown): never {
-  if (isSmtpNotConfigured(error)) {
+  if (isSmtpNotConfigured(error) || isSmtpIncomplete(error)) {
     throw new MailNotConfiguredException();
   }
 

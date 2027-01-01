@@ -12,8 +12,9 @@ docker() { timeout -k 5 10 "$docker_cli" --host unix:///var/run/docker.sock "$@"
 config_docker=missing
 [ ! -x "$root/etc/config-tools/config_docker" ] || config_docker=present
 platform=unsupported-firmware
+wago_cc100_identity=
 if test -f "$root/etc/os-release" &&
-  @IDENTITY_CHECK@; then platform=supported; fi
+  @IDENTITY_CHECK@; then platform=supported; wago_cc100_identity="supported:$$"; fi
 @ONBOARD_IO@
 wago_led_green=
 wago_led_red=
@@ -26,9 +27,7 @@ else
   @PRIVILEGE_PROBE@
 fi
 exclusivity=unknown
-processes=$(ps -eo comm=) || exit 1
-@CODESYS_CLASSIFY@
-codesys_state=$(wago_codesys_classify) || exit 1
+@CODESYS_STATE@
 if [ "$codesys_state" = active ]; then exclusivity=codesys-active; fi
 # WAGO config_runtime/init runtime use S98_runtime. A stopped PLC can return
 # at reboot; process absence is not permission to replace its output ownership.
@@ -91,6 +90,7 @@ EOF_DEVICES
     fi
     @HOST_WRITERS_CHECK@
   elif [ "$platform" = supported ] && [ -x "$root/etc/init.d/dockerd" ]; then
+    processes=$(ps -eo comm=) || exit 1
     if ! printf '%s\n' "$processes" | grep -iq dockerd &&
       test ! -e "$root/var/run/docker.pid" && test ! -L "$root/var/run/docker.pid"; then
       docker_state=installed-stopped

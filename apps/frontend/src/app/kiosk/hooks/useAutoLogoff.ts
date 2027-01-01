@@ -15,6 +15,8 @@ export function useAutoLogoff(seconds: number | null): AutoLogoffState {
   const remainingRef = useRef<number | null>(seconds);
 
   const { mutate: endSession } = useEndSession(undefined, {
+    // Without a connection the sign-out waits for it: a reload before would leave the session open for the next person.
+    networkMode: 'online',
     onSettled: () => window.location.reload(),
   });
 

@@ -76,10 +76,19 @@ test -f "$root/etc/specific/rtsversion" && test ! -L "$root/etc/specific/rtsvers
   test "$(cat "$root/etc/specific/rtsversion")" = 0 &&
   test ! -e "$root/etc/rc.d/S98_runtime" && test ! -L "$root/etc/rc.d/S98_runtime" || fail 'codesys-boot-enabled'
 for entry in "$root/etc/rc.d/"*; do
-  test -e "$entry" || { test ! -L "$entry" || fail 'Invalid enabled boot entry'; continue; }
-  target=$(readlink -f "$entry") || fail 'Cannot inspect enabled boot entry'
-  case "$target" in */init.d/runtime|*/codesys3|*/plclinux_rt|*/rtswrapper) fail 'codesys-boot-enabled' ;; esac
+  test -e "$entry" || test ! -L "$entry" || fail 'Invalid enabled boot entry'
 done
+# One process for all entries: the firmware has seventy, and a process each took a second.
+boot_targets=$(
+  set --
+  for entry in "$root/etc/rc.d/"*; do if test -e "$entry"; then set -- "$@" "$entry"; fi; done
+  test "$#" = 0 || realpath "$@"
+) || fail 'Cannot inspect enabled boot entry'
+while IFS= read -r target; do
+  case "$target" in */init.d/runtime|*/codesys3|*/plclinux_rt|*/rtswrapper) fail 'codesys-boot-enabled' ;; esac
+done <<EOF_BOOT_TARGETS
+$boot_targets
+EOF_BOOT_TARGETS
 `;
 }
 
@@ -158,7 +167,11 @@ export function wagoHardwareDeploymentDockerArgs(
   return `--user 10001:10001 --cap-drop ALL --security-opt no-new-privileges --network host --env WAGO_HARDWARE_PROFILE=${profile} ${onboard}${leds}${serial}`;
 }
 
-export function checks(testRoot: string, inspectHostWriters = true): string {
+/**
+ * Without `complete` it leaves out the two slow observations, CODESYS and the host's writers. That is only for callers
+ * that grant nothing on it, or that run `hardwareOwnership`, which makes both right before its grant.
+ */
+export function checks(testRoot: string, complete = true): string {
   return fillShell(hostChecksShell, {
     SHELL_STAT: wagoShellStat(),
     ROOT: rootValue(testRoot),
@@ -167,8 +180,11 @@ export function checks(testRoot: string, inspectHostWriters = true): string {
     LED_GREEN: WAGO_RUN_LEDS.green,
     LED_RED: WAGO_RUN_LEDS.red,
     PRIVILEGE_PROBE: wagoPrivilegeProbeShell(),
-    CODESYS_CLASSIFY: wagoCodesysClassificationShell(),
-    HOST_WRITERS_CHECK: inspectHostWriters
+    CODESYS_STATE: complete
+      ? `${wagoCodesysClassificationShell()}
+codesys_state=$(wago_codesys_classify) || exit 1`
+      : 'codesys_state=inactive',
+    HOST_WRITERS_CHECK: complete
       ? `if [ "$exclusivity" = clear ]; then
       ${wagoHostIoGuardShell()}
       if ! wago_host_io_guard allow-owned; then exclusivity=unknown; fi

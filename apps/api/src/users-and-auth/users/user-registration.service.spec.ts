@@ -127,7 +127,7 @@ describe('UserRegistrationService', () => {
       await expect(result).rejects.toBeInstanceOf(BadRequestException);
       await expect(result).rejects.toMatchObject({
         response: {
-          message: 'SMTP is not configured. Configure email before sending email.',
+          message: 'MailNotConfiguredException',
           statusCode: 400,
         },
       });

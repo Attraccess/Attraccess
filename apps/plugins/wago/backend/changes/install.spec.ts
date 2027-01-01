@@ -1,7 +1,7 @@
 /** stage.sh and the setup's installation, run for real against a fake controller root and Docker. */
 import { spawn, spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { chmodSync, existsSync, readFileSync, rmSync, statSync, symlinkSync } from 'node:fs';
+import { chmodSync, existsSync, readdirSync, readFileSync, rmSync, statSync, symlinkSync } from 'node:fs';
 import { join } from 'node:path';
 import type { Cc100HardwareProfile } from '../../shared/hardware-profile';
 import { fw31ShellFixture } from '../fixtures/fw31-shell-fixture';
@@ -19,11 +19,13 @@ describe('runtime staging and installation (isolated FW31 fixture)', () => {
   const rtu = 'cc100-751-9301-fw31-digital-rtu-v1';
   const exists = (path: string) => existsSync(join(fixture.root, path));
   const bundle = () => readFileSync(join(fixture.root, 'bundle.tar'));
+  /** Uploads still lying in the journal, each named after the process that receives it. */
+  const archives = () =>
+    exists(state) ? readdirSync(join(fixture.root, state)).filter((name) => /^bundle\./.test(name)) : [];
   const staging = (reference = image, profile?: Cc100HardwareProfile) =>
     stageScript(
       { image: reference, bytes: bundle().length, digest: createHash('sha256').update(bundle()).digest('hex') },
-      profile,
-      fixture.root,
+      { profile, testRoot: fixture.root },
     );
   const stage = (fault = '', input = bundle()) => fixture.run(staging(), fault, input);
   const start = (caPem?: string, profile?: Cc100HardwareProfile) =>
@@ -54,7 +56,7 @@ describe('runtime staging and installation (isolated FW31 fixture)', () => {
     const received = stage();
     expect({ status: received.status, stderr: received.stderr }).toEqual({ status: 0, stderr: '' });
     expect(fixture.read(state + '/image')).toBe('sha256:fixture\n');
-    expect(exists(state + '/bundle.tar')).toBe(false);
+    expect(archives()).toEqual([]);
     expect(fixture.containers()).toEqual([expect.objectContaining({ id: 'old-id' })]);
     const started = fixture.run(start('public CA'));
     expect({ status: started.status, stderr: started.stderr }).toEqual({ status: 0, stderr: '' });
@@ -97,7 +99,7 @@ describe('runtime staging and installation (isolated FW31 fixture)', () => {
     if (fault === 'corrupt') bytes[bytes.length - 1] ^= 1;
     expect(stage('', bytes).status).not.toBe(0);
     expect(exists(state + '/image')).toBe(false);
-    expect(exists(state + '/bundle.tar')).toBe(false);
+    expect(archives()).toEqual([]);
   });
 
   it('refuses a wrong embedded image reference', () => {
@@ -162,6 +164,47 @@ describe('runtime staging and installation (isolated FW31 fixture)', () => {
     expect(fixture.containers()).toEqual([]);
   });
 
+  it.each(['waits for the preparation', 'gives up when a reset takes the controller back'])(
+    'receives the bundle next to the preparation and %s',
+    async (ending) => {
+      const script = stageScript(
+        { image, bytes: bundle().length, digest: createHash('sha256').update(bundle()).digest('hex') },
+        { testRoot: fixture.root, awaitPreparation: true },
+      );
+      fixture.file('tmp/stage.sh', script, 0o700);
+      const child = spawn('/bin/sh', [join(fixture.root, 'tmp/stage.sh')], {
+        env: { PATH: join(fixture.root, 'bin'), FIXTURE_ROOT: fixture.root, TMPDIR: join(fixture.root, 'tmp') },
+      });
+      child.stdout.resume();
+      child.stderr.resume();
+      const completion = new Promise<number | null>((resolve) => child.on('close', resolve));
+      const received = () => archives().some((name) => statSync(join(fixture.root, state, name)).size);
+      try {
+        child.stdin.end(bundle());
+        for (let attempt = 0; attempt < 500 && !received(); attempt++)
+          await new Promise((resolve) => setTimeout(resolve, 20));
+        expect(exists(state + '/image')).toBe(false);
+        expect(fixture.run('cat "$FIXTURE_ROOT/docker.log" 2>/dev/null || :').stdout).not.toMatch(/^load/m);
+        if (ending.startsWith('waits')) {
+          // What the preparation leaves for the transfer that runs next to it.
+          fixture.file(config + '/install.lock', '');
+          fixture.file(config + '/docker-ready', '');
+          expect(await completion).toBe(0);
+          expect(fixture.read(state + '/image')).toBe('sha256:fixture\n');
+        } else {
+          expect(reset().status).toBe(0);
+          expect(await completion).not.toBe(0);
+          expect(exists(config)).toBe(false);
+        }
+        expect(archives()).toEqual([]);
+      } finally {
+        if (child.exitCode === null) child.kill('SIGKILL');
+        await completion;
+      }
+    },
+    35000,
+  );
+
   it('serializes staging while a stream is still arriving, using real flock', async () => {
     fixture.file(
       'bin/flock',
@@ -176,7 +219,7 @@ describe('runtime staging and installation (isolated FW31 fixture)', () => {
     child.stderr.resume();
     const completion = new Promise<number | null>((resolve) => child.on('close', resolve));
     try {
-      for (let attempt = 0; attempt < 1500 && !exists(state + '/bundle.tar') && child.exitCode === null; attempt++)
+      for (let attempt = 0; attempt < 1500 && !archives().length && child.exitCode === null; attempt++)
         await new Promise((resolve) => setTimeout(resolve, 20));
       expect(stage().stderr).toContain('The runtime is being replaced');
       child.stdin.end(bundle());

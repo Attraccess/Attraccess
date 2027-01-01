@@ -47,6 +47,7 @@ fi
 if test -e "$base/dropbear.reload" || test -n "$reload"; then
   rm -rf "$base"
   sync
+  printf '@SSH_RESTARTS@\n'
 @HOST_KEY_RELOAD@  exit 0
 fi
 rm -rf "$base"

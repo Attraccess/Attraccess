@@ -50,7 +50,7 @@ describe('runtime switch with automatic way back (isolated FW31 fixture)', () =>
   const stage = () => {
     const bundle = readFileSync(join(fixture.root, 'bundle.tar'));
     const digest = createHash('sha256').update(bundle).digest('hex');
-    succeeds(stageScript({ image, bytes: bundle.length, digest }, undefined, fixture.root), '', bundle);
+    succeeds(stageScript({ image, bytes: bundle.length, digest }, { testRoot: fixture.root }), '', bundle);
   };
   const launch = (fault = '', connection?: ConnectionSettings) =>
     succeeds(launchSwitchScript(token, connection, fixture.root), fault);

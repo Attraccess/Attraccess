@@ -10,7 +10,7 @@ import { hardwareIdFor, replacePlaceholderHostKeys } from '../ssh/host-key-repla
 import { fingerprintLines, isPlaceholderHostKey, scanHostKey, scanKeysOrNone } from '../ssh/host-identity';
 import type { ScriptOptions, SshTarget } from '../ssh/session';
 import { installScript, stageScript } from '../changes/device-scripts';
-import { runtimeBundlePreflightScript } from '../runtime/install';
+import type { VerifiedRuntimeArtifact } from '../runtime/artifacts/catalog';
 import { WagoAudit } from '../audit/index';
 import type { CommissioningOperationGuard } from '../runtime/operation-guard';
 import type { SetupStep } from '../../shared/setup';
@@ -31,7 +31,7 @@ import {
   VERIFIER_PREFIX,
   type ControllerIdentity,
 } from './records';
-import { installKeyScript, removeKeyScript, resetScript, stockRootPasswordScript } from './scripts';
+import { installKeyScript, removeKeyScript, resetScript, SSH_RESTARTS, stockRootPasswordScript } from './scripts';
 import { prepareScript } from './prepare-script';
 import { sleep } from './sleep';
 
@@ -39,7 +39,9 @@ const CONNECT_WAIT_MS = 5 * 60_000;
 /** The SSH service may only come back with a restart of the controller. */
 const SSH_RETURN_MS = 4 * 60_000;
 const RETURN_TRIES = 30;
-const POLL_MS = 3_000;
+const SSH_POLL_MS = 6_000;
+/** Between two looks at what the controller announced, which only asks the own server. */
+const POLL_MS = 1_000;
 
 export class Attempt {
   constructor(
@@ -103,15 +105,16 @@ export class Attempt {
       } catch (error) {
         const away = setupError(error).code === 'controller-unreachable';
         if (!away || tries >= RETURN_TRIES || Date.now() >= deadline || this.guard.signal.aborted) throw error;
-        await sleep(POLL_MS * 2, this.guard.signal);
+        await sleep(SSH_POLL_MS, this.guard.signal);
       }
   }
 
   /** Removes what any earlier setup or management left, and gives the SSH service time to come back. */
   private async reset(login: SshTarget) {
     await this.patch({ erasedAt: this.row.erasedAt ?? new Date().toISOString() });
-    await this.run(login, resetScript(), { timeoutMs: 12 * 60_000 });
-    await sleep(POLL_MS * 2, this.guard.signal);
+    const output = await this.run(login, resetScript(), { timeoutMs: 12 * 60_000 });
+    if (!output.includes(SSH_RESTARTS)) return;
+    await sleep(SSH_POLL_MS, this.guard.signal);
     await this.returned(() => this.run(login, 'true\n', { timeoutMs: 30_000 }));
   }
 
@@ -149,19 +152,40 @@ export class Attempt {
     return { ...login, fingerprint: replaced.fingerprint };
   }
 
-  private async prepare(): Promise<SshTarget> {
+  /** The controller in a known state, reachable with the temporary key and identified by a host key of its own. */
+  private async clean(): Promise<SshTarget> {
     await this.enter('prepare');
-    let login = await this.openShell();
+    const login = await this.openShell();
     await this.reset(login);
     await this.dropRetainedAccess(login);
-    login = await this.replacePlaceholderKey(login);
-    const release = await this.services.artifacts.current();
-    if (!release) throw new SetupError('runtime-missing');
-    const profile = releaseProfile(release);
-    await this.run(login, prepareScript(profile), { timeoutMs: 12 * 60_000 });
-    await this.run(login, runtimeBundlePreflightScript(release.bytes, '', profile));
-    await this.assertClock(login);
-    return login;
+    return this.replacePlaceholderKey(login);
+  }
+
+  /**
+   * Runs `work` while the runtime is transferred and its image loaded, which takes longest of everything and needs
+   * nothing of the other steps but a running Docker.
+   */
+  private async whileTransferring(login: SshTarget, bundle: VerifiedRuntimeArtifact, work: () => Promise<void>) {
+    await this.patch({ runtimeArtifactDigest: bundle.digest });
+    const other = new AbortController();
+    const script = stageScript(bundle, { profile: releaseProfile(bundle), awaitPreparation: true });
+    const transfer = this.run(login, script, {
+      file: bundle.path,
+      timeoutMs: 30 * 60_000,
+      signal: AbortSignal.any([this.guard.signal, other.signal]),
+    });
+    // Awaited below; it may fail while `work` still runs.
+    transfer.catch(() => undefined);
+    try {
+      await work();
+    } catch (error) {
+      other.abort();
+      await transfer.catch(() => undefined);
+      throw error;
+    }
+    await transfer.catch((error) => {
+      throw setupError(error, 'transfer-failed');
+    });
   }
 
   private async assertClock(login: SshTarget) {
@@ -170,20 +194,17 @@ export class Attempt {
     });
   }
 
-  private async install(login: SshTarget) {
-    await this.enter('install');
+  /** Puts the runtime on the controller and returns the script that starts it. */
+  private async install(login: SshTarget): Promise<string> {
     const { artifacts, context, storage, wago } = this.services;
     const bundle = await artifacts.acquire().catch(() => {
       throw new SetupError('runtime-missing');
     });
     const profile = releaseProfile(bundle);
     try {
-      await this.patch({ runtimeArtifactDigest: bundle.digest });
-      await this.run(login, stageScript(bundle, profile), {
-        file: bundle.path,
-        timeoutMs: 30 * 60_000,
-      }).catch((error) => {
-        throw setupError(error, 'transfer-failed');
+      await this.whileTransferring(login, bundle, async () => {
+        await this.run(login, prepareScript(profile), { timeoutMs: 12 * 60_000 });
+        await this.enter('install');
       });
     } finally {
       await rm(bundle.directory, { recursive: true, force: true });
@@ -213,30 +234,59 @@ export class Attempt {
       claimSecret: enrollment.claimSecret,
       pairingCode,
     });
-    await this.run(login, installScript({ environment, caPem }, profile), { timeoutMs: 12 * 60_000 }).catch((error) => {
-      throw setupError(error, 'service-not-started');
-    });
+    return installScript({ environment, caPem }, profile);
   }
 
-  private async waitFor<T>(probe: () => Promise<T | null | false>): Promise<T> {
-    for (const deadline = Date.now() + CONNECT_WAIT_MS; Date.now() < deadline;) {
+  private async waitFor<T>(
+    probe: () => Promise<T | null | false>,
+    signal = this.guard.signal,
+    started?: () => number,
+  ): Promise<T> {
+    const begun = Date.now();
+    while (Date.now() < (started?.() ?? begun) + CONNECT_WAIT_MS) {
       await this.guard.assertOwned();
+      signal.throwIfAborted();
       const result = await probe();
       if (result) return result;
-      await sleep(POLL_MS, this.guard.signal);
+      await sleep(POLL_MS, signal);
     }
     throw new SetupError('connect-timeout');
   }
 
+  /**
+   * Starts the runtime and connects it. The start script ends only when the controller's supervisor has made its own
+   * complete check of the running service; the service meanwhile connects. Both have to succeed.
+   */
+  private async start(login: SshTarget, startScript: string): Promise<number> {
+    const other = new AbortController();
+    let started = Infinity;
+    const connecting = this.connect(AbortSignal.any([this.guard.signal, other.signal]), () => started);
+    // Awaited below; it may fail while the start script still runs.
+    connecting.catch(() => undefined);
+    try {
+      await this.run(login, startScript, { timeoutMs: 12 * 60_000 });
+    } catch (error) {
+      other.abort();
+      await connecting.catch(() => undefined);
+      throw setupError(error, 'service-not-started');
+    }
+    started = Date.now();
+    return connecting;
+  }
+
   /** Registers the controller once it announces itself, and waits until its live values arrive. */
-  private async connect(): Promise<number> {
-    await this.enter('connect');
+  private async connect(signal: AbortSignal, started: () => number): Promise<number> {
     const { context, storage, wago } = this.services;
     const since = Date.now();
-    const controller = await this.waitFor(async () => {
-      const found = await storage.controllers.findOne({ where: { hardwareId: this.row.hardwareId } });
-      return found && found.enrollmentId === this.row.enrollmentId && found;
-    });
+    const controller = await this.waitFor(
+      async () => {
+        const found = await storage.controllers.findOne({ where: { hardwareId: this.row.hardwareId } });
+        return found && found.enrollmentId === this.row.enrollmentId && found;
+      },
+      signal,
+      started,
+    );
+    await this.enter('connect');
     await this.patch({ managementControllerId: controller.id });
     await storage.controllers.update({ id: controller.id }, { controllerModel: this.row.controllerModel });
     const code = context.secrets.decrypt((this.row.pairingCode ?? '').slice(VERIFIER_PREFIX.length));
@@ -246,7 +296,7 @@ export class Attempt {
     const principal = storedPrincipal(this.row.initiatingPrincipal);
     await (principal ? new WagoAudit(context).run(principal, controller.id, 'claim', {}, claim) : claim());
     await this.patch({ pairingCode: null });
-    await this.waitFor(async () => wago.values.reportedSince(controller.id, since));
+    await this.waitFor(async () => wago.values.reportedSince(controller.id, since), signal, started);
     return controller.id;
   }
 
@@ -283,9 +333,8 @@ export class Attempt {
       const id = controllerId;
       await this.waitFor(async () => wago.values.reportedSince(id, since));
     } else {
-      const login = await this.prepare();
-      await this.install(login);
-      controllerId = await this.connect();
+      const login = await this.clean();
+      controllerId = await this.start(login, await this.install(login));
       await this.secure(login, controllerId);
     }
     // A new setup replaces whatever an earlier update or connection change left to say.

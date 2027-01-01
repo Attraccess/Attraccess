@@ -210,12 +210,16 @@ describe('OidcCookieStateStore', () => {
       expect(result.ctx).toBe(false);
     });
 
-    it('fails with false ctx when handle does not match', async () => {
+    it.each([
+      ['does not match', 'wrong-handle'],
+      ['is missing', undefined],
+      ['is sent twice', ['wrong', 'handle']],
+    ])('fails with false ctx when handle %s', async (_name, handle) => {
       const { cookieValue } = await fixture.storeAndCaptureCookieValue(fixture.store);
       const { req } = fixture.makeReqRes({ [OIDC_STATE_COOKIE_NAME]: cookieValue });
 
       const result = await new Promise<{ ctx: unknown }>((resolve, reject) =>
-        fixture.store.verify(req, 'wrong-handle', (err, c) => (err ? reject(err) : resolve({ ctx: c }))),
+        fixture.store.verify(req, handle as string, (err, c) => (err ? reject(err) : resolve({ ctx: c }))),
       );
 
       expect(result.ctx).toBe(false);

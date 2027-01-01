@@ -122,6 +122,9 @@ sync
 `;
 }
 
+/** The reset prints this when it gave the SSH service its own policy back, which restarts it. */
+export const SSH_RESTARTS = 'SSH_RESTARTS';
+
 /**
  * Brings a controller to the known state whatever an earlier attempt, another server or an older Attraccess left: no
  * added account or key, password login on, no runtime, no journals. Runs as root over an open login, which it keeps
@@ -139,6 +142,7 @@ export function resetScript({ release = false } = {}): string {
       ? `printf '%s\\n%s\\n' ${shellQuote(FACTORY_PASSWORD)} ${shellQuote(FACTORY_PASSWORD)} | passwd root >/dev/null 2>&1\n`
       : '',
     HOST_KEY_RELOAD: hostKeyReloadScript(),
+    SSH_RESTARTS,
   });
 }
 

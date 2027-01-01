@@ -34,7 +34,7 @@ Startet die neue Version nicht und meldet sich nicht, **stellt die Steuerung sel
 Ein fehlgeschlagenes Update zeigt, was schiefgelaufen ist und ob die alte Version wieder läuft. Attraccess sagt das nur, wenn die Steuerung es bestätigt hat. War die Steuerung nach Beginn des Wechsels nicht erreichbar, sagt die Karte, dass das Ergebnis nicht bestätigt ist, und aktualisiert dies, sobald die Steuerung wieder da ist. Wählen Sie dann:
 
 - **Erneut versuchen** wiederholt das Update. Attraccess wiederholt ein fehlgeschlagenes Update auf dieselbe Version nicht von selbst; eine neuere Version des Servers wird automatisch versucht.
-- **Erneut einrichten** installiert die Steuerung neu (etwa 25 Minuten). Name, Konfiguration und Flows bleiben erhalten.
+- **Erneut einrichten** installiert die Steuerung neu (etwa vier Minuten). Name, Konfiguration und Flows bleiben erhalten.
 - **Details für den Support** zeigt die technischen Einzelheiten.
 
 Eine Steuerung, die nicht erreicht wird, bevor etwas geändert wurde, gilt nicht als fehlgeschlagen. Sie wird aktualisiert, sobald sie wieder da ist.
@@ -61,7 +61,7 @@ Bevor Sie die Steuerung produktiv nutzen, ermitteln Sie die physische oder vom H
 
 ## Vor dieser Änderung eingerichtete Steuerungen
 
-Eine mit einer früheren Version eingerichtete Steuerung behält Gerät, Name, Konfiguration, Verlauf und Flows. Ihre Karte sagt, dass sie für Software-Updates und Verbindungsänderungen **Erneut einrichten** braucht. Attraccess stellt sie nicht um und versucht nichts für sie erneut. Wählen Sie **Erneut einrichten**, wenn es passt (etwa 25 Minuten). Kann sich Attraccess nicht mehr anmelden, setzen Sie die Steuerung zuerst auf Werkseinstellungen zurück: Eine von Attraccess eingerichtete Steuerung lehnt Passwort-Anmeldungen über SSH in der Regel ab. Sie können eine solche Steuerung auch entfernen.
+Eine mit einer früheren Version eingerichtete Steuerung behält Gerät, Name, Konfiguration, Verlauf und Flows. Ihre Karte sagt, dass sie für Software-Updates und Verbindungsänderungen **Erneut einrichten** braucht. Attraccess stellt sie nicht um und versucht nichts für sie erneut. Wählen Sie **Erneut einrichten**, wenn es passt (etwa vier Minuten). Kann sich Attraccess nicht mehr anmelden, setzen Sie die Steuerung zuerst auf Werkseinstellungen zurück: Eine von Attraccess eingerichtete Steuerung lehnt Passwort-Anmeldungen über SSH in der Regel ab. Sie können eine solche Steuerung auch entfernen.
 
 ## Auf der Steuerung
 

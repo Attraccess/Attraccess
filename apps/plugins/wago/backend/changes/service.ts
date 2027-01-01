@@ -333,7 +333,7 @@ export class WagoChangeService implements OnApplicationBootstrap, OnModuleDestro
           login,
           prepareSwitchScript(value.token, { profile, bootHook: wagoRuntimeBootScript('', profile) }),
         );
-        await this.run(lock, login, stageScript(bundle, profile), { file: bundle.path, timeoutMs: 30 * 60_000 });
+        await this.run(lock, login, stageScript(bundle, { profile }), { file: bundle.path, timeoutMs: 30 * 60_000 });
       } finally {
         await rm(bundle.directory, { recursive: true, force: true });
       }

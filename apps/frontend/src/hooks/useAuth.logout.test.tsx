@@ -1,5 +1,5 @@
 import { act, cleanup, renderHook, waitFor } from '@testing-library/react';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { onlineManager, QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router-dom';
 import { client as apiClient, UseGetCurrentKeyFn } from '@attraccess/react-query-client';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
@@ -40,7 +40,10 @@ beforeEach(async () => {
   window.history.replaceState(null, '', '/');
   requestLog = [];
   apiClient.setConfig({ baseUrl: 'http://localhost' });
-  client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
+  // As in the app: an action does not wait for a connection unless it says so.
+  client = new QueryClient({
+    defaultOptions: { queries: { retry: false }, mutations: { retry: false, networkMode: 'always' } },
+  });
   client.setQueryData(UseGetCurrentKeyFn(), { id: 7, username: 'fixture' });
   const mutation = client.getMutationCache().build(client, {
     mutationFn: async (variables: { secret: string }) => ({ secret: variables.secret }),
@@ -68,6 +71,7 @@ beforeEach(async () => {
 afterEach(() => {
   cleanup();
   client.clear();
+  onlineManager.setOnline(true);
   useDateTimePreferences.setState({ userId: null, dateTimeLocale: null });
   apiClient.setConfig({ baseUrl: originalBase });
   vi.unstubAllGlobals();
@@ -133,6 +137,21 @@ it('keeps local logout separate, disables duplicate submissions across hook user
   expect(client.getMutationCache().getAll()).toHaveLength(0);
   act(() => hook.result.current[1].logoutEverywhere());
   expect(requestLog.filter((request) => request.path.endsWith('logout-everywhere'))).toHaveLength(0);
+});
+
+it('ends the server session once the connection is back when signing out offline', async () => {
+  const hook = mount();
+  await waitFor(() => expect(hook.result.current[0].isAuthenticated).toBe(true));
+  const sent = () => requestLog.filter(({ method }) => method === 'DELETE');
+  act(() => onlineManager.setOnline(false));
+  act(() => hook.result.current[0].logout());
+
+  await waitFor(() => expect(hook.result.current.every((auth) => !auth.isAuthenticated)).toBe(true));
+  expect(sent()).toHaveLength(0);
+  expect(messages.error).not.toHaveBeenCalled();
+
+  act(() => onlineManager.setOnline(true));
+  await waitFor(() => expect(sent()).toHaveLength(1));
 });
 
 it('starts provider logout through the central endpoint and explains a local-only result', async () => {

@@ -1,5 +1,3 @@
-import { CC100_DIGITAL_PROFILE_ID, type Cc100HardwareProfile } from '../../shared/hardware-profile';
-import { wagoHardwareDeploymentPreflightScript } from '../host/hardware-deployment';
 import { wagoShellStat } from '../host/shell/stat';
 import { shellQuote } from '../ssh/quote';
 import capacityShell from '../scripts/capacity.sh';
@@ -76,17 +74,6 @@ case "$docker_root" in /*) ;; *) fail 'Invalid Docker storage root' ;; esac`
 /** After activation: recheck staging and the discovered Docker root together. */
 export function runtimeBundleCapacityPreflightScript(bytes: number, testRoot = ''): string {
   return bundleCapacityPreflightScript(bytes, testRoot);
-}
-
-/** Delivery still requires the exclusive hardware gate after preparation. */
-export function runtimeBundlePreflightScript(
-  bytes: number,
-  testRoot = '',
-  profile: Cc100HardwareProfile = CC100_DIGITAL_PROFILE_ID,
-): string {
-  return `${runtimeBundleCapacityPreflightScript(bytes, testRoot)}
-${wagoHardwareDeploymentPreflightScript(testRoot, profile)}
-`;
 }
 
 /** A switch keeps one verified bundle and streams its image into Docker. */
