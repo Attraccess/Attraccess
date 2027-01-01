@@ -56,7 +56,6 @@ function running(lang: Lang, tile: TileView): Shapes {
             : []),
         ]),
     label([148, 78, WIDTH - 148, 36], line.charAt(0).toUpperCase() + line.slice(1), { color: 'muted', align: 'right' }),
-    ...runningButtons(lang, tile),
   ];
 }
 
@@ -90,11 +89,7 @@ function free(lang: Lang, tile: TileView): Shapes {
           label([24 + GAP, 120, WIDTH - 24 - GAP, 36], spoolName(lang, active), { align: 'left' }),
         ]
       : [];
-  return [
-    label([0, 72, WIDTH, 32], text(lang, headline), { style: 'large', align: 'left' }),
-    ...below,
-    ...startButtons(lang, tile),
-  ];
+  return [label([0, 72, WIDTH, 32], text(lang, headline), { style: 'large', align: 'left' }), ...below];
 }
 
 export function printPage(tile: TileView): Shapes {
@@ -104,10 +99,13 @@ export function printPage(tile: TileView): Shapes {
       label([0, 96, WIDTH, 32], text(lang, 'offline'), { style: 'large', align: 'left' }),
       label([0, 136, WIDTH, 72], text(lang, 'offlineHint'), { align: 'left', wrap: true, color: 'muted' }),
     ];
-  const reason = why(tile);
   const isRunning = view.state !== null && isActive(view.state);
+  const buttons = isRunning ? runningButtons(lang, tile) : startButtons(lang, tile);
+  // The reason stands where the buttons would be. Somebody else's print can be cancelled without a session.
+  const reason = buttons.length ? null : why(tile);
   return [
     ...(isRunning ? running(lang, tile) : free(lang, tile)),
+    ...buttons,
     ...(reason
       ? [
           label([0, isRunning ? 232 : 182, WIDTH, 72], text(lang, reason), {
