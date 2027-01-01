@@ -44,12 +44,26 @@ validate_controller_lock() {
 validate_controller_lock || fail 'Unsafe controller lock ownership, permissions or file type'
 ${
   acquireLock
-    ? `exec ${descriptor}<>"$config/${lockName}"
+    ? `${
+        waitForLock
+          ? ''
+          : `# The firmware's timeout (BusyBox) leaves a watcher behind that holds every inherited descriptor, this lock
+# included, for up to a second after its command ended. That is not another transaction.
+take_free_lock() {
+  lock_tries=1
+  until flock -n ${descriptor}; do
+    test "$lock_tries" -lt 3 || return 1
+    lock_tries=$((lock_tries + 1))
+    sleep 1 || return 1
+  done
+}
+`
+      }exec ${descriptor}<>"$config/${lockName}"
   ${
     waitForLock
       ? `command -v timeout >/dev/null || fail 'Bounded controller lock wait unavailable'
   timeout -k 5 310 flock ${descriptor}`
-      : `flock -n ${descriptor}`
+      : 'take_free_lock'
   } || fail 'Another runtime transaction holds the controller lock'
 validate_controller_lock || fail 'Controller lock changed during acquisition'`
     : ''

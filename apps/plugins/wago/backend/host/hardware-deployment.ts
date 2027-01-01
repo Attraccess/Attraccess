@@ -73,10 +73,19 @@ test -f "$root/etc/specific/rtsversion" && test ! -L "$root/etc/specific/rtsvers
   test "$(cat "$root/etc/specific/rtsversion")" = 0 &&
   test ! -e "$root/etc/rc.d/S98_runtime" && test ! -L "$root/etc/rc.d/S98_runtime" || fail 'codesys-boot-enabled'
 for entry in "$root/etc/rc.d/"*; do
-  test -e "$entry" || { test ! -L "$entry" || fail 'Invalid enabled boot entry'; continue; }
-  target=$(readlink -f "$entry") || fail 'Cannot inspect enabled boot entry'
-  case "$target" in */init.d/runtime|*/codesys3|*/plclinux_rt|*/rtswrapper) fail 'codesys-boot-enabled' ;; esac
+  test -e "$entry" || test ! -L "$entry" || fail 'Invalid enabled boot entry'
 done
+# One process for all entries: the firmware has seventy, and a process each took a second.
+boot_targets=$(
+  set --
+  for entry in "$root/etc/rc.d/"*; do if test -e "$entry"; then set -- "$@" "$entry"; fi; done
+  test "$#" = 0 || realpath "$@"
+) || fail 'Cannot inspect enabled boot entry'
+while IFS= read -r target; do
+  case "$target" in */init.d/runtime|*/codesys3|*/plclinux_rt|*/rtswrapper) fail 'codesys-boot-enabled' ;; esac
+done <<EOF_BOOT_TARGETS
+$boot_targets
+EOF_BOOT_TARGETS
 `;
 }
 
@@ -169,7 +178,11 @@ export function wagoHardwareDeploymentDockerArgs(
   return `--user 10001:10001 --cap-drop ALL --security-opt no-new-privileges --network host --env WAGO_HARDWARE_PROFILE=${profile} ${onboard}${leds}${serial}`;
 }
 
-export function checks(testRoot: string, inspectHostWriters = true): string {
+/**
+ * Without `complete` it leaves out the two slow observations, CODESYS and the host's writers. That is only for callers
+ * that grant nothing on it, or that run `hardwareOwnership`, which makes both right before its grant.
+ */
+export function checks(testRoot: string, complete = true): string {
   return `set -eu
 ${wagoShellStat()}
 root=${rootValue(testRoot)}
@@ -182,8 +195,9 @@ docker() { timeout -k 5 10 "$docker_cli" --host unix:///var/run/docker.sock "$@"
 config_docker=missing
 [ ! -x "$root/etc/config-tools/config_docker" ] || config_docker=present
 platform=unsupported-firmware
+wago_cc100_identity=
 if test -f "$root/etc/os-release" &&
-  ${wagoCc100IdentityCheck(true)}; then platform=supported; fi
+  ${wagoCc100IdentityCheck(true)}; then platform=supported; wago_cc100_identity="supported:$$"; fi
 ${wagoOnboardIoShell()}
 wago_led_green=
 wago_led_red=
@@ -196,9 +210,12 @@ else
   ${wagoPrivilegeProbeShell()}
 fi
 exclusivity=unknown
-processes=$(ps -eo comm=) || exit 1
-${wagoCodesysClassificationShell()}
-codesys_state=$(wago_codesys_classify) || exit 1
+${
+  complete
+    ? `${wagoCodesysClassificationShell()}
+codesys_state=$(wago_codesys_classify) || exit 1`
+    : 'codesys_state=inactive'
+}
 if [ "$codesys_state" = active ]; then exclusivity=codesys-active; fi
 # WAGO config_runtime/init runtime use S98_runtime. A stopped PLC can return
 # at reboot; process absence is not permission to replace its output ownership.
@@ -264,7 +281,7 @@ EOF_DEVICES
       done
     fi
     ${
-      inspectHostWriters
+      complete
         ? `if [ "$exclusivity" = clear ]; then
       ${wagoHostIoGuardShell()}
       if ! wago_host_io_guard allow-owned; then exclusivity=unknown; fi
@@ -272,6 +289,7 @@ EOF_DEVICES
         : ''
     }
   elif [ "$platform" = supported ] && [ -x "$root/etc/init.d/dockerd" ]; then
+    processes=$(ps -eo comm=) || exit 1
     if ! printf '%s\\n' "$processes" | grep -iq dockerd &&
       test ! -e "$root/var/run/docker.pid" && test ! -L "$root/var/run/docker.pid"; then
       docker_state=installed-stopped

@@ -46,6 +46,10 @@ describe('published runtime boot hook and interrupted journal disposal (isolated
       ]).status,
     ).toBe(0);
     const bundle = readFileSync(join(fixture.root, 'tmp/attraccess-wago-runtime.tar'));
+    // The transfer creates the archive itself, next to a preparation that has Docker ready.
+    rmSync(join(fixture.root, 'tmp/attraccess-wago-runtime.tar'));
+    fixture.file(config + '/install.lock', '');
+    fixture.file(config + '/docker-ready', '');
     const stage = runtimeBundleStageScript(
       image,
       bundle.length,

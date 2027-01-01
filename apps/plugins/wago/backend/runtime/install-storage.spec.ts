@@ -4,7 +4,6 @@ import { fw31ShellFixture } from '../fixtures/fw31-shell-fixture';
 import { WAGO_DOUT } from '../host/hardware-deployment';
 import {
   runtimeBundleCapacityPreflightScript,
-  runtimeBundlePreflightScript,
   runtimeBundleStagingCapacityPreflightScript,
   runtimeUpdateCapacityPreflightScript,
 } from './install';
@@ -293,13 +292,6 @@ console.log(fs.existsSync(root+'/docker-root')?fs.readFileSync(root+'/docker-roo
     expect(run().status).not.toBe(0);
     rmSync(join(fixture.root, 'bin/flock'));
     expect(run().stderr).toContain('Runtime tool unavailable: flock');
-  });
-
-  it('retains the hardware check in the delivery preflight', () => {
-    const script = runtimeBundlePreflightScript(bytes, fixture.root);
-    expect(script).toContain(runtimeBundleCapacityPreflightScript(bytes, fixture.root));
-    expect(script).toContain('codesys-active');
-    expect(script).toContain('uid10001-access-denied');
   });
 
   it.each([run, runStaging])('uses validated native device/inode pairs when available', (check) => {

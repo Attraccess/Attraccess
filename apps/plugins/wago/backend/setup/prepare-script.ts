@@ -9,6 +9,7 @@ import {
 import { wagoSerialDeploymentPreflight } from '../host/serial-deployment';
 import { wagoShellFilesystemGuard } from '../host/shell/filesystem';
 import { wagoShellStat } from '../host/shell/stat';
+import { DOCKER_READY } from '../runtime/delivery';
 import { wagoRuntimeBootScript } from '../runtime/boot';
 
 /**
@@ -23,14 +24,14 @@ root='${testRoot}'; config="$root/etc/attraccess-wago"
 fail() { echo "$*" >&2; exit 1; }
 ${wagoShellStat()}
 ${wagoShellFilesystemGuard({ waitForLock: true })}
-${checks(testRoot)}
+${checks(testRoot, false)}
 [ "$platform" = supported ] || fail "$platform"
 case "$provision" in prepare-controller|install-vendor-runtime) ;; *) fail "$provision" ;; esac
 command -v timeout >/dev/null || fail 'bounded-vendor-command-unavailable'
 case "$hardware" in accessible|uid10001-access-denied) ;; *) fail "$hardware" ;; esac
 ${profile === CC100_MODBUS_PROFILE_ID ? wagoSerialDeploymentPreflight() : ''}
 test -f "$root/etc/specific/rtsversion" && test ! -L "$root/etc/specific/rtsversion" || fail 'Invalid runtime selection'
-rm -f "$config/runtime-enabled"
+rm -f "$config/runtime-enabled" "$config/${DOCKER_READY}"
 # The FW31 init has no status command. Explicit stop covers an active process
 # even when runtime selection is already 0; the selection override is vendor API.
 timeout -k 5 30 "$root/etc/init.d/runtime" stop 1 >/dev/null 2>&1 || fail 'codesys-stop-failed'
@@ -66,7 +67,8 @@ test "$(readlink -f "$root/etc/rc.d/S99_docker")" = "$root/etc/init.d/dockerd" |
 test "$(timeout -k 5 10 "$root/etc/config-tools/get_docker_config" activation-status)" = active || fail 'docker-activation-unverified'
 docker info >/dev/null 2>&1 || fail 'docker-start-timeout'
 test "$(docker version --format '{{.Server.Version}}')" = 25.0.4 || fail 'Unsupported firmware Docker version'
-${checks(testRoot)}
+: > "$config/${DOCKER_READY}"
+${checks(testRoot, false)}
 [ "$exclusivity" = clear ] || fail "$exclusivity"
 ${hardwareOwnership()}
 ${wagoHardwareDeploymentPreflightScript(testRoot, profile)}
@@ -78,7 +80,9 @@ trap 'exit 130' HUP INT TERM
 cat > "$boot_stage" <<'ATTRACCESS_BOOT'
 ${wagoRuntimeBootScript(testRoot, profile)}ATTRACCESS_BOOT
 chmod 0700 "$boot_stage"
+# The runtime's image is being written meanwhile: a plain sync would wait for all of it.
+sync "$boot_stage"
 mv -f "$boot_stage" "$root/etc/rc.d/S99_zz_attraccess_wago"
-sync
+sync "$root/etc/rc.d"
 `;
 }

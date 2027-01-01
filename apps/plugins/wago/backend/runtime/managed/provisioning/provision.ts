@@ -114,6 +114,12 @@ export const managedFailureTrap = String.raw`
 trap 'result=$?; if test "$result" != 0; then printf "WAGO_MANAGEMENT_FAILURE=%s\n" "$wago_management_stage"; fi' EXIT
 `;
 
+/**
+ * Replaces a file so that a power loss leaves the old or the new one. During a setup the runtime's image is written at
+ * the same time, and a plain sync would wait for all of it: half a minute on the CC100.
+ */
+const replaceDurably = `replace_durably() { sync "$1" && mv "$1" "$2" && sync "\${2%/*}"; }`;
+
 export const MANAGEMENT_USERNAME = 'attraccess';
 
 export function isolated(source: string, testRoot: string): string {
@@ -192,7 +198,8 @@ test -f /home/attraccess/.ssh/authorized_keys && test ! -L /home/attraccess/.ssh
 test "$(stat -c '%u:%g:%a:%h' /home/attraccess/.ssh/authorized_keys)" = 0:0:644:1
 cp "$base/key.pending" "$base/authorized_keys.next"
 chmod 0644 "$base/authorized_keys.next"
-sync; mv "$base/authorized_keys.next" /home/attraccess/.ssh/authorized_keys; sync
+${replaceDurably}
+replace_durably "$base/authorized_keys.next" /home/attraccess/.ssh/authorized_keys
 printf 'OK\\n'
 `,
     testRoot,
@@ -294,6 +301,7 @@ root=''; config=/etc/attraccess-wago
 fail() { exit 1; }
 wago_management_stage=filesystem
 ${managedFailureTrap}
+${replaceDurably}
 ${wagoShellFilesystemGuard({ waitForLock: true })}
 test "$(id -u)" = 0
 ${managedAccountPreflight}
@@ -315,7 +323,7 @@ if id attraccess >/dev/null 2>&1; then
 else
   if ! awk -F: '$1 == "attraccess" {found=1} END {exit !found}' /etc/group; then groupadd attraccess; fi
   useradd -m -d /home/attraccess -s /bin/sh -g attraccess attraccess
-  : > "$base/owned-account"; sync
+  : > "$base/owned-account"; sync "$base/owned-account" "$base"
 fi
 managed_gid=$(id -g attraccess)
 test "$managed_gid" != 10001
@@ -360,7 +368,7 @@ if command -v visudo >/dev/null; then visudo -c -f "$base/sudoers.next" >/dev/nu
 mv "$base/sudoers.next" /etc/sudoers.d/attraccess-wago
 wago_management_stage=helper
 test ! -L ${MANAGEMENT_HELPER}
-${installerAuthority ? `test ! -L "$base/installer-public.pem"\nprintf '%s' ${shellQuote(Buffer.from(installerAuthority).toString('base64'))} | base64 -d > "$base/installer-public.next"\nchmod 0600 "$base/installer-public.next"\nsync; mv "$base/installer-public.next" "$base/installer-public.pem"; sync` : ''}
+${installerAuthority ? `test ! -L "$base/installer-public.pem"\nprintf '%s' ${shellQuote(Buffer.from(installerAuthority).toString('base64'))} | base64 -d > "$base/installer-public.next"\nchmod 0600 "$base/installer-public.next"\nreplace_durably "$base/installer-public.next" "$base/installer-public.pem"` : ''}
 printf '%s' ${shellQuote(Buffer.from(helper).toString('base64'))} | base64 -d > "$base/helper.next"
 chmod 0700 "$base/helper.next"
 mv "$base/helper.next" ${MANAGEMENT_HELPER}
@@ -377,7 +385,7 @@ publish_recovery_hook() {
   trap 'result=$?; rm -f "$stage"; if test "$result" != 0; then printf "WAGO_MANAGEMENT_FAILURE=%s\\n" "$wago_management_stage"; fi' EXIT
   printf '#!/bin/sh\\nexec /etc/attraccess-wago-management/watchdog %s\\n' "$2" > "$stage"
   chmod 0700 "$stage"
-  sync; mv "$stage" "$hook"; sync
+  replace_durably "$stage" "$hook"
   ${managedFailureTrap}
 }
 publish_recovery_hook S01_attraccess_recovery boot
@@ -389,7 +397,9 @@ printf '%s\\n' ${shellQuote(token)} > "$base/token"
 rm -f "$base/committed"
 wago_management_stage=password
 wago_set_password root ${shellQuote(password)}
-sync
+# Everything written above, before the server relies on it.
+sync "$base"/* "$base" /home/attraccess/.ssh/authorized_keys /home/attraccess/.ssh /home/attraccess /home \
+  /etc/sudoers.d/attraccess-wago /etc/sudoers.d ${MANAGEMENT_HELPER} /usr/sbin /etc/passwd /etc/group /etc/shadow /etc
 printf 'OK\\n'
 `,
     testRoot,

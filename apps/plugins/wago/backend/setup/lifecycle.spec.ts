@@ -244,7 +244,12 @@ describe('stopping, retrying and continuing a setup', () => {
 
   it('never tries a failed setup again on another controller', async () => {
     const id = await failedInPreparation();
-    Object.assign(controller, { fingerprint: OTHER_FINGERPRINT, keyInstalled: false, scripts: [] });
+    Object.assign(controller, {
+      fingerprint: OTHER_FINGERPRINT,
+      keyInstalled: false,
+      rootPasswords: ['wago'],
+      scripts: [],
+    });
     await expect(service.retry(id, OPERATOR)).resolves.toMatchObject({
       ok: false,
       failure: { code: 'controller-changed' },
