@@ -1,6 +1,5 @@
 {
   "service": {
-    "none": "Disabled",
     "smtp": "SMTP",
     "outlook": "Outlook 365"
   },
@@ -28,7 +27,7 @@
     "pass": {
       "label": "Password",
       "description": "Only needed if your mail server requires a sign-in.",
-      "keep": "Leave empty to keep the current password."
+      "keep": "Leave empty to keep the current password. If you change the host, enter username and password again."
     },
     "from": {
       "label": "From address",

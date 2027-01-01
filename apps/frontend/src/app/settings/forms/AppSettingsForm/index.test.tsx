@@ -10,6 +10,7 @@ const state = vi.hoisted(() => ({
   systemLanguage: { defaultLanguage: 'en' as 'en' | 'de', configured: false },
   save: vi.fn(),
   setup: vi.fn(),
+  setupError: null as Error | null,
   invalidate: vi.fn(),
   success: vi.fn(),
   error: vi.fn(),
@@ -38,7 +39,7 @@ vi.mock('@attraccess/react-query-client', () => ({
   },
   useApplyFirstTimeSetupSettings: (_mutationKey: unknown, options: typeof state.options) => {
     state.options = options;
-    return { mutate: state.setup, isPending: state.pending };
+    return { mutate: state.setup, isPending: state.pending, error: state.setupError };
   },
 }));
 vi.mock('../../../../components/CommunityLicenseButton', () => ({ CommunityLicenseButton: () => null }));
@@ -46,6 +47,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   state.loading = false;
   state.pending = false;
+  state.setupError = null;
   state.setupStatus = { url: null };
   state.systemLanguage = { defaultLanguage: 'en', configured: false };
   state.settings = { app: { url: 'https://app.example', publicInternetUrl: 'https://public.example' } };
@@ -151,6 +153,20 @@ it.each([
   render(<AppSettingsForm variant="wizard" endpoint="first-time-setup" />);
   expect(screen.getByLabelText('inputs.url.label')).toHaveValue('https://intern.example');
   expect(screen.getByLabelText('inputs.publicInternetUrl.label')).toHaveValue(shown);
+});
+it('says on the page of the wizard why saving failed, and when the setup was finished elsewhere', () => {
+  const closed = vi.fn();
+  const wizard = () => <AppSettingsForm variant="wizard" endpoint="first-time-setup" onSetupClosed={closed} />;
+  const view = render(wizard());
+  expect(screen.queryByRole('alert')).toBeNull();
+  const refusal = (status: number, message: string) => Object.assign(new Error(message), { status, body: { message } });
+  state.setupError = refusal(500, 'broken');
+  act(() => state.options.onError(refusal(500, 'broken')));
+  view.rerender(wizard());
+  expect(screen.getByRole('alert')).toBeTruthy();
+  expect(closed).not.toHaveBeenCalled();
+  act(() => state.options.onError(refusal(403, 'First-time setup is no longer available')));
+  expect(closed).toHaveBeenCalledOnce();
 });
 it('shows loading state before settings arrive', () => {
   state.loading = true;

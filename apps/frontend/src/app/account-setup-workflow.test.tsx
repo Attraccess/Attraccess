@@ -75,6 +75,7 @@ vi.mock('../components/PasswordField', async (original) => ({
 beforeEach(() => {
   vi.clearAllMocks();
   state.callbacks = {};
+  state.refetch.mockReset();
   state.status = { stepsCompleted: { admin: false } };
   state.createError = null;
 });
@@ -182,6 +183,40 @@ it('creates no second account when an administrator was created elsewhere in the
   fireEvent.click(createButton());
   await waitFor(() => expect(closed).toHaveBeenCalledOnce());
   expect(state.create).not.toHaveBeenCalled();
+});
+it('goes to the last step instead of replacing an administrator that appears while the form is open', () => {
+  const closed = vi.fn();
+  const view = render(<CreateAdminStep onSetupClosed={closed} />);
+  fillAdmin();
+  view.rerender(<CreateAdminStep onSetupClosed={closed} isOverwrite />);
+  expect(closed).toHaveBeenCalledOnce();
+  expect(state.create).not.toHaveBeenCalled();
+});
+it.each([
+  ['that can be its own because the answer was lost', new Error('Failed to fetch'), 0],
+  ['after its own was refused', apiError(400, 'Invalid'), 1],
+])('treats an administrator %s accordingly', async (_case, failure, closedCalls) => {
+  const closed = vi.fn();
+  const view = render(<CreateAdminStep onSetupClosed={closed} />);
+  fillAdmin();
+  fireEvent.click(createButton());
+  await waitFor(() => expect(state.create).toHaveBeenCalledOnce());
+  act(() => state.callbacks.create.onError(failure));
+  view.rerender(<CreateAdminStep onSetupClosed={closed} isOverwrite />);
+  expect(closed).toHaveBeenCalledTimes(closedCalls);
+});
+it('creates the administrator also when the status gets no answer', async () => {
+  vi.useFakeTimers();
+  try {
+    state.refetch.mockReturnValue(new Promise(() => undefined));
+    render(<CreateAdminStep />);
+    fillAdmin();
+    fireEvent.click(createButton());
+    await act(() => vi.advanceTimersByTimeAsync(3_500));
+    expect(state.create).toHaveBeenCalledOnce();
+  } finally {
+    vi.useRealTimers();
+  }
 });
 it.each(['short', 'admin-user-admin-user'])(
   'does not offer to create an administrator with the password "%s"',

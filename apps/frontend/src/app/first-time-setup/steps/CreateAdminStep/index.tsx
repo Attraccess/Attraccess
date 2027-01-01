@@ -1,8 +1,9 @@
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { FieldError, Form, TextField, Label, Input } from '@heroui/react';
 import { Button, useTranslations } from '@attraccess/plugins-frontend-ui';
 import { useQueryClient } from '@tanstack/react-query';
 import {
+  type ApiError,
   useCreateOneUser,
   UseFindManyKeyFn,
   UseGetFirstTimeSetupStatusKeyFn,
@@ -13,9 +14,10 @@ import {
 import { ApiErrorAlert } from '../../../../components/ApiErrorAlert';
 import { FALLBACK_PUBLIC_POLICY, PasswordField } from '../../../../components/PasswordField';
 import { UsernameInput, USERNAME_RULES, useUsernameValidation } from '../../../../components/UsernameInput';
-import { type PolicyError, type PublicPasswordPolicy, validatePassword } from '@attraccess/shared';
+import { checkPasswordLocally } from '../../../../components/PasswordPolicyHints';
+import { type PolicyError, type PublicPasswordPolicy } from '@attraccess/shared';
 import { extractPolicyErrors } from '../../../../utils/policyErrors';
-import { isSetupClosedError } from '../../setupClosedError';
+import { isSetupClosedError } from '../../../../utils/apiError';
 import en from './en.json';
 import de from './de.json';
 
@@ -68,12 +70,7 @@ export function CreateAdminStep({ onSuccess, isOverwrite, onSetupClosed }: Creat
   const { data: policyData } = useGetPublicPasswordPolicy();
   const policy = (policyData as PublicPasswordPolicy | undefined) ?? FALLBACK_PUBLIC_POLICY;
   const meetsPolicy = useMemo(
-    () =>
-      validatePassword(
-        password,
-        { ...policy, checkHIBP: false, checkCommonPasswords: false, historySize: 0 },
-        { username: trimmedUsername, email: trimmedEmail },
-      ).ok,
+    () => checkPasswordLocally(password, policy, { username: trimmedUsername, email: trimmedEmail }).ok,
     [password, policy, trimmedUsername, trimmedEmail],
   );
 
@@ -87,6 +84,16 @@ export function CreateAdminStep({ onSuccess, isOverwrite, onSetupClosed }: Creat
       meetsPolicy,
     [isUsernameValid, trimmedEmail, password, passwordConfirmation, passwordsDontMatch, meetsPolicy],
   );
+
+  /** An administrator that appears can be our own: the request is running, or its answer was lost. */
+  const mayBeOwnAdmin = useRef(false);
+  const wasOverwrite = useRef(isOverwrite);
+  // This form creates an administrator. It must not turn into one that replaces an administrator created elsewhere.
+  useEffect(() => {
+    const hasAppeared = isOverwrite && !wasOverwrite.current;
+    wasOverwrite.current = isOverwrite;
+    if (hasAppeared && !mayBeOwnAdmin.current) onSetupClosed?.();
+  }, [isOverwrite, onSetupClosed]);
 
   const statusKey = UseGetFirstTimeSetupStatusKeyFn();
   const {
@@ -108,6 +115,8 @@ export function CreateAdminStep({ onSuccess, isOverwrite, onSetupClosed }: Creat
       onSuccess?.();
     },
     onError: (refusal) => {
+      const { status } = refusal as Partial<ApiError>;
+      if (status && status >= 400 && status < 500) mayBeOwnAdmin.current = false;
       setServerErrors(extractPolicyErrors(refusal) ?? []);
       if (isSetupClosedError(refusal)) onSetupClosed?.();
       // The answer may have been lost in a restart: when the account exists after all, the next try corrects it.
@@ -135,6 +144,7 @@ export function CreateAdminStep({ onSuccess, isOverwrite, onSetupClosed }: Creat
       onSetupClosed?.();
       return;
     }
+    mayBeOwnAdmin.current = true;
     createUser({
       body: {
         username: trimmedUsername,

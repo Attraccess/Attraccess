@@ -15,8 +15,5 @@
   "actions": {
     "create": "Create admin account"
   },
-  "validationError": {
-    "passwordsDoNotMatch": "The passwords do not match."
-  },
   "creating": "Creating account..."
 }

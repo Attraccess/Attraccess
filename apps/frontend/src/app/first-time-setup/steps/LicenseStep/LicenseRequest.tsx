@@ -13,7 +13,7 @@ import {
 import { CopyInstanceIdButton } from '../../../../components/licenseRequest/CopyInstanceIdButton';
 import { LicenseRequestMailLink } from '../../../../components/licenseRequest/LicenseRequestMailLink';
 import { LICENSE_CONTACT_EMAIL } from '../../../../components/licenseRequest/licenseRequestMailto';
-import { isSetupClosedError } from '../../setupClosedError';
+import { isSetupClosedError } from '../../../../utils/apiError';
 import en from './en.json';
 import de from './de.json';
 
@@ -50,7 +50,7 @@ export function LicenseRequest({
 }: Readonly<LicenseRequestProps>) {
   const { t } = useTranslations({ en, de });
   /** What "Check again" found, when the step does not say it anyway. */
-  const [checkResult, setCheckResult] = useState<'notYet' | 'loadFailed' | null>(null);
+  const [checkResult, setCheckResult] = useState<'notYet' | 'noAnswer' | 'loadFailed' | null>(null);
   const queryClient = useQueryClient();
   const {
     data: status,
@@ -67,7 +67,7 @@ export function LicenseRequest({
       const setup = queryClient.getQueryData<FirstTimeSetupStatusDto>(UseGetFirstTimeSetupStatusKeyFn());
       // With a license the step says so itself.
       if (setup?.stepsCompleted.license) return;
-      if (next.connection !== 'unreachable') setCheckResult('notYet');
+      setCheckResult(next.connection === 'unreachable' ? 'noAnswer' : 'notYet');
     },
     onError(error) {
       if (isSetupClosedError(error)) {

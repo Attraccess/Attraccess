@@ -18,7 +18,7 @@ import { Button, PasswordInput, StatusAlert, useTranslations } from '@attraccess
 import { CommunityLicenseButton } from '../../../../components/CommunityLicenseButton';
 import { ApiErrorAlert } from '../../../../components/ApiErrorAlert';
 import { useToastMessage } from '../../../../components/toastProvider';
-import { isSetupClosedError } from '../../../first-time-setup/setupClosedError';
+import { isSetupClosedError } from '../../../../utils/apiError';
 import API_ERROR_TRANSLATIONS_DE from '../../../../global-translations/api-errors.de.json';
 import API_ERROR_TRANSLATIONS_EN from '../../../../global-translations/api-errors.en.json';
 import en from './en.json';

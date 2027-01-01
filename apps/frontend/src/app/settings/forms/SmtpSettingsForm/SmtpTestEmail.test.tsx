@@ -24,10 +24,11 @@ const refusal = (status: number, body: object) =>
     'refused',
   );
 const closed = vi.fn();
+const sent = vi.fn();
 const validate = vi.fn();
 const form = (smtp = SMTP) => (
   <QueryClientProvider client={queryClient}>
-    <SmtpTestEmail smtp={smtp} validateSettings={validate} onSetupClosed={closed} />
+    <SmtpTestEmail smtp={smtp} validateSettings={validate} showsResult onSend={sent} onSetupClosed={closed} />
   </QueryClientProvider>
 );
 let queryClient: QueryClient;
@@ -51,23 +52,41 @@ it('sends the values in the form to the entered address and announces the result
   expect(request.mock.calls[0][0]).toEqual({ body: { smtp: SMTP, recipient: 'me@example.org', language: 'en' } });
 });
 
+it.each(['first.last+tag@mail.example.org', 'jörg@müller.example', "o'neil@xn--mller-kva.example"])(
+  'accepts the recipient %s',
+  async (address) => {
+    render(form());
+    await userEvent.setup().type(recipient(), address);
+    await send();
+    await waitFor(() => expect(request).toHaveBeenCalledOnce());
+    expect(sent).toHaveBeenCalledOnce();
+  },
+);
+
 it('sends with Enter in the address field instead of going on', async () => {
   render(form());
   await userEvent.setup().type(recipient(), 'me@example.org{Enter}');
   await waitFor(() => expect(request).toHaveBeenCalledOnce());
 });
 
-it.each(['', 'nobody', 'a@example.org, b@example.org', 'Me <me@example.org>'])(
-  'explains the recipient "%s" at the field without a request',
-  async (address) => {
-    render(form());
-    if (address) await userEvent.setup().type(recipient(), address);
-    await send();
-    expect(screen.getByText(en.test.recipient.invalid)).toBeInTheDocument();
-    expect(recipient()).toHaveFocus();
-    expect(request).not.toHaveBeenCalled();
-  },
-);
+it.each([
+  '',
+  'nobody',
+  'a@example.org, b@example.org',
+  'Me <me@example.org>',
+  'me@example.o',
+  'me@example..org',
+  'me@example.org.',
+  '.me@example.org',
+  'me@192.168.1.5',
+])('explains the recipient "%s" at the field without a request', async (address) => {
+  render(form());
+  if (address) await userEvent.setup().type(recipient(), address);
+  await send();
+  expect(screen.getByText(en.test.recipient.invalid)).toBeInTheDocument();
+  expect(recipient()).toHaveFocus();
+  expect(request).not.toHaveBeenCalled();
+});
 
 it('sends nothing while mail fields are missing', async () => {
   validate.mockReturnValue(false);

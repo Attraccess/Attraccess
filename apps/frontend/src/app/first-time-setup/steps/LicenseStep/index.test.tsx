@@ -30,6 +30,7 @@ const state = vi.hoisted(() => ({
   checkCallbacks: undefined as unknown,
   connection: undefined as unknown,
   connectionFailed: false,
+  connectionError: null as Error | null,
   connectionOptions: undefined as { enabled: boolean; refetchInterval: number } | undefined,
 }));
 vi.mock('@attraccess/react-query-client', async (original) => ({
@@ -40,7 +41,11 @@ vi.mock('@attraccess/react-query-client', async (original) => ({
   },
   useGetFirstTimeSetupLicenseServer: (_client: unknown, _key: unknown, options: typeof state.connectionOptions) => {
     state.connectionOptions = options;
-    return { data: state.connection, isFetchedAfterMount: !!state.connection || state.connectionFailed };
+    return {
+      data: state.connection,
+      error: state.connectionError,
+      isFetchedAfterMount: !!state.connection || state.connectionFailed,
+    };
   },
   useCheckFirstTimeSetupLicense: (_key: unknown, callbacks: unknown) => {
     state.checkCallbacks = callbacks;
@@ -100,7 +105,8 @@ const mail = () => decodeURIComponent(screen.getByRole('link', { name: 'Write em
 
 beforeEach(() => {
   vi.clearAllMocks();
-  Object.assign(state, { connection: undefined, connectionFailed: false, saving: false, saveError: null });
+  Object.assign(state, { connection: undefined, connectionFailed: false, connectionError: null });
+  Object.assign(state, { saving: false, saveError: null, saveCallbacks: undefined });
   queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
 });
 
@@ -213,6 +219,7 @@ describe('LicenseStep', () => {
     state.connection = unreachable;
     view.rerender(<LicenseStep {...props} />);
     announced('The license server cannot be reached');
+    announced('The license server did not answer');
     expect(screen.queryByText('No license yet')).not.toBeInTheDocument();
 
     act(() => callbacks.onError(new Error('Bad gateway')));
@@ -221,12 +228,36 @@ describe('LicenseStep', () => {
     await waitFor(() => expect(requests).toHaveBeenCalledTimes(3));
   });
 
-  it('leaves the step when the setup was finished elsewhere', async () => {
+  const closed = apiError(403, 'First-time setup is no longer available');
+
+  it.each([
+    ['community license', ['Yes, private']],
+    ['key', ['No, any other use', 'Yes, enter key']],
+  ])('leaves the step when saving a %s shows that the setup was finished elsewhere', async (_case, buttons) => {
+    render(<LicenseStep {...props} />, { wrapper });
+    for (const name of buttons) await userEvent.setup().click(screen.getByRole('button', { name: new RegExp(name) }));
+    act(() => (state.saveCallbacks as Callbacks).onError(closed));
+    expect(props.onSetupClosed).toHaveBeenCalledOnce();
+  });
+
+  it('shows on the page why the community license could not be stored', async () => {
+    state.saveError = apiError(500, 'broken');
+    render(<LicenseStep {...props} />, { wrapper });
+    await userEvent.setup().click(screen.getByRole('button', { name: /Yes, private/ }));
+    expect(screen.getByRole('alert')).toBeInTheDocument();
+  });
+
+  it('leaves the step when reading the connection shows that the setup was finished elsewhere', async () => {
+    const view = await openRequest(connected);
+    state.connectionError = closed;
+    view.rerender(<LicenseStep {...props} />);
+    expect(props.onSetupClosed).toHaveBeenCalledOnce();
+  });
+
+  it('leaves the step when "Check again" shows that the setup was finished elsewhere', async () => {
     await openRequest(connected);
-    const closed = apiError(403, 'First-time setup is no longer available');
     act(() => (state.checkCallbacks as Callbacks).onError(closed));
-    act(() => (state.saveCallbacks as Callbacks | undefined)?.onError(closed));
-    expect(props.onSetupClosed).toHaveBeenCalled();
+    expect(props.onSetupClosed).toHaveBeenCalledOnce();
     expect(screen.queryByText('The connection to the license server could not be checked')).not.toBeInTheDocument();
   });
 

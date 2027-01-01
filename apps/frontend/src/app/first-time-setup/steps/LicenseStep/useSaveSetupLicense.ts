@@ -5,7 +5,7 @@ import {
   UseGetFirstTimeSetupStatusKeyFn,
   UseGetSystemSettingsKeyFn,
 } from '@attraccess/react-query-client';
-import { isSetupClosedError } from '../../setupClosedError';
+import { isSetupClosedError } from '../../../../utils/apiError';
 
 /** Stores a license key without a sign-in; the API refuses an invalid one. For CommunityLicense and LicenseKeyForm. */
 export function useSaveSetupLicense(onSuccess: () => void, onSetupClosed: () => void) {

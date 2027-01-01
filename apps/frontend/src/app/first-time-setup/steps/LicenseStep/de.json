@@ -42,6 +42,10 @@
       "title": "Noch keine Lizenz",
       "description": "Sie kommt hier von selbst an, sobald sie zugewiesen ist."
     },
+    "noAnswer": {
+      "title": "Der Lizenzserver hat nicht geantwortet",
+      "description": "Attraccess versucht es weiter. Sie können auch einen Lizenzschlüssel eingeben."
+    },
     "connecting": "Verbindung zum Lizenzserver wird hergestellt. Ihre Instanz-ID erscheint gleich hier.",
     "off": {
       "title": "Der Lizenzserver ist ausgeschaltet",

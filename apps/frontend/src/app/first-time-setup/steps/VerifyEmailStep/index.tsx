@@ -5,10 +5,9 @@ import { Link } from '@heroui/react';
 import { Button, StatusAlert, useTranslations } from '@attraccess/plugins-frontend-ui';
 import API_ERROR_TRANSLATIONS_DE from '../../../../global-translations/api-errors.de.json';
 import API_ERROR_TRANSLATIONS_EN from '../../../../global-translations/api-errors.en.json';
+import { SETUP_UNAVAILABLE_MESSAGE } from '../../../../utils/apiError';
 import en from './en.json';
 import de from './de.json';
-
-const SETUP_CLOSED = 'First-time setup is no longer available';
 
 interface VerifyEmailStepProps {
   /** The address is confirmed, or the setup is recorded as done: signing in works. */
@@ -28,8 +27,8 @@ export function VerifyEmailStep({
   onCorrectAdminDetails,
 }: Readonly<VerifyEmailStepProps>) {
   const { t } = useTranslations({
-    en: { ...en, closed: API_ERROR_TRANSLATIONS_EN[SETUP_CLOSED] },
-    de: { ...de, closed: API_ERROR_TRANSLATIONS_DE[SETUP_CLOSED] },
+    en: { ...en, closed: API_ERROR_TRANSLATIONS_EN[SETUP_UNAVAILABLE_MESSAGE] },
+    de: { ...de, closed: API_ERROR_TRANSLATIONS_DE[SETUP_UNAVAILABLE_MESSAGE] },
   });
   const navigate = useNavigate();
   const content = useRef<HTMLDivElement>(null);

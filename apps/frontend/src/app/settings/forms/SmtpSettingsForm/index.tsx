@@ -13,7 +13,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Button, LabeledSwitch, PasswordInput, useTranslations } from '@attraccess/plugins-frontend-ui';
 import { useToastMessage } from '../../../../components/toastProvider';
-import { isSetupClosedError } from '../../../first-time-setup/setupClosedError';
+import { isSetupClosedError } from '../../../../utils/apiError';
 import { SmtpErrorAlert } from './SmtpErrorAlert';
 import { SmtpTestEmail } from './SmtpTestEmail';
 import API_ERROR_TRANSLATIONS_DE from '../../../../global-translations/api-errors.de.json';
@@ -34,6 +34,8 @@ export type SmtpSettingsFormProps = {
 };
 
 const MAX_PORT = 65_535;
+/** The From address may come with a name: `Name <name@example.com>`. */
+const CONTAINS_ADDRESS = /[^\s@<>]@[^\s@<>]/;
 
 function isPort(value: string): boolean {
   const port = Number(value);
@@ -65,6 +67,9 @@ export function SmtpSettingsForm({
   const [showsErrors, setShowsErrors] = useState(false);
   /** The first field with an error gets the focus once it is marked. */
   const [focusesError, setFocusesError] = useState(false);
+
+  /** Only the last result is shown: an older one can contradict it. */
+  const [lastAttempt, setLastAttempt] = useState<'test' | 'save'>('save');
 
   const { data: settings, isLoading } = useGetSystemSettings({}, undefined, {
     enabled: variant === 'standalone',
@@ -139,7 +144,7 @@ export function SmtpSettingsForm({
     pass: smtpPass || undefined,
     from: smtpFrom.trim(),
   };
-  const isInvalid = { host: !smtp.host, port: !isPort(smtpPort), from: !smtp.from };
+  const isInvalid = { host: !smtp.host, port: !isPort(smtpPort), from: !CONTAINS_ADDRESS.test(smtp.from) };
   const hasErrors = Object.values(isInvalid).some(Boolean);
 
   const validate = () => {
@@ -155,6 +160,7 @@ export function SmtpSettingsForm({
 
   const handleSubmit = () => {
     if (isSaving || !validate()) return;
+    setLastAttempt('save');
     if (endpoint === 'first-time-setup') {
       saveSettingsFirstTimeSetup({ body: { smtp } });
     } else {
@@ -247,10 +253,18 @@ export function SmtpSettingsForm({
         <Description>{t('inputs.from.description')}</Description>
         <FieldError>{t('inputs.from.invalid')}</FieldError>
       </TextField>
-      {variant === 'wizard' && <SmtpTestEmail smtp={smtp} validateSettings={validate} onSetupClosed={onSetupClosed} />}
       {variant === 'wizard' && (
-        <div role="status" className="empty:hidden">
-          {!!setupError && <SmtpErrorAlert error={setupError} isSentToSender />}
+        <SmtpTestEmail
+          smtp={smtp}
+          validateSettings={validate}
+          showsResult={lastAttempt === 'test'}
+          onSend={() => setLastAttempt('test')}
+          onSetupClosed={onSetupClosed}
+        />
+      )}
+      {variant === 'wizard' && (
+        <div role="status" className="empty:-mt-4">
+          {lastAttempt === 'save' && !!setupError && <SmtpErrorAlert error={setupError} isSentToSender />}
         </div>
       )}
       <Button variant="primary" onPress={handleSubmit} isPending={isSaving} isDisabled={showLoading}>

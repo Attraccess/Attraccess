@@ -1,6 +1,5 @@
 {
   "service": {
-    "none": "Deaktiviert",
     "smtp": "SMTP",
     "outlook": "Outlook 365"
   },
@@ -28,7 +27,7 @@
     "pass": {
       "label": "Passwort",
       "description": "Nur nötig, wenn Ihr Mailserver eine Anmeldung verlangt.",
-      "keep": "Leer lassen, um das aktuelle Passwort beizubehalten."
+      "keep": "Leer lassen, um das aktuelle Passwort beizubehalten. Wenn Sie den Host ändern, geben Sie Benutzername und Passwort neu ein."
     },
     "from": {
       "label": "Absenderadresse",

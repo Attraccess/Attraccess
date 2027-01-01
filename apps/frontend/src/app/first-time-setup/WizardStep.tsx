@@ -2,6 +2,9 @@ import { type ReactNode, useEffect, useRef } from 'react';
 import { AccordionBody, AccordionHeading, AccordionItem, AccordionPanel, AccordionTrigger } from '@heroui/react';
 import { CheckCircle2Icon } from 'lucide-react';
 
+/** The panels open and close for 200 ms. */
+const PANEL_ANIMATION_MS = 250;
+
 interface WizardStepProps {
   id: string;
   title: string;
@@ -20,11 +23,14 @@ export function WizardStep({ id, title, isDone, isOpen, isLocked, children }: Re
   useEffect(() => {
     const hasOpened = isOpen && !wasOpen.current;
     wasOpen.current = isOpen;
-    if (!hasOpened) return;
+    if (!hasOpened) return undefined;
     const focused = document.activeElement;
     if (focused === document.body || focused?.closest('[data-slot="accordion-panel"]')) {
       trigger.current?.focus({ preventScroll: true });
     }
+    // A long step that closes above takes this one out of view.
+    const timer = setTimeout(() => trigger.current?.scrollIntoView?.({ block: 'nearest' }), PANEL_ANIMATION_MS);
+    return () => clearTimeout(timer);
   }, [isOpen]);
 
   return (

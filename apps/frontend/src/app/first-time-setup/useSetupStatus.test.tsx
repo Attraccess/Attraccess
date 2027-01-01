@@ -13,7 +13,8 @@ vi.mock('@attraccess/react-query-client', async (original) => ({
   UseGetSystemLanguageKeyFn: () => ['system-language'],
   useGetFirstTimeSetupStatus: (_client: unknown, _key: unknown, options: object) =>
     useQuery({ queryKey: ['setup-status'], queryFn: api.status, ...options }),
-  useGetSystemLanguage: () => useQuery({ queryKey: ['system-language'], queryFn: api.language }),
+  useGetSystemLanguage: (_client: unknown, _key: unknown, options: object) =>
+    useQuery({ queryKey: ['system-language'], queryFn: api.language, ...options }),
 }));
 
 const STATUS = { available: true, stepsCompleted: { app: true, smtp: true, license: true, admin: false } };
@@ -21,8 +22,8 @@ const noAnswer = () => new Promise(() => undefined);
 const wait = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms));
 
 function Probe() {
-  const { isReady, hasFailed, isRetrying, retry } = useSetupStatus();
-  if (isReady) return <p>Wizard</p>;
+  const { isReady, hasFailed, isRetrying, retry, isLanguageConfigured } = useSetupStatus();
+  if (isReady) return <p>{isLanguageConfigured ? 'Wizard' : 'Wizard at the wrong step'}</p>;
   return hasFailed ? <SetupLoadError isRetrying={isRetrying} onRetry={retry} /> : <p>Spinner</p>;
 }
 let queryClient: QueryClient;
@@ -101,6 +102,31 @@ it('opens by itself when a later try in the background succeeds', async () => {
   await wait(14_000);
   api.status.mockResolvedValue(STATUS);
   await wait(6_000);
+  expect(screen.getByText('Wizard')).toBeInTheDocument();
+});
+
+it('waits for the language, too, when the server was away while the page loaded', async () => {
+  api.status.mockRejectedValue(new Error('Bad gateway'));
+  api.language.mockRejectedValue(new Error('Bad gateway'));
+  show();
+  await wait(14_000);
+  api.status.mockResolvedValue(STATUS);
+  await wait(6_000);
+  expect(screen.getByRole('alert')).toBeInTheDocument();
+  api.language.mockResolvedValue({ configured: true });
+  await wait(14_000);
+  expect(screen.getByText('Wizard')).toBeInTheDocument();
+});
+
+it('offers a retry when only the language gets no answer', async () => {
+  api.status.mockResolvedValue(STATUS);
+  api.language.mockImplementation(noAnswer);
+  show();
+  await wait(10_000);
+  api.language.mockResolvedValue({ configured: true });
+  fireEvent.click(retryButton());
+  await wait(0);
+  await wait(0);
   expect(screen.getByText('Wizard')).toBeInTheDocument();
 });
 

@@ -151,7 +151,7 @@ export function PasswordField(props: PasswordFieldProps) {
       )}
 
       {showsGeneratedInline && (
-        <div role="status" className="text-sm text-muted empty:hidden">
+        <div role="status" className="text-sm text-muted empty:-mt-3">
           {generatedNotice?.password === value ? generatedNotice.text : null}
         </div>
       )}

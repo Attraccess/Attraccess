@@ -13,7 +13,7 @@ interface SmtpErrorAlertProps {
   isSentToSender?: boolean;
 }
 
-/** Says in plain words why the mail server could not be used, and what to check. */
+/** Says in plain words why the mail server could not be used, and what to check. For a live region. */
 export function SmtpErrorAlert({ error, isSentToSender = false }: Readonly<SmtpErrorAlertProps>) {
   const { t } = useTranslations({ en, de });
   const apiError = error as ApiError;
@@ -27,7 +27,7 @@ export function SmtpErrorAlert({ error, isSentToSender = false }: Readonly<SmtpE
       </StatusAlert>
     );
   }
-  if (!isSmtpFailureCode(code)) return <ApiErrorAlert error={error} />;
+  if (!isSmtpFailureCode(code)) return <ApiErrorAlert error={error} isInLiveRegion />;
 
   const reason = code === SmtpFailureCode.RecipientRefused && isSentToSender ? SmtpFailureCode.SenderRefused : code;
   return (

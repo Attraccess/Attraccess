@@ -91,6 +91,13 @@ export function FirstTimeSetupPage() {
     setWasRefused(false);
     setChosenStep('step-5');
   };
+  const showedLoadError = useRef(false);
+  if (!isReady && hasFailed) showedLoadError.current = true;
+  const page = useRef<HTMLDivElement>(null);
+  // "Try again" is gone with the error page: keyboard and screen reader go on at the wizard.
+  useEffect(() => {
+    if (isReady && showedLoadError.current && document.activeElement === document.body) page.current?.focus();
+  }, [isReady]);
   const handleSetupClosed = useCallback(async () => {
     setWasRefused(true);
     const queryKey = UseGetFirstTimeSetupStatusKeyFn();
@@ -109,7 +116,7 @@ export function FirstTimeSetupPage() {
   }
 
   return (
-    <div className="flex flex-col gap-6 max-w-3xl mx-auto">
+    <div ref={page} tabIndex={-1} className="flex flex-col gap-6 max-w-3xl mx-auto outline-none">
       <PageHeader title={t('title')} subtitle={t('subtitle')} icon={<Settings2Icon size={20} />} />
 
       <Accordion

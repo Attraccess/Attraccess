@@ -18,8 +18,27 @@ vi.mock('@attraccess/plugins-frontend-ui', async (importOriginal) => ({
     useTranslations: () => ({ t: (key: string) => key, tExists: () => false }),
   }))()),
 }));
-vi.mock('./SmtpTestEmail', () => ({ SmtpTestEmail: () => null }));
-vi.mock('./SmtpErrorAlert', () => ({ SmtpErrorAlert: ({ error }: { error: Error }) => <p>{error.message}</p> }));
+vi.mock('./SmtpTestEmail', () => ({
+  SmtpTestEmail: (props: {
+    smtp: object;
+    validateSettings: () => boolean;
+    showsResult: boolean;
+    onSend: () => void;
+  }) => (
+    <>
+      <button type="button" onClick={() => props.validateSettings() && props.onSend()}>
+        Test
+      </button>
+      <span data-testid="tested">{JSON.stringify(props.smtp)}</span>
+      {props.showsResult && <p>Test result</p>}
+    </>
+  ),
+}));
+vi.mock('./SmtpErrorAlert', () => ({
+  SmtpErrorAlert: ({ error, isSentToSender }: { error: Error; isSentToSender?: boolean }) => (
+    <p>{`${error.message}${isSentToSender ? ' to the sender' : ''}`}</p>
+  ),
+}));
 vi.mock('../../../../components/toastProvider', () => ({
   useToastMessage: () => ({ success: state.success, apiError: state.error }),
 }));
@@ -122,7 +141,7 @@ it('validates wizard fields, saves through first-time setup, and advances only a
   act(() => state.options.onError(new Error('failed')));
   view.rerender(form());
   // On the page: a toast would cover the buttons.
-  expect(screen.getByText('failed')).toBeTruthy();
+  expect(screen.getByRole('status').textContent).toBe('failed to the sender');
   expect(state.error).not.toHaveBeenCalled();
   expect(next).not.toHaveBeenCalled();
   act(() => state.options.onSuccess());
@@ -142,4 +161,46 @@ it('promises to keep the password only when one can be stored', () => {
   expect(screen.getByText('inputs.pass.description')).toBeTruthy();
   view.rerender(<SmtpSettingsForm variant="wizard" endpoint="first-time-setup" isStored />);
   expect(screen.getByText('inputs.pass.keep')).toBeTruthy();
+});
+const fill = (values: Record<string, string>) => {
+  for (const [name, value] of Object.entries(values)) {
+    fireEvent.change(screen.getByLabelText(`inputs.${name}.label`), { target: { value } });
+  }
+};
+it('tests the values that "Next" sends, and shows only the newest of both results', () => {
+  state.setupError = new Error('failed');
+  render(<SmtpSettingsForm variant="wizard" endpoint="first-time-setup" />);
+  const press = (name: string) => fireEvent.click(screen.getByRole('button', { name }));
+  press('Test');
+  expect(screen.getByText('inputs.host.invalid')).toBeTruthy();
+  expect(screen.queryByText('Test result')).toBeNull();
+  fill({ host: 'mail.example', port: '587', from: 'Space <space@example.com>' });
+  press('Test');
+  expect(screen.getByText('Test result')).toBeTruthy();
+  expect(screen.queryByText(/failed/)).toBeNull();
+  press('actions.next');
+  expect(screen.queryByText('Test result')).toBeNull();
+  expect(screen.getByText(/failed/)).toBeTruthy();
+  const sent = state.setup.mock.calls[0][0].body.smtp;
+  expect(JSON.parse(screen.getByTestId('tested').textContent ?? '')).toEqual(JSON.parse(JSON.stringify(sent)));
+});
+it('explains a From value without an address at the field', () => {
+  render(<SmtpSettingsForm variant="wizard" endpoint="first-time-setup" />);
+  fill({ host: 'mail.example', port: '587', from: 'Attraccess' });
+  fireEvent.click(screen.getByRole('button', { name: 'actions.next' }));
+  expect(screen.getByText('inputs.from.invalid')).toBeTruthy();
+  expect(state.setup).not.toHaveBeenCalled();
+});
+it('offers the test email only in the wizard', () => {
+  render(<SmtpSettingsForm variant="standalone" endpoint="settings" />);
+  expect(screen.queryByRole('button', { name: 'Test' })).toBeNull();
+});
+it('tells the wizard when the setup was finished elsewhere', () => {
+  const closed = vi.fn();
+  render(<SmtpSettingsForm variant="wizard" endpoint="first-time-setup" onSetupClosed={closed} />);
+  act(() => state.options.onError(new Error('failed')));
+  expect(closed).not.toHaveBeenCalled();
+  const body = { message: 'First-time setup is no longer available' };
+  act(() => state.options.onError(Object.assign(new Error('refused'), { status: 403, body })));
+  expect(closed).toHaveBeenCalledOnce();
 });

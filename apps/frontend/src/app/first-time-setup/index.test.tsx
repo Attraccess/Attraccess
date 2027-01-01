@@ -8,6 +8,9 @@ const state = vi.hoisted(() => ({
   languageConfigured: false,
   languageLoading: false,
   refresh: () => undefined as void,
+  failed: false,
+  /** What the API says; the page knows it only after a request. */
+  server: undefined as unknown,
   status: undefined as
     | undefined
     | {
@@ -29,7 +32,10 @@ vi.mock('@attraccess/plugins-frontend-ui', async (importOriginal) => ({
 }));
 vi.mock('@tanstack/react-query', () => ({
   useQueryClient: () => ({
-    invalidateQueries: async () => state.refresh(),
+    invalidateQueries: async () => {
+      if (state.server) state.status = state.server as typeof state.status;
+      state.refresh();
+    },
     getQueryData: () => state.status,
   }),
 }));
@@ -44,7 +50,7 @@ vi.mock('@attraccess/react-query-client', () => ({
     state.statusOptions = options;
     const [, refresh] = useReducer((n: number) => n + 1, 0);
     state.refresh = refresh;
-    return { data: state.status, isLoading: state.loading };
+    return { data: state.status, isLoading: state.loading, isError: state.failed };
   },
 }));
 vi.mock('../settings/forms/AppSettingsForm', () => ({
@@ -183,6 +189,8 @@ function show() {
 }
 beforeEach(() => {
   state.loading = false;
+  state.failed = false;
+  state.server = undefined;
   state.languageConfigured = false;
   state.languageLoading = false;
   state.status = { available: true };
@@ -201,8 +209,23 @@ it('waits for the language before it opens the first missing step', async () => 
   fireEvent.click(screen.getByRole('button', { name: 'steps.app' }));
   expect(screen.getByTestId('license-props').textContent).toBe('closed https://space.example');
 });
+it('offers another try when the status cannot be loaded, and gives the focus to the wizard afterwards', async () => {
+  state.status = undefined;
+  state.failed = true;
+  show();
+  const retry = await screen.findByRole('button', { name: 'loadFailed.retry' });
+  expect(screen.getByRole('alert').textContent).toContain('loadFailed.title');
+  retry.focus();
+  state.failed = false;
+  state.status = { available: true };
+  act(() => state.refresh());
+  await expectOpen('app');
+  expect(document.activeElement?.contains(step('app'))).toBe(true);
+  expect(document.body).not.toHaveFocus();
+});
 it('waits for setup status and redirects when setup is unavailable', () => {
   state.loading = true;
+  state.status = undefined;
   const view = show();
   expect(screen.getByText('loading')).toBeTruthy();
   view.unmount();
@@ -300,7 +323,10 @@ it.each([
   state.status = { available: true, stepsCompleted: steps };
   show();
   const refused = await screen.findByRole('button', { name });
+  const known = state.status;
   reportAdmin({});
+  state.server = state.status;
+  state.status = known;
   await act(async () => fireEvent.click(refused));
   await expectOpen('verify');
   expect(screen.getByText('Confirm first')).toBeTruthy();
@@ -400,7 +426,8 @@ it('marks the license step as done when a license arrives, and stays on it', asy
   };
   expect(refetchInterval({ state: { data: state.status } })).toBeLessThanOrEqual(10_000);
   state.status = { available: true, stepsCompleted: { app: true, smtp: true, license: true } };
-  expect(refetchInterval({ state: { data: state.status } })).toBe(false);
+  // Still asked for: someone else can create the administrator.
+  expect(refetchInterval({ state: { data: state.status } })).toBeLessThanOrEqual(10_000);
   act(() => state.refresh());
   expect(screen.getByRole('button', { name: 'steps.license' }).querySelector('.text-success')).not.toBeNull();
   fireEvent.click(await screen.findByRole('button', { name: 'Next' }));

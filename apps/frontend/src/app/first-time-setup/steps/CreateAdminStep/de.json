@@ -15,8 +15,5 @@
   "actions": {
     "create": "Admin-Konto anlegen"
   },
-  "validationError": {
-    "passwordsDoNotMatch": "Die Passwörter stimmen nicht überein."
-  },
   "creating": "Konto wird erstellt..."
 }

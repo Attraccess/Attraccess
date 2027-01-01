@@ -42,6 +42,10 @@
       "title": "No license yet",
       "description": "It arrives here by itself as soon as it is assigned."
     },
+    "noAnswer": {
+      "title": "The license server did not answer",
+      "description": "Attraccess keeps trying. You can also enter a license key."
+    },
     "connecting": "Connecting to the license server. Your Instance ID appears here in a moment.",
     "off": {
       "title": "The license server is switched off",
