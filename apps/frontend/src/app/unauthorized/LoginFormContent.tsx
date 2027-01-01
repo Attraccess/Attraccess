@@ -299,6 +299,8 @@ export function LoginFormContent(props: Readonly<LoginFormProps>) {
                   onChange={changeTwoFactorCode}
                   isDisabled={isPending}
                   autoFocus
+                  // Authenticator apps show the code as "123 456", and a copy may carry the space with it.
+                  pasteTransformer={(pasted) => pasted.replace(/[\s-]/g, '')}
                   data-cy="login-form-two-factor-input"
                 />
               </>

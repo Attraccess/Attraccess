@@ -503,6 +503,18 @@ describe('LoginForm credential and authenticator steps', () => {
     expect(loginMock).toHaveBeenCalledTimes(3);
   });
 
+  it('takes a pasted code with spaces', async () => {
+    loginMock.mockRejectedValueOnce(apiFailure('TwoFactorRequired')).mockResolvedValueOnce({});
+    const user = userEvent.setup();
+    renderLogin();
+    await submitCredentials(user);
+    await user.paste(' 123 456 ');
+    await waitFor(() =>
+      expect(loginMock).toHaveBeenLastCalledWith(expect.objectContaining({ twoFactorCode: '123456' })),
+    );
+    expect(loginMock).toHaveBeenCalledTimes(2);
+  });
+
   it('signs in with a recovery code instead of the authenticator code, and can switch back', async () => {
     loginMock.mockRejectedValueOnce(apiFailure('TwoFactorRequired')).mockResolvedValueOnce({});
     const user = userEvent.setup();
