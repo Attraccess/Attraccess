@@ -171,6 +171,14 @@
     "title": "Ungültiger Zwei-Faktor-Code",
     "description": "Der Code ist ungültig oder abgelaufen. Bitte versuchen Sie es erneut."
   },
+  "First-time setup is already complete": {
+    "title": "Die Einrichtung ist bereits abgeschlossen",
+    "description": "Die Einrichtung wurde bereits beendet. Melden Sie sich mit Ihrem Konto an."
+  },
+  "First-time setup is no longer available": {
+    "title": "Es gibt bereits einen Administrator",
+    "description": "Bestätigen Sie die Adresse mit dem Link in der E-Mail und melden Sie sich dann an. Die Einstellungen können Sie später unter „Einstellungen“ ändern."
+  },
   "TwoFactorSetupRequired": {
     "title": "Zwei-Faktor-Setup erforderlich",
     "description": "Für Ihr Konto muss die Zwei-Faktor-Authentifizierung aktiviert werden, bevor Sie fortfahren können."

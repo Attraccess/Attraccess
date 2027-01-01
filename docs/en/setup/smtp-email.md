@@ -36,6 +36,8 @@ The password is never shown again. Leave the field empty to keep the stored one.
 
 If emails fail repeatedly, everyone with **Manage System Settings** gets a [system alert](settings/system-alerts.md) in the app. It goes away after the next successful email or when you save the settings again.
 
+If saving under **Settings** > **Email** fails, the message says why. The [setup wizard](setup/first-time-setup.md) explains the same problems itself and can send a test email first.
+
 | Message                         | What to check                                               |
 | ------------------------------- | ----------------------------------------------------------- |
 | Could not connect, or timed out | Host, port and the firewall of your server                  |

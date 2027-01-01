@@ -19,6 +19,7 @@ import {
 } from '../plugin-system/audit/audit-registry';
 import { SettingsStoreService } from '../settings/settings-store.service';
 import { SettingsController } from '../settings/settings.controller';
+import { FirstTimeSetupMailService } from '../settings/first-time-setup-mail.service';
 import { SettingsAdministrationService } from '../settings/settings-administration.service';
 import { AuditQueryService } from './audit-query.service';
 import { PluginAuditHost } from './plugin-audit-host';
@@ -104,6 +105,7 @@ describe('audit domains through migrated storage and the admin HTTP API', () => 
         { provide: AuditQueryService, useFactory: () => new AuditQueryService(audit, store) },
         { provide: AuditPhotosService, useValue: {} },
         SettingsAdministrationService,
+        { provide: FirstTimeSetupMailService, useValue: {} },
         {
           provide: SettingsService,
           useValue: settings,

@@ -1,6 +1,5 @@
 {
   "service": {
-    "none": "Disabled",
     "smtp": "SMTP",
     "outlook": "Outlook 365"
   },
@@ -10,11 +9,13 @@
     },
     "host": {
       "label": "Host",
-      "description": "SMTP server host name."
+      "description": "SMTP server host name.",
+      "invalid": "Enter the host name of your mail server."
     },
     "port": {
       "label": "Port",
-      "description": "SMTP server port."
+      "description": "SMTP server port.",
+      "invalid": "Enter a port between 1 and 65535."
     },
     "secure": {
       "label": "Use TLS"
@@ -25,11 +26,13 @@
     },
     "pass": {
       "label": "Password",
-      "description": "Leave empty to keep the current password."
+      "description": "Only needed if your mail server requires a sign-in.",
+      "keep": "Leave empty to keep the current password. If you change the host, enter username and password again."
     },
     "from": {
       "label": "From address",
-      "description": "Default sender address for outgoing emails."
+      "description": "Default sender address for outgoing emails.",
+      "invalid": "Enter the address the emails come from."
     }
   },
   "actions": {
@@ -40,5 +43,56 @@
   "success": {
     "title": "Settings saved",
     "description": "Your changes have been applied."
+  },
+  "test": {
+    "recipient": {
+      "label": "Send a test email to (optional)",
+      "description": "Try the values above before you go on. Nothing is stored.",
+      "invalid": "Enter one valid email address, for example name@example.com."
+    },
+    "send": "Send test email",
+    "sending": "Sending…",
+    "success": {
+      "title": "The mail server accepted the test email",
+      "description": "It is on its way to {{recipient}}. Check the inbox and the spam folder."
+    }
+  },
+  "failure": {
+    "SMTP_HOST_NOT_FOUND": {
+      "title": "The mail server was not found",
+      "description": "Check the spelling of the host."
+    },
+    "SMTP_CONNECTION_REFUSED": {
+      "title": "The mail server refuses the connection",
+      "description": "Check the host and the port, whether the mail server is running, and whether a firewall blocks the connection."
+    },
+    "SMTP_TIMEOUT": {
+      "title": "The mail server does not answer",
+      "description": "Check the host and the port, and whether a firewall blocks the connection. On port 465, “Use TLS” must be on."
+    },
+    "SMTP_TLS_FAILED": {
+      "title": "No secure connection to the mail server",
+      "description": "Turn “Use TLS” on for port 465 and off for port 587. If that is right, the certificate of the mail server may be invalid."
+    },
+    "SMTP_LOGIN_REFUSED": {
+      "title": "The mail server refuses the sign-in",
+      "description": "Check the username and the password. Some providers need an app password instead of your normal one."
+    },
+    "SMTP_SENDER_REFUSED": {
+      "title": "The mail server refuses the From address",
+      "description": "Check the From address. Most mail servers only accept the address of the account you sign in with."
+    },
+    "SMTP_RECIPIENT_REFUSED": {
+      "title": "The mail server refuses the recipient",
+      "description": "Check the address. Some mail servers only send to other domains after a sign-in: then enter the username and the password."
+    },
+    "SMTP_FAILED": {
+      "title": "The email could not be sent",
+      "description": "Check all values. The log of the Attraccess server shows the answer of the mail server."
+    },
+    "tooMany": {
+      "title": "Too many attempts",
+      "description": "Wait about {{minutes}} min, then try again."
+    }
   }
 }
