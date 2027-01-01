@@ -1,19 +1,7 @@
-import { CANONICAL_MEASUREMENT_UNITS, MILLI_MEASUREMENT_UNITS } from '../../measurement-contract';
-import { CONTROLLER_CLOCK_TOLERANCE_MS } from '../../shared/clock';
-import { STALE_AFTER_MS } from '../controllers/presence';
+import { CONTROLLER_CLOCK_TOLERANCE_MS } from '../../../shared/clock';
+import { STALE_AFTER_MS } from '../../controllers/presence';
 
-/** Diagnostic consumer projection of the ATT-979 envelope; not a producer or flow protocol parser. */
-export const DIAGNOSTIC_CATEGORIES = [
-  'heartbeat',
-  'state',
-  'measurements',
-  'faults',
-  'acknowledgements',
-  'configuration/reported',
-];
-export const MILLI_UNITS = MILLI_MEASUREMENT_UNITS;
-// 73995720 permits exact whole units when milli encoding overflows. Preserve the transmitted unit/value.
-export const CANONICAL_UNITS: readonly string[] = CANONICAL_MEASUREMENT_UNITS;
+/** Which messages of a controller are admitted: its ATT-979 envelope against what was already heard from it. */
 export function sourceTime(value: unknown): number | null {
   if (typeof value !== 'string') return null;
   const match = /^(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2})(?:\.\d{1,3})?(Z|([+-])(\d{2}):(\d{2}))$/.exec(value);
@@ -24,21 +12,24 @@ export function sourceTime(value: unknown): number | null {
     match[2] === 'Z' ? 0 : (match[3] === '+' ? 1 : -1) * (Number(match[4]) * 60 + Number(match[5])) * 60_000;
   return new Date(time + offset).toISOString().slice(0, 19) === match[1] ? time : null;
 }
+export type Freshness = 'missing' | 'invalid' | 'future' | 'stale' | 'fresh';
+export function freshness(timestamp: string | null | undefined, now = Date.now(), maxAge = STALE_AFTER_MS): Freshness {
+  if (!timestamp) return 'missing';
+  const time = sourceTime(timestamp);
+  if (time === null) return 'invalid';
+  if (time > now + CONTROLLER_CLOCK_TOLERANCE_MS) return 'future';
+  return now - time > maxAge ? 'stale' : 'fresh';
+}
 export interface DiagnosticStream {
   activeStream?: string;
   lastSourceTime: number;
   retiredStreams: string[];
   watermarks: Record<string, { sequence: number; timestamp: number }>;
-  sequenceGaps: number;
+  /** Too many restarts to tell a new message from a replayed one. */
   trackingExhausted: boolean;
-  /**
-   * The active stream was already running when this process first heard from the controller (the API restarted, the
-   * controller did not), so the first sequence of each category is a baseline, not a gap from 0.
-   */
-  joinedMidStream?: boolean;
 }
 export function emptyStream(): DiagnosticStream {
-  return { lastSourceTime: 0, retiredStreams: [], watermarks: {}, sequenceGaps: 0, trackingExhausted: false };
+  return { lastSourceTime: 0, retiredStreams: [], watermarks: {}, trackingExhausted: false };
 }
 export function canonicalEnvelope(data: Record<string, unknown>, category: string) {
   return 'timestamp' in data || 'streamId' in data || (category !== 'heartbeat' && 'sequence' in data);
@@ -54,19 +45,23 @@ export function validEnvelope(data: Record<string, unknown>, now: number): boole
     (data.sequence as number) >= 1
   );
 }
-/** Call only after envelope and category payload validation. Never updates watermarks on rejection. */
+/**
+ * Call only after envelope and category payload validation. Never updates watermarks on rejection.
+ * `anyFirstState`: the first stream heard may also start with an old or disconnected state.
+ */
 export function admitEnvelope(
   state: DiagnosticStream,
   data: Record<string, unknown>,
   category: string,
   now: number,
+  { anyFirstState = false, maxRetired = 16 } = {},
 ): 'accepted' | 'restart' | 'rejected' {
   const stream = (data.streamId as string).toLowerCase();
   const timestamp = sourceTime(data.timestamp) as number;
   const sequence = data.sequence as number;
   if (state.retiredStreams.includes(stream) || state.trackingExhausted) return 'rejected';
   const restart = state.activeStream !== stream;
-  if (restart) {
+  if (restart && !(anyFirstState && state.activeStream === undefined && category === 'state')) {
     // A stream may only start with a message that would not already count as stale.
     if (
       !(category === 'heartbeat' || (category === 'state' && data.connected === true)) ||
@@ -74,21 +69,18 @@ export function admitEnvelope(
       timestamp < state.lastSourceTime
     )
       return 'rejected';
-    if (state.retiredStreams.length >= 16) {
-      state.trackingExhausted = true;
-      return 'rejected';
-    }
+  }
+  if (restart && state.retiredStreams.length >= maxRetired) {
+    state.trackingExhausted = true;
+    return 'rejected';
   }
   const previous = restart ? undefined : state.watermarks[category];
   if (previous && (sequence <= previous.sequence || timestamp < previous.timestamp)) return 'rejected';
   if (restart) {
-    state.joinedMidStream = state.activeStream === undefined;
     if (state.activeStream) state.retiredStreams.push(state.activeStream);
     state.activeStream = stream;
     state.watermarks = {};
   }
-  const expected = previous ? previous.sequence + 1 : state.joinedMidStream ? sequence : 1;
-  state.sequenceGaps = Math.min(Number.MAX_SAFE_INTEGER, state.sequenceGaps + Math.max(0, sequence - expected));
   state.watermarks[category] = { sequence, timestamp };
   state.lastSourceTime = Math.max(state.lastSourceTime, timestamp);
   return restart ? 'restart' : 'accepted';

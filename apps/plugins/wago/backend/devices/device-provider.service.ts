@@ -93,7 +93,7 @@ export class WagoDeviceProvider implements DeviceProvider, OnModuleInit, OnModul
     const controllerId = controllerIdOf(deviceId) ?? 0;
     const controller: ObservedController = {
       describe: () => this.directory.describe(deviceId),
-      health: () => controllerHealth(controllerId, this.live, this.wago),
+      health: () => controllerHealth(controllerId, this.live),
       read: (part, state, device) => this.reading(controllerId, part, state, device),
       failed: (error) =>
         this.context.logger.warn(`Could not read WAGO controller ${deviceId} for flows: ${String(error)}`),
