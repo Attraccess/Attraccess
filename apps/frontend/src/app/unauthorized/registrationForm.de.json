@@ -11,6 +11,16 @@
   },
   "email": "E-Mail-Adresse",
   "invalidEmail": "Geben Sie eine gültige E-Mail-Adresse ein.",
+  "errors": {
+    "serverUnreachable": {
+      "title": "Keine Verbindung zum Server",
+      "description": "Der Server ist nicht erreichbar. Prüfen Sie Ihre Verbindung und versuchen Sie es erneut."
+    },
+    "mailNotConfigured": {
+      "title": "E-Mail ist nicht eingerichtet",
+      "description": "Ihr Konto wurde nicht erstellt, weil keine Bestätigungs-E-Mail gesendet werden kann. Wenden Sie sich an einen Administrator."
+    }
+  },
   "firstName": "Vorname (optional)",
   "lastName": "Nachname (optional)",
   "password": "Passwort",

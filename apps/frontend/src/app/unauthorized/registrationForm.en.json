@@ -11,6 +11,16 @@
   },
   "email": "Email address",
   "invalidEmail": "Enter a valid email address.",
+  "errors": {
+    "serverUnreachable": {
+      "title": "No connection to the server",
+      "description": "The server cannot be reached. Check your connection and try again."
+    },
+    "mailNotConfigured": {
+      "title": "Email is not set up",
+      "description": "Your account was not created, because no confirmation email can be sent. Contact an administrator."
+    }
+  },
   "firstName": "First name (optional)",
   "lastName": "Last name (optional)",
   "password": "Password",

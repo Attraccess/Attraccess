@@ -139,6 +139,7 @@ export function PasswordField(props: PasswordFieldProps) {
             data-cy={cy('generate-password-button')}
             type="button"
             fullWidth
+            className="h-auto min-h-10 md:min-h-9 py-1.5 whitespace-normal"
           >
             <Wand2 className="h-4 w-4" />
             {t('generate')}

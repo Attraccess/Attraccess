@@ -295,6 +295,34 @@ describe('RegistrationForm', () => {
       expect(screen.queryByRole('alert')).toBeNull();
     });
 
+    it.each([
+      ['no connection', () => new TypeError('Failed to fetch'), 'serverUnreachable'],
+      [
+        'mail not set up',
+        () => new FakeApiError(400, { message: 'SMTP is not configured. Configure email before sending email.' }),
+        'mailNotConfigured',
+      ],
+    ] as const)('explains %s in the language of the visitor', async (_name, error, key) => {
+      for (const [language, labels] of [
+        ['en', en],
+        ['de', de],
+      ] as const) {
+        locale.current = language;
+        await submit(userEvent.setup(), labels);
+        act(() => createAccountOptions.current?.onError?.(error()));
+        const alert = screen.getByRole('alert');
+        expect(alert).toHaveTextContent(labels.errors[key].title);
+        expect(alert).toHaveTextContent(labels.errors[key].description);
+        expect(alert).not.toHaveTextContent(/fetch|SMTP/);
+        cleanup();
+      }
+    });
+
+    it('fails at once without a connection instead of waiting for one', () => {
+      renderForm();
+      expect(createAccountOptions.current).toMatchObject({ networkMode: 'always' });
+    });
+
     it('can be sent again unchanged, which removes the field error', async () => {
       const user = userEvent.setup();
       await submit(user);

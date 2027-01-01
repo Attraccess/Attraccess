@@ -26,7 +26,7 @@ export function UnauthorizedLayout({ children }: UnauthorizedLayoutProps) {
 
   // A size container: the picture panel fits itself to the height that is really visible (below banners, for example).
   return (
-    <div className="[container-type:size] h-[var(--vvh,100dvh)] overflow-y-auto bg-background border-t-4 border-accent max-lg:[:root:has([data-install-banner])_&]:pb-[calc(10rem+env(safe-area-inset-bottom))]">
+    <div className="[container-type:size] h-[var(--vvh,100dvh)] overflow-y-auto bg-background border-t-4 border-accent max-lg:[:root:has([data-install-banner])_&]:pb-[calc(10rem+env(safe-area-inset-bottom))] max-lg:[:root:has([data-install-banner])_&]:scroll-pb-[calc(10rem+env(safe-area-inset-bottom))]">
       <div className="flex min-h-full">
         <div
           className="dark sticky top-0 self-start min-h-[100cqh] isolate hidden lg:flex lg:w-1/2 flex-col justify-between bg-background text-foreground border-r border-separator p-12 xl:p-16 [@container_(max-height:50rem)]:p-8"

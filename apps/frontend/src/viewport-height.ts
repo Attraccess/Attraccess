@@ -16,4 +16,13 @@ export function trackVisualViewportHeight() {
     );
   sync();
   viewport.addEventListener('resize', sync);
+
+  // Safari also moves the whole page up to reveal the focused field. The shell already fits above the keyboard, so that
+  // would leave its lower part blank and the field out of sight. Move the page back and center the field in the shell,
+  // where the message below it is visible too.
+  viewport.addEventListener('scroll', () => {
+    if (viewport.scale !== 1 || viewport.offsetTop <= 0) return;
+    window.scrollTo(0, 0);
+    document.activeElement?.scrollIntoView({ block: 'center' });
+  });
 }

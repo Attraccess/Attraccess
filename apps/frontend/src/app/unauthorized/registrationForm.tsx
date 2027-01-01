@@ -78,7 +78,7 @@ export function RegistrationForm({ onHasAccount }: RegisterFormProps) {
     if (!failure) return;
     const target = { username: usernameRef, email: emailRef, password: passwordRef, form: generalErrorRef }[failure.at];
     target.current?.querySelector('input')?.focus({ preventScroll: true });
-    target.current?.scrollIntoView({ block: failure.at === 'form' ? 'nearest' : 'center' });
+    target.current?.scrollIntoView({ block: 'center' });
   }, [failure]);
 
   const clearServerErrors = useCallback(() => {
@@ -146,6 +146,8 @@ export function RegistrationForm({ onHasAccount }: RegisterFormProps) {
   );
 
   const { mutate: createUserMutate, isPending } = useCreateOneUser(undefined, {
+    // Offline, the request fails at once and says so, instead of waiting for a connection without a word.
+    networkMode: 'always',
     onSuccess: () => {
       queryClient.invalidateQueries({
         queryKey: [useFindManyKey],
