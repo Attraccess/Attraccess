@@ -45,7 +45,7 @@ Ein Reader, der Firmware hat, aber **noch nicht gekoppelt** ist, lässt sich ohn
 2. Wählen Sie den Reader in der Liste des Browsers. Fragt Ihr Computer oder Handy, ob es koppeln soll, stimmen Sie innerhalb von 30 Sekunden zu.
 3. Stellen Sie PIN, Netzwerk und Server ein wie per USB.
 
-Die Verbindung ist verschlüsselt; niemand in der Nähe kann Ihr WLAN-Passwort mitlesen. Ist der Reader gekoppelt, schließt sich die Einrichtung von selbst, und Ihr Browser zeigt **Einrichtung abgeschlossen**.
+Die Verbindung ist verschlüsselt; niemand in der Nähe kann Ihr WLAN-Passwort mitlesen. Ist der Reader gekoppelt, schließt sich die Einrichtung von selbst, und Ihr Browser zeigt **Einrichtung abgeschlossen**. Ein gekoppelter Reader, der sich nicht verbindet, kann stattdessen [Hilfe per Bluetooth](attractap/connection-help.md#hilfe-per-bluetooth) öffnen.
 
 > [!NOTE]
 > Dafür muss Attraccess über HTTPS geöffnet sein. Firefox, Safari und iPhones können Bluetooth hier nicht nutzen. In Brave schalten Sie vorher `brave://flags/#brave-web-bluetooth-api` ein.
@@ -109,16 +109,14 @@ Ziehen Sie den Griff am oberen Bildschirmrand herunter:
 
 ## Fehlerbehebung
 
-| Problem                                                          | Lösung                                                                                                                                                                                                          |
-| ---------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Der Reader verbindet sich nicht                                  | Prüfen Sie Netzwerk und Serveradresse in seinen Einstellungen. Der Reader muss Ihre Attraccess-Adresse erreichen können.                                                                                        |
-| **Sichere Verbindung fehlgeschlagen. Server oder Proxy prüfen.** | Ihr HTTPS-Zertifikat oder Ihr [Reverse-Proxy](attractap/pairing.md#reverse-proxys) ist nicht richtig eingerichtet. Selbst signierte Zertifikate funktionieren nicht.                                            |
-| **Server konnte nicht überprüft werden**                         | Der Reader wurde mit einem anderen Attraccess-Server gekoppelt. Haben Sie ihn wirklich umgezogen, entfernen Sie die Kopplung und [koppeln Sie ihn neu](attractap/pairing.md#kopplung-entfernen-erneut-koppeln). |
-| Der Code wird abgelehnt                                          | Er wechselt alle 30 Sekunden. Geben Sie den ein, der gerade zu sehen ist.                                                                                                                                       |
-| **Keine Ressourcen verfügbar**                                   | Weisen Sie dem Reader Maschinen oder Türen zu (Schritt 3).                                                                                                                                                      |
-| **Anmeldung fehlgeschlagen** bei einer Karte                     | Prüfen Sie unter **RFID-Karten**, ob die Karte registriert und aktiv ist.                                                                                                                                       |
-| Ein Reader steht unter **Veraltete Attractaps**                  | Er war mehr als 24 Stunden nicht verbunden. Prüfen Sie Strom und Netzwerk.                                                                                                                                      |
-| Der Browser findet den Reader per Bluetooth nicht                | Öffnen Sie die Bluetooth-Einrichtung erneut, bleiben Sie nah am Reader, und erlauben Sie der Seite im Browser Bluetooth.                                                                                        |
+| Problem                                                             | Lösung                                                                                                                   |
+| ------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| Der Reader verbindet sich nicht oder zeigt einen Fehler mit QR-Code | Scannen Sie den Code oder schlagen Sie die Meldung in der [Verbindungshilfe](attractap/connection-help.md) nach.         |
+| Der Code wird abgelehnt                                             | Er wechselt alle 30 Sekunden. Geben Sie den ein, der gerade zu sehen ist.                                                |
+| **Keine Ressourcen verfügbar**                                      | Weisen Sie dem Reader Maschinen oder Türen zu (Schritt 3).                                                               |
+| **Anmeldung fehlgeschlagen** bei einer Karte                        | Prüfen Sie unter **RFID-Karten**, ob die Karte registriert und aktiv ist.                                                |
+| Ein Reader steht unter **Veraltete Attractaps**                     | Er war mehr als 24 Stunden nicht verbunden. Prüfen Sie Strom und Netzwerk.                                               |
+| Der Browser findet den Reader per Bluetooth nicht                   | Öffnen Sie die Bluetooth-Einrichtung erneut, bleiben Sie nah am Reader, und erlauben Sie der Seite im Browser Bluetooth. |
 
 ### Netzwerkstatus
 

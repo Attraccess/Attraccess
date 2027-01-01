@@ -83,7 +83,7 @@ This part is for the person who runs the server.
 
 ### Reverse proxies
 
-- The proxy must pass on WebSocket connections **including the `Sec-WebSocket-Protocol` header** in both directions. Otherwise the reader says **Secure connection failed. Check the server or proxy.**
+- The proxy must pass on WebSocket connections **including the `Sec-WebSocket-Protocol` header** in both directions. Otherwise the reader says **Proxy setting missing** or **Secure connection fails**. A ready setting for nginx: [SSL setup](installation/ssl-setup.md#nginx). More causes: [connection help](attractap/connection-help.md).
 - Set the [trusted proxies](settings/security.md#reverse-proxies-and-the-real-client-ip) under **Settings → Security**. Attempts to pair are limited per address, and without it all readers count as one.
 
 ### Several server instances

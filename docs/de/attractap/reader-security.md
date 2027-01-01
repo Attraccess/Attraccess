@@ -183,9 +183,16 @@ Bei jeder Verbindung meldet ein gesicherter Reader seine Sicherheitseinstellunge
 
 Ein neuer Reader lässt sich [per Bluetooth einrichten](attractap/setup.md#per-bluetooth-einrichten). So ist das geschützt:
 
-- Nur ein **nicht gekoppelter** Reader öffnet diese Einrichtung, für 10 Minuten. Ein gekoppelter öffnet sie nie.
+- Nur ein **nicht gekoppelter** Reader öffnet diese Einrichtung von selbst, für 10 Minuten.
 - Die Verbindung ist verschlüsselt.
 - Ist eine PIN gesetzt, kann ohne sie niemand etwas ändern. Nach **5 falschen PINs** lehnt der Reader auch die richtige ab, bis Sie ihn kurz ausstecken oder an ihm wieder auf **Bluetooth-Einrichtung** tippen.
+
+Auch ein **gekoppelter** Touch oder eine gekoppelte BLE Bridge kann Bluetooth öffnen, für [Hilfe bei der Verbindung](attractap/connection-help.md#hilfe-per-bluetooth). Dafür gelten strengere Regeln:
+
+- Nur wer am Gerät steht, kann es mit dessen Taste öffnen, und nur solange es **nicht** mit Attraccess verbunden ist. Es schließt 10 Sekunden, nachdem die Verbindung wieder steht. Ein gekoppelter Lite öffnet es nie.
+- Ohne PIN lässt sich nichts lesen oder ändern. Ist keine PIN gesetzt, öffnet es sich gar nicht. Nach 5 falschen PINs hilft die Taste nicht: Stecken Sie das Gerät kurz aus, oder warten Sie, bis es wieder verbunden war.
+- Es kann die Ursache zeigen und WLAN und Serveradresse ändern, sonst nichts. PIN und Kopplung lassen sich nicht ändern.
+- Durch eine neue Adresse vertraut das Gerät keinem neuen Server. Es spricht weiter nur mit dem Attraccess, mit dem es gekoppelt ist.
 
 > [!WARNING]
 > Solange **keine PIN** gesetzt ist, können alle in der Nähe den Reader in diesen 10 Minuten einrichten. Setzen Sie deshalb zuerst die PIN. Auch dann kann so ein Reader nichts, bevor Sie ihn freigeben: Geben Sie nur einen Reader frei, dessen Code oder Farben Sie selbst verglichen haben.

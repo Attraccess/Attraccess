@@ -90,11 +90,11 @@ Danach steht die Bridge als **Bluetooth-Bridge** in der Liste der Reader. **Blue
 
 ## Taste
 
-| Taste am Gehäuse drücken | Was passiert                                                                              |
-| ------------------------ | ----------------------------------------------------------------------------------------- |
-| Kurz                     | Die Bridge startet neu                                                                    |
-| 3 Sekunden               | Öffnet die Bluetooth-Einrichtung für 10 Minuten, wenn die Bridge noch nicht gekoppelt ist |
-| 10 Sekunden              | **Löscht alles:** Netzwerk, Server, Kopplung und PIN. Danach neu einrichten und koppeln.  |
+| Taste am Gehäuse drücken | Was passiert                                                                                                                                                                                 |
+| ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kurz                     | Die Bridge startet neu                                                                                                                                                                       |
+| 3 Sekunden               | Öffnet Bluetooth für 10 Minuten: für die Einrichtung, oder für die [Verbindungshilfe](attractap/connection-help.md#hilfe-per-bluetooth), wenn die Bridge gekoppelt, aber nicht verbunden ist |
+| 10 Sekunden              | **Löscht alles:** Netzwerk, Server, Kopplung und PIN. Danach neu einrichten und koppeln.                                                                                                     |
 
 ## Sicherheit
 

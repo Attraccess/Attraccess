@@ -1,6 +1,6 @@
 # SSL einrichten
 
-<!-- llms-description: Wie Sie Attraccess mit dem Nginx Proxy Manager oder Traefik eine HTTPS-Adresse geben, Ihr eigenes Zertifikat nutzen und für Tests ein selbst-signiertes. -->
+<!-- llms-description: Wie Sie Attraccess mit dem Nginx Proxy Manager, nginx oder Traefik eine HTTPS-Adresse geben, Ihr eigenes Zertifikat nutzen und für Tests ein selbst-signiertes. -->
 
 HTTPS verschlüsselt die Verbindung zwischen Browser und Attraccess. Nutzen Sie es für alles außer einem ersten Versuch: [SSO](user-management/sso-oidc.md), Passkeys und die App auf dem Handy funktionieren nicht ohne.
 
@@ -40,6 +40,54 @@ Sie richten ihn im Browser ein. Die [zweite Datei unserer Docker-Compose-Anleitu
 
 > [!WARNING]
 > Port 81 ist die Verwaltung des Proxys. Sperren Sie ihn in der Firewall für das Internet.
+
+### nginx
+
+Läuft auf Ihrem Server schon ein einfaches nginx, legen Sie diese Datei an. Ersetzen Sie die Domain und holen Sie zuerst das Zertifikat, zum Beispiel mit [certbot](https://certbot.eff.org/).
+
+```nginx
+# /etc/nginx/conf.d/attraccess.conf
+map $http_upgrade $connection_upgrade {
+    default upgrade;
+    ''      close;
+}
+
+server {
+    listen 80;
+    server_name attraccess.ihre-domain.de;
+    return 301 https://$host$request_uri;
+}
+
+server {
+    listen 443 ssl;
+    server_name attraccess.ihre-domain.de;
+
+    ssl_certificate     /etc/letsencrypt/live/attraccess.ihre-domain.de/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/attraccess.ihre-domain.de/privkey.pem;
+
+    client_max_body_size 0;
+
+    location / {
+        proxy_pass http://127.0.0.1:3000;
+        proxy_http_version 1.1;
+        proxy_set_header Upgrade $http_upgrade;
+        proxy_set_header Connection $connection_upgrade;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_read_timeout 3600s;
+        proxy_send_timeout 3600s;
+    }
+}
+```
+
+1. Prüfen Sie sie mit `sudo nginx -t` und laden Sie sie mit `sudo systemctl reload nginx`.
+2. Attraccess muss auf demselben Server unter Port `3000` erreichbar sein. Läuft nginx selbst in Docker, schreiben Sie `http://attraccess:3000` statt `http://127.0.0.1:3000`.
+3. Öffnen Sie Ihre Domain. Der Browser zeigt ein Schloss.
+
+> [!IMPORTANT]
+> Die Zeilen mit `Upgrade` und `Connection` leiten WebSockets weiter. Ohne sie geht die Website, aber Live-Aktualisierungen und [Attractap-Reader nicht](attractap/connection-help.md#proxy-websocket). Auch `fullchain.pem` ist wichtig: Reader lehnen ein unvollständiges Zertifikat ab.
 
 ### Traefik
 

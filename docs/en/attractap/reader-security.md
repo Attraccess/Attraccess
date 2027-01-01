@@ -183,9 +183,16 @@ Each time it connects, a secured reader reports its security settings. The serve
 
 A new reader can be [set up over Bluetooth](attractap/setup.md#set-up-over-bluetooth). This is how it is protected:
 
-- Only a reader that is **not paired** opens this setup, for 10 minutes. A paired one never does.
+- Only a reader that is **not paired** opens this setup by itself, for 10 minutes.
 - The connection is encrypted.
 - Once a PIN is set, nobody can change anything without it. After **5 wrong PINs** the reader refuses even the right one, until you unplug it briefly or tap **Bluetooth setup** on it again.
+
+A **paired** Touch or BLE Bridge can open Bluetooth too, for [help with the connection](attractap/connection-help.md#help-over-bluetooth), with stricter rules:
+
+- Only somebody at the device can open it, with its button, and only while it is **not connected** to Attraccess. It closes 10 seconds after the connection is back. A paired Lite never opens it.
+- Nothing can be read or changed without the PIN. Without a PIN set, it does not open at all. After 5 wrong PINs the button does not help: unplug the device, or wait until it has connected again.
+- It can show the cause and change the Wi-Fi and the server address, nothing else. The PIN and the pairing cannot be changed.
+- A new address does not make the device trust a new server. It still talks only to the Attraccess it is paired with.
 
 > [!WARNING]
 > As long as **no PIN** is set, everybody nearby can set up the reader during these 10 minutes. So set the PIN first. Such a reader can still do nothing until you approve it: only approve a reader whose code or colours you have compared yourself.

@@ -45,7 +45,7 @@ A reader that has firmware but is **not paired yet** can be set up without a cab
 2. Choose the reader in the browser's list. If your computer or phone asks whether to pair, accept within 30 seconds.
 3. Set the PIN, the network and the server as with USB.
 
-The connection is encrypted, so nobody nearby can read your Wi-Fi password. The setup closes by itself once the reader is paired; your browser then shows **Setup complete**.
+The connection is encrypted, so nobody nearby can read your Wi-Fi password. The setup closes by itself once the reader is paired; your browser then shows **Setup complete**. A paired reader that does not connect can open [help over Bluetooth](attractap/connection-help.md#help-over-bluetooth) instead.
 
 > [!NOTE]
 > Attraccess must be opened over HTTPS for this. Firefox, Safari and iPhones cannot use Bluetooth here. In Brave, first switch on `brave://flags/#brave-web-bluetooth-api`.
@@ -109,16 +109,14 @@ Pull down the handle at the top edge of the screen:
 
 ## Troubleshooting
 
-| Problem                                                  | Solution                                                                                                                                                              |
-| -------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| The reader does not connect                              | Check network and server address in its settings. The reader must be able to reach your Attraccess address.                                                           |
-| **Secure connection failed. Check the server or proxy.** | Your HTTPS certificate or your [reverse proxy](attractap/pairing.md#reverse-proxies) is not set up correctly. Self-signed certificates do not work.                   |
-| **Server could not be verified**                         | The reader was paired with another Attraccess server. If you really moved it, remove the pairing and [pair it again](attractap/pairing.md#remove-pairing-pair-again). |
-| The code is rejected                                     | It changes every 30 seconds. Enter the one you see now.                                                                                                               |
-| **No resources available**                               | Assign machines or doors to the reader (step 3).                                                                                                                      |
-| **Sign-in failed** for a card                            | Check under **RFID Cards** that the card is registered and active.                                                                                                    |
-| A reader is listed under **Stale Attractaps**            | It has not connected for more than 24 hours. Check power and network.                                                                                                 |
-| The browser does not find the reader over Bluetooth      | Open the Bluetooth setup again, stay close to the reader and allow Bluetooth for the page in the browser.                                                             |
+| Problem                                                       | Solution                                                                                                  |
+| ------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| The reader does not connect, or shows an error with a QR code | Scan the code, or look up the message in the [connection help](attractap/connection-help.md).             |
+| The code is rejected                                          | It changes every 30 seconds. Enter the one you see now.                                                   |
+| **No resources available**                                    | Assign machines or doors to the reader (step 3).                                                          |
+| **Sign-in failed** for a card                                 | Check under **RFID Cards** that the card is registered and active.                                        |
+| A reader is listed under **Stale Attractaps**                 | It has not connected for more than 24 hours. Check power and network.                                     |
+| The browser does not find the reader over Bluetooth           | Open the Bluetooth setup again, stay close to the reader and allow Bluetooth for the page in the browser. |
 
 ### Network status
 

@@ -83,7 +83,7 @@ Dieser Teil ist für die Person, die den Server betreibt.
 
 ### Reverse-Proxys
 
-- Der Proxy muss WebSocket-Verbindungen **samt dem Header `Sec-WebSocket-Protocol`** in beide Richtungen durchreichen. Sonst meldet der Reader **Sichere Verbindung fehlgeschlagen. Server oder Proxy prüfen.**
+- Der Proxy muss WebSocket-Verbindungen **samt dem Header `Sec-WebSocket-Protocol`** in beide Richtungen durchreichen. Sonst meldet der Reader **Proxy-Einstellung fehlt** oder **Sichere Verbindung scheitert**. Eine fertige Einstellung für nginx: [SSL-Einrichtung](installation/ssl-setup.md#nginx). Weitere Ursachen: [Verbindungshilfe](attractap/connection-help.md).
 - Stellen Sie unter **Einstellungen → Sicherheit** die [vertrauenswürdigen Proxys](settings/security.md#reverse-proxies-und-die-echte-client-ip) ein. Kopplungsversuche sind pro Adresse begrenzt, und ohne diese Einstellung zählen alle Reader als einer.
 
 ### Mehrere Server-Instanzen
