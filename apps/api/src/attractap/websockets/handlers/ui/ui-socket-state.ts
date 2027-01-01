@@ -116,7 +116,7 @@ export interface UiScreenState {
   window: { since: number; taps: number };
   /** The last screen message, so a pending retry of an earlier one is dropped. */
   latest: Record<string, unknown> | null;
-  /** The next look at the open screen, see `UiScreenRefresher`. */
+  /** The next look at the open screen, see `UiScreenService.scheduleRefresh`. */
   refreshTimer: NodeJS.Timeout | null;
 }
 

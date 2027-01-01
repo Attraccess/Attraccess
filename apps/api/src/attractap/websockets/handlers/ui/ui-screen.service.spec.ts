@@ -469,6 +469,40 @@ describe('UiScreenService', () => {
       expect(refreshScreen).toHaveBeenCalledTimes(2);
     });
 
+    it('asks for one page at a time, and drops it when the reader was tapped meanwhile', async () => {
+      const releases: ((page: unknown) => void)[] = [];
+      const refreshScreen = jest.fn(() => new Promise((resolve) => releases.push(resolve)));
+      const t = await openPage(refreshScreen);
+      await tick();
+      await tick();
+      expect(refreshScreen).toHaveBeenCalledTimes(1);
+      await t.onScreen('cool');
+      expect(t.opened().revision).toBe(2);
+      releases[0](pageOnly('30 °C'));
+      await settle();
+      expect(count(t)).toBe(2);
+      await tick();
+      expect(refreshScreen).toHaveBeenCalledTimes(2);
+    });
+
+    it.each<[string, (t: Awaited<ReturnType<typeof setup>>) => void]>([
+      ['the reader signed out', (t) => t.cardSessions.end(t.socket, t.session().id, 'reader')],
+      ['the sign-in ran out', (t) => t.cardSessions.end(t.socket, t.session().id, 'expired')],
+      ['somebody else signed in', (t) => t.signIn(8)],
+    ])('shows nobody a page that was asked for before %s, and asks no more', async (_when, leave) => {
+      const releases: ((page: unknown) => void)[] = [];
+      const refreshScreen = jest.fn(() => new Promise((resolve) => releases.push(resolve)));
+      const t = await openPage(refreshScreen);
+      await tick();
+      leave(t);
+      releases[0](pageOnly('30 °C'));
+      await settle();
+      await tick();
+      await tick();
+      expect(count(t)).toBe(1);
+      expect(refreshScreen).toHaveBeenCalledTimes(1);
+    });
+
     it('leaves readers without tabs alone', async () => {
       const refreshScreen = jest.fn();
       const t = await setup({ refreshScreen });
