@@ -27,6 +27,16 @@ it('publishes the height above the on-screen keyboard', () => {
   expect(document.documentElement.style.getPropertyValue('--vvh')).toContain('380px');
 });
 
+it('shows the focused field when the keyboard opens over it, not when the browser bars return', () => {
+  const { viewport, field } = open();
+  viewport.height = 620;
+  viewport.dispatchEvent(new Event('resize'));
+  expect(field.scrollIntoView).not.toHaveBeenCalled();
+  viewport.height = 380;
+  viewport.dispatchEvent(new Event('resize'));
+  expect(field.scrollIntoView).toHaveBeenCalledWith({ block: 'center' });
+});
+
 it('moves the page back when the keyboard shifts it, and keeps the focused field in view', () => {
   const { viewport, scrollTo, field } = open();
   viewport.offsetTop = 160;
