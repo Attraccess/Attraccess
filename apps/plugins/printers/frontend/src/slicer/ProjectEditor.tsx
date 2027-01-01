@@ -366,6 +366,7 @@ export function ProjectEditor({
               resourceId={resourceId}
               isKept={fileId !== null}
               started={startedHere}
+              start={started}
               isOwn={isOwn}
             />
           </EditorNotes>

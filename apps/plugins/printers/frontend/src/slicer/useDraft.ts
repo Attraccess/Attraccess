@@ -445,7 +445,7 @@ export function useDraft(project: ProjectView) {
     change,
     undo,
     redo,
-    canUndo: history.current.past.length > 0,
+    canUndo: !!stepBack(history.current, draft),
     canRedo: history.current.future.length > 0,
     saved,
     reload,

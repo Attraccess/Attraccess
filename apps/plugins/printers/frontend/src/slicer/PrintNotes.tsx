@@ -10,6 +10,7 @@ export function PrintNotes({
   resourceId,
   isKept,
   started,
+  start,
   isOwn,
 }: {
   printerName: string;
@@ -18,19 +19,21 @@ export function PrintNotes({
   isKept: boolean;
   /** It was started from here: the file is on its way, or it prints. */
   started: 'sending' | 'printing' | null;
+  /** The same as long as it is the same start; null before one. */
+  start: object | null;
   /** False for a manager who looks at another person's file. */
   isOwn: boolean;
 }) {
   const { t } = usePrinterTranslations();
   const navigate = useNavigate();
   const box = useRef<HTMLDivElement>(null);
-  const isStarted = started !== null;
   // The button that opened the print dialog is off by now, so the focus would be lost with the dialog.
+  // Once per start: the note also comes back when a change is undone, and must not take the focus from a field then.
   useEffect(() => {
-    if (isStarted) box.current?.querySelector('button')?.focus({ preventScroll: true });
-  }, [isStarted]);
+    if (start) box.current?.querySelector('button')?.focus({ preventScroll: true });
+  }, [start]);
 
-  if (isStarted)
+  if (started !== null)
     return (
       <div ref={box}>
         <Note status="info" role="status">

@@ -61,6 +61,9 @@ it('is taken back drag by drag, not move by move', async () => {
   const [, , events] = vi.mocked(createPlateScene).mock.lastCall as Parameters<typeof createPlateScene>;
   const drag = (gesture: number, path: number[]) =>
     path.forEach((to) => act(() => events.onChange({ ...plateObject, x: to }, gesture)));
+  // Given up: the scene puts the object back where it was.
+  drag(0, [45, plateObject.x]);
+  expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Undo' }).disabled).toBe(true);
   drag(1, [51, 55, 60]);
   drag(2, [65, 70]);
   expect(await x()).toBe('70');

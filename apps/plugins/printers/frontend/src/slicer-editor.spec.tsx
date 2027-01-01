@@ -232,6 +232,19 @@ it('says that the print was started only as long as it runs', async () => {
   shows({ state: 'printing' });
   await read();
   expect(await screen.findByText(/The print was started/)).toBeTruthy();
+  // The note goes and comes back with the change, and leaves the focus where the person works.
+  const input = await toolField('Position X (mm)');
+  const type = (value: string) => {
+    fireEvent.change(input, { target: { value } });
+    fireEvent.blur(input);
+  };
+  const before = input.value;
+  input.focus();
+  type('60');
+  await waitFor(() => expect(screen.queryByText(/The print was started/)).toBeNull());
+  type(before);
+  expect(await screen.findByText(/The print was started/)).toBeTruthy();
+  expect(document.activeElement).toBe(input);
   shows({ state: 'idle' });
   await read();
   await waitFor(() => expect(screen.queryByText(/The print was started/)).toBeNull());
