@@ -14,6 +14,7 @@ import { arrayMove, rectSortingStrategy, SortableContext, sortableKeyboardCoordi
 import { useTranslations } from '@attraccess/plugins-frontend-ui';
 import { DashboardPinItemType, DashboardPinOperationKind, DashboardPinSize } from '@attraccess/react-query-client';
 import { useToastMessage } from '../../components/toastProvider';
+import { viewHref } from '../statistics/viewFilters';
 import { useResourcesStatusLive } from '../../utils/live-updates/useResourcesStatusLive';
 import {
   DashboardPin,
@@ -182,7 +183,7 @@ export function DashboardGrid({
     if (pin.itemType === DashboardPinItemType.STATISTICS_VIEW) {
       const statistics = pages.find((candidate) => candidate.path === '/statistics');
       if (statistics) {
-        const page = { ...statistics, title: pinTitle(pin), path: `/statistics?view=${pin.itemId}`, badgeCount: 0 };
+        const page = { ...statistics, title: pinTitle(pin), path: viewHref(pin.itemId), badgeCount: 0 };
         return <PagePinCard key={id} {...props} size="small" page={page} />;
       }
     }

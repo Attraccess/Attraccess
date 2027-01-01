@@ -2,7 +2,8 @@ import '@testing-library/jest-dom/vitest';
 import { cleanup, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { byCy, renderPage, resetState, url } from './statisticsPage.test-fixture';
+import { byCy, renderPage, resetState, savedView, url } from './statisticsPage.test-fixture';
+import { state } from './statisticsPage.test-mocks';
 
 vi.mock('../../hooks/useAuth', async () => (await import('./statisticsPage.test-mocks')).authMock());
 vi.mock('@attraccess/react-query-client', async (importOriginal) =>
@@ -63,4 +64,27 @@ it('opens the time ranges in a sheet of their own', async () => {
   expect(url).toBe('/statistics?period=lastMonth');
   await userEvent.click(screen.getByRole('button', { name: 'Done' }));
   await waitFor(() => expect(screen.queryByRole('option', { name: 'Last month' })).toBeNull());
+});
+
+it('counts people in the line below the bar while names are hidden', async () => {
+  renderPage('/statistics?period=last12m&users=7,8');
+  await press('statistics-filters-button');
+  await userEvent.click(screen.getByRole('switch', { name: 'Hide names' }));
+  await press('statistics-filters-done');
+
+  expect(byCy('statistics-filter-summary')).toHaveTextContent('2 people');
+  expect(byCy('statistics-filters-button')).toHaveTextContent('Names are hidden');
+});
+
+it('opens the saved views in a sheet from an icon that names the open view', async () => {
+  state.views = [savedView(2, 'Laser'), savedView(3, 'Mill', { maxSessionHours: 48 })];
+  renderPage('/statistics?period=lastMonth&view=2');
+  expect(byCy('statistics-views-button')).toHaveAccessibleName('Saved views: Laser');
+  expect(byCy('statistics-views-button')).not.toHaveTextContent('Laser');
+
+  await press('statistics-views-button');
+  await userEvent.click(screen.getByRole('button', { name: /^Mill/ }));
+
+  expect(url).toBe('/statistics?period=lastMonth&maxHours=48&view=3');
+  await waitFor(() => expect(byCy('statistics-views-list')).toBeNull());
 });

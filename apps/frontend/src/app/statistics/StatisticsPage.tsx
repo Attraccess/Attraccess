@@ -1,13 +1,14 @@
 // Usage statistics of yourself, of selected members or of everybody
 import { PageHeader, useDataTableQuery, useTranslations } from '@attraccess/plugins-frontend-ui';
 import {
+  DashboardPinItemType,
+  StatisticsViewFiltersDto,
   useGetMyUsageStatistics,
   useGetUsageStatistics,
   useResourceGroupsGetMany,
 } from '@attraccess/react-query-client';
 import { FileSpreadsheetIcon } from 'lucide-react';
 import { useLayoutEffect, useRef, useState } from 'react';
-import { DashboardPinItemType } from '@attraccess/react-query-client';
 import { FocusAfterClose } from '../../components/FocusAfterClose';
 import { useAuth } from '../../hooks/useAuth';
 import { rangeToDateBounds } from '../csv-export/date-range-section/compute-range';
@@ -51,9 +52,12 @@ export function StatisticsPage() {
   const openViewId = viewIdOf(filters.searchParams);
   const openView = views.data?.find((view) => view.id === openViewId);
   const shown = filtersOf(filters.searchParams);
-  const isChanged = !!openView && !sameFilters(shown, openView.filters);
-  const current = canSeeOthers ? shown : { ...shown, userIds: [] };
-  const isStandard = !filters.isInvalid && sameFilters(current, STANDARD_FILTERS);
+  // Viewers who only see their own figures cannot choose people, so those make no difference to them.
+  const applied = (given: StatisticsViewFiltersDto) => (canSeeOthers ? given : { ...given, userIds: [] });
+  const current = applied(shown);
+  const isChanged = !!openView && !sameFilters(current, applied(openView.filters));
+  // Also closes an open view that is the standard.
+  const canReset = filters.isInvalid || !!openView || !sameFilters(current, STANDARD_FILTERS);
 
   const userIds = canSeeOthers ? filters.userIds : [ownId];
   const mode = selectionModeOf(userIds);
@@ -119,7 +123,7 @@ export function StatisticsPage() {
       </DashboardPinTargetContext.Provider>
       {/* A chosen row, and some of the controls, disappear with the selection they make. */}
       <FocusAfterClose
-        key={[userIds, filters.resourceIds, hideNames, filters.isInvalid, isStandard].join('|')}
+        key={[userIds, filters.resourceIds, hideNames, filters.isInvalid, canReset].join('|')}
         target={() => filtersRef.current}
       />
       <FilterBar
@@ -141,7 +145,7 @@ export function StatisticsPage() {
         hideNames={hideNames}
         // Stays while names are hidden, so that one person's page does not show them without a way to see why.
         onHideNamesChange={canSeeOthers && (mode !== 'one' || hideNames) ? setHideNames : undefined}
-        onReset={isStandard ? undefined : () => setSearchParams((params) => withFilters(params, STANDARD_FILTERS))}
+        onReset={canReset ? () => setSearchParams((params) => withFilters(params, STANDARD_FILTERS)) : undefined}
         savedViews={
           <SavedViews
             layout={layout}
@@ -164,7 +168,8 @@ export function StatisticsPage() {
         groups={groups}
         knownResources={data?.resources}
         canSeeOthers={canSeeOthers}
-        startViewFailed={startView.hasFailed}
+        hasViewFailed={startView.hasFailed}
+        isViewGone={startView.isViewGone}
       />
       <StatisticsStatus
         isInvalid={filters.isInvalid}

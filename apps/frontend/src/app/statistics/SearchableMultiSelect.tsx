@@ -12,6 +12,7 @@ import {
 import { Button, useTranslations } from '@attraccess/plugins-frontend-ui';
 import { ReactNode, RefObject, useCallback } from 'react';
 import { MAX_SELECTION } from './filterParams';
+import { SET_FILTER_CLASS } from './setFilterClass';
 import de from './de.json';
 import en from './en.json';
 
@@ -25,10 +26,8 @@ const SEARCH_MAX_LENGTH = 100;
 
 interface SearchableMultiSelectProps {
   label: string;
-  /** Shown while nothing is selected, e.g. "Everyone". */
-  emptyText: string;
-  /** Names entries in the field; by default up to two are named and more are counted. */
-  summary?: string;
+  /** What the field says about the selection, also while nothing is selected. */
+  summary: string;
   /** A button of the filter bar: without a visible label, highlighted while something is selected. */
   isCompact?: boolean;
   /** Further actions at the end of the panel. */
@@ -64,7 +63,7 @@ const compactTriggerClass = (isSet: boolean) =>
     'w-full max-w-48 min-w-0 min-h-0 justify-start rounded-3xl border-border ps-3 pe-7 font-medium text-(--button-fg) shadow-none',
     '[&_.autocomplete__indicator]:text-current',
     'bg-(--button-bg) hover:bg-(--button-bg-hover) data-[focus-visible=true]:bg-(--button-bg) data-[hovered=true]:bg-(--button-bg-hover)',
-    isSet && 'border-0 font-semibold ring-1 ring-accent',
+    isSet && ['border-0', SET_FILTER_CLASS],
   );
 
 /** A searchable multi select whose results are searched on the server and load more as they are scrolled. */
@@ -85,8 +84,6 @@ export function SearchableMultiSelect(props: Readonly<SearchableMultiSelectProps
     ...selected.filter((option) => !search.trim() || contains(option.label, search.trim())),
     ...options.filter((option) => !selectedIds.has(option.id)),
   ];
-  const summary =
-    props.summary ?? (selected.length === 0 ? props.emptyText : selected.map((option) => option.label).join(', '));
   const close = () => {
     props.onOpenChange(false);
     props.triggerRef.current?.querySelector('button')?.focus();
@@ -115,7 +112,7 @@ export function SearchableMultiSelect(props: Readonly<SearchableMultiSelectProps
         <Autocomplete.Value
           className={cn('min-w-0 truncate', props.isCompact && 'data-[placeholder=true]:text-current')}
         >
-          {() => summary}
+          {() => props.summary}
         </Autocomplete.Value>
         <Autocomplete.Indicator />
       </Autocomplete.Trigger>

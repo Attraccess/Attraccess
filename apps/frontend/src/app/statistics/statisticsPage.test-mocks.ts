@@ -18,6 +18,9 @@ export const state = {
   views: [] as unknown[] | undefined,
   viewsError: false,
   viewsPending: false,
+  viewsStale: false,
+  viewsOptions: undefined as unknown,
+  toast: { success: vi.fn(), error: vi.fn() },
   createView: vi.fn(),
   updateView: vi.fn(),
   deleteView: vi.fn(),
@@ -43,12 +46,16 @@ export async function reactQueryMock(importOriginal: <T>() => Promise<T>) {
     };
   return {
     ...(await importOriginal<object>()),
-    useGetStatisticsViews: () => ({
-      data: state.viewsPending || state.viewsError ? undefined : state.views,
-      isError: state.viewsError,
-      isFetchedAfterMount: !state.viewsPending,
-      refetch: state.refetch,
-    }),
+    useGetStatisticsViews: (_client: unknown, _key: unknown, options: unknown) => {
+      state.viewsOptions = options;
+      return {
+        data: state.viewsPending || state.viewsError ? undefined : state.views,
+        isError: state.viewsError,
+        // Stale views are those of an earlier visit, while the current ones are on their way.
+        isFetchedAfterMount: !state.viewsPending && !state.viewsStale,
+        refetch: state.refetch,
+      };
+    },
     useCreateStatisticsView: () => ({ mutateAsync: state.createView }),
     useUpdateStatisticsView: () => ({ mutateAsync: state.updateView }),
     useDeleteStatisticsView: () => ({ mutateAsync: state.deleteView, isPending: false }),

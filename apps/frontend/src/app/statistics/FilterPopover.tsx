@@ -1,7 +1,8 @@
-import { Button, ButtonProps } from '@attraccess/plugins-frontend-ui';
+import { Button } from '@attraccess/plugins-frontend-ui';
 import { cn, Popover } from '@heroui/react';
 import { ChevronDownIcon } from 'lucide-react';
 import { ReactNode } from 'react';
+import { SET_FILTER_CLASS } from './setFilterClass';
 
 interface FilterPopoverProps {
   /** Says which filter the button is and what it is set to. */
@@ -13,7 +14,6 @@ interface FilterPopoverProps {
   isSet?: boolean;
   /** Shows its whole text; the other buttons give way. */
   isRigid?: boolean;
-  variant?: ButtonProps['variant'];
   'data-cy': string;
 }
 
@@ -22,12 +22,9 @@ export function FilterPopover(props: Readonly<FilterPopoverProps>) {
   return (
     <Popover>
       <Button
-        variant={props.isSet ? 'secondary' : (props.variant ?? 'outline')}
+        variant={props.isSet ? 'secondary' : 'outline'}
         // The shared button wraps its content in a span, which has to shrink for the text to be cut off.
-        className={cn(
-          props.isRigid ? 'shrink-0' : 'min-w-0 shrink [&>span]:min-w-0',
-          props.isSet && 'font-semibold ring-1 ring-accent',
-        )}
+        className={cn(props.isRigid ? 'shrink-0' : 'min-w-0 shrink [&>span]:min-w-0', props.isSet && SET_FILTER_CLASS)}
         aria-label={props.label}
         data-cy={props['data-cy']}
       >

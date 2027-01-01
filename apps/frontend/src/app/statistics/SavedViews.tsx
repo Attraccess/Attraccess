@@ -14,7 +14,9 @@ import { useQueryClient } from '@tanstack/react-query';
 import { BookmarkIcon, ChevronDownIcon } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
+import { useSingleFlight } from '../../hooks/useSingleFlight';
 import { useToastMessage } from '../../components/toastProvider';
+import { SET_FILTER_CLASS } from './setFilterClass';
 import { SavedViewsList } from './SavedViewsList';
 import { BarLayout } from './useBarLayout';
 import { useViewSummary } from './useViewSummary';
@@ -46,12 +48,14 @@ export function SavedViews(props: Readonly<SavedViewsProps>) {
   const { layout, views, openView, isChanged, current, canSeeOthers, hideNames, knownResources } = props;
   const [isOpen, setIsOpen] = useState(false);
   const [dialog, setDialog] = useState<Dialog>();
+  // Outlives the question, which still shows the name while it fades out.
+  const [deleted, setDeleted] = useState<StatisticsViewDto>();
   const [, setSearchParams] = useSearchParams();
   const queryClient = useQueryClient();
   const toast = useToastMessage();
   const isNarrow = layout === 'narrow';
   const triggerRef = useRef<HTMLButtonElement>(null);
-  const isBusy = useRef(false);
+  const singleFlight = useSingleFlight();
   const createView = useCreateStatisticsView();
   const updateView = useUpdateStatisticsView();
   const deleteView = useDeleteStatisticsView();
@@ -61,7 +65,7 @@ export function SavedViews(props: Readonly<SavedViewsProps>) {
     knownResources,
   });
 
-  /** Names and start view also show on the dashboard tiles. */
+  /** The names also show on the dashboard tiles. */
   const reload = () =>
     Promise.all([
       queryClient.invalidateQueries({ queryKey: UseGetStatisticsViewsKeyFn() }),
@@ -75,6 +79,7 @@ export function SavedViews(props: Readonly<SavedViewsProps>) {
   const show = (next: Dialog) => {
     setIsOpen(false);
     setDialog(next);
+    if (next.kind === 'delete') setDeleted(next.view);
   };
   const setViewParam = (id: number | undefined) =>
     setSearchParams(
@@ -88,28 +93,27 @@ export function SavedViews(props: Readonly<SavedViewsProps>) {
     );
 
   /** One change at a time: a second press arrives before anything shows that the first one runs. */
-  const once = async (change: () => Promise<unknown>) => {
-    if (isBusy.current) return;
-    isBusy.current = true;
-    try {
-      await change();
-    } catch {
-      toast.error({ title: t('views.saveError') });
-      await reload();
-    } finally {
-      isBusy.current = false;
-    }
-  };
+  const once = (change: () => Promise<unknown>) =>
+    singleFlight(async () => {
+      try {
+        await change();
+      } catch {
+        toast.error({ title: t('views.saveError') });
+        await reload();
+      }
+    });
 
   const saveAsNew = async (name: string) => {
     const view = await createView.mutateAsync({ body: { name, filters: current } });
     await reload();
     // The address shows what was saved, also without people the viewer cannot choose.
     setSearchParams((params) => withFilters(params, view.filters, view.id), { replace: true });
+    toast.success({ title: t('views.saved') });
   };
   const rename = async (id: number, name: string) => {
     await updateView.mutateAsync({ path: { id }, body: { name } });
     await reload();
+    toast.success({ title: t('views.renamed') });
   };
   const saveChanges = (view: StatisticsViewDto) =>
     once(async () => {
@@ -132,11 +136,12 @@ export function SavedViews(props: Readonly<SavedViewsProps>) {
       await reload();
       if (view.id === openView?.id) setViewParam(undefined);
       closeDialog();
+      toast.success({ title: t('views.deleted') });
     });
 
   const shownName = openView && !hideNames ? openView.name : undefined;
-  const label = shownName
-    ? t(isChanged ? 'views.buttonChanged' : 'views.buttonOpen', { name: shownName })
+  const label = openView
+    ? t(isChanged ? 'views.buttonChanged' : 'views.buttonOpen', { name: shownName ?? t('views.oneOpen') })
     : t('views.title');
   const isIconOnly = isNarrow || (layout === 'tight' && !openView);
   const trigger = (
@@ -144,7 +149,7 @@ export function SavedViews(props: Readonly<SavedViewsProps>) {
       ref={triggerRef}
       variant={openView ? 'secondary' : 'outline'}
       className={cn(
-        openView && 'font-semibold ring-1 ring-accent',
+        openView && SET_FILTER_CLASS,
         !isIconOnly && 'max-w-full min-w-0 @max-[8rem]:w-9 @max-[8rem]:min-w-9 @max-[8rem]:px-0 [&>span]:min-w-0',
       )}
       isIconOnly={isIconOnly}
@@ -237,7 +242,7 @@ export function SavedViews(props: Readonly<SavedViewsProps>) {
         isOpen={dialog?.kind === 'delete'}
         onClose={closeDialog}
         status="error"
-        title={t('views.deleteTitle', { name: dialog?.kind === 'delete' ? dialog.view.name : '' })}
+        title={t('views.deleteTitle', { name: deleted?.name })}
         action={{
           label: t('views.delete'),
           onPress: () => dialog?.kind === 'delete' && remove(dialog.view),

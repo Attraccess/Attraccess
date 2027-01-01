@@ -44,17 +44,14 @@ export function ResourceFilter({
       (list.data?.pages ?? []).flatMap((page) => page.data).map(({ id, name }) => [id, { id, label: name }]),
     ).values(),
   ];
+  const nameOf = (id: number) => options.find((option) => option.id === id)?.label ?? names.resourceName(id);
 
   return (
     <SearchableMultiSelect
       label={t('resourceFilter.label')}
-      emptyText={t('resourceFilter.all')}
-      summary={names.resourceSummary(resourceIds)}
+      summary={names.resourceSummary(resourceIds, nameOf)}
       isCompact={isCompact}
-      selected={selectedIds.map((id) => ({
-        id,
-        label: options.find((option) => option.id === id)?.label ?? names.resourceName(id),
-      }))}
+      selected={selectedIds.map((id) => ({ id, label: nameOf(id) }))}
       options={options}
       {...pickerProps(list)}
       triggerRef={triggerRef}

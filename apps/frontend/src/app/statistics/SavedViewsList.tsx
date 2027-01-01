@@ -1,7 +1,7 @@
 import { Button, TableRowActions, useTranslations } from '@attraccess/plugins-frontend-ui';
 import { StatisticsViewDto } from '@attraccess/react-query-client';
 import { cn, Spinner } from '@heroui/react';
-import { PencilIcon, PlusIcon, SaveIcon, StarIcon, StarOffIcon, Trash2Icon } from 'lucide-react';
+import { HouseIcon, PencilIcon, PlusIcon, SaveIcon, Trash2Icon } from 'lucide-react';
 import { useViewSummary } from './useViewSummary';
 import de from './de.json';
 import en from './en.json';
@@ -62,17 +62,14 @@ export function SavedViewsList(props: Readonly<SavedViewsListProps>) {
               <span className="flex min-w-0 flex-col">
                 <span className="flex min-w-0 items-center gap-1">
                   <span className={cn('truncate', view.id === openViewId && 'font-semibold')}>{view.name}</span>
-                  {view.isStartView && (
-                    <>
-                      <StarIcon className="size-3.5 shrink-0" fill="currentColor" aria-hidden />
-                      <span className="sr-only">{t('views.startView')}</span>
-                    </>
-                  )}
                   {view.id === openViewId && isChanged && (
                     <span className="shrink-0 text-xs text-muted">· {t('views.changed')}</span>
                   )}
                 </span>
-                <span className="truncate text-xs text-muted">{summaryOf(view.filters)}</span>
+                <span className="truncate text-xs text-muted">
+                  {view.isStartView && `${t('views.startView')} · `}
+                  {summaryOf(view.filters)}
+                </span>
               </span>
             </Button>
             <TableRowActions
@@ -83,7 +80,7 @@ export function SavedViewsList(props: Readonly<SavedViewsListProps>) {
                 {
                   key: 'start',
                   label: t(view.isStartView ? 'views.stopStart' : 'views.useAsStart'),
-                  icon: view.isStartView ? StarOffIcon : StarIcon,
+                  icon: HouseIcon,
                   onPress: () => props.onToggleStart(view),
                 },
                 {

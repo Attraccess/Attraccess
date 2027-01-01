@@ -156,6 +156,9 @@
     "saveAsNew": "Save as new view…",
     "saveChanges": "Save changes to \"{{name}}\"",
     "saved": "View saved",
+    "renamed": "View renamed",
+    "deleted": "View deleted",
+    "oneOpen": "a view is open",
     "saveTitle": "Save this view",
     "renameTitle": "Rename view",
     "name": "Name",
@@ -175,6 +178,7 @@
     "deleteDescription": "The view and its dashboard tile are removed. Your statistics stay.",
     "unknownEntries": "This view contains entries that no longer exist or that you cannot see. They still limit the figures.",
     "onlyOwn": "This view names people. You only see your own figures.",
-    "startFailed": "Could not load your start view. These are the standard figures."
+    "failed": "Could not load your saved views. These are the standard figures.",
+    "gone": "This saved view no longer exists. These are the standard figures."
   }
 }

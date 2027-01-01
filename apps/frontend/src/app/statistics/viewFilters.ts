@@ -9,6 +9,9 @@ const FILTER_PARAMS = ['period', 'start', 'end', 'users', 'resources', 'group', 
 /** The saved view that is open. */
 export const VIEW_PARAM = 'view';
 
+/** The page with a saved view as it is stored when the link is followed. */
+export const viewHref = (id: string) => `/statistics?${VIEW_PARAM}=${id}`;
+
 export const viewIdOf = (params: URLSearchParams) => {
   const value = params.get(VIEW_PARAM);
   return value !== null && isId(value) ? Number(value) : undefined;
@@ -57,6 +60,8 @@ export function withFilters(
 export function withPeriod(params: URLSearchParams): URLSearchParams {
   if (params.has('period')) return params;
   const next = new URLSearchParams(params);
+  // A view that is only named was not applied, as the views could not be loaded. The figures are not its own.
+  if (hasNoFilters(params)) next.delete(VIEW_PARAM);
   next.set('period', DEFAULT_PERIOD);
   return next;
 }

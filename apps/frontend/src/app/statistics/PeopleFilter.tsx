@@ -42,6 +42,7 @@ export function PeopleFilter({ userIds, onChange, ownId, hideNames, isCompact }:
       (list.data?.pages ?? []).flatMap((page) => page.data.map(toOption)).map((option) => [option.id, option]),
     ).values(),
   ];
+  const nameOf = (id: number) => options.find((option) => option.id === id)?.label ?? names.personName(id);
   const onlyMe = userIds.length === 1 && userIds[0] === ownId;
 
   if (hideNames) {
@@ -85,13 +86,9 @@ export function PeopleFilter({ userIds, onChange, ownId, hideNames, isCompact }:
     <div className={isCompact ? 'flex min-w-0' : 'w-full'} data-cy="statistics-people">
       <SearchableMultiSelect
         label={t('people.label')}
-        emptyText={t('people.everyone')}
-        summary={names.peopleSummary(userIds)}
+        summary={names.peopleSummary(userIds, nameOf)}
         isCompact={isCompact}
-        selected={selectedIds.map((id) => ({
-          id,
-          label: options.find((option) => option.id === id)?.label ?? names.personName(id),
-        }))}
+        selected={selectedIds.map((id) => ({ id, label: nameOf(id) }))}
         options={options}
         {...pickerProps(list)}
         triggerRef={triggerRef}

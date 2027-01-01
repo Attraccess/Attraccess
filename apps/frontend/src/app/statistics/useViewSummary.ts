@@ -1,14 +1,12 @@
 import { useTranslations } from '@attraccess/plugins-frontend-ui';
 import { StatisticsViewFiltersDto, useResourceGroupsGetMany } from '@attraccess/react-query-client';
 import { usePeriodText } from './usePeriodText';
-import { useSelectionNames } from './useSelectionNames';
+import { NAMED_IN_SUMMARY, useSelectionNames } from './useSelectionNames';
 import de from './de.json';
 import en from './en.json';
 
-/** Lists longer than this are only counted, so their names are not asked for. */
-const NAMED = 2;
-
-const namedIds = (lists: number[][]) => [...new Set(lists.filter((ids) => ids.length <= NAMED).flat())];
+/** Longer lists are only counted, so their names are not asked for. */
+const namedIds = (lists: number[][]) => [...new Set(lists.filter((ids) => ids.length <= NAMED_IN_SUMMARY).flat())];
 
 /**
  * One line about the filters of a saved view, for the menu and the save dialog. Without the permission to see others,

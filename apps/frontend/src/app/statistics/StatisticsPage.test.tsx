@@ -204,15 +204,15 @@ it('returns to the figures before when going back after a filter was changed', a
   await userEvent.click(screen.getByRole('option', { name: 'Only up to 48 hours' }));
   await closePanel();
   // other figures are other rows: the tables start on their first page
-  expect(url).toBe('/statistics?members.sort=name%3Aasc&maxHours=48&period=last12m');
+  expect(url).toBe('/statistics?members.sort=name%3Aasc&period=last12m&maxHours=48');
 
   await openPeriod();
   await userEvent.click(screen.getByRole('option', { name: 'Last year' }));
   await closePanel();
-  expect(url).toBe('/statistics?members.sort=name%3Aasc&maxHours=48&period=lastYear');
+  expect(url).toBe('/statistics?members.sort=name%3Aasc&period=lastYear&maxHours=48');
 
   await goBack();
-  expect(url).toBe('/statistics?members.sort=name%3Aasc&maxHours=48&period=last12m');
+  expect(url).toBe('/statistics?members.sort=name%3Aasc&period=last12m&maxHours=48');
   await goBack();
   expect(url).toBe('/statistics?members.page=2&members.sort=name%3Aasc');
 });
@@ -260,7 +260,7 @@ it('offers only the resources of the chosen group', async () => {
 
   await userEvent.click(screen.getByRole('option', { name: 'Prusa' }));
 
-  expect(url).toBe('/statistics?group=3&resources=4&period=last12m');
+  expect(url).toBe('/statistics?group=3&period=last12m&resources=4');
 });
 
 it('takes no more than a hundred entries, and says so', async () => {
@@ -359,7 +359,7 @@ it('searches the tables of people without names while they are hidden', async ()
   expect(searches).toHaveLength(3);
   await userEvent.type(searches[0], 'Member 2');
 
-  await waitFor(() => expect(url).toBe('/statistics?hidden-members.q=Member+2'));
+  await waitFor(() => expect(url).toBe('/statistics?period=last12m&hidden-members.q=Member+2'));
   expect(searches[0]).toHaveValue('Member 2');
 });
 
@@ -369,7 +369,7 @@ it('keeps the focus on the picker when "Only me" removes itself', async () => {
 
   await userEvent.click(screen.getByRole('button', { name: 'Only me' }));
 
-  expect(url).toBe('/statistics?users=1&period=last12m');
+  expect(url).toBe('/statistics?period=last12m&users=1');
   expect(document.activeElement).toBe(byCy('statistics-people-select')?.querySelector('button'));
 });
 
@@ -381,7 +381,7 @@ it('keeps the selected resources when a new group cannot say which of them it ha
   await userEvent.click(screen.getByRole('button', { name: /All groups/ }));
   await userEvent.click(screen.getByRole('option', { name: '3D printers' }));
 
-  expect(url).toBe('/statistics?resources=4%2C5&group=3&period=last12m');
+  expect(url).toBe('/statistics?resources=4%2C5&period=last12m&group=3');
 });
 
 it('does not call a person or resource unknown when their names could not be loaded', () => {
@@ -397,7 +397,8 @@ it('does not call a group unknown before the groups are read', async () => {
   renderPage('/statistics?group=3');
   await openMore();
 
-  expect(screen.getByRole('button', { name: /#3/ })).not.toHaveTextContent('Unknown');
+  expect(byCy('statistics-group')).toHaveTextContent('#3');
+  expect(document.body.innerHTML).not.toContain('Unknown group');
 });
 
 it('opens the CSV export with the shown time range and shortcuts to the own figures', async () => {
@@ -422,5 +423,5 @@ it('drops selected resources outside the newly chosen group, but none it knows n
   await userEvent.click(screen.getByRole('button', { name: /All groups/ }));
   await userEvent.click(screen.getByRole('option', { name: '3D printers' }));
 
-  expect(url).toBe('/statistics?resources=4%2C99&group=3&period=last12m');
+  expect(url).toBe('/statistics?resources=4%2C99&period=last12m&group=3');
 });

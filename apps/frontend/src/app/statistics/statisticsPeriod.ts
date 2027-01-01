@@ -9,8 +9,7 @@ export type StatisticsPeriod = (typeof STATISTICS_PERIODS)[number];
 
 export const DEFAULT_PERIOD: StatisticsPeriod = 'last12m';
 
-function periodRange(period: StatisticsPeriod): RangeValue<DateValue> {
-  const now = today(getLocalTimeZone());
+function periodRange(period: StatisticsPeriod, now: CalendarDate): RangeValue<DateValue> {
   switch (period) {
     case 'last12m':
       return { start: now.subtract({ years: 1 }).add({ days: 1 }), end: now };
@@ -31,13 +30,16 @@ function parseDay(value: string | null): CalendarDate | null {
 }
 
 /** The period in the URL; a missing, unknown or reversed one becomes the default. */
-export function readPeriod(params: URLSearchParams): { period: StatisticsPeriod; range: RangeValue<DateValue> } {
+export function readPeriod(
+  params: URLSearchParams,
+  now = today(getLocalTimeZone()),
+): { period: StatisticsPeriod; range: RangeValue<DateValue> } {
   const period = STATISTICS_PERIODS.find((known) => known === params.get('period')) ?? DEFAULT_PERIOD;
-  if (period !== 'custom') return { period, range: periodRange(period) };
+  if (period !== 'custom') return { period, range: periodRange(period, now) };
   const start = parseDay(params.get('start'));
   const end = parseDay(params.get('end'));
   if (start && end && start.compare(end) <= 0) return { period, range: { start, end } };
-  return { period: DEFAULT_PERIOD, range: periodRange(DEFAULT_PERIOD) };
+  return { period: DEFAULT_PERIOD, range: periodRange(DEFAULT_PERIOD, now) };
 }
 
 /** The URL params with another period. A custom one starts with the range shown so far. */

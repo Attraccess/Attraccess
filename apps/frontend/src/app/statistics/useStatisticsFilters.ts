@@ -16,7 +16,7 @@ export function useStatisticsFilters(canSeeOthers: boolean) {
     const groupParam = searchParams.get('group');
     const maxHours = MAX_SESSION_HOURS.find((hours) => hours === searchParams.get('maxHours'));
     const update = (change: (params: URLSearchParams) => URLSearchParams, replace = false) =>
-      setSearchParams((params) => withPeriod(withoutTablePages(change(params))), { replace });
+      setSearchParams((params) => withoutTablePages(change(withPeriod(params))), { replace });
     const without = (params: URLSearchParams, names: string[]) => {
       const next = new URLSearchParams(params);
       names.forEach((name) => next.delete(name));
@@ -61,7 +61,7 @@ export function useStatisticsFilters(canSeeOthers: boolean) {
           return next;
         }),
       setMaxHours: (hours: string | undefined) => setParam('maxHours', hours),
-      removeInvalid: () => setSearchParams((params) => withPeriod(without(params, invalidParams)), { replace: true }),
+      removeInvalid: () => setSearchParams((params) => without(withPeriod(params), invalidParams), { replace: true }),
       /** Removes these params from the URL and from the history entry shown. */
       clearParams: (...names: string[]) => setSearchParams((params) => without(params, names), { replace: true }),
     };

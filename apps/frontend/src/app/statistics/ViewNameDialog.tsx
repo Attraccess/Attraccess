@@ -11,7 +11,8 @@ import {
   ModalHeading,
   TextField,
 } from '@heroui/react';
-import { FormEvent, ReactNode, useRef, useState } from 'react';
+import { FormEvent, ReactNode, useState } from 'react';
+import { useSingleFlight } from '../../hooks/useSingleFlight';
 import de from './de.json';
 import en from './en.json';
 
@@ -33,14 +34,9 @@ export function ViewNameDialog({ title, initialName, onSave, onClose, children }
   const [name, setName] = useState(initialName);
   const [error, setError] = useState<string>();
   const [isSaving, setIsSaving] = useState(false);
-  // A second press arrives before the button is pending.
-  const isBusy = useRef(false);
+  const singleFlight = useSingleFlight();
 
-  const save = async (event: FormEvent) => {
-    event.preventDefault();
-    if (isBusy.current) return;
-    if (!name.trim()) return setError(t('views.nameRequired'));
-    isBusy.current = true;
+  const save = async () => {
     setIsSaving(true);
     try {
       await onSave(name.trim());
@@ -49,9 +45,13 @@ export function ViewNameDialog({ title, initialName, onSave, onClose, children }
       const status = failure instanceof ApiError ? failure.status : undefined;
       if (status === 409) setError(t('views.nameTaken'));
       else setError(t(status === 422 ? 'views.limit' : 'views.saveError'));
-      isBusy.current = false;
       setIsSaving(false);
     }
+  };
+  const submit = (event: FormEvent) => {
+    event.preventDefault();
+    if (name.trim()) void singleFlight(save);
+    else setError(t('views.nameRequired'));
   };
 
   return (
@@ -60,7 +60,7 @@ export function ViewNameDialog({ title, initialName, onSave, onClose, children }
         <ModalHeading>{title}</ModalHeading>
       </ModalHeader>
       {/* Without a box of its own, so the modal spaces header, body and footer. */}
-      <Form onSubmit={save} className="contents" data-cy="statistics-view-dialog">
+      <Form onSubmit={submit} className="contents" data-cy="statistics-view-dialog">
         <ModalBody className="flex flex-col gap-3">
           <TextField
             autoFocus

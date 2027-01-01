@@ -99,7 +99,7 @@
   "csvExport": "CSV-Export",
   "people": {
     "label": "Personen",
-    "everyone": "Alle",
+    "everyone": "Alle Personen",
     "onlyMe": "Nur ich",
     "clear": "Alle anzeigen",
     "unknown": "Unbekannte Person (#{{id}})"
@@ -156,6 +156,9 @@
     "saveAsNew": "Als neue Ansicht speichern…",
     "saveChanges": "Änderungen in „{{name}}“ speichern",
     "saved": "Ansicht gespeichert",
+    "renamed": "Ansicht umbenannt",
+    "deleted": "Ansicht gelöscht",
+    "oneOpen": "Eine Ansicht ist geöffnet",
     "saveTitle": "Ansicht speichern",
     "renameTitle": "Ansicht umbenennen",
     "name": "Name",
@@ -166,15 +169,16 @@
     "limit": "Sie können höchstens 50 Ansichten speichern. Löschen Sie eine, um eine weitere zu speichern.",
     "saveError": "Die Änderung konnte nicht gespeichert werden",
     "movingHint": "„{{period}}“ wandert mit: Die Ansicht zeigt immer den Zeitraum zum Tag des Öffnens.",
-    "fixedHint": "Die Ansicht behält diese Daten.",
+    "fixedHint": "Die Ansicht behält genau diesen Zeitraum.",
     "rename": "Umbenennen",
     "useAsStart": "Als Startansicht verwenden",
     "stopStart": "Nicht mehr als Startansicht verwenden",
     "delete": "Löschen",
     "deleteTitle": "„{{name}}“ löschen?",
     "deleteDescription": "Die Ansicht und ihre Kachel auf dem Dashboard werden entfernt. Ihre Statistik bleibt erhalten.",
-    "unknownEntries": "Diese Ansicht enthält Einträge, die nicht mehr existieren oder die Sie nicht sehen dürfen. Sie schränken die Zahlen weiterhin ein.",
+    "unknownEntries": "Diese Ansicht enthält Einträge, die nicht mehr existieren oder die Sie nicht sehen dürfen. Diese Einträge schränken die Zahlen weiterhin ein.",
     "onlyOwn": "Diese Ansicht nennt Personen. Sie sehen nur Ihre eigenen Zahlen.",
-    "startFailed": "Ihre Startansicht konnte nicht geladen werden. Dies sind die Standardzahlen."
+    "failed": "Ihre gespeicherten Ansichten konnten nicht geladen werden. Dies sind die Standardzahlen.",
+    "gone": "Diese gespeicherte Ansicht gibt es nicht mehr. Dies sind die Standardzahlen."
   }
 }

@@ -1,11 +1,14 @@
 // The page, its figures and the ways the statistics page specs use it
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { useContext, useState } from 'react';
 import { MemoryRouter, useLocation, useNavigate } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { vi } from 'vitest';
 import { RouterProvider } from '@heroui/react';
 import type { UsageStatisticsDto } from '@attraccess/react-query-client';
+import { DashboardPinTargetContext } from '../dashboard/pinTarget';
+import { PageHeaderAccessoryProvider } from '@attraccess/plugins-frontend-ui';
 import { StatisticsPage } from './StatisticsPage';
 import { state } from './statisticsPage.test-mocks';
 
@@ -47,9 +50,16 @@ export const comparison = {
   moreMinutesThanPercent: 70,
 };
 
+export const savedView = (id: number, name: string, filters: object = {}, isStartView = false) => ({
+  id,
+  name,
+  isStartView,
+  filters: { period: 'lastMonth', start: null, end: null, userIds: [], resourceIds: [], ...filters },
+});
+
 export function resetState() {
   Object.assign(state, { permissions: ['resources.reports.export'], data: figures, error: null });
-  Object.assign(state, { views: [], viewsError: false, viewsPending: false });
+  Object.assign(state, { views: [], viewsError: false, viewsPending: false, viewsStale: false });
   state.groups = { data: [{ id: 3, name: '3D printers' }] };
   state.resources = {
     isSuccess: true,
@@ -73,13 +83,23 @@ function Location() {
   url = pathname + search;
   return null;
 }
+/** What the star of the page pins; nothing stands for the page itself. */
+export let pinTarget: unknown;
+function PinTarget() {
+  pinTarget = useContext(DashboardPinTargetContext);
+  return null;
+}
 function Page() {
   const navigate = useNavigate();
+  const [, render] = useState(0);
   back = () => navigate(-1);
   return (
     <RouterProvider navigate={(to) => navigate(to)}>
       <button onClick={() => navigate(-1)}>Back</button>
-      <StatisticsPage />
+      <button onClick={() => render((count) => count + 1)}>Render again</button>
+      <PageHeaderAccessoryProvider accessory={PinTarget}>
+        <StatisticsPage />
+      </PageHeaderAccessoryProvider>
       <Location />
     </RouterProvider>
   );
@@ -97,6 +117,8 @@ export const renderPage = (...entries: string[]) => {
 export const byCy = (value: string) => document.querySelector(`[data-cy="${value}"]`);
 export const heading = (name: string) => screen.queryByText(name, { selector: 'h3, [data-slot="card-title"]' });
 export const goBack = () => userEvent.click(screen.getByRole('button', { name: 'Back' }));
+/** As when the saved views arrive, or change, while the page is shown. */
+export const renderAgain = () => userEvent.click(screen.getByRole('button', { name: 'Render again' }));
 export const openPicker = (name: 'people' | 'resource') =>
   userEvent.click(byCy(`statistics-${name}-select`)?.querySelector('button') as HTMLElement);
 export const lastQuery = (spy: typeof state.allQuery) => spy.mock.lastCall?.[0].query;

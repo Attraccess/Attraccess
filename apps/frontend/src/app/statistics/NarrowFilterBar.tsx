@@ -2,6 +2,7 @@ import { Button, StandardDrawer, useTranslations } from '@attraccess/plugins-fro
 import { cn, DrawerBody, DrawerFooter, DrawerHeader, DrawerHeading } from '@heroui/react';
 import { ChevronDownIcon, SlidersHorizontalIcon } from 'lucide-react';
 import { ReactNode, useState } from 'react';
+import { SET_FILTER_CLASS } from './setFilterClass';
 import de from './de.json';
 import en from './en.json';
 
@@ -22,8 +23,6 @@ interface NarrowFilterBarProps {
   savedViews: ReactNode;
 }
 
-const isSetClass = 'font-semibold ring-1 ring-accent';
-
 /** The filter bar where its buttons do not fit side by side: the filters are in sheets. */
 export function NarrowFilterBar(props: Readonly<NarrowFilterBarProps>) {
   const { t } = useTranslations({ de, en });
@@ -37,7 +36,7 @@ export function NarrowFilterBar(props: Readonly<NarrowFilterBarProps>) {
       <div className="flex items-center gap-2" data-cy="statistics-filter-bar">
         <Button
           variant={props.isPeriodSet ? 'secondary' : 'outline'}
-          className={cn('min-w-0 shrink px-2 [&>span]:min-w-0', props.isPeriodSet && isSetClass)}
+          className={cn('min-w-0 shrink px-2 [&>span]:min-w-0', props.isPeriodSet && SET_FILTER_CLASS)}
           aria-label={props.periodLabel}
           onPress={() => setSheet('period')}
           data-cy="statistics-period-button"
@@ -48,7 +47,7 @@ export function NarrowFilterBar(props: Readonly<NarrowFilterBarProps>) {
         </Button>
         <Button
           variant={setCount > 0 ? 'secondary' : 'outline'}
-          className={cn('shrink-0 px-3', setCount > 0 && isSetClass)}
+          className={cn('shrink-0 px-3', setCount > 0 && SET_FILTER_CLASS)}
           onPress={() => setSheet('filters')}
           data-cy="statistics-filters-button"
         >

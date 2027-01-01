@@ -1,16 +1,19 @@
 import '@testing-library/jest-dom/vitest';
-import { cleanup, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { ApiError } from '@attraccess/react-query-client';
+import { QueryClient } from '@tanstack/react-query';
+import { ApiError, UseDashboardGetPinsKeyFn, UseGetStatisticsViewsKeyFn } from '@attraccess/react-query-client';
 import {
   renderPage,
+  savedView,
   figures,
   byCy,
   goBack,
   lastQuery,
   openMore,
   openPeriod,
+  pinTarget,
   closePanel,
   toggleHideNames,
   url,
@@ -25,14 +28,11 @@ vi.mock('@attraccess/react-query-client', async (importOriginal) =>
 vi.mock('./MonthlyHoursChart', () => ({ MonthlyHoursChart: () => <div /> }));
 
 beforeEach(resetState);
-afterEach(cleanup);
-
-const savedView = (id: number, name: string, filters: object = {}, isStartView = false) => ({
-  id,
-  name,
-  isStartView,
-  filters: { period: 'lastMonth', start: null, end: null, userIds: [], resourceIds: [], ...filters },
+afterEach(() => {
+  cleanup();
+  vi.restoreAllMocks();
 });
+
 const openViews = () => userEvent.click(byCy('statistics-views-button') as HTMLElement);
 const viewsButton = () => byCy('statistics-views-button') as HTMLElement;
 
@@ -56,6 +56,7 @@ it('names the set filters on their buttons and counts those behind More', () => 
   expect(byCy('statistics-people-select')).toHaveTextContent('Ada');
   expect(byCy('statistics-resource-select')).toHaveTextContent('Prusa');
   expect(byCy('statistics-more-button')).toHaveTextContent('More · 2');
+  expect(byCy('statistics-more-button')).toHaveAccessibleName('More · 2: 3D printers, up to 48 h');
 });
 
 it('shows that names are hidden on the closed More button, without counting it', async () => {
@@ -76,51 +77,6 @@ it('keeps the calendar in the time range panel, and only for a custom range', as
 
   expect(url).toContain('period=custom&start=');
   expect(screen.getByRole('application', { name: /Time range/ })).toBeInTheDocument();
-});
-
-it('opens the start view for an address without filters, and asks for nothing else first', async () => {
-  state.viewsPending = true;
-  renderPage();
-  expect(state.allQuery).not.toHaveBeenCalled();
-  cleanup();
-
-  state.viewsPending = false;
-  state.views = [savedView(1, 'Other'), savedView(2, 'Laser', { resourceIds: [4] }, true)];
-  renderPage('/resources', '/statistics');
-
-  expect(url).toBe('/statistics?period=lastMonth&resources=4&view=2');
-  expect(
-    state.allQuery.mock.calls.every(
-      ([options]) => (options as { query: { resourceIds?: number[] } }).query.resourceIds?.[0] === 4,
-    ),
-  ).toBe(true);
-  expect(viewsButton()).toHaveTextContent('Laser');
-  // the bare address is replaced, so Back leaves the page
-  await goBack();
-  // The harness shows the page on every path; what counts is that the step before is not the bare address.
-  expect(url).toMatch(/^\/resources/);
-});
-
-it('lets an address with filters win over the start view', () => {
-  state.views = [savedView(2, 'Laser', { resourceIds: [4] }, true)];
-  renderPage('/statistics?users=7');
-
-  expect(url).toBe('/statistics?users=7');
-});
-
-it('opens the view of an address that only names one, as a dashboard tile does', () => {
-  state.views = [savedView(3, 'Tile', { maxSessionHours: 48 })];
-  renderPage('/statistics?view=3');
-
-  expect(url).toBe('/statistics?period=lastMonth&maxHours=48&view=3');
-});
-
-it('shows the standard with a notice when the saved views cannot be loaded', () => {
-  state.viewsError = true;
-  renderPage();
-
-  expect(byCy('statistics-start-view-failed')).toBeInTheDocument();
-  expect(lastQuery(state.allQuery)).toBeDefined();
 });
 
 it('says when the open view was changed, saves the change, and stops saying so when set back', async () => {
@@ -236,7 +192,7 @@ it('shows no view name on the button, and counts people in summaries, while name
   renderPage('/statistics?period=lastMonth&users=7,8&view=2');
   await toggleHideNames();
 
-  expect(viewsButton()).toHaveAccessibleName('Saved views');
+  expect(viewsButton()).toHaveAccessibleName('Saved views: a view is open');
   expect(viewsButton()).not.toHaveTextContent('Ada');
   await openViews();
   expect(byCy('statistics-views-list')).toHaveTextContent('2 people');
@@ -316,4 +272,111 @@ it('closes the question about a view that was already deleted elsewhere', async 
   await userEvent.click(byCy('statistics-view-delete-confirm') as HTMLElement);
 
   await waitFor(() => expect(url).toBe('/statistics?period=lastMonth'));
+});
+
+it('renames a view from its name, and marks and unmarks the start view', async () => {
+  const views = [savedView(2, 'Laser'), savedView(3, 'Mill', {}, true)];
+  state.views = views;
+  state.updateView.mockResolvedValue({});
+  renderPage('/statistics?period=last12m');
+  const invalidated = vi.spyOn(QueryClient.prototype, 'invalidateQueries');
+  const choose = async (view: RegExp, action: string) => {
+    await openViews();
+    await userEvent.click(screen.getByRole('button', { name: view, expanded: false }));
+    await userEvent.click(screen.getByRole('menuitem', { name: action }));
+  };
+  await openViews();
+  expect(screen.getByRole('button', { name: /^Mill ?Start view · / })).toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: /^Laser ?Start view/ })).toBeNull();
+  await closePanel();
+
+  await choose(/Laser/, 'Rename');
+  expect(byCy('statistics-view-name')).toHaveValue('Laser');
+  await userEvent.type(byCy('statistics-view-name') as HTMLElement, ' 2');
+  await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+  expect(state.updateView).toHaveBeenLastCalledWith({ path: { id: 2 }, body: { name: 'Laser 2' } });
+  await waitFor(() => expect(byCy('statistics-view-name')).toBeNull());
+  // the tiles of the dashboard show the names too
+  expect(invalidated.mock.calls.map(([filter]) => filter?.queryKey)).toEqual([
+    UseGetStatisticsViewsKeyFn(),
+    UseDashboardGetPinsKeyFn(),
+  ]);
+
+  await choose(/Mill/, 'Stop using as start view');
+  expect(state.updateView).toHaveBeenLastCalledWith({ path: { id: 3 }, body: { isStartView: false } });
+  await closePanel();
+  await choose(/Laser/, 'Use as start view');
+  expect(state.updateView).toHaveBeenLastCalledWith({ path: { id: 2 }, body: { isStartView: true } });
+});
+
+it('sends one request for two presses that arrive before anything is shown', async () => {
+  state.createView.mockResolvedValue(savedView(9, 'Mine'));
+  state.updateView.mockResolvedValue({});
+  state.views = [savedView(2, 'Laser')];
+  renderPage('/statistics?period=lastMonth&maxHours=48&view=2');
+  await openViews();
+  const change = byCy('statistics-view-save-changes') as HTMLElement;
+  act(() => {
+    change.click();
+    change.click();
+  });
+  await waitFor(() => expect(byCy('statistics-view-save-changes')).toBeNull());
+  expect(state.updateView).toHaveBeenCalledTimes(1);
+
+  await openViews();
+  await userEvent.click(screen.getByRole('button', { name: 'Save as new view…' }));
+  await userEvent.type(byCy('statistics-view-name') as HTMLElement, 'Mine');
+  const form = byCy('statistics-view-dialog') as HTMLElement;
+  await act(async () => {
+    fireEvent.submit(form);
+    fireEvent.submit(form);
+  });
+  expect(state.createView).toHaveBeenCalledTimes(1);
+});
+
+it.each([
+  ['a person', { userIds: [7, 99] }, 'users=7,99'],
+  ['a group', { groupId: 99 }, 'group=99'],
+])('says that %s the view names is unknown', (_, filters, search) => {
+  state.views = [savedView(2, 'Gone', filters)];
+  renderPage(`/statistics?period=lastMonth&${search}&view=2`);
+
+  expect(byCy('statistics-view-unknown')).toBeInTheDocument();
+});
+
+it('saves no people of an address without the permission to choose them', async () => {
+  state.permissions = [];
+  state.createView.mockResolvedValue(savedView(9, 'Mine'));
+  renderPage('/statistics?period=lastMonth&users=7,8');
+  await openViews();
+  await userEvent.click(screen.getByRole('button', { name: 'Save as new view…' }));
+  await userEvent.type(byCy('statistics-view-name') as HTMLElement, 'Mine');
+  await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+
+  expect(state.createView).toHaveBeenCalledWith({
+    body: { name: 'Mine', filters: expect.objectContaining({ userIds: [] }) },
+  });
+  await waitFor(() => expect(url).toBe('/statistics?period=lastMonth&view=9'));
+});
+
+it('closes a view with Reset also when its filters are the standard for the viewer', async () => {
+  state.permissions = [];
+  state.views = [savedView(2, 'Team', { period: 'last12m', userIds: [7, 8] })];
+  renderPage('/statistics?period=last12m&users=7,8&view=2');
+  expect(viewsButton()).toHaveAccessibleName('Saved views: Team');
+
+  await userEvent.click(byCy('statistics-reset') as HTMLElement);
+
+  expect(url).toBe('/statistics?period=last12m');
+  expect(byCy('statistics-view-only-own')).toBeNull();
+});
+
+it('pins the open view, and otherwise the page', () => {
+  state.views = [savedView(2, 'Laser')];
+  renderPage('/statistics?period=lastMonth&view=2');
+  expect(pinTarget).toEqual({ itemType: 'statistics-view', itemId: '2' });
+  cleanup();
+
+  renderPage('/statistics?period=lastMonth');
+  expect(pinTarget).toBeNull();
 });

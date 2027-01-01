@@ -62,7 +62,7 @@ export function FilterBar(props: Readonly<FilterBarProps>) {
     // The groups of a resource that is not loaded, or that the viewer may not list, are unknown. Keeping it can only
     // narrow the figures.
     const isOutside = (id: number) => {
-      const resource = names.resources.data?.data.find((candidate) => candidate.id === id);
+      const resource = names.resources?.find((candidate) => candidate.id === id);
       return !!resource && !resource.groups?.some((group) => group.id === next);
     };
     props.onGroupChange(next, next === undefined ? resourceIds : resourceIds.filter((id) => !isOutside(id)));
@@ -82,7 +82,7 @@ export function FilterBar(props: Readonly<FilterBarProps>) {
       groupId={groupId}
       onGroupChange={changeGroup}
       // Which of the selected resources the new group has is only known once they are loaded.
-      isGroupDisabled={resourceIds.length > 0 && names.resources.isLoading}
+      isGroupDisabled={resourceIds.length > 0 && names.areResourcesLoading}
       maxHours={maxHours}
       onMaxHoursChange={props.onMaxHoursChange}
       hideNames={hideNames}
@@ -111,12 +111,17 @@ export function FilterBar(props: Readonly<FilterBarProps>) {
   const moreCount = (groupId === undefined ? 0 : 1) + (maxHours === undefined ? 0 : 1);
   // On narrow screens everything but the time range is behind one button.
   const setCount = moreCount + ((people?.userIds.length ?? 0) > 0 ? 1 : 0) + (resourceIds.length > 0 ? 1 : 0);
-  const groupName = groups?.find((group) => group.id === groupId)?.name ?? t('group.unknown', { id: groupId });
+  // Before the groups are read nothing says whether the group exists.
+  const unknownGroup = groups ? t('group.unknown', { id: groupId }) : `#${groupId}`;
+  const groupName = groups?.find((group) => group.id === groupId)?.name ?? unknownGroup;
+  const moreValues = [
+    groupId !== undefined && groupName,
+    maxHours !== undefined && t('maxHours.short', { hours: maxHours }),
+  ].filter(Boolean);
   const summary = [
     people && people.userIds.length > 0 && names.peopleLine(people.userIds),
     resourceIds.length > 0 && names.resourceLine(resourceIds),
-    groupId !== undefined && groupName,
-    maxHours !== undefined && t('maxHours.short', { hours: maxHours }),
+    ...moreValues,
   ]
     .filter(Boolean)
     .join(' · ');
@@ -160,6 +165,7 @@ export function FilterBar(props: Readonly<FilterBarProps>) {
           resourceFilter={resourceFilter(true)}
           morePanel={moreFilters}
           moreCount={moreCount}
+          moreValues={moreValues.join(', ')}
           hideNames={hideNames}
         />
       )}

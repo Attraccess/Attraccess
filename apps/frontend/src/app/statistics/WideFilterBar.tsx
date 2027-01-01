@@ -12,9 +12,10 @@ interface WideFilterBarProps {
   /** The buttons of the people and resource filters. */
   peopleFilter: ReactNode;
   resourceFilter: ReactNode;
-  /** What is behind More, and how much of it is set. */
+  /** What is behind More, how much of it is set, and to what. */
   morePanel: ReactNode;
   moreCount: number;
+  moreValues: string;
   hideNames: boolean;
   hiddenNamesMark: ReactNode;
   reset: ReactNode;
@@ -26,6 +27,7 @@ export function WideFilterBar(props: Readonly<WideFilterBarProps>) {
   const { t } = useTranslations({ de, en });
   const { moreCount } = props;
   const moreText = moreCount > 0 ? t('moreCount', { count: moreCount }) : t('more');
+  const moreLabel = props.moreValues ? `${moreText}: ${props.moreValues}` : moreText;
 
   return (
     <div className="flex min-w-0 items-center gap-1.5" data-cy="statistics-filter-bar">
@@ -41,7 +43,7 @@ export function WideFilterBar(props: Readonly<WideFilterBarProps>) {
       {props.peopleFilter}
       {props.resourceFilter}
       <FilterPopover
-        label={props.hideNames ? `${moreText}, ${t('namesHidden')}` : moreText}
+        label={props.hideNames ? `${moreLabel}, ${t('namesHidden')}` : moreLabel}
         isSet={moreCount > 0}
         isRigid
         panel={<div className="flex w-64 flex-col gap-4">{props.morePanel}</div>}

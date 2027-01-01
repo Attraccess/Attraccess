@@ -13,7 +13,9 @@ interface ViewNoticesProps {
   groups: { id: number }[] | undefined;
   knownResources?: { resourceId: number; resourceName: string }[];
   canSeeOthers: boolean;
-  startViewFailed: boolean;
+  /** The address asked for a saved view, and the standard figures are shown instead. */
+  hasViewFailed: boolean;
+  isViewGone: boolean;
 }
 
 /** What a reader has to know about the figures of a saved view that the filter bar does not say. */
@@ -24,8 +26,9 @@ export function ViewNotices(props: Readonly<ViewNoticesProps>) {
   const userIds = canSeeOthers ? props.userIds.filter((id) => openView?.filters.userIds.includes(id)) : [];
   const resourceIds = props.resourceIds.filter((id) => openView?.filters.resourceIds.includes(id));
   const names = useSelectionNames({
-    userIds,
-    resourceIds,
+    // The whole selection, as the filter bar asks for it, so that one request answers both.
+    userIds: userIds.length > 0 ? props.userIds : [],
+    resourceIds: props.resourceIds,
     knownResources: props.knownResources,
     hideNames: false,
   });
@@ -46,9 +49,10 @@ export function ViewNotices(props: Readonly<ViewNoticesProps>) {
         <StatusAlert status="warning" title={t('views.unknownEntries')} data-cy="statistics-view-unknown" />
       )}
       {onlyOwn && <StatusAlert status="warning" title={t('views.onlyOwn')} data-cy="statistics-view-only-own" />}
-      {props.startViewFailed && (
-        <StatusAlert status="warning" title={t('views.startFailed')} data-cy="statistics-start-view-failed" />
+      {props.hasViewFailed && (
+        <StatusAlert status="warning" title={t('views.failed')} role="alert" data-cy="statistics-view-failed" />
       )}
+      {props.isViewGone && <StatusAlert status="warning" title={t('views.gone')} data-cy="statistics-view-gone" />}
     </>
   );
 }
