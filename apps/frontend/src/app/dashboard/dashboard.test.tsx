@@ -23,6 +23,7 @@ vi.mock('@attraccess/react-query-client/sdk', async (importOriginal) =>
 const state = vi.hoisted(() => ({
   pinnable: null as unknown as PinnablePages,
   toastError: vi.fn(),
+  isAuthenticated: true,
 }));
 
 vi.mock('@attraccess/plugins-frontend-ui', async (importOriginal) => ({
@@ -37,7 +38,12 @@ vi.mock('@attraccess/plugins-frontend-ui', async (importOriginal) => ({
 }));
 vi.mock('../../components/toastProvider', () => ({ useToastMessage: () => ({ error: state.toastError }) }));
 vi.mock('../../hooks/useAuth', () => ({
-  useAuth: () => ({ user: { id: 7 }, hasPermission: () => true, hasPermissionKey: () => true }),
+  useAuth: () => ({
+    user: { id: 7 },
+    isAuthenticated: state.isAuthenticated,
+    hasPermission: () => true,
+    hasPermissionKey: () => true,
+  }),
 }));
 vi.mock('./pinnablePagesContext', () => ({ usePinnablePages: () => state.pinnable }));
 vi.mock('../resources/usage/components/ResourceUsageSession', () => ({
@@ -80,6 +86,7 @@ beforeEach(() => {
   client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
   state.pinnable = { pages: [projects, messages], titleOf: () => undefined, isReady: true };
   state.toastError.mockReset();
+  state.isAuthenticated = true;
 });
 
 afterEach(() => {
@@ -337,6 +344,13 @@ describe('DashboardPinHeaderAccessory', () => {
   it('offers one pin toggle on a pinnable page', async () => {
     renderHeaderAt('/projects');
     expect(await screen.findAllByRole('button', { name: 'Pin to dashboard' })).toHaveLength(1);
+  });
+
+  it('offers no pin toggle to visitors who are not signed in', () => {
+    state.isAuthenticated = false;
+    renderHeaderAt('/projects');
+    expect(screen.getByRole('heading', { name: 'Page' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Pin to dashboard' })).toBeNull();
   });
 
   it.each(['/dashboard', '/', '/kiosk/companion', '/projects/4'])('offers no pin toggle on %s', async (path) => {
