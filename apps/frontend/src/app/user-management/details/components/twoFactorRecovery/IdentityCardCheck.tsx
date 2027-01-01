@@ -43,7 +43,10 @@ export function IdentityCardCheck({ userId, readers, onPassedChange }: Readonly<
   const [checkId, setCheckId] = useState<string | null>(null);
   const [now, setNow] = useState(() => Date.now());
 
-  const { mutate: cancelCheck } = useCancelTwoFactorIdentityCheck();
+  const { mutate: cancelCheck } = useCancelTwoFactorIdentityCheck(undefined, {
+    // Runs when the step closes: offline, the reader is still released once the connection is back.
+    networkMode: 'online',
+  });
   const { mutate: startCheck, isPending: isStarting } = useStartTwoFactorIdentityCheck(undefined, {
     onSuccess: (check) => setCheckId(check.id),
     onError: (error) => toast.apiError({ error: error as ApiError, t, tExists, baseTranslationKey: 'api' }),
