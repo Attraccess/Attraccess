@@ -278,33 +278,36 @@ export function nowText(lang: Lang, snapshot: PrinterSnapshot): string {
   return work ? workText(lang, work) : stateText(lang, snapshot.state, snapshot.online);
 }
 
-/** With the signs that the fonts of a reader have. */
-export const readable = (value: string): string =>
-  value
+/** A line of a screen holds this many characters; the host refuses a drawn page with a longer one. */
+export const LINE_LENGTH = 160;
+
+/**
+ * What the printer or a refusal says, with the signs that the fonts of a reader have and short enough for one line: an
+ * error number at the end is never cut away.
+ */
+export function shortLine(value: string, length = LINE_LENGTH): string {
+  const full = value
     .replace(/[‘’‚]/g, "'")
     .replace(/[“”„]/g, '"')
     .replace(/[–—]/g, '-')
     .replace(/…/g, '...')
     .replace(/[^\u0020-\u00ff]/g, '?');
+  if (full.length <= length) return full;
+  const end = /\s\([\w-]+\)$/.exec(full)?.[0] ?? '';
+  const room = length - end.length - 3;
+  return `${full.slice(0, room).replace(/\s+\S*$/, '')}...${end}`;
+}
 
 export function problemText(lang: Lang, problem: NonNullable<FilamentState['problem']>): string {
   const advice = problem.advice?.[lang];
   // With answers, the advice says the same as the text of the printer, and what to do.
   if (advice && (problem.answers.length || !problem.text)) return advice;
-  return [problem.text ? readable(problem.text[lang]) : text(lang, 'problem'), advice].filter(Boolean).join(' ');
+  const said = problem.text?.[lang] ?? text(lang, 'problem');
+  return advice ? `${shortLine(said, LINE_LENGTH - advice.length - 1)} ${advice}` : shortLine(said);
 }
 
-/** A line of a screen holds this many characters. */
-export const LINE_LENGTH = 160;
-
-/** Why something was not done, short enough for one line: an error number at the end is never cut away. */
-export function failureLine(failure: PrinterFailure, lang: Lang): string {
-  const full = readable(textOf(failure)[lang]);
-  if (full.length <= LINE_LENGTH) return full;
-  const end = /\s\([\w-]+\)$/.exec(full)?.[0] ?? '';
-  const room = LINE_LENGTH - end.length - 3;
-  return `${full.slice(0, room).replace(/\s+\S*$/, '')}...${end}`;
-}
+/** Why something was not done. */
+export const failureLine = (failure: PrinterFailure, lang: Lang): string => shortLine(textOf(failure)[lang]);
 
 export function duration(seconds: number): string {
   const minutes = Math.max(1, Math.round(seconds / 60));

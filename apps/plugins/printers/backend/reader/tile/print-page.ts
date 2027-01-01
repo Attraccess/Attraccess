@@ -2,7 +2,7 @@
 import type { PrinterState } from '../../drivers/contract';
 import { isActive } from '../../drivers/contract';
 import { isChanging } from '../../../shared/machine/canHandle';
-import { duration, readable, stateText, text, type Lang, type TextKey } from '../texts';
+import { duration, shortLine, stateText, text, type Lang, type TextKey } from '../texts';
 import { area, button, columns, dot, GAP, label, WIDTH, type Shapes, type Tap } from './draw';
 import type { TileView } from './state';
 import { spoolName } from './words';
@@ -87,7 +87,7 @@ function free(lang: Lang, tile: TileView): Shapes {
     : view.starting === 'unconfirmed'
       ? 'unconfirmed'
       : null;
-  const note = hint ? text(lang, hint) : fault && readable(fault[lang]);
+  const note = hint ? text(lang, hint) : fault && shortLine(fault[lang]);
   const below: Shapes = note
     ? [label([0, 110, WIDTH, 64], note, { align: 'left', wrap: true, color: 'muted' })]
     : active

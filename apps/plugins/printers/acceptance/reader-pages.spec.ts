@@ -2,7 +2,8 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { packCanvas } from '../../../api/src/resources/forms/reader-ui.canvas';
 import { validatePluginScreen } from '../../../api/src/resources/forms/reader-ui-screen.validation';
-import type { Lang } from '../backend/reader/texts';
+import { PrinterFailure } from '../backend/control/failure';
+import { failureLine, type Lang } from '../backend/reader/texts';
 import {
   changing,
   needsHelp,
@@ -17,10 +18,19 @@ import { tileScreen } from '../backend/reader/tile/tile-screen';
 /** The firmware's own tests draw these files. `UPDATE_READER_FIXTURES=1` writes them anew. */
 const FIXTURES = join(__dirname, '../../../attractap/firmware/tests/ui-fixtures/screens');
 
+/** As long as most of what Bambu Lab says about an error. */
+const LONG_FAULT = {
+  en: 'The heatbed temperature is abnormal; the sensor may have an open circuit, or the heating module is damaged. Please turn off the printer. (0300-0100-0001-0007)',
+  de: 'Die Temperatur des Heizbetts ist ungewöhnlich; der Sensor ist möglicherweise unterbrochen oder das Heizmodul beschädigt. Bitte schalten Sie den Drucker aus. (0300-0100-0001-0007)',
+};
+const LONG_REFUSAL = new PrinterFailure('rejected_because', { text: LONG_FAULT, code: '0300-8004' });
+
 const PAGES: [name: string, page: Page, view: MachineView, state?: TileState][] = [
   ['print', 'print', sample()],
   ['printing', 'print', printing()],
   ['print-busy', 'print', changing()],
+  ['print-unconfirmed', 'print', sample({ starting: 'unconfirmed' })],
+  ['print-fault', 'print', sample({ faults: [{ severity: 'serious', text: LONG_FAULT, url: undefined }] })],
   ['offline', 'print', sample({ online: false })],
   ['filament', 'filament', sample()],
   ['filament-two', 'filament', twoUnits()],
@@ -52,6 +62,7 @@ const PAGES: [name: string, page: Page, view: MachineView, state?: TileState][] 
     sample(),
     { notice: { at: 0, text: 'The printer refused this. Check what its own screen says.' } },
   ],
+  ['refused-long', 'filament', sample(), { notice: { at: 0, text: failureLine(LONG_REFUSAL, 'de') } }],
 ];
 const LANGS: Lang[] = ['en', 'de'];
 

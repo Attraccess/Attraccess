@@ -1,0 +1,74 @@
+{
+  "name": "printer-print-unconfirmed-de",
+  "kind": "screen",
+  "verdict": "accept",
+  "note": "Written by reader-pages.spec.ts of the 3D Printers plugin.",
+  "payload": {
+    "screenId": "scrAAAAAAAAAAAAAAAAAAA",
+    "revision": 1,
+    "resourceId": 1,
+    "owner": "printers",
+    "cardSessionId": "cs-1",
+    "serverNowMs": 1797340320000,
+    "back": "close",
+    "title": "H2S Workshop",
+    "body": {
+      "t": "canvas",
+      "s": [
+        {
+          "b": [0, 72, 456, 32],
+          "x": "Bereit zum Drucken",
+          "z": 3,
+          "h": 1
+        },
+        {
+          "b": [0, 110, 456, 64],
+          "x": "Der Drucker hat den Start nicht bestätigt. Sehen Sie am Drucker nach.",
+          "h": 1,
+          "m": 1,
+          "c": 5
+        },
+        {
+          "b": [0, 182, 456, 72],
+          "f": 6,
+          "x": "Datei auswählen",
+          "c": 8,
+          "i": "files",
+          "d": 1
+        }
+      ]
+    },
+    "tabs": [
+      {
+        "id": "tab-print",
+        "text": "Drucken",
+        "symbol": "print",
+        "selected": true
+      },
+      {
+        "id": "tab-filament",
+        "text": "Filament",
+        "symbol": "filament"
+      },
+      {
+        "id": "tab-heat",
+        "text": "Heizen",
+        "symbol": "heat"
+      },
+      {
+        "id": "tab-move",
+        "text": "Bewegen",
+        "symbol": "move"
+      }
+    ],
+    "status": {
+      "text": "Bereit",
+      "tone": "success"
+    },
+    "headerButton": {
+      "id": "light",
+      "symbol": "light",
+      "selected": true
+    }
+  }
+}
