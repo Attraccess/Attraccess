@@ -5,6 +5,7 @@
   "username": "Email or username",
   "password": "Password",
   "twoFactorCode": "Authenticator code",
+  "twoFactorFilled": "Authenticator code filled in.",
   "forgotPassword": "Forgot password?",
   "signInButton": "Sign in",
   "twoFactorInstruction": "Enter the six-digit code from your authenticator app to finish signing in.",

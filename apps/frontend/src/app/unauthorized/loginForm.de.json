@@ -5,6 +5,7 @@
   "username": "E-Mail oder Benutzername",
   "password": "Passwort",
   "twoFactorCode": "Authenticator-Code",
+  "twoFactorFilled": "Authenticator-Code ausgefüllt.",
   "forgotPassword": "Passwort vergessen?",
   "signInButton": "Anmelden",
   "twoFactorInstruction": "Geben Sie den sechsstelligen Code aus Ihrer Authenticator-App ein, um die Anmeldung abzuschließen.",

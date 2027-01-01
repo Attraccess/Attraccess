@@ -441,7 +441,7 @@ describe('LoginForm credential and authenticator steps', () => {
   it('starts with credentials only and submits actual autofilled form values without a code', async () => {
     const user = userEvent.setup();
     renderLogin();
-    expect(screen.queryByLabelText('Authenticator code')).not.toBeInTheDocument();
+    expect(screen.queryByRole('textbox', { name: 'Authenticator code' })).not.toBeInTheDocument();
     const identifier = screen.getByLabelText('Email or username');
     const password = screen.getByLabelText('Password');
     expect(identifier).toHaveAttribute('name', 'username');
@@ -457,7 +457,7 @@ describe('LoginForm credential and authenticator steps', () => {
       password: ' password ',
       tokenLocation: 'cookie',
     });
-    expect(screen.queryByLabelText('Authenticator code')).not.toBeInTheDocument();
+    expect(screen.queryByRole('textbox', { name: 'Authenticator code' })).not.toBeInTheDocument();
   });
 
   it('keeps native autofill visible and masked when the authenticator step opens', async () => {
@@ -487,7 +487,7 @@ describe('LoginForm credential and authenticator steps', () => {
     const user = userEvent.setup();
     renderLogin();
     await submitCredentials(user);
-    expect(screen.queryByLabelText('Authenticator code')).not.toBeInTheDocument();
+    expect(screen.queryByRole('textbox', { name: 'Authenticator code' })).not.toBeInTheDocument();
     expect(
       screen.getByText(message === 'UserEmailNotVerifiedException' ? 'Email not verified' : 'Server Error'),
     ).toBeInTheDocument();
@@ -683,7 +683,7 @@ describe('LoginForm credential and authenticator steps', () => {
     await waitFor(() => expect(loginMock).toHaveBeenCalledTimes(2));
     expect(await screen.findByText('Server Error')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Back to sign in' }));
-    expect(screen.queryByLabelText('Authenticator code')).not.toBeInTheDocument();
+    expect(screen.queryByRole('textbox', { name: 'Authenticator code' })).not.toBeInTheDocument();
     const identifier = screen.getByLabelText('Email or username');
     expect(identifier).toHaveFocus();
     expect(identifier).not.toHaveAttribute('readonly');

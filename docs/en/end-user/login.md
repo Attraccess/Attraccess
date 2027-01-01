@@ -30,6 +30,8 @@ Select **Sign in with a passkey** and confirm with your fingerprint, your face o
 
 If you use two-factor authentication, Attraccess asks for a code after your password. **Back to sign in** takes you back to the first step.
 
+If your password manager also stores the code, it can fill it together with your username and password. The code then appears below the password, and **Sign in** sends all three at once.
+
 1. Open the authenticator app on your phone
 2. Enter the six digits it shows. You are signed in as soon as the last digit is right
 

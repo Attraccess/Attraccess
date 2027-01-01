@@ -56,6 +56,25 @@ export function LoginForm({ onForgotPassword, notices, alternatives, signup }: R
   // The user signs in with a recovery code instead of the authenticator code.
   const [useRecoveryCode, setUseRecoveryCode] = useState(false);
   const [recoveryCode, setRecoveryCode] = useState('');
+  // Step one also holds a code field that only a password manager finds. Filling it shows it.
+  const [codeFilled, setCodeFilled] = useState(false);
+  const fillTwoFactorCode = useCallback((value: string) => {
+    setTwoFactorCode(value);
+    if (value) setCodeFilled(true);
+  }, []);
+  const clearTwoFactorCode = useCallback(() => {
+    setTwoFactorCode('');
+    setCodeFilled(false);
+  }, []);
+  // A filled code belongs to one account. Someone typing another name drops it; a password manager filling the
+  // fields sends no `inputType`, so its fill order does not matter.
+  const dropCodeOnTyping = useCallback(
+    (event: React.FormEvent<HTMLInputElement>) => {
+      const { inputType } = event.nativeEvent as InputEvent;
+      if (/^(insertText|insertFromPaste|delete)/.test(inputType ?? '')) clearTwoFactorCode();
+    },
+    [clearTwoFactorCode],
+  );
   // Set when the user completes the code, so the next render submits it once without a click.
   const autoSubmitCode = useRef(false);
   const changeTwoFactorCode = useCallback(
@@ -109,12 +128,12 @@ export function LoginForm({ onForgotPassword, notices, alternatives, signup }: R
   const changeCredentials = useCallback(() => {
     if (isPending || submitting.current) return;
     setChallengeCredentials(null);
-    setTwoFactorCode('');
+    clearTwoFactorCode();
     setRecoveryCode('');
     setUseRecoveryCode(false);
     reset();
     focusIdentifier.current = true;
-  }, [isPending, reset]);
+  }, [isPending, reset, clearTwoFactorCode]);
 
   const handleSubmit: React.FormEventHandler<HTMLFormElement> = useCallback(
     (event) => {
@@ -142,6 +161,10 @@ export function LoginForm({ onForgotPassword, notices, alternatives, signup }: R
         }
       }
       const credentials = challengeCredentials ?? { username, password };
+      // Only a whole code goes along with step one; anything else leaves the two steps as they are.
+      const filled = formData.get('twoFactorCode');
+      const filledCode = !challengeCredentials && typeof filled === 'string' && /^\d{6}$/.test(filled) ? filled : null;
+      if (filledCode) fillTwoFactorCode(filledCode);
       // Keep native autofill visible when the pending/challenge state rerenders the fields.
       setIdentifier(credentials.username);
       setPasswordValue(credentials.password);
@@ -152,7 +175,13 @@ export function LoginForm({ onForgotPassword, notices, alternatives, signup }: R
       login(
         {
           ...credentials,
-          ...(challengeCredentials ? (useRecoveryCode ? { recoveryCode } : { twoFactorCode }) : {}),
+          ...(challengeCredentials
+            ? useRecoveryCode
+              ? { recoveryCode }
+              : { twoFactorCode }
+            : filledCode
+              ? { twoFactorCode: filledCode }
+              : {}),
           tokenLocation: 'cookie',
         },
         {
@@ -160,10 +189,13 @@ export function LoginForm({ onForgotPassword, notices, alternatives, signup }: R
             refocusAfterError.current = true;
             const message = getLoginErrorMessage(mutationError);
             if (message === 'TwoFactorRequired') {
+              clearTwoFactorCode();
               setChallengeCredentials(credentials);
             } else if (message === 'TwoFactorInvalidCode') {
+              // The password was accepted: a code refused in step one is asked for again in step two.
+              if (filledCode) setChallengeCredentials(credentials);
               // Start the next code in an empty field. Other failures keep the code so the button can retry it.
-              setTwoFactorCode('');
+              clearTwoFactorCode();
               setRecoveryCode('');
             } else if (
               [
@@ -173,14 +205,14 @@ export function LoginForm({ onForgotPassword, notices, alternatives, signup }: R
               ].includes(message ?? '')
             ) {
               setChallengeCredentials(null);
-              setTwoFactorCode('');
+              clearTwoFactorCode();
             }
           },
           onSuccess: () => {
             setChallengeCredentials(null);
             setIdentifier('');
             setPasswordValue('');
-            setTwoFactorCode('');
+            clearTwoFactorCode();
             setRecoveryCode('');
             setUseRecoveryCode(false);
           },
@@ -199,6 +231,8 @@ export function LoginForm({ onForgotPassword, notices, alternatives, signup }: R
       useRecoveryCode,
       codeIsComplete,
       setIdentifier,
+      fillTwoFactorCode,
+      clearTwoFactorCode,
     ],
   );
 
@@ -219,6 +253,7 @@ export function LoginForm({ onForgotPassword, notices, alternatives, signup }: R
         <p role="status" className="sr-only">
           {focusStayedIn === 'username' && usernameMissing && t('required.username')}
           {focusStayedIn === 'password' && passwordMissing && t('required.password')}
+          {!challengeCredentials && codeFilled && t('twoFactorFilled')}
         </p>
         {errorNotice && (
           <LoginErrorAlert
@@ -259,6 +294,7 @@ export function LoginForm({ onForgotPassword, notices, alternatives, signup }: R
               type="text"
               required
               autoComplete="username"
+              onInput={dropCodeOnTyping}
               data-cy="login-form-username-input"
             />
             {usernameMissing && <FieldError>{t('required.username')}</FieldError>}
@@ -278,6 +314,21 @@ export function LoginForm({ onForgotPassword, notices, alternatives, signup }: R
             data-cy="login-form-password-input"
             autoComplete="current-password"
           />
+          {/* Gone in the two-factor step, which has its own code field of the same name. */}
+          {!challengeCredentials && (
+            <OneTimeCodeInput
+              label={t('twoFactorCode')}
+              id="twoFactorCode"
+              name="twoFactorCode"
+              value={twoFactorCode}
+              onChange={fillTwoFactorCode}
+              isConcealed={!codeFilled}
+              isDisabled={isPending}
+              pasteTransformer={(pasted) => pasted.replace(/[\s-]/g, '')}
+              data-cy="login-form-filled-two-factor-input"
+            />
+          )}
+          {/* Its left side stays empty: the concealed code field floats there. */}
           <div className="flex justify-end">
             {onForgotPassword ? (
               <SignedOutLink

@@ -25,6 +25,11 @@ export interface OneTimeCodeInputProps {
   pasteTransformer?: (pasted: string) => string;
   /** The code has no look-alike words to correct: turn off browser spell checking and autofill. */
   isPlainCode?: boolean;
+  /**
+   * Nobody sees or reaches the field, but a password manager can still fill it. It floats where it stands, so that
+   * spot has to be empty. A manager skips what it cannot see: the input keeps a size and no opacity trick.
+   */
+  isConcealed?: boolean;
   'data-cy'?: string;
 }
 
@@ -48,6 +53,7 @@ export const OneTimeCodeInput: React.FC<OneTimeCodeInputProps> = ({
   normalize,
   pasteTransformer,
   isPlainCode,
+  isConcealed,
   'data-cy': dataCy,
 }) => {
   const generatedId = useId();
@@ -96,7 +102,18 @@ export const OneTimeCodeInput: React.FC<OneTimeCodeInputProps> = ({
       : undefined;
 
   return (
-    <div ref={containerRef} className="flex flex-col gap-1.5" onPasteCapture={handlePasteCapture}>
+    <div
+      ref={containerRef}
+      // The input itself draws nothing (its text and background are transparent), so hiding the label and the boxes
+      // is enough. The same input stays when the field is shown, so a fill in progress is not broken.
+      className={
+        isConcealed
+          ? 'absolute h-5 w-24 overflow-hidden [&_[data-input-otp-container]]:h-5 [&_[data-slot=input-otp-group]]:invisible [&_label]:hidden'
+          : 'flex flex-col gap-1.5'
+      }
+      aria-hidden={isConcealed || undefined}
+      onPasteCapture={handlePasteCapture}
+    >
       {label && (
         <Label htmlFor={inputId} isDisabled={isDisabled}>
           {label}
@@ -117,6 +134,7 @@ export const OneTimeCodeInput: React.FC<OneTimeCodeInputProps> = ({
         pasteTransformer={pasteTransformer}
         isDisabled={isDisabled}
         autoFocus={autoFocus}
+        tabIndex={isConcealed ? -1 : undefined}
         data-cy={dataCy}
       >
         {groups.map((slots, group) => (
