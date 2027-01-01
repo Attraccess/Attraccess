@@ -8,7 +8,7 @@ import { DeadLinkNotice } from '../unauthorized/link-page/DeadLinkNotice';
 import { LinkPageHeading } from '../unauthorized/link-page/LinkPageHeading';
 import { LinkPageProblem } from '../unauthorized/link-page/LinkPageProblem';
 import { SignInButton } from '../unauthorized/link-page/SignInButton';
-import { isDeadLinkError } from '../unauthorized/link-page/linkError';
+import { isDeadLinkOnOpening } from '../unauthorized/link-page/linkError';
 import { ResendVerificationLinkForm } from './ResendVerificationLinkForm';
 import en from './en.json';
 import de from './de.json';
@@ -29,10 +29,13 @@ export function VerifyEmail() {
   const verifyEmail = useVerifyEmail(undefined, {
     // Offline it has to fail and say so, not spin until the browser is online again.
     networkMode: 'always',
-    onSuccess: () => {
-      // Confirming the first administrator completes the setup. Reset, not just invalidate: the sign-in page redirects
-      // to the setup on the cached answer, also while a newer one is still on its way.
+    onSettled: () => {
+      // Confirming the first administrator completes the setup, also when the answer got lost on the way. Reset, not
+      // just invalidate: the sign-in page redirects to the setup on the cached answer, also while a newer one is still
+      // on its way.
       queryClient.resetQueries({ queryKey: [useGetFirstTimeSetupStatusKey] });
+    },
+    onSuccess: () => {
       queryClient.invalidateQueries({
         queryKey: [useGetCurrentKey],
       });
@@ -73,7 +76,7 @@ export function VerifyEmail() {
     );
   }
 
-  if (!token || !email || isDeadLinkError(error)) {
+  if (!token || !email || isDeadLinkOnOpening(error)) {
     return (
       <DeadLinkNotice advice={t(isAuthenticated ? 'deadLink.adviceSignedIn' : 'deadLink.advice')}>
         <ResendVerificationLinkForm initialEmail={email ?? ''} />

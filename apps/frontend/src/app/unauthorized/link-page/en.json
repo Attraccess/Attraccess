@@ -6,7 +6,7 @@
   "problem": {
     "title": "That did not work",
     "description": "The server could not be reached or ran into a problem. Please try again.",
-    "refused": "The request was not accepted. Please check what you entered and try again. If it keeps failing, ask an administrator.",
+    "refused": "The request was not accepted. If you entered something, please check it and try again. If it keeps failing, ask an administrator.",
     "tooMany": "Please wait a while before trying again.",
     "tryAgain": "Try again"
   },

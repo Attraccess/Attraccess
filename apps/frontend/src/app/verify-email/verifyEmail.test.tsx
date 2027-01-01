@@ -1,7 +1,7 @@
 import '@testing-library/jest-dom/vitest';
 import React from 'react';
 import { useTranslationState } from '@attraccess/plugins-frontend-ui';
-import { cleanup, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { onlineManager, QueryClient, QueryClientProvider, useMutation, useQuery } from '@tanstack/react-query';
@@ -78,6 +78,15 @@ describe('VerifyEmail', () => {
     expect(api.verify.mock.calls[0][0]).toEqual({ body: { token: 'secret', email: 'alex@example.test' } });
   });
 
+  it('leads to the sign-in page also when the answer to the confirmation got lost', async () => {
+    api.verify.mockRejectedValue(new TypeError('Failed to fetch'));
+    open();
+
+    await userEvent.setup().click(await screen.findByRole('button', { name: 'Go to sign in' }));
+
+    expect(screen.getByRole('heading', { name: 'sign-in page' })).toBeInTheDocument();
+  });
+
   it.each(['UserEmailInvalidVerificationTokenException', 'UserEmailVerificationTokenExpiredException'])(
     'shows the common display without a retry after %s',
     async (message) => {
@@ -126,6 +135,7 @@ describe('VerifyEmail', () => {
     ['a network error', new TypeError('Failed to fetch'), /server could not be reached/],
     ['a server error', refusal(500, 'Internal'), /server could not be reached/],
     ['the rate limit', refusal(429, 'TooManyAuthAttempts', { retryAfterSeconds: 42 }), /wait 42 seconds/],
+    ['a refused website', refusal(403, 'This website is not approved to make changes'), /at its usual address/],
   ])('offers to try the same link again after %s', async (_case, error, message) => {
     api.verify.mockRejectedValueOnce(error);
     open();
@@ -147,6 +157,47 @@ describe('VerifyEmail', () => {
     const answer = await screen.findByRole('status');
     expect(api.resend).toHaveBeenCalledTimes(1);
     expect(answer.parentElement).toHaveFocus();
+  });
+
+  it('sends one request when the form is submitted twice before the next render', async () => {
+    api.resend.mockReturnValue(new Promise(() => undefined));
+    api.verify.mockRejectedValue(refusal(401, 'UserEmailInvalidVerificationTokenException'));
+    open();
+    const form = (await screen.findByLabelText(en.resend.emailLabel)).closest('form') as HTMLFormElement;
+
+    act(() => {
+      fireEvent.submit(form);
+      fireEvent.submit(form);
+    });
+
+    await waitFor(() => expect(api.resend).toHaveBeenCalled());
+    expect(api.resend).toHaveBeenCalledTimes(1);
+  });
+
+  it('sends nothing to a cut-off address from the link until it is corrected', async () => {
+    open('email=alex%40exam');
+    const user = userEvent.setup();
+    const field = screen.getByLabelText(en.resend.emailLabel);
+    expect(field).toHaveValue('alex@exam');
+    expect(screen.getByRole('button', { name: en.resend.button })).toBeDisabled();
+
+    await user.type(field, '{Enter}');
+    expect(api.resend).not.toHaveBeenCalled();
+
+    await user.type(field, 'ple.test{Enter}');
+    expect(api.resend.mock.calls[0][0]).toEqual({ body: { email: 'alex@example.test' } });
+  });
+
+  it('takes the failure away when the address is edited', async () => {
+    api.resend.mockRejectedValue(refusal(500, 'Internal'));
+    open('email=alex%40example.test');
+    const user = userEvent.setup();
+    await user.type(screen.getByLabelText(en.resend.emailLabel), '{Enter}');
+    expect(await screen.findByRole('alert')).toBeInTheDocument();
+
+    await user.type(screen.getByLabelText(en.resend.emailLabel), 'x');
+
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 
   it('does not blame the server for an address it refuses', async () => {

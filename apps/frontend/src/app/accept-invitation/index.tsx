@@ -13,7 +13,7 @@ import { DeadLinkNotice } from '../unauthorized/link-page/DeadLinkNotice';
 import { LinkPageHeading } from '../unauthorized/link-page/LinkPageHeading';
 import { LinkPageProblem } from '../unauthorized/link-page/LinkPageProblem';
 import { LinkProblemAlert } from '../unauthorized/link-page/LinkProblemAlert';
-import { isDeadLinkError } from '../unauthorized/link-page/linkError';
+import { isDeadLinkError, isDeadLinkOnOpening } from '../unauthorized/link-page/linkError';
 import { useLinkCheck } from '../unauthorized/link-page/useLinkCheck';
 import en from './en.json';
 import de from './de.json';
@@ -83,10 +83,8 @@ export function AcceptInvitation() {
     accept.mutate({ body: { ...link, password } });
   };
 
-  // A 400 on submitting is about the input, not the link.
-  const diedWhileOpen = (submitError as { status?: number } | null)?.status === 401;
-
-  if (!link || diedWhileOpen || isDeadLinkError(check.error)) {
+  // The link can also die while the form is open.
+  if (!link || isDeadLinkError(submitError) || isDeadLinkOnOpening(check.error)) {
     return (
       <DeadLinkNotice
         advice={t(isAuthenticated ? 'deadLink.adviceSignedIn' : 'deadLink.advice')}

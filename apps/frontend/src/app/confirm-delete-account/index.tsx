@@ -11,17 +11,18 @@ import {
 } from '@attraccess/react-query-client';
 import { useQueryClient } from '@tanstack/react-query';
 import { getTranslationKeyForApiError } from '../../utils/apiError';
+import { isValidEmail } from '../../utils/email';
 import { useAuth } from '../../hooks/useAuth';
 import { UnauthorizedLayout } from '../unauthorized/unauthorized-layout/layout';
 import { DeadLinkNotice } from '../unauthorized/link-page/DeadLinkNotice';
+import { isDeadLinkError } from '../unauthorized/link-page/linkError';
 import API_ERROR_TRANSLATIONS_EN from '../../global-translations/api-errors.en.json';
 import API_ERROR_TRANSLATIONS_DE from '../../global-translations/api-errors.de.json';
 
-const DEAD_LINK_ERRORS = ['DeleteAccountTokenInvalidException', 'DeleteAccountTokenExpiredException'];
 const NON_RETRYABLE_ERRORS = ['Cannot delete the last administrator'];
 
-// Rejects free text in the link's email parameter, which the confirm dialog displays.
-const isPlausibleEmail = (value: string) => value.length <= 254 && /^[^\s@]+@[^\s@]+$/.test(value);
+// Rejects free text in the link's email parameter, which the confirm dialog displays, and a cut-off address.
+const isPlausibleEmail = (value: string) => value.length <= 254 && isValidEmail(value);
 
 export function ConfirmDeleteAccount() {
   const query = useUrlQuery();
@@ -64,6 +65,10 @@ export function ConfirmDeleteAccount() {
       });
     },
     onError: (apiError) => {
+      if (isDeadLinkError(apiError as Error)) {
+        setIsDeadLink(true);
+        return;
+      }
       const { status } = apiError as ApiError;
       if (!status || status >= 500) mayHaveDeleted.current = true;
       const { key, errorMessage } = getTranslationKeyForApiError({
@@ -73,10 +78,6 @@ export function ConfirmDeleteAccount() {
         baseTranslationKey: 'apiErrors',
         fallbackKey: 'unexpectedError',
       });
-      if (DEAD_LINK_ERRORS.includes(errorMessage)) {
-        setIsDeadLink(true);
-        return;
-      }
       // Some API errors translate to `{ title, description }`; the dialog has its own title.
       const messageKey = tExists(key) ? key : `${key}.description`;
       const { retryAfterSeconds } = ((apiError as ApiError).body ?? {}) as { retryAfterSeconds?: number };
@@ -112,7 +113,7 @@ export function ConfirmDeleteAccount() {
       <UnauthorizedLayout>
         <DeadLinkNotice
           advice={t('deadLink.advice')}
-          secondaryAction={isAuthenticated ? { label: t('deadLink.account'), to: '/account' } : undefined}
+          primaryAction={isAuthenticated ? { label: t('deadLink.account'), to: '/account' } : undefined}
         />
       </UnauthorizedLayout>
     );

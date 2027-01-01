@@ -17,7 +17,7 @@ import { LinkPageHeading } from '../unauthorized/link-page/LinkPageHeading';
 import { LinkPageProblem } from '../unauthorized/link-page/LinkPageProblem';
 import { LinkProblemAlert } from '../unauthorized/link-page/LinkProblemAlert';
 import { SignInButton } from '../unauthorized/link-page/SignInButton';
-import { isDeadLinkError } from '../unauthorized/link-page/linkError';
+import { isDeadLinkError, isDeadLinkOnOpening } from '../unauthorized/link-page/linkError';
 import { useLinkCheck } from '../unauthorized/link-page/useLinkCheck';
 import { useAuth } from '../../hooks/useAuth';
 import en from './en.json';
@@ -66,8 +66,8 @@ export function ResetPassword() {
 
   const check = useLinkCheck(
     ['password-reset', String(userId), String(token)],
-    // Not after the change: it ends the session, which drops the answer, and the link is used up by then.
-    link && !change.isSuccess
+    // Not from the change on: it ends the session, which drops the answer, and the link is used up by then.
+    link && !change.isPending && !change.isSuccess
       ? async () => {
           const { data } = await checkPasswordResetToken({
             path: { userId: link.userId },
@@ -97,7 +97,7 @@ export function ResetPassword() {
     );
   }
 
-  const submitMessage = submitError && getApiErrorMessage(submitError as never);
+  const submitMessage = submitError && getApiErrorMessage(submitError);
   const isBlocked = submitMessage === BLOCKED || check.data?.status === 'blockedAfterTwoFactorRecovery';
 
   // No new link is offered while blocked: asking for one only sends a notice.
@@ -111,17 +111,17 @@ export function ResetPassword() {
     );
   }
 
-  // A refused submission: the link died while the form was open. A 400 there is about the input, not the link.
-  const diedWhileOpen =
-    !!submitError && isDeadLinkError(submitError) && (submitError as { status?: number }).status !== 400;
-
-  if (!link || diedWhileOpen || isDeadLinkError(check.error)) {
+  // The link can also die while the form is open.
+  if (!link || isDeadLinkError(submitError) || isDeadLinkOnOpening(check.error)) {
     return (
       <DeadLinkNotice
         advice={t(isAuthenticated ? 'deadLink.adviceSignedIn' : 'deadLink.advice')}
         // A signed-in visitor is sent on from "Forgot password", and changes the password in the account instead.
-        secondaryAction={isAuthenticated ? { label: t('deadLink.account'), to: '/account' } : undefined}
-        primaryAction={isAuthenticated ? undefined : { label: t('deadLink.requestNew'), to: '/forgot-password' }}
+        primaryAction={
+          isAuthenticated
+            ? { label: t('deadLink.account'), to: '/account' }
+            : { label: t('deadLink.requestNew'), to: '/forgot-password' }
+        }
       />
     );
   }

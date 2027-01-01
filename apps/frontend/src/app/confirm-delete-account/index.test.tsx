@@ -225,18 +225,21 @@ it('shows the rate limit message with the waiting time', () => {
   expect(screen.getByText('apiErrors.TooManyAuthAttempts:30')).toBeTruthy();
 });
 
-it.each(['token=&email=', 'token=abc', '', 'token=abc&email=user%40example.com.%20Call%20us%20now'])(
-  'shows the dead link display for "%s" without an API call',
-  (search) => {
-    state.query = new URLSearchParams(search);
-    mount();
-    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('deadLink.title');
-    expect(state.mutate).not.toHaveBeenCalled();
-    expect(screen.getAllByRole('button')).toHaveLength(1);
-    press('signIn');
-    expectStartPage();
-  },
-);
+it.each([
+  'token=&email=',
+  'token=abc',
+  '',
+  'token=abc&email=user%40exam',
+  'token=abc&email=user%40example.com.%20Call%20us%20now',
+])('shows the dead link display for "%s" without an API call', (search) => {
+  state.query = new URLSearchParams(search);
+  mount();
+  expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('deadLink.title');
+  expect(state.mutate).not.toHaveBeenCalled();
+  expect(screen.getAllByRole('button')).toHaveLength(1);
+  press('signIn');
+  expectStartPage();
+});
 
 it('has the same translation keys in English and German', () => {
   expect(keys(de).sort()).toEqual(keys(en).sort());

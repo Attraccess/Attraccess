@@ -75,6 +75,7 @@ vi.mock('./unauthorized/unauthorized-layout/layout', () => ({
   UnauthorizedLayout: ({ children }: PropsWithChildren) => <div data-testid="unauthorized-layout">{children}</div>,
 }));
 vi.mock('./verify-email', () => ({ VerifyEmail: () => <p>Verify email page</p> }));
+vi.mock('./forgot-password/ForgotPassword', () => ({ ForgotPassword: () => <p>Forgot password page</p> }));
 vi.mock('./reset-password/resetPassword', () => ({ ResetPassword: () => null }));
 vi.mock('./accept-invitation', () => ({ AcceptInvitation: () => null }));
 vi.mock('./two-factor-gate', () => ({ TwoFactorGate: ({ children }: PropsWithChildren) => children }));
@@ -159,6 +160,12 @@ it('renders /verify-email inside the unauthorized layout so its actions stay scr
     </MemoryRouter>,
   );
   expect(screen.getByTestId('unauthorized-layout')).toContainElement(screen.getByText('Verify email page'));
+});
+it('opens "Forgot password" at the address the pages behind email links lead to', () => {
+  state.initialized = true;
+  state.status = 'unauthenticated';
+  renderApp('/forgot-password');
+  expect(screen.getByText('Forgot password page')).toBeInTheDocument();
 });
 it('allows theme switching during two-factor setup and refreshes queries only for touch devices', () => {
   state.authenticated = true;

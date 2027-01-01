@@ -1,6 +1,6 @@
 import '@testing-library/jest-dom/vitest';
 import { useTranslationState } from '@attraccess/plugins-frontend-ui';
-import { cleanup, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useMutation } from '@tanstack/react-query';
 import { Route } from 'react-router-dom';
@@ -43,11 +43,17 @@ function open(search = 'token=secret&email=alex%40example.test') {
   );
 }
 
+async function fill() {
+  const input = await screen.findByLabelText(en.inputs.password.label, { selector: 'input' });
+  fireEvent.change(input, { target: { value: NEW_PASSWORD } });
+  fireEvent.change(screen.getByLabelText(en.inputs.confirmPassword.label, { selector: 'input' }), {
+    target: { value: NEW_PASSWORD },
+  });
+}
+
 async function submit() {
-  const user = userEvent.setup();
-  await user.type(await screen.findByLabelText(en.inputs.password.label, { selector: 'input' }), NEW_PASSWORD);
-  await user.type(screen.getByLabelText(en.inputs.confirmPassword.label, { selector: 'input' }), NEW_PASSWORD);
-  await user.click(screen.getByRole('button', { name: en.actions.acceptInvitation }));
+  await fill();
+  await userEvent.setup().click(screen.getByRole('button', { name: en.actions.acceptInvitation }));
 }
 
 const heading = () => screen.getAllByRole('heading', { level: 1 }).map((h1) => h1.textContent);
@@ -128,8 +134,37 @@ describe('AcceptInvitation', () => {
     expect(screen.getByLabelText(en.inputs.password.label, { selector: 'input' })).toHaveValue(NEW_PASSWORD);
   });
 
-  it('offers to try again after a network error', async () => {
-    api.check.mockRejectedValueOnce(new TypeError('Failed to fetch'));
+  it('sends one request when the form is submitted twice before the next render', async () => {
+    api.accept.mockReturnValue(new Promise(() => undefined));
+    const { container } = open();
+    await fill();
+    const form = container.querySelector('form') as HTMLFormElement;
+    act(() => {
+      fireEvent.submit(form);
+      fireEvent.submit(form);
+    });
+
+    await waitFor(() => expect(api.accept).toHaveBeenCalled());
+    expect(api.accept).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    ['refused input', refusal(400, 'password must be a string')],
+    ['a refusal by a firewall', refusal(403, 'Forbidden')],
+  ])('keeps the form after %s', async (_case, error) => {
+    api.accept.mockRejectedValue(error);
+    open();
+    await submit();
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(/was not accepted/);
+    expect(heading()).toEqual([en.title]);
+  });
+
+  it.each([
+    ['a network error', new TypeError('Failed to fetch')],
+    ['a refusal by a firewall', refusal(403, 'Forbidden')],
+  ])('offers to try again after %s', async (_case, error) => {
+    api.check.mockRejectedValueOnce(error);
     open();
 
     await userEvent.setup().click(await screen.findByRole('button', { name: 'Try again' }));

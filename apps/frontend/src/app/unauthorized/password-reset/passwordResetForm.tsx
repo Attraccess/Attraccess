@@ -32,6 +32,8 @@ export function PasswordResetForm({ onGoBack }: PasswordResetFormProps) {
   const toast = useToastMessage();
 
   const { mutate: requestPasswordReset, isPending } = useRequestPasswordReset(undefined, {
+    // Offline it has to fail and say so, not wait and send itself later.
+    networkMode: 'always',
     onSettled: () => {
       isSending.current = false;
     },

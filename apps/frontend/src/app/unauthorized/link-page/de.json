@@ -6,7 +6,7 @@
   "problem": {
     "title": "Das hat nicht geklappt",
     "description": "Der Server war nicht erreichbar oder hatte ein Problem. Bitte versuchen Sie es erneut.",
-    "refused": "Die Anfrage wurde nicht angenommen. Bitte prüfen Sie Ihre Eingaben und versuchen Sie es erneut. Wenn es weiterhin nicht klappt, wenden Sie sich an einen Administrator.",
+    "refused": "Die Anfrage wurde nicht angenommen. Wenn Sie etwas eingegeben haben, prüfen Sie es bitte und versuchen Sie es erneut. Wenn es weiterhin nicht klappt, wenden Sie sich an einen Administrator.",
     "tooMany": "Bitte warten Sie eine Weile, bevor Sie es erneut versuchen.",
     "tryAgain": "Erneut versuchen"
   },

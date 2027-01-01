@@ -1,6 +1,6 @@
 import '@testing-library/jest-dom/vitest';
 import { useTranslationState } from '@attraccess/plugins-frontend-ui';
-import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { QueryClient, useMutation, useQueryClient } from '@tanstack/react-query';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -54,11 +54,17 @@ function open(search = 'userId=7&token=secret') {
   );
 }
 
-async function submit(confirmation = NEW_PASSWORD) {
-  const user = userEvent.setup();
-  await user.type(await screen.findByLabelText(en.inputs.password, { selector: 'input' }), NEW_PASSWORD);
-  await user.type(screen.getByLabelText(en.inputs.confirmPassword, { selector: 'input' }), confirmation);
-  await user.click(screen.getByRole('button', { name: en.submit }));
+async function fill(confirmation = NEW_PASSWORD) {
+  const input = await screen.findByLabelText(en.inputs.password, { selector: 'input' });
+  fireEvent.change(input, { target: { value: NEW_PASSWORD } });
+  fireEvent.change(screen.getByLabelText(en.inputs.confirmPassword, { selector: 'input' }), {
+    target: { value: confirmation },
+  });
+}
+
+async function submit(confirmation?: string) {
+  await fill(confirmation);
+  await userEvent.setup().click(screen.getByRole('button', { name: en.submit }));
 }
 
 const heading = () => screen.getAllByRole('heading', { level: 1 }).map((h1) => h1.textContent);
@@ -126,6 +132,8 @@ describe('ResetPassword', () => {
     ['too many attempts', refusal(429, 'TooManyAuthAttempts', { retryAfterSeconds: 42 }), /wait 42 seconds/],
     ['a network error', new TypeError('Failed to fetch'), /server could not be reached/],
     ['a server error', refusal(500, 'Internal'), /server could not be reached/],
+    ['a refused website', refusal(403, 'This website is not approved to make changes'), /at its usual address/],
+    ['a refusal by a firewall', refusal(403, 'Forbidden'), /was not accepted/],
   ])('keeps the link usable after %s and tries again', async (_case, error, message) => {
     api.check.mockRejectedValueOnce(error);
     open();
@@ -161,11 +169,74 @@ describe('ResetPassword', () => {
     expect(api.check).toHaveBeenCalledTimes(1);
   });
 
-  it('sends nothing while the two passwords differ', async () => {
+  it('asks again on "Try again" only, not when everything is refetched', async () => {
+    open();
+    await screen.findByRole('button', { name: en.submit });
+    api.check.mockRejectedValue(new TypeError('Failed to fetch'));
+
+    await act(() => queryClient.invalidateQueries());
+
+    expect(api.check).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole('button', { name: en.submit })).toBeInTheDocument();
+  });
+
+  it('does not ask about the link while the change runs, also when the ended session drops the answers', async () => {
+    let finish: (value: object) => void = () => undefined;
+    api.change.mockReturnValue(new Promise((resolve) => (finish = resolve)));
+    open();
+    await submit();
+
+    await act(() => queryClient.resetQueries());
+    expect(api.check).toHaveBeenCalledTimes(1);
+
+    await act(async () => finish({ message: 'OK' }));
+    await waitFor(() => expect(heading()).toEqual([en.success.title]));
+  });
+
+  it('says at the field that the two passwords differ, and sends nothing', async () => {
     open();
     await submit(`${NEW_PASSWORD}x`);
 
+    expect(screen.getByText('Passwords do not match')).toBeInTheDocument();
     expect(api.change).not.toHaveBeenCalled();
+  });
+
+  it('sends one request when the form is submitted twice before the next render', async () => {
+    api.change.mockReturnValue(new Promise(() => undefined));
+    const { container } = open();
+    await fill();
+    const form = container.querySelector('form') as HTMLFormElement;
+    act(() => {
+      fireEvent.submit(form);
+      fireEvent.submit(form);
+    });
+
+    await waitFor(() => expect(api.change).toHaveBeenCalled());
+    expect(api.change).toHaveBeenCalledTimes(1);
+  });
+
+  it('shows a refused password at the field and keeps the link usable', async () => {
+    api.change.mockRejectedValueOnce(
+      refusal(400, 'Policy', { policyErrors: [{ code: 'HIBP_PWNED', message: 'This password was leaked' }] }),
+    );
+    open();
+    await submit();
+
+    expect(await screen.findByText(/appeared in a known data breach/)).toBeInTheDocument();
+    expect(heading()).toEqual([en.title]);
+    expect(screen.queryByText(/was not accepted/)).not.toBeInTheDocument();
+
+    await userEvent.setup().click(screen.getByRole('button', { name: en.submit }));
+    await waitFor(() => expect(heading()).toEqual([en.success.title]));
+  });
+
+  it('keeps the form after a refused input that is not about the link', async () => {
+    api.change.mockRejectedValue(refusal(400, 'password must be a string'));
+    open();
+    await submit();
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(/was not accepted/);
+    expect(heading()).toEqual([en.title]);
   });
 
   it.each([
