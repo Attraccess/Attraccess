@@ -187,7 +187,7 @@ export class AuthService {
   }
 
   async verifyEmail(email: string, token: string): Promise<void> {
-    this.logger.debug(`Verifying email: ${email} with token: ${token.substring(0, 5)}...`);
+    this.logger.debug(`Verifying email: ${email}`);
     await this.consumeEmailVerificationToken(await this.checkEmailVerificationToken(email, token));
   }
 

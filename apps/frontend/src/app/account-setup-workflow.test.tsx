@@ -20,7 +20,14 @@ const state = vi.hoisted(() => ({
   statusAt: (): number => 0,
   callbacks: {} as Record<string, { onSuccess: (user: { username: string }) => void; onError: (error: Error) => void }>,
 }));
-vi.mock('../hooks/useAuth', () => ({ useLogin: () => ({ mutate: state.login }) }));
+vi.mock('../hooks/useAuth', () => ({
+  useAuth: () => ({ isAuthenticated: false }),
+  useLogin: () => ({ mutate: state.login }),
+}));
+// The link check has its own tests with the page; here the link works.
+vi.mock('./unauthorized/link-page/useLinkCheck', () => ({
+  useLinkCheck: () => ({ data: { username: 'alex', email: 'alex@example.test' }, error: null }),
+}));
 vi.mock('../components/toastProvider', () => ({
   useToastMessage: () => ({ success: state.success, apiError: state.apiError }),
 }));
@@ -109,33 +116,30 @@ function invitation(path = '/accept?token=invitation-token&email=alex%40example.
 }
 it('validates invitation passwords, submits its token and logs in after acceptance', () => {
   invitation();
-  fireEvent.change(screen.getByLabelText('Choose a Password'), { target: { value: 'secure-password' } });
-  fireEvent.change(screen.getByLabelText('Confirm your Password'), { target: { value: 'mismatch' } });
-  fireEvent.click(screen.getByRole('button', { name: 'Accept Invitation' }));
+  fireEvent.change(screen.getByLabelText('Choose a password'), { target: { value: 'secure-password' } });
+  fireEvent.change(screen.getByLabelText('Confirm your password'), { target: { value: 'mismatch' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Accept invitation' }));
   expect(state.accept).not.toHaveBeenCalled();
-  fireEvent.change(screen.getByLabelText('Confirm your Password'), { target: { value: 'secure-password' } });
-  fireEvent.click(screen.getByRole('button', { name: 'Accept Invitation' }));
+  fireEvent.change(screen.getByLabelText('Confirm your password'), { target: { value: 'secure-password' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Accept invitation' }));
   expect(state.accept).toHaveBeenCalledWith({
     body: { token: 'invitation-token', email: 'alex@example.test', password: 'secure-password' },
   });
   act(() => state.callbacks.accept.onSuccess({ username: 'alex' }));
   expect(state.login).toHaveBeenCalledWith({ username: 'alex', password: 'secure-password', tokenLocation: 'cookie' });
   expect(screen.getByText('Home')).toBeTruthy();
-  expect(state.success).toHaveBeenCalledWith({ title: 'Invitation Accepted', description: 'Welcome to Attraccess!' });
+  expect(state.success).toHaveBeenCalledWith({ title: 'Invitation accepted', description: 'Welcome to Attraccess!' });
 });
-it('shows missing invitation parameters and policy errors without generic error feedback', () => {
-  const view = invitation('/accept?token=only');
-  expect(screen.getByText('Token or email not found')).toBeTruthy();
-  view.unmount();
+it('shows invitation policy errors at the field and other failures beside the form', () => {
   invitation();
   act(() => state.callbacks.accept.onError(policyError()));
   expect(screen.getByRole('status')).toHaveTextContent('minLength');
-  expect(state.apiError).not.toHaveBeenCalled();
-  fireEvent.change(screen.getByLabelText('Choose a Password'), { target: { value: 'longer-password' } });
+  expect(screen.queryByRole('alert')).toBeNull();
+  fireEvent.change(screen.getByLabelText('Choose a password'), { target: { value: 'longer-password' } });
   expect(screen.getByRole('status')).toHaveTextContent('[]');
-  const error = new Error('Expired');
-  act(() => state.callbacks.accept.onError(error));
-  expect(state.apiError).toHaveBeenCalledWith(expect.objectContaining({ error, baseTranslationKey: 'api' }));
+  act(() => state.callbacks.accept.onError(new Error('Unavailable')));
+  expect(screen.getByRole('alert')).toHaveTextContent('server could not be reached');
+  expect(state.apiError).not.toHaveBeenCalled();
 });
 const STRONG_PASSWORD = 'violet-harbor-sings-92';
 function fillAdmin(password = STRONG_PASSWORD) {

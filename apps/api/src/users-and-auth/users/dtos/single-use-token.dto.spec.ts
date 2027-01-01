@@ -2,6 +2,8 @@ import { plainToInstance } from 'class-transformer';
 import { validate } from 'class-validator';
 import { AcceptInvitationDto } from './acceptInvitation.dto';
 import { ChangePasswordDto } from './changePassword.dto';
+import { CheckInvitationDto } from './checkInvitation.dto';
+import { CheckPasswordResetTokenDto } from './checkPasswordResetToken.dto';
 import { DeleteAccountConfirmDto } from './deleteAccountConfirm.dto';
 import { VerifyEmailDto } from './verifyEmail.dto';
 
@@ -15,6 +17,8 @@ const cases = [
     rest: { email: 'ada@example.test', password: 'Tr0ub4dor-Hummingbird-9!plate' },
   },
   { name: 'ChangePasswordDto', dto: ChangePasswordDto, rest: { password: 'Tr0ub4dor-Hummingbird-9!plate' } },
+  { name: 'CheckPasswordResetTokenDto', dto: CheckPasswordResetTokenDto, rest: {} },
+  { name: 'CheckInvitationDto', dto: CheckInvitationDto, rest: { email: 'ada@example.test' } },
   { name: 'DeleteAccountConfirmDto', dto: DeleteAccountConfirmDto, rest: { email: 'ada@example.test' } },
 ] as const;
 

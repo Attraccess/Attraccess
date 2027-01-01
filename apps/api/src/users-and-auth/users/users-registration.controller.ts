@@ -14,6 +14,8 @@ import { ResendVerificationEmailDto } from './dtos/resendVerificationEmail.dto';
 import { AcceptInvitationDto } from './dtos/acceptInvitation.dto';
 import { ResetPasswordDto } from './dtos/resetPassword.dto';
 import { ChangePasswordDto } from './dtos/changePassword.dto';
+import { CheckPasswordResetTokenDto, PasswordResetTokenStatusDto } from './dtos/checkPasswordResetToken.dto';
+import { CheckInvitationDto, InvitationDto } from './dtos/checkInvitation.dto';
 import { SignupDomainService } from './signup-domain.service';
 import { UserRegistrationService } from './user-registration.service';
 import { UserPasswordService } from './user-password.service';
@@ -187,6 +189,19 @@ export class UsersRegistrationController {
     return { message: 'OK' };
   }
 
+  @Post('check-invitation')
+  @HttpCode(200)
+  @AuthRateLimit('link_check', { countAddressOnly: true })
+  @ApiOperation({ summary: 'Check an invitation link without using it', operationId: 'checkInvitation' })
+  @ApiResponse({ status: 200, description: 'The link works.', type: InvitationDto })
+  @ApiResponse({ status: 400, description: 'Invalid input data.' })
+  @ApiResponse({ status: 401, description: 'The link does not work.' })
+  @ApiResponse({ status: 429, description: 'Too many attempts.' })
+  async checkInvitation(@Body() body: CheckInvitationDto): Promise<InvitationDto> {
+    const { username, email } = await this.registrationService.checkInvitation(body.email, body.token);
+    return { username, email };
+  }
+
   @Post('accept-invitation')
   @ApiOperation({ summary: 'Accept a user invitation', operationId: 'acceptInvitation' })
   @ApiResponse({
@@ -221,6 +236,21 @@ export class UsersRegistrationController {
     return { message: 'OK' };
   }
 
+  @Post('/:userId/check-password-reset-token')
+  @HttpCode(200)
+  @AuthRateLimit('link_check', { countAddressOnly: true })
+  @ApiOperation({ summary: 'Check a password reset link without using it', operationId: 'checkPasswordResetToken' })
+  @ApiResponse({ status: 200, description: 'The link belongs to the account.', type: PasswordResetTokenStatusDto })
+  @ApiResponse({ status: 400, description: 'Invalid input data.' })
+  @ApiResponse({ status: 403, description: 'The link does not work.' })
+  @ApiResponse({ status: 429, description: 'Too many attempts.' })
+  async checkPasswordResetToken(
+    @Param('userId', ParseIntPipe) userId: number,
+    @Body() body: CheckPasswordResetTokenDto,
+  ): Promise<PasswordResetTokenStatusDto> {
+    return { status: await this.passwordService.checkPasswordResetToken(userId, body.token) };
+  }
+
   @Post('/:userId/change-password-by-token')
   @AuthRateLimit('password_reset_complete')
   @ApiOperation({ summary: 'Change a user password after password reset', operationId: 'changePasswordViaResetToken' })
@@ -232,6 +262,8 @@ export class UsersRegistrationController {
     status: 400,
     description: 'Invalid input data.',
   })
+  @ApiResponse({ status: 403, description: 'The link does not work, or resets are blocked after a recovery.' })
+  @ApiResponse({ status: 429, description: 'Too many attempts.' })
   async changePasswordViaResetToken(@Param('userId', ParseIntPipe) userId: number, @Body() body: ChangePasswordDto) {
     await this.passwordService.changePasswordViaResetToken(userId, body);
     return { message: 'OK' };

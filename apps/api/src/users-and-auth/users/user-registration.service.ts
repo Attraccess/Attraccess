@@ -6,7 +6,11 @@ import type { TransactionContext } from '../../database/transaction-context';
 
 import { EmailService } from '../../email/email.service';
 
-import { AuthService, UserEmailInvalidVerificationTokenException } from '../auth/auth.service';
+import {
+  AuthService,
+  UserEmailInvalidVerificationTokenException,
+  UserEmailVerificationTokenExpiredException,
+} from '../auth/auth.service';
 
 import { PasswordPolicyViolationException } from '../password-policy/password-policy.errors';
 
@@ -81,7 +85,7 @@ export class UserRegistrationService {
   }
 
   public async verifyEmail(email: string, token: string): Promise<void> {
-    this.logger.debug(`Verifying email for: ${email} with token: ${token.substring(0, 5)}...`);
+    this.logger.debug(`Verifying email for: ${email}`);
     await this.authService.verifyEmail(email, token);
     this.mailLimits.forget('verification', email);
     this.logger.debug(`Email verified successfully for: ${email}`);
@@ -116,16 +120,34 @@ export class UserRegistrationService {
     }
   }
 
-  public async acceptInvitation(body: AcceptInvitationDto): Promise<UserRecord> {
-    this.logger.debug(`Accepting invitation for: ${body.email} with token: ${body.token.substring(0, 5)}...`);
+  /** The account an invitation link belongs to. Changes nothing and leaves the link usable. */
+  public async checkInvitation(email: string, token: string): Promise<UserRecord> {
+    try {
+      return await this.inviteeOf(email, token);
+    } catch (error) {
+      // One answer for every link that does not work.
+      if (error instanceof UserEmailVerificationTokenExpiredException) {
+        throw new UserEmailInvalidVerificationTokenException();
+      }
+      throw error;
+    }
+  }
 
-    // Token first: the policy answer must only reach the holder of a valid link. Nothing is written until the password
-    // passes, so a refused one leaves the link usable.
-    const invitee = await this.authService.checkEmailVerificationToken(body.email, body.token);
+  private async inviteeOf(email: string, token: string): Promise<UserRecord> {
+    const invitee = await this.authService.checkEmailVerificationToken(email, token);
     // A password set through "Forgot password?" meanwhile must not be replaced from here, and adding a second one fails.
     if (await this.authService.hasLocalPassword(invitee.id)) {
       throw new UserEmailInvalidVerificationTokenException();
     }
+    return invitee;
+  }
+
+  public async acceptInvitation(body: AcceptInvitationDto): Promise<UserRecord> {
+    this.logger.debug(`Accepting invitation for: ${body.email}`);
+
+    // Token first: the policy answer must only reach the holder of a valid link. Nothing is written until the password
+    // passes, so a refused one leaves the link usable.
+    const invitee = await this.inviteeOf(body.email, body.token);
 
     const policyResult = await this.passwordPolicyService.validate(
       body.password,

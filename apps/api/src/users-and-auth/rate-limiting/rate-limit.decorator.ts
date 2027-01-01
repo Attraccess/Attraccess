@@ -6,6 +6,8 @@ export const AUTH_RATE_LIMIT_OPTIONS_METADATA = 'auth_rate_limit_options';
 
 export interface AuthRateLimitOptions {
   clearFailuresOnSuccess?: boolean;
+  /** Count a failure only toward the address's overall limit, not toward its stricter one or an account's lockout. */
+  countAddressOnly?: boolean;
 }
 
 export const AuthRateLimit = (scope: RateLimitScope, options: AuthRateLimitOptions = {}): MethodDecorator => {

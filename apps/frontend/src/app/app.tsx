@@ -30,6 +30,7 @@ import { useAllRoutes } from './routes/index';
 import { HostSessionStart } from './plugins/sessionStart/HostSessionStart';
 import { VerifyEmail } from './verify-email/index';
 import { ResetPassword } from './reset-password/resetPassword';
+import { ForgotPassword } from './forgot-password/ForgotPassword';
 import { UnauthorizedLayout } from './unauthorized/unauthorized-layout/layout';
 import { AcceptInvitation } from './accept-invitation/index';
 import { FormPhotoPage } from './form-photo/FormPhotoPage';
@@ -162,6 +163,7 @@ export function AppRoutes() {
           </UnauthorizedLayout>
         }
       />
+      <Route path="/forgot-password" element={<ForgotPassword />} />
 
       {/* Bare pages size themselves (often 100dvh). This box is the visible height below the development-license
           banner and scrolls, so such a page never loses its bottom out of reach while the banner shows. */}
