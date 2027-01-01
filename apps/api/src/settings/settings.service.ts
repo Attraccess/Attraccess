@@ -143,8 +143,8 @@ export class SettingsService {
     return this.smtpSettingsService.getSettings();
   }
 
-  async updateSmtpSettings(update: UpdateSmtpSettingsDto): Promise<void> {
-    return this.smtpSettingsService.updateSettings(update);
+  async updateSmtpSettings(update: UpdateSmtpSettingsDto, beforeStore?: () => Promise<void>): Promise<void> {
+    return this.smtpSettingsService.updateSettings(update, beforeStore);
   }
 
   async getUrl(): Promise<string | null> {
@@ -270,7 +270,7 @@ export class SettingsService {
     this.storedLicenseCheck = checks.stored;
   }
 
-  async updateSystemSettings(update: UpdateSystemSettingsDto): Promise<SystemSettingsDto> {
+  async updateSystemSettings(update: UpdateSystemSettingsDto, beforeMailStore?: () => Promise<void>) {
     // First: the server does not start again with an invalid key only, so it must not be stored.
     const licenseKey = update.app?.licenseKey?.trim();
     if (licenseKey) await this.licenseKeyCheck?.(licenseKey, update.app?.url ?? null);
@@ -281,7 +281,7 @@ export class SettingsService {
         licenseKeyStored = Object.prototype.hasOwnProperty.call(update.app, 'licenseKey');
       }
       if (update.smtp) {
-        await this.updateSmtpSettings(update.smtp);
+        await this.updateSmtpSettings(update.smtp, beforeMailStore);
       }
       if (update.server) {
         await this.serverSettingsService.update(update.server);

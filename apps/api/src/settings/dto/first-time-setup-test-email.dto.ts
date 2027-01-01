@@ -1,12 +1,14 @@
 import { ApiProperty } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
-import { IsDefined, IsEmail, IsIn, Matches, ValidateNested } from 'class-validator';
+import { IsDefined, IsEmail, IsIn, IsObject, Matches, ValidateNested } from 'class-validator';
 import { UpdateSmtpSettingsDto } from './update-smtp-settings.dto';
 
 export const TEST_EMAIL_LANGUAGES = ['en', 'de'] as const;
 
 export class FirstTimeSetupTestEmailDto {
   @IsDefined()
+  // An empty list would pass as valid settings without a single one in it.
+  @IsObject()
   @ValidateNested()
   @Type(() => UpdateSmtpSettingsDto)
   @ApiProperty({

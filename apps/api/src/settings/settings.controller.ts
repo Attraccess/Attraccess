@@ -1,17 +1,6 @@
 import { Auth, AuthenticatedRequest, NotAnMcpTool } from '@attraccess/plugins-backend-sdk';
 
-import {
-  Body,
-  Controller,
-  ForbiddenException,
-  Get,
-  HttpCode,
-  Patch,
-  Post,
-  Req,
-  Delete,
-  UseInterceptors,
-} from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, Patch, Post, Req, Delete, UseInterceptors } from '@nestjs/common';
 
 import { ApiBody, ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
 
@@ -21,6 +10,7 @@ import { SettingsAdministrationService } from './settings-administration.service
 import { AuditSettingsDto, UpdateAuditSettingsDto } from './dto/audit-settings.dto';
 
 import { RetryAfterInterceptor } from '../users-and-auth/rate-limiting/retry-after.interceptor';
+import { assertFirstTimeSetupAvailable } from './first-time-setup-guard';
 import { FirstTimeSetupMailService } from './first-time-setup-mail.service';
 import { FirstTimeSetupTestEmailDto } from './dto/first-time-setup-test-email.dto';
 import { FirstTimeSetupSettingsDto } from './dto/first-time-setup-settings.dto';
@@ -49,6 +39,8 @@ import { UpdateMessagingRateLimitSettingsDto } from './dto/update-messaging-rate
 import { ResourceVisibilitySettingsDto } from './dto/resource-visibility-settings.dto';
 
 import { UpdateResourceVisibilitySettingsDto } from './dto/update-resource-visibility-settings.dto';
+
+const MAIL_CHECK_FAILED = 'A setting is invalid, or no mail can be sent: then `code` is an SmtpFailureCode.';
 
 @ApiTags('Settings')
 @Controller('settings')
@@ -94,6 +86,7 @@ export class SettingsController {
   @Auth('system.settings.manage')
   @ApiOperation({ summary: 'Update system settings', operationId: 'updateSystemSettings' })
   @ApiResponse({ status: 200, description: 'System settings updated.', type: SystemSettingsDto })
+  @ApiResponse({ status: 400, description: MAIL_CHECK_FAILED })
   async updateSystemSettings(
     @Body() body: UpdateSystemSettingsDto,
     @Req() req: AuthenticatedRequest,
@@ -120,6 +113,7 @@ export class SettingsController {
   @Post('first-time-setup')
   @ApiOperation({ summary: 'Apply first-time setup settings', operationId: 'applyFirstTimeSetupSettings' })
   @ApiResponse({ status: 200, description: 'System settings updated.', type: SystemSettingsDto })
+  @ApiResponse({ status: 400, description: MAIL_CHECK_FAILED })
   @ApiResponse({ status: 403, description: 'First-time setup is not available.' })
   @ApiResponse({
     status: 429,
@@ -127,10 +121,12 @@ export class SettingsController {
   })
   @UseInterceptors(RetryAfterInterceptor)
   async applyFirstTimeSetupSettings(@Body() body: FirstTimeSetupSettingsDto): Promise<SystemSettingsDto> {
-    await this.assertFirstTimeSetupAvailable();
-    // Storing mail settings sends a mail to check them.
-    if (body.smtp) this.setupMail.countSave();
-    return this.settingsService.updateSystemSettings(body);
+    const assertAvailable = () => assertFirstTimeSetupAvailable(this.settingsService);
+    await assertAvailable();
+    if (!body.smtp) return this.settingsService.updateSystemSettings(body);
+    // Storing mail settings sends a mail to check them, and the administrator can be created meanwhile.
+    const smtp = await this.setupMail.prepareSave(body.smtp);
+    return this.settingsService.updateSystemSettings({ ...body, smtp }, assertAvailable);
   }
 
   @Post('first-time-setup/test-email')
@@ -149,14 +145,8 @@ export class SettingsController {
   @UseInterceptors(RetryAfterInterceptor)
   @NotAnMcpTool('First-time setup: works only before the first account exists')
   async sendFirstTimeSetupTestEmail(@Body() body: FirstTimeSetupTestEmailDto): Promise<void> {
-    await this.assertFirstTimeSetupAvailable();
+    await assertFirstTimeSetupAvailable(this.settingsService);
     await this.setupMail.sendTest(body);
-  }
-
-  private async assertFirstTimeSetupAvailable(): Promise<void> {
-    if (!(await this.settingsService.isFirstTimeSetupAvailable())) {
-      throw new ForbiddenException('First-time setup is no longer available');
-    }
   }
 
   @Get('metrics')

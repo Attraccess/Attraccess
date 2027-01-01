@@ -25,16 +25,16 @@ export type SmtpSettingsInternal = {
   passConfigured: boolean;
 };
 
-export const SMTP_VERIFY_TIMEOUT_MS = 10_000;
-/** Together with {@link SMTP_VERIFY_TIMEOUT_MS} the longest a check of the mail server takes. */
-export const SMTP_CHECK_SEND_TIMEOUT_MS = 15_000;
+/** The longest a check of the mail server takes, from the DNS lookup to its answer to the mail. */
+export const SMTP_CHECK_TIMEOUT_MS = 25_000;
+const SMTP_ANSWER_TIMEOUT_MS = 10_000;
 
-/** nodemailer's own limits run to minutes, and would leave the connection of an abandoned check open that long. */
+/** nodemailer's own limits run to minutes. A server that is silent from the start needs no {@link SMTP_CHECK_TIMEOUT_MS}. */
 const SMTP_CHECK_TIMEOUTS = {
-  dnsTimeout: SMTP_VERIFY_TIMEOUT_MS,
-  connectionTimeout: SMTP_VERIFY_TIMEOUT_MS,
-  greetingTimeout: SMTP_VERIFY_TIMEOUT_MS,
-  socketTimeout: SMTP_CHECK_SEND_TIMEOUT_MS,
+  dnsTimeout: SMTP_ANSWER_TIMEOUT_MS,
+  connectionTimeout: SMTP_ANSWER_TIMEOUT_MS,
+  greetingTimeout: SMTP_ANSWER_TIMEOUT_MS,
+  socketTimeout: 15_000,
 };
 
 export interface SmtpCheckMail {
@@ -57,6 +57,7 @@ export const SMTP_ERROR_MESSAGES: Record<string, string> = {
   EMESSAGE: 'Failed to send test email. The server rejected the message.',
 };
 
+const SMTP_CHECK_FAILED = 'The test email could not be sent';
 export const SMTP_CONFIGURATION_INCOMPLETE = 'SMTP configuration is incomplete';
 
 @Injectable()
@@ -81,13 +82,15 @@ export class SmtpSettingsService {
     };
   }
 
-  async updateSettings(update: UpdateSmtpSettingsDto): Promise<void> {
+  /** Stores the settings when a mail can be sent with them. `beforeStore` runs after that mail and can still refuse. */
+  async updateSettings(update: UpdateSmtpSettingsDto, beforeStore?: () => Promise<void>): Promise<void> {
     const merged = await this.mergeWithCurrentSettings(update);
     await this.verifySmtpConnection(merged, {
       to: merged.from ?? '',
       subject: 'Attraccess SMTP Configuration Test',
       text: 'This is an automated test email to verify your SMTP configuration. If you received this email, your SMTP settings are working correctly.',
     });
+    await beforeStore?.();
     await this.persistSettings(update);
     this.events?.emit(SmtpSettingsChangedEvent.EVENT_NAME, new SmtpSettingsChangedEvent());
   }
@@ -95,6 +98,16 @@ export class SmtpSettingsService {
   /** Sends `mail` with the given settings, completed by the stored ones like {@link updateSettings}. Stores nothing. */
   async sendCheckMail(update: UpdateSmtpSettingsDto, mail: SmtpCheckMail): Promise<void> {
     await this.verifySmtpConnection(await this.mergeWithCurrentSettings(update), mail);
+  }
+
+  /**
+   * For callers who are not signed in: a stored username and password belong to the host they were stored with. For
+   * another host, what is missing in `update` is empty instead.
+   */
+  async withoutSignInOfOtherHost(update: UpdateSmtpSettingsDto): Promise<UpdateSmtpSettingsDto> {
+    const current = await this.getInternalSettings();
+    const isSameHost = update.service === current.service && update.host === current.host;
+    return isSameHost ? update : { user: null, pass: null, ...update };
   }
 
   buildTransportOptions(config: SmtpSettingsInternal): SMTPTransport.Options {
@@ -137,54 +150,24 @@ export class SmtpSettingsService {
     return smtp;
   }
 
+  /** Connects, signs in and sends `mail`. The signal also closes the connection, whatever the server does. */
   protected async verifySmtpConnection(config: SmtpSettingsInternal, mail: SmtpCheckMail): Promise<void> {
     const transportOptions = this.buildTransportOptions(config);
     const transporter = createTransport({ ...transportOptions, ...SMTP_CHECK_TIMEOUTS });
-    let phase: 'verify' | 'sendMail' = 'verify';
-
     try {
-      await new Promise<void>((resolve, reject) => {
-        const timeoutId = setTimeout(
-          () => reject(Object.assign(new Error('SMTP verification timed out'), { code: 'ETIMEDOUT' })),
-          SMTP_VERIFY_TIMEOUT_MS,
-        );
-
-        transporter
-          .verify()
-          .then(() => {
-            clearTimeout(timeoutId);
-            resolve();
-          })
-          .catch((err) => {
-            clearTimeout(timeoutId);
-            reject(err);
-          });
-      });
-
-      phase = 'sendMail';
       await transporter.sendMail({
         from: config.from ?? '',
         ...mail,
-        signal: AbortSignal.timeout(SMTP_CHECK_SEND_TIMEOUT_MS),
+        signal: AbortSignal.timeout(SMTP_CHECK_TIMEOUT_MS),
       });
     } catch (error) {
-      const prefix =
-        phase === 'verify'
-          ? 'SMTP connection verification failed'
-          : 'SMTP verification succeeded but sending a test email failed';
-      throw this.buildSmtpError(prefix, error, transportOptions);
+      throw this.buildSmtpError(error, transportOptions);
     } finally {
-      if (typeof transporter.close === 'function') {
-        transporter.close();
-      }
+      transporter.close();
     }
   }
 
-  protected buildSmtpError(
-    prefix: string,
-    error: unknown,
-    transportOptions: SMTPTransport.Options,
-  ): SmtpCheckFailedException {
+  protected buildSmtpError(error: unknown, transportOptions: SMTPTransport.Options): SmtpCheckFailedException {
     const err = error instanceof Error ? error : new Error(String(error));
     const code = smtpErrorCode(error);
     const responseCode = (err as { responseCode?: number }).responseCode;
@@ -198,10 +181,12 @@ export class SmtpSettingsService {
       detail = err.message || 'Unknown error';
     }
 
-    this.logger.warn(`${prefix}: [${code ?? responseCode ?? 'UNKNOWN'}] ${err.message}`);
+    // The words of a foreign server: they must not look like a failed sign-in, which the fail2ban filter would ban.
+    const logged = err.message.replace(/[\r\n]+/g, ' ').replace(/auth\.failed/gi, 'auth failed');
+    this.logger.warn(`${SMTP_CHECK_FAILED}: [${code ?? responseCode ?? 'UNKNOWN'}] ${logged}`);
     return new SmtpCheckFailedException(
       classifySmtpFailure(error, { port: Number(transportOptions.port), secure: transportOptions.secure }),
-      `${prefix}: ${detail}`,
+      `${SMTP_CHECK_FAILED}: ${detail}`,
     );
   }
 
