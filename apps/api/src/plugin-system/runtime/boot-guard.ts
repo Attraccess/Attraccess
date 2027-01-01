@@ -4,6 +4,9 @@ import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync 
 
 import { join, sep } from 'path';
 
+import { loadEnv } from '@attraccess/env';
+import { valkeyEnvSchema } from '../../config/valkey.config';
+import { resolveInstanceName } from '../../resources/usage/sessions/session-change-coordination';
 import { LoadedPluginManifest } from '../plugin.manifest';
 import { PluginStartupError } from './plugin-startup-error';
 
@@ -18,6 +21,18 @@ export const INTERNAL_PLUGIN_DIRECTORIES = new Set([
 export const PLUGIN_FAILURES_FILE = '.plugin-failures.json';
 
 export const PLUGIN_BOOT_GUARD_FILE = '.plugin-boot-guard.json';
+
+/**
+ * The boot guard of this instance. Several instances (`VALKEY_URL`) can share the plugin directory and start at the
+ * same time, for example when a license module is switched; each needs its own file, or it takes the guard of another
+ * one for an incomplete start of its own and disables every plugin.
+ */
+function bootGuardFile(): string {
+  const { VALKEY_URL, ATTRACCESS_INSTANCE_NAME } = loadEnv(valkeyEnvSchema);
+  if (!VALKEY_URL) return PLUGIN_BOOT_GUARD_FILE;
+  const name = resolveInstanceName(ATTRACCESS_INSTANCE_NAME).replace(/[^A-Za-z0-9._-]/g, '_');
+  return PLUGIN_BOOT_GUARD_FILE.replace(/json$/, `${name.slice(0, 100)}.json`);
+}
 
 /** The startup hooks of a plugin's Nest instances whose failure can be attributed to it. */
 export type PluginLifecyclePhase = 'module-init' | 'application-bootstrap';
@@ -186,7 +201,7 @@ export class PluginBootGuard {
 
   static clearBootGuard(pluginPath: string): void {
     PluginBootGuard.removeBootGuardSignalHandlers();
-    const path = join(pluginPath, PLUGIN_BOOT_GUARD_FILE);
+    const path = join(pluginPath, bootGuardFile());
     if (existsSync(path)) rmSync(path, { force: true });
   }
 
@@ -263,11 +278,11 @@ export class PluginBootGuard {
   }
 
   private static readBootGuard(pluginPath: string): string[] {
-    return PluginBootGuard.readJsonFile<string[]>(pluginPath, PLUGIN_BOOT_GUARD_FILE, []);
+    return PluginBootGuard.readJsonFile<string[]>(pluginPath, bootGuardFile(), []);
   }
 
   private static writeBootGuard(pluginPath: string, pluginDirectories: string[]): void {
-    PluginBootGuard.writeJsonFile(pluginPath, PLUGIN_BOOT_GUARD_FILE, pluginDirectories);
+    PluginBootGuard.writeJsonFile(pluginPath, bootGuardFile(), pluginDirectories);
   }
 
   private static readJsonFile<T>(pluginPath: string, name: string, fallback: T): T {
