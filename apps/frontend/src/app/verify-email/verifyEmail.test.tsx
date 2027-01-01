@@ -3,6 +3,7 @@ import React from 'react';
 import { render, screen, waitFor, act } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { useTranslationState } from '@attraccess/plugins-frontend-ui';
 import { VerifyEmail } from './index';
 import { MemoryRouter, Routes, Route } from 'react-router-dom';
 import { QueryClient, QueryClientProvider, useMutation } from '@tanstack/react-query';
@@ -255,6 +256,7 @@ describe('VerifyEmail', () => {
     ['de', 'Zu viele Versuche. Bitte warten Sie 42 Sekunden, bevor Sie es erneut versuchen.'],
   ] as const)('translates the rate limit of a resend in %s', async (language, message) => {
     locale.current = language;
+    useTranslationState.setState({ language });
     renderWithRoute('/verify-email');
     await screen.findByTestId('resend-verification-button');
 

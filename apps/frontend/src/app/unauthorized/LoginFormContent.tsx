@@ -1,5 +1,5 @@
 import { ArrowRight } from 'lucide-react';
-import { Input, Label, TextField } from '@heroui/react';
+import { FieldError, Input, Label, TextField } from '@heroui/react';
 import { OneTimeCodeInput } from '../../components/OneTimeCodeInput/index';
 import { Button, PasswordInput, useTranslations } from '@attraccess/plugins-frontend-ui';
 import { ApiError } from '@attraccess/react-query-client';
@@ -36,11 +36,6 @@ export function LoginFormContent(props: Readonly<{ onForgotPassword: () => void 
   const submitting = useRef(false);
   const errorMessage = getLoginErrorMessage(error);
 
-  useEffect(() => {
-    if (challengeCredentials && !isPending) {
-      formRef.current?.querySelector<HTMLInputElement>('input[name="twoFactorCode"]')?.focus();
-    }
-  }, [challengeCredentials, isPending]);
   const [twoFactorCode, setTwoFactorCode] = useState('');
   // The user signs in with a recovery code instead of the authenticator code.
   const [useRecoveryCode, setUseRecoveryCode] = useState(false);
@@ -60,6 +55,21 @@ export function LoginFormContent(props: Readonly<{ onForgotPassword: () => void 
     autoSubmitCode.current = false;
     formRef.current?.requestSubmit();
   }, [twoFactorCode]);
+  // Which fields were empty at the last submit; a text goes away as soon as its field is filled.
+  const [missing, setMissing] = useState({ username: false, password: false });
+  const usernameMissing = missing.username && !identifier.trim();
+  const passwordMissing = missing.password && !passwordValue;
+  // The fields are disabled while a sign-in runs, which drops the focus: a failed one puts it back.
+  const refocusAfterError = useRef(false);
+  useEffect(() => {
+    if (isPending || !refocusAfterError.current) return;
+    refocusAfterError.current = false;
+    const name = challengeCredentials ? (useRecoveryCode ? 'recoveryCode' : 'twoFactorCode') : 'password';
+    const input = formRef.current?.querySelector<HTMLInputElement>(`input[name="${name}"]`);
+    input?.focus();
+    // Typing replaces the refused password.
+    if (name === 'password') input?.select();
+  }, [isPending, error, challengeCredentials, useRecoveryCode]);
   // Remounts the error card per attempt, so its resend field starts from the identifier just submitted.
   const [attempt, setAttempt] = useState(0);
 
@@ -92,6 +102,18 @@ export function LoginFormContent(props: Readonly<{ onForgotPassword: () => void 
       const username = formData.get('username');
       const password = formData.get('password');
       if (typeof username !== 'string' || typeof password !== 'string') return;
+      if (!challengeCredentials) {
+        const empty = { username: !username.trim(), password: !password };
+        setMissing(empty);
+        if (empty.username || empty.password) {
+          // What a password manager filled in stays, and the text is about what the field holds now.
+          setIdentifier(username);
+          setPasswordValue(password);
+          const first = empty.username ? 'username' : 'password';
+          event.currentTarget.querySelector<HTMLInputElement>(`input[name="${first}"]`)?.focus();
+          return;
+        }
+      }
       const credentials = challengeCredentials ?? { username, password };
       // Keep native autofill visible when the pending/challenge state rerenders the fields.
       setIdentifier(credentials.username);
@@ -108,6 +130,7 @@ export function LoginFormContent(props: Readonly<{ onForgotPassword: () => void 
         },
         {
           onError: (mutationError) => {
+            refocusAfterError.current = true;
             const message = getLoginErrorMessage(mutationError);
             if (message === 'TwoFactorRequired') {
               setChallengeCredentials(credentials);
@@ -146,8 +169,16 @@ export function LoginFormContent(props: Readonly<{ onForgotPassword: () => void 
   const arrowRight = <ArrowRight className="group-hover:translate-x-1 transition-transform" />;
 
   return (
-    <form ref={formRef} className="space-y-6" onSubmit={handleSubmit} data-cy="login-form">
-      <TextField value={identifier} onChange={setIdentifier} isDisabled={isPending} isReadOnly={!!challengeCredentials}>
+    // noValidate: empty fields get a text in the app's language instead of the browser's own bubble.
+    <form ref={formRef} className="space-y-6" onSubmit={handleSubmit} noValidate data-cy="login-form">
+      <TextField
+        value={identifier}
+        onChange={setIdentifier}
+        isDisabled={isPending}
+        isReadOnly={!!challengeCredentials}
+        isInvalid={usernameMissing}
+        validationBehavior="aria"
+      >
         <Label>{t('username')}</Label>
         <Input
           id="username"
@@ -157,6 +188,7 @@ export function LoginFormContent(props: Readonly<{ onForgotPassword: () => void 
           autoComplete="username"
           data-cy="login-form-username-input"
         />
+        {usernameMissing && <FieldError>{t('required.username')}</FieldError>}
       </TextField>
       <PasswordInput
         id="password"
@@ -167,6 +199,9 @@ export function LoginFormContent(props: Readonly<{ onForgotPassword: () => void 
         required
         isDisabled={isPending}
         isReadOnly={!!challengeCredentials}
+        isInvalid={passwordMissing}
+        validationBehavior="aria"
+        errorMessage={passwordMissing ? t('required.password') : undefined}
         data-cy="login-form-password-input"
         autoComplete="current-password"
       />

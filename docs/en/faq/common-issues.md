@@ -69,7 +69,7 @@ _For administrators._ To check, request a password email for yourself with **For
 
 ## SSO sign-in fails
 
-_For administrators._ The person comes back from the company sign-in and is not signed in, or sees an error.
+_For administrators._ The person comes back from the company sign-in and is not signed in, or sees an error. The sign-in page then says that the sign-in was cancelled, is not available or did not work. The server log names the reason.
 
 | Cause                              | Solution                                                                                 |
 | ---------------------------------- | ---------------------------------------------------------------------------------------- |

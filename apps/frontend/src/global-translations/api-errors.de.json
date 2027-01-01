@@ -1,6 +1,6 @@
 {
   "generic": {
-    "title": "Server Fehler",
+    "title": "Serverfehler",
     "description": "{{error}}"
   },
   "LICENSE_KEY_INVALID": {
@@ -149,7 +149,7 @@
   },
   "TooManyAuthAttempts": {
     "title": "Zu viele Versuche",
-    "description": "Bitte warten Sie {{retryAfterSeconds}} Sekunden, bevor Sie es erneut versuchen."
+    "description": "Bitte warten Sie {{wait}}, bevor Sie es erneut versuchen."
   },
   "EmailSendFailed": {
     "title": "E-Mail konnte nicht gesendet werden",
@@ -333,7 +333,7 @@
   },
   "AccountLocked": {
     "title": "Konto vorübergehend gesperrt",
-    "description": "Zu viele fehlgeschlagene Versuche. Bitte warten Sie {{retryAfterSeconds}} Sekunden, bevor Sie es erneut versuchen."
+    "description": "Zu viele fehlgeschlagene Versuche. Bitte warten Sie {{wait}}, bevor Sie es erneut versuchen."
   },
   "LINK_TOKEN_USED": {
     "title": "Link nicht mehr gültig",
@@ -526,5 +526,33 @@
   "ROLES_EXCEED_OWN_PERMISSIONS": {
     "title": "Rollen können nicht entfernt werden",
     "description": "Darin sind Berechtigungen enthalten, die Sie selbst nicht haben."
+  },
+  "NetworkError": {
+    "title": "Server nicht erreichbar",
+    "description": "Der Server ist nicht erreichbar. Prüfen Sie Ihre Verbindung und versuchen Sie es erneut."
+  },
+  "ServerError": {
+    "title": "Problem auf dem Server",
+    "description": "Der Server hat gerade ein Problem. Bitte versuchen Sie es in ein paar Minuten erneut."
+  },
+  "MailNotConfiguredException": {
+    "title": "E-Mails können nicht gesendet werden",
+    "description": "E-Mails können nicht gesendet werden, weil hier kein E-Mail-Versand eingerichtet ist. Bitte wenden Sie sich an einen Administrator."
+  },
+  "LOCAL_LOGIN_FOR_SSO_FORBIDDEN": {
+    "title": "Bitte mit SSO anmelden",
+    "description": "Dieses Konto meldet sich über die Anmeldung Ihrer Organisation (SSO) an. Verwenden Sie statt eines Passworts die SSO-Schaltfläche auf der Anmeldeseite."
+  },
+  "SsoSignInCancelled": {
+    "title": "Anmeldung abgebrochen",
+    "description": "Die Anmeldung wurde abgebrochen oder von der Anmeldung Ihrer Organisation nicht zugelassen. Versuchen Sie es erneut oder wählen Sie einen anderen Weg."
+  },
+  "SsoSignInUnavailable": {
+    "title": "Anmeldung nicht verfügbar",
+    "description": "Dieser Anmeldeweg ist nicht verfügbar. Wählen Sie einen anderen oder wenden Sie sich an einen Administrator."
+  },
+  "SsoSignInFailed": {
+    "title": "Anmeldung fehlgeschlagen",
+    "description": "Die Anmeldung hat nicht funktioniert. Bitte versuchen Sie es erneut. Wenn das öfter passiert, wenden Sie sich an einen Administrator."
   }
 }

@@ -3,6 +3,7 @@ import React from 'react';
 import userEvent from '@testing-library/user-event';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { useTranslationState } from '@attraccess/plugins-frontend-ui';
 import { PasswordResetForm } from './passwordResetForm';
 import { TestWrapper } from '../../../test-utils/wrappers';
 
@@ -102,6 +103,7 @@ describe('PasswordResetForm labels', () => {
     ['de', /Wenn zu dieser Adresse ein Konto mit Passwort existiert/, 'Zu viele Versuche', /warten Sie 42 Sekunden/],
   ] as const)('answers neutrally and translates the rate limit in %s', async (language, success, title, wait) => {
     state.locale = language;
+    useTranslationState.setState({ language });
     render(<PasswordResetForm onGoBack={goBackMock} />, { wrapper: TestWrapper });
 
     act(() => resetOptions.onSuccess());

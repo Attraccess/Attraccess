@@ -11,6 +11,7 @@ import API_ERROR_TRANSLATIONS_DE from '../../global-translations/api-errors.de.j
 import API_ERROR_TRANSLATIONS_EN from '../../global-translations/api-errors.en.json';
 import { getTranslationKeyForApiError } from '../../utils/apiError';
 import { isPasskeyPromptDismissed } from '../../utils/isPasskeyPromptDismissed';
+import { formatRetryWait, getRetryAfterSeconds } from '../../utils/retryAfterSeconds';
 import en from './passkeyLogin.en.json';
 import de from './passkeyLogin.de.json';
 
@@ -58,7 +59,13 @@ export function PasskeyLogin() {
         baseTranslationKey: 'api',
         fallbackKey: 'generic',
       });
-      setError({ title: t(key + '.title'), description: t(key + '.description', { error: caught }) });
+      setError({
+        title: t(key + '.title'),
+        description: t(key + '.description', {
+          error: caught,
+          wait: formatRetryWait(getRetryAfterSeconds(caught as ApiError)),
+        }),
+      });
     } finally {
       setIsPending(false);
     }

@@ -3,6 +3,7 @@ import React from 'react';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { useTranslationState } from '@attraccess/plugins-frontend-ui';
 import { LoginForm } from './loginForm';
 import { TestWrapper } from '../../test-utils/wrappers';
 import en from './loginForm.en.json';
@@ -15,7 +16,7 @@ const changeMutateMock = vi.fn();
 let changeOnSuccess: (() => void) | undefined;
 const locale = vi.hoisted(() => ({ current: 'en' }));
 const pending = vi.hoisted(() => ({ login: false, resend: false }));
-const signup = vi.hoisted(() => ({ enabled: true }));
+const signup = vi.hoisted(() => ({ enabled: true, state: 'loaded' as 'loaded' | 'loading' | 'failed' }));
 const labels = { en, de };
 let loginError: Error | null = null;
 let resendOnSuccess: (() => void) | undefined;
@@ -69,8 +70,8 @@ vi.mock('@attraccess/react-query-client', async () => {
       }
     },
     useIsLocalSignupEnabled: () => ({
-      data: { value: signup.enabled },
-      isLoading: false,
+      data: signup.state === 'loaded' ? { value: signup.enabled } : undefined,
+      isLoading: signup.state === 'loading',
     }),
     useChangeUnverifiedEmail: (_mutationKey: unknown, options: { onSuccess?: () => void }) => {
       changeOnSuccess = options?.onSuccess;
@@ -118,6 +119,7 @@ describe('LoginForm – resend verification email', () => {
     resendOnSuccess = undefined;
     resendOnError = undefined;
     locale.current = 'en';
+    useTranslationState.setState({ language: 'en' });
     pending.login = false;
     pending.resend = false;
     signup.enabled = true;
@@ -158,19 +160,23 @@ describe('LoginForm – resend verification email', () => {
   });
 
   it.each([
-    ['en', 'Sign in with email or username and password', 'Create an account'],
-    ['de', 'Anmelden mit E-Mail oder Benutzername und Passwort', 'Konto erstellen'],
-  ] as const)(
-    'keeps the disabled-signup accordion action descriptive in %s',
-    (language, accordionLabel, signupLabel) => {
-      locale.current = language;
-      signup.enabled = false;
-      renderLogin();
+    ['on', 'loaded', true],
+    ['off', 'loaded', false],
+    ['still loading', 'loading', false],
+    ['failed to load', 'failed', false],
+  ] as const)('shows the form at once with self-registration %s', (_name, state, offersSignup) => {
+    signup.state = state;
+    signup.enabled = offersSignup;
+    renderLogin();
 
-      expect(screen.queryByRole('button', { name: signupLabel })).not.toBeInTheDocument();
-      expect(screen.getByRole('button', { name: accordionLabel })).toBeInTheDocument();
-    },
-  );
+    expect(screen.getByLabelText('Email or username')).toBeVisible();
+    expect(screen.getByLabelText('Password')).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Forgot password?' })).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Sign in' })).toBeVisible();
+    expect(screen.queryByRole('button', { name: 'Create an account' }) !== null).toBe(offersSignup);
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(en.title);
+    signup.state = 'loaded';
+  });
 
   it('renders descriptive German navigation, field, recovery, and resend labels', () => {
     locale.current = 'de';
@@ -217,6 +223,8 @@ describe('LoginForm – resend verification email', () => {
     ['de', 'Bitte warten Sie 17 Sekunden, bevor Sie es erneut versuchen.'],
   ] as const)('shows the rate-limit retry time in %s', (language, message) => {
     locale.current = language;
+    // The waiting time is worded in the app's language.
+    useTranslationState.setState({ language });
     const apiError = new Error('Too many attempts') as Error & { body: Record<string, unknown> };
     apiError.body = { message: 'TooManyAuthAttempts', retryAfterSeconds: 17 };
     loginError = apiError;
@@ -354,6 +362,7 @@ async function submitCredentials(user: ReturnType<typeof userEvent.setup>) {
 describe('LoginForm credential and authenticator steps', () => {
   beforeEach(() => {
     signup.enabled = true;
+    signup.state = 'loaded';
     locale.current = 'en';
     pending.login = false;
     pending.resend = false;
@@ -361,14 +370,53 @@ describe('LoginForm credential and authenticator steps', () => {
     loginError = null;
   });
 
-  it('keeps local login available through the accordion when signup is disabled', async () => {
-    signup.enabled = false;
+  it.each(['en', 'de'] as const)(
+    'says below each empty field what is missing, in %s, and sends nothing',
+    async (lang) => {
+      locale.current = lang;
+      const user = userEvent.setup();
+      renderLogin();
+      const identifier = screen.getByLabelText(labels[lang].username);
+      await user.type(identifier, '   ');
+      await user.click(screen.getByRole('button', { name: labels[lang].signInButton }));
+
+      expect(screen.getByText(labels[lang].required.username)).toBeVisible();
+      expect(screen.getByText(labels[lang].required.password)).toBeVisible();
+      expect(identifier).toHaveFocus();
+      expect(loginMock).not.toHaveBeenCalled();
+
+      await user.type(identifier, 'ada');
+      expect(screen.queryByText(labels[lang].required.username)).not.toBeInTheDocument();
+      expect(screen.getByText(labels[lang].required.password)).toBeVisible();
+    },
+  );
+
+  it('focuses the empty password, which is not trimmed', async () => {
+    loginMock.mockResolvedValue({});
     const user = userEvent.setup();
     renderLogin();
-    expect(screen.queryByRole('button', { name: 'Create an account' })).not.toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: 'Sign in with email or username and password' }));
-    expect(screen.getByLabelText('Email or username')).toBeVisible();
-    expect(screen.queryByRole('textbox', { name: 'Authenticator code' })).not.toBeInTheDocument();
+    await user.type(screen.getByLabelText('Email or username'), 'ada');
+    await user.click(screen.getByRole('button', { name: 'Sign in' }));
+    expect(screen.getByLabelText('Password')).toHaveFocus();
+    expect(loginMock).not.toHaveBeenCalled();
+
+    await user.type(screen.getByLabelText('Password'), '   {enter}');
+    await waitFor(() => expect(loginMock).toHaveBeenCalledWith(expect.objectContaining({ password: '   ' })));
+  });
+
+  it('returns the focus to the selected password after a failed sign-in', async () => {
+    loginMock.mockRejectedValue(
+      Object.assign(new Error('nope'), { body: { message: 'UnkownUserOrPasswordException' } }),
+    );
+    const user = userEvent.setup();
+    renderLogin();
+    await user.type(screen.getByLabelText('Email or username'), 'ada');
+    await user.type(screen.getByLabelText('Password'), 'wrong{enter}');
+
+    const password = screen.getByLabelText('Password') as HTMLInputElement;
+    await waitFor(() => expect(password).toHaveFocus());
+    expect([password.selectionStart, password.selectionEnd]).toEqual([0, 'wrong'.length]);
+    expect(screen.getByRole('alert')).toBeInTheDocument();
   });
 
   it('starts with credentials only and submits actual autofilled form values without a code', async () => {

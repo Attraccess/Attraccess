@@ -20,8 +20,11 @@
   "apiErrors": {
     "UserEmailInvalidVerificationTokenException": "Ungültiger Verifizierungstoken. Bitte fordern Sie einen neuen Verifizierungslink an.",
     "UserEmailVerificationTokenExpiredException": "Ihr Verifizierungslink ist abgelaufen. Bitte fordern Sie unten einen neuen an.",
-    "TooManyAuthAttempts": "Zu viele Versuche. Bitte warten Sie {{retryAfterSeconds}} Sekunden, bevor Sie es erneut versuchen.",
+    "TooManyAuthAttempts": "Zu viele Versuche. Bitte warten Sie {{wait}}, bevor Sie es erneut versuchen.",
     "invalidLink": "Ungültiger Verifizierungslink. Bitte fordern Sie einen neuen an.",
-    "unexpectedError": "Ein unerwarteter Fehler ist aufgetreten"
+    "unexpectedError": "Ein unerwarteter Fehler ist aufgetreten",
+    "NetworkError": "Der Server ist nicht erreichbar. Prüfen Sie Ihre Verbindung und versuchen Sie es erneut.",
+    "ServerError": "Der Server hat gerade ein Problem. Bitte versuchen Sie es in ein paar Minuten erneut.",
+    "MailNotConfiguredException": "E-Mails können nicht gesendet werden, weil hier kein E-Mail-Versand eingerichtet ist. Bitte wenden Sie sich an einen Administrator."
   }
 }

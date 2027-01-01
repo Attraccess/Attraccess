@@ -1,6 +1,6 @@
 import { cleanup, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import type { PublicPasswordPolicy } from '@attraccess/shared';
+import type { PolicyError, PublicPasswordPolicy } from '@attraccess/shared';
 import { PasswordPolicyHints } from './PasswordPolicyHints';
 import { generateStrongPassword } from './generatePassword';
 const state = vi.hoisted(() => ({ score: 0 }));
@@ -148,4 +148,23 @@ it('generates requested composition and length with a secure randomness source',
 it('fails explicitly when secure randomness is unavailable', () => {
   vi.stubGlobal('crypto', undefined);
   expect(() => generateStrongPassword()).toThrow('Web Crypto-capable environment');
+});
+
+const tooWeak: PolicyError = { code: 'ZXCVBN_SCORE', params: { score: 1, required: 3 } };
+it.each<[string, number, PolicyError[], boolean]>([
+  ['the checklist already fails the strength rule', 0, [tooWeak], false],
+  ['the checklist passes but the server refuses', 4, [tooWeak], true],
+  ['the password is also too common', 4, [tooWeak, { code: 'COMMON_PASSWORD', params: {} }], false],
+])('says "too easy to guess" once: %s', (_name, score, serverErrors, shown) => {
+  state.score = score;
+  render(
+    <PasswordPolicyHints
+      password="Strong-Passphrase-42!"
+      username=""
+      email=""
+      policy={policy}
+      serverErrors={serverErrors}
+    />,
+  );
+  expect(screen.queryByText('serverErrors.ZXCVBN_SCORE') !== null).toBe(shown);
 });

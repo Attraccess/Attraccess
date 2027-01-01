@@ -15,8 +15,6 @@ Open the address of your workshop's Attraccess in your browser. Which ways to si
 1. Enter your email address or username and your password
 2. Select **Sign in**
 
-If you don't see the fields, select **Sign in with email or username and password** first.
-
 **With your company or university account**
 
 1. Select **Login with …**

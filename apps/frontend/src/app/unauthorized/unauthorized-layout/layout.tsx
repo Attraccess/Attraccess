@@ -28,7 +28,7 @@ export function UnauthorizedLayout({ children }: UnauthorizedLayoutProps) {
           <AttraccessLogo className="h-12 w-auto self-start" />
           <div className="py-12 max-w-lg">
             <p className="text-xs font-semibold uppercase tracking-widest text-accent mb-6">{t('eyebrow')}</p>
-            <h2 className="text-5xl xl:text-6xl leading-tight font-semibold tracking-tight mb-6">{t('title')}</h2>
+            <p className="text-5xl xl:text-6xl leading-tight font-semibold tracking-tight mb-6">{t('title')}</p>
             <p className="text-lg leading-relaxed text-foreground">{t('subtitle')}</p>
           </div>
           <div className="flex items-end justify-between gap-8">

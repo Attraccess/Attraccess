@@ -149,7 +149,7 @@
   },
   "TooManyAuthAttempts": {
     "title": "Too many attempts",
-    "description": "Please wait {{retryAfterSeconds}} seconds before trying again."
+    "description": "Please wait {{wait}} before trying again."
   },
   "EmailSendFailed": {
     "title": "Email delivery failed",
@@ -333,7 +333,7 @@
   },
   "AccountLocked": {
     "title": "Account temporarily locked",
-    "description": "Too many failed attempts. Please wait {{retryAfterSeconds}} seconds before trying again."
+    "description": "Too many failed attempts. Please wait {{wait}} before trying again."
   },
   "LINK_TOKEN_USED": {
     "title": "Link no longer valid",
@@ -526,5 +526,33 @@
   "ROLES_EXCEED_OWN_PERMISSIONS": {
     "title": "Roles cannot be removed",
     "description": "The roles grant permissions you do not have."
+  },
+  "NetworkError": {
+    "title": "Server not reachable",
+    "description": "The server could not be reached. Check your connection and try again."
+  },
+  "ServerError": {
+    "title": "Server problem",
+    "description": "The server has a problem right now. Please try again in a few minutes."
+  },
+  "MailNotConfiguredException": {
+    "title": "Emails cannot be sent",
+    "description": "Emails cannot be sent because email is not set up here. Please contact an administrator."
+  },
+  "LOCAL_LOGIN_FOR_SSO_FORBIDDEN": {
+    "title": "Use your SSO sign-in",
+    "description": "This account signs in through your organization's login (SSO). Use the SSO button on the sign-in page instead of a password."
+  },
+  "SsoSignInCancelled": {
+    "title": "Sign-in cancelled",
+    "description": "The sign-in was cancelled or your organization's login did not allow it. Try again or choose another way."
+  },
+  "SsoSignInUnavailable": {
+    "title": "Sign-in not available",
+    "description": "This way to sign in is not available. Choose another or contact an administrator."
+  },
+  "SsoSignInFailed": {
+    "title": "Sign-in failed",
+    "description": "The sign-in did not work. Please try again. If it keeps happening, contact an administrator."
   }
 }

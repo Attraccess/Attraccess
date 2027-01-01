@@ -20,8 +20,11 @@
   "apiErrors": {
     "UserEmailInvalidVerificationTokenException": "Invalid verification token. Please request a new verification link.",
     "UserEmailVerificationTokenExpiredException": "Your verification link has expired. Please request a new one below.",
-    "TooManyAuthAttempts": "Too many attempts. Please wait {{retryAfterSeconds}} seconds before trying again.",
+    "TooManyAuthAttempts": "Too many attempts. Please wait {{wait}} before trying again.",
     "invalidLink": "Invalid verification link. Please request a new one.",
-    "unexpectedError": "An unexpected error occurred"
+    "unexpectedError": "An unexpected error occurred",
+    "NetworkError": "The server could not be reached. Check your connection and try again.",
+    "ServerError": "The server has a problem right now. Please try again in a few minutes.",
+    "MailNotConfiguredException": "Emails cannot be sent because email is not set up here. Please contact an administrator."
   }
 }

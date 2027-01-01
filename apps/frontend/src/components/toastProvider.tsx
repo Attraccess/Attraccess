@@ -4,7 +4,7 @@ import { AlertCircle, CheckCircle2, Info, XCircle } from 'lucide-react';
 import { getLicenseRefusal, getTranslationKeyForApiError, Props as ApiErrorToastProps } from '../utils/apiError';
 import { LicenseRefusalToastTitle } from './licenseRefusal/LicenseRefusalToastTitle';
 import { LicenseRefusalToastDescription } from './licenseRefusal/LicenseRefusalToastDescription';
-import { getRetryAfterSeconds } from '../utils/retryAfterSeconds';
+import { formatRetryWait, getRetryAfterSeconds } from '../utils/retryAfterSeconds';
 import { useAppTheme } from '@attraccess/ui';
 import { useIsOverlayOpen } from './useIsOverlayOpen';
 import './toastProvider.css';
@@ -127,7 +127,7 @@ export function useToastMessage() {
         title: props.t(key + '.title'),
         description: props.t(key + '.description', {
           error: errorMessage,
-          retryAfterSeconds: getRetryAfterSeconds(props.error),
+          wait: formatRetryWait(getRetryAfterSeconds(props.error)),
         }),
       });
     },

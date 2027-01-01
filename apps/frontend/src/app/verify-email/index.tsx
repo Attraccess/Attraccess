@@ -10,7 +10,7 @@ import de from './de.json';
 import { useVerifyEmail, useResendVerificationEmail, useGetCurrentKey, ApiError } from '@attraccess/react-query-client';
 import { useQueryClient } from '@tanstack/react-query';
 import { getTranslationKeyForApiError } from '../../utils/apiError';
-import { getRetryAfterSeconds } from '../../utils/retryAfterSeconds';
+import { formatRetryWait, getRetryAfterSeconds } from '../../utils/retryAfterSeconds';
 
 export function VerifyEmail() {
   const query = useUrlQuery();
@@ -44,7 +44,10 @@ export function VerifyEmail() {
         baseTranslationKey: 'apiErrors',
         fallbackKey: 'unexpectedError',
       });
-      const translation = t(key, { error: errorMessage, retryAfterSeconds: getRetryAfterSeconds(error as ApiError) });
+      const translation = t(key, {
+        error: errorMessage,
+        wait: formatRetryWait(getRetryAfterSeconds(error as ApiError)),
+      });
       setError(translation);
     },
   });
@@ -62,7 +65,10 @@ export function VerifyEmail() {
         baseTranslationKey: 'apiErrors',
         fallbackKey: 'unexpectedError',
       });
-      const translation = t(key, { error: errorMessage, retryAfterSeconds: getRetryAfterSeconds(error as ApiError) });
+      const translation = t(key, {
+        error: errorMessage,
+        wait: formatRetryWait(getRetryAfterSeconds(error as ApiError)),
+      });
       setResendError(translation);
     },
   });

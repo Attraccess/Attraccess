@@ -114,6 +114,14 @@ export function PasswordPolicyHints({ password, username, email, policy, serverE
       ? 'warning'
       : 'danger';
 
+  // "Too easy to guess" is said once: not again when the checklist shows it, nor next to "too common".
+  const strengthAlreadySaid =
+    (!isEmpty && policy.minZxcvbnScore > 0 && !meetsScore) ||
+    !!serverErrors?.some((error) => error.code === 'COMMON_PASSWORD');
+  const shownServerErrors = (serverErrors ?? []).filter(
+    (error) => error.code !== 'ZXCVBN_SCORE' || !strengthAlreadySaid,
+  );
+
   return (
     <div className="space-y-3" data-cy="password-policy-hints">
       <ul className="space-y-1 text-sm" data-cy="password-policy-checklist">
@@ -154,9 +162,9 @@ export function PasswordPolicyHints({ password, username, email, policy, serverE
         </Meter>
       )}
 
-      {serverErrors && serverErrors.length > 0 && (
+      {shownServerErrors.length > 0 && (
         <ul className="space-y-1 text-sm text-danger" data-cy="password-policy-server-errors">
-          {serverErrors.map((err, idx) => (
+          {shownServerErrors.map((err, idx) => (
             <li key={`${err.code}-${idx}`} className="flex items-center gap-2">
               <AlertCircle className="h-4 w-4" aria-hidden />
               <span>{t(`serverErrors.${err.code}` as const, err.params as Record<string, string | number>)}</span>

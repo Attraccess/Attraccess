@@ -47,7 +47,7 @@ describe.each([
     language: 'de' as const,
     invalid: ['Dieser Einladungslink funktioniert nicht mehr', /bereits verwendet.*„Passwort vergessen\?“/],
     expired: ['Dieser Einladungslink ist abgelaufen', /„Passwort vergessen\?“ auf der Anmeldeseite/],
-    other: 'Server Fehler',
+    other: 'Serverfehler',
   },
 ])('a refused invitation in $language', ({ language, invalid, expired, other }) => {
   it.each([
