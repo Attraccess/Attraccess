@@ -265,8 +265,8 @@ describe('SsoSignInFailureFilter', () => {
 
     await server().post('/auth/sso/SAML/1/callback').type('form').send({ SAMLResponse }).expect(302);
 
-    // A search that starts over at each `StatusCode` takes more than a second here and blocks the whole server.
-    expect(performance.now() - started).toBeLessThan(500);
+    // A search that starts over at each `StatusCode` takes most of a second here and blocks the whole server.
+    expect(performance.now() - started).toBeLessThan(250);
   });
 
   it('returns a SAML callback without a sign-in cookie to the application', async () => {
