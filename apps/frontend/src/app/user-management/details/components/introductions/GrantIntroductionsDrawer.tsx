@@ -4,14 +4,14 @@ import {
   Button,
   DataTableLoadError,
   SelectableCardList,
-  StandardDrawer,
   TableDataLoadingIndicator,
   useDataTableQuery,
   useTranslations,
 } from '@attraccess/plugins-frontend-ui';
-import { DrawerBody, DrawerFooter, DrawerHeader, DrawerHeading, Label, TextArea, TextField } from '@heroui/react';
+import { Label, TextArea, TextField } from '@heroui/react';
 import type { PeopleTarget } from '../../../../resources/PeopleManagement/types';
 import { type PickedResource, ResourcePicker } from './ResourcePicker';
+import { UserSheet } from '../UserSheet';
 import en from './en.json';
 import de from './de.json';
 
@@ -57,11 +57,28 @@ export function GrantIntroductionsDrawer(props: Readonly<GrantIntroductionsDrawe
   };
 
   return (
-    <StandardDrawer isOpen onOpenChange={(isOpen) => !isOpen && !isGranting && onClose()}>
-      <DrawerHeader>
-        <DrawerHeading className="text-lg font-semibold">{t('drawer.title')}</DrawerHeading>
-      </DrawerHeader>
-      <DrawerBody className="flex flex-col gap-6">
+    <UserSheet
+      isOpen
+      onClose={() => !isGranting && onClose()}
+      title={t('drawer.title')}
+      footer={
+        <>
+          <Button variant="ghost" onPress={onClose} isDisabled={isGranting}>
+            {t('drawer.cancel')}
+          </Button>
+          <Button
+            variant="primary"
+            onPress={submit}
+            isDisabled={groupIds.size + resources.length === 0}
+            isPending={isGranting}
+            data-cy="grant-introductions-submit"
+          >
+            {t('drawer.submit')}
+          </Button>
+        </>
+      }
+    >
+      <div className="flex flex-col gap-6">
         <section className="flex flex-col gap-2">
           <h3 className="font-medium">{t('drawer.groups')}</h3>
           {error ? <DataTableLoadError error={error} /> : null}
@@ -97,21 +114,7 @@ export function GrantIntroductionsDrawer(props: Readonly<GrantIntroductionsDrawe
           <Label>{t('drawer.comment')}</Label>
           <TextArea />
         </TextField>
-      </DrawerBody>
-      <DrawerFooter>
-        <Button variant="ghost" onPress={onClose} isDisabled={isGranting}>
-          {t('drawer.cancel')}
-        </Button>
-        <Button
-          variant="primary"
-          onPress={submit}
-          isDisabled={groupIds.size + resources.length === 0}
-          isPending={isGranting}
-          data-cy="grant-introductions-submit"
-        >
-          {t('drawer.submit')}
-        </Button>
-      </DrawerFooter>
-    </StandardDrawer>
+      </div>
+    </UserSheet>
   );
 }

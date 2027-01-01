@@ -1,30 +1,68 @@
 {
-  "title": "Introductions",
-  "caption": "What this user was introduced to. A group introduction covers every resource in the group, including those added later.",
-  "tableLabel": "Introductions of this user",
-  "loadError": "Could not load the introductions",
-  "empty": "No introductions yet.",
+  "title": "What may {{{name}}} use?",
+  "count": "Introduced to {{introduced}} of {{total}} resources",
   "grant": "Grant introductions",
-  "columns": {
-    "name": "Resource or group",
-    "type": "Type",
-    "status": "Status",
-    "changedAt": "Last change",
-    "comment": "Comment"
-  },
-  "type": {
-    "resource": "Resource",
-    "group": "Group"
-  },
-  "covers": "Covers: {{{resources}}}",
-  "coversNothing": "The group has no resources.",
+  "loadError": "Could not load what this user may use",
+  "noResources": "There are no resources yet.",
+  "search": "Find a resource",
+  "ungrouped": "Not in a group",
+  "ofCount": "{{introduced}} of {{total}}",
+  "emptyGroup": "This group has no resources.",
+  "openGroup": "Open group {{{name}}}",
   "retrainingDue": "Retraining due",
-  "filter": {
+  "statusFilter": {
     "label": "Status",
     "all": "All",
-    "granted": "Allowed",
-    "revoked": "Denied",
-    "retraining": "Retraining due"
+    "retraining": "Retraining due",
+    "some": "Some resources",
+    "whole": "Whole group",
+    "none": "None"
+  },
+  "status": {
+    "retraining": "Retraining due",
+    "whole": "Whole group",
+    "some": "Some resources",
+    "all": "All resources",
+    "none": "None"
+  },
+  "row": {
+    "renew": "Renew",
+    "show": "Show",
+    "grantGroup": "Grant whole group",
+    "grant": "Grant"
+  },
+  "noMatch": {
+    "search": "No resource found.",
+    "status": "No group has this status.",
+    "clear": "Clear"
+  },
+  "everyResource": {
+    "title": "{{{name}}} may use every resource without an introduction",
+    "byRoles": "Because of the role: {{{roles}}}",
+    "byPermission": "Because a role of this account allows changing resources."
+  },
+  "empty": {
+    "title": "No introductions yet",
+    "description": "{{{name}}} cannot start a session on any resource that needs an introduction."
+  },
+  "resource": {
+    "introducer": "May use it as introducer",
+    "maintainer": "May use it as maintainer",
+    "revokedOn": "Revoked on {{date}}",
+    "retrainingDue": "Retraining due",
+    "introduced": "Introduced:",
+    "notIntroduced": "Not introduced:"
+  },
+  "reason": {
+    "introducer": "May use it as introducer.",
+    "maintainer": "May use it as maintainer.",
+    "direct": "Introduced directly since {{date}}.",
+    "group": "Introduced through the group {{{group}}} since {{date}}.",
+    "hiddenGroup": "Introduced through a group since {{date}}.",
+    "revoked": "Not introduced: revoked on {{date}}.",
+    "none": "Not introduced yet.",
+    "dueBlocked": "Retraining is due. No session can start until it is renewed.",
+    "dueNotBlocked": "Retraining is due. Sessions can still start."
   },
   "actions": {
     "history": "View history",
@@ -32,14 +70,22 @@
     "grant": "Re-grant introduction"
   },
   "confirm": {
+    "grant": {
+      "title": "Grant introduction?",
+      "label": "Grant",
+      "resource": "The user is introduced to {{{name}}}. You can add a comment for the history.",
+      "group": "The user is introduced to the group {{{name}}}, which covers every resource in it, including those added later. You can add a comment for the history."
+    },
+    "renew": {
+      "title": "Renew introduction?",
+      "label": "Renew",
+      "resource": "The introduction to {{{name}}} is granted again. You can add a comment for the history.",
+      "group": "The introduction to the group {{{name}}} is granted again, for every resource in it. You can add a comment for the history."
+    },
     "revoke": {
       "title": "Revoke introduction?",
       "resource": "The introduction to {{{name}}} will be revoked. If the user is also introduced through a group, they can still use the resource. You can add a comment for the history.",
       "group": "The introduction to the group {{{name}}} will be revoked. The user can then only use resources of the group they are introduced to in another way. You can add a comment for the history."
-    },
-    "grant": {
-      "title": "Re-grant introduction?",
-      "message": "The introduction to {{{name}}} will be granted again. You can add a comment for the history."
     }
   },
   "drawer": {
@@ -50,10 +96,11 @@
     "resources": "Single resources",
     "searchResources": "Search resources",
     "noResources": "No resource found.",
-    "exceptionHint": "Did the user miss the introduction to one machine of a group? Then choose the other machines here instead of the group.",
+    "exceptionHint": "Did the user miss the introduction to one resource of a group? Then choose the other resources here instead of the group.",
     "comment": "Comment (optional)",
     "cancel": "Cancel",
-    "submit": "Grant"
+    "submit": "Grant",
+    "close": "Close"
   },
   "toasts": {
     "granted": "Introduction granted",

@@ -1,30 +1,68 @@
 {
-  "title": "Einweisungen",
-  "caption": "Worin dieser Benutzer eingewiesen wurde. Eine Gruppen-Einweisung gilt für alle Ressourcen der Gruppe, auch für später hinzugefügte.",
-  "tableLabel": "Einweisungen dieses Benutzers",
-  "loadError": "Einweisungen konnten nicht geladen werden",
-  "empty": "Noch keine Einweisungen.",
+  "title": "Was darf {{{name}}} nutzen?",
+  "count": "Eingewiesen in {{introduced}} von {{total}} Ressourcen",
   "grant": "Einweisungen gewähren",
-  "columns": {
-    "name": "Ressource oder Gruppe",
-    "type": "Art",
-    "status": "Status",
-    "changedAt": "Letzte Änderung",
-    "comment": "Kommentar"
-  },
-  "type": {
-    "resource": "Ressource",
-    "group": "Gruppe"
-  },
-  "covers": "Gilt für: {{{resources}}}",
-  "coversNothing": "Die Gruppe enthält keine Ressourcen.",
+  "loadError": "Die Berechtigungen dieses Benutzers konnten nicht geladen werden",
+  "noResources": "Es gibt noch keine Ressourcen.",
+  "search": "Ressource suchen",
+  "ungrouped": "In keiner Gruppe",
+  "ofCount": "{{introduced}} von {{total}}",
+  "emptyGroup": "Diese Gruppe enthält keine Ressourcen.",
+  "openGroup": "Gruppe {{{name}}} öffnen",
   "retrainingDue": "Nachschulung fällig",
-  "filter": {
+  "statusFilter": {
     "label": "Status",
     "all": "Alle",
-    "granted": "Erlaubt",
-    "revoked": "Verboten",
-    "retraining": "Nachschulung fällig"
+    "retraining": "Nachschulung fällig",
+    "some": "Einige Ressourcen",
+    "whole": "Ganze Gruppe",
+    "none": "Keine"
+  },
+  "status": {
+    "retraining": "Nachschulung fällig",
+    "whole": "Ganze Gruppe",
+    "some": "Einige Ressourcen",
+    "all": "Alle Ressourcen",
+    "none": "Keine"
+  },
+  "row": {
+    "renew": "Erneuern",
+    "show": "Anzeigen",
+    "grantGroup": "Ganze Gruppe gewähren",
+    "grant": "Gewähren"
+  },
+  "noMatch": {
+    "search": "Keine Ressource gefunden.",
+    "status": "Keine Gruppe hat diesen Status.",
+    "clear": "Zurücksetzen"
+  },
+  "everyResource": {
+    "title": "{{{name}}} darf jede Ressource ohne Einweisung nutzen",
+    "byRoles": "Wegen der Rolle: {{{roles}}}",
+    "byPermission": "Weil eine Rolle dieses Kontos das Ändern von Ressourcen erlaubt."
+  },
+  "empty": {
+    "title": "Noch keine Einweisungen",
+    "description": "{{{name}}} kann an keiner Ressource, die eine Einweisung verlangt, eine Nutzung starten."
+  },
+  "resource": {
+    "introducer": "Darf sie als Einweiser nutzen",
+    "maintainer": "Darf sie als Betreuer nutzen",
+    "revokedOn": "Widerrufen am {{date}}",
+    "retrainingDue": "Nachschulung fällig",
+    "introduced": "Eingewiesen:",
+    "notIntroduced": "Nicht eingewiesen:"
+  },
+  "reason": {
+    "introducer": "Darf sie als Einweiser nutzen.",
+    "maintainer": "Darf sie als Betreuer nutzen.",
+    "direct": "Direkt eingewiesen seit {{date}}.",
+    "group": "Über die Gruppe {{{group}}} eingewiesen seit {{date}}.",
+    "hiddenGroup": "Über eine Gruppe eingewiesen seit {{date}}.",
+    "revoked": "Nicht eingewiesen: widerrufen am {{date}}.",
+    "none": "Noch nicht eingewiesen.",
+    "dueBlocked": "Eine Nachschulung ist fällig. Bis zur Erneuerung kann keine Nutzung gestartet werden.",
+    "dueNotBlocked": "Eine Nachschulung ist fällig. Nutzungen können weiterhin gestartet werden."
   },
   "actions": {
     "history": "Verlauf anzeigen",
@@ -32,14 +70,22 @@
     "grant": "Einweisung erneut gewähren"
   },
   "confirm": {
+    "grant": {
+      "title": "Einweisung gewähren?",
+      "label": "Gewähren",
+      "resource": "Der Benutzer wird in {{{name}}} eingewiesen. Sie können einen Kommentar für den Verlauf hinzufügen.",
+      "group": "Der Benutzer wird in die Gruppe {{{name}}} eingewiesen. Das gilt für alle Ressourcen der Gruppe, auch für später hinzugefügte. Sie können einen Kommentar für den Verlauf hinzufügen."
+    },
+    "renew": {
+      "title": "Einweisung erneuern?",
+      "label": "Erneuern",
+      "resource": "Die Einweisung in {{{name}}} wird erneut gewährt. Sie können einen Kommentar für den Verlauf hinzufügen.",
+      "group": "Die Einweisung in die Gruppe {{{name}}} wird für alle Ressourcen der Gruppe erneut gewährt. Sie können einen Kommentar für den Verlauf hinzufügen."
+    },
     "revoke": {
       "title": "Einweisung widerrufen?",
       "resource": "Die Einweisung in {{{name}}} wird widerrufen. Ist der Benutzer auch über eine Gruppe eingewiesen, kann er die Ressource weiterhin nutzen. Sie können einen Kommentar für den Verlauf hinzufügen.",
       "group": "Die Einweisung in die Gruppe {{{name}}} wird widerrufen. Der Benutzer kann dann nur noch Ressourcen der Gruppe nutzen, in die er auf anderem Weg eingewiesen ist. Sie können einen Kommentar für den Verlauf hinzufügen."
-    },
-    "grant": {
-      "title": "Einweisung erneut gewähren?",
-      "message": "Die Einweisung in {{{name}}} wird erneut gewährt. Sie können einen Kommentar für den Verlauf hinzufügen."
     }
   },
   "drawer": {
@@ -50,10 +96,11 @@
     "resources": "Einzelne Ressourcen",
     "searchResources": "Ressourcen suchen",
     "noResources": "Keine Ressource gefunden.",
-    "exceptionHint": "Hat der Benutzer die Einweisung in eine Maschine einer Gruppe verpasst? Dann wählen Sie hier die anderen Maschinen statt der Gruppe.",
+    "exceptionHint": "Hat der Benutzer die Einweisung in eine Ressource einer Gruppe verpasst? Dann wählen Sie hier die anderen Ressourcen statt der Gruppe.",
     "comment": "Kommentar (optional)",
     "cancel": "Abbrechen",
-    "submit": "Gewähren"
+    "submit": "Gewähren",
+    "close": "Schließen"
   },
   "toasts": {
     "granted": "Einweisung gewährt",

@@ -1,36 +1,38 @@
 import { useCallback, useRef } from 'react';
-import type { UserIntroductionDto } from '@attraccess/react-query-client';
 import { TableRowActions, useTranslations } from '@attraccess/plugins-frontend-ui';
 import { HistoryIcon, ShieldCheckIcon, ShieldOffIcon } from 'lucide-react';
+import { useAuth } from '../../../../../hooks/useAuth';
 import { IntroductionCommentField } from '../../../../resources/PeopleManagement/IntroductionCommentField';
-import type { PeopleTarget } from '../../../../resources/PeopleManagement/types';
-import { introductionTarget } from './introductionTarget';
+import type { IntroductionTargetRef } from './accessModel';
+import { useUserIntroductionMutations } from './useUserIntroductionMutations';
 import en from './en.json';
 import de from './de.json';
 
-interface UserIntroductionRowActionsProps {
-  introduction: UserIntroductionDto;
-  canManage: boolean;
-  onOpenHistory: (target: PeopleTarget) => void;
-  onGrant: (target: PeopleTarget, comment: string) => Promise<void>;
-  onRevoke: (target: PeopleTarget, comment: string) => Promise<void>;
+interface IntroductionMenuProps {
+  userId: number;
+  target: IntroductionTargetRef;
+  /** The user's current state for this introduction, which decides between revoking and granting again. */
+  introduction: { isGranted: boolean; isRetrainingDue: boolean };
+  onOpenHistory: (target: IntroductionTargetRef) => void;
 }
 
-/** Row menu of the introductions table: history, and revoking or granting again. */
-export function UserIntroductionRowActions(props: Readonly<UserIntroductionRowActionsProps>) {
-  const { introduction, canManage, onOpenHistory, onGrant, onRevoke } = props;
+/** The ⋮ menu of an introduction that exists or existed: history, and revoking or granting again. */
+export function IntroductionMenu(props: Readonly<IntroductionMenuProps>) {
+  const { userId, target, introduction, onOpenHistory } = props;
   const { t } = useTranslations({ en, de });
-  // The confirm dialog keeps a snapshot of its content, so the comment is read from a ref when confirmed.
+  const canManage = useAuth().hasPermission('resources.access.manage');
+  const { grant, revoke } = useUserIntroductionMutations(userId);
   const commentRef = useRef('');
   const setComment = useCallback((comment: string) => {
     commentRef.current = comment;
   }, []);
-  const target = introductionTarget(introduction);
   const { type, id, name } = target;
+  const message = (key: string) => <IntroductionCommentField message={t(key, { name })} onCommentChange={setComment} />;
 
   return (
     <TableRowActions
       itemName={name}
+      data-cy={`user-introduction-menu-${type}-${id}`}
       actions={[
         {
           key: 'history',
@@ -44,13 +46,12 @@ export function UserIntroductionRowActions(props: Readonly<UserIntroductionRowAc
           label: t('actions.grant'),
           icon: ShieldCheckIcon,
           isHidden: !canManage || (introduction.isGranted && !introduction.isRetrainingDue),
-          onPress: () => onGrant(target, commentRef.current),
+          onPress: () => grant(target, commentRef.current),
           confirm: {
-            title: t('confirm.grant.title'),
-            message: (
-              <IntroductionCommentField message={t('confirm.grant.message', { name })} onCommentChange={setComment} />
-            ),
+            title: t('confirm.renew.title'),
+            message: message(`confirm.renew.${type}`),
             status: 'info',
+            confirmLabel: t('confirm.renew.label'),
             confirmDataCy: 'user-introduction-grant-confirm',
           },
           'data-cy': `user-introduction-grant-${type}-${id}`,
@@ -61,12 +62,10 @@ export function UserIntroductionRowActions(props: Readonly<UserIntroductionRowAc
           icon: ShieldOffIcon,
           tone: 'danger',
           isHidden: !canManage || !introduction.isGranted,
-          onPress: () => onRevoke(target, commentRef.current),
+          onPress: () => revoke(target, commentRef.current),
           confirm: {
             title: t('confirm.revoke.title'),
-            message: (
-              <IntroductionCommentField message={t(`confirm.revoke.${type}`, { name })} onCommentChange={setComment} />
-            ),
+            message: message(`confirm.revoke.${type}`),
             confirmDataCy: 'user-introduction-revoke-confirm',
           },
           'data-cy': `user-introduction-revoke-${type}-${id}`,

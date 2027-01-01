@@ -28,10 +28,12 @@ interface Props {
   /** A disabled account cannot sign in and is sent no email. */
   isDisabledAccount: boolean;
   link: GetUserSsoLinkResponse;
+  /** The short text action of the side panel instead of the full button. */
+  isCompact?: boolean;
 }
 
 /** Disconnects one user from SSO. Asks what happens to the roles from the provider when there are any. */
-export function DisconnectSso({ userId, name, isSelf, isDisabledAccount, link }: Readonly<Props>) {
+export function DisconnectSso({ userId, name, isSelf, isDisabledAccount, link, isCompact }: Readonly<Props>) {
   const { t, tExists } = useTranslations({
     en: { ...en, api: API_ERROR_TRANSLATIONS_EN },
     de: { ...de, api: API_ERROR_TRANSLATIONS_DE },
@@ -95,12 +97,17 @@ export function DisconnectSso({ userId, name, isSelf, isDisabledAccount, link }:
     if (!(await once(handleDisconnect))) throw new Error('The user was not disconnected');
   };
 
+  const label = t(isCompact ? 'sso.disconnect.confirm' : 'sso.disconnect.button');
+  const variant = isCompact ? 'ghost' : 'danger-soft';
+
   return (
-    <div className="flex flex-col gap-2">
+    <div className={isCompact ? 'flex shrink-0 flex-col items-end gap-1' : 'flex flex-col gap-2'}>
       <div className="flex justify-end">
         {hasRoles ? (
           <Button
-            variant="danger-soft"
+            variant={variant}
+            size={isCompact ? 'sm' : 'md'}
+            fullWidth={!isCompact}
             isDisabled={blocked}
             isPending={disconnect.isPending}
             onPress={() => {
@@ -109,15 +116,15 @@ export function DisconnectSso({ userId, name, isSelf, isDisabledAccount, link }:
             }}
             data-cy="user-sso-disconnect-button"
           >
-            {t('sso.disconnect.button')}
+            {label}
           </Button>
         ) : (
           <ConfirmableButton
-            label={t('sso.disconnect.button')}
+            label={label}
             status="error"
             isDisabled={blocked}
             isPending={disconnect.isPending}
-            buttonProps={{ variant: 'danger-soft' }}
+            buttonProps={{ variant, size: isCompact ? 'sm' : 'md', fullWidth: !isCompact }}
             confirm={{
               title: t('sso.disconnect.title'),
               message,
@@ -130,7 +137,11 @@ export function DisconnectSso({ userId, name, isSelf, isDisabledAccount, link }:
           />
         )}
       </div>
-      {blocked ? <p className="text-xs text-default-500">{t('sso.disconnect.selfNoEmail')}</p> : null}
+      {blocked ? (
+        <p className={isCompact ? 'max-w-32 text-right text-xs text-muted' : 'text-xs text-muted'}>
+          {t('sso.disconnect.selfNoEmail')}
+        </p>
+      ) : null}
 
       <StandardModal isOpen={isOpen} onOpenChange={(open) => !disconnect.isPending && setIsOpen(open)} size="md">
         {({ close }) => (

@@ -9,6 +9,7 @@ import {
   useResourceIntroductionsGrant,
   useResourceIntroductionsRevoke,
   UseUserIntroductionsGetManyKeyFn,
+  UseUserResourceAccessGetKeyFn,
 } from '@attraccess/react-query-client';
 import { useTranslations } from '@attraccess/plugins-frontend-ui';
 import { useQueryClient } from '@tanstack/react-query';
@@ -28,6 +29,7 @@ export function useUserIntroductionMutations(userId: number) {
       toast.success({ title: t(`toasts.${done}`) });
       const queryKeys = [
         UseUserIntroductionsGetManyKeyFn({ path: { userId } }),
+        UseUserResourceAccessGetKeyFn({ path: { userId } }),
         [useResourceIntroductionsGetManyKey],
         [useResourceIntroductionsGetPeopleKey],
         [useResourceIntroductionsGetHistoryKey],

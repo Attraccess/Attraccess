@@ -1,13 +1,11 @@
 import { useState } from 'react';
 import { Chip } from '@heroui/react';
-import { ShieldCheckIcon } from 'lucide-react';
 import {
   type IssueRecoveryResultDto,
   TwoFactorRecoveryOutcome,
   useGetUserTwoFactorRecovery,
 } from '@attraccess/react-query-client';
 import { Button, useDateTimeFormatter, useTranslations } from '@attraccess/plugins-frontend-ui';
-import { FlatSection } from '../../../../../components/flatSection';
 import { useToastMessage } from '../../../../../components/toastProvider';
 import { useAuth } from '../../../../../hooks/useAuth';
 import { PendingRecoveryRequest } from './PendingRecoveryRequest';
@@ -21,7 +19,7 @@ interface TwoFactorRecoverySectionProps {
 }
 
 /**
- * User management → user: the two-factor sign-in of the user and its recovery by an administrator. Hidden without
+ * The two-factor sign-in of the user and its recovery by an administrator, shown in a drawer. Hidden without
  * `users.two-factor.reset`.
  */
 export function TwoFactorRecoverySection({ userId }: Readonly<TwoFactorRecoverySectionProps>) {
@@ -57,17 +55,11 @@ export function TwoFactorRecoverySection({ userId }: Readonly<TwoFactorRecoveryS
   };
 
   return (
-    <FlatSection
-      icon={<ShieldCheckIcon size={16} />}
-      title={t('title')}
-      data-cy="user-details-two-factor-section"
-      actions={
-        <Chip color={overview.totpEnabled ? 'success' : 'default'} variant="soft" size="sm">
+    <div data-cy="user-details-two-factor-section">
+      <div className="flex flex-col gap-4">
+        <Chip color={overview.totpEnabled ? 'success' : 'default'} variant="soft" size="sm" className="self-start">
           {t(overview.totpEnabled ? 'status.totpEnabled' : 'status.totpDisabled')}
         </Chip>
-      }
-    >
-      <div className="flex flex-col gap-4">
         <dl className="grid grid-cols-[1fr_auto] gap-x-4 gap-y-1 text-sm">
           <dt className="text-default-500">{t('status.codes')}</dt>
           <dd data-cy="user-details-two-factor-codes-left">{overview.recoveryCodesRemaining}</dd>
@@ -117,6 +109,6 @@ export function TwoFactorRecoverySection({ userId }: Readonly<TwoFactorRecoveryS
         />
       )}
       {issued && <RecoveryCodeRevealDialog {...issued} onClose={() => setIssued(null)} />}
-    </FlatSection>
+    </div>
   );
 }

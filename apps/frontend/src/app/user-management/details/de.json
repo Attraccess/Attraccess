@@ -4,13 +4,10 @@
     "externalIdentifier": "Externe ID: {{identifier}}"
   },
   "profile": {
-    "title": "Profil"
-  },
-  "security": {
-    "title": "Sicherheit"
-  },
-  "permissions": {
-    "title": "Rollen & Berechtigungen"
+    "title": "Profil",
+    "fields": "Name, Benutzername, E-Mail",
+    "tile": "Name, E-Mail",
+    "tileSso": "Name, E-Mail"
   },
   "sso": {
     "title": "SSO",
@@ -66,16 +63,10 @@
         "sessionsLeftOpen": "Der Benutzer konnte nicht abgemeldet werden. Sobald ein Passwort gesetzt wird, enden die noch offenen Sitzungen.",
         "sessionsLeftOpenSelf": "Ihre anderen Sitzungen konnten nicht beendet werden. Sie enden, sobald Sie ein Passwort festlegen."
       }
-    }
-  },
-  "effectivePermissions": {
-    "caption": "Ergeben sich aus den Rollen dieses Benutzers. Um sie zu ändern, passen Sie die Rollen an.",
-    "title": "Effektive Berechtigungen",
-    "empty": "Keine Berechtigungen zugewiesen.",
-    "loading": "Berechtigungen werden geladen…",
-    "uncategorized": "Sonstige",
-    "loadError": "Die Berechtigungen konnten nicht geladen werden",
-    "notAllowed": "Um dies zu sehen, benötigen Sie die Berechtigung „Benutzerrollen verwalten“."
+    },
+    "sheetTitle": "Single Sign-on",
+    "providerDeletedShort": "{{{provider}}}: Anbieter gelöscht",
+    "explanation": "{{{name}}} meldet sich über diesen Anbieter an, deshalb gibt es hier kein Passwort zu setzen."
   },
   "delete": {
     "title": "Benutzer löschen",
@@ -95,7 +86,6 @@
       "description": "{{name}} wurde gelöscht."
     }
   },
-  "disabledChip": "Deaktiviert",
   "disable": {
     "title": "Kontozugang",
     "enabledDescription": "Beim Deaktivieren enden alle Sitzungen des Benutzers. Er kann sich nicht anmelden, und seine API-Tokens und RFID-Karten werden abgelehnt, bis Sie ihn wieder aktivieren.",
@@ -128,7 +118,11 @@
     }
   },
   "rfidCards": {
-    "manage": "RFID-Karten verwalten"
+    "manage": "RFID-Karten verwalten",
+    "title": "RFID-Karten",
+    "active_one": "{{count}} aktiv",
+    "active_other": "{{count}} aktiv",
+    "none": "Keine"
   },
   "notFound": {
     "title": "Benutzer nicht gefunden",
@@ -141,5 +135,49 @@
     "retry": "Erneut versuchen"
   },
   "loading": "Benutzer wird geladen",
-  "statistics": "Statistik"
+  "statistics": "Statistik",
+  "disabledChip": "Deaktiviert",
+  "close": "Schließen",
+  "edit": "Bearbeiten",
+  "open": "Öffnen",
+  "back": "Zurück zur Benutzerliste",
+  "topicLoadError": "Konnte nicht geladen werden",
+  "status": {
+    "active": "Aktiv",
+    "locked": "Gesperrt"
+  },
+  "usernameAndId": "{{{username}}} · ID {{id}}",
+  "account": {
+    "title": "Konto",
+    "disable": "Deaktivieren",
+    "enable": "Aktivieren",
+    "delete": "Löschen",
+    "disableOrDelete": "Deaktivieren oder löschen",
+    "enableOrDelete": "Aktivieren oder löschen",
+    "ownAccount": "Ihr eigenes Konto können Sie nicht deaktivieren oder löschen."
+  },
+  "password": {
+    "title": "Passwort",
+    "set": "Gesetzt",
+    "notSet": "Nicht gesetzt",
+    "sso": "Nicht genutzt, Anmeldung über SSO",
+    "setNew": "Neu setzen",
+    "reset": "Zurücksetzen",
+    "sheetTitle": "Neues Passwort setzen"
+  },
+  "roles": {
+    "title": "Rollen",
+    "none": "Keine",
+    "notAllowed": "Um sie zu sehen, brauchen Sie die Berechtigung „Benutzerrollen verwalten“."
+  },
+  "twoFactor": {
+    "title": "Zwei-Faktor-Anmeldung",
+    "tileTitle": "Zwei-Faktor",
+    "request": "Wiederherstellung angefragt",
+    "recoveryPending": "Wiederherstellung läuft",
+    "sso": "Über den SSO-Anbieter geregelt",
+    "ssoShort": "SSO-Anbieter",
+    "setUp": "Eingerichtet",
+    "notSetUp": "Nicht eingerichtet"
+  }
 }
