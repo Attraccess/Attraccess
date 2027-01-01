@@ -51,6 +51,12 @@ it('publishes the height above the on-screen keyboard', () => {
   expect(document.documentElement.style.getPropertyValue('--vvh')).toContain('380px');
 });
 
+it('keeps the height while the page is pinch-zoomed', () => {
+  const { change } = open();
+  change('resize', { height: 350, scale: 2 });
+  expect(document.documentElement.style.getPropertyValue('--vvh')).toContain('700px');
+});
+
 it('centers the focused field when the keyboard opens over it, not when the browser bars return', () => {
   const { change, scroller, scrollIntoView } = open();
   change('resize', { height: 620 });

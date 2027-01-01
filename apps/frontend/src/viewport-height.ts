@@ -48,7 +48,8 @@ export function trackVisualViewportHeight() {
   const sync = () =>
     document.documentElement.style.setProperty(
       '--vvh',
-      `calc(${viewport.height}px - var(--development-license-banner-height, 0px))`,
+      // Times the scale: a pinch-zoomed page shows less of itself, but must not lose its lower part.
+      `calc(${Math.round(viewport.height * viewport.scale)}px - var(--development-license-banner-height, 0px))`,
     );
   sync();
   let wasShrunk = isViewportShrunk();
