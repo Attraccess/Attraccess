@@ -45,22 +45,25 @@ const resourcesListed = async (page) => {
   });
 };
 
-/** The roles and permissions of a user arrive after the page itself. */
-const rolesLoaded = async (page) => {
-  await page
-    .locator('[data-cy=user-details-permissions-section]')
-    .getByRole('switch')
-    .first()
-    .waitFor({ state: 'attached' });
-  const permissions = page.locator('[data-cy=user-details-effective-permissions-section]');
-  await permissions
-    .getByText(/Ressourcen lesen|Read Resources/)
-    .first()
-    .waitFor();
+/** What the person may use and the roles held arrive after the page itself. */
+const userLoaded = async (page) => {
+  await page.locator('[data-cy=user-access-count]').waitFor();
+  await page.waitForFunction(() => !document.querySelector('[data-cy=user-topic-roles]')?.innerText.includes('…'));
 };
-const tall = async (page) => {
-  await page.setViewportSize({ width: 1500, height: 1250 });
-  await rolesLoaded(page);
+const userPage = async (page) => {
+  await page.setViewportSize({ width: 1500, height: 900 });
+  await userLoaded(page);
+  await page.locator('[data-cy^=user-access-group-] button').first().click();
+};
+const roleEditor = async (page) => {
+  await userLoaded(page);
+  await page.locator('[data-cy=user-topic-roles-action]').click();
+  await page.locator('[data-cy=user-role-permissions]').waitFor();
+};
+const disableConfirmation = async (page) => {
+  await userLoaded(page);
+  await page.locator('[data-cy=user-topic-account]').click();
+  await page.locator('[data-cy=admin-disable-user-button]').click();
 };
 
 const RECOVERY = {
@@ -121,19 +124,9 @@ export default [
       await pick(page, dialog.getByRole('button', { name: t('Rollenspalte', 'Role column') }).first(), 'Rolle / Role');
     },
   },
-  { name: 'users-details', path: '/users/3', viewport: 'wide', run: tall, clip: '[data-cy=user-details-sections]' },
-  {
-    name: 'users-assign-roles',
-    path: '/users/3',
-    clip: '[data-cy=user-details-permissions-section]',
-    run: rolesLoaded,
-  },
-  {
-    name: 'users-disable',
-    path: '/users/3',
-    clip: '[role=alertdialog], [role=dialog]',
-    run: (page) => page.locator('[data-cy=admin-disable-user-button]').click(),
-  },
+  { name: 'users-details', path: '/users/3', viewport: 'wide', run: userPage, clip: '[data-cy=user-details-sections]' },
+  { name: 'users-assign-roles', path: '/users/3', clip: '[role=dialog]', run: roleEditor },
+  { name: 'users-disable', path: '/users/3', clip: '[role=alertdialog]', run: disableConfirmation },
   {
     name: 'users-signup-domains',
     path: '/settings/security',
@@ -183,6 +176,7 @@ export default [
     run: async (page, { t }) => {
       await answer(page, /\/api\/users\/2\/two-factor$/, RECOVERY);
       await page.reload();
+      await page.locator('[data-cy=user-topic-two-factor-action]').click();
       await button(page, t('Zwei-Faktor-Anmeldung wiederherstellen', 'Recover two-factor sign-in')).click();
       await page
         .getByRole('dialog')

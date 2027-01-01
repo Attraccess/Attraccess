@@ -1,6 +1,6 @@
 # User Management
 
-<!-- llms-description: Find, edit, disable and delete user accounts, set passwords, and what you may change on accounts with more permissions than yours. -->
+<!-- llms-description: The page of a user and the permission each task on it needs, disabling and deleting accounts, and what you may change on accounts with more permissions than yours. -->
 
 Here you help people who can't get in, give them more rights, or lock out somebody who has left. Under **Users** in the sidebar you find everyone with an account. You need the permission **Read Users** to open it.
 
@@ -10,20 +10,22 @@ Search by name, or use **Filter** to show only people with a certain role, with 
 
 ## The Page of a User
 
-![Page of a user with profile, security, roles and account access](../../_media/app/en/users-details.webp)
+![Page of a user with the account on the left and what the person may use on the right](../../_media/app/en/users-details.webp)
 
-| Section                     | What you do there                                                                                                                                                         | Permission                                                        |
-| --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
-| **Profile**                 | Change name, username and email address. A new address must be confirmed before the person can sign in again.                                                             | **Update Users**                                                  |
-| **Security**                | Set a new password. The person is signed out everywhere. [Unlock](settings/security.md#auth-rate-limiting-and-account-lockout) an account after too many wrong passwords. | **Update Users**                                                  |
-| **Roles & Permissions**     | [Give or take away roles](user-management/permissions.md#give-a-user-a-role)                                                                                              | **Manage User Roles**                                             |
-| **Introductions**           | See which resources and groups the person is introduced to, [grant and revoke introductions](resources/introductions.md#introductions-of-one-person)                      | **Update Resources** to see, **Manage Resource Access** to change |
-| **Effective Permissions**   | See what the person may do, all roles together                                                                                                                            | **Manage User Roles**                                             |
-| **Two-factor sign-in**      | [Help someone who lost their authenticator app](user-management/two-factor-auth.md#administrator-recovery)                                                                | **Recover Two-Factor Sign-In**                                    |
-| **SSO**                     | [Disconnect the person from single sign-on](user-management/sso-overview.md#disconnect-a-person)                                                                          | **Update Users**                                                  |
-| **Account access**          | [Disable or enable the account](#disabling-users)                                                                                                                         | **Update Users**                                                  |
-| **Delete user**             | [Delete the account](#deleting-users)                                                                                                                                     | **Delete Users**                                                  |
-| **Manage RFID Cards** (top) | See, add, disable and remove the person's [cards](attractap/rfid-cards.md)                                                                                                | **Manage User RFID Cards**                                        |
+The page shows the state of the account (**Active**, **Locked** or **Disabled**), what you can do about it, and [what the person may use](resources/introductions.md#introductions-of-one-person). On a wide screen the account is on the left; on a narrower one it is a set of tiles at the top. Forms open in a panel when you need them. You only see what you may see or do.
+
+| Entry                     | What you do there                                                                                                | Permission                                                        |
+| ------------------------- | ---------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
+| **Roles**                 | [Give or take away roles](user-management/permissions.md#give-a-user-a-role)                                     | **Manage User Roles**                                             |
+| **Password**              | Set a new password. The person is signed out everywhere.                                                         | **Update Users**                                                  |
+| **Two-factor sign-in**    | [Help someone who lost their authenticator app](user-management/two-factor-auth.md#administrator-recovery)       | **Recover Two-Factor Sign-In**                                    |
+| **SSO**                   | [Disconnect the person from single sign-on](user-management/sso-overview.md#disconnect-a-person)                 | **Update Users**                                                  |
+| **RFID cards**            | See, add, disable and remove the person's [cards](attractap/rfid-cards.md)                                       | **Manage User RFID Cards**                                        |
+| **Profile**               | Change name, username and email address. A new address must be confirmed before the person can sign in again.    | **Update Users**                                                  |
+| **Statistics**            | See the person's usage. On a narrow screen it is in the **⋮** menu.                                              | **Export Reports**                                                |
+| **Disable or delete**     | [Disable or enable](#disabling-users) the account, or [delete](#deleting-users) it                               | **Update Users**, **Delete Users**                                |
+| **Unlock** (while locked) | [Unlock](settings/security.md#auth-rate-limiting-and-account-lockout) the account after too many wrong passwords | **Update Users**                                                  |
+| **What may … use?**       | [Grant and revoke introductions](resources/introductions.md#introductions-of-one-person)                         | **Update Resources** to see, **Manage Resource Access** to change |
 
 Names of people who use single sign-on cannot be changed here: they come from the sign-in service. Your own email address and password are changed on your [account page](end-user/account.md).
 
@@ -34,7 +36,7 @@ Disable an account when someone should not get in for a while. Nothing is lost.
 ![Confirmation before a user is disabled](../../_media/app/en/users-disable.webp)
 
 1. Open the user.
-2. Under **Account access**, click **Disable user** and confirm.
+2. Click **Disable or delete** (on a narrow screen, the **Account** tile), then **Disable user**, and confirm.
 
 From then on:
 
@@ -51,7 +53,7 @@ From then on:
 
 1. If the person has an RFID card, [delete the card at a reader](attractap/rfid-cards.md#delete-a-card) first.
 2. Open the user.
-3. Click **Delete user** and confirm.
+3. Click **Disable or delete** (on a narrow screen, the **Account** tile), then **Delete user**, and confirm.
 
 This is not possible while the person has a running session.
 

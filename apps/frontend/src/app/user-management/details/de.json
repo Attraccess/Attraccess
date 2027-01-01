@@ -120,9 +120,8 @@
   "rfidCards": {
     "manage": "RFID-Karten verwalten",
     "title": "RFID-Karten",
-    "active_one": "{{count}} aktiv",
-    "active_other": "{{count}} aktiv",
-    "none": "Keine"
+    "none": "Keine",
+    "active": "{{count}} aktiv"
   },
   "notFound": {
     "title": "Benutzer nicht gefunden",

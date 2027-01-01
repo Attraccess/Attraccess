@@ -89,7 +89,8 @@ export function GroupRow(props: Readonly<GroupRowProps>) {
         <Disclosure.Heading className="min-w-0 flex-1">
           <DisclosureTrigger
             slot="trigger"
-            className="flex w-full cursor-pointer items-center gap-3 rounded-md py-2 text-left outline-none focus-visible:ring-2"
+            variant="ghost"
+            className="h-auto justify-start px-1 font-normal whitespace-normal flex w-full cursor-pointer items-center gap-3 rounded-md py-2 text-left outline-none focus-visible:ring-2"
           >
             <ChevronRightIcon
               className={cn('size-4 shrink-0 text-muted transition-transform', isOpen && 'rotate-90')}

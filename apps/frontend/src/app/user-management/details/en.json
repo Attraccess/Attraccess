@@ -120,9 +120,8 @@
   "rfidCards": {
     "manage": "Manage RFID Cards",
     "title": "RFID cards",
-    "active_one": "{{count}} active",
-    "active_other": "{{count}} active",
-    "none": "None"
+    "none": "None",
+    "active": "{{count}} active"
   },
   "notFound": {
     "title": "User not found",

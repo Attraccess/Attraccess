@@ -68,7 +68,7 @@ Ist das Handy endgültig weg oder kein Wiederherstellungscode mehr übrig, gibt 
 ![Dialog zum Wiederherstellen der Zwei-Faktor-Anmeldung](../../_media/app/de/two-factor-recover.webp)
 
 1. Öffnen Sie die Person unter **Benutzer**.
-2. Klicken Sie unter **Zwei-Faktor-Anmeldung** auf **Zwei-Faktor-Anmeldung wiederherstellen**.
+2. Klicken Sie bei **Zwei-Faktor-Anmeldung** auf **Öffnen** (auf einem schmalen Bildschirm auf die Kachel **Zwei-Faktor**), dann auf **Zwei-Faktor-Anmeldung wiederherstellen**.
 3. Wählen Sie, wie Sie die Identität geprüft haben: **Persönlich** oder **Karte an einem Attractap**.
 4. Geben Sie einen **Grund** ein (mindestens 10 Zeichen).
 5. Klicken Sie auf **Wiederherstellungscode ausstellen** und geben Sie der Person den Code persönlich. Er wird einmal angezeigt und gilt 30 Minuten.

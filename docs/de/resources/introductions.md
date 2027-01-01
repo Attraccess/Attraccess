@@ -84,12 +84,15 @@ Hat die Person die Einweisung nachgeholt, weisen Sie sie in die Gruppe ein. All 
 
 ## Einweisungen einer Person
 
-Öffnen Sie unter **Benutzer** eine Person. Der Bereich **Einweisungen** zeigt alle Ressourcen und Gruppen, in die sie eingewiesen ist oder war. Bei einer Gruppe stehen auch die Ressourcen dabei, für die sie gilt. Suchen Sie nach einer Maschine, um die Gruppen zu finden, die sie abdecken.
+Öffnen Sie unter **Benutzer** eine Person. **Was darf … nutzen?** zeigt, in wie viele Ressourcen sie eingewiesen ist, und listet die [Ressourcengruppen](resources/resource-groups.md). Jede Gruppe hat einen Status: **Nachschulung fällig**, **Ganze Gruppe**, **Einige Ressourcen**, **Alle Ressourcen** (jede einzeln) oder **Keine**. Gruppen mit fälliger Nachschulung stehen oben.
 
+- Öffnen Sie eine Gruppe, um ihre Ressourcen zu sehen, mit dem Datum der Einweisung oder **Gewähren**, wo sie fehlt.
+- **Ganze Gruppe gewähren** weist die Person in die Gruppe ein. **Erneuern** gewährt eine fällige Einweisung erneut; tun Sie das nach der Nachschulung.
+- Das Menü **⋮** zeigt den Verlauf und widerruft eine Einweisung oder gewährt sie erneut.
+- **Ressource suchen** durchsucht Ressourcen und Gruppennamen und sagt, warum die Person jede nutzen darf oder nicht: direkt eingewiesen, über eine Gruppe, widerrufen, Nachschulung fällig oder als Einweiser oder Wartender.
 - **Einweisungen gewähren** weist die Person in mehrere Gruppen und Ressourcen auf einmal ein.
-- Das Menü **⋮** einer Zeile zeigt den Verlauf und widerruft die Einweisung oder gewährt sie erneut. Ist eine Nachschulung fällig, steht das in der Zeile; gewähren Sie die Einweisung nach der Nachschulung erneut.
 
-Zum Öffnen der Seite brauchen Sie **Benutzer lesen**, für den Bereich **Ressourcen bearbeiten** oder **Ressourcen-Zugriff verwalten** und für Änderungen **Ressourcen-Zugriff verwalten**.
+Wer die Berechtigung **Ressourcen bearbeiten** hat, darf jede Ressource ohne Einweisung nutzen; die Seite sagt das.
 
 ## Einweisung entziehen
 

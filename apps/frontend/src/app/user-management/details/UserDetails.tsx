@@ -108,7 +108,9 @@ export function UserDetails({ id, roleIdToAssign }: { id: number; roleIdToAssign
 
   let layout = 'flex flex-col gap-6';
   if (isSidePanel) {
-    layout = mayManageAccess ? 'grid grid-cols-[17rem_minmax(0,1fr)] items-start gap-8' : 'max-w-md';
+    layout = mayManageAccess
+      ? 'grid grid-cols-[17rem_minmax(0,1fr)] items-start gap-8 xl:grid-cols-[19rem_minmax(0,1fr)]'
+      : 'max-w-md';
   }
 
   return (

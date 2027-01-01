@@ -84,12 +84,15 @@ Once the person has caught up, introduce them to the group. You do all of this i
 
 ## Introductions of One Person
 
-Under **Users**, open a person. The section **Introductions** lists every resource and group they are or were introduced to. For a group it also names the resources it covers. Search for a machine to find the groups that cover it.
+Under **Users**, open a person. **What may … use?** shows how many resources they are introduced to and lists the [resource groups](resources/resource-groups.md). Each group has a status: **Retraining due**, **Whole group**, **Some resources**, **All resources** (each one on its own) or **None**. Groups with retraining due come first.
 
+- Open a group to see its resources, with the date of the introduction or **Grant** where it is missing.
+- **Grant whole group** introduces the person to the group. **Renew** grants a due introduction again; do it after the retraining.
+- The **⋮** menu shows the history and revokes or re-grants an introduction.
+- **Find a resource** searches resources and group names and says why the person may or may not use each one: introduced directly, through a group, revoked, retraining due, or as introducer or maintainer.
 - **Grant introductions** introduces the person to several groups and resources at once.
-- The **⋮** menu of a row shows the history and revokes or re-grants the introduction. When retraining is due, the row says so; re-grant the introduction after the retraining.
 
-You need **Read Users** to open the page, **Update Resources** or **Manage Resource Access** to see the section, and **Manage Resource Access** to change something.
+Someone with the permission **Update Resources** may use every resource without an introduction; the page says so.
 
 ## Revoking an Introduction
 

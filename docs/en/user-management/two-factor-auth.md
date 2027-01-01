@@ -68,7 +68,7 @@ If the phone is gone for good or no recovery codes are left, an administrator ha
 ![Dialog for recovering two-factor sign-in](../../_media/app/en/two-factor-recover.webp)
 
 1. Open the person under **Users**.
-2. Under **Two-factor sign-in**, click **Recover two-factor sign-in**.
+2. Click **Open** next to **Two-factor sign-in** (on a narrow screen, the **Two-factor** tile), then **Recover two-factor sign-in**.
 3. Choose how you checked the identity: **In person** or **Card tap at an Attractap**.
 4. Enter a **Reason** (at least 10 characters).
 5. Click **Issue recovery code** and give the code to the person face to face. It is shown once and is valid for 30 minutes.
