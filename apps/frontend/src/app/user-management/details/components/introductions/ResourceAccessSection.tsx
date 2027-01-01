@@ -5,7 +5,6 @@ import {
   DataTableFilterSelect,
   DataTableLoadError,
   DataTablePagination,
-  StatusAlert,
   TableDataLoadingIndicator,
   useDataTableQuery,
   useTableUrlState,
@@ -31,6 +30,7 @@ import {
 import { EveryResourceNotice } from './EveryResourceNotice';
 import { GrantIntroductionsDrawer } from './GrantIntroductionsDrawer';
 import { GroupRow } from './GroupRow';
+import { NoIntroductionsNotice } from './NoIntroductionsNotice';
 import { SearchResult } from './SearchResult';
 import { useUserIntroductionMutations } from './useUserIntroductionMutations';
 import { useKeepFocus } from '../useKeepFocus';
@@ -85,8 +85,6 @@ export function ResourceAccessSection({ userId }: Readonly<{ userId: number }>) 
 
   const { resources, groups, mayUseEveryResource } = access;
   const introducedCount = countIntroduced(resources);
-  // Introducers and maintainers get in without an introduction.
-  const isStaff = resources.some((resource) => resource.isIntroducer || resource.isMaintainer);
   const status = state.filters.status as StatusFilter;
   const search = state.query.trim();
 
@@ -135,15 +133,11 @@ export function ResourceAccessSection({ userId }: Readonly<{ userId: number }>) 
 
       {mayUseEveryResource ? <EveryResourceNotice userId={userId} name={name} /> : null}
       {isEmptyNoticeShown ? (
-        <StatusAlert status="default" title={t('empty.title')} data-cy="user-access-empty">
-          <span className="flex flex-col items-start gap-2">
-            <span>
-              {t(isStaff ? 'empty.staffDescription' : 'empty.description', { name })}
-              {canManage ? ` ${t('empty.hint')}` : null}
-            </span>
-            {canManage ? grantButton(t('grant')) : null}
-          </span>
-        </StatusAlert>
+        <NoIntroductionsNotice
+          name={name}
+          isStaff={resources.some((resource) => resource.isIntroducer || resource.isMaintainer)}
+          grantButton={canManage ? grantButton(t('grant')) : null}
+        />
       ) : null}
 
       {resources.length === 0 ? (
