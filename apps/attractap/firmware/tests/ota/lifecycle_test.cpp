@@ -2,7 +2,7 @@
 #include "api/ota/ota_updater.hpp"
 #include "esp_app_format.h"
 #include "freertos/task.h"
-#include <array>
+#include <functional>
 #include <iostream>
 #include <stdexcept>
 #include <vector>
@@ -24,6 +24,10 @@ struct Device
     unsigned completedImages = 0;
     unsigned bootSelections = 0;
     size_t written = 0;
+    bool failWrite = false;
+    // Sizes of the writes: a whole erase block at once is what makes them fast.
+    std::vector<size_t> writes;
+    std::function<void()> onWrite;
 } *device;
 
 int64_t esp_timer_get_time() { return int64_t(device->now) * 1000; }
@@ -47,7 +51,10 @@ esp_err_t esp_ota_begin(const esp_partition_t *, size_t size, esp_ota_handle_t *
 esp_err_t esp_ota_write(esp_ota_handle_t, const void *, size_t length)
 {
     require(device->nfcSuspended, "NFC restarted before the image was written");
+    if (device->onWrite) device->onWrite();
+    if (device->failWrite) return ESP_FAIL;
     device->written += length;
+    device->writes.push_back(length);
     return ESP_OK;
 }
 esp_err_t esp_ota_abort(esp_ota_handle_t) { return ESP_OK; }
@@ -68,6 +75,7 @@ struct Fixture
     bool sendFails = false;
     unsigned forcedReconnects = 0;
     std::vector<uint32_t> requestedOffsets;
+    std::vector<uint32_t> requestedLengths;
     std::vector<int> progress;
     std::string failure;
     std::function<void(int)> onProgress = [&](int value) { progress.push_back(value); };
@@ -83,6 +91,7 @@ struct Fixture
         require(state.nfcSuspended, "chunk requested while NFC was active");
         if (sendFails) return false;
         requestedOffsets.push_back(payload["offset"].as<uint32_t>());
+        requestedLengths.push_back(payload["length"].as<uint32_t>());
         return true;
     }, [&](const char *) { ++forcedReconnects; drop(); }, [&]() { return connection; }, onProgress, onMeta, onError};
     JsonDocument metadata;
@@ -101,9 +110,10 @@ struct Fixture
         drop();
         ++connection;
     }
-    void chunk()
+    // The default is the answer of a server before 2.34.0, which never sends more.
+    void chunk(size_t length = 4096)
     {
-        std::array<char, 4096> image{};
+        std::vector<char> image(length);
         image[0] = char(ESP_IMAGE_HEADER_MAGIC);
         updater.onChunk({image.data(), int(image.size()), int(image.size()), 0});
     }
@@ -145,7 +155,8 @@ static void resume()
     f.begin();
     require(f.state.preparations == 1 && f.suspensions == 1, "resume restarted preparation instead of preserving the update");
     f.updater.tick();
-    require(f.requestedOffsets == std::vector<uint32_t>({0, 4096}), "reconnected update did not resume at the written offset");
+    // 4096 twice: once ahead on the lost connection, then again on the new one.
+    require(f.requestedOffsets == std::vector<uint32_t>({0, 4096, 4096}), "reconnected update did not resume at the written offset");
     f.chunk();
     require(f.state.written == 8192 && f.state.completedImages == 1, "resumed image was not completed");
     require(f.state.bootSelections == 1 && f.state.reboots == 1, "completed image was not selected and rebooted");
@@ -159,8 +170,8 @@ static void oneRequestPerConnection()
     Fixture f;
     f.begin();
     f.updater.tick();
-    f.chunk();
     f.sendFails = true;
+    f.chunk();
     f.updater.tick();
     f.reconnect();
     f.sendFails = false;
@@ -188,17 +199,123 @@ static void noOfferAfterReconnect()
     f.reconnect();
     for (int attempt = 0; attempt < 5; ++attempt)
     {
-        f.state.now += 10001;
+        // The websocket needs more than 10 s to reconnect: it must not be interrupted by then.
+        f.state.now += 30000;
+        f.updater.tick();
+        require(f.forcedReconnects == unsigned(attempt), "the update dropped a connection that was still coming up");
+        f.state.now += 15001;
         f.updater.tick();
         require(f.failure.empty(), "update gave up before its retries were used");
     }
     require(f.forcedReconnects == 5 && f.requestedOffsets.empty(), "waiting for a new offer did not reconnect");
-    f.state.now += 10001;
+    f.state.now += 45001;
     f.updater.tick();
     require(f.failure == "Firmware chunk request timeout", "update without a new offer was not aborted");
     f.state.now += 3001;
     f.updater.tick();
     require(f.state.reboots == 1, "aborted update did not reboot");
+}
+
+// A chunk is a whole flash erase block, and the next one is on its way while it is written.
+static void requestAhead()
+{
+    constexpr uint32_t BLOCK = OtaUpdater::MAX_CHUNK_BYTES;
+    Fixture f;
+    f.metadata["totalSize"] = uint32_t(2 * BLOCK + 100);
+    f.begin();
+    f.updater.tick();
+    size_t requestsAtWrite = 0;
+    f.state.onWrite = [&]() { requestsAtWrite = f.requestedOffsets.size(); };
+    f.chunk(BLOCK);
+    require(requestsAtWrite == 2, "the next chunk was not requested before the write");
+    f.updater.tick();
+    require(f.requestedOffsets.size() == 2, "a chunk was requested twice");
+    f.chunk(BLOCK);
+    f.chunk(100);
+    require(f.requestedOffsets == std::vector<uint32_t>({0, BLOCK, 2 * BLOCK}), "wrong chunk offsets");
+    require(f.requestedLengths == std::vector<uint32_t>({BLOCK, BLOCK, 100}), "wrong chunk lengths");
+    require(f.state.writes == std::vector<size_t>({BLOCK, BLOCK, 100}), "chunks were not written in one piece");
+    require(f.state.completedImages == 1 && f.failure.empty(), "image was not completed");
+}
+
+// The request that went out ahead failed to send: it is repeated from the offset written by then.
+static void requestAheadSendFailure()
+{
+    constexpr uint32_t BLOCK = OtaUpdater::MAX_CHUNK_BYTES;
+    Fixture f;
+    f.metadata["totalSize"] = uint32_t(2 * BLOCK);
+    f.begin();
+    f.updater.tick();
+    f.sendFails = true;
+    f.chunk(BLOCK);
+    f.sendFails = false;
+    f.state.now += 1001;
+    f.updater.tick();
+    f.updater.tick();
+    require(f.requestedOffsets == std::vector<uint32_t>({0, BLOCK}), "the failed request was not repeated once");
+    require(f.forcedReconnects == 0, "a failed send dropped the connection");
+}
+
+// A chunk requested before a write failed still arrives: it must not reach the aborted update.
+static void chunkAfterFailure()
+{
+    constexpr uint32_t BLOCK = OtaUpdater::MAX_CHUNK_BYTES;
+    Fixture f;
+    f.metadata["totalSize"] = uint32_t(2 * BLOCK);
+    f.begin();
+    f.updater.tick();
+    f.state.failWrite = true;
+    f.chunk(BLOCK);
+    require(f.failure.find("esp_ota_write failed") != std::string::npos, "write failure did not reach the application");
+    f.state.failWrite = false;
+    f.chunk(BLOCK);
+    require(f.state.written == 0 && f.state.completedImages == 0, "a failed update went on writing");
+}
+
+// A link that cannot deliver a full chunk within the timeout gets smaller ones instead of failing for good.
+static void slowLink()
+{
+    Fixture f;
+    f.metadata["totalSize"] = uint32_t(2 * OtaUpdater::MAX_CHUNK_BYTES);
+    f.begin();
+    for (int attempt = 0; attempt < 4; ++attempt)
+    {
+        f.updater.tick();
+        f.state.now += 10001;
+        f.updater.tick();
+        f.reconnect();
+        f.begin();
+    }
+    require(f.requestedLengths == std::vector<uint32_t>({65536, 16384, 4096, 4096}), "timeouts did not shrink the chunks");
+    f.updater.tick();
+    f.chunk();
+    require(f.requestedOffsets.back() == 4096 && f.failure.empty(), "the update did not go on with small chunks");
+}
+
+// A lost connection may say nothing about the link's speed: a run of fast answers brings the large chunks back,
+// aligned to the erase blocks again. A slow answer starts the run over.
+static void chunksGrowAgain()
+{
+    constexpr uint32_t BLOCK = OtaUpdater::MAX_CHUNK_BYTES;
+    Fixture f;
+    f.metadata["totalSize"] = uint32_t(7 * BLOCK);
+    f.begin();
+    f.updater.tick();
+    f.chunk(BLOCK);
+    f.reconnect();
+    f.begin();
+    f.updater.tick();
+    require(f.requestedLengths.back() == BLOCK / 4, "the unanswered request did not shrink the chunks");
+    // The third answer is slow: 16 fast ones after it end in the middle of a block, the next block starts at 20.
+    for (int quarter = 1; quarter <= 20; ++quarter)
+    {
+        f.state.now += quarter == 3 ? 3000 : 100;
+        f.chunk(BLOCK / 4);
+        require(f.requestedLengths.back() == (quarter == 20 ? BLOCK : BLOCK / 4), "chunks grew too early or not at all");
+    }
+    require(f.requestedOffsets.back() == 6 * BLOCK, "the large chunk does not start at an erase block");
+    f.chunk(BLOCK);
+    require(f.state.completedImages == 1 && f.state.written == 7 * BLOCK, "image was not completed");
 }
 
 static void nfcFailure()
@@ -239,6 +356,11 @@ int main(int argc, char **argv)
         else if (scenario == "resume") resume();
         else if (scenario == "one-request-per-connection") oneRequestPerConnection();
         else if (scenario == "no-offer-after-reconnect") noOfferAfterReconnect();
+        else if (scenario == "request-ahead") requestAhead();
+        else if (scenario == "request-ahead-send-failure") requestAheadSendFailure();
+        else if (scenario == "chunk-after-failure") chunkAfterFailure();
+        else if (scenario == "slow-link") slowLink();
+        else if (scenario == "chunks-grow-again") chunksGrowAgain();
         else if (scenario == "nfc-failure") nfcFailure();
         else if (scenario == "invalid-offer") invalidOffer();
         else throw std::runtime_error("unknown lifecycle scenario");

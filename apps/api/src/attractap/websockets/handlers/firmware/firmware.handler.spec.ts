@@ -175,15 +175,20 @@ describe('AttractapFirmwareHandler', () => {
       expect(sentBuf.length).toBe(50);
     });
 
-    it('caps the read length at maxChunk (4096) and remaining bytes', async () => {
+    it.each([
+      ['what firmware before 2.34.0 and the BLE bridge ask for', 4096, 4096],
+      ['a flash erase block', 65536, 65536],
+      ['at most one session message', 999999, 65536],
+    ])('sends %s (%i bytes requested)', async (_what, length, sent) => {
       fixture.socket.state.ota = { path: '/tmp/fw.bin', size: 100000, fd: 9 };
-      fixture.mockReadSync.mockReturnValue(4096 as any);
-      const data = { payload: { offset: 0, length: 999999 } } as AttractapEvent['data'];
+      fixture.mockReadSync.mockReturnValue(sent as any);
 
-      await fixture.handler.handleFirmwareChunkRequest(fixture.socket, data);
+      await fixture.handler.handleFirmwareChunkRequest(fixture.socket, {
+        payload: { offset: 0, length },
+      } as AttractapEvent['data']);
 
-      // safeLen = min(999999, 4096, 100000-0) = 4096
-      expect(fixture.mockReadSync).toHaveBeenCalledWith(9, expect.any(Buffer), 0, 4096, 0);
+      expect(fixture.mockReadSync).toHaveBeenCalledWith(9, expect.any(Buffer), 0, sent, 0);
+      expect(fixture.socket.sendBinaryData.mock.calls[0][0]).toHaveLength(sent);
     });
 
     it('caps the read length at total-offset when near end', async () => {
