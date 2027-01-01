@@ -7,7 +7,7 @@
 
 Verwenden Sie diese Anleitung, um einen WAGO CC100 `751-9301`, `751-9401`, `751-9402` oder `751-9403` (siehe [Unterstützte Controller-Varianten](#unterstützte-controller-varianten)) in eine lokale, vom Internet getrennte Attraccess-Installation in Betrieb zu nehmen. Der lokale Attraccess-Server und der Controller müssen sich im selben privaten Netzwerk befinden.
 
-Die Einrichtung einer Steuerung besteht aus zwei Bildschirmen und danach etwa 25 Minuten Wartezeit.
+Die Einrichtung einer Steuerung besteht aus zwei Bildschirmen und danach etwa 4 Minuten Wartezeit.
 
 > [!WARNING]
 > Die Einrichtung löscht die Steuerung. Ihr aktuelles Programm wird dauerhaft gestoppt, CODESYS wird dauerhaft deaktiviert und andere Workloads können entfernt werden. Attraccess sichert nichts und stellt nichts wieder her. Schalten Sie vorher die an die Steuerung angeschlossenen Geräte aus.

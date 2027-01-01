@@ -1,9 +1,13 @@
 import { spawn } from 'node:child_process';
-import { chmodSync, existsSync, linkSync, readdirSync, rmSync, statSync, symlinkSync } from 'node:fs';
+import { chmodSync, existsSync, linkSync, mkdirSync, readdirSync, rmSync, statSync, symlinkSync } from 'node:fs';
 import { join } from 'node:path';
 import { fw31RootOwnedHostStat } from '../fixtures/fw31-root-owned-host-stat';
 import { fw31ShellFixture } from '../fixtures/fw31-shell-fixture';
-import { wagoRuntimeSupervisorAcknowledgeShell, wagoRuntimeSupervisorLaunchShell } from './supervisor';
+import {
+  wagoRuntimeSupervisorAcknowledgeShell,
+  wagoRuntimeSupervisorLaunchShell,
+  wagoRuntimeSupervisorRestShell,
+} from './supervisor';
 
 describe('bounded runtime supervisor launch acknowledgement', () => {
   let fixture: ReturnType<typeof fw31ShellFixture>;
@@ -337,6 +341,30 @@ for(const name of fs.readdirSync(config).filter(name=>name.startsWith('superviso
     expect(result.status).toBe(1);
     expect(result.stdout).toBe('rollback-with-lock\n');
     expect(requests()).toEqual([]);
+  });
+
+  it.each([
+    ['rests 30 seconds without a request', ':', '30'],
+    ['ends at a new start request', 'test "$slept" != 6 || mkdir "$config/supervisor-start.fixture"', '6'],
+    ['ends when the runtime is disabled', 'test "$slept" != 4 || rm "$config/runtime-enabled"', '4'],
+    [
+      'ignores a request that is already answered',
+      'mkdir -p "$config/supervisor-start.fixture"; : > "$config/supervisor-start.fixture/ready"',
+      '30',
+    ],
+    ['ends when the runtime stops', 'test "$slept" != 8 || root=/nonexistent', '8'],
+  ])('after a gate the supervisor %s', (_case, whileSleeping, seconds) => {
+    mkdirSync(join(fixture.root, 'proc/4242'), { recursive: true });
+    const result = fixture.run(
+      script(`root=$FIXTURE_ROOT
+docker() { echo 4242; }
+slept=0
+sleep() { slept=$((slept + $1)); ${whileSleeping}; }
+${wagoRuntimeSupervisorRestShell()}
+rest_while_running
+echo "$slept"`),
+    );
+    expect(result).toMatchObject({ status: 0, stdout: seconds + '\n' });
   });
 
   it('publishes a private regular acknowledgement and accepts a repeated observation', () => {

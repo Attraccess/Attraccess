@@ -5,7 +5,7 @@
 import { CC100_DIGITAL_PROFILE_ID, type Cc100HardwareProfile } from '../../shared/hardware-profile';
 import { shellQuote } from '../ssh/quote';
 import { wagoHardwareDeploymentDockerArgs, wagoHardwareDeploymentPreflightScript } from '../host/hardware-deployment';
-import { boundedDocker, preamble, runtimeBundlePreflightScript } from './install';
+import { boundedDocker, preamble, runtimeBundleCapacityPreflightScript } from './install';
 import { wagoRuntimeSupervisorLaunchShell } from './supervisor';
 
 function assertDelivery(image: string, token: string): void {
@@ -20,9 +20,15 @@ chmod 0600 "${staged}"
 mv "${staged}" "${target}"`;
 }
 
+/** The preparation leaves this in the private configuration once it has made the firmware's Docker usable. */
+export const DOCKER_READY = 'docker-ready';
+
 /**
- * First delivery step, one SSH stdin stream under the shared flock: receive and verify the bundle and load its image.
- * It writes no runtime configuration and starts nothing, so no enrollment credential is needed (or aging) yet.
+ * First delivery step: receives the bundle on stdin and verifies it, then loads its image. Docker already runs on most
+ * controllers; otherwise the preparation, which runs at the same time, has to make it ready first. It touches no
+ * hardware, writes no runtime configuration and starts nothing, so it needs neither the hardware gate nor the
+ * controller lock, nor an enrollment credential yet. A reset removes the configuration and with it everything the
+ * second step would accept.
  */
 export function runtimeBundleStageScript(
   image: string,
@@ -30,44 +36,61 @@ export function runtimeBundleStageScript(
   digest: string,
   token: string,
   testRoot = '',
-  profile: Cc100HardwareProfile = CC100_DIGITAL_PROFILE_ID,
 ): string {
   if (!Number.isSafeInteger(bytes) || bytes <= 0 || !/^[a-f0-9]{64}$/.test(digest))
     throw new Error('Invalid delivery metadata');
   assertDelivery(image, token);
-  return `${runtimeBundlePreflightScript(bytes, testRoot, profile)}
-${preamble(testRoot)}
+  return `set -eu
+umask 077
+root=${shellQuote(testRoot.replace(/\/$/, ''))}
+fail() { echo "$*" >&2; exit 1; }
+archive="$root/tmp/attraccess-wago-runtime.tar"
+(set -C; : > "$archive") 2>/dev/null || fail 'Another runtime upload exists'
+trap 'rm -f "$archive"' EXIT
+trap 'exit 130' HUP INT TERM
+cat > "$archive"
+test "$(wc -c < "$archive" | tr -d ' ')" = ${bytes} || fail 'Incomplete runtime upload'
+printf '%s  %s\\n' ${shellQuote(digest)} "$archive" | sha256sum -c - >/dev/null
+docker_usable() {
+  test -f "$root/etc/attraccess-wago/${DOCKER_READY}" && return 0
+  # The preparation has begun: it creates the lock file first, and this step never creates the configuration itself.
+  test -f "$root/etc/attraccess-wago/install.lock" && test -x "$root/etc/rc.d/S99_docker" &&
+    test "$(timeout -k 5 10 docker --host unix:///var/run/docker.sock version --format '{{.Server.Version}}' 2>/dev/null)" = 25.0.4
+}
+waited=0
+until docker_usable; do
+  test -f "$archive" && test "$waited" -lt 300 || fail 'The preparation did not finish'
+  sleep 1
+  waited=$((waited + 1))
+done
+${runtimeBundleCapacityPreflightScript(bytes, testRoot)}
+${preamble(testRoot, { acquireLock: false, createConfiguration: false })}
 test ! -e "$tx" && test ! -e "$cleanup" && test ! -e "$acceptedCleanup" || fail 'Recovery or acceptance required before delivery'
 test ! -e "$config/delivery" && test ! -L "$config/delivery" || fail 'Delivery journal exists; explicit recovery required'
 stage=$(mktemp -d "$config/delivery-stage.XXXXXX")
-trap 'rm -rf "$stage"' EXIT
-trap 'exit 130' HUP INT TERM
+extractor=
+trap 'test -z "$extractor" || kill "$extractor" 2>/dev/null || :; rm -rf "$stage" "$archive"' EXIT
 printf '%s\\n' ${shellQuote(token)} > "$stage/token"
-printf '%s\\n' receiving > "$stage/phase"
+# Stream only the two expected members; never unpack archive paths, links,
+# permissions or device nodes into the controller filesystem.
+tar --warning=no-timestamp --warning=no-unknown-keyword -xOf "$archive" image-reference > "$stage/image-reference"
+test "$(cat "$stage/image-reference")" = ${shellQuote(image)} || fail 'Runtime image reference mismatch'
+# A FIFO avoids a second full archive. Check both processes: a failed tar must
+# never be hidden by Docker successfully consuming a partial stream.
+mkfifo -m 0600 "$stage/image.pipe"
+timeout -k 5 300 tar --warning=no-timestamp --warning=no-unknown-keyword -xOf "$archive" image.tar > "$stage/image.pipe" &
+extractor=$!
+# Importing takes most of a minute. Give it its own bounded budget; ordinary Docker queries keep their short limit.
+timeout -k 5 300 docker --host unix:///var/run/docker.sock load < "$stage/image.pipe" > "$stage/load-output" || fail 'Runtime image load failed or exceeded 300 seconds'
+wait "$extractor" || fail 'Runtime image archive could not be read'
+extractor=
+sed -n -e 's/^Loaded image: //p' -e 's/^Loaded image ID: //p' "$stage/load-output" > "$stage/loaded-image"
+test "$(wc -l < "$stage/loaded-image" | tr -d ' ')" = 1 || fail 'Expected exactly one loaded image'
+docker image inspect "$(cat "$stage/loaded-image")" >/dev/null
+rm -f "$stage/image.pipe"
+printf '%s\\n' staged > "$stage/phase"
+# Published complete or not at all.
 mv "$stage" "$config/delivery"
-trap - EXIT HUP INT TERM
-archive="$root/tmp/attraccess-wago-runtime.tar"
-cat > "$config/delivery/bundle.tar"
-test "$(wc -c < "$config/delivery/bundle.tar" | tr -d ' ')" = ${bytes} || fail 'Incomplete runtime upload'
-printf '%s  %s\\n' ${shellQuote(digest)} "$config/delivery/bundle.tar" | sha256sum -c - >/dev/null
-mv "$config/delivery/bundle.tar" "$archive"
-bundle="$config/delivery/bundle"
-mkdir "$bundle"
-# Stream only the two expected members into regular files; never unpack archive
-# paths, links, permissions or device nodes into the controller filesystem.
-tar --warning=no-timestamp --warning=no-unknown-keyword -xOf "$archive" image-reference > "$bundle/image-reference"
-test "$(cat "$bundle/image-reference")" = ${shellQuote(image)} || fail 'Runtime image reference mismatch'
-tar --warning=no-timestamp --warning=no-unknown-keyword -xOf "$archive" image.tar > "$bundle/image.tar"
-test -s "$bundle/image.tar" || fail 'Empty runtime image archive'
-# FW31 takes over 45s to decompress/import even a cached runtime image. Give
-# import its own bounded budget; ordinary Docker queries keep their short limit.
-# Do not pipe docker load into sed: POSIX sh would hide a failing load exit code.
-timeout -k 5 300 docker --host unix:///var/run/docker.sock load -i "$bundle/image.tar" > "$config/delivery/load-output" || fail 'Runtime image load failed or exceeded 300 seconds'
-sed -n -e 's/^Loaded image: //p' -e 's/^Loaded image ID: //p' "$config/delivery/load-output" > "$config/delivery/loaded-image"
-test "$(wc -l < "$config/delivery/loaded-image" | tr -d ' ')" = 1 || fail 'Expected exactly one loaded image'
-docker image inspect "$(cat "$config/delivery/loaded-image")" >/dev/null
-rm -rf "$bundle" "$archive"
-printf '%s\\n' staged > "$config/delivery/phase"
 `;
 }
 
@@ -81,7 +104,7 @@ export function runtimeBundleDeliveryScript(
   profile: Cc100HardwareProfile = CC100_DIGITAL_PROFILE_ID,
 ): string {
   assertDelivery(image, token);
-  return `${preamble(testRoot, true)}
+  return `${preamble(testRoot, { waitForLock: true })}
 test ! -e "$tx" && test ! -e "$cleanup" && test ! -e "$acceptedCleanup" || fail 'Recovery or acceptance required before delivery'
 test -f "$config/delivery/token" && test ! -L "$config/delivery/token" &&
   test "$(cat "$config/delivery/token")" = ${shellQuote(token)} || fail 'No runtime delivery of this setup'
@@ -126,8 +149,6 @@ hook="$root/etc/rc.d/S99_zz_attraccess_wago"
 test -x "$hook" && test ! -L "$hook" || fail 'Controller preparation required'
 test "$(stat -c '%u:%g:%a:%h' "$hook")" = 0:0:700:1 || fail 'Unsafe controller boot hook'
 command -v nohup >/dev/null || fail 'Runtime supervisor launch tool unavailable'
-${wagoHardwareDeploymentPreflightScript(testRoot, profile)}
-${boundedDocker()}
 runtime_image=$(cat "$config/delivery/loaded-image")
 test -n "$runtime_image"
 docker image inspect "$runtime_image" >/dev/null
@@ -136,6 +157,12 @@ trap 'rm -rf "$stage"' EXIT
 trap 'exit 130' HUP INT TERM
 docker container ls -a --no-trunc --format '{{.ID}} {{.Names}}' > "$stage/containers"
 awk '$2 == "attraccess-wago" || $2 == "attraccess-wago.previous" { print $1 }' "$stage/containers" > "$stage/old-id"
+# Never discard an installed runtime the hardware gate would not let us replace. Without one there is nothing to
+# protect yet, and the gate right before the first start below is enough: it takes ten seconds on a controller.
+if test -s "$stage/old-id"; then
+${wagoHardwareDeploymentPreflightScript(testRoot, profile)}
+fi
+${boundedDocker()}
 printf '%s\\n' installing > "$config/delivery/phase"
 mv "$stage" "$tx"
 trap - EXIT HUP INT TERM

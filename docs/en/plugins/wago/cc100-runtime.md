@@ -72,9 +72,9 @@ The ATT-1099 draft supplies `release.json`, `wago-cc100-runtime.tar` and its
 `.sha256` file with the server image under `/app/share/cc100-runtime`. These
 assets are built from the checked-out source by
 `.github/actions/build-cc100-runtime`. They are outside the npm plugin package,
-whose host importer has a 50 MiB archive limit. The compressed Docker archive
-remains the `image.tar` member of the outer tar; Docker accepts that gzip member
-directly. Neither generated bundles nor management keys belong in Git.
+whose host importer has a 50 MiB archive limit. The Docker archive is the
+`image.tar` member of the outer tar. Its single image layer is zstd-compressed,
+which a controller unpacks in about two thirds of the time it needs for gzip. Neither generated bundles nor management keys belong in Git.
 
 For local development, build the complete offline ARMv7 runtime with
 `pnpm nx run plugin-wago:build-runtime` (Docker Buildx with ARMv7 support is

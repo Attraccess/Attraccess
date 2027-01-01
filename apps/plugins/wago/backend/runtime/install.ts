@@ -1,5 +1,3 @@
-import { CC100_DIGITAL_PROFILE_ID, type Cc100HardwareProfile } from '../../shared/hardware-profile';
-import { wagoHardwareDeploymentPreflightScript } from '../host/hardware-deployment';
 import { wagoShellFilesystemGuard } from '../host/shell/filesystem';
 import { wagoShellStat } from '../host/shell/stat';
 import { shellQuote } from '../ssh/quote';
@@ -126,17 +124,6 @@ export function runtimeBundleCapacityPreflightScript(bytes: number, testRoot = '
   return bundleCapacityPreflightScript(bytes, testRoot);
 }
 
-/** Delivery still requires the exclusive hardware gate after preparation. */
-export function runtimeBundlePreflightScript(
-  bytes: number,
-  testRoot = '',
-  profile: Cc100HardwareProfile = CC100_DIGITAL_PROFILE_ID,
-): string {
-  return `${runtimeBundleCapacityPreflightScript(bytes, testRoot)}
-${wagoHardwareDeploymentPreflightScript(testRoot, profile)}
-`;
-}
-
 /** Same read-only calculation powers update admission and the management probe. */
 export function runtimeUpdateCapacityPreflightScript(
   bytes: number,
@@ -157,7 +144,10 @@ export function runtimeBundleStagingCapacityPreflightScript(
 }
 
 /** The paths, lock and journal checks every step of an installation starts with. */
-export function preamble(testRoot: string, waitForLock = false): string {
+export function preamble(
+  testRoot: string,
+  guard: { waitForLock?: boolean; acquireLock?: boolean; createConfiguration?: boolean } = {},
+): string {
   if (testRoot && (!testRoot.startsWith('/') || testRoot === '/' || testRoot.includes('\n')))
     throw new Error('Test root must be an absolute isolated directory');
   return `set -eu
@@ -171,7 +161,7 @@ tx="$root/var/lib/attraccess-wago-install-transaction"
 cleanup="$tx.cleanup"
 acceptedCleanup="$tx.accepted-cleanup"
 fail() { echo "$*" >&2; exit 1; }
-${wagoShellFilesystemGuard({ waitForLock })}
+${wagoShellFilesystemGuard(guard)}
 for pending in "$root/var/lib/attraccess-wago-update-transaction" "$root/var/lib"/attraccess-wago-update-cleanup-*; do
   test ! -e "$pending" && test ! -L "$pending" || fail 'Managed runtime update recovery or acknowledgement required'
 done
@@ -194,7 +184,7 @@ validate_snapshot() {
 
 /** Call only after the coordinator accepts the new runtime; discards recovery metadata. */
 export function runtimeBundleAcceptScript(testRoot = ''): string {
-  return `${preamble(testRoot, true)}
+  return `${preamble(testRoot, { waitForLock: true })}
 test ! -e "$cleanup" || fail 'Recovery cleanup is pending; acceptance is unavailable'
 if [ -d "$acceptedCleanup" ]; then rm -rf "$acceptedCleanup"; exit 0; fi
 test -f "$tx/started" || fail 'No started runtime transaction to accept'

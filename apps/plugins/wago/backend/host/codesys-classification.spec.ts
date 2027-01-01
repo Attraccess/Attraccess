@@ -1,13 +1,13 @@
 import { mkdirSync, rmSync, symlinkSync } from 'node:fs';
 import { join } from 'node:path';
-import { fw31ShellFixture } from '../fixtures/fw31-shell-fixture';
+import { FIXTURE_SHELLS, type FixtureShell, fw31ShellFixture } from '../fixtures/fw31-shell-fixture';
 import { wagoCodesysClassificationShell } from './codesys-classification';
 import { WAGO_DOUT, wagoHardwareDeploymentPreflightScript } from './hardware-deployment';
 import { wagoRuntimeBootScript } from '../runtime/boot';
 import { prepareScript } from '../setup/prepare-script';
 import { CC100_DIGITAL_PROFILE_ID } from '../../shared/hardware-profile';
 
-describe('source-only CODESYS classification', () => {
+describe.each(Object.keys(FIXTURE_SHELLS) as FixtureShell[])('source-only CODESYS classification in %s', (shell) => {
   let fixture: ReturnType<typeof fw31ShellFixture>;
   const processFixture = (pid: number, comm: string) => {
     fixture.file(`proc/${pid}/comm`, `${comm}\n`);
@@ -26,7 +26,7 @@ describe('source-only CODESYS classification', () => {
     return result.stdout.trim();
   };
   beforeEach(() => {
-    fixture = fw31ShellFixture();
+    fixture = fw31ShellFixture('native', shell);
     processFixture(88, 'pp_codesys3');
     fixture.file('usr/sbin/pp_codesys3', 'synthetic provider bytes, not a vendor binary');
     symlinkSync(join(fixture.root, 'usr/sbin/pp_codesys3'), join(fixture.root, 'proc/88/exe'));
@@ -80,7 +80,7 @@ console.log(f==='wrong-hash'?'0'.repeat(64)+'  -':f==='fw32-provider'?'263e8b42d
     );
     // No /proc entries exist for these unrelated PIDs; observing any would fail.
     expect(classify()).toBe('inactive');
-    expect(fixture.read('ps-scans')).toBe('4');
+    expect(fixture.read('ps-scans')).toBe('3');
   });
 
   it.each([false, true])('accepts native long kernel rows with a qualified provider (runtime=%s)', (runtime) => {
@@ -96,7 +96,7 @@ console.log(f==='wrong-hash'?'0'.repeat(64)+'  -':f==='fw32-provider'?'263e8b42d
     if (runtime) processFixture(1768, 'codesys3');
     fixture.file('ps-output', rows + (runtime ? ' 1768 codesys3\n' : ''));
     expect(classify()).toBe(runtime ? 'active' : 'inactive');
-    expect(fixture.read('ps-scans')).toBe('4');
+    expect(fixture.read('ps-scans')).toBe('3');
   });
 
   it('accepts a printable native row at the 4096-byte boundary', () => {
@@ -112,7 +112,7 @@ console.log(f==='wrong-hash'?'0'.repeat(64)+'  -':f==='fw32-provider'?'263e8b42d
     expect(classify()).toBe('unknown');
   });
 
-  it.each([2, 3, 4])('ignores unrelated PID churn at scan %s', (scan) => {
+  it.each([2, 3])('ignores unrelated PID churn at scan %s', (scan) => {
     processFixture(99, 'worker');
     fixture.file(
       'bin/ps',
@@ -128,7 +128,7 @@ if(n===${scan}){
     expect(classify()).toBe('inactive');
   });
 
-  it.each([2, 3, 4])('rejects candidate appearance/removal/exec/start/comm changes at scan %s', (scan) => {
+  it.each([2, 3])('rejects candidate appearance/removal/exec/start/comm changes at scan %s', (scan) => {
     processFixture(99, 'codesys3');
     fixture.file(
       'bin/ps',
@@ -307,23 +307,16 @@ if(n===${scan}){
   });
 
   it.each(['final-scan-failed', 'final-exec-change'])('fails closed during the closing scan: %s', (fault) => {
-    rmSync(join(fixture.root, 'bin/cat'));
     fixture.file(
-      'bin/cat',
-      `#!${process.execPath}
-const fs=require('node:fs'),root=process.env.FIXTURE_ROOT,p=process.argv[2];
-if(!p.startsWith(root+'/'))process.exit(99);
-if(p===root+'/proc/88/stat'){
- const counter=root+'/scan-count',n=fs.existsSync(counter)?Number(fs.readFileSync(counter))+1:1;
- fs.writeFileSync(counter,String(n));
- if(n===4){
-  if(process.env.FAULT==='final-scan-failed')process.exit(1);
-  fs.unlinkSync(root+'/proc/88/exe');fs.writeFileSync(root+'/proc/88/exe','new executable');
- }
-}
-process.stdout.write(fs.readFileSync(p));
-`,
-      0o700,
+      'bin/ps',
+      fixture.read('bin/ps').replace(
+        'fs.writeFileSync(counter,String(n));',
+        `fs.writeFileSync(counter,String(n));
+if(n===3){
+ if(f==='final-scan-failed')fs.rmSync(root+'/proc/88/stat');
+ if(f==='final-exec-change'){fs.unlinkSync(root+'/proc/88/exe');fs.writeFileSync(root+'/proc/88/exe','new executable');}
+}`,
+      ),
     );
     expect(classify(fault)).toBe('unknown');
   });

@@ -46,6 +46,16 @@ describe('a script on the controller', () => {
     expect(options.input).toBe(`${Buffer.from('true').toString('base64')}\n`);
   });
 
+  it('has the controller read a script on its own at once, and only its first line when a file follows', async () => {
+    const root = target('root', { privateKey: 'key' });
+    await runScript(root, 'echo ü', { timeoutMs: 1000 });
+    await runScript(root, 'echo ü', { timeoutMs: 1000, file: '/bundle.tar' });
+    const [alone, withFile] = jest.mocked(run).mock.calls.map(([, args]) => args.at(-1));
+    expect(alone).toContain('-eq 7');
+    expect(alone).not.toContain('read -r payload');
+    expect(withFile).toContain('read -r payload');
+  });
+
   it('reports a failed script with its exit code, and a missing ssh client as missing tools', async () => {
     const root = target('root', { privateKey: 'key' });
     jest.mocked(run).mockResolvedValue(finished({ code: 7, stdout: 'CODE', stopped: 'timeout' }));
