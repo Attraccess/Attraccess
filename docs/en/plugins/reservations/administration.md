@@ -9,7 +9,7 @@ Reservations are switched on for each machine separately, and each machine has i
 
 ## Installing the plugin
 
-1. You need a paid licence with the module `reservations`. Please contact us: [contact@attraccess.com](mailto:contact@attraccess.com).
+1. You need a paid licence with the module **Reservations** (`reservations`). Please contact us: [contact@attraccess.com](mailto:contact@attraccess.com).
 2. Install the plugin **Reservations** from the [marketplace](plugins/installing-plugins.md#install-from-the-marketplace).
 3. Check the [time zone](#timezone) of the server.
 4. For emails, set up the [email server](setup/smtp-email.md).

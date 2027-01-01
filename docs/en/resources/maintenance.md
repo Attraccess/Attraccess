@@ -7,7 +7,7 @@ Keep track of what needs care: block a machine at once, plan work ahead, let peo
 ![The Maintenance tab: the numbers at a glance, an open request with the buttons Start maintenance and Dismiss, and the upcoming maintenance](../../_media/app/en/resources-maintenance.webp)
 
 > [!NOTE]
-> Everything on this page needs the **maintenance** module in your license. While the module is missing or [switched off](settings/overview.md#modules), maintenance blocks nothing and is shown nowhere. The entries are kept and apply again when the module returns.
+> Everything on this page needs the **Maintenance** module (`maintenance`) in your license. While the module is missing or [switched off](settings/overview.md#modules), maintenance blocks nothing and is shown nowhere. The entries are kept and apply again when the module returns.
 
 While a maintenance is active, nobody can start a session, except the people who may manage maintenance. They can still use the machine to repair and test it. A session that is already running continues.
 

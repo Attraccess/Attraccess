@@ -5,7 +5,7 @@
 With billing, people pay for what they use, for example for electricity, material and wear. Everyone has a balance in Attraccess: people top it up, and each session takes its price from it.
 
 > [!NOTE]
-> Billing needs the **billing** module in your license. While it is missing or [switched off](settings/overview.md#modules), nothing is charged and no prices or balances are shown.
+> Billing needs the **Billing** module (`billing`) in your license. While it is missing or [switched off](settings/overview.md#modules), nothing is charged and no prices or balances are shown.
 
 ![Your balance and your transactions](../../_media/app/en/billing-own.webp)
 

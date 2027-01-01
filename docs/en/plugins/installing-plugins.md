@@ -147,13 +147,14 @@ To use one of them, please contact us: [contact@attraccess.com](mailto:contact@a
 
 Look at the **Status** in **Settings → Plugins**:
 
-| Status              | Meaning                                                        | What to do                                            |
-| ------------------- | -------------------------------------------------------------- | ----------------------------------------------------- |
-| **Loaded**          | It runs.                                                       | If something is wrong anyway, look at the server log. |
-| **Failed to load**  | It reported an error and was switched off.                     | See [below](#a-plugin-that-fails-during-startup).     |
-| **License missing** | The licence does not include it.                               | See [License missing](#license-missing).              |
-| **Refused**         | It is damaged, or built for a different Attraccess version.    | Install a working, matching version, or remove it.    |
-| **Frontend only**   | It only adds pages, so there is nothing to load on the server. | Nothing.                                              |
+| Status              | Meaning                                                        | What to do                                                                     |
+| ------------------- | -------------------------------------------------------------- | ------------------------------------------------------------------------------ |
+| **Loaded**          | It runs.                                                       | If something is wrong anyway, look at the server log.                          |
+| **Failed to load**  | It reported an error and was switched off.                     | See [below](#a-plugin-that-fails-during-startup).                              |
+| **License missing** | The licence does not include it.                               | See [License missing](#license-missing).                                       |
+| **Switched off**    | Its license module is switched off.                            | Switch the module on under [Settings → License](settings/overview.md#modules). |
+| **Refused**         | It is damaged, or built for a different Attraccess version.    | Install a working, matching version, or remove it.                             |
+| **Frontend only**   | It only adds pages, so there is nothing to load on the server. | Nothing.                                                                       |
 
 - **All plugins are off:** the page says that plugins are disabled. Remove `DISABLE_PLUGINS=true` from the [environment variables](installation/environment-variables.md#plugins) and restart.
 - **"Installation blocked: …":** nothing was installed, because the plugin does not fit your Attraccess version. Choose another version.

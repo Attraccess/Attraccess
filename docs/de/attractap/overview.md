@@ -40,7 +40,7 @@ Ihre Reader finden Sie in Attraccess unter **Geräte** > **Attractap (RFID-Termi
 
 ![Die Liste der Reader mit Name, Modell, Firmware-Version und letzter Verbindung](../../_media/app/de/attractap-readers.webp)
 
-Reader gehören zum Lizenzmodul Attractap. Ohne dieses Modul steht auf den Seiten für Reader und Karten stattdessen ein Hinweis darauf.
+Reader gehören zum Lizenzmodul Attractap. Ohne dieses Modul steht auf den Seiten für Reader und Karten stattdessen ein Hinweis darauf. Ist das Modul ausgeschaltet, sehen ihn nur Personen, die die Einstellungen ändern dürfen; für alle anderen gibt es diese Seiten nicht (**Seite nicht gefunden**).
 
 ## Mehr über Reader
 

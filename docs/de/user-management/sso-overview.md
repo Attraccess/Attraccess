@@ -5,7 +5,7 @@
 Mit Single Sign-on nutzen Personen das Konto, das sie bei Ihrer Organisation schon haben, etwa an der Hochschule oder im Unternehmen. Sie brauchen kein zusätzliches Passwort für Attraccess, und Sie müssen keine Konten von Hand anlegen.
 
 > [!NOTE]
-> Single Sign-on braucht das Modul **sso** in Ihrer Lizenz. Solange es fehlt oder [ausgeschaltet](settings/overview.md#module) ist, kann sich niemand damit anmelden, und verknüpfte Personen nutzen **Passwort vergessen?** und ihr Passwort.
+> Single Sign-on braucht das Modul **SSO** (`sso`) in Ihrer Lizenz. Solange es fehlt oder [ausgeschaltet](settings/overview.md#module) ist, kann sich niemand damit anmelden, und verknüpfte Personen nutzen **Passwort vergessen?** und ihr Passwort.
 
 Das lohnt sich, wenn Ihre Organisation schon so einen Anmeldedienst hat. Für einen Verein oder kleinen Makerspace machen [Einladungen](user-management/creating-users.md) viel weniger Arbeit.
 

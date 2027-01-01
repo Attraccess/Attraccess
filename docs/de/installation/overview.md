@@ -75,7 +75,7 @@ Weitere Variablen für balena-Geräte stehen unter [Umgebungsvariablen](installa
 
 ### Das Gerät neu starten oder herunterfahren
 
-Mit einem balena-API-Token in der Variable `MY_BALENA_API_TOKEN` hat die Seite **Balena** im Menü die Schaltflächen **Neu starten** und **Herunterfahren**. Die Seite braucht eine Lizenz mit dem Modul `balena`.
+Mit einem balena-API-Token in der Variable `MY_BALENA_API_TOKEN` hat die Seite **Balena** im Menü die Schaltflächen **Neu starten** und **Herunterfahren**. Die Seite braucht eine Lizenz mit dem Modul **Balena** (`balena`).
 
 > [!WARNING]
 > Nach **Herunterfahren** bleibt Attraccess aus, bis jemand das Gerät vor Ort wieder einschaltet.
