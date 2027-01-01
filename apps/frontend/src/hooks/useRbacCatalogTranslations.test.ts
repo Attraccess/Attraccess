@@ -17,7 +17,7 @@ describe('useRbacCatalogTranslations', () => {
       'Ressourcen-Zugriff verwalten',
     );
     expect(result.current.permissionDescription({ key: 'billing.read', description: 'Allows reading billing' })).toBe(
-      'Erlaubt das Lesen von Abrechnungsinformationen und Transaktionen',
+      'Erlaubt das Lesen von Abrechnungsinformationen und Transaktionen; zusammen mit „Ressourcen-Berichte exportieren“ auch den Export der Abrechnungstransaktionen (mit E-Mail-Adressen)',
     );
     expect(result.current.roleName({ key: 'system-admin', name: 'System Administrator' })).toBe('Systemadministrator');
 
