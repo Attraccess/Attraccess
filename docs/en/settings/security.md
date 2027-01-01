@@ -325,7 +325,7 @@ auth.success type=login outcome=success ip=1.2.3.4 user_id=42 username=alice ts=
 | Field      | Meaning                                                                                                                                                                                                                                                                |
 | ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Start      | `auth.success` or `auth.failed`                                                                                                                                                                                                                                        |
-| `type`     | `login`, `register`, `password_reset_request`, `verification_email_resend`, `unverified_email_change`, `password_reset_complete`, `sso_link_account`, `sso_provisioning`                                                                                               |
+| `type`     | `login`, `register`, `password_reset_request`, `verification_email_resend`, `unverified_email_change`, `password_reset_complete`, `sso_link_account`, `sso_provisioning`, `link_check`                                                                                 |
 | `outcome`  | `success`, `invalid_credentials`, `account_locked`, `rate_limited`, `two_factor_required`, `two_factor_invalid`, `email_not_verified`, `account_disabled`, `invalid_token`, `invalid_input`, `unknown_user`, `dependency_failure` (the server failed, not the visitor) |
 | `ip`       | Address of the visitor, or `unknown`                                                                                                                                                                                                                                   |
 | `user_id`  | Number of the user, or `-`                                                                                                                                                                                                                                             |
@@ -334,6 +334,8 @@ auth.success type=login outcome=success ip=1.2.3.4 user_id=42 username=alice ts=
 | `reason`   | A short reason, only if there is one                                                                                                                                                                                                                                   |
 
 Requests refused by the [email limits](#limits-on-requests-that-send-email) and new passwords refused by the password rules write no such line.
+
+`link_check` is the check of a password reset or invitation link when its page opens. The filter below leaves it out, because opening an old link is no attack.
 
 ### Fail2ban regex
 

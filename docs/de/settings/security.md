@@ -318,7 +318,7 @@ auth.success type=login outcome=success ip=1.2.3.4 user_id=42 username=alice ts=
 | Feld       | Bedeutung                                                                                                                                                                                                                                                                       |
 | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Anfang     | `auth.success` oder `auth.failed`                                                                                                                                                                                                                                               |
-| `type`     | `login`, `register`, `password_reset_request`, `verification_email_resend`, `unverified_email_change`, `password_reset_complete`, `sso_link_account`, `sso_provisioning`                                                                                                        |
+| `type`     | `login`, `register`, `password_reset_request`, `verification_email_resend`, `unverified_email_change`, `password_reset_complete`, `sso_link_account`, `sso_provisioning`, `link_check`                                                                                          |
 | `outcome`  | `success`, `invalid_credentials`, `account_locked`, `rate_limited`, `two_factor_required`, `two_factor_invalid`, `email_not_verified`, `account_disabled`, `invalid_token`, `invalid_input`, `unknown_user`, `dependency_failure` (der Fehler lag am Server, nicht am Besucher) |
 | `ip`       | Adresse des Besuchers oder `unknown`                                                                                                                                                                                                                                            |
 | `user_id`  | Nummer des Benutzers oder `-`                                                                                                                                                                                                                                                   |
@@ -327,6 +327,8 @@ auth.success type=login outcome=success ip=1.2.3.4 user_id=42 username=alice ts=
 | `reason`   | Ein kurzer Grund, nur wenn es einen gibt                                                                                                                                                                                                                                        |
 
 Anfragen, die an den [Grenzen für E-Mails](#grenzen-für-anfragen-die-e-mails-auslösen) scheitern, und neue Passwörter, die die Passwortregeln ablehnen, schreiben keine solche Zeile.
+
+`link_check` ist die Prüfung eines Links zum Zurücksetzen des Passworts oder einer Einladung, wenn seine Seite geöffnet wird. Der Filter unten lässt sie aus, weil das Öffnen eines alten Links kein Angriff ist.
 
 ### fail2ban-Regex
 
