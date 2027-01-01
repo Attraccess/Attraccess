@@ -3,7 +3,7 @@
 > [!NOTE]
 > Only available when the **WAGO** plugin is installed. See [Installing Plugins](plugins/installing-plugins.md).
 
-This contract covers payload encoding and parsing. It does not implement Modbus acquisition, register maps, polling or device profiles. ATT-1059 owns that work; ATT-978 owns flow filtering and cached-state freshness.
+This contract covers payload encoding and parsing. Modbus acquisition, register maps, polling and device profiles are not part of it.
 
 ## Measurements
 
@@ -45,9 +45,9 @@ Measurements are not retained (see [Identity and sequencing](#identity-and-seque
 
 Persisted v1 configurations keep their existing physical unit, scale, offset, revision, and content hash. Runtime startup uses the same conversion as newly published configurations, including whole-unit overflow fallback; no database or snapshot rewrite is needed. Missing measurement transforms retain the existing percent/1/0 default. Invalid persisted units/transforms/readings fault when sampled, without publishing a measurement. Values that fit neither exact integer milli-units nor safe whole-unit fallback fail explicitly.
 
-Wire consumers must deploy with this contract: explicit ampere/volt/watt/watt-hour/percent values are whole physical units, never milli-units. The parser allows all ten explicit units with safe-integer values; missing kinds and missing stream IDs remain invalid. The canonical timestamp field is `timestamp`, matching ATT-978 / PR1790; `sourceTimestamp` alone is rejected. It is captured immediately after each adapter read resolves, before transform and publication work (UTC ISO 8601 with milliseconds, `YYYY-MM-DDTHH:mm:ss.sssZ`). This is runtime acquisition-completion time, not read-start time, backend receipt time, or a device-internal timestamp. Backend freshness handling remains ATT-978's responsibility.
+Wire consumers must deploy with this contract: explicit ampere/volt/watt/watt-hour/percent values are whole physical units, never milli-units. The parser allows all ten explicit units with safe-integer values; missing kinds and missing stream IDs remain invalid. The canonical timestamp field is `timestamp`; `sourceTimestamp` alone is rejected. It is captured immediately after each adapter read resolves, before transform and publication work (UTC ISO 8601 with milliseconds, `YYYY-MM-DDTHH:mm:ss.sssZ`). This is runtime acquisition-completion time, not read-start time, backend receipt time, or a device-internal timestamp.
 
-State messages retain their required `outputs` boolean map and optionally include an `inputs` boolean map for ATT-1056. Omitted `inputs` stays absent; supplied maps (including an empty map) are preserved. Null, arrays, scalars, and nonboolean entries are rejected.
+State messages retain their required `outputs` boolean map and optionally include an `inputs` boolean map. Omitted `inputs` stays absent; supplied maps (including an empty map) are preserved. Null, arrays, scalars, and nonboolean entries are rejected.
 
 ## Identity and sequencing
 
@@ -55,7 +55,7 @@ State, measurement, fault, and acknowledgement messages all carry `timestamp`, `
 
 Each topic category has an independent positive safe-integer counter starting at 1. Measurements share one counter across all channels. The consumer ordering key is `(controller, category, streamId)`, never controller alone or channel alone. Interleaved categories cannot create artificial gaps. A failed publication may consume a sequence number; a real delivery gap remains observable. State is retained; measurements, faults and acknowledgements are not. Discovery, heartbeat and configuration reporting retain their separate existing contracts.
 
-When the stream changes, consumers must invalidate old-stream cached state and track the new stream separately. Timestamp ordering is not a replacement for stream identity. ATT-978 integrates this parser and owns duplicate/gap/freshness policy.
+When the stream changes, consumers must invalidate old-stream cached state and track the new stream separately. Timestamp ordering is not a replacement for stream identity.
 
 ## Faults and validation
 

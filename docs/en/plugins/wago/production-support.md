@@ -11,16 +11,16 @@ security gaps.
 
 ## Compatibility
 
-| Item                 | Value                                                                                                                                                                                                                                                                                                          |
-| -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Controller           | WAGO CC100 `751-9301`, `751-9401`, `751-9402` and `751-9403` ([variants](plugins/wago/cc100-commissioning.md#supported-controller-variants))                                                                                                                                                                   |
-| Firmware             | `04.09.01(31)` or `04.10.06(32)` on every variant (BSP `2024.12.0` alone does not identify it, see [FW31 support](plugins/wago/fw31-support.md))                                                                                                                                                               |
-| Runtime version      | `0.4.6` (`runtimeVersion` in `cc100-runtime/manifest.json`); the `751-9402` needs runtime `0.4.0` or later                                                                                                                                                                                                     |
-| Protocol             | `1.0.0`, major version 1                                                                                                                                                                                                                                                                                       |
-| Hardware profile     | `cc100-751-9301-fw31-digital-rtu-v1`, used for all four supported variants (legacy `digital-v1` releases are digital-only)                                                                                                                                                                                     |
-| Runtime capabilities | `claim`, `claim-expiry-v1`, `heartbeat`, `configuration-v1`, `commands`, `state`, `measurement`, `fault`, `acknowledgement`, `credential-rotation-v1`, `front-panel-v1`, `runtime-update-gate-v1`, `bounded-messages-v1`, `channel-enabled-v1`, `measurement-on-change-v1`, `heartbeat-10s-v1`, `last-will-v1` |
-| Attraccess host      | plugin SDK `attraccessVersion.min` `2.0.0-0` (`plugin.json`); no upper bound declared                                                                                                                                                                                                                          |
-| Broker               | RabbitMQ 4 with the MQTT plugin                                                                                                                                                                                                                                                                                |
+| Item                 | Value                                                                                                                                                                                                                                                      |
+| -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Controller           | WAGO CC100 `751-9301`, `751-9401`, `751-9402` and `751-9403` ([variants](plugins/wago/cc100-commissioning.md#supported-controller-variants))                                                                                                               |
+| Firmware             | `04.09.01(31)` or `04.10.06(32)` on every variant (BSP `2024.12.0` alone does not identify it, see [FW31 support](plugins/wago/fw31-support.md))                                                                                                           |
+| Runtime version      | `0.4.7` (`runtimeVersion` in `cc100-runtime/manifest.json`); the `751-9402` needs runtime `0.4.0` or later                                                                                                                                                 |
+| Protocol             | `1.0.0`, major version 1                                                                                                                                                                                                                                   |
+| Hardware profile     | `cc100-751-9301-fw31-digital-rtu-v1`, used for all four supported variants (legacy `digital-v1` releases are digital-only)                                                                                                                                 |
+| Runtime capabilities | `claim`, `claim-expiry-v1`, `heartbeat`, `configuration-v1`, `commands`, `state`, `measurement`, `fault`, `acknowledgement`, `front-panel-v1`, `bounded-messages-v1`, `channel-enabled-v1`, `measurement-on-change-v1`, `heartbeat-10s-v1`, `last-will-v1` |
+| Attraccess host      | plugin SDK `attraccessVersion.min` `2.0.0-0` (`plugin.json`); no upper bound declared                                                                                                                                                                      |
+| Broker               | RabbitMQ 4 with the MQTT plugin                                                                                                                                                                                                                            |
 
 ### Modbus profiles
 
@@ -34,16 +34,15 @@ security gaps.
 
 An older runtime keeps working with a newer server, and the other way round. A runtime without
 `bounded-messages-v1` shows no drop counters (the diagnostics say so), sends no `omittedErrors`, and is not subject
-to the new message caps. Configuration limits apply when a new revision or rollback is published and when a runtime
+to the new message caps. Configuration limits apply when a new revision is published and when a runtime
 that has them receives one; a configuration that is already running is never refused for them.
 
-A managed runtime updates automatically after the server is updated. The installed runtime keeps working until switch-over; outputs then follow their disconnect policies until the new runtime is confirmed. An unmanaged runtime (installed by hand, or enrolled before managed updates) is not updated until someone updates it by hand
-([runbook 5](plugins/wago/recovery-runbooks.md#_5-runtime-upgrade-and-rollback)).
+A controller updates by itself after the server is updated ([software updates](plugins/wago/cc100-runtime.md#software-updates)). A controller that needs **Set up again** is not updated until you do that.
 
 ## Broker settings
 
 - **One account per controller**, with the topic policy the enrollment flow requests (publish under its own
-  `controllers/<hardwareId>/#`; subscribe only to its desired configuration, commands and credential rotation).
+  `controllers/<hardwareId>/#`; subscribe only to its desired configuration and commands).
 - **QoS 1** for controller publish and subscribe; the defaults of the MQTT server entry configured in Attraccess may
   stay at QoS 0.
 - **Maximum message size: 2 MiB** (recommended). The largest legitimate message is a 1 MiB desired
@@ -56,29 +55,29 @@ A managed runtime updates automatically after the server is updated. The install
 
 ## Limits the integration enforces
 
-| Limit                                               | Value                                 | What happens beyond it                             |
-| --------------------------------------------------- | ------------------------------------- | -------------------------------------------------- |
-| Controller to server messages                       | 64 KiB, 8 nesting levels              | Ignored before parsing                             |
-| Commands, claims, rotation messages to a controller | 64 KiB                                | Dropped, counted, no reply; the sender times out   |
-| Desired configuration to a controller               | 1 MiB                                 | Dropped, counted, no reply                         |
-| Messages handled at once per subscription           | 100, plus 100 waiting                 | Further messages dropped, counted, no reply        |
-| Rejection report                                    | 50 errors, 64 KiB                     | Truncated, with a count of omitted errors          |
-| Readiness errors in the status message              | 8 KiB                                 | Truncated, with a count of omitted errors          |
-| Fault text                                          | 1 KiB                                 | Truncated                                          |
-| Configuration size                                  | 1 MiB (whole desired message)         | Refused at publish, rollback and on the controller |
-| Configuration nesting                               | 16 levels                             | Refused                                            |
-| ID length                                           | 256 characters, no control characters | Refused                                            |
-| Channels or physical points                         | 2048 each, enabled or not             | Refused                                            |
-| Enabled channels                                    | 256                                   | Refused                                            |
-| Worst-case status report                            | 64 KiB                                | Refused                                            |
+| Limit                                     | Value                                 | What happens beyond it                           |
+| ----------------------------------------- | ------------------------------------- | ------------------------------------------------ |
+| Controller to server messages             | 64 KiB, 8 nesting levels              | Ignored before parsing                           |
+| Commands and claims to a controller       | 64 KiB                                | Dropped, counted, no reply; the sender times out |
+| Desired configuration to a controller     | 1 MiB                                 | Dropped, counted, no reply                       |
+| Messages handled at once per subscription | 100, plus 100 waiting                 | Further messages dropped, counted, no reply      |
+| Rejection report                          | 50 errors, 64 KiB                     | Truncated, with a count of omitted errors        |
+| Readiness errors in the status message    | 8 KiB                                 | Truncated, with a count of omitted errors        |
+| Fault text                                | 1 KiB                                 | Truncated                                        |
+| Configuration size                        | 1 MiB (whole desired message)         | Refused on apply and on the controller           |
+| Configuration nesting                     | 16 levels                             | Refused                                          |
+| ID length                                 | 256 characters, no control characters | Refused                                          |
+| Channels or physical points               | 2048 each, enabled or not             | Refused                                          |
+| Enabled channels                          | 256                                   | Refused                                          |
+| Worst-case status report                  | 64 KiB                                | Refused                                          |
 
 A dropped command gets no reply, so it times out like a command to an offline controller. The drop counts by reason
 (`oversized`, `overload`) are shown in the controller details and in [diagnostics](plugins/wago/diagnostics.md).
 
 The runtime skips the configuration limits only when an incoming revision and hash equal its saved accepted
 configuration. A replacement or reset controller has none, so a retained revision that was published before these
-limits and exceeds them is rejected with `configuration_limit_exceeded`. Reduce the configuration and publish a new
-revision ([runbook 4](plugins/wago/recovery-runbooks.md#_4-replace-a-controller)).
+limits and exceeds them is rejected with `configuration_limit_exceeded`. Reduce the configuration and apply it
+again ([runbook 4](plugins/wago/recovery-runbooks.md#_4-replace-a-controller)).
 
 Runtimes older than `0.3.0` publish rejection reports of any size. The server ignores any controller message over
 64 KiB or nested deeper than 8 levels, so a very large rejection from such a runtime leaves the revision shown as

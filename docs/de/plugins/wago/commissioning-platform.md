@@ -19,13 +19,12 @@ sich an der Steuerung etwas ändert, prüft der Server:
   müssen ein bekanntes Paar bilden (siehe
   [unterstützte Controller-Varianten](plugins/wago/cc100-commissioning.md#unterstützte-controller-varianten)).
   `/etc/os-release` wird als Text gelesen; BSP `VERSION_ID="2024.12.0"` allein genügt nicht.
-- Administratorrechte, die Werkzeuge des Herstellers, die Kontowerkzeuge für den verwalteten SSH-Zugang und freien
-  Speicher;
+- Administratorrechte, die Werkzeuge des Herstellers und freien Speicher;
 - das Laufzeit-Bundle des Servers, die Einstellungen des MQTT-Servers und dass die Steuerung diesen erreicht.
 
 Danach führt er unter einer Operationssperre Folgendes aus:
 
-1. Er entfernt, was eine frühere Einrichtung oder Verwaltung hinterlassen hat, und ersetzt die Werks-Hostschlüssel von
+1. Er entfernt, was eine frühere Einrichtung hinterlassen hat, und ersetzt die Werks-Hostschlüssel von
    WAGO.
 2. Er stoppt CODESYS und deaktiviert es dauerhaft, auch eine gestoppte SPS, die beim Booten aktiviert ist, und prüft
    Prozess- und Boot-Zustand, bevor E/A gewährt wird.
@@ -34,12 +33,14 @@ Danach führt er unter einer Operationssperre Folgendes aus:
    mehrdeutige Dienstzustände schlagen geschlossen fehl.
 4. Er richtet dauerhaften Zugriff nur auf die erforderlichen digitalen Register ein und prüft Ausgangs-Eigentümerschaft
    und Berechtigungen des Laufzeit-Kontos erneut.
-5. Er überträgt die Laufzeit mit eingeschränkten Registrierungs-Zugangsdaten, legt den verwalteten Zugang an,
-   registriert die Steuerung und wartet auf ihre Live-Werte.
+5. Er überträgt die Laufzeit mit eingeschränkten Registrierungs-Zugangsdaten, registriert die Steuerung und wartet auf
+   ihre Live-Werte.
+6. Er installiert den SSH-Schlüssel von Attraccess für diese Steuerung, setzt ein zufälliges Root-Passwort und schaltet
+   die SSH-Anmeldung mit Passwort ab.
 
 Jeder Schritt lässt sich wiederholen. **Erneut versuchen** und das Fortsetzen nach einem Neustart von Attraccess führen
 denselben Versuch von vorne aus, der die Steuerung zuerst in den bekannten Zustand bringt. Das eingegebene Passwort wird
-nie gespeichert: Ein temporärer Schlüssel von Attraccess ersetzt es, bis der verwaltete Zugang übernimmt.
+nie gespeichert: Ein temporärer Schlüssel von Attraccess ersetzt es, bis der eigene Schlüssel der Steuerung übernimmt.
 
 ## Hardware- und Neustart-Grenze
 
@@ -80,26 +81,18 @@ engen Registerzugriff, bevor Attraccess gestartet wird.
 Die Neustartrichtlinie von Docker ist `no`. Ein root-eigener Host-Supervisor erlaubt höchstens fünf
 Absturz-Neustarts pro Supervisor-Lauf und wiederholt vor jedem Start das vollständige Host-Gate.
 Er prüft außerdem in jedem Zyklus den laufenden Schreiber, mit einer Pause von zwei Sekunden
-zwischen den Zyklen. Beobachtungsfehler, Konflikte und erschöpfte Wiederholungsversuche deaktivieren die Freigabe der
-Laufzeit und versuchen eine begrenzte Eindämmung. Ein fehlgeschlagenes oder nicht verifizierbares Stoppen bleibt
-ein Fehler, der eine Wiederherstellung erfordert; es wird nie als erfolgreiche Eindämmung gemeldet.
+zwischen den Zyklen. Eine fehlgeschlagene Beobachtung stoppt den Schreiber, lässt die Laufzeit aber aktiviert; nach
+verifiziertem Stopp wartet der Supervisor 30 Sekunden und wiederholt die gesamte Prüfung. Ein fehlgeschlagenes oder
+nicht verifizierbares Stoppen bleibt ein Fehler, der eine Wiederherstellung erfordert; es wird nie als erfolgreich
+gemeldet.
 Der Start erfordert außerdem eine begrenzte Bestätigung von einem Supervisor, der seine
 eigene Sperre hält; der Start eines Hintergrundprozesses allein ist keine erfolgreiche Startquittung.
 
-Ein Neustart des Docker-Daemons startet den Container nicht von selbst. Solange die Freigabe der Laufzeit
-besteht, kann der Supervisor oder der geprüfte Hook ihn über das vollständige Gate und innerhalb seiner Grenzen fortsetzen.
-Eine fehlgeschlagene Beobachtung während eines Daemon-Ausfalls kann stattdessen eine dauerhaft gesperrte Eindämmung auslösen, indem
-`/etc/attraccess-wago/runtime-enabled` entfernt wird.
-Nach dieser Sperre aktiviert weder der Hook-Start noch ein Neustart des Controllers die Laufzeit erneut.
-Der Hook-`start` beendet sich derzeit mit `0`, ohne zu starten, wenn die Freigabe fehlt; das
-ist ein deaktivierter No-op, kein erfolgreicher Start der Laufzeit.
-
-Beheben Sie die Ursache und
-[entfernen Sie die Steuerung und richten sie neu ein](plugins/wago/cc100-commissioning.md#wiederherstellung-nach-dauerhaft-gesperrter-eindämmung).
-Nur eine Installation erzeugt die Freigabe neu. Es gibt keine Schaltfläche zum erneuten Aktivieren und keinen Schritt
-zum Bearbeiten der Markierung. Die
-[Ablösung durch die Sicherheitsentscheidung vom 2026-09-06](plugins/wago/fw31-support.md#sicherheits-nachtrag-vom-2026-09-06)
-hält die ersetzte vorläufige Neustartrichtlinie fest.
+Ein Neustart des Docker-Daemons startet den Container nicht von selbst; der Supervisor oder der Boot-Hook setzt ihn
+über die vollständige Prüfung fort. Nur ein ausdrücklicher Stopp, ein Ersetzen der Laufzeit oder ein Entfernen schaltet
+die Laufzeit aus. Ohne diese Aktivierung beendet sich der Hook-`start` mit `0`, ohne etwas zu starten. Um einen Zustand
+zu beheben, den Sie nicht reparieren können,
+[richten Sie die Steuerung erneut ein](plugins/wago/cc100-commissioning.md#wiederherstellung-nach-dauerhaft-gesperrter-eindämmung).
 
 Die Vorabprüfung verifiziert die Berechtigungen als UID/GID 10001, ohne zusätzliche Gruppen oder
 Capabilities, mit kompatiblen Werkzeugen zur Rechteabgabe und no-new-privileges. Sie testet
@@ -175,5 +168,4 @@ Die Herstelleraktivierung kann Boot-Links, Routing, Firewall und Speicher verän
 Deaktivieren-/Entfernen-Aktionen des Herstellers sind keine allgemeinen Umkehrungen. Die destruktive
 Produktentscheidung entfernt die Pflicht, alte Workloads/Einstellungen wiederherzustellen. Sie
 entfernt weder Kompatibilitätsprüfungen der Komponenten, dauerhafte Operations-Eigentümerschaft,
-Verifikation der Nachbedingungen noch minimale E/A-Berechtigungen. Der
-[FW31-Support-Eintrag](plugins/wago/fw31-support.md) bewahrt die Entscheidungshistorie.
+Verifikation der Nachbedingungen noch minimale E/A-Berechtigungen.

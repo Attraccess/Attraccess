@@ -119,185 +119,20 @@ are logged. Expired rows are excluded from queries immediately, including when a
 cleanup attempt fails. Disabling capture does not disable retention or erase
 currently retained history.
 
-## Wired HTTP lifecycles
+## Recorded actions
 
-| Route                                                   | Action                             | Success boundary                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
-| ------------------------------------------------------- | ---------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `DELETE controllers/:id`                                | `wago.unclaim`                     | Existing `remove` resolves after revocation/removal. With `?force=true` the action is `wago.forced_unclaim`; a normal removal succeeds only after the device cleanup. Later commissioning-history cleanup failure does not erase successful unclaim.                                                                                                                                                                                                                                                                                                        |
-| `POST controllers/:id/removal/manual-revocation`        | `wago.manual_revocation_confirmed` | Body `{ credentialsRevoked: true, credentials: [{ mqttServerId, username }], force?: boolean }`; any other body is `400`. The same removal as `DELETE`, with the operator's confirmation that the listed broker credentials were revoked by hand. It covers exactly those credentials: if removal needs another one revoked by hand, it answers `409` and changes nothing. Records this action instead of `unclaim`/`forced_unclaim`, with the detail `removal`: `cleanup` or `force`. Automatic providers still revoke their credentials. Not an MCP tool. |
-| `POST controllers/:id/configuration/publish`            | `wago.publication`                 | Existing publication resolves; completion includes returned `revision`. Does not assert controller application.                                                                                                                                                                                                                                                                                                                                                                                                                                             |
-| `POST controllers/:id/configuration/rollback/:revision` | `wago.rollback`                    | Publication resolves; includes requested `sourceRevision` and newly returned `revision`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| Action                                                      | Recorded when                                                                                                                                                                                                                                                      |
+| ----------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `wago.commissioning.setup`, `wago.commissioning.setup_stop` | A setup starts, succeeds or fails, and when it is stopped. Subject type `wago.commissioning`, no details.                                                                                                                                                          |
+| `wago.claim`                                                | The setup registers the controller, for the person who started the setup. It means that the permanent MQTT login was sent to the controller, not that the controller confirmed it.                                                                                 |
+| `wago.runtime_update`                                       | An automatic software update of a controller, for the person who started its setup.                                                                                                                                                                                |
+| `wago.network_change`                                       | **Change connection** on a controller.                                                                                                                                                                                                                             |
+| `wago.commissioning.root_recovery`                          | **Show root password**.                                                                                                                                                                                                                                            |
+| `wago.publication`, `wago.forced_publication`               | **Apply to controller**. `forced_publication` when the user confirmed that flows would break. Detail `revision`. It does not prove that the controller applied the configuration. An answer that only reports validation errors or affected flows records nothing. |
+| `wago.profile_creation`, `wago.profile_change`              | A custom Modbus profile is created or changed in a saved draft.                                                                                                                                                                                                    |
+| `wago.manual_command`                                       | A test action on the front panel. Details: channel, operation, command ID and result. Flow commands are not manual commands.                                                                                                                                       |
+| `wago.unclaim`, `wago.forced_unclaim`                       | A controller is removed, or force deleted (`?force=true`).                                                                                                                                                                                                         |
 
-Each operation records `attempted` followed by `succeeded` or `failed`, sharing
-one generated UUID operation ID. A service rejection is rethrown unchanged to the
-caller; its message, stack, response body and payload never enter audit details.
-An attempt has no invented revision when the service has not allocated one yet.
-Failures after partial service mutations cannot report an allocated revision if
-the current service throws without returning it; service owners must supply that
-link at the actual mutation boundary.
+Operations record `attempted` followed by `succeeded` or `failed` under one operation ID. Errors, messages and values never enter the details. Restoring an earlier configuration version only loads it into the editor and records nothing; applying it does.
 
-## Reusable integration contract for remaining owners
-
-`apps/plugins/wago/backend/audit/index.ts` exports `WagoAudit`, lifecycle/result
-interfaces and safe summary/projection functions. No other-owner service needs
-to import core audit implementation details.
-
-```ts
-const audit = new WagoAudit(context);
-const principal = wagoAuditPrincipal(request); // authenticated request only
-const result = await audit.run(
-  principal,
-  controllerId,
-  'forced_publication',
-  {},
-  () => serviceOperation(), // Promise<WagoRevisionAuditResult>
-  (value) => ({ revision: value.revision }),
-);
-```
-
-`run<T>` returns the **exact original service value** as `Promise<T>` and rethrows
-the original service error. Its completion projector returns only
-`WagoAuditDetails`. It does not add audit receipts to existing HTTP responses.
-
-For dispatch/acknowledgement workflows use `begin`, which returns
-`WagoAuditLifecycle`: `operationId: string`,
-`attempt(): Promise<PluginAuditReceipt>`, and
-`finish('succeeded' | 'failed', details?): Promise<PluginAuditReceipt>`.
-Repeated attempt/finish calls on the same handle emit at most one attempt and
-one terminal event; the first terminal call wins. Finishing implicitly awaits
-the attempt. The handle is process-local, not persisted correlation state.
-
-| Operation owner                | Action and required integration data                                                                                                                                                                                                                                                                                                                                                                              |
-| ------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Controller setup               | The setup runs the `claim` lifecycle around its claim, against the real controller ID and with the person who started the setup, whose principal is stored with the setup record. There is no HTTP route for a claim. Never synthesize an actor from controller data.                                                                                                                                             |
-| Credential rotation            | `credential_rotation`; begin with persisted controller ID and authenticated principal, finish only after actual rotation completion. A `Promise<void>` operation needs no completion projector. Never pass provisioned credentials or manual instructions.                                                                                                                                                        |
-| Forced publication             | `forced_publication`, recorded only when the publication had flow impacts that the user confirmed; otherwise the action is `publication`. The operation returns `WagoRevisionAuditResult` (`{ revision: number }`).                                                                                                                                                                                               |
-| Rejection acknowledgement      | `rejection_acknowledgement`; begin with `{ revision }`, finish when the operator acknowledgement is persisted. This is an authenticated operator action, not a raw MQTT rejection/telemetry callback.                                                                                                                                                                                                             |
-| Preset apply/reapply           | Select `preset_application` or `preset_reapplication` from actual persisted provenance under the configuration lock. Return `WagoPresetAuditResult` (`presetId`, `channelId`, `before`, `after`) and project those fields.                                                                                                                                                                                        |
-| Hardware Profile create/change | `profile_creation` / `profile_change`; return `WagoProfileAuditResult` (`profileId: string`, `profileVersion: number`, `before`, `after`). Capture identity from the validated profile embedded in `snapshot.modbus.profiles` at the owning configuration draft/publication persistence boundary, not a separate profile record or a local preview.                                                               |
-| Manual command                 | `manual_command`; allocate the real command UUID before `begin`, pass `{ channelId, operation, commandId }`, and finish with a result from `WagoManualCommandAuditResult`. For dispatch-only semantics use `dispatched`; for acknowledgement semantics wait for `acknowledged`, `rejected`, `timeout`, or `transport_failure`. The last three finish as `failed`. Never record command values or broker payloads. |
-
-`before` and `after` use `WagoAuditSummary`: only `physicalPointCount` and
-`logicalChannelCount`. Compute both within the owner’s mutation lock from the
-actual persisted snapshots using `wagoAuditSummary`; no separate preflight reads
-that could race another write. These intentionally minimal summaries exclude
-configuration values. Preset identity is restricted to the catalog, channel IDs
-to 1–64 ASCII letters/digits/underscore/hyphen, command IDs to UUID syntax, and
-operations/results to explicit enums. Revisions must be positive safe integers.
-The profile contract matches ATT-1059 / Modbus commit `20ef1db4`: `profileId` is a
-string with a nonempty `trim()` result and original JavaScript `.length` at most
-160 (UTF-16 code units); `profileVersion` is a safe integer in `1..1000000`.
-Accepted IDs are preserved verbatim, never trimmed, truncated, coerced or
-restricted to UUID/ASCII syntax. The sole built-in reference is
-`wago-879-3020`, version 1; custom IDs
-are user-editable strings. Invalid fields and extra keys at every level are
-dropped, not copied into error metadata. The length check is not secret detection:
-IDs must come from validated domain identities, never arbitrary request text or
-error strings. Full profiles, transport settings, credentials, measurement/action
-maps and raw errors must not be supplied as identity fields.
-
-### Locked preset and revision integration
-
-`WagoPresetAuditResult` is exactly `{ presetId, channelId, before, after }`;
-`presetId` is a catalog ID and both summaries are `WagoAuditSummary`.
-Inside the existing `withConfigurationLock` callback, read persisted provenance,
-select `preset_application` versus `preset_reapplication`, and compute `before`
-from the locked persisted snapshot. Call `audit.run` inside that same lock with
-the authenticated principal, controller ID, selected action and
-`{ presetId, channelId, before }`. Its operation callback must persist the
-mutation and return `WagoPresetAuditResult`, computing `after` from the actual
-saved snapshot before releasing the lock. Project only those four result fields
-in the completion callback. Do not nest another configuration lock or select the
-action via controller preflight reads. Local preview/apply does not persist and
-must not emit successful persisted preset application events.
-
-For `publication` / `forced_publication`, the operation returns
-`WagoRevisionAuditResult` (`{ revision: number }`) after publication persistence;
-project `{ revision: value.revision }`. Choose the action at the owner's actual
-validated publication boundary, and avoid double emission from an existing HTTP
-wrapper. For `rollback`, initial details are `{ sourceRevision }` and completion
-adds the newly allocated `{ revision }`. For `rejection_acknowledgement`, initial
-details are `{ revision }`; success follows persisted operator acknowledgement,
-not reception of a device rejection. A `Promise<void>` operation can omit the
-completion projector. None of these success events asserts hardware application
-or a successful audit receipt; the unavailable-sink behavior above still applies.
-
-The composed preset routes implement catalog, preview and persisted application.
-Application/reapplication audit selection, summaries and persistence run inside
-the configuration lock, with the authenticated HTTP principal. Preview emits no
-successful persisted application event. An explicit editor reapplication can emit
-an event even when configuration values are unchanged; a retried save without new
-application provenance does not. Publication and forced publication select their audit action after review and impact
-validation under the configuration lock. Rollback emits one lifecycle with source
-and resulting revision. Validated custom Modbus profile creates/changes are audited
-at explicit draft persistence. Rejection acknowledgement emits its lifecycle after
-validation under the configuration lock; an already acknowledged revision is a
-no-op. Credential rotation and manual commands record their own lifecycle with the
-authenticated HTTP principal. Flow-node commands are not
-automatically classified as manual commands.
-
-### Setup and removal
-
-The controller setup emits through the same host bridge with the subject type `wago.commissioning` (the setup record's
-ID): `wago.commissioning.setup` when a setup starts, succeeds or fails, and `wago.commissioning.setup_stop` when it is
-stopped. Details are empty. Registering the controller emits the `wago.claim` lifecycle against the real
-`wago.controller` ID, with the person who started the setup. Its success means that the permanent MQTT login was sent to
-the controller, not that the controller confirmed it. The authenticated initiating principal is stored with the setup
-record; a record without a valid initiator must not invent one.
-
-Entries written by earlier releases (`wago.commissioning.install`, `recover`, `security_*`, `platform_*` and
-`wago.manual_credential_fallback`) stay readable. Nothing records `wago.manual_credential_fallback` any more.
-
-For unclaim, the controller route puts the audit wrapper around the whole removal,
-including the cleanup of the CC100, so a removal that stops during that cleanup is
-recorded as failed. A normal removal records `unclaim`; `?force=true` records
-`forced_unclaim` and does not touch the device. The manual-revocation confirmation
-records `manual_revocation_confirmed` with `{ removal }` as details and passes the
-confirmed credentials as `manuallyRevoked`; `DELETE` passes none. Both routes share
-this wrapper:
-
-```ts
-let removed = false;
-let cleanupFailure: { error: unknown } | undefined;
-await this.audit.run(wagoAuditPrincipal(request), id, action, details, async () => {
-  try {
-    await this.lock.remove(
-      id,
-      async (assertOwned, removalOptions) => {
-        const hardwareId = await this.wago.remove(id, assertOwned, removalOptions);
-        removed = true;
-        return hardwareId;
-      },
-      force,
-      options, // { manuallyRevoked } on the confirmation route, {} on DELETE
-    );
-  } catch (error) {
-    if (!removed) throw error;
-    cleanupFailure = { error };
-  }
-});
-if (cleanupFailure) throw cleanupFailure.error;
-```
-
-`WagoDeviceLock.remove` keeps the ownership checks and the controller
-lock and does not audit itself, so every removal is audited once. Once the
-registration is deleted the removal counts as successful: a later failure while
-tidying up setup records is returned to the caller but does not turn the
-audit event into a failure.
-
-### Remaining owner hooks
-
-- Command owner: for an explicitly authenticated manual command entry point, pass
-  the initiating principal to execution, allocate the real command UUID before
-  `begin`, then use `attempt` and exactly one `finish` at dispatch/acknowledgement or
-  failure. Map timeout, rejection and transport/shutdown failure to the existing
-  result enums. Never label automatic flow execution as manual or persist values.
-- Configuration owner: retain an allocated/reused revision number on the failure
-  path. Current publication/rollback can persist a pending revision and then fail
-  dispatch; `run` only receives the revision on success. Use one owner-managed
-  lifecycle inside the existing lock, add `{ revision }` to failed completion after
-  allocation, and preserve rollback's `sourceRevision` without an inner duplicate
-  publication lifecycle. Validation failures before lifecycle admission currently
-  emit no attempted event.
-
-These instructions describe owner work not performed by the durable-sink change.
+Older records can also have the actions `wago.credential_rotation`, `wago.network_credential_retirement`, `wago.manual_revocation_confirmed`, `wago.manual_credential_fallback`, `wago.rollback`, `wago.rejection_acknowledgement`, `wago.preset_application`, `wago.preset_reapplication` and `wago.commissioning.install`, `recover`, `security_*` and `platform_*`. They are no longer recorded and stay declared so that older records remain readable.

@@ -38,30 +38,3 @@ der deutsche Text dieselbe Bedeutung hat (keine abgeschwächte). Die Einträge f
 | 3   | Freigabebedingungen, Freigabeanforderungen und Trennungsrichtlinien sind nur betrieblich | [Laufzeit](plugins/wago/cc100-runtime.md#brokerverlust), `presets.*.json` (`guarded-enable-request`)                                                                                                                                                                          |
 | 4   | Die Installation ist destruktiv; keine Sicherungskopie und keine Wiederherstellung       | [Inbetriebnahme](plugins/wago/cc100-commissioning.md), `setup.*.json` (`confirm.warning`, `running.stopErased`)                                                                                                                                                               |
 | 5   | Zurückgestellte Funktionen werden nicht beworben                                         | [Produktivbetrieb und Kompatibilität](plugins/wago/production-support.md)                                                                                                                                                                                                     |
-
-### Audit-Protokoll
-
-Das Audit ATT-988 umfasste die WAGO-Seiten, die heute unter `docs/en/plugins/wago/` liegen (damals
-`docs/en/devices/wago-*.md`; `overview.md` kam später hinzu), `HARDWARE.md`, `README.simulator.md`, die englischen und
-deutschen Frontend-Texte, `package.json`, `plugin.json` und `manifest.json`. Es hat Folgendes geändert:
-
-- **Formulierung zu Sicherungskopien (EN und DE).** `destructiveDescription` und Schritt 4 der
-  [Inbetriebnahme-Anleitung](plugins/wago/cc100-commissioning.md#controller-in-betrieb-nehmen) forderten die Betreiber auf,
-  „vorhandene Anwendungen zu sichern“ („back up existing applications“), was so klingt, als würde Attraccess das
-  unterstützen. Beide Texte sagen jetzt, dass Attraccess weder eine Sicherungskopie von ihnen erstellt noch sie
-  wiederherstellt und dass die Betreiber alles, was sie brauchen, selbst speichern müssen. Der deutsche Text verwendet
-  das Verb „sichern“ nicht mehr, weil es sowohl „back up“ als auch „secure“ bedeutet und
-  „sichert … nicht“ daher als „does not secure“ gelesen werden könnte.
-  Er sagt jetzt „erstellt keine Sicherungskopie … und stellt sie nicht wieder her“ („makes no backup copy … and does
-  not restore them“) und bittet die Betreiber, „alles, was Sie noch brauchen“ („anything they still need“) zu speichern,
-  passend zum Englischen.
-- **Privilegierter Modus.** Die Laufzeit-Seite beschrieb `privileged: true`. Das Manifest deklariert
-  `privileged: false`; die Seite sagt jetzt, dass die manuellen `--privileged`-Befehle die historische Ausgangsbasis
-  sind und nicht der unterstützte Weg.
-- **Name des Hardwareprofils.** `HARDWARE.md` und die Seite zur Inbetriebnahme-Plattform nannten `...-digital-v1`; das
-  Manifest nennt `...-digital-rtu-v1`. Beide stimmen jetzt überein.
-- **Paketbeschreibung.** `package.json` nannte das Plugin „Official ... integration“ ohne Grenze; sie nennt
-  jetzt ausdrücklich, dass die Integration der betrieblichen Steuerung dient und keine Sicherheitsfunktion ist.
-
-`plugin.json` enthält keine beschreibenden Aussagen und musste nicht geändert werden. `manifest.json` nannte zum
-Zeitpunkt dieses Audits bereits `safetyRated: false`.

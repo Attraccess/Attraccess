@@ -73,7 +73,7 @@ Wählen Sie **Nicht dabei?** und geben Sie die Adresse ein. Ein Feld für den Ne
 
 Nur private IPv4-Adressen funktionieren: `10.0.0.0/8`, `172.16.0.0/12` und `192.168.0.0/16`. Link-Local-Adressen (`169.254.x.x`) werden nicht unterstützt.
 
-Eine Steuerung, die Attraccess bereits verwaltet, wird als **Bereits eingerichtet** angezeigt und lässt sich nicht auswählen. Hat sie eine neue Adresse bekommen, erkennt Attraccess sie trotzdem und lehnt eine erneute Einrichtung ab. [Ändern Sie stattdessen ihre Adresse in ihren Einstellungen](plugins/wago/cc100-runtime.md#mqtt-server-oder-gespeicherte-ssh-adresse-ändern).
+Eine Steuerung, die Attraccess bereits verwaltet, wird als **Bereits eingerichtet** angezeigt und lässt sich nicht auswählen. Hat sie eine neue Adresse bekommen, erkennt Attraccess sie trotzdem und lehnt eine erneute Einrichtung ab. [Ändern Sie stattdessen ihre Adresse in ihren Einstellungen](plugins/wago/cc100-runtime.md#verbindung-ändern) oder wählen Sie dort **Erneut einrichten**.
 
 Attraccess erkennt eine WAGO-Steuerung an ihrer Webseite. An ein Gerät, das es nicht erkannt hat, sendet es keine Anmeldedaten, und auch nicht, bevor Sie es ausgewählt haben.
 
@@ -95,7 +95,7 @@ Eine fehlgeschlagene Einrichtung sagt, was passiert ist und was zu tun ist, und 
 | `not-a-wago-controller`                                                                      | Das Gerät unter dieser Adresse ist keine WAGO-Steuerung. Adresse prüfen.                                                                                            |
 | `unsupported-model`, `unsupported-firmware`                                                  | Ein unterstütztes Modell und Firmware 31 oder 32 verwenden.                                                                                                         |
 | `password-refused`                                                                           | Das auf der Steuerung eingestellte Passwort eingeben. Ist es nicht bekannt, die Steuerung auf Werkseinstellungen zurücksetzen.                                      |
-| `already-set-up`                                                                             | Hat sich nur die Adresse geändert, diese in den Einstellungen der Steuerung ändern. Für eine neue Einrichtung die Steuerung zuerst aus Attraccess entfernen.        |
+| `already-set-up`                                                                             | Hat sich nur die Adresse geändert, diese in den Einstellungen der Steuerung ändern. Für eine neue Einrichtung dort **Erneut einrichten** wählen.                    |
 | `controller-changed`                                                                         | **Erneut versuchen** hat unter dieser Adresse eine andere Steuerung angetroffen, oder die Steuerung wurde zurückgesetzt. Erneut suchen und die Steuerung auswählen. |
 | `controller-tools`                                                                           | Die Steuerung auf Werkseinstellungen zurücksetzen, dann erneut versuchen.                                                                                           |
 | `login-rights`                                                                               | `root` oder einen Benutzer verwenden, der `sudo` nutzen darf.                                                                                                       |
@@ -121,10 +121,11 @@ Nach **Löschen und einrichten** führt Attraccess Folgendes aus:
 2. Es entfernt, was eine frühere Einrichtung oder ein früherer Attraccess-Server hinterlassen hat.
 3. Es ersetzt [Werks-Hostschlüssel](#werks-hostschlüssel).
 4. Es stoppt und deaktiviert CODESYS dauerhaft und bereitet Docker und den eng begrenzten Zugriff auf die Onboard-E/A vor.
-5. Es überträgt die Attraccess-Laufzeit, prüft die Uhr der Steuerung, startet die Laufzeit mit einmaligen MQTT-Zugangsdaten, legt ein eigenes Verwaltungskonto an und setzt ein neues zufälliges Root-Passwort, das Attraccess verschlüsselt speichert.
-6. Es registriert die Steuerung, wartet auf ihre Live-Werte, entfernt den temporären Schlüssel und beendet als letzten Schritt die Root-Anmeldung mit Passwort über SSH. Dafür startet die Steuerung neu; die Einrichtung ist fertig, wenn ihre Live-Werte wieder ankommen.
+5. Es überträgt die Attraccess-Laufzeit, prüft die Uhr der Steuerung und startet die Laufzeit mit einmaligen MQTT-Zugangsdaten.
+6. Es registriert die Steuerung und wartet auf ihre Live-Werte.
+7. Es ersetzt den temporären Schlüssel durch den eigenen SSH-Schlüssel von Attraccess für diese Steuerung, setzt ein zufälliges Root-Passwort, das Attraccess verschlüsselt speichert, und schaltet die SSH-Anmeldung mit Passwort ab.
 
-Die MQTT-Zugangsdaten werden erst nach der Übertragung der Software erzeugt. Eine registrierte Steuerung, deren Einrichtung nicht abgeschlossen wurde, behält bei einer erneuten Einrichtung Gerät, Name und Konfiguration. Hat Attraccess noch einen Zugang aus einer früheren Verwaltung der Steuerung, zum Beispiel nach **Löschen erzwingen**, meldet sich die Einrichtung damit an.
+Die MQTT-Zugangsdaten werden erst nach der Übertragung der Software erzeugt. Eine registrierte Steuerung, deren Einrichtung nicht abgeschlossen wurde, behält bei einer erneuten Einrichtung Gerät, Name und Konfiguration. Hat Attraccess noch einen Zugang aus einer früheren Einrichtung, zum Beispiel nach **Löschen erzwingen**, meldet sich die Einrichtung damit an.
 
 ### Werks-Hostschlüssel
 
@@ -134,12 +135,12 @@ Dem ersten Schlüssel, den Attraccess sieht, vertraut es von da an. Was das bede
 
 ### Wiederherstellung nach dauerhaft gesperrter Eindämmung
 
-Der Boot-Hook auf der Steuerung lässt die Laufzeit nach einer fehlgeschlagenen Prüfung aktiviert und versucht es nach bestätigter Eindämmung erneut; der letzte Fehler steht in `/etc/attraccess-wago/supervisor.last-error`. Hooks älterer Releases haben die Aktivierung entfernt und bleiben deaktiviert. [Entfernen Sie dann die Steuerung](plugins/wago/cc100-runtime.md#einen-controller-entfernen) und richten Sie sie neu ein. Beim Entfernen werden auch ihre Konfigurationsrevisionen gelöscht, notieren Sie die Konfiguration daher vorher.
+Der Boot-Hook auf der Steuerung lässt die Laufzeit nach einer fehlgeschlagenen Prüfung aktiviert und versucht es erneut, sobald die Laufzeit sicher gestoppt ist; der letzte Fehler steht in `/etc/attraccess-wago/supervisor.last-error`. Bleibt die Laufzeit aus, wählen Sie in den Einstellungen der Steuerung **Erneut einrichten**. Name, Konfiguration und Flows bleiben erhalten.
 
 ## Nach der Einrichtung
 
-- Live-Werte, Konfiguration, Befehle, Laufzeit-Updates, Erneuerung der Zugangsdaten, Wechsel des MQTT-Servers oder der Adresse und das Entfernen finden Sie auf der Geräteseite der Steuerung.
-- Unter **Wiederherstellungsoptionen** in der Karte **Controller** auf dem Tab **Einstellungen** der Steuerung zeigen Sie das Root-Passwort an (im Audit-Protokoll vermerkt), richten den Zugang erneut ein oder wiederholen ein Laufzeit-Update.
+- Live-Werte, Konfiguration und Befehle finden Sie auf der Geräteseite der Steuerung. Die Karte **Controller** auf dem Tab **Einstellungen** zeigt Softwareversion und Verbindung und bietet **Verbindung ändern**, **Erneut einrichten**, **Root-Passwort anzeigen** und **Entfernen**. Siehe [Laufzeitbetrieb](plugins/wago/cc100-runtime.md#die-karte-controller).
+- Software-Updates laufen von selbst, siehe [Software-Updates](plugins/wago/cc100-runtime.md#software-updates).
 - Halten Sie die Uhren von Steuerung und Server per NTP synchron. Attraccess akzeptiert bis zu fünf Sekunden Vorlauf; eine Steuerung mit stärker abweichender Uhr kann offline erscheinen.
 
 ### Konfiguration über die API
@@ -147,10 +148,8 @@ Der Boot-Hook auf der Steuerung lässt die Laufzeit nach einer fehlgeschlagenen 
 Die folgenden Endpunkte sind **ausschließlich Referenzen für die Entwicklerintegration** und erfordern `resources.update`:
 
 1. Speichern Sie die vollständige gewünschte Konfiguration mit `POST /api/wago/controllers/:id/configuration/draft` und `{ "snapshot": { ... } }`. Ein über die Oberfläche gespeicherter Entwurf ist ebenfalls gültige Eingabe für die folgenden Schritte.
-2. Validieren Sie ihn mit `POST /api/wago/controllers/:id/configuration/validate`. Stoppen Sie und korrigieren Sie jeden zurückgegebenen Validierungsfehler.
-3. Prüfen Sie die resultierenden Änderungen mit `POST /api/wago/controllers/:id/configuration/review`. Bestätigen Sie, dass das zurückgegebene `diff` beabsichtigt ist, und behalten Sie den zurückgegebenen `reviewedHash` des Entwurfs.
-4. Veröffentlichen Sie den geprüften Entwurf mit `POST /api/wago/controllers/:id/configuration/publish`. Notieren Sie die zurückgegebenen Werte `revision` und `contentHash`; Attraccess veröffentlicht diese gewünschte Konfiguration an den Controller.
-5. Fragen Sie `GET /api/wago/controllers/:id/configuration/revisions` ab, bis die notierte Revision `state: "applied"`, ein nicht leeres `reportedAt` und denselben `contentHash` wie beim Veröffentlichen hat. Lautet ihr Zustand `rejected`, stoppen Sie, korrigieren Sie die vollständige gewünschte Konfiguration und wiederholen Sie den Ablauf mit einer neuen Revision.
+2. Wenden Sie ihn mit `POST /api/wago/controllers/:id/configuration/apply` und `{}` an. Die Antwort `status: "invalid"` listet Validierungsfehler: Stoppen Sie und korrigieren Sie jeden. `status: "confirm"` listet die Flows, die durch die Änderung nicht mehr funktionieren: Prüfen Sie sie und wiederholen Sie den Aufruf nur mit `{ "force": true }`, wenn das beabsichtigt ist. `status: "applied"` bedeutet, dass Attraccess diese gewünschte Konfiguration an den Controller veröffentlicht hat; notieren Sie die zurückgegebenen Werte `revision.revision` und `revision.contentHash`.
+3. Fragen Sie `GET /api/wago/controllers/:id/configuration/revisions` ab, bis die notierte Revision `state: "applied"`, ein nicht leeres `reportedAt` und denselben `contentHash` wie beim Anwenden hat. Lautet ihr Zustand `rejected`, stoppen Sie, korrigieren Sie die vollständige gewünschte Konfiguration und wiederholen Sie den Ablauf mit einer neuen Revision.
 
 Bestätigen Sie außerdem einen aktuellen Heartbeat und die erwartete Laufzeitversion. Ein Bericht über eine angewendete Konfiguration belegt die Annahme dieser Revision, nicht die physische Hardware-Bereitschaft oder eine Rückmeldung der Ausgänge. Betreiben Sie Anlagen nicht allein aufgrund einer API-Antwort.
 

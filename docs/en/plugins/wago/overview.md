@@ -40,8 +40,8 @@ an output, react to an input or an event).
   **Comes from** = **WAGO** lists the controllers (the old address `/wago` opens it). **Add device** → **WAGO
   controller** sets up a controller.
 - The device page has the tabs **Overview** (live values, test actions), **Settings** (**General**, the card
-  **Controller** with details, software, network and removal), **Flows**, **Configuration · WAGO** (the front panel: inputs, outputs
-  and Modbus devices) and **History · WAGO** (revisions, rejections, rollback). The default MQTT server for new controllers is a
+  **Controller** with status, software, connection and removal), **Flows**, **Configuration · WAGO** (the front panel: inputs, outputs
+  and Modbus devices) and **History · WAGO** (versions with their result, and **Restore**). The default MQTT server for new controllers is a
   section **WAGO** under **Settings**.
 - Every claimed controller on the page **All devices** and in the [device nodes](flows/device-nodes.md) of flows, with
   one part for each channel. See [Controllers in flows](plugins/wago/cc100-runtime.md#controllers-in-flows).
@@ -50,21 +50,21 @@ Controllers show a picture of the CC100 as their [picture](devices/overview.md#p
 
 ## Start here
 
-| Page                                                              | Covers                                                       |
-| ----------------------------------------------------------------- | ------------------------------------------------------------ |
-| [Guided CC100 Commissioning](plugins/wago/cc100-commissioning.md) | Commission a controller step by step                         |
-| [CC100 Docker Runtime](plugins/wago/cc100-runtime.md)             | Front panel configuration, live controls, runtime deployment |
-| [Production Support](plugins/wago/production-support.md)          | Compatibility, broker settings, limits                       |
-| [Recovery Runbooks](plugins/wago/recovery-runbooks.md)            | Credential compromise, broker outage, controller replacement |
-| [Threat Model](plugins/wago/threat-model.md)                      | Actors, trust boundaries, attack surfaces                    |
-| [Safety Boundary](plugins/wago/safety-boundary.md)                | What the integration is not, with a wording checklist        |
+| Page                                                              | Covers                                                   |
+| ----------------------------------------------------------------- | -------------------------------------------------------- |
+| [Guided CC100 Commissioning](plugins/wago/cc100-commissioning.md) | Commission a controller step by step                     |
+| [CC100 Docker Runtime](plugins/wago/cc100-runtime.md)             | Front panel, software updates, connection, SSH access    |
+| [Production Support](plugins/wago/production-support.md)          | Compatibility, broker settings, limits                   |
+| [Recovery Runbooks](plugins/wago/recovery-runbooks.md)            | Leaked credential, broker outage, controller replacement |
+| [Threat Model](plugins/wago/threat-model.md)                      | Actors, trust boundaries, attack surfaces                |
+| [Safety Boundary](plugins/wago/safety-boundary.md)                | What the integration is not, with a wording checklist    |
 
 ## Reference pages
 
 - [Modbus RTU with the 879-3020 meter](plugins/wago/879-3020-modbus-rtu.md)
 - [Measurement contract](plugins/wago/measurement-contract.md)
 - [Diagnostics](plugins/wago/diagnostics.md)
-- [Credential rotation](plugins/wago/credential-rotation.md)
+- [Controller credentials](plugins/wago/credential-rotation.md)
 - [Audit integration](plugins/wago/audit-integration.md)
 - [FW31 support boundaries](plugins/wago/fw31-support.md)
 - [Commissioning platform software](plugins/wago/commissioning-platform.md)

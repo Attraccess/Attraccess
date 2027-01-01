@@ -34,26 +34,3 @@ carries the same meaning (not a softer one). `EN` and `DE` entries live in `apps
 | 3   | Guards, enable requests, disconnect policies are operational only | [runtime](plugins/wago/cc100-runtime.md#broker-loss), `presets.*.json` (`guarded-enable-request`)                                                                                                                                                                     |
 | 4   | Installation is destructive; no backup or restore                 | [commissioning](plugins/wago/cc100-commissioning.md), `setup.*.json` (`confirm.warning`, `running.stopErased`)                                                                                                                                                        |
 | 5   | Deferred capabilities are not advertised                          | [production support](plugins/wago/production-support.md)                                                                                                                                                                                                              |
-
-### Audit record
-
-The ATT-988 audit covered the WAGO pages now under `docs/en/plugins/wago/` (then `docs/en/devices/wago-*.md`;
-`overview.md` was added later), `HARDWARE.md`, `README.simulator.md`, the frontend EN and DE
-strings, `package.json`, `plugin.json` and `manifest.json`. It changed:
-
-- **Backup wording (EN and DE).** `destructiveDescription` and step 4 of the
-  [commissioning guide](plugins/wago/cc100-commissioning.md#commission-a-controller) told operators to "back up existing
-  applications", which reads as if Attraccess supports that. Both now say that Attraccess does not back up or restore
-  them and that the operator must save anything they need. The German text no longer uses the verb "sichern", which
-  means both "back up" and "secure", so "sichert … nicht" could read as "does not secure". It now says "erstellt keine
-  Sicherungskopie … und stellt sie nicht wieder her" ("makes no backup copy … and does not restore them") and asks the
-  operator to save "alles, was Sie noch brauchen" (anything they still need), matching the English.
-- **Privileged mode.** The runtime page described `privileged: true`. The manifest declares `privileged: false`; the
-  page now says the manual `--privileged` commands are the historical baseline, not the supported path.
-- **Hardware profile name.** `HARDWARE.md` and the commissioning platform page named `...-digital-v1`; the manifest
-  names `...-digital-rtu-v1`. Both now match.
-- **Package description.** `package.json` called the plugin "Official ... integration" with no boundary; it now
-  states that the integration is for operational control and is not a safety function.
-
-`plugin.json` carries no descriptive claims and needed no change. At the time of this audit, `manifest.json`
-already stated `safetyRated: false`.
