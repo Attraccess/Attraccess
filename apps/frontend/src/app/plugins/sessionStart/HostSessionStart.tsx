@@ -1,15 +1,28 @@
 import { Spinner } from '@heroui/react';
 import { useGetOneResourceById } from '@attraccess/react-query-client';
 import type { PluginSessionStartProps } from '@attraccess/plugins-frontend-sdk';
-import { exampleCost } from '../../resources/details/resourceBillingInfo/exampleCost';
+import { Button, StatusAlert, useTranslations } from '@attraccess/plugins-frontend-ui';
+import { suggestedTopUp } from '../../resources/details/resourceBillingInfo/suggestedTopUp';
 import { useResourceBilling } from '../../resources/details/resourceBillingInfo/useResourceBilling';
 import { ResourceUsageSession } from '../../resources/usage/resourceUsageSession';
 import { SessionCost } from './SessionCost';
+import de from './de.json';
+import en from './en.json';
 
 /** The session start of the resource page, for `PluginSessionStart` of the plugin SDK. */
 export function HostSessionStart({ resourceId, onSession }: Readonly<PluginSessionStartProps>) {
-  const { data: resource } = useGetOneResourceById({ path: { id: resourceId } });
+  const { t } = useTranslations({ en, de });
+  const { data: resource, isError, refetch } = useGetOneResourceById({ path: { id: resourceId } });
   const billing = useResourceBilling(resourceId);
+  if (!resource && isError) {
+    return (
+      <StatusAlert status="danger" title={t('notLoaded')}>
+        <Button size="sm" variant="secondary" onPress={() => void refetch()}>
+          {t('retry')}
+        </Button>
+      </StatusAlert>
+    );
+  }
   if (!resource) {
     return (
       <div className="flex justify-center py-4">
@@ -25,8 +38,7 @@ export function HostSessionStart({ resourceId, onSession }: Readonly<PluginSessi
         resourceId={resourceId}
         resource={resource}
         onOwnSession={onSession}
-        // The same suggested top-up as on the page of the resource.
-        insufficientBalanceDesiredAmount={Math.ceil(exampleCost(billing, 10, 10, 100) ?? 0) || 10}
+        insufficientBalanceDesiredAmount={suggestedTopUp(billing)}
       />
     </div>
   );

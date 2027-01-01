@@ -7,7 +7,7 @@ import { Button, useTranslations } from '@attraccess/plugins-frontend-ui';
 import { NetworkRestrictedAction } from '@attraccess/application-models';
 import { useNetworkRestriction } from '../../../../../hooks/useNetworkRestriction';
 import { NetworkRestrictedHint } from '../../../../../components/networkRestriction/NetworkRestrictedHint';
-import { FramedSessionContext } from '../SessionStatusCard/framedSessionContext';
+import { StartOnlyContext } from './startOnlyContext';
 import en from './translations/en.json';
 import de from './translations/de.json';
 
@@ -33,15 +33,14 @@ export function MachineStartControls({
   isBlocked,
 }: Readonly<MachineStartControlsProps>) {
   const { t } = useTranslations({ en, de });
-  const isFramed = useContext(FramedSessionContext);
+  const isStartOnly = useContext(StartOnlyContext);
   const { isRestricted } = useNetworkRestriction();
   const action = needsSupervisor ? NetworkRestrictedAction.SupervisionRequest : NetworkRestrictedAction.UsageStart;
   const restricted = isRestricted(action);
   const disabled = restricted || isBlocked;
   return (
     <>
-      {/* What frames it says so itself. */}
-      {!isFramed && <p className="text-gray-500 dark:text-gray-400">{t('machine.noActiveSession')}</p>}
+      {!isStartOnly && <p className="text-gray-500 dark:text-gray-400">{t('machine.noActiveSession')}</p>}
       <ProjectsSelect
         value={selectedProjectId}
         onChange={onProjectChange}

@@ -1,4 +1,6 @@
 {
   "price": "Preis",
-  "balance": "Ihr Guthaben"
+  "balance": "Ihr Guthaben",
+  "notLoaded": "Die Ressource konnte nicht geladen werden.",
+  "retry": "Erneut versuchen"
 }

@@ -1,5 +1,5 @@
 import '@testing-library/jest-dom/vitest';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { PluginSessionStart, PluginSessionStartProvider } from '@attraccess/plugins-frontend-sdk';
 import { beforeEach, expect, it, vi } from 'vitest';
 import { HostSessionStart } from './HostSessionStart';
@@ -8,12 +8,14 @@ const state = vi.hoisted(() => ({
   resource: undefined as { id: number } | undefined,
   price: undefined as { short: string; meters?: string } | undefined,
   session: vi.fn(),
+  refetch: vi.fn(),
+  isError: false,
 }));
 
 vi.mock('../../../hooks/useAuth', () => ({ useAuth: () => ({ user: { id: 3 } }) }));
 vi.mock('@attraccess/react-query-client', async (importOriginal) => ({
   ...(await importOriginal<object>()),
-  useGetOneResourceById: () => ({ data: state.resource }),
+  useGetOneResourceById: () => ({ data: state.resource, isError: state.isError, refetch: state.refetch }),
   useGetBillingBalance: (_args: unknown, _key: unknown, { enabled }: { enabled: boolean }) => ({
     data: enabled ? { value: 1250 } : undefined,
   }),
@@ -33,6 +35,7 @@ vi.mock('../../resources/usage/resourceUsageSession', () => ({
 beforeEach(() => {
   state.resource = { id: 7 };
   state.price = undefined;
+  state.isError = false;
   state.session.mockClear();
 });
 
@@ -67,4 +70,12 @@ it('waits for the resource', () => {
   show();
   expect(screen.queryByRole('button', { name: 'Start session' })).toBeNull();
   expect(screen.queryByText('Not offered')).toBeNull();
+});
+
+it('offers to try again when the resource cannot be loaded', () => {
+  state.resource = undefined;
+  state.isError = true;
+  show();
+  fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+  expect(state.refetch).toHaveBeenCalledTimes(1);
 });

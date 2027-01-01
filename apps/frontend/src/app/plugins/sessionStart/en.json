@@ -1,4 +1,6 @@
 {
   "price": "Price",
-  "balance": "Your balance"
+  "balance": "Your balance",
+  "notLoaded": "The resource could not be loaded.",
+  "retry": "Try again"
 }

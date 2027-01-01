@@ -59,14 +59,14 @@ Fixed limits: a person keeps up to 100 files, over all printers, and has at most
 Set up every printer members should slice for; each keeps its own settings. A printer can slice once you have chosen its profiles under **Settings** → **Printer settings** of the printer, or in the settings of its resource, part **Slicing**.
 
 - **Vendor** and **Printer model**. Attraccess suggests them for a Bambu Lab printer. PrusaLink, OctoPrint and Klipper do not name the model, so there you choose it yourself. Printers with two nozzles are not offered.
-- **Nozzles people may choose** and **Build plates people may choose**: tick everything the workshop has for this printer, and the usual one of each, which is preselected. The nozzle decides which profiles, layer heights and limits apply.
+- **Nozzles people may choose** and **Build plates people may choose**: select everything the workshop has for this printer, and the usual one of each, which is preselected. The nozzle decides which profiles, layer heights and limits apply.
 - **Filaments:** **All that fit the printer** offers every filament profile of OrcaSlicer that fits printer and nozzle, and your imported ones. With **Only selected ones** you choose them, and a model is refused for a slot whose material is not among them.
 - **Printing profiles for Fine, Standard and Fast**, for each nozzle. They are preselected with what OrcaSlicer proposes.
 - **Members may slice** and **Members may choose any printing profile and change all settings**, both on. Slicing also needs the printer setting **Members may upload and start files**.
 
 Offering something more never makes a finished slice outdated. If you take away a nozzle, plate or filament that a slice uses, that file has to be sliced again with another choice.
 
-To use your own settings, export a printer, process or filament profile in OrcaSlicer as JSON and import it under **Settings** → **3D Printers** → **Imported profiles**. Members can never enter G-code or scripts, and none are taken from an uploaded 3MF. A profile a manager imports is used as it is, including its G-code, so import only profiles you trust. An imported printer profile is one more nozzle to choose. Behind Fine, Standard or Fast, a process profile gets its walls and infill from the strength the member chooses; chosen by name as **Printing profile**, it keeps its own.
+To use your own settings, export a printer, process or filament profile in OrcaSlicer as JSON and import it under **Settings** → **3D Printers** → **Imported profiles**. Members can never enter G-code or scripts, and none are taken from an uploaded 3MF. A profile a manager imports is used as it is, including its G-code, so import only profiles you trust. An imported printer profile is one more nozzle to choose. Behind Fine, Standard or Fast, a printing profile (in OrcaSlicer: process) gets its walls and infill from the strength the member chooses; chosen by name as **Printing profile**, it keeps its own.
 
 > [!WARNING]
 > A wrong profile can damage a printer. Choose the profile that matches the printer, nozzle and plate, and watch the first print.

@@ -120,7 +120,7 @@ A large file takes minutes to reach the printer. You can leave the page meanwhil
 
 A warning appears when the print takes longer than your session lasts before it [ends automatically](resources/creating-resources.md).
 
-People who may start the resource can also upload and look at their files **without** a session, under **My files**, for example at home. Starting them needs a session. Members see only their own files. Whoever maintains the resource also sees what others keep for its printer; deleting such a file there leaves it on the other printers.
+People who may start the resource can also upload and look at their files **without** a session, under **My files**, for example at home, and [slice models](#slice-a-model). This includes people who may start it only with a supervisor. Starting a print needs a session. Members see only their own files. Whoever maintains the resource also sees what others keep for its printer; deleting such a file there leaves it on the other printers.
 
 A sliced file is made for one printer model and cannot be converted for another, and it is offered only on the printers it was sliced for. Uploaded from the page of a resource, it belongs to that printer. Uploaded on the page **3D printing**, it is given to the only printer that can print it; if several can, Attraccess asks for which printers it was sliced. The printer named in the file is preselected there, and printers that cannot print it are greyed out with the reason. You can change the printers later on the page **3D printing**, with **Printers** in the menu of the file. To print on a different printer, upload the 3D model and slice it.
 
@@ -134,13 +134,13 @@ The entry appears when you may slice for at least one printer or have files of y
 
 1. **Upload** a model as `.stl`, `.obj` or `.3mf` with **Upload file**, or open a file of yours. A file that already contains G-code (`.gcode.3mf`) is kept as a sliced file.
 2. **Printer:** the box **Printer** names the printer you slice for. Press **Change** to pick another one; each card shows the build volume and whether the file is ready there. A printer on which the model does not fit cannot be chosen, unless it fits none: then open the file on any of them and make it smaller.
-3. **Prepare:** the plate has the size of the printer. The tools beside it add a model and **Move**, **Rotate**, **Size**, **Lay flat**, arrange, copy or delete the selected one. Drag the handles on the part, or type exact values. An object that does not fit is red. **Undo** and **Redo** (Ctrl+Z and Shift+Ctrl+Z, on a Mac with Cmd) take back every change since you opened the file.
-4. **Choose** in the settings: build plate, nozzle, quality (**Fine**, **Standard**, **Fast**), strength (**Light**, **Normal**, **Strong**), supports and filament. With several material slots the colours, and the filament profile of each slot, are preselected from what is loaded. **Printing profile** and **All settings** hold every profile that fits and layer height, walls, infill, temperatures, speeds and more, with a search; a manager can switch these two off.
+3. **Prepare:** the plate has the size of the printer. The tools beside it add a model and **Move**, **Rotate**, **Size**, **Lay flat**, arrange, copy or delete the selected one. Drag the handles on the object, or type exact values. An object that does not fit is red. **Undo** and **Redo** (Ctrl+Z and Shift+Ctrl+Z, on a Mac with Cmd) take back every change since you opened the file on this printer.
+4. **Choose** in the settings: build plate, nozzle, quality (**Fine**, **Standard**, **Fast**), strength (**Light**, **Normal**, **Strong**), supports and filament. With several material slots the colours, and the filament profile of each slot, are preselected from what is loaded. **Printing profile** and **All settings** hold every profile that fits and layer height, walls, infill, temperatures, speeds and more, with a search; a manager can switch these two off. **All settings** apply to the file on every printer. Choosing a printing profile sets the walls and infill changed there back.
 5. Press **Slice**. You can leave the page; the slice goes on.
-6. **Check** the result under **Preview**: drag the slider to look into the layers, colour the lines by type or by filament, and hide kinds of line with the eye. Print time and material are beside it.
+6. **Check** the result under **Preview**: drag the slider to look into the layers. With **Colour by** you colour the lines by **Line type** or **Filament**, and the eye hides a line type. Print time and material are beside it.
 7. Press **Print**. Without a session of your own, the dialog starts one first, with the same questions as on the page of the resource. Then check slots and bed and press **Start print**. If you stop after the session has started, the session keeps running. The result also stays in **My files** of that printer.
 
-On a phone the settings are a sheet at the bottom: tap a part to select it, drag to move it, and open the sheet for the settings.
+On a phone the settings are a sheet at the bottom: tap an object to select it, drag to move it, and open the sheet for the settings.
 
 ![Choosing the printer to slice for](../../../_media/app/en/printers-slicer-chooser.webp)
 

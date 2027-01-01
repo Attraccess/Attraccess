@@ -10,6 +10,7 @@ import { ParallelSessionsDisplay } from '../ParallelSessionsDisplay';
 import { IntroductionRequiredDisplay } from '../IntroductionRequiredDisplay';
 import { RetrainingStatusBanner } from '../RetrainingStatusBanner';
 import { StartSessionControls } from '../StartSessionControls';
+import { StartOnlyContext } from '../StartSessionControls/startOnlyContext';
 import { FramedSessionContext } from '../SessionStatusCard/framedSessionContext';
 import {
   useResourceUsageGetActiveSession,
@@ -271,7 +272,7 @@ export function ResourceUsageSession({
       <div className={headerless ? 'space-y-3' : 'space-y-4'}>
         <FramedSessionContext.Provider value={!!headerless}>
           <RetrainingStatusBanner resourceId={resourceId} />
-          {renderContent()}
+          <StartOnlyContext.Provider value={!!onOwnSession}>{renderContent()}</StartOnlyContext.Provider>
           {!isLoading && !isUnderMaintenance && !onOwnSession && (
             <div className="flex justify-end gap-2">
               <RequestMaintenanceButton resourceId={resourceId} />

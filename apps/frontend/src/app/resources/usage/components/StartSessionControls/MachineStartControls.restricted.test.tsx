@@ -2,8 +2,8 @@ import '@testing-library/jest-dom/vitest';
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { NetworkRestrictedAction } from '@attraccess/application-models';
-import { FramedSessionContext } from '../SessionStatusCard/framedSessionContext';
 import { MachineStartControls } from './MachineStartControls';
+import { StartOnlyContext } from './startOnlyContext';
 import en from './translations/en.json';
 
 const NO_SESSION = en.machine.noActiveSession;
@@ -25,14 +25,14 @@ describe('MachineStartControls outside the allowed network', () => {
     expect(screen.getByRole('note')).toHaveTextContent('Only available from the local network.');
   });
 
-  it('says that there is no session unless what frames it does', () => {
+  it('says that there is no session unless what it is a part of does', () => {
     const { unmount } = render(<MachineStartControls {...props} />);
     expect(screen.getByText(NO_SESSION)).toBeInTheDocument();
     unmount();
     render(
-      <FramedSessionContext.Provider value={true}>
+      <StartOnlyContext.Provider value={true}>
         <MachineStartControls {...props} />
-      </FramedSessionContext.Provider>,
+      </StartOnlyContext.Provider>,
     );
     expect(screen.queryByText(NO_SESSION)).toBeNull();
   });
