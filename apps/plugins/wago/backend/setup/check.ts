@@ -48,10 +48,13 @@ export async function registeredAt(
   address: string,
   fingerprint?: string,
   unfinished?: WagoCommissioningSessionRow | null,
+  /** The registered controller that is set up again. */
+  againId?: number,
 ): Promise<string | null> {
   const where = [{ host: address }, ...(fingerprint && !isPlaceholderHostKey(fingerprint) ? [{ fingerprint }] : [])];
   for (const access of await storage.managedAccess.find({ where: { or: where } })) {
     if (access.state === 'retired' || !access.controllerId || access.sessionId === unfinished?.id) continue;
+    if (access.controllerId === againId) continue;
     const controller = await storage.controllers.get(access.controllerId);
     if (controller?.trustState === 'claimed' && controller.hardwareId !== unfinished?.hardwareId)
       return controller.name ?? controller.hardwareId;
@@ -87,6 +90,25 @@ export async function identify(login: SshTarget, script: string, signal?: AbortS
   return { model: identity.model, firmware: firmwareNumber(identity.firmware) };
 }
 
+/**
+ * The registered controller that is set up again. It must show the host key Attraccess last knew it by, if it knows one:
+ * otherwise another controller answers at this address.
+ */
+async function assertSameController(
+  { storage }: SetupServices,
+  again: { id: number; hardwareId: string },
+  fingerprint: string,
+): Promise<void> {
+  const newest = { field: 'sessionId', direction: 'desc' } as const;
+  const access = await storage.managedAccess.findOne({ where: { controllerId: again.id }, orderBy: [newest] });
+  const setup = await storage.commissioningSessions.findOne({
+    where: { hardwareId: again.hardwareId, state: 'completed' },
+    orderBy: [{ field: 'id', direction: 'desc' }],
+  });
+  const known = access?.fingerprint ?? setup?.hostKeyFingerprint;
+  if (known && !isPlaceholderHostKey(known) && known !== fingerprint) throw new SetupError('controller-changed');
+}
+
 export async function checkController(
   services: CheckServices,
   address: string,
@@ -94,9 +116,12 @@ export async function checkController(
   { open, setupKey }: UnfinishedSetup,
   onlyServerId: number | undefined,
   guard: CommissioningOperationGuard,
+  againId?: number,
 ): Promise<Checked> {
   const { context, storage, wago, artifacts, access } = services;
-  if (await registeredAt(services, address, undefined, open)) throw new SetupError('already-set-up');
+  const again = againId === undefined ? null : await storage.controllers.get(againId);
+  if (againId !== undefined && !again) throw new SetupError('controller-changed');
+  if (await registeredAt(services, address, undefined, open, againId)) throw new SetupError('already-set-up');
   await assertWago(address);
   const broker = await setupBroker(context, (await wago.getSettings()).defaultMqttServerId, onlyServerId);
   const release = await artifacts.current().catch(() => null);
@@ -104,7 +129,8 @@ export async function checkController(
   const key = await scanHostKey(address).catch((error) => {
     throw setupError(error, 'controller-unreachable');
   });
-  if (await registeredAt(services, address, key.fingerprint, open)) throw new SetupError('already-set-up');
+  if (await registeredAt(services, address, key.fingerprint, open, againId)) throw new SetupError('already-set-up');
+  if (again) await assertSameController(services, again, key.fingerprint);
   const own = await ownLogins(access, storage, { host: address, fingerprint: key.fingerprint, setupId: open?.id });
   const login = await openRoot(
     {
@@ -120,7 +146,8 @@ export async function checkController(
   const identity = await identify(login, precheckScript(release.bytes, brokerTarget(broker)), guard.signal);
   const models: readonly string[] | undefined = 'manifest' in release ? release.manifest.hardware.models : undefined;
   if (models && !models.includes(identity.model)) throw new SetupError('unsupported-model');
-  return { login, key, ...identity, broker, hardwareId: own.hardwareId };
+  // Set up again, it stays the same device with its name, configuration and flows.
+  return { login, key, ...identity, broker, hardwareId: again?.hardwareId ?? own.hardwareId };
 }
 
 export const releaseProfile = (release: object) =>

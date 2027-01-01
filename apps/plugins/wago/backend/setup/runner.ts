@@ -7,6 +7,7 @@ import type { CommissioningOperationGuard } from '../runtime/operation-guard';
 import { setupLock, withControllerLock } from '../runtime/device-operations';
 import type { WagoCommissioningSessionRow, WagoStorage } from '../storage';
 import { Attempt } from './attempt';
+import { isPlaceholderHostKey } from '../ssh/host-identity';
 import { auditSetup, storedPrincipal } from './audit';
 import type { CheckServices } from './check';
 import { setupError, setupFailure } from './failure';
@@ -69,7 +70,11 @@ export class SetupRunner {
     const restart = await withControllerLock(
       storage.deviceOperations,
       {
-        keys: [setupLock(row.targetHost)],
+        // Also the host key: an update of the same controller may still know it by an earlier address.
+        keys: [
+          setupLock(row.targetHost),
+          ...(isPlaceholderHostKey(row.hostKeyFingerprint) ? [] : [row.hostKeyFingerprint]),
+        ],
         limitMs: LIMIT_MS,
         abort,
         onBeat: async () => {

@@ -161,7 +161,7 @@ describe('stopping, retrying and continuing a setup', () => {
     service['runner']['active'].get(id)?.abort();
     service.onModuleDestroy();
     controller.live = true;
-    await world.tables.deviceOperations.update({ fingerprint: LOCK }, { leaseUntil: new Date(0) });
+    await world.tables.deviceOperations.update({ leaseUntil: { isNull: false } }, { leaseUntil: new Date(0) });
     await second['runner'].resume();
     expect(await settled(world, second, id)).toMatchObject({ state: 'done' });
   });

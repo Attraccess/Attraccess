@@ -154,7 +154,7 @@
       "already-set-up": {
         "title": "This controller is already set up",
         "what": "Attraccess already manages the controller at this address.",
-        "fix": "If its address has changed, enter the new address in the settings of the controller. To set it up again, remove it from Attraccess first."
+        "fix": "If its address has changed, enter the new address in the settings of the controller. To set it up again, use Set up again there."
       },
       "controller-changed": {
         "title": "Another controller answers at this address",

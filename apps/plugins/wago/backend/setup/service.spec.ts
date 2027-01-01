@@ -77,6 +77,62 @@ describe('setting up a controller', () => {
     await assertNoSecrets();
   });
 
+  it('sets a registered controller up again and keeps it as the same device', async () => {
+    const first = await ended(await start());
+    const controllerId = first.controllerId as number;
+    const [before] = await world.tables.controllers.find({});
+    await expect(service.check({ address: ADDRESS })).resolves.toMatchObject({
+      ok: false,
+      failure: { code: 'already-set-up' },
+    });
+    await expect(service.check({ address: ADDRESS, controllerId })).resolves.toMatchObject({ ok: true });
+    const second = await service.start({ address: ADDRESS, name: 'Pool house', controllerId }, OPERATOR);
+    expect(second.ok).toBe(true);
+    const again = await ended((second as { setup: { id: number } }).setup.id);
+    expect(again.failure).toBeNull();
+    expect(again).toMatchObject({ state: 'done', controllerId });
+    expect(await world.tables.controllers.find({})).toEqual([
+      expect.objectContaining({ id: controllerId, hardwareId: before.hardwareId, trustState: 'claimed' }),
+    ]);
+    const rows = await world.tables.managedAccess.find({});
+    expect(rows).toEqual([expect.objectContaining({ state: 'root-key', controllerId })]);
+    expect(controller).toMatchObject({ secured: true, rootPasswords: [] });
+  });
+
+  it('sets up a controller from before storage version 6 again, with its own password login', async () => {
+    const first = await ended(await start());
+    const controllerId = first.controllerId as number;
+    const [row] = await world.tables.managedAccess.find({});
+    const secrets = world.access.secrets(row) as { hardwareId: string; privateKey: string; rootPassword: string };
+    await world.tables.managedAccess.update(
+      { sessionId: row.sessionId },
+      {
+        state: 'managed',
+        encryptedCredentials: world.context.secrets.encrypt(
+          JSON.stringify({ ...secrets, rootPassword: undefined, recoveryPassword: secrets.rootPassword }),
+        ),
+      },
+    );
+    controller.rootPasswords = [secrets.rootPassword];
+    controller.keyInstalled = false;
+    await expect(service.check({ address: ADDRESS, controllerId })).resolves.toMatchObject({ ok: true });
+  });
+
+  it('does not take over a controller whose host key is another one', async () => {
+    const first = await ended(await start());
+    const controllerId = first.controllerId as number;
+    controller.fingerprint = `SHA256:${'C'.repeat(43)}`;
+    controller.rootPasswords = ['wago'];
+    await expect(service.check({ address: '10.99.0.8', controllerId })).resolves.toMatchObject({
+      ok: false,
+      failure: { code: 'controller-changed' },
+    });
+    await expect(service.check({ address: ADDRESS, controllerId: controllerId + 1 })).resolves.toMatchObject({
+      ok: false,
+      failure: { code: 'controller-changed' },
+    });
+  });
+
   it('says why a step failed, without any controller output, and succeeds when tried again', async () => {
     controller.failOn = {
       contains: 'runtime-version=0',

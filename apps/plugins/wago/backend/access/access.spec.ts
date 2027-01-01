@@ -86,6 +86,12 @@ describe('stored controller access', () => {
     await expect(service.open(row, row.host)).rejects.toMatchObject({ failure: 'unreachable' });
   });
 
+  it('shows the recovery password of a controller set up by an earlier version', async () => {
+    await stored({ privateKey: 'key', recoveryPassword: 'recovery', token: 't0ken', hardwareId: 'cc100' });
+    await storage.tables.managedAccess.update({ sessionId: 3 }, { state: 'managed' });
+    await expect(service.rootPassword(7, PRINCIPAL)).resolves.toEqual({ password: 'recovery' });
+  });
+
   it('shows the root password only with a record of it', async () => {
     await expect(service.rootPassword(7, PRINCIPAL)).rejects.toThrow('No root password is stored');
     await stored({ privateKey: 'key', rootPassword: 'console', hardwareId: 'cc100' });

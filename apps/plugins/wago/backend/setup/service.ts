@@ -38,7 +38,9 @@ const BLINK_LIMIT_MS = 3 * 60_000;
 /** A heartbeat this recent shows that a secured controller still runs. */
 const RECENT_MS = 60_000;
 
-export type SetupRequest = SetupCredentials & { name: string; mqttServerId?: number };
+/** `controllerId`: the registered controller that is set up again. */
+export type SetupTarget = SetupCredentials & { mqttServerId?: number; controllerId?: number };
+export type SetupRequest = SetupTarget & { name: string };
 
 @Injectable()
 export class WagoSetupService implements OnApplicationBootstrap, OnModuleDestroy {
@@ -154,7 +156,7 @@ export class WagoSetupService implements OnApplicationBootstrap, OnModuleDestroy
     return { open, setupKey: setupKeyOf(this.context, open) };
   }
 
-  async check(credentials: SetupCredentials & { mqttServerId?: number }): Promise<SetupCheck> {
+  async check(credentials: SetupTarget): Promise<SetupCheck> {
     const { address } = credentials;
     try {
       return await this.exclusive(address, async (guard) => {
@@ -165,6 +167,7 @@ export class WagoSetupService implements OnApplicationBootstrap, OnModuleDestroy
           await this.unfinished(address),
           credentials.mqttServerId,
           guard,
+          credentials.controllerId,
         );
         return { ok: true, model: checked.model, firmware: checked.firmware };
       });
@@ -262,8 +265,9 @@ export class WagoSetupService implements OnApplicationBootstrap, OnModuleDestroy
 
   /** Lets the temporary key in. From here on the setup needs no password. */
   private async installKey(saved: WagoCommissioningSessionRow, { login }: Checked, principal: PluginAuditPrincipal) {
-    if ('privateKey' in login.auth) return;
-    const { publicKey } = restoreManagementKey(this.context.secrets.decrypt(saved.setupKey ?? ''));
+    const setupKey = this.context.secrets.decrypt(saved.setupKey ?? '');
+    if ('privateKey' in login.auth && login.auth.privateKey === setupKey) return;
+    const { publicKey } = restoreManagementKey(setupKey);
     await runOn(login, installKeyScript(publicKey)).catch(async (error) => {
       await this.storage.commissioningSessions.update(
         { id: saved.id, state: 'running', stopRequestedAt: null },
@@ -310,6 +314,7 @@ export class WagoSetupService implements OnApplicationBootstrap, OnModuleDestroy
           unfinished,
           request.mqttServerId,
           guard,
+          request.controllerId,
         ).catch((error) => {
           const unproven = !logins.length && error instanceof SetupError && error.code === 'password-refused';
           throw unproven ? new SetupError('controller-changed') : error;
