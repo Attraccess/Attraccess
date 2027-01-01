@@ -113,6 +113,11 @@ export class KlipperHandling {
     };
   }
 
+  /** A change of filament that did not work is no news any more once the printer prints. */
+  forgetFailure(): void {
+    this.failed = null;
+  }
+
   private asked(): { slot: number } | null {
     return this.running && this.running.slot !== null ? { slot: this.running.slot } : null;
   }

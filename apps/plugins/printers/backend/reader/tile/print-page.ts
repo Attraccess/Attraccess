@@ -36,7 +36,9 @@ function why({ view }: TileView): TextKey | null {
   const { rights } = view;
   if (!view.controllable) return 'statusOnly';
   if (!rights.hasSession) return rights.mayStartSession && rights.sessionHelps ? 'needsSession' : null;
-  return rights.control || rights.start ? null : 'membersMayNot';
+  if (rights.control) return null;
+  if (!rights.start) return 'membersMayNot';
+  return isActive(view.state ?? 'idle') ? 'notYourPrint' : null;
 }
 
 const seriousFault = ({ faults }: MachineView) => faults.find(({ severity }) => severity === 'serious');

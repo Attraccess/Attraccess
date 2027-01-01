@@ -131,6 +131,16 @@ describe('filament and movement on Klipper', () => {
     expect(snapshot().filament.problem).toBeNull();
   });
 
+  it('forgets a failed change of filament once the printer prints', async () => {
+    await start({ changer: 'happy-hare' });
+    fake.script('ignored', 1500);
+    await connection.execute({ type: 'load', slot: 1 });
+    await until(() => snapshot().filament.problem?.code === 'failed', 'the failure');
+    fake.print({ fileName: 'a.gcode' });
+    await until(() => snapshot().state === 'printing', 'the print');
+    expect(snapshot().filament.problem).toBeNull();
+  });
+
   it.each(['happy-hare', 'afc'] as const)('changes material and colour of a slot with %s', async (changer) => {
     await start({ changer });
     await connection.execute({ type: 'slot', slot: 3, material: 'PLA-CF', color: '#0a2989' });

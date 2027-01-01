@@ -91,7 +91,8 @@ function changeShapes(lang: Lang, view: MachineView, top: number): Shapes {
 /** What is loaded, or that nothing is, and why that cannot be changed right now. */
 function loadedKey(view: MachineView, isLoaded: boolean, takesLoad: boolean): TextKey {
   const inCharge = view.rights.control && view.controllable;
-  if (!takesLoad) return !isLoaded ? 'nothingLoaded' : inCharge ? 'atThePrinter' : 'loadedNow';
+  if (!takesLoad && !inCharge) return isLoaded ? 'loadedNow' : 'nothingLoaded';
+  if (!takesLoad) return isLoaded ? 'atThePrinter' : 'loadAtThePrinter';
   if (isReady(view)) return isLoaded ? 'loadedNow' : 'nothingLoadedChoose';
   // With nothing else in the way, it is the drying.
   if (canHandle(view)) return isLoaded ? 'changeAfterDrying' : 'loadAfterDrying';

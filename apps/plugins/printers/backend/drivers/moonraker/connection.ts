@@ -263,6 +263,7 @@ export class MoonrakerConnection implements PrinterConnection {
     const retryAt = this.metadata?.retryAt ?? null;
     if (fileName && (this.metadata?.fileName !== fileName || (retryAt !== null && Date.now() >= retryAt)))
       this.loadMetadata(fileName);
+    if (this.objects.print_stats?.state === 'printing') this.handling.forgetFailure();
     this.publisher.publish(
       buildSnapshot({
         klippy: this.klippy,

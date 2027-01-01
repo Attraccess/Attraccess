@@ -195,6 +195,15 @@ describe('the printer tile on a reader', () => {
     expect(device.commands).toEqual([{ type: 'retry' }]);
   });
 
+  it('says why a printer with two nozzles has no buttons to load', async () => {
+    device.report({
+      capabilities: new Set(ALL_CAPABILITIES),
+      materials: sample().materials.map((slot) => ({ ...slot, active: false })),
+    });
+    await press('main');
+    expect(await press('tab-filament')).toContain('No filament loaded. Load it on the printer.');
+  });
+
   it('sends somebody to the printer where only its own screen takes the answer', async () => {
     const problem = { code: 'waiting' as const, text: null, advice: { en: 'Pull it out.', de: '' } };
     report({

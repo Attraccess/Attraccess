@@ -50,6 +50,7 @@ const TEXTS = {
     'Start a session on this resource to use the printer.',
     'Starten Sie eine Sitzung an dieser Ressource, um den Drucker zu verwenden.',
   ],
+  notYourPrint: ['You cannot pause or cancel this print.', 'Sie können diesen Druck nicht pausieren oder abbrechen.'],
   membersMayNot: ['Only managers can control this printer.', 'Diesen Drucker können nur Verantwortliche steuern.'],
   statusOnly: ['This printer can only be watched here.', 'Dieser Drucker kann hier nur beobachtet werden.'],
   status: ['Show status', 'Status anzeigen'],
@@ -149,6 +150,10 @@ const TEXTS = {
   changeWhenReady: ['Loaded. Change it when ready', 'Geladen. Wechsel, sobald bereit'],
   notReported: ['The printer does not say what is loaded.', 'Der Drucker meldet nicht, was geladen ist.'],
   atThePrinter: ['Loaded, change it on the printer', 'Geladen, Wechsel nur am Drucker'],
+  loadAtThePrinter: [
+    'No filament loaded. Load it on the printer.',
+    'Kein Filament geladen. Laden geht nur am Drucker.',
+  ],
   loadingSlot: ['Loading {v}', 'Lädt {v}'],
   unloadingSlot: ['Unloading {v}', 'Entlädt {v}'],
   'short-heating': ['Heating', 'Heizen'],
