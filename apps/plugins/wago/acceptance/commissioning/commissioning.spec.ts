@@ -38,7 +38,7 @@ describe('controller setup through the HTTP API (fixture controller)', () => {
   it('finds the controller, checks it, sets it up and keeps every secret out of the answers', async () => {
     const found = await api().get('/api/wago/setup/discovery').expect(200);
     expect(found.body).toEqual({
-      controllers: [{ address: ADDRESS, model: null, registeredAs: null }],
+      controllers: [{ address: ADDRESS, registeredAs: null }],
       rangeUnknown: false,
     });
     fixture.controller.rootPasswords = ['fixture-password'];

@@ -17,6 +17,7 @@ import type { WagoCommissioningSessionRow } from '../../backend/storage';
 import { WagoDeviceLock } from '../../backend/controllers/device-lock';
 import { WagoSetupController } from '../../backend/setup/controller';
 import { WagoSetupService } from '../../backend/setup/service';
+import { until } from '../../backend/setup/run.test-utils';
 import type { managedFixture } from '../../backend/setup/setup.test-utils';
 import type { WagoController } from '../../backend/controllers/entity';
 import { WagoCredentialRotationService } from '../../backend/credentials/service';
@@ -272,7 +273,7 @@ export class AuditFixtureState {
   }
   async rotationReady(controller: WagoController) {
     const timestamp = new Date().toISOString();
-    await this.mqtt.receive(heartbeatTopic('attraccess/wago', controller.hardwareId), {
+    const heartbeat = {
       hardwareId: controller.hardwareId,
       protocolVersion: '1.0.0',
       runtimeVersion: '0.1.0',
@@ -280,9 +281,13 @@ export class AuditFixtureState {
       timestamp,
       streamId: '11111111-1111-4111-8111-111111111111',
       sequence: 1,
-    });
+    };
+    // A claim does not wait for its subscriptions, so the first heartbeats may find nobody listening.
+    await until(async () => {
+      await this.mqtt.receive(heartbeatTopic('attraccess/wago', controller.hardwareId), heartbeat);
+      return (await this.controllerById(controller.id)).lastHeartbeatAt === timestamp;
+    }, 'The accepted heartbeat');
     const updated = await this.controllerById(controller.id);
-    expect(updated.lastHeartbeatAt).toBe(timestamp);
     expect(JSON.parse(updated.capabilities)).toContain('credential-rotation-v1');
   }
   observeRotationProvider() {
