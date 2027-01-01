@@ -176,6 +176,7 @@ describe('the test email of the first-time setup, over HTTP', () => {
     await send({ language: 'fr' }).expect(400);
     await send({ smtp: undefined }).expect(400);
     await send({ smtp: [] }).expect(400);
+    await save({ smtp: [] }).expect(400);
     await send({}, { host: '' }).expect(400);
     expect(mailServer.connections).toBe(0);
   });
