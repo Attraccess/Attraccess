@@ -105,7 +105,7 @@ describe('checking the links of emails (HTTP)', () => {
         },
         { provide: RecoveryNoticesService, useValue: {} },
         { provide: TokenHashService, useValue: { hashToken: (token: string) => `hashed:${token}` } },
-        { provide: LicenseService, useValue: {} },
+        { provide: LicenseService, useValue: { verifyLicense: async () => undefined } },
         { provide: MetricsService, useValue: {} },
         { provide: RbacService, useValue: {} },
         {
