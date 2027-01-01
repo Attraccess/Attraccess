@@ -40,36 +40,39 @@ export class DashboardPinsService {
     @Inject(UNIT_OF_WORK) private readonly uow: UnitOfWork,
   ) {}
 
-  /** The user's pins in order. Pins of resources that no longer exist are deleted, not returned. */
+  /** The user's pins in order. Pins of resources and saved views that no longer exist are deleted, not returned. */
   public async getPins(userId: number): Promise<DashboardPinDto[]> {
     const pins = await this.store.listPins(userId);
-    const resourceIds = pins.filter((pin) => pin.itemType === 'resource').map((pin) => Number(pin.itemId));
-    const resourceNames = await this.store.resourceNames(resourceIds);
+    const idsOf = (type: StoredDashboardPin['itemType']) =>
+      pins.filter((pin) => pin.itemType === type).map((pin) => Number(pin.itemId));
+    const resourceNames = await this.store.resourceNames(idsOf('resource'));
+    const viewNames = await this.store.viewNames(userId, idsOf('statistics-view'));
+    const namesOf = { resource: resourceNames, 'statistics-view': viewNames };
 
-    const stale = pins.filter((pin) => pin.itemType === 'resource' && !resourceNames.has(Number(pin.itemId)));
-    if (stale.length) {
-      await this.uow.run((scope) =>
-        this.store.deleteResourcePins(
-          userId,
-          stale.map((pin) => pin.itemId),
-          scope,
-        ),
-      );
+    const isStale = ({ itemType, itemId }: StoredDashboardPin) =>
+      (itemType === 'resource' || itemType === 'statistics-view') && !namesOf[itemType].has(Number(itemId));
+    for (const itemType of ['resource', 'statistics-view'] as const) {
+      const itemIds = pins.filter((pin) => pin.itemType === itemType && isStale(pin)).map((pin) => pin.itemId);
+      if (itemIds.length) {
+        await this.uow.run((scope) => this.store.deletePins(userId, itemType, itemIds, scope));
+      }
     }
 
     return pins
-      .filter((pin) => !stale.includes(pin))
-      .map(({ itemType, itemId, size }) =>
-        itemType === 'resource'
-          ? { itemType, itemId, size: size ?? null, resourceName: resourceNames.get(Number(itemId)) }
-          : { itemType, itemId, size: size ?? null },
-      );
+      .filter((pin) => !isStale(pin))
+      .map(({ itemType, itemId, size }) => ({
+        itemType,
+        itemId,
+        size: size ?? null,
+        ...(itemType === 'resource' ? { resourceName: resourceNames.get(Number(itemId)) } : {}),
+        ...(itemType === 'statistics-view' ? { viewName: viewNames.get(Number(itemId)) } : {}),
+      }));
   }
 
   public async updatePins(userId: number, operation: UpdateDashboardPinsDto): Promise<DashboardPinDto[]> {
     // Only additions are checked: a pin that lost its page or widget must stay removable and movable.
     if (operation.kind === 'add') {
-      await this.assertPinnable(operation.item);
+      await this.assertPinnable(userId, operation.item);
     }
 
     await this.uow.run(async (scope) => {
@@ -85,7 +88,7 @@ export class DashboardPinsService {
     return this.getPins(userId);
   }
 
-  private async assertPinnable(item: DashboardPinItemDto): Promise<void> {
+  private async assertPinnable(userId: number, item: DashboardPinItemDto): Promise<void> {
     if (item.itemType === 'page' && !isPinnablePagePath(item.itemId)) {
       throw new BadRequestException(`The page "${item.itemId}" cannot be pinned`);
     }
@@ -94,6 +97,11 @@ export class DashboardPinsService {
     }
     if (item.itemType === 'resource' && !(await this.store.resourceExists(Number(item.itemId)))) {
       throw new BadRequestException(`Resource ${item.itemId} does not exist`);
+    }
+    // Another user's view gets the same answer as one that does not exist.
+    if (item.itemType === 'statistics-view') {
+      const own = await this.store.viewNames(userId, [Number(item.itemId)]);
+      if (!own.has(Number(item.itemId))) throw new BadRequestException(`Saved view ${item.itemId} does not exist`);
     }
   }
 }

@@ -14,9 +14,15 @@ vi.mock('@attraccess/react-query-client/sdk', async (importOriginal) =>
   (await import('../../../test-utils/sdk-mock')).spyOnSdk(await importOriginal<object>()),
 );
 
-const state = vi.hoisted(() => ({ openable: new Set<string>(), widgets: [] as DashboardWidget[] }));
+const state = vi.hoisted(() => ({
+  openable: new Set<string>(),
+  permissions: [] as string[],
+  widgets: [] as DashboardWidget[],
+}));
 
-vi.mock('../../../hooks/useAuth', () => ({ useAuth: () => ({ user: { id: 7 }, isAuthenticated: true }) }));
+const user = { id: 7 };
+const hasPermission = (permission: string) => state.permissions.includes(permission);
+vi.mock('../../../hooks/useAuth', () => ({ useAuth: () => ({ user, hasPermission, isAuthenticated: true }) }));
 vi.mock('./access', () => ({ useCanOpenPage: () => (path: string) => state.openable.has(path) }));
 
 function Probe() {
@@ -71,6 +77,7 @@ const reservations: PluginDashboardWidget = {
 
 beforeEach(() => {
   state.openable = new Set(['/messages', '/resources']);
+  state.permissions = [];
   usePluginState.setState({ plugins: [], isInitialized: true });
   vi.mocked(sdk.getLicenseInformation).mockResolvedValue(sdkResult({ modules: [] }));
 });
@@ -90,10 +97,26 @@ describe('DashboardWidgetsProvider', () => {
     ['/users', 'users'],
     ['/billing', 'billing-balance'],
     ['/attractap/readers', 'readers'],
+    ['/statistics', 'my-usage'],
   ])('offers the widget of %s only to users who may open it', async (path, id) => {
     state.openable.add(path);
     renderProvider();
     await waitFor(() => expect(widgetIds()).toContain(id));
+  });
+
+  it('offers the usage of everybody only with the permission to see it, and opens both widgets for this year', async () => {
+    state.openable.add('/statistics');
+    const { unmount } = renderProvider();
+    await waitFor(() => expect(widgetIds()).toContain('my-usage'));
+    expect(widgetIds()).not.toContain('total-usage');
+    expect(state.widgets.find(({ id }) => id === 'my-usage')?.href).toBe('/statistics?period=thisYear');
+    unmount();
+
+    state.permissions = ['resources.reports.export'];
+    renderProvider();
+    await waitFor(() => expect(widgetIds()).toContain('total-usage'));
+    expect(state.widgets.find(({ id }) => id === 'my-usage')?.href).toBe('/statistics?period=thisYear&users=7');
+    expect(state.widgets.find(({ id }) => id === 'total-usage')?.href).toBe('/statistics?period=thisYear');
   });
 
   it('is not ready while the plugins load, even with the license loaded', async () => {

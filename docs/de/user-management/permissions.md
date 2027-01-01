@@ -68,15 +68,15 @@ Der Schlüssel ist der technische Name. Sie brauchen ihn für die API und finden
 
 ### Ressourcen
 
-| Berechtigung                        | Erlaubt                                                                                                                          | Schlüssel                      |
-| ----------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- | ------------------------------ |
-| **Ressourcen lesen**                | Maschinen sehen                                                                                                                  | `resources.read`               |
-| **Ressourcen erstellen**            | Maschinen hinzufügen                                                                                                             | `resources.create`             |
-| **Ressourcen bearbeiten**           | Maschinen und Flows bearbeiten, [Geräte](devices/overview.md#wer-was-darf) hinzufügen und verwenden                              | `resources.update`             |
-| **Ressourcen löschen**              | Maschinen, Companion-PCs und iPads löschen                                                                                       | `resources.delete`             |
-| **Ressourcen-Zugriff verwalten**    | [Einweisungen](resources/introductions.md) für alle Maschinen verwalten                                                          | `resources.access.manage`      |
-| **Ressourcen-Wartung verwalten**    | Wartungen planen und Problemmeldungen bearbeiten                                                                                 | `resources.maintenance.manage` |
-| **Ressourcen-Berichte exportieren** | Den [CSV-Export](resources/csv-export.md) nutzen. Zusammen mit **Abrechnung lesen** auch für Transaktionen, mit E-Mail-Adressen. | `resources.reports.export`     |
+| Berechtigung                        | Erlaubt                                                                                                                                                                                              | Schlüssel                      |
+| ----------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------ |
+| **Ressourcen lesen**                | Maschinen sehen                                                                                                                                                                                      | `resources.read`               |
+| **Ressourcen erstellen**            | Maschinen hinzufügen                                                                                                                                                                                 | `resources.create`             |
+| **Ressourcen bearbeiten**           | Maschinen und Flows bearbeiten, [Geräte](devices/overview.md#wer-was-darf) hinzufügen und verwenden                                                                                                  | `resources.update`             |
+| **Ressourcen löschen**              | Maschinen, Companion-PCs und iPads löschen                                                                                                                                                           | `resources.delete`             |
+| **Ressourcen-Zugriff verwalten**    | [Einweisungen](resources/introductions.md) für alle Maschinen verwalten                                                                                                                              | `resources.access.manage`      |
+| **Ressourcen-Wartung verwalten**    | Wartungen planen und Problemmeldungen bearbeiten                                                                                                                                                     | `resources.maintenance.manage` |
+| **Ressourcen-Berichte exportieren** | Die [Statistik](resources/statistics.md) aller Mitglieder sehen und den [CSV-Export](resources/csv-export.md) nutzen. Zusammen mit **Abrechnung lesen** auch für Transaktionen, mit E-Mail-Adressen. | `resources.reports.export`     |
 
 ### Benutzer
 

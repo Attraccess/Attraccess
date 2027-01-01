@@ -88,9 +88,10 @@ function setup(initial: StoredDashboardPin[] = [], resources: Record<number, str
     replacePins: jest.fn(async (_userId, next) => {
       pins = next;
     }),
-    deleteResourcePins: jest.fn(async (_userId, ids) => {
-      pins = pins.filter((pin) => !(pin.itemType === 'resource' && ids.includes(pin.itemId)));
+    deletePins: jest.fn(async (_userId, itemType, ids) => {
+      pins = pins.filter((pin) => !(pin.itemType === itemType && ids.includes(pin.itemId)));
     }),
+    viewNames: jest.fn(async () => new Map<number, string>()),
     resourceNames: jest.fn(
       async (ids) => new Map(ids.filter((id) => id in resources).map((id) => [id, resources[id]])),
     ),
@@ -170,7 +171,7 @@ describe('DashboardPinsService', () => {
 
     expect(await service.getPins(7)).toEqual([page('/projects'), { ...resource('5'), resourceName: 'Lathe' }]);
 
-    expect(store.deleteResourcePins).toHaveBeenCalledWith(7, ['6'], scope);
+    expect(store.deletePins).toHaveBeenCalledWith(7, 'resource', ['6'], scope);
     expect(run).toHaveBeenCalledTimes(1);
     expect(pins().map((pin) => pin.itemId)).toEqual(['/projects', '5']);
   });

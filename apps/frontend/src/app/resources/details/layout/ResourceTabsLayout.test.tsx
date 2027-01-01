@@ -10,6 +10,7 @@ import { ApiError } from '@attraccess/react-query-client';
 const state = vi.hoisted(() => ({
   update: true,
   canDelete: true,
+  canReport: false,
   linkStarting: false,
   resource: undefined as unknown,
   loading: false,
@@ -29,7 +30,9 @@ vi.mock('../../../../hooks/useAuth', () => ({
   useAuth: () => ({
     user: { id: 1 },
     hasPermission: (permission: string) =>
-      (state.update && permission === 'resources.update') || (state.canDelete && permission === 'resources.delete'),
+      (state.update && permission === 'resources.update') ||
+      (state.canDelete && permission === 'resources.delete') ||
+      (state.canReport && permission === 'resources.reports.export'),
   }),
 }));
 vi.mock('../../../../components/toastProvider', () => ({
@@ -84,6 +87,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   state.update = true;
   state.canDelete = true;
+  state.canReport = false;
   state.linkStarting = false;
   state.resource = createMockResource({ id: 7, name: 'Printer' });
   state.loading = false;
@@ -96,7 +100,8 @@ beforeEach(() => {
 });
 afterEach(cleanup);
 function Location() {
-  return <output>{useLocation().pathname}</output>;
+  const { pathname, search } = useLocation();
+  return <output>{pathname + search}</output>;
 }
 function mount(path = '/resources/7') {
   return render(tree(path));
@@ -151,6 +156,12 @@ it('pins, opens QR actions and confirms resource deletion with cache refresh', a
     title: 'Resource deleted',
     description: 'Printer has been deleted.',
   });
+});
+it('opens the statistics of the resource with the permission to see those of others', async () => {
+  state.canReport = true;
+  mount();
+  await action('Statistics');
+  expect(screen.getByRole('status').textContent).toBe('/statistics?resources=7');
 });
 it('limits ordinary viewers to overview and history and hides management actions', () => {
   state.update = false;

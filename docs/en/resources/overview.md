@@ -58,14 +58,14 @@ You can also [hide a whole group](resources/resource-groups.md#hiding-a-group) f
 
 A [role](user-management/permissions.md) such as **Resource Manager** gives people these rights:
 
-| Permission                      | Allows                                                               |
-| ------------------------------- | -------------------------------------------------------------------- |
-| **Create Resources**            | Create resources                                                     |
-| **Update Resources**            | Change settings, documentation, groups and forms; use every resource |
-| **Delete Resources**            | Delete resources                                                     |
-| **Manage Resource Access**      | Manage introductions, introducers and maintainers                    |
-| **Manage Resource Maintenance** | Manage maintenance of every resource                                 |
-| **Export Resource Reports**     | Use the [CSV export](resources/csv-export.md)                        |
+| Permission                      | Allows                                                                                               |
+| ------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| **Create Resources**            | Create resources                                                                                     |
+| **Update Resources**            | Change settings, documentation, groups and forms; use every resource                                 |
+| **Delete Resources**            | Delete resources                                                                                     |
+| **Manage Resource Access**      | Manage introductions, introducers and maintainers                                                    |
+| **Manage Resource Maintenance** | Manage maintenance of every resource                                                                 |
+| **Export Resource Reports**     | See everybody's [statistics](resources/statistics.md), use the [CSV export](resources/csv-export.md) |
 
 ## See Also
 

@@ -20,6 +20,8 @@ Sie öffnen es über **Dashboard** in der Seitenleiste. Sobald etwas darauf ist,
 
 **Noch schneller:** Öffnen Sie eine Seite oder eine Maschine und wählen Sie oben den **Stern** (**An Dashboard anheften**). Wählen Sie ihn erneut, um die Kachel zu entfernen.
 
+**Gespeicherte Statistik-Ansichten:** Öffnen Sie eine Ihrer [gespeicherten Ansichten](resources/statistics.md#gespeicherte-ansichten) und wählen Sie den Stern. Die Kachel öffnet die Ansicht so, wie sie dann gespeichert ist, und verschwindet, wenn Sie die Ansicht löschen.
+
 Eine einzelne Maschine fügen Sie in der Galerie über den Eintrag **Ressource** hinzu: Wählen Sie die Maschine unter **Ressource wählen**.
 
 ## Das Dashboard ändern
@@ -49,6 +51,8 @@ Sie sehen nur Widgets zu Seiten, die Sie öffnen dürfen. Die Standardgröße is
 | **Zuletzt verwendet**   | Die Maschinen, die Sie zuletzt benutzt haben, mit **Starten**, wo Sie gerade starten dürfen | Klein, **Mittel**, Groß |
 | **Ressource finden**    | Eine Suche nach Maschinen und Türen                                                         | **Mittel**, Groß        |
 | **Gerade in Benutzung** | Welche Maschinen gerade benutzt werden und, wenn Sie es sehen dürfen, von wem               | Klein, **Mittel**, Groß |
+| **Meine Nutzung**       | Ihre Stunden und Sitzungen heute und in diesem Jahr                                         | Klein, **Mittel**, Groß |
+| **Gesamtnutzung**       | Dasselbe für alle Mitglieder zusammen, mit **Ressourcen-Berichte exportieren**              | Klein, **Mittel**, Groß |
 | **Guthaben**            | Ihr Guthaben; in Mittel auch Ihre letzten 3 Buchungen                                       | **Klein**, Mittel       |
 | **Benutzer**            | Eine Suche nach Benutzern und **Benutzer einladen**, für Administratoren                    | **Mittel**, Groß        |
 | **Attractap-Status**    | Kartenleser, die sich seit 24 Stunden nicht verbunden haben, für Administratoren            | **Klein**, Mittel       |

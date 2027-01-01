@@ -3,6 +3,7 @@ import { Type } from 'class-transformer';
 import {
   IsDefined,
   IsIn,
+  IsObject,
   IsOptional,
   IsString,
   MaxLength,
@@ -16,17 +17,18 @@ import {
 import type { DashboardPinItemType, DashboardPinSize } from '@attraccess/application-models';
 import { DASHBOARD_WIDGET_ID_PATTERN } from '../../plugin-system/runtime/manifest-schema';
 
-export const DASHBOARD_PIN_ITEM_TYPES: DashboardPinItemType[] = ['page', 'resource', 'widget'];
+export const DASHBOARD_PIN_ITEM_TYPES: DashboardPinItemType[] = ['page', 'resource', 'widget', 'statistics-view'];
 export const DASHBOARD_PIN_OPERATIONS = ['add', 'remove', 'move', 'resize'] as const;
 export const DASHBOARD_PIN_SIZES: DashboardPinSize[] = ['small', 'medium', 'large'];
 export type DashboardPinOperationKind = (typeof DASHBOARD_PIN_OPERATIONS)[number];
 
 // A page is a route path of plain segments, without query, hash or traversal. A resource is a positive integer in
-// canonical form, so "7" and "007" cannot both be pinned. A widget is a lowercase kebab-case id of at most 64 characters.
+// canonical form, so "7" and "007" cannot both be pinned; so is the id of a saved statistics view. A widget is a lowercase kebab-case id of at most 64 characters.
 const ITEM_ID_PATTERNS: Record<DashboardPinItemType, RegExp> = {
   page: /^(\/[A-Za-z0-9_-]+)+$/,
   resource: /^[1-9][0-9]{0,14}$/,
   widget: DASHBOARD_WIDGET_ID_PATTERN,
+  'statistics-view': /^[1-9][0-9]{0,8}$/,
 };
 
 @ValidatorConstraint({ name: 'dashboardPinItemId' })
@@ -37,7 +39,7 @@ class DashboardPinItemIdConstraint implements ValidatorConstraintInterface {
   }
 
   defaultMessage(): string {
-    return 'itemId must be a route path for page pins, a resource id for resource pins and a widget id for widget pins';
+    return 'itemId must be a route path for page pins, a widget id for widget pins and an id for resource and view pins';
   }
 }
 
@@ -48,7 +50,7 @@ export class DashboardPinItemDto {
 
   @ApiProperty({
     description:
-      'The route path of a page pin (e.g. "/projects"), the id of a resource pin (e.g. "42"), or the id of a widget pin (e.g. "messages")',
+      'The route path of a page pin (e.g. "/projects"), the id of a resource or statistics view pin (e.g. "42"), or the id of a widget pin (e.g. "messages")',
     example: '/projects',
   })
   @IsString()
@@ -60,6 +62,9 @@ export class DashboardPinItemDto {
 export class DashboardPinDto extends DashboardPinItemDto {
   @ApiProperty({ description: 'The name of a pinned resource', required: false, example: 'Laser cutter' })
   resourceName?: string;
+
+  @ApiProperty({ description: 'The name of a pinned statistics view', required: false, example: 'Laser, last month' })
+  viewName?: string;
 
   @ApiProperty({
     enum: DASHBOARD_PIN_SIZES,
@@ -82,6 +87,8 @@ export class UpdateDashboardPinsDto {
 
   @ApiProperty({ type: DashboardPinItemDto })
   @IsDefined()
+  // An array would pass ValidateNested, which checks each of its entries.
+  @IsObject()
   @ValidateNested()
   @Type(() => DashboardPinItemDto)
   item!: DashboardPinItemDto;
@@ -92,6 +99,7 @@ export class UpdateDashboardPinsDto {
     description: 'For move: the pin to place the item before. Omit to move it to the end. Ignored by add and remove.',
   })
   @IsOptional()
+  @IsObject()
   @ValidateNested()
   @Type(() => DashboardPinItemDto)
   before?: DashboardPinItemDto;

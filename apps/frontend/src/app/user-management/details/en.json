@@ -140,5 +140,6 @@
     "description": "The server could not be reached or reported an error.",
     "retry": "Retry"
   },
-  "loading": "Loading user"
+  "loading": "Loading user",
+  "statistics": "Statistics"
 }

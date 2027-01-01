@@ -23,7 +23,7 @@
       "reports": {
         "export": {
           "label": "Export Resource Reports",
-          "description": "Opens the CSV export area: resource usage and hours reports; with billing.read and the billing license module also the billing transactions export (including user emails)"
+          "description": "Shows the statistics of all members and opens the CSV export area: resource usage and hours reports; with billing.read and the billing license module also the billing transactions export (including user emails)"
         }
       }
     },

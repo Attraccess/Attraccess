@@ -8,7 +8,7 @@ Do you need the numbers outside Attraccess, for example for an invoice, a fundin
 
 ## Exporting Data
 
-1. Open **CSV Export** in the sidebar.
+1. Open **Statistics** and click **CSV export** at the top of the page.
 2. Choose the period, for example **Last month**, or **Custom**.
 3. Click **Configure & Export** on the export you need.
 4. Check the preview. If you like, change the [columns](#choosing-columns) or pick a [template](#templates).

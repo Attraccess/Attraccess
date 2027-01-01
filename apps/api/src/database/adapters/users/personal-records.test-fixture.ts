@@ -51,6 +51,7 @@ export const REMOVED_TABLES = [
   'authentication_detail',
   'session',
   'dashboard_pin',
+  'statistics_saved_view',
   'passkey',
   'passkey_challenge',
   'password_history',
@@ -123,6 +124,13 @@ export async function seedPersonalRecords(source: DataSource): Promise<{ leaver:
       authentication_detail: { type: 'local_password' },
       session: { token: `token-${userId}`, expiresAt: LATER },
       dashboard_pin: { itemType: 'page', itemId: '/projects', position: 0 },
+      statistics_saved_view: {
+        name: 'Mine',
+        nameKey: 'mine',
+        period: 'last12m',
+        userIds: [],
+        resourceIds: [],
+      },
       passkey: { credentialId: `credential-${userId}`, publicKey: 'public', name: 'Phone' },
       passkey_challenge: { challenge: `challenge-${userId}`, expiresAt: LATER },
       password_history: { passwordHash: 'hash' },
@@ -286,9 +294,10 @@ export async function expectPersonalRecordsRemoved(
   source: DataSource,
   { leaver, stayer }: { leaver: SeededPerson; stayer: SeededPerson },
   before: Record<string, unknown[]>,
+  removedTables: readonly (typeof REMOVED_TABLES)[number][] = REMOVED_TABLES,
 ): Promise<void> {
-  const after = await rowsOf(source, [...REMOVED_TABLES, ...KEPT_TABLES]);
-  for (const table of REMOVED_TABLES) {
+  const after = await rowsOf(source, [...removedTables, ...KEPT_TABLES]);
+  for (const table of removedTables) {
     // One row of the leaver is gone, the other person's is as it was (a card has a pending reset and enrollment too).
     const perPerson = table === 'nfc_card_pending_change' ? 2 : 1;
     expect({ table, before: before[table].length, after: after[table].length }).toEqual({
