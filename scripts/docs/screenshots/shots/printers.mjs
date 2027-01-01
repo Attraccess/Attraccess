@@ -4,6 +4,9 @@ import { withAnswers } from '../answers.mjs';
 
 const cy = (name) => `[data-cy="${name}"]`;
 
+/** The printer's own card, with its header and tabs. */
+const tile = '[data-cy^="resource-card-plugin:printers"]';
+
 const field = (key, en, de, type = 'text') => ({ key, label: { en, de }, type, required: false });
 const setup = ['Bambu Lab', 'Prusa', 'OctoPrint', 'Klipper'].map((name, index) => ({
   id: ['bambu', 'prusalink', 'octoprint', 'moonraker'][index],
@@ -50,7 +53,7 @@ const machine = (t) => ({
 
 const slot = (index, type, color, more) => ({
   slot: index,
-  name: `Slot ${index + 1}`,
+  name: `A${index + 1}`,
   type,
   color,
   loaded: type !== null,
@@ -101,6 +104,16 @@ const withChanger = (t) => ({
   usedGrams: null,
 });
 
+/** The same printer at work. */
+const atWork = (t) => {
+  const { state, progress, remainingSeconds, fileName, layer, totalLayers, temperatures, usedGrams } = machine(t);
+  return {
+    ...withChanger(t),
+    ...{ state, progress, remainingSeconds, layer, totalLayers, temperatures, usedGrams },
+    fileName: fileName.replace('.bgcode', '.gcode.3mf'),
+  };
+};
+
 export default [
   {
     name: 'printers-add',
@@ -119,32 +132,19 @@ export default [
   },
   {
     name: 'printers-machine',
-    path: withAnswers({ '/printers/resources/1': machine }, '/resources/1'),
+    path: withAnswers({ '/printers/resources/1': atWork }, '/resources/1'),
     run: (page) => page.locator(cy('printers-card')).waitFor(),
-    clip: cy('printers-card'),
+    clip: tile,
     padding: 6,
   },
-  {
-    name: 'printers-filament',
+  ...['filament', 'heat', 'move'].map((screen) => ({
+    name: `printers-${screen}`,
     path: withAnswers({ '/printers/resources/1': withChanger }, '/resources/1'),
     run: async (page) => {
-      await page.locator(cy('printers-filament')).click();
-      await page.getByRole('dialog').waitFor();
+      await page.locator(cy(`printers-screen-${screen}`)).click();
+      if (screen === 'move') await page.locator(cy('printers-move-unlock')).click();
     },
-    clip: '[role="dialog"]',
-    padding: 0,
-  },
-  {
-    name: 'printers-move-heat',
-    path: withAnswers({ '/printers/resources/1': withChanger }, '/resources/1'),
-    run: async (page) => {
-      // Tall enough to show the whole window without scrolling.
-      await page.setViewportSize({ width: 1280, height: 1000 });
-      await page.locator(cy('printers-machine')).click();
-      await page.getByRole('dialog').waitFor();
-      await page.getByRole('dialog').getByRole('checkbox').check({ force: true });
-    },
-    clip: '[role="dialog"]',
-    padding: 0,
-  },
+    clip: tile,
+    padding: 6,
+  })),
 ];

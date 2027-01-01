@@ -1504,6 +1504,44 @@ If `onAction` takes longer than 4 s, throws or returns an invalid screen, the re
 screen. A timed-out action may still finish in your plugin, so make repeated actions safe. The screen also closes when the
 user signs out or the plugin is switched off for the resource or the reader.
 
+#### Drawn screens with tabs
+
+Readers with firmware 2.33.0 or later can show screens you draw yourself, with up to four tabs at the bottom. Check
+`supportsReaderTabs(ctx.capabilities)` and keep a plain screen for the other readers: there the host refuses `tabs` and
+`canvas`.
+
+```ts
+return {
+  screen: {
+    key: 'filament',
+    title: 'Printer',
+    status: { text: 'Ready', tone: 'success' },
+    headerButton: { id: 'light', symbol: 'light', selected: true },
+    tabs: [
+      { id: 'print', text: 'Print', symbol: 'print' },
+      { id: 'filament', text: 'Filament', symbol: 'filament', selected: true },
+    ],
+    body: {
+      t: 'canvas',
+      shapes: [
+        { line: [60, 120, 60, 200, 228, 200], color: '#1f79c1', width: 4 },
+        { box: [20, 20, 80, 90], symbol: 'spool', color: '#1f79c1', level: 64, id: 'edit', value: 0 },
+        { box: [20, 120, 80, 44], fill: 'surface-secondary', text: 'Load', id: 'load', value: 0 },
+      ],
+    },
+  },
+};
+```
+
+- **The canvas** is the whole `body`: 456 x 346 pixels in which you place boxes, lines and parts of a ring. Later shapes
+  lie over earlier ones, and every shape has to lie within it. Colours are names of the reader's theme or `#rrggbb`. A box
+  or part of a ring with an `id` is a button; make it at least 44 pixels wide and high.
+- **Tabs**, `status` beside the title and `headerButton` frame the screen. A tap on a tab calls `onAction` with its `id`;
+  answer with its screen. A tab with `attention` has a dot.
+- **`refreshScreen(ctx)`** of your provider returns the open screen as it looks now, or `null` to leave it. The host asks
+  every 1.5 s and sends it only if something changed. Keep it quick and read-only, and check the rights as in `onAction`.
+  It does not keep the person signed in, and the reader waits with a new picture while a finger is down.
+
 | Screen limit                          | Value                                               |
 | ------------------------------------- | --------------------------------------------------- |
 | Nodes (body and actions) / UI payload | 32 / 3072 bytes UTF-8                               |
@@ -1513,6 +1551,9 @@ user signs out or the plugin is switched off for the resource or the reader.
 | Timeline                              | 1500 minutes, 288 slices, 7 ticks, 5 legend entries |
 | `state`                               | 4096 bytes as JSON                                  |
 | Taps                                  | 40 per 10 s and reader; more are ignored            |
+| Canvas                                | 72 shapes, 2 to 4 points per line                   |
+| Tabs / text of a tab / `status`       | 4 / 12 / 20 characters                              |
+| UI payload with tabs                  | 3584 bytes UTF-8                                    |
 
 ### Time zone on readers
 

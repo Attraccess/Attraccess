@@ -104,7 +104,7 @@ Ein abgebrochener oder einfach fehlgeschlagener Druck sperrt die Ressource nicht
 
 ## Den Drucker benutzen
 
-Öffnen Sie die Ressource. Die Karte **3D-Drucker** zeigt Zustand, Fortschritt, Restzeit, Temperaturen, Kamera und das bisher verbrauchte Material.
+Öffnen Sie die Ressource. Die Karte **3D-Drucker** liegt unter der für Ihre Sitzung. Oben nennt sie den Drucker, seinen Zustand und die Temperaturen und schaltet das Licht. Darunter gibt es bis zu vier Ansichten: **Drucken**, **Filament**, **Heizen** und **Bewegen**. Sie sehen nur, was Ihr Drucker kann und Sie dürfen. **Drucken** zeigt Fortschritt, Restzeit, das bisher verbrauchte Material und die Kamera.
 
 ![Die Karte „3D-Drucker“ auf der Seite einer Ressource während eines laufenden Drucks](../../../_media/app/de/printers-machine.webp)
 
@@ -132,32 +132,39 @@ Eine geslicte Datei ist für ein Druckermodell gemacht und lässt sich nicht fü
 
 ### Das Filament wechseln
 
-Die Karte listet, was eingelegt ist, und markiert, was im Druckkopf ist. Zum Wechseln klicken Sie auf **Filament**.
+Öffnen Sie **Filament**. Jede Spule ist dort gezeichnet, wo sie im Drucker steckt, mit Material, Farbe und, wenn der Drucker es meldet, der restlichen Menge. Die Plätze heißen wie am Drucker: **A1** bis **A4** beim ersten AMS, **B1** bis **B4** beim zweiten, **Ext** für die externe Spule. Von jedem belegten Platz führt eine Linie zur Leiste darunter; die benutzte hat die Farbe ihres Filaments. Die Leiste handelt immer von dem Filament, das gerade geladen ist.
 
-![Das Fenster „Filament“ mit den Plätzen eines Materialwechslers](../../../_media/app/de/printers-filament.webp)
+![Die Ansicht „Filament“ mit vier Spulen, Linien von den Spulen und dem geladenen Filament in der Leiste darunter](../../../_media/app/de/printers-filament.webp)
 
-- **Laden** und **Entladen** heizen die Düse, bewegen das Filament und spülen die Düse. Das dauert Minuten. Das Fenster zeigt den Schritt; Sie können es inzwischen schließen.
-- **Material ändern** setzt Material und Farbe eines Platzes, damit Attraccess zu einer Datei den richtigen Platz vorschlägt. Erkennt ein Bambu-Drucker eine Spule an ihrem Chip, setzt er beides selbst, und es lässt sich nicht ändern.
-- **Spule neu einlesen** lässt ein AMS den Chip einer Spule noch einmal lesen.
-- **Trocknen starten** gibt es für AMS 2 Pro und AMS HT. Temperatur und Stunden sind passend zum Material vorgeschlagen. Während des Trocknens lässt sich kein Filament laden; **Trocknen beenden** geht immer.
-- Hält der Drucker wegen eines Problems mit dem Filament an, sagt das Fenster, was zu tun ist, zum Beispiel das Filament in den Druckkopf zu schieben. Ein Bambu-Drucker ohne AMS bittet immer so um Ihre Mithilfe. Klicken Sie danach auf **Erneut versuchen**, oder auf **Erledigt, weiter**, wenn gefragt wird, ob Filament ausgetreten ist. **Abbrechen** beendet den Wechsel und schaltet die Düse aus. Klipper- und OctoPrint-Drucker machen mit **Fortsetzen** weiter.
+- **Laden** unter einer Spule und **Entladen** in der Leiste heizen die Düse, bewegen das Filament und spülen die Düse. Das dauert Minuten. Die Leiste zeigt die Schritte; Sie können die Seite inzwischen verlassen.
+- Der **Stift** an einer Spule setzt ihr Material und ihre Farbe, damit Attraccess zu einer Datei den richtigen Platz vorschlägt. Erkennt ein Bambu-Drucker eine Spule an ihrem Chip, setzt er beides selbst, und es lässt sich nicht ändern. **Chip neu lesen** lässt ein AMS den Chip noch einmal lesen.
+- Bei mehreren Materialwechslern wählen Sie oben einen aus. Ein Punkt markiert den, der benutzt wird.
+- **Trocknen** gibt es für AMS 2 Pro und AMS HT. Temperatur und Stunden sind passend zum Material vorgeschlagen. Während des Trocknens lässt sich kein Filament laden; **Trocknen beenden** geht immer.
+- Hält der Drucker wegen eines Problems mit dem Filament an, sagt die Leiste, was zu tun ist, zum Beispiel das Filament in den Druckkopf zu schieben. Ein Bambu-Drucker ohne AMS bittet immer so um Ihre Mithilfe. Klicken Sie danach auf **Noch einmal**, oder auf **Erledigt, weiter**, wenn gefragt wird, ob Filament ausgetreten ist. **Abbrechen** beendet den Wechsel und schaltet die Düse aus. Klipper- und OctoPrint-Drucker machen mit **Fortsetzen** weiter.
 
-Drucker, die nicht selbst laden können, zeigen, wie es mit **Bewegen und heizen** von Hand geht.
+Drucker, die nicht selbst laden können, zeigen, wie es mit **Heizen** von Hand geht. Drucker mit zwei Düsen zeigen ihre Spulen, geladen und entladen wird aber an ihrem eigenen Bildschirm.
 
 Filament, das außerhalb eines Drucks geladen, gespült oder extrudiert wird, wird nicht gezählt und nicht abgerechnet.
 
-### Bewegen und heizen
+### Heizen und Filament bewegen
 
-Unter **Bewegen und heizen** stellen Sie Temperaturen ein, extrudieren und bewegen die Achsen.
-
-![Das Fenster „Bewegen und heizen“ mit Temperaturen, Extrudieren und Bewegung](../../../_media/app/de/printers-move-heat.webp)
+![Die Ansicht „Heizen“ mit den Temperaturen von Düse und Bett und den Schaltflächen zum Bewegen des Filaments](../../../_media/app/de/printers-heat.webp)
 
 > [!WARNING]
-> Bewegen und heizen Sie nur einen Drucker, neben dem Sie stehen, und beginnen Sie mit dem kleinsten Schritt. Die Heizungen **bleiben an, bis jemand sie ausschaltet**, auch wenn Ihre Sitzung endet. Klicken Sie auf **Aus**, bevor Sie gehen.
+> Heizen und bewegen Sie nur einen Drucker, neben dem Sie stehen. Die Heizungen **bleiben an, bis jemand sie ausschaltet**, auch wenn Ihre Sitzung endet. Klicken Sie auf **Aus**, bevor Sie gehen.
 
-- **Temperaturen:** Wählen Sie ein Material oder geben Sie die Grad ein. Während eines Filamentwechsels stellt der Drucker sie selbst ein. Die Düse nimmt 150 bis 300 °C an, das Bett 30 bis 110 °C, oder weniger, wenn der Drucker weniger erlaubt; 0 schaltet aus.
-- **Filament bewegen:** 5, 10 oder 50 mm extrudieren oder zurückziehen. Die Düse muss mindestens 170 °C heiß sein.
-- **Bewegung:** Bestätigen Sie, dass nichts im Weg ist, klicken Sie auf **Grundstellung anfahren** und bewegen Sie dann um 1, 10 oder 50 mm. Der Abstand zwischen Düse und Bett ändert sich um höchstens 10 mm auf einmal. Die Schaltflächen nennen, was sich wohin bewegt, wie Sie es von vorn am Drucker sehen.
+- **Temperaturen:** Wählen Sie ein Material, ändern Sie die Grad mit **-** und **+** oder tippen Sie sie ein. Während eines Filamentwechsels stellt der Drucker sie selbst ein. Die Düse nimmt 150 bis 300 °C an, das Bett 30 bis 110 °C, oder weniger, wenn der Drucker weniger erlaubt.
+- **Filament bewegen:** 10 oder 50 mm Filament vorschieben oder zurückziehen. Die Düse muss mindestens 170 °C heiß sein.
+
+### Die Achsen bewegen
+
+![Die Ansicht „Bewegen“ mit dem runden Feld für den Druckkopf und den Schaltflächen für das Bett](../../../_media/app/de/printers-move.webp)
+
+1. Sehen Sie nach, ob der Bauraum frei ist, und klicken Sie auf **Ja, Bewegung freigeben**.
+2. Klicken Sie auf das Haus in der Mitte, um die Grundstellung anzufahren.
+3. Klicken Sie auf einen Teil des runden Feldes: Der innere Ring bewegt um 1 mm, der äußere um 10 mm. Die Schaltflächen daneben ändern den Abstand zwischen Düse und Bett. Sie nennen, was sich wohin bewegt, wie Sie es von vorn am Drucker sehen.
+
+Die Bewegung sperrt sich wieder, wenn der Drucker etwas anderes beginnt oder Sie die Ansicht verlassen. **Sperren** tut es sofort.
 
 Filament, Bewegen und Heizen gehen, solange der Drucker bereit ist oder nachdem ein Druck fertig, fehlgeschlagen oder abgebrochen ist. Ist ein Druck **pausiert**, geht alles außer Achsen bewegen und Trocknen. Während der Drucker druckt, geht nichts davon.
 
@@ -196,7 +203,17 @@ Sie können bis zu 100 Dateien behalten: Modelle und hochgeladene geslicte Datei
 
 Lesegeräte zeigen Fortschritt und Restzeit eines Drucks an der Ressource. Läuft eine Sitzung, zeigt das Lesegerät stattdessen, wer die Ressource benutzt. Ohne Anmeldung nennt das Plugin weder eine Datei noch eine Person.
 
-Touch-Lesegeräte mit [Plugin-Bildschirmen](plugins/plugin-readers.md) haben die Kachel **3D-Drucker**: Zustand, Fortschritt und Temperaturen, **Pausieren**, **Fortsetzen**, **Druck abbrechen** mit Rückfrage, Licht, **Filament**, **Bewegen und heizen** und **Meine Datei drucken** für Ihre Dateien, die für diesen Drucker bereit sind. Kann Attraccess nicht erkennen, welcher Materialplatz passt, fragt das Lesegerät für jede Farbe nach dem Platz. Hat die Datei mehrere Platten, starten Sie sie in der Web-App. Das Lesegerät zeigt einen Bildschirm so, wie er beim Öffnen war; **Aktualisieren** zeigt, wie weit der Drucker ist. Getrocknet wird am Lesegerät mit der vorgeschlagenen Temperatur und Zeit; andere wählen Sie in der Web-App. Auch Verwalter brauchen hier eine laufende Sitzung. Attractap Lite zeigt nichts Zusätzliches.
+Touch-Lesegeräte mit [Plugin-Bildschirmen](plugins/plugin-readers.md) haben die Kachel **3D-Drucker**. Ab Firmware 2.33.0 öffnet sie dieselben vier Ansichten wie die Web-App, die sich von selbst aktualisieren:
+
+| **Drucken**                                                                                                              | **Filament**                                                                                                  |
+| ------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------- |
+| ![Ein laufender Druck mit Fortschritt, Restzeit und zwei Schaltflächen](../../../_media/attractap/de/printer-print.webp) | ![Vier Spulen mit Linien zum geladenen Filament darunter](../../../_media/attractap/de/printer-filament.webp) |
+
+- **Drucken:** Fortschritt, **Pausieren**, **Fortsetzen** und **Druck abbrechen** mit Rückfrage sowie **Datei auswählen** für Ihre Dateien, die für diesen Drucker bereit sind. Kann Attraccess nicht erkennen, welcher Materialplatz passt, fragt das Lesegerät für jede Farbe nach dem Platz. Hat die Datei mehrere Platten, starten Sie sie in der Web-App.
+- **Filament:** **Laden**, **Entladen**, Trocknen und die Antworten, wenn der Drucker Hilfe braucht. Tippen Sie auf eine Spule, um Material und Farbe zu ändern.
+- **Heizen** und **Bewegen** gehen wie in der Web-App; die Lampe oben schaltet das Licht.
+
+Ein Kamerabild zeigt das Lesegerät nicht. Auch Verwalter brauchen hier eine laufende Sitzung. Ältere Touch-Lesegeräte zeigen dieselben Funktionen als einfache Listen von Schaltflächen, so wie sie beim Öffnen waren; **Aktualisieren** zeigt, wie weit der Drucker ist, und getrocknet wird mit der vorgeschlagenen Temperatur und Zeit. Attractap Lite zeigt nichts Zusätzliches.
 
 ## Verlauf und Meldungen
 

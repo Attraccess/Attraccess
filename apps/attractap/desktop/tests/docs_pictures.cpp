@@ -281,15 +281,15 @@ private:
         reader.display.capture(reader.output, name);
     }
 
-    // ----- What the reservations plugin adds -----------------------------------------------------------------------------
-    void slot(const char *place, const char *key, const JsonDocument &tree)
+    // ----- What the reservations and printers plugins add ----------------------------------------------------------------
+    void slot(const char *place, const char *key, const JsonDocument &tree, const char *owner = "reservations", int resource = Laser)
     {
         static uint32_t revision = 0;
         JsonDocument doc;
-        doc["resourceId"] = Laser;
+        doc["resourceId"] = resource;
         doc["slot"] = place;
         doc["revision"] = ++revision;
-        doc["owner"] = "reservations";
+        doc["owner"] = owner;
         doc["key"] = key;
         doc["serverNowMs"] = Now * 1000;
         doc["tree"] = tree;
@@ -311,22 +311,39 @@ private:
         node["text"] = text;
         slot(place, "text", node);
     }
-    // A booking screen from the fixtures the plugin's screens are checked with, for our machine.
+    // A screen from the fixtures the plugins' screens are checked with, for our machine.
+    void pluginScreen(const char *name, const char *fixture, int resource, const std::string &title, std::initializer_list<const char *> fixtureNames)
+    {
+        std::string text = readFile(std::filesystem::path(ATTRACTAP_UI_FIXTURES) / "screens" / (std::string(fixture) + "-" + reader.userLocale + ".json"));
+        for (const std::string machine : fixtureNames)
+            for (size_t at; (at = text.find(machine)) != std::string::npos;) text.replace(at, machine.size(), title);
+        JsonDocument doc;
+        if (deserializeJson(doc, text, DeserializationOption::NestingLimit(32))) throw std::runtime_error("Unreadable fixture");
+        doc["payload"]["cardSessionId"] = CardSession;
+        doc["payload"]["resourceId"] = resource;
+        JsonDocument payload;
+        payload.set(doc["payload"]);
+        push("UI_SCREEN_OPEN", payload);
+        take(name, Display::pluginScreen, {});
+    }
     void reservation(const char *name, const char *fixture)
     {
         open(laser());
         reservationTile(t("2 bookings of yours", "2 eigene Buchungen"));
         tap(t("Reserve", "Reservieren"));
-        std::string text = readFile(std::filesystem::path(ATTRACTAP_UI_FIXTURES) / "screens" / (std::string(fixture) + "-" + reader.userLocale + ".json"));
-        for (const std::string machine : {"Laser cutter", "Lasercutter"})
-            for (size_t at; (at = text.find(machine)) != std::string::npos;) text.replace(at, machine.size(), laser().name);
-        JsonDocument doc;
-        if (deserializeJson(doc, text, DeserializationOption::NestingLimit(32))) throw std::runtime_error("Unreadable fixture");
-        doc["payload"]["cardSessionId"] = CardSession;
-        JsonDocument payload;
-        payload.set(doc["payload"]);
-        push("UI_SCREEN_OPEN", payload);
-        take(name, Display::pluginScreen, {});
+        pluginScreen(name, fixture, Laser, laser().name, {"Laser cutter", "Lasercutter"});
+    }
+    void printerPage(const char *name, const char *fixture)
+    {
+        const Resource bambu{Printer, "Bambu Lab H2S", "340 × 320 × 340 mm"};
+        open(bambu);
+        JsonDocument tile;
+        tile["t"] = "button";
+        tile["id"] = "printer";
+        tile["text"] = t("3D printer", "3D-Drucker");
+        slot("resource.details.actions", "tile", tile, "printers", Printer);
+        tap(t("3D printer", "3D-Drucker"));
+        pluginScreen(name, fixture, Printer, bambu.name, {"H2S Workshop"});
     }
 
     // ----- Signing in, starting and stopping --------------------------------------------------------------------------
@@ -728,6 +745,8 @@ private:
     void reserveTime() { reservation("reserve-time", "time"); }
     void reserveOwnBookings() { reservation("reserve-own-bookings", "own-bookings"); }
     void reserveBooking() { reservation("reserve-booking", "booking"); }
+    void printerPrint() { printerPage("printer-print", "printer-printing"); }
+    void printerFilament() { printerPage("printer-filament", "printer-filament"); }
 };
 
 const std::vector<std::pair<const char *, void (Pictures::*)()>> &Pictures::all()
@@ -755,6 +774,8 @@ const std::vector<std::pair<const char *, void (Pictures::*)()>> &Pictures::all(
         {"reserve-time", &Pictures::reserveTime},
         {"reserve-own-bookings", &Pictures::reserveOwnBookings},
         {"reserve-booking", &Pictures::reserveBooking},
+        {"printer-print", &Pictures::printerPrint},
+        {"printer-filament", &Pictures::printerFilament},
         {"usage-end-form", &Pictures::usageEndForm},
         {"supervision-request", &Pictures::supervisionRequest},
         {"manage", &Pictures::manage},

@@ -104,7 +104,7 @@ A cancelled or simply failed print does not block the resource. OctoPrint and Kl
 
 ## Use the printer
 
-Open the resource. The card **3D printer** shows the state, progress, time left, temperatures, the camera and the material used so far.
+Open the resource. The card **3D printer** lies below the one for your session. At the top it names the printer, its state and the temperatures, and switches the light. Below are up to four screens: **Print**, **Filament**, **Heat** and **Move**. You see only what your printer and your rights allow. **Print** shows the progress, the time left, the material used so far and the camera.
 
 ![The card 3D printer on the page of a resource while a print is running](../../../_media/app/en/printers-machine.webp)
 
@@ -132,32 +132,39 @@ A sliced file is made for one printer model and cannot be converted for another,
 
 ### Change the filament
 
-The card lists what is loaded and marks what is in the print head. Press **Filament** to change it.
+Open **Filament**. Every spool is drawn where it is in the printer, with its material, its colour and, if the printer reports it, how much is left. Slots are called as on the printer: **A1** to **A4** for the first AMS, **B1** to **B4** for the second, **Ext** for the external spool. A line leads from each filled slot to the bar below, and the one in use has the colour of its filament. The bar is always about the filament that is loaded now.
 
-![The window Filament with the slots of a material changer](../../../_media/app/en/printers-filament.webp)
+![The screen Filament with four spools, lines from the spools and the loaded filament in the bar below](../../../_media/app/en/printers-filament.webp)
 
-- **Load** and **Unload** heat the nozzle, move the filament and clean the nozzle. That takes minutes. The window shows the step; you can close it meanwhile.
-- **Change material** sets the material and colour of a slot, so that Attraccess suggests the right slot for a file. If a Bambu printer knows a spool by its tag, it sets both by itself and they cannot be changed.
-- **Read spool again** makes an AMS read the tag of a spool once more.
-- **Start drying** is offered for the AMS 2 Pro and AMS HT. Temperature and hours are suggested for the material. While it dries, no filament can be loaded; **Stop drying** always works.
-- If the printer stops because of a filament problem, the window says what to do, for example to push the filament into the print head. A Bambu printer without an AMS always asks for your hands like this. Do it and press **Retry**, or **Done, continue** if you are asked whether filament has come out. **Cancel** ends the change and switches the nozzle off. Klipper and OctoPrint printers go on with **Resume**.
+- **Load** under a spool and **Unload** in the bar heat the nozzle, move the filament and clean the nozzle. That takes minutes. The bar shows the steps; you can leave the page meanwhile.
+- The **pencil** at a spool sets its material and colour, so that Attraccess suggests the right slot for a file. If a Bambu printer knows a spool by its tag, it sets both by itself and they cannot be changed. **Read tag again** makes an AMS read the tag once more.
+- With several material changers, choose one at the top. A dot marks the one in use.
+- **Dry** is offered for the AMS 2 Pro and AMS HT. Temperature and hours are suggested for the material. While it dries, no filament can be loaded; **Stop drying** always works.
+- If the printer stops because of a filament problem, the bar says what to do, for example to push the filament into the print head. A Bambu printer without an AMS always asks for your hands like this. Do it and press **Try again**, or **Done, continue** if you are asked whether filament has come out. **Cancel** ends the change and switches the nozzle off. Klipper and OctoPrint printers go on with **Resume**.
 
-Printers that cannot load by themselves show how to do it by hand with **Move and heat**.
+Printers that cannot load by themselves show how to do it by hand with **Heat**. Printers with two nozzles show their spools, but load and unload on their own screen.
 
 Filament that is loaded, purged or extruded outside of a print is not counted and not billed.
 
-### Move and heat
+### Heat and push filament
 
-Press **Move and heat** for the temperatures, for extruding and for moving the axes.
-
-![The window Move and heat with temperatures, extruding and movement](../../../_media/app/en/printers-move-heat.webp)
+![The screen Heat with the temperatures of nozzle and bed and the buttons to push filament](../../../_media/app/en/printers-heat.webp)
 
 > [!WARNING]
-> Only move and heat a printer you stand next to, and begin with the smallest step. The heaters **stay on until somebody switches them off**, also when your session ends. Press **Off** before you leave.
+> Only heat and move a printer you stand next to. The heaters **stay on until somebody switches them off**, also when your session ends. Press **Off** before you leave.
 
-- **Temperatures:** choose a material or enter the degrees. During a change of filament the printer sets them itself. The nozzle takes 150 to 300 °C and the bed 30 to 110 °C, or less if the printer allows less; 0 switches off.
-- **Push filament:** extrude or retract 5, 10 or 50 mm. The nozzle has to be at least 170 °C hot.
-- **Movement:** tick that nothing is in the way, press **Home all axes**, then move by 1, 10 or 50 mm. The distance between nozzle and bed changes by at most 10 mm at a time. The buttons name what moves and where to as you see it from the front of the printer.
+- **Temperatures:** choose a material, change the degrees with **-** and **+** or type them. During a change of filament the printer sets them itself. The nozzle takes 150 to 300 °C and the bed 30 to 110 °C, or less if the printer allows less.
+- **Push filament:** push 10 or 50 mm of filament forward or pull it back. The nozzle has to be at least 170 °C hot.
+
+### Move the axes
+
+![The screen Move with the round pad for the print head and the buttons for the bed](../../../_media/app/en/printers-move.webp)
+
+1. Look whether the build space is clear and press **Yes, unlock movement**.
+2. Press the house in the middle to home the printer.
+3. Press a part of the pad: the inner ring moves 1 mm, the outer one 10 mm. The buttons beside it change the distance between nozzle and bed. They name what moves and where to as you see it from the front of the printer.
+
+Movement locks itself again when the printer starts something else or you leave the screen. **Lock** does it at once.
 
 Filament, movement and heating work while the printer is ready, or after a print has finished, failed or been cancelled. While a print is **paused**, everything works except moving the axes and drying. While the printer prints, none of it works.
 
@@ -196,7 +203,17 @@ You can keep up to 100 files: models and uploaded sliced files, results do not c
 
 Readers show the progress and the time left of a print on the resource. While a session is running, the reader shows who is using the resource instead. Nothing the plugin shows to a signed-out person names a file or a person.
 
-Touch readers with [plugin screens](plugins/plugin-readers.md) have the tile **3D printer**: state, progress and temperatures, **Pause**, **Resume**, **Cancel print** with a second question, the light, **Filament**, **Move and heat**, and **Print my file** for your files that are ready for that printer. If Attraccess cannot tell which material slot fits, the reader asks for the slot of each colour. If the file has several plates, start it in the web app. The reader shows a screen as it was when it was opened; **Refresh** shows how far the printer is. The reader dries with the suggested temperature and time; choose others in the web app. Managers need a running session here too. Attractap Lite shows nothing extra.
+Touch readers with [plugin screens](plugins/plugin-readers.md) have the tile **3D printer**. From firmware 2.33.0 it opens the same four screens as the web app, kept up to date by themselves:
+
+| **Print**                                                                                                    | **Filament**                                                                                               |
+| ------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------- |
+| ![A running print with progress, time left and two buttons](../../../_media/attractap/en/printer-print.webp) | ![Four spools with lines to the loaded filament below](../../../_media/attractap/en/printer-filament.webp) |
+
+- **Print:** the progress, **Pause**, **Resume** and **Cancel print** with a second question, and **Choose a file** for your files that are ready for that printer. If Attraccess cannot tell which material slot fits, the reader asks for the slot of each colour. If the file has several plates, start it in the web app.
+- **Filament:** **Load**, **Unload**, drying and the answers when the printer needs help. Tap a spool to change its material and colour.
+- **Heat** and **Move** work as in the web app; the lamp at the top switches the light.
+
+The reader has no camera picture. Managers need a running session here too. Older touch readers show the same functions as plain lists of buttons, as they were when the screen was opened; **Refresh** shows how far the printer is, and drying uses the suggested temperature and time. Attractap Lite shows nothing extra.
 
 ## History and messages
 
