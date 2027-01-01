@@ -32,7 +32,7 @@ interface SavedViewsProps {
   isChanged: boolean;
   /** What a save stores: the filters shown, without people for viewers who cannot choose them. */
   current: StatisticsViewFiltersDto;
-  /** The address has a filter that cannot be read, so there is nothing certain to save. */
+  /** The address has a filter that cannot be read, or not yet those of its view: there is nothing certain to save. */
   isSaveDisabled: boolean;
   canSeeOthers: boolean;
   hideNames: boolean;

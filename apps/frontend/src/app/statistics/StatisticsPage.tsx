@@ -50,7 +50,8 @@ export function StatisticsPage() {
   const views = useStatisticsViews();
   const startView = useStartView(views);
   const openViewId = viewIdOf(filters.searchParams);
-  const openView = views.data?.find((view) => view.id === openViewId);
+  // While it waits the address does not have the filters of its view yet, so nothing may be compared or saved.
+  const openView = startView.isWaiting ? undefined : views.data?.find((view) => view.id === openViewId);
   const shown = filtersOf(filters.searchParams);
   // Viewers who only see their own figures cannot choose people, so those make no difference to them.
   const applied = (given: StatisticsViewFiltersDto) => (canSeeOthers ? given : { ...given, userIds: [] });
@@ -153,7 +154,7 @@ export function StatisticsPage() {
             openView={openView}
             isChanged={isChanged}
             current={current}
-            isSaveDisabled={filters.isInvalid}
+            isSaveDisabled={filters.isInvalid || startView.isWaiting}
             canSeeOthers={canSeeOthers}
             hideNames={hideNames}
             knownResources={data?.resources}

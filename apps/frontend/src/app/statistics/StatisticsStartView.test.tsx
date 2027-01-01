@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import {
   byCy,
+  closePanel,
   goBack,
   lastQuery,
   openMore,
@@ -88,15 +89,22 @@ it('stays on the standard when a view becomes the start view meanwhile, also aft
 it('waits for the views as they are stored now, not those of an earlier visit', async () => {
   state.viewsStale = true;
   state.views = [savedView(2, 'Old', { resourceIds: [5] }, true)];
-  renderPage();
-  expect(url).toBe('/statistics');
+  renderPage('/statistics?view=2');
+  expect(url).toBe('/statistics?view=2');
   expect(state.allQuery).not.toHaveBeenCalled();
+  // The address does not have the view's filters yet, so it is not a changed one that a save could overwrite.
+  expect(viewsButton()).toHaveAccessibleName('Saved views');
+  expect(byCy('statistics-reset')).toBeNull();
+  await userEvent.click(viewsButton());
+  expect(byCy('statistics-view-save-changes')).toBeNull();
+  expect(byCy('statistics-view-save-as')).toBeDisabled();
+  await closePanel();
   expect(state.viewsOptions).toMatchObject({ refetchOnMount: 'always' });
 
   state.viewsStale = false;
-  state.views = [savedView(3, 'New', { resourceIds: [4] }, true)];
+  state.views = [savedView(2, 'New', { resourceIds: [4] }, true)];
   await renderAgain();
-  expect(url).toBe('/statistics?period=lastMonth&resources=4&view=3');
+  expect(url).toBe('/statistics?period=lastMonth&resources=4&view=2');
 });
 
 it('opens the view of a tile once the views can be loaded again, never as a changed one', async () => {

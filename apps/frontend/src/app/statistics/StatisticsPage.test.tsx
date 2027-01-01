@@ -214,7 +214,7 @@ it('returns to the figures before when going back after a filter was changed', a
   await goBack();
   expect(url).toBe('/statistics?members.sort=name%3Aasc&period=last12m&maxHours=48');
   await goBack();
-  expect(url).toBe('/statistics?members.page=2&members.sort=name%3Aasc');
+  expect(url).toBe('/statistics?members.page=2&members.sort=name%3Aasc&period=last12m');
 });
 
 it('selects several people from the searched list as one step in the history, and clears them', async () => {

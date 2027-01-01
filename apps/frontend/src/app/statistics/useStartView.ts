@@ -1,7 +1,7 @@
 import { StatisticsViewDto } from '@attraccess/react-query-client';
 import { useEffect } from 'react';
 import { useLocation, useSearchParams } from 'react-router-dom';
-import { hasNoFilters, STANDARD_FILTERS, viewIdOf, withFilters } from './viewFilters';
+import { hasNoFilters, viewIdOf, withFilters, withPeriod } from './viewFilters';
 
 interface ViewsQuery {
   data?: StatisticsViewDto[];
@@ -32,9 +32,10 @@ export function useStartView(views: ViewsQuery) {
   // Not a layout effect: on the first mount the router does not listen yet while those run.
   useEffect(() => {
     if (!saved) return;
-    const next = target?.filters ?? STANDARD_FILTERS;
+    const open = (params: URLSearchParams) =>
+      target ? withFilters(params, target.filters, target.id) : withPeriod(params);
     const entry: EntryState = { isViewGone: !target && viewId !== undefined };
-    setSearchParams((params) => withFilters(params, next, target?.id), { replace: true, state: entry });
+    setSearchParams(open, { replace: true, state: entry });
   }, [saved, target, viewId, setSearchParams]);
 
   return {

@@ -60,7 +60,7 @@ export function withFilters(
 export function withPeriod(params: URLSearchParams): URLSearchParams {
   if (params.has('period')) return params;
   const next = new URLSearchParams(params);
-  // A view that is only named was not applied, as the views could not be loaded. The figures are not its own.
+  // A view that is only named was not applied: it is gone, or could not be loaded. The figures are not its own.
   if (hasNoFilters(params)) next.delete(VIEW_PARAM);
   next.set('period', DEFAULT_PERIOD);
   return next;

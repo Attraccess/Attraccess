@@ -36,7 +36,9 @@ export function useViewSummary(
     let people: string | false = false;
     if (canSeeOthers) people = names.peopleLine(userIds);
     else if (userIds.length > 0) people = t('selectedPeople', { count: userIds.length });
-    const group = groupId && (groups?.find(({ id }) => id === groupId)?.name ?? t('group.unknown', { id: groupId }));
+    // Before the groups are read nothing says whether the group exists.
+    const unknownGroup = groups ? t('group.unknown', { id: groupId }) : `#${groupId}`;
+    const group = groupId && (groups?.find(({ id }) => id === groupId)?.name ?? unknownGroup);
     return [
       periodText(filters.period, filters.start, filters.end),
       people,
