@@ -22,6 +22,7 @@ describe('classifySmtpFailure', () => {
     [{ code: 'EENVELOPE', responseCode: 550, command: 'MAIL FROM' }, SmtpFailureCode.SenderRefused],
     [{ code: 'EENVELOPE', command: 'API' }, SmtpFailureCode.SenderRefused],
     [{ code: 'EENVELOPE', responseCode: 550, command: 'RCPT TO' }, SmtpFailureCode.RecipientRefused],
+    [{ code: 'EENVELOPE', responseCode: 554, command: 'DATA' }, SmtpFailureCode.Other],
     [{ code: 'EMESSAGE', responseCode: 554 }, SmtpFailureCode.Other],
     [{}, SmtpFailureCode.Other],
   ])('%o is %s', (fields, expected) => {

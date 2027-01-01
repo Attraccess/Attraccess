@@ -42,6 +42,8 @@ export function classifySmtpFailure(error: unknown, connection: SmtpConnectionSe
     return SmtpFailureCode.LoginRefused;
   }
   if (code === 'EENVELOPE') {
+    // The answer to the message itself, often a spam or policy rule, says nothing about the addresses.
+    if (command === 'DATA') return SmtpFailureCode.Other;
     // Without a server answer nodemailer itself refused the address; the recipient was validated before.
     return command === 'RCPT TO' ? SmtpFailureCode.RecipientRefused : SmtpFailureCode.SenderRefused;
   }
