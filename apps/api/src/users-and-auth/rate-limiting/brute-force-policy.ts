@@ -9,6 +9,7 @@ export type RateLimitScope =
   | 'unverified_email_change'
   | 'password_reset_complete'
   | 'delete_account_confirm'
+  | 'link_check'
   | 'sso_link_account'
   | 'sso_provisioning';
 

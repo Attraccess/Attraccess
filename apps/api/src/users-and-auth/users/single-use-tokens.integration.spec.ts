@@ -339,15 +339,14 @@ describe('single-use reset and verification tokens (integration)', () => {
       expect(await persisted(user.id)).toMatchObject({ passwordResetToken: null, passwordResetTokenExpiresAt: null });
     });
 
-    it('consumes the reset token even when the password-changed email fails', async () => {
+    it('changes the password and uses up the reset token also when the password-changed email fails', async () => {
       const user = await createLocalUser();
       const token = await auth.generatePasswordResetToken(user.email);
       jest.spyOn(emailService, 'sendPasswordChangedEmail').mockRejectedValueOnce(new Error('SMTP down'));
 
-      await expect(
-        passwords.changePasswordViaResetToken(user.id, { token, password: FIRST_RESET_PASSWORD }),
-      ).rejects.toThrow('SMTP down');
+      await passwords.changePasswordViaResetToken(user.id, { token, password: FIRST_RESET_PASSWORD });
 
+      expect(await passwordMatches(user.id, FIRST_RESET_PASSWORD)).toBe(true);
       expect(await persisted(user.id)).toMatchObject({ passwordResetToken: null, passwordResetTokenExpiresAt: null });
       await expect(
         passwords.changePasswordViaResetToken(user.id, { token, password: SECOND_RESET_PASSWORD }),

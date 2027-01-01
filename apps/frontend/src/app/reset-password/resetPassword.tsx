@@ -1,97 +1,149 @@
-import { useCallback, useMemo, useState } from 'react';
-import { Button, useUrlQuery } from '@attraccess/plugins-frontend-ui';
-import { useNavigate } from 'react-router-dom';
+import { useMemo, useRef, useState } from 'react';
+import { Button, useTranslations, useUrlQuery } from '@attraccess/plugins-frontend-ui';
+import { Form } from '@heroui/react';
+import { useQueryClient } from '@tanstack/react-query';
+import {
+  checkPasswordResetToken,
+  useChangePasswordViaResetToken,
+  useGetCurrentKey,
+} from '@attraccess/react-query-client';
+import { PolicyError } from '@attraccess/shared';
 import { Loading } from '../loading';
-import { Card, Form } from '@heroui/react';
-import { useTranslations } from '@attraccess/plugins-frontend-ui';
 import { PasswordField } from '../../components/PasswordField';
+import { extractPolicyErrors } from '../../utils/policyErrors';
+import { getApiErrorMessage } from '../../utils/apiError';
+import { DeadLinkNotice } from '../unauthorized/link-page/DeadLinkNotice';
+import { LinkPageHeading } from '../unauthorized/link-page/LinkPageHeading';
+import { LinkPageProblem } from '../unauthorized/link-page/LinkPageProblem';
+import { LinkProblemAlert } from '../unauthorized/link-page/LinkProblemAlert';
+import { SignInButton } from '../unauthorized/link-page/SignInButton';
+import { isDeadLinkError, isDeadLinkOnOpening } from '../unauthorized/link-page/linkError';
+import { useLinkCheck } from '../unauthorized/link-page/useLinkCheck';
+import { useAuth } from '../../hooks/useAuth';
 import en from './en.json';
 import de from './de.json';
-import { useChangePasswordViaResetToken } from '@attraccess/react-query-client';
-import { useToastMessage } from '../../components/toastProvider';
-import { PolicyError } from '@attraccess/shared';
-import { extractPolicyErrors } from '../../utils/policyErrors';
+
+const BLOCKED = 'PasswordResetBlockedAfterTwoFactorRecovery';
 
 export function ResetPassword() {
   const query = useUrlQuery();
-  const navigate = useNavigate();
+  const queryClient = useQueryClient();
+  const { isAuthenticated } = useAuth();
   const { t } = useTranslations({ en, de });
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [serverErrors, setServerErrors] = useState<PolicyError[]>([]);
+  const [submitError, setSubmitError] = useState<Error | null>(null);
+  // `isPending` only changes with the next render, and a second request would find the link used up.
+  const isSending = useRef(false);
 
   const token = useMemo(() => query.get('token'), [query]);
-  const userId = useMemo(() => query.get('userId'), [query]);
+  const userId = useMemo(() => {
+    const value = query.get('userId') ?? '';
+    return /^[1-9]\d*$/.test(value) ? Number(value) : null;
+  }, [query]);
+  const link = token && userId ? { token, userId } : null;
 
-  const toast = useToastMessage();
-
-  const {
-    mutate: changeMutation,
-    isPending,
-    isSuccess,
-  } = useChangePasswordViaResetToken(undefined, {
+  const change = useChangePasswordViaResetToken(undefined, {
+    // Offline it has to fail and say so, not wait and send itself later.
+    networkMode: 'always',
+    onSuccess: () => {
+      // The change ends every session of the account.
+      queryClient.invalidateQueries({ queryKey: [useGetCurrentKey] });
+    },
     onError: (error) => {
       const policyErrors = extractPolicyErrors(error);
       if (policyErrors) {
         setServerErrors(policyErrors);
         return;
       }
-      setServerErrors([]);
-      toast.error({
-        title: t('error.title'),
-        description: t('error.message'),
-      });
+      setSubmitError(error as Error);
+    },
+    onSettled: () => {
+      isSending.current = false;
     },
   });
 
-  const onMainButtonPress = useCallback(() => {
-    if (password !== confirmPassword) {
-      toast.error({
-        title: t('error.passwordsDoNotMatch.title'),
-        description: t('error.passwordsDoNotMatch.description'),
-      });
-      return;
-    }
+  const check = useLinkCheck(
+    ['password-reset', String(userId), String(token)],
+    // Not from the change on: it ends the session, which drops the answer, and the link is used up by then.
+    link && !change.isPending && !change.isSuccess
+      ? async () => {
+          const { data } = await checkPasswordResetToken({
+            path: { userId: link.userId },
+            body: { token: link.token },
+            throwOnError: true,
+          });
+          return data;
+        }
+      : null,
+  );
 
+  const submit = () => {
+    if (!link || isSending.current || password !== confirmPassword) return;
+    isSending.current = true;
     setServerErrors([]);
-    changeMutation({ path: { userId: parseInt(userId as string) }, body: { token: token as string, password } });
-  }, [password, confirmPassword, userId, token, t, changeMutation, toast]);
+    setSubmitError(null);
+    change.mutate({ path: { userId: link.userId }, body: { token: link.token, password } });
+  };
 
-  if (isPending) {
-    return <Loading />;
+  if (change.isSuccess) {
+    return (
+      <div className="flex flex-col gap-4" data-cy="reset-password-success-card">
+        <LinkPageHeading>{t('success.title')}</LinkPageHeading>
+        <p>{t('success.message')}</p>
+        <SignInButton data-cy="reset-password-success-go-to-login-button" />
+      </div>
+    );
   }
 
-  if (isSuccess) {
+  const submitMessage = submitError && getApiErrorMessage(submitError);
+  const isBlocked = submitMessage === BLOCKED || check.data?.status === 'blockedAfterTwoFactorRecovery';
+
+  // No new link is offered while blocked: asking for one only sends a notice.
+  if (isBlocked) {
     return (
-      <Card className="w-full" data-cy="reset-password-success-card">
-        <Card.Header className="text-center">{t('success.title')}</Card.Header>
-        <Card.Content>
-          <p className="text-sm text-gray-600 dark:text-gray-400 text-center">{t('success.message')}</p>
-        </Card.Content>
-        <Card.Footer>
-          <Button
-            variant="primary"
-            className="w-full"
-            onPress={() => navigate('/')}
-            data-cy="reset-password-success-go-to-login-button"
-          >
-            {t('success.goToLogin')}
-          </Button>
-        </Card.Footer>
-      </Card>
+      <div className="flex flex-col gap-4" data-cy="reset-password-blocked">
+        <LinkPageHeading>{t('blocked.title')}</LinkPageHeading>
+        <p>{t('blocked.message')}</p>
+        <SignInButton />
+      </div>
     );
+  }
+
+  // The link can also die while the form is open.
+  if (!link || isDeadLinkError(submitError) || isDeadLinkOnOpening(check.error)) {
+    return (
+      <DeadLinkNotice
+        advice={t(isAuthenticated ? 'deadLink.adviceSignedIn' : 'deadLink.advice')}
+        // A signed-in visitor is sent on from "Forgot password", and changes the password in the account instead.
+        primaryAction={
+          isAuthenticated
+            ? { label: t('deadLink.account'), to: '/account' }
+            : { label: t('deadLink.requestNew'), to: '/forgot-password' }
+        }
+      />
+    );
+  }
+
+  if (check.error) {
+    return <LinkPageProblem title={t('title')} error={check.error} onRetry={() => check.refetch()} />;
+  }
+
+  if (!check.data) {
+    return <Loading />;
   }
 
   return (
     <Form
       onSubmit={(e) => {
         e.preventDefault();
-        onMainButtonPress();
+        submit();
       }}
-      className="w-full gap-4"
+      className="w-full flex flex-col gap-4"
       data-cy="reset-password-form"
     >
-      <h3 className="text-sm uppercase tracking-wide font-semibold text-default-700">{t('title')}</h3>
+      <LinkPageHeading>{t('title')}</LinkPageHeading>
       <PasswordField
         value={password}
         onValueChange={(v) => {
@@ -108,7 +160,14 @@ export function ResetPassword() {
         autoComplete="new-password"
         dataCyPrefix="reset-password"
       />
-      <Button variant="primary" className="w-full mt-2" type="submit" data-cy="reset-password-submit-button">
+      {submitError && <LinkProblemAlert error={submitError} />}
+      <Button
+        variant="primary"
+        className="w-full mt-2"
+        type="submit"
+        isPending={change.isPending}
+        data-cy="reset-password-submit-button"
+      >
         {t('submit')}
       </Button>
     </Form>

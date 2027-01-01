@@ -252,6 +252,11 @@ const REVIEWED_PUBLIC_ROUTES: Record<string, ReviewedPublicRoute> = {
     credential: 'random-token',
     exemption: 'emailed 128-bit single-use token; guessing is infeasible',
   },
+  'UsersRegistrationController.checkInvitation': {
+    reason: 'tells the invitation page on opening whether its emailed token still works; changes nothing',
+    credential: 'random-token',
+    rateLimit: true,
+  },
   'FormPhotoController.page': {
     reason: 'phone page of a reader photo link; the 144-bit link token authorises, 410 for any other token',
     credential: 'random-token',
@@ -279,6 +284,11 @@ const REVIEWED_PUBLIC_ROUTES: Record<string, ReviewedPublicRoute> = {
   'UsersRegistrationController.requestPasswordReset': { reason: 'password reset flow', credential: 'none' },
   'UsersRegistrationController.changePasswordViaResetToken': {
     reason: 'emailed single-use token',
+    credential: 'random-token',
+    rateLimit: true,
+  },
+  'UsersRegistrationController.checkPasswordResetToken': {
+    reason: 'tells the reset page on opening whether its emailed token still works; changes nothing',
     credential: 'random-token',
     rateLimit: true,
   },
