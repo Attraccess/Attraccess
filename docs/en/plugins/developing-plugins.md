@@ -275,7 +275,7 @@ function Reports() {
 ```
 
 `ModuleNotLicensed` from `@attraccess/plugins-frontend-ui` is the same state the host's own pages show when their
-module is missing. Your plugin supplies the text. Pass `settingsLink` (`{ label, href: '/settings/general' }`) only to users who
+module is missing. Your plugin supplies the text. Pass `settingsLink` (`{ label, href: '/settings/license' }`) only to users who
 may change the license.
 
 ## Backend plugins

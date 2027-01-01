@@ -66,7 +66,7 @@ describe('license refusal message', () => {
     expect(text).toHaveTextContent(cause);
     expect(text).toHaveTextContent(fix);
     expect(text).not.toHaveTextContent(/try again|Forbidden|LICENSE_/i);
-    expect(screen.getByRole('link', { name: 'Open license settings' })).toHaveAttribute('href', '/settings/general');
+    expect(screen.getByRole('link', { name: 'Open license settings' })).toHaveAttribute('href', '/settings/license');
   });
 
   it.each([

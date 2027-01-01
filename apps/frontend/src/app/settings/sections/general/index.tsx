@@ -23,8 +23,6 @@ import { SettingsSection } from '../../components/SettingsSection';
 import { SettingsRow } from '../../components/SettingsRow';
 import { SettingsSaveBar } from '../../components/SettingsSaveBar';
 import { changedServerSettings } from '../../serverSettings';
-import { LicenseKeys } from './LicenseKeys';
-import { LicenseServer } from './LicenseServer';
 import { ServerFields } from './ServerFields';
 import { serverFieldProblems } from './serverFieldProblems';
 import { useToastMessage } from '../../../../components/toastProvider';
@@ -231,7 +229,6 @@ export function GeneralSection() {
 
   return (
     <SettingsSection title={t('title')} description={t('description')}>
-      {/* One group, so the key list is spaced like the rows above it and not like a section of its own. */}
       <div className="flex flex-col">
         {/* A real <form> so the fields' native constraints exist to be validated; submitting it (the
             Enter key) routes to the same guarded save the save bar uses. */}
@@ -359,10 +356,6 @@ export function GeneralSection() {
         ) : (
           <StatusAlert status="danger">{t('loadFailed')}</StatusAlert>
         )}
-
-        {/* Outside the form: the keys save on their own, and the dialog's submit must not save this page. */}
-        <LicenseKeys />
-        <LicenseServer />
       </div>
 
       <SettingsSaveBar

@@ -19,12 +19,20 @@ export interface SettingsSectionDef {
   group: SettingsGroupKey;
   /** Every section is permissioned; the directory hides what the operator may not open. */
   permission: SystemPermission;
+  /** The license module the section belongs to; the directory lists it only while that module is in effect. */
+  licenseModule?: string;
 }
 
 export const SETTINGS_SECTIONS: SettingsSectionDef[] = [
   {
     key: 'general',
     path: '/settings/general',
+    group: 'instance',
+    permission: 'system.settings.manage',
+  },
+  {
+    key: 'license',
+    path: '/settings/license',
     group: 'instance',
     permission: 'system.settings.manage',
   },
@@ -61,6 +69,7 @@ export const SETTINGS_SECTIONS: SettingsSectionDef[] = [
     path: '/settings/reader-security',
     group: 'access',
     permission: 'system.settings.manage',
+    licenseModule: 'attractap',
   },
   {
     key: 'roles',
@@ -77,6 +86,7 @@ export const SETTINGS_SECTIONS: SettingsSectionDef[] = [
     path: '/settings/sso',
     group: 'access',
     permission: 'system.sso.manage',
+    licenseModule: 'sso',
   },
   {
     key: 'monitoring',
@@ -89,6 +99,7 @@ export const SETTINGS_SECTIONS: SettingsSectionDef[] = [
     path: '/settings/attractap',
     group: 'operations',
     permission: 'system.settings.manage',
+    licenseModule: 'attractap',
   },
   {
     key: 'auditLog',

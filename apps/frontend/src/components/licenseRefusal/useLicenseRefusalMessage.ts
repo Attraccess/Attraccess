@@ -1,11 +1,12 @@
 import { useTranslations } from '@attraccess/plugins-frontend-ui';
 import type { LicenseRefusal } from '../../utils/apiError';
 import { useCanManageSettings } from './useCanManageSettings';
+import { useModuleName } from './useModuleName';
 import en from './translations/en.json';
 import de from './translations/de.json';
 
 /** Where users with `system.settings.manage` add and check the license keys. */
-export const LICENSE_SETTINGS_PATH = '/settings/general';
+export const LICENSE_SETTINGS_PATH = '/settings/license';
 
 export interface LicenseRefusalMessage {
   title: string;
@@ -28,12 +29,13 @@ export function useLicenseRefusalMessage(
 ): LicenseRefusalMessage {
   const { t, tExists, language } = useTranslations({ en, de });
   const canManageSettings = useCanManageSettings();
+  const moduleName = useModuleName();
 
   const nameOf = (group: string) => (name: string) => (tExists(`${group}.${name}`) ? t(`${group}.${name}`) : name);
   const list = (items: string[], fallback: string) =>
     items.length > 0 ? new Intl.ListFormat(language, { type: 'conjunction' }).format(items) : t(fallback);
   const asPage = context === 'page' && tExists(`page.${refusal.code}.other`);
-  const modules = list(asPage ? refusal.modules.map(nameOf('moduleNames')) : refusal.modules, 'unknownModule');
+  const modules = list(asPage ? refusal.modules.map(moduleName) : refusal.modules, 'unknownModule');
   const limits = list(refusal.usageLimits.map(nameOf('limits')), 'unknownLimit');
   const prefix = asPage ? 'page.' : '';
 

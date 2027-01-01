@@ -1,0 +1,60 @@
+{
+  "title": "Lizenz",
+  "description": "Die Lizenzschlüssel dieser Instanz, die genutzten lizenzierten Module und der Lizenzserver.",
+  "modules": {
+    "label": "Module",
+    "hint": "Schalten Sie aus, was Sie nicht nutzen: Es verschwindet für alle. Nichts wird gelöscht, und beim Wiedereinschalten ist alles wieder da.",
+    "loading": "Module werden geladen...",
+    "loadFailed": "Die Module konnten nicht geladen werden.",
+    "retry": "Erneut versuchen",
+    "empty": "Die Lizenz enthält keine Module.",
+    "saveFailed": "Das Modul konnte nicht umgeschaltet werden",
+    "switchedOn": "{{module}} eingeschaltet",
+    "switchedOff": "{{module}} ausgeschaltet",
+    "restartOnEnable": "Das Plugin wird geladen und der Server startet neu. {{module}} ist für alle kurz nicht erreichbar.",
+    "confirm": {
+      "off": "Ausschalten",
+      "on": "Einschalten",
+      "offTitle": "{{module}} ausschalten?",
+      "onTitle": "{{module}} einschalten?"
+    }
+  },
+  "moduleTexts": {
+    "billing": {
+      "description": "Preise, Guthaben und Zahlungen",
+      "off": "Nutzungen werden nicht mehr berechnet und kein Guthaben wird geprüft. Nutzungen aus dieser Zeit werden auch später nie berechnet."
+    },
+    "maintenance": {
+      "description": "Wartungsfenster, Wartungspläne und Wartungsanfragen",
+      "off": "Ressourcen in Wartung sind sofort nutzbar, auch solche, die gesperrt sind, weil sie unsicher sind."
+    },
+    "sso": {
+      "description": "Anmeldung über externe Identitätsanbieter",
+      "off": "Die SSO-Anmeldung wird beendet. Verknüpfte Personen können sich per E-Mail ein Passwort setzen. Deaktivieren Sie Konten, die keinen Zugang haben dürfen."
+    },
+    "attractap": {
+      "description": "RFID-Lesegeräte und Karten",
+      "off": "Attractap-Lesegeräte werden getrennt."
+    },
+    "scada": {
+      "description": "Live-Feed für SCADA-Systeme",
+      "off": "Der SCADA-Feed wird beendet."
+    },
+    "balena": {
+      "description": "Das Host-Gerät neu starten und herunterfahren",
+      "off": "Die Balena-Seite verschwindet."
+    },
+    "plugin": {
+      "description": "Wird von einem Plugin bereitgestellt",
+      "off": "Ist das zugehörige Plugin installiert, wird es entladen und der Server startet neu. Seine Daten bleiben erhalten."
+    },
+    "wago": {
+      "description": "WAGO-Steuerungen",
+      "off": "Ist das Plugin installiert, wird es entladen und der Server startet neu. Seine Daten bleiben erhalten."
+    },
+    "reservations": {
+      "description": "Ressourcen im Voraus reservieren",
+      "off": "Ist das Plugin installiert, wird es entladen und der Server startet neu. Seine Daten bleiben erhalten."
+    }
+  }
+}

@@ -31,7 +31,7 @@ const isHealthy = (status: LicenseServerStatusDto) =>
 
 /**
  * The connection to the license server: state, last sync, instance ID, "Sync now" and the telemetry note. Settings →
- * General, which only users with `system.settings.manage` open, is its only place.
+ * License, which only users with `system.settings.manage` open, is its only place.
  */
 export function LicenseServer() {
   const { t } = useTranslations({ en, de });

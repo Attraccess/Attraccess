@@ -39,8 +39,6 @@ vi.mock('@tanstack/react-query', () => ({
   useQueryClient: () => ({ invalidateQueries: state.invalidate, setQueryData: state.setQueryData }),
 }));
 vi.mock('../../../../components/toastProvider', () => ({ useToastMessage: () => state.toast }));
-vi.mock('./LicenseKeys', () => ({ LicenseKeys: () => null }));
-vi.mock('./LicenseServer', () => ({ LicenseServer: () => null }));
 
 const MB = 1024 * 1024;
 const frontendUrl = () => screen.getByLabelText('Separate frontend address');

@@ -287,7 +287,8 @@
     "attractap.reader.secure_conversion_digests_burned": "Secure-Boot-Schlüssel in einen Attractap eingebrannt",
     "attractap.reader.secure_conversion_failed": "Sichern eines Attractaps fehlgeschlagen",
     "attractap.reader.secure_conversion_interrupted": "Sichern eines Attractaps unterbrochen",
-    "identity.user_sso_disconnected": "Benutzer von SSO getrennt"
+    "identity.user_sso_disconnected": "Benutzer von SSO getrennt",
+    "settings.license_module.changed": "Modul umgeschaltet"
   },
   "targets": {
     "resource": "Ressource",
@@ -569,7 +570,9 @@
     "pinPhotos": "Fotos nach falscher PIN",
     "happenedAt": "Passiert",
     "before.pinPhotos": "Fotos nach falscher PIN vorher",
-    "after.pinPhotos": "Fotos nach falscher PIN nachher"
+    "after.pinPhotos": "Fotos nach falscher PIN nachher",
+    "licenseModule": "Modul",
+    "moduleSwitch": "Status"
   },
   "fieldValues": {
     "twoFactorPolicy": {
@@ -676,6 +679,20 @@
       "not_chosen": "Noch nicht gewählt",
       "yes": "Ja",
       "no": "Nein"
+    },
+    "licenseModule": {
+      "attractap": "Attractap",
+      "billing": "Zahlungen",
+      "maintenance": "Wartung",
+      "sso": "SSO",
+      "scada": "SCADA",
+      "balena": "Balena",
+      "wago": "WAGO",
+      "reservations": "Reservierungen"
+    },
+    "moduleSwitch": {
+      "on": "Eingeschaltet",
+      "off": "Ausgeschaltet"
     }
   },
   "eventType": "Ereignistyp",
@@ -734,7 +751,8 @@
     "metrics.toggles.db": "Datenbankmetriken",
     "metrics.toggles.external": "Metriken externer Dienste",
     "metrics.toggles.sse": "Metriken der Live-Aktualisierung",
-    "metrics.toggles.flow": "Metriken der Ressourcenabläufe"
+    "metrics.toggles.flow": "Metriken der Ressourcenabläufe",
+    "app.disabledLicenseModules": "Ausgeschaltete Module"
   },
   "clearDate": "Datum löschen",
   "pinPhotos": {

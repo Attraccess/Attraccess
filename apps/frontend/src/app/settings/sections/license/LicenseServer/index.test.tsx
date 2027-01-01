@@ -21,6 +21,7 @@ vi.mock('@attraccess/react-query-client', async () => {
     UseGetLicenseServerStatusKeyFn: () => ['license-server-status'],
     UseListLicenseKeysKeyFn: () => ['license-keys'],
     UseGetLicenseInformationKeyFn: () => ['license-information'],
+    UseListLicenseModulesKeyFn: () => ['license-modules'],
     UseGetSystemSettingsKeyFn: () => ['settings'],
   };
 });

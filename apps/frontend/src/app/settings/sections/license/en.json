@@ -1,0 +1,60 @@
+{
+  "title": "License",
+  "description": "The license keys of this instance, the licensed modules in use and the license server.",
+  "modules": {
+    "label": "Modules",
+    "hint": "Switch off what you do not use: it disappears for everyone. Nothing is deleted, and switching it on again brings it back.",
+    "loading": "Loading the modules...",
+    "loadFailed": "The modules could not be loaded.",
+    "retry": "Retry",
+    "empty": "The license grants no modules.",
+    "saveFailed": "The module could not be switched",
+    "switchedOn": "{{module}} switched on",
+    "switchedOff": "{{module}} switched off",
+    "restartOnEnable": "The plugin is loaded and the server restarts. {{module}} is briefly unavailable to everyone.",
+    "confirm": {
+      "off": "Switch off",
+      "on": "Switch on",
+      "offTitle": "Switch off {{module}}?",
+      "onTitle": "Switch on {{module}}?"
+    }
+  },
+  "moduleTexts": {
+    "billing": {
+      "description": "Prices, balances and payments",
+      "off": "Sessions are no longer charged and no balance is checked. Sessions in this time are never charged later."
+    },
+    "maintenance": {
+      "description": "Maintenance windows, schedules and requests",
+      "off": "Resources in maintenance become usable at once, including resources blocked because they are unsafe."
+    },
+    "sso": {
+      "description": "Sign-in through external identity providers",
+      "off": "SSO sign-in stops. Linked people can set a password by email. Disable accounts that must not get in."
+    },
+    "attractap": {
+      "description": "RFID readers and cards",
+      "off": "Attractap readers disconnect."
+    },
+    "scada": {
+      "description": "Live feed for SCADA systems",
+      "off": "The SCADA feed stops."
+    },
+    "balena": {
+      "description": "Reboot and shut down the host device",
+      "off": "The Balena page disappears."
+    },
+    "plugin": {
+      "description": "Provided by a plugin",
+      "off": "If its plugin is installed, it is unloaded and the server restarts. Its data is kept."
+    },
+    "wago": {
+      "description": "WAGO controllers",
+      "off": "If the plugin is installed, it is unloaded and the server restarts. Its data is kept."
+    },
+    "reservations": {
+      "description": "Reserving resources in advance",
+      "off": "If the plugin is installed, it is unloaded and the server restarts. Its data is kept."
+    }
+  }
+}

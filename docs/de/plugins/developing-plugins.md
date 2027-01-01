@@ -275,7 +275,7 @@ function Reports() {
 ```
 
 `ModuleNotLicensed` aus `@attraccess/plugins-frontend-ui` ist derselbe Zustand, den die Seiten des Hosts ohne ihr
-Lizenzmodul zeigen. Den Text liefert Ihr Plugin. `settingsLink` (`{ label, href: '/settings/general' }`) geben Sie nur
+Lizenzmodul zeigen. Den Text liefert Ihr Plugin. `settingsLink` (`{ label, href: '/settings/license' }`) geben Sie nur
 Benutzern mit, die die Lizenz ändern dürfen.
 
 ## Backend-Plugins

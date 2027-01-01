@@ -27,7 +27,8 @@
     "title": {
       "LICENSE_KEY_NOT_CONFIGURED": "No license key set up",
       "LICENSE_NOT_VALID": "The license is not valid",
-      "LICENSE_MODULE_MISSING": "Not included in the license"
+      "LICENSE_MODULE_MISSING": "Not included in the license",
+      "LICENSE_MODULE_DISABLED": "Switched off in the settings"
     },
     "LICENSE_KEY_NOT_CONFIGURED": {
       "admin": "No license key is set up, so this page is not available. Add a license key in the settings, or, for private hobby use or a small non-profit organization with legal proof of its status, use \"Use community / non-profit license\".",
@@ -40,6 +41,10 @@
     "LICENSE_MODULE_MISSING": {
       "admin": "The license does not include {{modules}}, so this page is not available. Add a license key that includes {{modules}} in the settings.",
       "other": "The license does not include {{modules}}, so this page is not available. Ask an administrator for a license that includes {{modules}}."
+    },
+    "LICENSE_MODULE_DISABLED": {
+      "admin": "{{modules}} is switched off in the settings, so this page is not available. Switch it on under Settings > License.",
+      "other": "{{modules}} is switched off in the settings, so this page is not available."
     }
   },
   "moduleNames": {
@@ -47,6 +52,13 @@
     "billing": "Billing",
     "maintenance": "Maintenance",
     "sso": "SSO",
-    "scada": "SCADA"
+    "scada": "SCADA",
+    "balena": "Balena",
+    "wago": "WAGO",
+    "reservations": "Reservations"
+  },
+  "LICENSE_MODULE_DISABLED": {
+    "admin": "{{modules}} is switched off in the settings, so this action is not available. Switch it on under Settings > License.",
+    "other": "{{modules}} is switched off in the settings, so this action is not available."
   }
 }
