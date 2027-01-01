@@ -65,7 +65,7 @@ export class WagoRemovalService {
         const left = await this.wago.remove(controllerId, lock.assertOwned);
         const leftover = new Set([...left, ...retired.map((row) => row.mqttServerId)]);
         // The controller is gone: a record that cannot be deleted must not report the removal as failed.
-        await this.forget(controllerId, setups, lock).catch(() => {
+        await this.forget(controllerId, setups, decommission, lock).catch(() => {
           this.context.logger.warn(`WAGO controller ${controllerId}: old records could not be deleted.`);
         });
         const username = controllerMqttIdentity(controller.hardwareId);
@@ -84,7 +84,12 @@ export class WagoRemovalService {
     return result;
   }
 
-  private async forget(controllerId: number, setups: WagoCommissioningSessionRow[], lock: ControllerLock) {
+  private async forget(
+    controllerId: number,
+    setups: WagoCommissioningSessionRow[],
+    givenBack: boolean,
+    lock: ControllerLock,
+  ) {
     const storage = openWagoStorage(this.context);
     for (const setup of setups) {
       if (setup.enrollmentId)
@@ -93,7 +98,9 @@ export class WagoRemovalService {
         });
       await storage.commissioningSessions.delete({ id: setup.id });
     }
-    await storage.managedAccess.delete({ controllerId });
+    // A controller that was not given back still has Attraccess's key and no password login: a new setup needs both.
+    if (givenBack) await storage.managedAccess.delete({ controllerId });
+    else await storage.managedAccess.update({ controllerId }, { controllerId: null });
     await storage.controllerChanges.delete({ controllerId });
     await storage.mqttCredentialRetirements.delete({ controllerId });
   }

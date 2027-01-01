@@ -84,6 +84,25 @@ describe('removing a WAGO controller', () => {
     expect(test.rows('controllers')).toHaveLength(0);
   });
 
+  it.each([
+    ['keeps the access after a forced removal, which leaves the key on the controller', true],
+    ['forgets the access once the controller was given back', false],
+  ])('%s', async (_case, force) => {
+    const { removal, tables } = await rig();
+    await tables.managedAccess.insert({
+      sessionId: 3,
+      controllerId: 1,
+      host: '10.0.0.5',
+      fingerprint: 'SHA256:pinned',
+      state: 'root-key',
+      encryptedCredentials: 'sealed',
+    } as never);
+    await removal.remove(1, force);
+    expect(await tables.managedAccess.find({})).toEqual(
+      force ? [expect.objectContaining({ controllerId: null, fingerprint: 'SHA256:pinned' })] : [],
+    );
+  });
+
   it('asks for a forced removal when Attraccess has no access to clean up with', async () => {
     const { removal, latest, test } = await rig();
     latest.mockResolvedValue(null);

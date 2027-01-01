@@ -106,7 +106,9 @@ async function assertSameController(
     orderBy: [{ field: 'id', direction: 'desc' }],
   });
   const known = access?.fingerprint ?? setup?.hostKeyFingerprint;
-  if (known && !isPlaceholderHostKey(known) && known !== fingerprint) throw new SetupError('controller-changed');
+  // The public placeholder key, which a controller has after a factory reset, tells nothing either way.
+  if (known && ![known, fingerprint].some(isPlaceholderHostKey) && known !== fingerprint)
+    throw new SetupError('controller-changed');
 }
 
 export async function checkController(
