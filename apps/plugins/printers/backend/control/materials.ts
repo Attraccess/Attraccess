@@ -1,5 +1,6 @@
 // Matches the filaments of a file with the slots of the printer: only when there is exactly one good choice.
-import { EXTERNAL_SPOOL_SLOT, type MaterialSlot } from '../drivers/contract';
+import { mixesSpools } from '../../shared/slicer/colors';
+import type { MaterialSlot } from '../drivers/contract';
 import { isFilamentIndex, MAX_FILAMENTS } from '../files/limits';
 import type { SlicedFilament } from '../files/sliced-file';
 
@@ -13,12 +14,6 @@ const rgb = (color: string | null): number[] | null =>
 const distance = (a: number[], b: number[]): number => (a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2 + (a[2] - b[2]) ** 2;
 
 const CLOSE = 3 * 40 ** 2;
-
-/** Whether a mapping takes material from the external spool and the changer, which no print can. */
-export const mixesSpools = (mapping: readonly number[]): boolean => {
-  const used = mapping.filter((slot) => slot >= 0);
-  return used.includes(EXTERNAL_SPOOL_SLOT) && used.some((slot) => slot !== EXTERNAL_SPOOL_SLOT);
-};
 
 /**
  * What a person chose, reduced to the filaments the plate uses (a file that names none uses the first); null when one of

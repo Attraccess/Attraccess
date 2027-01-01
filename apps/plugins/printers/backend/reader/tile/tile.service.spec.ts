@@ -11,6 +11,7 @@ import { EXTERNAL_SPOOL_SLOT, type Capability, type PrinterSnapshot } from '../.
 import { ALL_CAPABILITIES } from '../../testing/fake-brand.test-utils';
 import { PrinterRig } from '../../testing/rig.test-utils';
 import { PrinterReader } from '../reader.service';
+import { failureLine } from '../texts';
 import { sample } from './samples.test-utils';
 
 const MEMBER = 7;
@@ -179,7 +180,7 @@ describe('the printer tile on a reader that draws', () => {
   it('tells what went wrong without taking the buttons away', async () => {
     const { filament } = sample();
     const advice = { en: 'Look at the printer.', de: '' };
-    report({ filament: { ...filament, problem: { code: 'failed', text: '', advice, answers: [] } } });
+    report({ filament: { ...filament, problem: { code: 'failed', text: null, advice, answers: [] } } });
     await press('main');
     expect(await press('tab-filament')).toContain('Look at the printer.');
     expect([target('load'), target('unload')].map(Boolean)).toEqual([true, true]);
@@ -244,7 +245,7 @@ describe('the printer tile on a reader that draws', () => {
     await press('main');
     await press('tab-heat');
     jest.spyOn(rig.control, 'operate').mockRejectedValueOnce(new PrinterFailure('rejected'));
-    expect(await press('preset', HEAT_PRESETS.length)).toContain(failureText('rejected').en);
+    expect(await press('preset', HEAT_PRESETS.length)).toContain(failureLine(new PrinterFailure('rejected'), 'en'));
     expect(device.commands).toEqual([{ type: 'temperature', heater: 'bed', celsius: 0 }]);
   });
 
@@ -275,7 +276,7 @@ describe('the printer tile on a reader that draws', () => {
     await press('main');
     await press('tab-filament');
     device.result = { outcome: 'refused' };
-    const refused = failureText('rejected').en;
+    const refused = failureLine(new PrinterFailure('rejected'), 'en');
     expect(await press('load', 0)).toContain(refused);
     expect(screen?.key).toBe('tile-filament');
     expect(await look()).toContain(refused);
@@ -293,9 +294,9 @@ describe('the printer tile on a reader that draws', () => {
       await new Promise((resolve) => setTimeout(resolve, 20));
       throw new PrinterFailure('rejected');
     });
-    expect(await press('load', 0)).not.toContain(failureText('rejected').en);
+    expect(await press('load', 0)).not.toContain(failureLine(new PrinterFailure('rejected'), 'en'));
     await new Promise((resolve) => setTimeout(resolve, 40));
-    expect(await look()).toContain(failureText('rejected').en);
+    expect(await look()).toContain(failureLine(new PrinterFailure('rejected'), 'en'));
   });
 
   it('shows somebody without a session what is going on, and takes nothing', async () => {

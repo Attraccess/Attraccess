@@ -5,7 +5,7 @@
 interface AnyView {
   online: boolean;
   controllable: boolean;
-  starting: boolean;
+  starting: string | null;
   state: string | null;
   rights: { control: boolean };
   capabilities: readonly string[];

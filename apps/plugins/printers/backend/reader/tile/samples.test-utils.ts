@@ -24,7 +24,7 @@ export const sample = (patch: Partial<MachineView> = {}): MachineView => ({
   name: 'H2S Workshop',
   online: true,
   state: 'idle',
-  starting: false,
+  starting: null,
   progress: null,
   remainingSeconds: null,
   rights: {
@@ -38,6 +38,7 @@ export const sample = (patch: Partial<MachineView> = {}): MachineView => ({
     details: true,
     mayStartSession: true,
     sessionHelps: true,
+    mayPrint: true,
   },
   controllable: true,
   capabilities: [
@@ -84,6 +85,7 @@ export const sample = (patch: Partial<MachineView> = {}): MachineView => ({
   },
   homed: true,
   bedAxis: 'z',
+  nozzleDiameter: 0.4,
   maxTemperatures: { nozzle: 350, bed: 120 },
   usedGrams: null,
   estimated: false,
@@ -110,7 +112,10 @@ export const needsHelp = (): MachineView =>
       ...sample().filament,
       problem: {
         code: 'waiting',
-        text: 'AMS A Slot 2 filament has run out.',
+        text: {
+          en: 'AMS A Slot 2 filament has run out.',
+          de: 'Das Filament in Slot 2 von AMS A ist aufgebraucht.',
+        },
         advice: {
           en: 'Look at the nozzle. If filament has come out, continue. If not, push the filament forward a little and try again.',
           de: 'Sehen Sie auf die Düse. Ist Filament ausgetreten, machen Sie weiter. Wenn nicht, schieben Sie das Filament etwas nach und versuchen Sie es erneut.',

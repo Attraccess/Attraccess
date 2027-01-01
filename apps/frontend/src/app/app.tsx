@@ -27,6 +27,7 @@ import { DashboardPinHeaderAccessory } from './dashboard/DashboardPinToggle';
 import { PinnablePagesProvider } from './dashboard/pinnablePages';
 import { DashboardWidgetsProvider } from './dashboard/widgets/DashboardWidgetsProvider';
 import { useAllRoutes } from './routes/index';
+import { HostSessionStart } from './plugins/sessionStart/HostSessionStart';
 import { VerifyEmail } from './verify-email/index';
 import { ResetPassword } from './reset-password/resetPassword';
 import { UnauthorizedLayout } from './unauthorized/unauthorized-layout/layout';
@@ -40,7 +41,7 @@ import { configureApiClient } from '../api/index';
 import { useLocaleSync } from '../hooks/useLocaleSync';
 import { useDateTimePreferencesSync } from '../hooks/useDateTimePreferencesSync';
 import { Unauthorized } from './unauthorized/unauthorized';
-import { RouteConfig } from '@attraccess/plugins-frontend-sdk';
+import { PluginSessionStartProvider, RouteConfig } from '@attraccess/plugins-frontend-sdk';
 import { hasRequiredPermissions } from './routes/routeAccess';
 import { AccessDenied } from './unauthorized/accessDenied';
 import usePluginState from './plugins/plugin.state';
@@ -112,10 +113,16 @@ export function useRoutesWithAuthElements(routes: RouteConfig[]) {
 export function AppRoutes() {
   const { isAuthenticated } = useAuth();
   const allRoutes = useAllRoutes();
+  const { pathname } = useLocation();
   const arePluginsInitialized = usePluginState((state) => state.isInitialized);
 
   const bareRoutes = useMemo(() => allRoutes.filter((r) => r.noLayout), [allRoutes]);
   const layoutRoutes = useMemo(() => allRoutes.filter((r) => !r.noLayout), [allRoutes]);
+
+  const isFullHeight = useMemo(
+    () => layoutRoutes.some((route) => route.fullHeight && route.path && matchPath(route.path, pathname)),
+    [layoutRoutes, pathname],
+  );
 
   const bareRouteElements = useRoutesWithAuthElements(bareRoutes);
   const layoutRouteElements = useRoutesWithAuthElements(layoutRoutes);
@@ -170,7 +177,7 @@ export function AppRoutes() {
 
       <Route
         element={
-          <Layout>
+          <Layout isFullHeight={isFullHeight}>
             {/* Page headers inside the app layout get the dashboard pin. Kiosk routes have no layout. */}
             <PinnablePagesProvider>
               <DashboardWidgetsProvider>
@@ -264,7 +271,7 @@ export function AppLayout(props: PropsWithChildren) {
           {!isKiosk && !isBarePluginPage && <InstallAppPrompts />}
           <ReactFlowProvider>
             <AttraccessUserActionsBridge>
-              {props.children}
+              <PluginSessionStartProvider component={HostSessionStart}>{props.children}</PluginSessionStartProvider>
               {/* New recovery codes outlive the sign-out that a completed two-factor recovery causes (ATT-1471). */}
               <IssuedRecoveryCodesHost />
               {/* Mass-introduction QR codes: claimed before sign-in, redeemed after (ATT-1151). */}

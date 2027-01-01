@@ -76,7 +76,7 @@ export const machineView: MachineView = {
   name: 'Ender',
   online: true,
   state: 'printing',
-  starting: false,
+  starting: null,
   progress: 62,
   remainingSeconds: 2880,
   rights: {
@@ -86,6 +86,7 @@ export const machineView: MachineView = {
     cancel: true,
     upload: true,
     start: true,
+    mayPrint: true,
     camera: true,
     details: true,
     mayStartSession: true,
@@ -104,8 +105,15 @@ export const machineView: MachineView = {
   bedAxis: null,
   maxTemperatures: { nozzle: null, bed: null },
   usedGrams: 21,
+  nozzleDiameter: null,
   estimated: true,
-  faults: [{ severity: 'warning', text: 'Filament is running low', url: 'https://example.test/help' }],
+  faults: [
+    {
+      severity: 'warning',
+      text: { en: 'Filament is running low', de: 'Filament geht zur Neige' },
+      url: { en: 'https://example.test/help', de: 'https://example.test/hilfe' },
+    },
+  ],
 };
 
 export const printerFile: PrinterFile = {
@@ -125,6 +133,8 @@ export const printerFile: PrinterFile = {
       filaments: [{ index: 0, type: 'PLA', color: null, grams: 34 }],
       hasPreview: true,
       suggestedMapping: [0],
+      nozzle: null,
+      plateType: null,
     },
   ],
 };

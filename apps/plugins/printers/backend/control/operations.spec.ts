@@ -97,7 +97,7 @@ describe('when a command for filament or movement is taken', () => {
 
   it('only takes an answer while a change of filament waits for one', () => {
     const { filament } = h2s();
-    const problem = { code: 'waiting', text: 'Pull it out' } as const;
+    const problem = { code: 'waiting', text: null } as const;
     const waiting = h2s({ filament: { ...filament, problem: { ...problem, answers: ['retry', 'abort'] } } });
     for (const operation of ALL) expect(refusal(waiting, operation)).toBe('filament_waiting');
     // A paused print waits too, but there is no change to be cancelled.
@@ -109,7 +109,7 @@ describe('when a command for filament or movement is taken', () => {
     const { filament } = h2s();
     const answers = ['retry', 'done', 'abort'] as const;
     const waiting = (some: readonly FilamentAnswer[]) =>
-      h2s({ filament: { ...filament, problem: { code: 'waiting', text: 'Jam', answers: some } } });
+      h2s({ filament: { ...filament, problem: { code: 'waiting', text: null, answers: some } } });
     for (const type of answers) {
       expect(refusal(waiting([type]), { type })).toBeNull();
       expect(refusal(h2s(), { type })).toBe('no_filament_problem');

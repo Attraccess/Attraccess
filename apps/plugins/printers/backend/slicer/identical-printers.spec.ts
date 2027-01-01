@@ -1,10 +1,10 @@
 // A result also counts on a printer that is set up the same: for whom, and how the file stands there.
 import { type PrinterFailure } from '../control/failure';
 import { actor } from '../testing/rig.test-utils';
-import { builtin, request, SETUP, SlicingRig, STL } from '../testing/slicing-rig.test-utils';
+import { onPlates, request, SETUP, SlicingRig, STL } from '../testing/slicing-rig.test-utils';
 import type { FileRow, PrinterRow } from '../storage';
+import { DEFAULT_CHOICES } from '../../shared/slicer/types';
 
-const TWO_MATERIALS = { ...SETUP, materials: [...SETUP.materials, { name: 'PETG', profile: builtin('petg') }] };
 const spool = (slot: number, color: string) => ({ slot, name: `Slot ${slot}`, type: 'PLA', color, loaded: true });
 
 /** Looks after the resource of the second printer, and nothing else. */
@@ -17,13 +17,15 @@ describe('identical printers', () => {
   beforeEach(async () => {
     slicing = await new SlicingRig().start();
     first = slicing.printerId;
-    await slicing.setUp(TWO_MATERIALS);
+    slicing.slicer.filaments.push('petg');
+    slicing.slicer.named['petg'] = { filament_type: ['PETG'] };
+    await slicing.setUp(SETUP);
     const { id, device } = await slicing.rig.addPrinter('second.local', 2);
     device.report({});
     slicing.rig.host.starters.set(2, new Set([2, 3]));
     slicing.rig.host.maintainers.set(CARETAKER, new Set([2]));
     second = (await slicing.rig.store.get(id)) as PrinterRow;
-    await slicing.rig.slicerProfiles.save(second, { setup: TWO_MATERIALS });
+    await slicing.rig.slicerProfiles.save(second, { setup: SETUP });
   });
   afterEach(() => slicing.stop());
 
@@ -68,16 +70,16 @@ describe('identical printers', () => {
     const file = await slicing.createProject();
     const view = await slicing.controller.one(first, file.id, request(2));
     const objects = [{ ...view.objects[0], x: 77 }];
-    const choices = { ...view.choices, material: 'PETG' };
+    const choices = { ...view.choices, filaments: { single: 'petg' } };
     await slicing.controller.update(first, file.id, { objects, choices }, request(2));
     await slicing.slice(file.id);
     const there = await slicing.controller.one(second.id, file.id, request(2));
-    expect(there).toMatchObject({ isNew: true, choices: { material: 'PETG' } });
+    expect(there).toMatchObject({ isNew: true, choices: { filaments: { single: 'petg' } } });
     expect(there.objects[0].x).toBe(77);
     // Once the result no longer counts, the printer starts with its own choices again.
     await slicing.controller.update(first, file.id, { choices: { ...choices, quality: 'fine' } }, request(2));
     const later = await slicing.controller.one(second.id, file.id, request(2));
-    expect(later.choices.material).toBeNull();
+    expect(later.choices.filaments).toEqual({});
   });
 
   it('show, offer and tell the last slice of one and the same result when there are three', async () => {
@@ -85,7 +87,7 @@ describe('identical printers', () => {
     const { id } = await slicing.rig.addPrinter('third.local', 3);
     slicing.rig.host.starters.set(3, new Set([2]));
     const third = (await slicing.rig.store.get(id)) as PrinterRow;
-    await slicing.rig.slicerProfiles.save(third, { setup: TWO_MATERIALS });
+    await slicing.rig.slicerProfiles.save(third, { setup: SETUP });
     const file = await slicing.createProject();
     const place = async (printerId: number, x: number) => {
       const { objects } = await slicing.controller.one(printerId, file.id, request(2));
@@ -126,7 +128,7 @@ describe('identical printers', () => {
       slicing.controller.update(
         second.id,
         file.id,
-        { choices: { ...lent.choices, material: 'PETG', advanced }, revision: lent.revision },
+        { choices: { ...lent.choices, filaments: { single: 'petg' }, advanced }, revision: lent.revision },
         request(2),
       );
     await expect(codeOf(save({ nozzle_temperature: 215 }))).resolves.toBe('project_changed');
@@ -141,7 +143,7 @@ describe('identical printers', () => {
     const { files } = slicing.rig;
     await expect(files.isElsewhere(result, first, await files.others())).resolves.toBe(true);
     await expect(files.isElsewhere(result, second.id, await files.others())).resolves.toBe(true);
-    await slicing.rig.slicerProfiles.save(second, { setup: SETUP });
+    await slicing.rig.slicerProfiles.save(second, { setup: onPlates('High Temp Plate') });
     await expect(files.isElsewhere(result, first, await files.others())).resolves.toBe(false);
   });
 
@@ -190,7 +192,7 @@ describe('identical printers', () => {
     const connection = slicing.rig.connections.connection(second.id);
     if (!connection) throw new Error('no connection');
     jest.spyOn(connection, 'uploadFile').mockImplementation(async () => {
-      await slicing.rig.slicerProfiles.save(second, { setup: { ...TWO_MATERIALS, plateType: 'High Temp Plate' } });
+      await slicing.rig.slicerProfiles.save(second, { setup: onPlates('High Temp Plate') });
       return '/files/cube.gcode';
     });
     const start = slicing.rig.control.start(actor(2), second, { fileId: id, bedConfirmed: true });
@@ -219,11 +221,10 @@ describe('a printer with other spools', () => {
         request(2),
       );
       device.report({ materials: [spool(0, '#FFFFFF'), spool(3, '#FF0000')] });
-      const setup = (await slicing.rig.readiness.setupOf(other)).hash;
+      const { hashes, machine } = await slicing.rig.readiness.setupOf(other);
       const project = await slicing.rig.sliceProjects.get(file.id, 2);
       const { inputOf } = await import('./plates');
       const [plate] = await slicing.rig.slicePlates.of(file.id);
-      const { limits } = await slicing.rig.readiness.setupOf(await slicing.printer());
       await slicing.rig.store.tables.files.insert({
         printerId: slicing.printerId,
         userId: 2,
@@ -231,8 +232,15 @@ describe('a printer with other spools', () => {
         storedName: crypto.randomUUID(),
         sizeBytes: 1,
         projectId: file.id,
-        input: inputOf(project, plate, limits),
-        setup,
+        input: inputOf(project, plate, machine?.['machine'].limits as never),
+        setup: hashes['machine'],
+        made: {
+          nozzle: 'machine',
+          plate: SETUP.plate,
+          process: 'standard',
+          quality: DEFAULT_CHOICES.quality,
+          filaments: ['pla'],
+        },
         slotMapping,
         plates: [{ plate: 1, filaments: [{ index: slotMapping.length - 1, type: 'PLA', color: '#FF0000', grams: 1 }] }],
       } as unknown as FileRow);

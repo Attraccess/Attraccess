@@ -3,10 +3,9 @@ import { filamentOf } from '../../../shared/filament/filaments';
 import { EXTERNAL_SPOOL_SLOT, type HandlingCommand, PrinterError } from '../contract';
 import { asNumber, asText } from '../shared/values';
 import type { Request } from './commands';
-import { countsExternalAs255, trayOf } from './filament';
+import { countsExternalAs255, FIRST_AMS_HT, trayOf } from './filament';
 import { bit, type Report } from './report';
 
-const FIRST_AMS_HT = 128;
 const DEFAULT_CELSIUS = 210;
 
 const request = (body: Request['body']): Request => ({ group: 'print', body });

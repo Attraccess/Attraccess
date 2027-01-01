@@ -3,6 +3,7 @@ import { bearerTokenMatches, isLoopbackHost, normaliseAllowedHost } from '@attra
 import {
   FRAME_PREFIX_BYTES,
   frameHeaderBytes,
+  OPTION_KEYS_PARAM,
   parseFrameHeader,
   SLICER_CONTRACT_VERSION,
   SLICER_PATHS,
@@ -145,7 +146,11 @@ export function createSidecar(
       return json(
         response,
         200,
-        await profiles.options(url.searchParams.get('vendor') ?? '', url.searchParams.get('machine') ?? ''),
+        await profiles.options(
+          url.searchParams.get('vendor') ?? '',
+          url.searchParams.get('machine') ?? '',
+          (url.searchParams.get(OPTION_KEYS_PARAM) ?? '').split(',').filter((key) => /^\w{1,64}$/.test(key)),
+        ),
       );
     if (is('POST', SLICER_PATHS.resolve)) {
       const body = await readJson<Partial<Record<ProfileKind, ProfileSelection>>>(request);

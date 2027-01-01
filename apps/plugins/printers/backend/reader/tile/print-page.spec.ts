@@ -26,12 +26,23 @@ describe('the print page on a reader that draws', () => {
     ['printing', printing()],
     ['paused', { ...printing(), state: 'paused' }],
     ['ready', sample()],
+    ['waiting for a start', sample({ starting: 'unconfirmed' })],
   ])('writes nothing over anything else while %s, whatever the person may do', (_, view) => {
     for (let index = 0; index < COMBINATIONS; index++) {
       const texts = textsOf({ ...view, rights: rightsOf(index) });
       const hits = texts.flatMap((one, at) => texts.slice(at + 1).filter((other) => overlap(one, other)));
       expect({ index, hits }).toEqual({ index, hits: [] });
     }
+  });
+
+  it('tells a start that was not confirmed from one that is being sent', () => {
+    const texts = (starting: MachineView['starting']) =>
+      textsOf(sample({ starting }))
+        .map(({ text }) => text)
+        .join(' ');
+    expect(texts('sending')).toContain('Sending to the printer...');
+    expect(texts('unconfirmed')).toContain('The printer did not confirm the start. Look at the printer.');
+    expect(texts('unconfirmed')).not.toContain('Sending');
   });
 
   it('says why there are no buttons', () => {

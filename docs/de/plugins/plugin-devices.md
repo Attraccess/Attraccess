@@ -359,6 +359,7 @@ Attraccess prüft die Angaben gegen Ihre Beschreibung, bevor es `execute` aufruf
 | `unreachable` | Nicht gesendet, weil das Gerät nicht erreichbar war                                         |
 
 - `reason` ist ein kurzer, gleichbleibender Code oder ein Satz, `data` die Antwort des Geräts. Beides landet im Flow und in seinem Protokoll. Schreiben Sie dort nie Geheimnisse hinein.
+- `reasonText` (`{ en, de }`) ist der Satz aus `reason` in beiden Sprachen. Die Geräteseite zeigt ihn in der Sprache der Person. Füllen Sie `reason` trotzdem: Das Flow-Protokoll und ältere Versionen von Attraccess lesen nur dieses Feld.
 - Ein abgelehntes Promise heißt: unbekannt, was passiert ist.
 - `executionId` benennt genau diese eine Ausführung. Läuft ein Knoten noch einmal, etwa in einer Schleife, bekommt er eine neue. Senden Sie sie mit, wenn das Gerät eine doppelt empfangene Nachricht erkennen kann, und senden Sie selbst eine Aktion nie zweimal.
 - `origin` ist `flow`, `test` (jemand hat die Aktion auf der Geräteseite ausprobiert) oder `restore` (siehe [`sets`](#zustände-die-wiederhergestellt-werden)). `flow` nennt Durchlauf und Knoten für Ihr eigenes Protokoll.

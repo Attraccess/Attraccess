@@ -119,7 +119,7 @@ describe('filament and movement on a Bambu Lab printer', () => {
   it('tells a refused change of filament, and says when it does not answer and does nothing', async () => {
     await start({ setup: 'pro', serial: H2S });
     fake.answer = { result: 'fail', reason: 'busy' };
-    expect(await connection.execute({ type: 'load', slot: 1 })).toEqual({ outcome: 'rejected', reason: 'busy' });
+    expect(await connection.execute({ type: 'load', slot: 1 })).toEqual({ outcome: 'rejected' });
     expect(snapshot().filament.operation).toBeNull();
     fake.answer = null;
     expect((await connection.execute({ type: 'unload' })).outcome).toBe('unconfirmed');

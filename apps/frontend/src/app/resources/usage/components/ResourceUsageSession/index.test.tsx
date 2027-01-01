@@ -364,6 +364,26 @@ describe('ResourceUsageSession routing', () => {
       expect(screen.queryByTestId('start-controls')).not.toBeInTheDocument();
     });
 
+    it.each([
+      ['alone', 1, [mine]],
+      ['beside others', 3, [other, mine]],
+    ])('tells who only wants to start one about my own session, %s, and does not show it', (_name, limit, usages) => {
+      parallel.value = response([], limit);
+      const onOwnSession = vi.fn();
+      const resource = createMockResource({ id: 7, supervisionMode: SupervisionMode.INTRODUCTION_REQUIRED });
+      const start = () => <ResourceUsageSession resourceId={7} resource={resource} onOwnSession={onOwnSession} />;
+      const { rerender } = render(start());
+      expect(screen.getByTestId('start-controls')).toBeInTheDocument();
+      expect(onOwnSession).not.toHaveBeenCalled();
+
+      parallel.value = response(usages, limit);
+      rerender(start());
+      rerender(start());
+      expect(onOwnSession).toHaveBeenCalledTimes(1);
+      expect(screen.queryByTestId('active-session')).not.toBeInTheDocument();
+      expect(screen.queryByTestId('start-controls')).not.toBeInTheDocument();
+    });
+
     it('shows my own session next to the others after the limit was lowered to 1', () => {
       parallel.value = response([other, mine], 1);
 

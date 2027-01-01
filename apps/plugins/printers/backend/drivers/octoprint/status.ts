@@ -2,6 +2,7 @@
 import {
   EMPTY_TEMPERATURES,
   NO_HANDLING,
+  sameText,
   type Capability,
   type PrinterFault,
   type PrinterSnapshot,
@@ -90,7 +91,7 @@ export const toolCount = (temperatures: Temperatures | null): number =>
 function faultsOf(status: OctoStatus, state: PrinterState | null): PrinterFault[] {
   if (state !== 'error') return [];
   const text = asText(status.state?.error) ?? asText(status.state?.text) ?? 'The printer reports an error';
-  return [{ code: 'octoprint.error', severity: 'serious', text }];
+  return [{ code: 'octoprint.error', severity: 'serious', text: sameText(text) }];
 }
 
 export function buildSnapshot(

@@ -185,7 +185,7 @@ describe('reading a changer', () => {
     expect(changerOf({ mmu })?.slots.map(({ slot }) => slot.loaded)).toEqual([false, true]);
     expect(changerOf({ mmu: { ...mmu, is_paused: true, reason_for_pause: 'Clog' } })).toMatchObject({
       operation: null,
-      problem: { code: 'waiting', text: 'Clog', advice: { en: expect.stringContaining('resume it') } },
+      problem: { code: 'waiting', text: { en: 'Clog' }, advice: { en: expect.stringContaining('resume it') } },
     });
   });
 
@@ -197,7 +197,7 @@ describe('reading a changer', () => {
     };
     expect(changerOf(objects)).toMatchObject({ operation: { step: 'switching', slot: 0 }, slots: [{ address: 'a' }] });
     const failed = { ...objects, AFC: { ...objects.AFC, error_state: true, message: { message: 'Jam' } } };
-    expect(changerOf(failed)).toMatchObject({ operation: null, problem: { text: 'Jam' } });
+    expect(changerOf(failed)).toMatchObject({ operation: null, problem: { text: { en: 'Jam' } } });
   });
 
   it('puts nothing but known names and colours into a command', () => {

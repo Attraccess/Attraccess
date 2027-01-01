@@ -41,7 +41,12 @@ export function PrintActions({
   return (
     <>
       {rights.start && printable && !isChanging(view) && (
-        <Button variant="primary" onPress={dialog.show} isDisabled={view.starting} data-cy="printers-print-file">
+        <Button
+          variant="primary"
+          onPress={dialog.show}
+          isDisabled={view.starting !== null}
+          data-cy="printers-print-file"
+        >
           <FileUpIcon className="pr:size-4" /> {t('card.printFile')}
         </Button>
       )}

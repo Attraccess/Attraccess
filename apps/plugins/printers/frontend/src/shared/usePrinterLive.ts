@@ -5,6 +5,10 @@ import { usePluginLiveUpdates } from '@attraccess/plugins-frontend-sdk';
 
 export const FALLBACK_POLL_MS = 10_000;
 
+/** Nobody says so when a start the printer never confirmed is given up: such a read is repeated until then. */
+export const whileStarting = (view: { starting: unknown } | null | undefined): number | false =>
+  view?.starting ? FALLBACK_POLL_MS : false;
+
 /** Returns the `refetchInterval` for the reads of `queryKey`. */
 export function usePrinterLive(printerId: number | undefined, queryKey: QueryKey): number | false {
   const client = useQueryClient();

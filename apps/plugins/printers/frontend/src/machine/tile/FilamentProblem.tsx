@@ -1,8 +1,8 @@
 // What is wrong with the filament and what to do about it.
-import { faultText } from '../../../../shared/machine/faultText';
 import type { MachineView } from '../../api';
 import { usePrinterTranslations } from '../../i18n';
 import { localized } from '../../shared/format';
+import { HelpLink } from '../../shared/HelpLink';
 
 export function FilamentProblem({ problem }: { problem: NonNullable<MachineView['filament']['problem']> }) {
   const { t, language } = usePrinterTranslations();
@@ -11,12 +11,12 @@ export function FilamentProblem({ problem }: { problem: NonNullable<MachineView[
       <p className="pr:font-semibold">{t('filament.problem')}</p>
       {problem.advice && <p>{localized(problem.advice, language)}</p>}
       {problem.text && (
-        <p className={problem.advice && 'pr:text-[13px] pr:text-muted'}>{faultText(language, problem.text)}</p>
+        <p className={problem.advice && 'pr:text-[13px] pr:text-muted'}>{localized(problem.text, language)}</p>
       )}
       {problem.url && (
-        <a className="pr:text-[13px] pr:underline" href={problem.url} target="_blank" rel="noreferrer noopener">
-          {t('card.faultHelp')}
-        </a>
+        <p className="pr:text-[13px]">
+          <HelpLink url={problem.url} />
+        </p>
       )}
     </div>
   );

@@ -1,6 +1,7 @@
 // Texts on readers, English and German (formal), Latin-1 only.
 import { workOf, type Work } from '../../shared/machine/canHandle';
-import { faultText } from '../../shared/machine/faultText';
+import type { PrinterFailure } from '../control/failure';
+import { textOf } from '../control/refusal';
 import type { FilamentState, PrinterSnapshot, PrinterState } from '../drivers/contract';
 
 export type Lang = 'en' | 'de';
@@ -45,6 +46,10 @@ const TEXTS = {
   bedEmpty: ['Bed is empty', 'Bett ist leer'],
   start: ['Start print', 'Druck starten'],
   sending: ['Sending to the printer...', 'Wird an den Drucker gesendet...'],
+  unconfirmed: [
+    'The printer did not confirm the start. Look at the printer.',
+    'Der Drucker hat den Start nicht bestätigt. Sehen Sie am Drucker nach.',
+  ],
   sent: ['The printer has started.', 'Der Drucker hat begonnen.'],
   needsSession: [
     'Start a session on this resource to use the printer.',
@@ -273,11 +278,32 @@ export function nowText(lang: Lang, snapshot: PrinterSnapshot): string {
   return work ? workText(lang, work) : stateText(lang, snapshot.state, snapshot.online);
 }
 
+/** With the signs that the fonts of a reader have. */
+export const readable = (value: string): string =>
+  value
+    .replace(/[‘’‚]/g, "'")
+    .replace(/[“”„]/g, '"')
+    .replace(/[–—]/g, '-')
+    .replace(/…/g, '...')
+    .replace(/[^\u0020-\u00ff]/g, '?');
+
 export function problemText(lang: Lang, problem: NonNullable<FilamentState['problem']>): string {
   const advice = problem.advice?.[lang];
   // With answers, the advice says the same as the text of the printer, and what to do.
   if (advice && (problem.answers.length || !problem.text)) return advice;
-  return [faultText(lang, problem.text) || text(lang, 'problem'), advice].filter(Boolean).join(' ');
+  return [problem.text ? readable(problem.text[lang]) : text(lang, 'problem'), advice].filter(Boolean).join(' ');
+}
+
+/** A line of a screen holds this many characters. */
+export const LINE_LENGTH = 160;
+
+/** Why something was not done, short enough for one line: an error number at the end is never cut away. */
+export function failureLine(failure: PrinterFailure, lang: Lang): string {
+  const full = readable(textOf(failure)[lang]);
+  if (full.length <= LINE_LENGTH) return full;
+  const end = /\s\([\w-]+\)$/.exec(full)?.[0] ?? '';
+  const room = LINE_LENGTH - end.length - 3;
+  return `${full.slice(0, room).replace(/\s+\S*$/, '')}...${end}`;
 }
 
 export function duration(seconds: number): string {

@@ -1,4 +1,5 @@
 // The plugin's backend (`/api/printers/*`) and the few host reads the pages need.
+import type { PlateType } from '../../shared/slicer/options';
 import { createPluginApiClient, PluginApiError } from '@attraccess/plugins-frontend-sdk';
 import type { Axis, Heater } from '../../shared/filament/limits';
 
@@ -144,6 +145,8 @@ export interface Rights {
   mayStartSession: boolean;
   /** False: the printer settings leave a member nothing more to do with a session. */
   sessionHelps?: boolean;
+  /** Whether the person could start prints with a session. */
+  mayPrint: boolean;
 }
 
 export interface MaterialSlot {
@@ -186,9 +189,9 @@ export interface FilamentState {
   /** `waiting`: the printer waits for somebody. `failed`: the last operation did not work. */
   problem: {
     code: 'waiting' | 'failed';
-    text: string;
-    url?: string;
-    advice?: { en: string; de: string };
+    text: Localized | null;
+    url?: Localized;
+    advice?: Localized;
     /** What the printer can be told about it. */
     answers: ('retry' | 'done' | 'abort')[];
   } | null;
@@ -211,8 +214,8 @@ export interface MachineView {
   name: string;
   online: boolean;
   state: PrinterState | null;
-  /** A start is under way: the file is being sent to the printer. */
-  starting: boolean;
+  /** A start is under way: the file is being sent to the printer, or the printer never confirmed the start. */
+  starting: 'sending' | 'unconfirmed' | null;
   progress: number | null;
   remainingSeconds: number | null;
   rights: Rights;
@@ -237,9 +240,11 @@ export interface MachineView {
   /** The axis along which the bed moves instead of the print head. */
   bedAxis: 'y' | 'z' | null;
   maxTemperatures: Record<Heater, number | null>;
+  /** Diameter of the nozzle the printer says it has. */
+  nozzleDiameter: number | null;
   usedGrams: number | null;
   estimated: boolean;
-  faults: { severity: 'info' | 'warning' | 'serious'; text: string; url?: string }[];
+  faults: { severity: 'info' | 'warning' | 'serious'; text: Localized; url?: Localized }[];
 }
 
 export interface OverviewEntry {
@@ -259,6 +264,9 @@ export interface Plate {
   durationSeconds: number | null;
   filaments: { index: number; type: string | null; color: string | null; grams: number | null }[];
   hasPreview: boolean;
+  /** What it was sliced for, as far as known. */
+  nozzle: number | null;
+  plateType: PlateType | null;
   suggestedMapping: number[] | null;
 }
 
@@ -309,6 +317,8 @@ export class PrintersApiError extends PluginApiError {
     readonly code?: string,
     readonly result?: TestResultCode,
     readonly text?: Localized,
+    /** A page that explains it. */
+    readonly help?: Localized,
   ) {
     super(message, status);
     this.name = 'PrintersApiError';
@@ -320,7 +330,7 @@ const host = createPluginApiClient('');
 
 /** The refusal an answer that is not `ok` stands for. */
 export async function refusalOf(response: Response): Promise<PrintersApiError> {
-  let parsed: { message?: string; code?: string; result?: TestResultCode; text?: Localized } = {};
+  let parsed: { message?: string; code?: string; result?: TestResultCode; text?: Localized; help?: Localized } = {};
   try {
     parsed = JSON.parse(await response.text()) ?? {};
   } catch {
@@ -338,6 +348,7 @@ export async function refusalOf(response: Response): Promise<PrintersApiError> {
     parsed.result,
     // A fault of the server says nothing a person could use, and only in English.
     parsed.text ?? (parsed.message === undefined || (status >= 500 && !parsed.code) ? unexplained : undefined),
+    parsed.help,
   );
 }
 

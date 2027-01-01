@@ -3,6 +3,7 @@ import type { ReaderUiButtonNode, ReaderUiNode, ReaderUiScreen } from '@attracce
 import { isChanging } from '../../shared/machine/canHandle';
 import type { PrinterRights } from '../control/access.service';
 import { mayHandle } from '../control/operations';
+import type { startState } from '../control/starting';
 import { isActive, type PrinterSnapshot } from '../drivers/contract';
 import { platesOf } from '../files/plates-of';
 import { offersFilament } from './filament-screens';
@@ -63,14 +64,14 @@ export function mainScreen(
   printer: Pick<PrinterRow, 'name'>,
   snapshot: PrinterSnapshot,
   rights: PrinterRights,
-  { notice, starting }: { notice: string | null; starting: boolean },
+  { notice, starting }: { notice: string | null; starting: ReturnType<typeof startState> },
 ): ReaderUiScreen {
   const { state, online, progress, remainingSeconds } = snapshot;
   const busy = online && isActive(state);
-  const sending = starting && !busy;
+  const sending = !!starting && !busy;
   const nodes: ReaderUiNode[] = [line(nowText(lang, snapshot), 'large')];
   if (notice) nodes.push(line(notice));
-  if (sending) nodes.push(line(text(lang, 'sending')));
+  if (sending) nodes.push(line(text(lang, starting === 'unconfirmed' ? 'unconfirmed' : 'sending')));
   if (busy && progress !== null) nodes.push(...progressNodes(lang, progress, remainingSeconds));
   // As on the web: without a session a member sees the state, the progress and the time left.
   if (online && (rights.manager || rights.hasSession)) nodes.push(...temperatureLine(lang, snapshot.temperatures));

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { fetchMachineView } from '../api';
-import { usePrinterLive } from '../shared/usePrinterLive';
+import { usePrinterLive, whileStarting } from '../shared/usePrinterLive';
 
 export const machineViewKey = (resourceId: number) => ['printers', 'machine', resourceId] as const;
 
@@ -16,7 +16,7 @@ export function useMachineView(resourceId: number) {
   } = useQuery({
     queryKey: machineViewKey(resourceId),
     queryFn: () => fetchMachineView(resourceId),
-    refetchInterval: interval,
+    refetchInterval: ({ state }) => interval || whileStarting(state.data),
   });
   const fallback = usePrinterLive(view?.printerId, machineViewKey(resourceId));
   if (fallback !== interval) setInterval(fallback);

@@ -2,8 +2,7 @@
 import type { PrinterState } from '../../drivers/contract';
 import { isActive } from '../../drivers/contract';
 import { isChanging } from '../../../shared/machine/canHandle';
-import { faultText } from '../../../shared/machine/faultText';
-import { duration, stateText, text, type Lang, type TextKey } from '../texts';
+import { duration, readable, stateText, text, type Lang, type TextKey } from '../texts';
 import { area, button, columns, dot, GAP, label, WIDTH, type Shapes, type Tap } from './draw';
 import type { TileView } from './state';
 import { spoolName } from './words';
@@ -12,7 +11,7 @@ const BUTTON_HEIGHT = 72;
 
 function startButtons(lang: Lang, { view }: TileView): Shapes {
   if (!view.rights.start || !view.controllable || !view.capabilities.includes('start')) return [];
-  const disabled = view.starting || view.state === 'error' || isChanging(view);
+  const disabled = view.starting !== null || view.state === 'error' || isChanging(view);
   return [button([0, 182, WIDTH, BUTTON_HEIGHT], text(lang, 'chooseFile'), { id: 'files', primary: true, disabled })];
 }
 
@@ -71,16 +70,24 @@ const HEADLINES: Partial<Record<PrinterState, TextKey>> = {
 function free(lang: Lang, tile: TileView): Shapes {
   const { view } = tile;
   const busy = isChanging(view);
-  const headline = view.starting
-    ? 'sending'
-    : busy
-      ? view.filament.problem
-        ? 'helpTitle'
-        : 'busyTitle'
-      : (HEADLINES[view.state ?? 'idle'] ?? 'ready');
+  const headline =
+    view.starting === 'sending'
+      ? 'sending'
+      : busy
+        ? view.filament.problem
+          ? 'helpTitle'
+          : 'busyTitle'
+        : (HEADLINES[view.state ?? 'idle'] ?? 'ready');
   const fault = view.faults.find(({ severity }) => severity !== 'info')?.text;
   const active = view.materials.find((slot) => slot.active);
-  const note = busy ? text(lang, view.filament.problem ? 'helpFirst' : 'busyHint') : fault && faultText(lang, fault);
+  const hint: TextKey | null = busy
+    ? view.filament.problem
+      ? 'helpFirst'
+      : 'busyHint'
+    : view.starting === 'unconfirmed'
+      ? 'unconfirmed'
+      : null;
+  const note = hint ? text(lang, hint) : fault && readable(fault[lang]);
   const below: Shapes = note
     ? [label([0, 110, WIDTH, 64], note, { align: 'left', wrap: true, color: 'muted' })]
     : active

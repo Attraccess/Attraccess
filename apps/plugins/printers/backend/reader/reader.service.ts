@@ -19,8 +19,8 @@ import type { PrinterActor } from '../audit';
 import { workOf } from '../../shared/machine/canHandle';
 import { PLUGIN_CONTEXT, PRINTERS_CLOCK, type Clock } from '../constants';
 import { PrinterControl, type ControlAction } from '../control/control.service';
-import { failureText, PrinterFailure } from '../control/failure';
-import { isStarting } from '../control/starting';
+import { PrinterFailure } from '../control/failure';
+import { startState } from '../control/starting';
 import { PrinterFiles } from '../files/file.service';
 import { mayHandle, type Operation } from '../control/operations';
 import { platesOf } from '../files/plates-of';
@@ -35,7 +35,7 @@ import { line } from './nodes';
 import { publishReaderServices } from './runtime';
 import { cancelScreen, fileScreen, filesScreen, mainScreen, messageScreen, type FileState } from './screens';
 import { answered, slotQuestion, slotQuestionScreen } from './slot-choice';
-import { duration, nowText, stateText, text, type Lang } from './texts';
+import { duration, failureLine, nowText, stateText, text, type Lang } from './texts';
 import { drawsPages, openPage, PrinterTile } from './tile/tile.service';
 
 /** A reader is told about new progress at most this often. */
@@ -187,7 +187,7 @@ export class PrinterReader implements OnModuleInit, OnModuleDestroy {
       if (!(error instanceof PrinterFailure)) throw error;
       if (drawsPages(ctx.capabilities) && openPage(ctx))
         return { screen: await this.tile.screen(ctx, printer, { failure: error }) };
-      return { screen: messageScreen(lang, failureText(error.code, error.values)[lang]) };
+      return { screen: messageScreen(lang, failureLine(error, lang)) };
     }
   }
 
@@ -306,7 +306,7 @@ export class PrinterReader implements OnModuleInit, OnModuleDestroy {
       );
     } catch (error) {
       if (!(error instanceof PrinterFailure)) throw error;
-      return show(failureText(error.code, error.values)[lang], { ...state, asked: undefined });
+      return show(failureLine(error, lang), { ...state, asked: undefined });
     }
   }
 
@@ -358,7 +358,7 @@ export class PrinterReader implements OnModuleInit, OnModuleDestroy {
     const outcome = this.late.take(ctx, printerId);
     if (!outcome) return null;
     const { failure, key } = outcome;
-    return failure ? failureText(failure.code, failure.values)[ctx.language] : text(ctx.language, key);
+    return failure ? failureLine(failure, ctx.language) : text(ctx.language, key);
   }
 
   private async main(ctx: ReaderUiActionContext, printer: PrinterRow): Promise<ReaderUiActionResult> {
@@ -367,7 +367,7 @@ export class PrinterReader implements OnModuleInit, OnModuleDestroy {
     return {
       screen: mainScreen(ctx.language, printer, this.connections.snapshot(printer.id), rights, {
         notice: this.takeNotice(ctx, printer.id),
-        starting: isStarting(printer, this.clock()),
+        starting: startState(printer, this.clock()),
       }),
     };
   }

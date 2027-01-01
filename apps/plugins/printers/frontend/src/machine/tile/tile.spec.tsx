@@ -228,7 +228,7 @@ describe('the filament screen', () => {
   it('unloads after a change that did not work', async () => {
     const advice = { en: 'Look at the printer.', de: '' };
     show({
-      filament: { operation: null, changers: [changer], problem: { code: 'failed', text: '', advice, answers: [] } },
+      filament: { operation: null, changers: [changer], problem: { code: 'failed', text: null, advice, answers: [] } },
     });
     await open('Filament');
     await press('Unload');
@@ -288,7 +288,12 @@ describe('the filament screen', () => {
       filament: {
         operation: null,
         changers: [],
-        problem: { code: 'waiting', text: 'Print error 07FF-C003', advice, answers: ['retry', 'abort'] },
+        problem: {
+          code: 'waiting',
+          text: { en: 'Print error 07FF-C003', de: 'Druckfehler 07FF-C003' },
+          advice,
+          answers: ['retry', 'abort'],
+        },
       },
     });
     expect(await screen.findByText('Needs help')).toBeTruthy();

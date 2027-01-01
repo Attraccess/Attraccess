@@ -1,3 +1,4 @@
+import { sameText } from '../drivers/contract';
 import { SESSION_GRACE_MS } from '../constants';
 import { PrinterRig } from '../testing/rig.test-utils';
 
@@ -151,7 +152,7 @@ describe('print records', () => {
     await rig.settle(added.id);
     added.device.report({
       state: 'failed',
-      faults: [{ code: 'print.failed', severity: 'warning', text: 'Extruder not hot enough' }],
+      faults: [{ code: 'print.failed', severity: 'warning', text: sameText('Extruder not hot enough') }],
     });
     await rig.settle(added.id);
     await new Promise((resolve) => setTimeout(resolve, 20));
@@ -232,7 +233,7 @@ describe('print records', () => {
 
   it('blocks the machine on a serious fault and frees it again', async () => {
     const added = await printingPrinter();
-    added.device.report({ faults: [{ code: 'x', severity: 'serious', text: 'Nozzle blocked' }] });
+    added.device.report({ faults: [{ code: 'x', severity: 'serious', text: sameText('Nozzle blocked') }] });
     await new Promise((resolve) => setTimeout(resolve, 20));
     expect([...rig.health.values()]).toEqual([expect.stringContaining('Nozzle blocked')]);
     added.device.report({ faults: [] });

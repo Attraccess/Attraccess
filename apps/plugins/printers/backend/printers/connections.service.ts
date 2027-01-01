@@ -12,6 +12,7 @@ import {
 } from '../drivers/contract';
 import { driverById } from '../drivers/registry';
 import type { PrinterRow } from '../storage';
+import { PrinterErrorTexts } from './error-texts.service';
 import { PrinterStore } from './store';
 
 export interface SnapshotChange {
@@ -72,6 +73,7 @@ export class PrinterConnections implements OnApplicationBootstrap, OnModuleDestr
   constructor(
     @Inject(PLUGIN_CONTEXT) private readonly context: PluginContext,
     @Inject(PrinterStore) private readonly store: PrinterStore,
+    @Inject(PrinterErrorTexts) private readonly errorTexts: PrinterErrorTexts,
   ) {}
 
   driverContext(): DriverContext {
@@ -81,6 +83,7 @@ export class PrinterConnections implements OnApplicationBootstrap, OnModuleDestr
         warn: (message) => this.context.logger.warn?.(message),
       },
       timing: this.timing,
+      errorText: this.errorTexts.textOf,
     };
   }
 

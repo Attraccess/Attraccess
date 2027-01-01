@@ -10,12 +10,13 @@ import type {
 import { machineView } from '../../api/views';
 import type { Clock } from '../../constants';
 import type { PrinterControl } from '../../control/control.service';
-import { failureText, PrinterFailure } from '../../control/failure';
+import { PrinterFailure } from '../../control/failure';
 import type { Operation } from '../../control/operations';
 import type { PrinterConnections } from '../../printers/connections.service';
 import type { PrinterRow } from '../../storage';
 import { isHeat, type HeatQueue } from '../heat-queue';
 import type { LateWork } from '../late-work';
+import { failureLine } from '../texts';
 import { pageOf, settled, type Page, type TileState } from './state';
 import { tileScreen } from './tile-screen';
 import { tileStep } from './tile-step';
@@ -50,7 +51,7 @@ export class PrinterTile {
 
   private notice(ctx: AnyContext, failure: PrinterFailure): TileState {
     return {
-      notice: { text: failureText(failure.code, failure.values)[ctx.language], at: this.clock().getTime() },
+      notice: { text: failureLine(failure, ctx.language), at: this.clock().getTime() },
       // It did not get there: nothing to wait for.
       sentAt: undefined,
       asked: undefined,

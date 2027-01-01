@@ -8,10 +8,11 @@ import {
   type ReaderUiScreen,
 } from '@attraccess/plugins-backend-sdk';
 import { COMMON_COLORS, FILAMENTS } from '../../shared/filament/filaments';
-import { failureText } from '../control/failure';
+import { failureText, PrinterFailure } from '../control/failure';
 import { EXTERNAL_SPOOL_SLOT, type Capability, type MaterialSlot, type PrinterSnapshot } from '../drivers/contract';
 import { PrinterRig } from '../testing/rig.test-utils';
 import { PrinterReader } from './reader.service';
+import { failureLine } from './texts';
 
 const MEMBER = 7;
 const HANDLING: Capability[] = [
@@ -215,7 +216,7 @@ describe.each(['en', 'de'] as const)('filament, movement and heat at the reader 
   it('says on the first screen that the printer needs help, and starts nothing meanwhile', async () => {
     const problem = {
       code: 'waiting' as const,
-      text: 'Print error 0700-FFFF',
+      text: { en: 'Print error 0700-FFFF', de: 'Druckfehler 0700-FFFF' },
       answers: ['retry' as const, 'abort' as const],
     };
     report({ state: 'idle', filament: { operation: null, changers: [], problem } });
@@ -229,7 +230,11 @@ describe.each(['en', 'de'] as const)('filament, movement and heat at the reader 
     const answers = ['retry', 'done', 'abort'] as const;
     report({
       state: 'paused',
-      filament: { operation: null, changers: [], problem: { code: 'waiting', text: '07FF-8007', advice, answers } },
+      filament: {
+        operation: null,
+        changers: [],
+        problem: { code: 'waiting', text: { en: '07FF-8007', de: '07FF-8007' }, advice, answers },
+      },
     });
     await rig.settle(id);
     expect(await press('filament')).toContain(advice[language]);
@@ -302,7 +307,7 @@ describe.each(['en', 'de'] as const)('filament, movement and heat at the reader 
     await press('filament');
     await press('slot', 1);
     device.result = { outcome: 'refused' };
-    expect(await press('rfid')).toContain(failureText('rejected')[language]);
+    expect(await press('rfid')).toContain(failureLine(new PrinterFailure('rejected'), language));
     expect(screen?.key).toBe('slot');
   });
 

@@ -1,65 +1,84 @@
-// The sliced layers as lines, shown up to the chosen layer.
-import { BufferAttribute, BufferGeometry, Color, LineBasicMaterial, LineSegments, SRGBColorSpace } from 'three';
+// The sliced layers as solid plastic, shown up to the chosen layer.
+import { Box3, Mesh, type InstancedBufferGeometry, type ShaderMaterial } from 'three';
 import type { BuildVolume } from '../../../../shared/slicer/types';
 import type { LayerPath } from './meshData';
 import { createStage } from './stage';
+import { createTrackMaterial, ROUGH_INDICES, trackGeometry, type ColorBy } from './trackMaterial';
 
-/** A filament colour as a line: white on a light page and black on a dark one would not be seen. */
-function visible(color: string): Color {
-  const hsl = new Color(color).getHSL({ h: 0, s: 0, l: 0 }, SRGBColorSpace);
-  return new Color().setHSL(hsl.h, hsl.s, Math.min(0.72, Math.max(0.3, hsl.l)), SRGBColorSpace);
+/** Prints with more lines than this are drawn a little rougher while the view or the slider moves. */
+const HEAVY = 150_000;
+/** So long after the last move they are drawn in full again. */
+const SETTLED_MS = 150;
+
+/** Where the print is, without what the printer does at the edge of the plate before it begins. */
+function boxOf({ features, feature, lines, layers }: LayerPath): Box3 {
+  const box = new Box3();
+  const start = features.indexOf('Custom');
+  for (let i = 0; i < feature.length; i++) {
+    if (feature[i] === start) continue;
+    for (const at of [i * 4, i * 4 + 2]) {
+      box.min.x = Math.min(box.min.x, lines[at]);
+      box.max.x = Math.max(box.max.x, lines[at]);
+      box.min.y = Math.min(box.min.y, lines[at + 1]);
+      box.max.y = Math.max(box.max.y, lines[at + 1]);
+    }
+  }
+  box.min.z = 0;
+  box.max.z = layers.at(-1)?.z ?? 0;
+  return box;
 }
 
-export function createLayerScene(host: HTMLElement, volume: BuildVolume) {
+export function createLayerScene(host: HTMLElement, volume: BuildVolume, path: LayerPath) {
   const stage = createStage(host, volume);
-  let lines: LineSegments<BufferGeometry, LineBasicMaterial> | null = null;
-  let path: LayerPath | null = null;
+  const { material, paint, size, dispose } = createTrackMaterial();
+  const geometry = trackGeometry(path);
+  const tracks = new Mesh<InstancedBufferGeometry, ShaderMaterial>(geometry, material);
+  // Its size is only known to the shader.
+  tracks.frustumCulled = false;
+  tracks.onBeforeRender = (renderer) => size(renderer.domElement.width, renderer.domElement.height);
+  stage.scene.add(tracks);
+  const box = boxOf(path);
+  if (!box.isEmpty()) stage.lookAt(box);
 
-  const clear = () => {
-    if (!lines) return;
-    stage.scene.remove(lines);
-    lines.geometry.dispose();
-    lines.material.dispose();
-    lines = null;
+  const isHeavy = path.feature.length > HEAVY;
+  let settling: ReturnType<typeof setTimeout> | undefined;
+  const beRough = () => {
+    clearTimeout(settling);
+    geometry.setDrawRange(0, ROUGH_INDICES);
   };
+  const settle = () => {
+    clearTimeout(settling);
+    settling = setTimeout(() => {
+      geometry.setDrawRange(0, Infinity);
+      stage.draw();
+    }, SETTLED_MS);
+  };
+  if (isHeavy) {
+    stage.controls.addEventListener('start', beRough);
+    // Later, as the wheel starts and ends at once with every notch.
+    stage.controls.addEventListener('end', settle);
+  }
 
   return {
-    /** `colors` holds one colour per segment key: tool or feature. */
-    show(next: LayerPath, colors: string[], by: 'tool' | 'feature') {
-      clear();
-      path = next;
-      const count = next.feature.length;
-      const positions = new Float32Array(count * 6);
-      const tints = new Float32Array(count * 6);
-      const palette = colors.map((color) => (by === 'tool' ? visible(color) : new Color(color)));
-      const keys = by === 'tool' ? next.tool : next.feature;
-      for (const layer of next.layers)
-        for (let i = layer.start; i < layer.start + layer.count; i++) {
-          positions.set(
-            [next.lines[i * 4], next.lines[i * 4 + 1], layer.z, next.lines[i * 4 + 2], next.lines[i * 4 + 3], layer.z],
-            i * 6,
-          );
-          const color = palette[keys[i] % palette.length];
-          color.toArray(tints, i * 6);
-          color.toArray(tints, i * 6 + 3);
-        }
-      const geometry = new BufferGeometry();
-      geometry.setAttribute('position', new BufferAttribute(positions, 3));
-      geometry.setAttribute('color', new BufferAttribute(tints, 3));
-      lines = new LineSegments(geometry, new LineBasicMaterial({ vertexColors: true }));
-      stage.scene.add(lines);
+    paint(by: ColorBy, colors: readonly string[], hidden: ReadonlySet<number>) {
+      paint(by, colors, hidden);
       stage.draw();
     },
     /** Shows the layers up to `layer`, counted from 0. */
     upTo(layer: number) {
-      const last = path?.layers[Math.min(layer, path.layers.length - 1)];
-      if (!lines || !last) return;
-      lines.geometry.setDrawRange(0, (last.start + last.count) * 2);
+      const last = path.layers[Math.min(layer, path.layers.length - 1)];
+      geometry.instanceCount = last ? last.start + last.count : 0;
+      if (isHeavy) {
+        beRough();
+        settle();
+      }
       stage.draw();
     },
-    picture: () => stage.picture(),
+    setInsets: stage.setInsets,
     dispose() {
-      clear();
+      clearTimeout(settling);
+      geometry.dispose();
+      dispose();
       stage.dispose();
     },
   };

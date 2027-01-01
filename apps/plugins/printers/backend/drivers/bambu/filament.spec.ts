@@ -126,7 +126,13 @@ describe('the material system of a Bambu Lab printer', () => {
     const print = { ams_status: 0x0105, print_error: 0x07008011, gcode_state: 'IDLE' };
     expect(filamentState(print, H2S)).toMatchObject({
       operation: null,
-      problem: { code: 'waiting', text: 'Print error 0700-8011' },
+      problem: { code: 'waiting', text: { en: 'Print error 0700-8011' } },
+    });
+    // With Bambu's own text for the number where it is known.
+    const known = { en: 'The AMS has run out.', de: 'Das AMS ist leer.' };
+    expect(filamentState(print, H2S, (code) => (code === '07008011' ? known : null)).problem?.text).toEqual({
+      en: 'The AMS has run out. (0700-8011)',
+      de: 'Das AMS ist leer. (0700-8011)',
     });
     // The print is over, and nothing waits any more.
     expect(filamentState({ ...print, ams_status: 0, gcode_state: 'FAILED' }, H2S).problem).toBeNull();

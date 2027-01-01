@@ -1,8 +1,9 @@
-// Another tab or device changed the project: what is shown here is not what would be sliced. Used by SliceBar.
+// Another tab or device changed the project: what is shown here is not what would be sliced. Used by EditorNotes.
 import { useState } from 'react';
-import { Button, StatusAlert } from '@attraccess/plugins-frontend-ui';
+import { Button } from '@attraccess/plugins-frontend-ui';
 import { usePrinterTranslations } from '../i18n';
 import { errorText } from '../shared/errorText';
+import { Note } from './Note';
 
 export function ChangedElsewhere({
   isUnsavable,
@@ -22,18 +23,12 @@ export function ChangedElsewhere({
     setBusy(false);
   };
   return (
-    <StatusAlert
-      role="alert"
-      status="warning"
-      title={t(isUnsavable ? 'slicer.prepare.notSaved' : 'slicer.changed.title')}
-      data-cy="printers-slicer-changed"
-    >
-      <span className="pr:flex pr:flex-col pr:items-start pr:gap-2">
-        {error ?? t(isUnsavable ? 'slicer.changed.unsavable' : 'slicer.changed.text')}
-        <Button size="sm" variant="secondary" onPress={() => void reload()} isPending={busy}>
-          {t('slicer.changed.reload')}
-        </Button>
-      </span>
-    </StatusAlert>
+    <Note role="alert" status="warning" dataCy="printers-slicer-changed">
+      <strong className="pr:font-medium">{t(isUnsavable ? 'slicer.prepare.notSaved' : 'slicer.changed.title')}</strong>
+      {error ?? t(isUnsavable ? 'slicer.changed.unsavable' : 'slicer.changed.text')}
+      <Button size="sm" variant="secondary" onPress={() => void reload()} isPending={busy}>
+        {t('slicer.changed.reload')}
+      </Button>
+    </Note>
   );
 }

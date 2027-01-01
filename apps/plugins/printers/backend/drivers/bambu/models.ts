@@ -6,8 +6,13 @@ export interface BambuModel {
   camera: boolean;
   /** Has a chamber temperature sensor; the others report a meaningless number. */
   chamberSensor: boolean;
-  /** Starts a stored 3MF from `ftp:///`, the others from `file:///sdcard/`. */
-  ftpUrl: boolean;
+  /**
+   * How a stored 3MF is started. `small` from `ftp:///`, `x1` from `file:///sdcard/`; `h2` from `ftp:///` with job ids
+   * and the calibrations as numbers, which the firmware of the P2S and the H2 series insists on.
+   */
+  start: 'small' | 'x1' | 'h2';
+  /** Two nozzles, each with a spool holder of its own. */
+  dualNozzle?: boolean;
   /** The axis along which the bed moves; null for a model that is not known. */
   bedAxis: 'y' | 'z' | null;
   /** Dries filament only when its firmware says so (bit 5 of `print.fun2`). */
@@ -20,16 +25,17 @@ const small = (name: string, bedAxis: 'y' | 'z', maxBed = 100): BambuModel => ({
   name,
   camera: true,
   chamberSensor: false,
-  ftpUrl: true,
+  start: 'small',
   bedAxis,
   dryingFlag: true,
   maxBed,
 });
-const enclosed = (name: string): BambuModel => ({
+const enclosed = (name: string, start: BambuModel['start'], dualNozzle = false): BambuModel => ({
   name,
   camera: false,
   chamberSensor: true,
-  ftpUrl: false,
+  start,
+  dualNozzle,
   bedAxis: 'z',
   dryingFlag: false,
   maxBed: null,
@@ -40,14 +46,14 @@ const BY_SERIAL_PREFIX: Record<string, BambuModel> = {
   '039': small('A1', 'y'),
   '01S': small('P1P', 'z'),
   '01P': small('P1S', 'z'),
-  '00M': enclosed('X1 Carbon'),
-  '00W': enclosed('X1'),
-  '03W': enclosed('X1E'),
-  '22E': enclosed('P2S'),
-  '094': enclosed('H2D'),
-  '093': enclosed('H2S'),
-  '31B': enclosed('H2C'),
-  '239': enclosed('H2D Pro'),
+  '00M': enclosed('X1 Carbon', 'x1'),
+  '00W': enclosed('X1', 'x1'),
+  '03W': enclosed('X1E', 'x1'),
+  '22E': enclosed('P2S', 'h2'),
+  '094': enclosed('H2D', 'h2', true),
+  '093': enclosed('H2S', 'h2'),
+  '31B': enclosed('H2C', 'h2', true),
+  '239': enclosed('H2D Pro', 'h2', true),
 };
 
 const ANNOUNCED: Record<string, string> = {
@@ -65,12 +71,12 @@ const ANNOUNCED: Record<string, string> = {
   O1E: 'H2D Pro',
 };
 
-/** An unknown printer is treated like an enclosed one without a camera and without a chamber value. */
+/** An unknown printer is probably newer than this list: started like an H2, without a camera and a chamber value. */
 const UNKNOWN: BambuModel = {
   name: '',
   camera: false,
   chamberSensor: false,
-  ftpUrl: false,
+  start: 'h2',
   bedAxis: null,
   dryingFlag: false,
   maxBed: null,
@@ -78,5 +84,9 @@ const UNKNOWN: BambuModel = {
 
 export const modelOfSerial = (serial: string): BambuModel =>
   BY_SERIAL_PREFIX[serial.slice(0, 3).toUpperCase()] ?? UNKNOWN;
+
+/** Whether a printer of this name has two nozzles. */
+export const isDualNozzle = (name: string | null): boolean =>
+  Object.values(BY_SERIAL_PREFIX).some((model) => model.dualNozzle && model.name === name);
 
 export const announcedModel = (code: string): string => ANNOUNCED[code.toUpperCase()] ?? code;

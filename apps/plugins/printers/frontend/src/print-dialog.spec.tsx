@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 // The print dialog on the machine page: choosing, uploading and starting a file.
-import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
@@ -9,6 +9,7 @@ import {
   fetchActiveSession,
   fetchFiles,
   fetchMachineView,
+  PrintersApiError,
   startPrint,
   uploadFile,
   type MachineView,
@@ -111,6 +112,31 @@ it('starts a file only after the bed is confirmed and warns about the session en
     expect(startPrint).toHaveBeenCalledWith(3, { fileId: 8, plate: 1, bedConfirmed: true, materialMapping: [0] }),
   );
 }, 30_000);
+
+it('keeps saying why a print was refused, also when the printer reports a fault since', async () => {
+  vi.mocked(startPrint).mockImplementation(async () => {
+    vi.mocked(fetchMachineView).mockResolvedValue({ ...idle, state: 'error' });
+    throw new PrintersApiError('Insert the SD card.', 409);
+  });
+  const { client } = mount(<PrinterPanel resourceId={1} />);
+  fireEvent.click(await screen.findByRole('button', { name: 'Print a file' }));
+  fireEvent.click(await screen.findByText('cube.gcode'));
+  fireEvent.click(await screen.findByRole('checkbox'));
+  fireEvent.click(screen.getByRole('button', { name: 'Start print' }));
+  const refusal = await screen.findByText('Insert the SD card.');
+  // Outside the part that scrolls, where a long list would hide it.
+  expect(refusal.closest('[data-slot=modal-body]')).toBeNull();
+  await act(() => client.refetchQueries({ queryKey: ['printers', 'machine', 1] }));
+  expect(screen.getByText('Insert the SD card.')).toBeTruthy();
+  expect(screen.getByRole('button', { name: 'Start print' })).toBeTruthy();
+});
+
+it('says that the printer never confirmed a start, and offers none meanwhile', async () => {
+  vi.mocked(fetchMachineView).mockResolvedValue({ ...idle, starting: 'unconfirmed' });
+  mount(<PrinterPanel resourceId={1} />);
+  expect(await screen.findByText(/has not confirmed the start/)).toBeTruthy();
+  expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Print a file' }).disabled).toBe(true);
+});
 
 it('keeps the files of a person without a session and reports a refused upload', async () => {
   vi.mocked(fetchMachineView).mockResolvedValue({
@@ -284,7 +310,7 @@ it('says that the file is being sent and closes when the rest happens by itself'
   fireEvent.click(screen.getByRole('checkbox'));
   fireEvent.click(screen.getByRole('button', { name: 'Start print' }));
   expect(await screen.findByText('The file is being sent to the printer …')).toBeTruthy();
-  vi.mocked(fetchMachineView).mockResolvedValue({ ...idle, starting: true });
+  vi.mocked(fetchMachineView).mockResolvedValue({ ...idle, starting: 'sending' });
   start.resolve({ result: 'sending' });
   await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
   expect(screen.getByText('The file is being sent to the printer. The print starts by itself.')).toBeTruthy();

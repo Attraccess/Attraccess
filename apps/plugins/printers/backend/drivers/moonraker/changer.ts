@@ -1,6 +1,12 @@
 // The material changers of Klipper: Happy Hare (gates) and AFC (lanes), read from their printer objects.
 import { COLOR_PATTERN } from '../../../shared/filament/filaments';
-import type { FilamentOperation, FilamentProblem, FilamentStep, MaterialSlot } from '../contract';
+import {
+  type FilamentOperation,
+  type FilamentProblem,
+  type FilamentStep,
+  type MaterialSlot,
+  sameText,
+} from '../contract';
 import { asNumber, asObject, asText } from '../shared/values';
 import type { ObjectStatus } from './api-types';
 
@@ -52,6 +58,12 @@ function rgbColor(value: unknown): string | null {
     .join('')}`;
 }
 
+/** What the changer says itself, in the one language it has. */
+const said = (value: unknown): FilamentProblem['text'] => {
+  const words = asText(value, 200);
+  return words ? sameText(words) : null;
+};
+
 const grams = (value: unknown): number | null => {
   const weight = asNumber(value);
   return weight !== null && weight > 0 ? Math.round(weight) : null;
@@ -102,9 +114,7 @@ function happyHare(mmu: Record<string, unknown>): Changer {
     kind: 'happy-hare',
     slots,
     operation: step && !paused ? { step, slot: gate !== null && gate >= 0 ? gate : null } : null,
-    problem: paused
-      ? { code: 'waiting', text: asText(mmu['reason_for_pause'], 200) ?? '', advice: LOOK_AT_IT, answers: [] }
-      : null,
+    problem: paused ? { code: 'waiting', text: said(mmu['reason_for_pause']), advice: LOOK_AT_IT, answers: [] } : null,
   };
 }
 
@@ -159,7 +169,7 @@ function afc(objects: ObjectStatus): Changer {
     problem: failed
       ? {
           code: 'waiting',
-          text: asText(asObject(state['message'])?.['message'], 200) ?? '',
+          text: said(asObject(state['message'])?.['message']),
           advice: LOOK_AT_IT,
           answers: [],
         }

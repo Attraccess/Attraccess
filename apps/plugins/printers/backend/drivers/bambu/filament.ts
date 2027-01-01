@@ -11,13 +11,13 @@ import {
   type MaterialSlot,
 } from '../contract';
 import { asNumber, asObject, asText } from '../shared/values';
-import { isAboutFilament, printFault } from './faults';
+import { type ErrorText, isAboutFilament, printFault } from './faults';
 import { adviceFor, answersTo } from './filament-problems';
 import type { BambuModel } from './models';
 import { bit, type Report } from './report';
 
-const FIRST_AMS_HT = 128;
-/** Newer firmware calls the external spool of a printer with one nozzle 255; the plugin keeps 254. */
+export const FIRST_AMS_HT = 128;
+/** The spool holder of the P2S and the H2S is 255, that of older printers 254; an H2D has both. The plugin keeps 254. */
 const NEW_EXTERNAL_ID = 255;
 
 /** Bits 0 to 3 of a unit's `info`. */
@@ -97,6 +97,12 @@ function drying(tray: Report): MaterialSlot['drying'] {
   return temperature && hours ? { temperature, hours } : null;
 }
 
+/** `GFA01` for PLA Matte: Bambu's number of a filament, also of the generic ones. */
+function filamentId(tray: Report): string | undefined {
+  const id = asText(tray['tray_info_idx'], 20);
+  return id && /^\w+$/.test(id) ? id : undefined;
+}
+
 const slot = (
   number: number,
   name: string,
@@ -115,6 +121,7 @@ const slot = (
   identified: loaded && isTagged(tray),
   changer,
   drying: loaded ? drying(tray) : null,
+  ...(loaded && filamentId(tray) ? { filamentId: filamentId(tray) } : {}),
 });
 
 /** The units that are there, with their ids. */
@@ -132,6 +139,12 @@ function externalTray(print: Report): Report | null {
   const virtual = list(print['vir_slot']);
   const withId = (id: number) => virtual.find((tray) => asNumber(tray['id']) === id);
   return withId(EXTERNAL_SPOOL_SLOT) ?? withId(NEW_EXTERNAL_ID) ?? asObject(print['vt_tray']) ?? null;
+}
+
+/** The number the printer itself gives its spool holder. */
+export function externalSpoolId(print: Report): number | null {
+  const id = asNumber(externalTray(print)?.['id']);
+  return id === EXTERNAL_SPOOL_SLOT || id === NEW_EXTERNAL_ID ? id : null;
 }
 
 /** As the printer's own screen names it: `A1` to `D4`, and `HT-A` for a unit with one spool. */
@@ -258,17 +271,17 @@ function operation(print: Report): FilamentOperation | null {
   return reading === null ? null : { step: 'reading', slot: reading };
 }
 
-function problem(print: Report): FilamentProblem | null {
+function problem(print: Report, errorText?: ErrorText): FilamentProblem | null {
   const error = asNumber(print['print_error']);
   if (!error || !isAboutFilament(error)) return null;
   const paused = asText(print['gcode_state'])?.toUpperCase() === 'PAUSE';
   if (!paused && !((asNumber(print['ams_status']) ?? 0) >> 8)) return null;
-  const { text, url } = printFault(error);
+  const { text, url } = printFault(error, 'serious', errorText);
   return { code: 'waiting', text, url, advice: adviceFor(error), answers: answersTo(error, paused) };
 }
 
-export function filamentState(print: Report, model: BambuModel): FilamentState {
-  const waiting = problem(print);
+export function filamentState(print: Report, model: BambuModel, errorText?: ErrorText): FilamentState {
+  const waiting = problem(print, errorText);
   // An operation that waits for somebody is not running.
   return { operation: waiting ? null : operation(print), changers: changers(print, model), problem: waiting };
 }

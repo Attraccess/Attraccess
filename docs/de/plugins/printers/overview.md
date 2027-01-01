@@ -39,12 +39,14 @@ Wenn Attraccess in einem Container läuft oder der Drucker in einem anderen Netz
 
 Derselbe Drucker lässt sich nicht zweimal hinzufügen. Eine neue IP-Adresse tragen Sie unter **Einstellungen** → **Verbindung** des Druckers ein; er bleibt dasselbe Gerät.
 
-### Bambu Lab (Serien X1, P1, A1 und H2)
+### Bambu Lab (Serien X1, P1, P2, A1 und H2)
 
 1. Schalten Sie am Drucker **LAN Only** und den **Developer Mode** ein. Ohne sie meldet der Drucker eventuell nur seinen Status.
 2. Geben Sie IP-Adresse, Seriennummer (am Drucker unter **Device**) und Zugangscode ein.
 
 Attraccess merkt sich das Zertifikat des Druckers. Ändert es sich, zum Beispiel nach einem Firmware-Update, verbindet Attraccess erst wieder, wenn ein Verwalter in den Einstellungen des Druckers auf **Neues Zertifikat anzeigen** klickt, die beiden Fingerabdrücke vergleicht und das neue annimmt.
+
+Ein Bambu-Drucker meldet Fehler als Nummern. Um zu zeigen, was sie bedeuten, lädt Attraccess einmal pro Woche Bambus öffentliche Liste der Fehlertexte auf Englisch und Deutsch von `e.bambulab.com`, sobald ein Bambu-Drucker hinzugefügt ist. Die Anfrage nennt weder Drucker noch Seriennummer noch Fehler. Ohne Internetzugang zeigt Attraccess stattdessen die Nummer und einen Link zu Bambus Hilfe.
 
 ### Prusa (PrusaLink)
 
@@ -119,14 +121,18 @@ Ein Drucker druckt geslicte Dateien: aus Ihrem eigenen Slicer oder in Attraccess
 1. Klicken Sie auf **Datei drucken**. Unter **Bereit für** den Drucker stehen Ihre Dateien, die zu ihm passen, mit Druckzeit und Material, soweit die Datei sie nennt.
 2. Wählen Sie eine aus oder klicken Sie auf **Datei hochladen**.
 3. Bei mehreren Materialplätzen wählen Sie den Platz für jede Farbe der Datei. Bei einem Klipper-Drucker teilt Attraccess Ihre Wahl vor dem Start Happy Hare oder AFC mit; sie wirkt, wenn der G-Code der Datei seine Werkzeuge anwählt (`T0`, `T1`), wie es Dateien für einen Materialwechsler tun.
-4. Prüfen Sie das Druckbett und setzen Sie den Haken bei **Das Druckbett ist leer und sauber**.
+4. Prüfen Sie das Druckbett und setzen Sie den Haken bei **Das Druckbett ist leer und sauber**. Bei einer in Attraccess geslicten Datei nennt der Text auch die Druckplatte, die darauf liegen muss. Meldet der Drucker eine andere Düse als die, für die die Datei geslict wurde, erscheint eine Warnung.
 5. Klicken Sie auf **Druck starten**.
+
+Lehnt der Drucker ab, sagt der Dialog warum, mit der Fehlernummer des Druckers, wenn es eine gibt.
+
+Bestätigt der Drucker den Start nicht, sehen Sie am Drucker nach, bevor Sie es erneut versuchen: Vielleicht druckt er schon. Bis er einen Druck meldet, höchstens drei Minuten lang, startet Attraccess dort nichts anderes.
 
 Eine große Datei braucht Minuten bis zum Drucker. Sie können die Seite inzwischen verlassen: Der Druck startet von selbst, außer Ihre Sitzung ist bis dahin zu Ende. Sie bekommen eine Meldung, wenn er nicht gestartet werden konnte.
 
 Dauert der Druck länger, als Ihre Sitzung läuft, bevor sie [automatisch endet](resources/creating-resources.md), erscheint eine Warnung.
 
-Wer die Ressource starten darf, kann Dateien auch **ohne** Sitzung hochladen und ansehen, unter **Meine Dateien**, zum Beispiel von zu Hause. Zum Starten braucht es eine Sitzung. Mitglieder sehen nur ihre eigenen Dateien. Wer die Ressource betreut, sieht auch, was andere für ihren Drucker behalten; dort gelöscht, bleibt eine solche Datei auf den anderen Druckern.
+Wer die Ressource starten darf, kann Dateien auch **ohne** Sitzung hochladen und ansehen, unter **Meine Dateien**, zum Beispiel von zu Hause, und dafür [Modelle slicen](#ein-modell-slicen). Das gilt auch für Personen, die nur mit einer Aufsicht starten dürfen. Um einen Druck zu starten, braucht es eine Sitzung. Mitglieder sehen nur ihre eigenen Dateien. Wer die Ressource betreut, sieht auch, was andere für ihren Drucker behalten; dort gelöscht, bleibt eine solche Datei auf den anderen Druckern.
 
 Eine geslicte Datei ist für ein Druckermodell gemacht und lässt sich nicht für ein anderes umwandeln; angeboten wird sie nur auf den Druckern, für die sie geslict wurde. Von der Seite einer Ressource aus hochgeladen, gehört sie zu diesem Drucker. Auf der Seite **3D-Druck** hochgeladen, bekommt sie der einzige Drucker, der sie drucken kann; können es mehrere, fragt Attraccess, für welche Drucker sie geslict wurde. Der in der Datei genannte Drucker ist dort vorgewählt, Drucker, die sie nicht drucken können, sind mit Begründung ausgegraut. Die Drucker lassen sich später auf der Seite **3D-Druck** ändern, mit **Drucker** im Menü der Datei. Um auf einem anderen Drucker zu drucken, laden Sie das 3D-Modell hoch und slicen es.
 
@@ -178,20 +184,29 @@ Der Eintrag erscheint, wenn Sie für mindestens einen Drucker slicen dürfen ode
 
 1. **Hochladen:** ein Modell als `.stl`, `.obj` oder `.3mf` mit **Datei hochladen**, oder öffnen Sie eine eigene Datei. Eine Datei, die schon G-Code enthält (`.gcode.3mf`), bleibt als geslicte Datei erhalten.
 2. **Drucker:** Das Feld **Drucker** nennt den Drucker, für den Sie slicen. **Ändern** wählt einen anderen; jede Karte zeigt den Bauraum und ob die Datei dort bereit ist. Ein Drucker, auf den das Modell nicht passt, ist nicht wählbar, außer es passt auf keinen: Dann öffnen Sie die Datei auf einem beliebigen und verkleinern es.
-3. **Vorbereiten:** Die Platte hat die Größe des Druckers. Fügen Sie Modelle hinzu, verschieben, drehen, skalieren, kopieren, ordnen oder löschen Sie sie. Das gewählte Objekt ist umrandet und auf der Platte eingerahmt; ein Objekt, das nicht passt, ist rot. Am Telefon wählen Sie durch Antippen und verschieben durch Ziehen; jeder Wert lässt sich auch eintippen, auch die Winkel für X, Y und Z.
-4. **Wählen:** Qualität (**Fein**, **Standard**, **Schnell**), Stabilität (**Leicht**, **Normal**, **Stabil**), Stützen und Material. Bei mehreren Materialplätzen sind die Farben nach dem vorgewählt, was eingelegt ist. **Mehr Optionen** enthält Schichthöhe, Wände, Füllung, Temperaturen, Geschwindigkeiten und mehr; ein Verwalter kann es ausschalten.
-5. Klicken Sie auf **Für … slicen** mit dem Namen des Druckers. Sie können die Seite verlassen; das Slicen läuft weiter.
-6. **Prüfen** Sie die Schichten, die Druckzeit und das Material. Das Ergebnis steht von selbst unter **Meine Dateien** dieses Druckers; **Druck starten** geht von hier aus mit laufender Sitzung und nachdem Sie das Bett geprüft haben.
+3. **Vorbereiten:** Die Platte hat die Größe des Druckers. Die Werkzeuge daneben fügen ein Modell hinzu und können das gewählte **Verschieben**, **Drehen**, in der **Größe** ändern, **Flach hinlegen**, anordnen, kopieren oder löschen. Ziehen Sie die Griffe am Objekt oder tippen Sie genaue Werte ein. Ein Objekt, das nicht passt, ist rot. **Rückgängig** und **Wiederholen** (Strg+Z und Umschalt+Strg+Z, am Mac mit Cmd) nehmen jede Änderung zurück, seit Sie die Datei auf diesem Drucker geöffnet haben.
+4. **Wählen** Sie in den Einstellungen: Druckplatte, Düse, Qualität (**Fein**, **Standard**, **Schnell**), Stabilität (**Leicht**, **Normal**, **Stabil**), Stützen und Filament. Bei mehreren Materialplätzen sind die Farben und das Filamentprofil jedes Platzes nach dem vorgewählt, was eingelegt ist. **Druckprofil** und **Alle Einstellungen** enthalten jedes passende Profil sowie Schichthöhe, Wände, Füllung, Temperaturen, Geschwindigkeiten und mehr, mit einer Suche; Verantwortliche können diese beiden ausschalten. **Alle Einstellungen** gelten für die Datei auf jedem Drucker. Wählen Sie ein Druckprofil, werden dort geänderte Wände und Füllung zurückgesetzt.
+5. Klicken Sie auf **Slicen**. Sie können die Seite verlassen; das Slicen läuft weiter.
+6. **Prüfen** Sie das Ergebnis unter **Vorschau**: Mit dem Schieber sehen Sie in die Schichten hinein. Unter **Farbe nach** färben Sie die Linien nach **Linientyp** oder **Filament**, mit dem Auge blenden Sie Linientypen aus. Druckzeit und Material stehen daneben.
+7. Klicken Sie auf **Drucken**. Haben Sie keine eigene Sitzung, startet der Dialog zuerst eine, mit denselben Fragen wie auf der Seite der Ressource. Prüfen Sie dann Materialplätze und Bett und klicken Sie auf **Druck starten**. Hören Sie nach dem Start der Sitzung auf, läuft die Sitzung weiter. Das Ergebnis steht außerdem unter **Meine Dateien** dieses Druckers.
+
+Am Telefon sind die Einstellungen ein Blatt am unteren Rand: Tippen Sie ein Objekt an, um es zu wählen, ziehen Sie es, um es zu verschieben, und öffnen Sie das Blatt für die Einstellungen.
 
 ![Den Drucker zum Slicen wählen](../../../_media/app/de/printers-slicer-chooser.webp)
 
-![Der Editor mit dem umrandeten ausgewählten Objekt auf der Platte](../../../_media/app/de/printers-slicer-prepare.webp)
+![Der Slicer mit den Werkzeugen auf der Platte und den Einstellungen daneben](../../../_media/app/de/printers-slicer-prepare.webp)
 
-![Die geslicten Schichten mit Druckzeit, Material und dem Startknopf](../../../_media/app/de/printers-slicer-check.webp)
+![Die Vorschau der geslicten Schichten mit Druckzeit, Material und „Drucken“](../../../_media/app/de/printers-slicer-check.webp)
 
-Was das Modell beschreibt (Objekte, ihre Größe und Drehung, Qualität, Stabilität, Stützen und die weiteren Formeinstellungen), gilt für alle Drucker gleich. Was zu einem Drucker gehört (wo die Objekte stehen, Materialplätze, Platte, Einstellungen zu Material und Geschwindigkeit), wird für jeden Drucker für sich gespeichert. Ändert sich das Modell, muss für jeden Drucker neu geslict werden; eine Änderung für einen Drucker betrifft nur diesen. Zwei Drucker mit derselben Einrichtung teilen sich ein Slice-Ergebnis, solange an der Datei für den zweiten nichts geändert wurde. Kann ein Drucker eine Einstellung der Datei nicht nutzen, nennt die Seite sie, und sie wird dort nicht angewendet.
+![Materialplätze und Druckbett direkt vor dem Start prüfen](../../../_media/app/de/printers-slicer-print.webp)
 
-In Bambu Studio oder OrcaSlicer auf eine 3MF gemalte Farben bleiben erhalten, und jedes Objekt kann einen eigenen Materialplatz bekommen. Ohne Materialwechsler wird ein farbiges Modell einfarbig gedruckt. Lassen sich Farben einer Datei nicht übernehmen, sagt die Seite das.
+Ist die gewählte Düse nicht die, die der Drucker meldet, warnt die Seite: Wechseln Sie vor dem Drucken die Düse am Drucker. Ein Düsenwechsel setzt nur zurück, was nicht mehr passt, und die Seite sagt es.
+
+Was das Modell beschreibt (Objekte, ihre Größe und Drehung, Qualität, Stabilität, Stützen und die weiteren Formeinstellungen), gilt für alle Drucker gleich. Was zu einem Drucker gehört (wo die Objekte stehen, Materialplätze, Düse, Platte, Filament- und Druckprofil, Einstellungen zu Material und Geschwindigkeit), wird für jeden Drucker für sich gespeichert. Ändert sich das Modell, muss für jeden Drucker neu geslict werden; eine Änderung für einen Drucker betrifft nur diesen. Zwei Drucker mit derselben Einrichtung teilen sich ein Slice-Ergebnis, solange an der Datei für den zweiten nichts geändert wurde. Kann ein Drucker eine Einstellung der Datei nicht nutzen, nennt die Seite sie, und sie wird dort nicht angewendet.
+
+In Bambu Studio oder OrcaSlicer auf eine 3MF gemalte Farben bleiben erhalten, und jedes Objekt kann einen eigenen Materialplatz bekommen. Ohne Materialwechsler wird ein farbiges Modell einfarbig gedruckt. Lassen sich Farben einer Datei nicht übernehmen oder werden mehrere davon in derselben Farbe gedruckt, sagt die Seite das.
+
+Was nicht zusammen gedruckt werden kann, lehnt die Seite schon vor dem Slicen ab: Materialien, die nicht zusammenpassen, etwa PLA und ABS, und bei einem Bambu-Drucker die externe Spule zusammen mit dem AMS. Dasselbe gilt für ein eingelegtes Material, das die Verwaltung nicht anbietet; legen Sie ein anderes ein oder wählen Sie das Filament selbst.
 
 Sie sehen nur Ihre eigenen Dateien. Personen mit **3D-Drucker verwalten** können mit dem Filter **Person** auch die aller anderen ansehen.
 
@@ -221,7 +236,7 @@ Der Reiter **Drucke** eines Druckers listet jeden Druck, den Attraccess gesehen 
 
 Ein Druck gehört der Person, die ihn in Attraccess gestartet hat. Ein am Drucker gestarteter Druck gehört der einzigen laufenden Sitzung der Ressource; läuft keine, übernimmt ihn die erste Sitzung, die innerhalb von 5 Minuten beginnt. Sonst steht er **Ohne Sitzung**.
 
-Die Person bekommt eine Meldung, wenn der Druck fertig ist, fehlgeschlagen ist oder vom Drucker pausiert wurde; hat jemand den Druck pausiert, gibt es keine Meldung. Wenn Sie das einstellen, werden Personen mit **3D-Drucker verwalten** und die Einweiser der Ressource über Drucke ohne Sitzung informiert. Sie erfahren es auch, wenn ein solcher Druck pausiert werden sollte, der Drucker das aber nicht getan hat. Die Kanäle wählt jede Person in ihren [Benachrichtigungseinstellungen](end-user/messages.md#wählen-was-sie-erreicht); Administratoren können die [E-Mail-Texte](settings/overview.md) anpassen.
+Die Person bekommt eine Meldung, wenn der Druck fertig ist, nach dem Verlassen der Seite nicht gestartet werden konnte, fehlgeschlagen ist oder vom Drucker pausiert wurde; hat jemand den Druck pausiert, gibt es keine Meldung. Wenn Sie das einstellen, werden Personen mit **3D-Drucker verwalten** und die Einweiser der Ressource über Drucke ohne Sitzung informiert. Sie erfahren es auch, wenn ein solcher Druck pausiert werden sollte, der Drucker das aber nicht getan hat. Die Kanäle wählt jede Person in ihren [Benachrichtigungseinstellungen](end-user/messages.md#wählen-was-sie-erreicht); Administratoren können die [E-Mail-Texte](settings/overview.md) anpassen.
 
 Das [Dashboard](end-user/dashboard.md) hat ein Widget **3D-Drucker**.
 

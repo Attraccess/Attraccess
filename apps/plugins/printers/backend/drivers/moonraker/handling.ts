@@ -193,7 +193,7 @@ export class KlipperHandling {
       .then((result) => {
         this.running = null;
         if (late && result.outcome === 'rejected')
-          this.failed = { code: 'failed', text: '', advice: NOT_DONE, answers: [] };
+          this.failed = { code: 'failed', text: null, advice: NOT_DONE, answers: [] };
         this.host.changed();
         return result;
       });

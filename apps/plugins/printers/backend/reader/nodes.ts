@@ -1,6 +1,6 @@
 // The parts the reader's screens are made of.
 import type { ReaderUiButtonNode, ReaderUiNode } from '@attraccess/plugins-backend-sdk';
-import { text, type Lang } from './texts';
+import { LINE_LENGTH, text, type Lang } from './texts';
 
 export const button = (
   id: string,
@@ -14,7 +14,7 @@ export const shortName = (name: string) => (name.length <= 48 ? name : `${name.s
 
 export const line = (value: string, style?: 'small' | 'large' | 'title'): ReaderUiNode => ({
   t: 'text',
-  text: value.slice(0, 160),
+  text: value.slice(0, LINE_LENGTH),
   ...(style ? { style } : {}),
 });
 

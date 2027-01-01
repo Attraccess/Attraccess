@@ -1,6 +1,7 @@
 // Turns Klipper's printer objects into the plugin's snapshot.
 import {
   EMPTY_TEMPERATURES,
+  sameText,
   type Capability,
   type PrinterFault,
   type PrinterSnapshot,
@@ -70,11 +71,11 @@ function faultsOf(input: StatusInput, state: PrinterState | null): PrinterFault[
   const { klippy, objects } = input;
   if (klippy.state !== 'ready') {
     const text = klippy.message?.split('\n')[0].trim() || `Klipper is ${klippy.state}`;
-    return [{ code: `klippy.${klippy.state}`, severity: 'serious', text: text.slice(0, 200) }];
+    return [{ code: `klippy.${klippy.state}`, severity: 'serious', text: sameText(text.slice(0, 200)) }];
   }
   const message = asText(objects.print_stats?.message);
   // Why the print failed; only Klipper itself being down blocks the machine.
-  if (state === 'failed' && message) return [{ code: 'print.failed', severity: 'warning', text: message }];
+  if (state === 'failed' && message) return [{ code: 'print.failed', severity: 'warning', text: sameText(message) }];
   return [];
 }
 

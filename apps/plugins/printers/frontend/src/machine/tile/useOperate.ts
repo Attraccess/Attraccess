@@ -1,7 +1,5 @@
 import { useRef, useState } from 'react';
 import { operatePrinter, type PrinterOperation } from '../../api';
-import { usePrinterTranslations } from '../../i18n';
-import { errorText } from '../../shared/errorText';
 
 type Run = (key: string, ...operations: PrinterOperation[]) => Promise<boolean>;
 
@@ -12,15 +10,14 @@ export interface Operate {
   runNext: Run;
   /** The `key` of what is being sent. */
   busy: string | null;
-  error: string | null;
+  error: unknown;
   clearError: () => void;
 }
 
 /** Sends the commands for filament, heat and movement, each one once. */
 export function useOperate(printerId: number, onDone: () => unknown): Operate {
-  const { language } = usePrinterTranslations();
   const [busy, setBusy] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<unknown>(null);
   // The state is a render late: two quick presses would both see it empty.
   const sending = useRef<{ key: string; work: Promise<boolean> } | null>(null);
   const next = useRef<string | null>(null);
@@ -30,7 +27,7 @@ export function useOperate(printerId: number, onDone: () => unknown): Operate {
       for (const operation of operations) await operatePrinter(printerId, operation);
       return true;
     } catch (failure) {
-      setError(errorText(failure, language));
+      setError(failure);
       return false;
     } finally {
       sending.current = null;
