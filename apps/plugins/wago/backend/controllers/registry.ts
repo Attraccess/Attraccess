@@ -12,8 +12,6 @@ import {
 
 import type { WagoService } from './service';
 
-import { WagoController } from './entity';
-
 import { WagoControllerSummary } from './model';
 
 import { WagoCommandError } from '../commands/handler';
@@ -155,10 +153,6 @@ export abstract class WagoRegistry extends WagoServiceState {
 
   registerRuntimeStatusHandler(handler: NonNullable<WagoService['runtimeStatusHandler']>): void {
     this.runtimeStatusHandler = handler;
-  }
-
-  registerCommissioningDiscoveryHandler(handler: (controller: WagoController) => Promise<void>): void {
-    this.commissioningDiscoveryHandler = handler;
   }
 
   async list(): Promise<WagoControllerSummary[]> {

@@ -35,7 +35,7 @@ describe('WAGO audit domain declaration', () => {
       'wago.runtime_update',
     ])
       expect(actions).toContain(action);
-    expect(actions).toHaveLength(28);
+    expect(actions).toHaveLength(30);
   });
 
   it('allows only the removal mode as detail of the manual revocation confirmation', () => {
@@ -55,6 +55,8 @@ describe('WAGO audit domain declaration', () => {
         'security_apply',
         'security_recover',
         'root_recovery',
+        'setup',
+        'setup_stop',
         'platform_inspect',
         'platform_activate',
         'platform_recover',

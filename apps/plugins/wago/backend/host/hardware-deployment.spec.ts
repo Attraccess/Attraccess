@@ -3,28 +3,19 @@ import { join } from 'node:path';
 import { cc100DeviceTrees, fw31Model, fw31Revisions } from '../fixtures/fw31-identity';
 import { fw31ShellFixture } from '../fixtures/fw31-shell-fixture';
 import { wagoCodesysClassificationShell } from './codesys-classification';
-import { CommissioningProgressReader, commissioningCheckpoints } from '../commissioning/delivery/progress';
-import {
-  WAGO_DIN,
-  WAGO_DOUT,
-  WAGO_RUN_LEDS,
-  parseWagoHardwareDeploymentReport,
-  wagoDockerProvisionFinishScript,
-  wagoDockerProvisionRecoveryScript,
-  wagoHardwareDeploymentDockerArgs,
-  wagoHardwareDeploymentReportScript,
-} from './hardware-deployment';
+import { WAGO_DIN, WAGO_DOUT, WAGO_RUN_LEDS, wagoHardwareDeploymentDockerArgs } from './hardware-deployment';
 import { wagoRuntimeBootScript } from '../runtime/boot';
-import { wagoCommissioningPreparationScript, wagoDockerProvisionScript } from './commissioning-preparation';
+import { prepareScript } from '../setup/prepare-script';
+import { CC100_DIGITAL_PROFILE_ID } from '../../shared/hardware-profile';
 
 describe('FW31 destructive commissioning shell (isolated vendor command fixtures)', () => {
   let fixture: ReturnType<typeof fw31ShellFixture>;
   const token = 'a'.repeat(32);
-  const journal = 'etc/attraccess-wago/docker-provision';
-  const prepare = (fault = '') => fixture.run(wagoCommissioningPreparationScript(token, fixture.root), fault);
-  const report = () => fixture.run(wagoHardwareDeploymentReportScript(fixture.root));
-  const recover = (fault = '') => fixture.run(wagoDockerProvisionRecoveryScript(token, fixture.root), fault);
-  const finish = () => fixture.run(wagoDockerProvisionFinishScript(token, 'restored', fixture.root));
+  const bootHook = 'etc/rc.d/S99_zz_attraccess_wago';
+  const prepare = (fault = '') => fixture.run(prepareScript(CC100_DIGITAL_PROFILE_ID, fixture.root), fault);
+  // The fixture ships a boot hook of its own; a finished preparation replaces the file.
+  let shippedHook: number;
+  const prepared = () => statSync(join(fixture.root, bootHook)).ino !== shippedHook;
   const stopAfterRetry = () =>
     fixture.file(
       'bin/sleep',
@@ -44,47 +35,17 @@ fi
   };
   beforeEach(() => {
     fixture = fw31ShellFixture();
+    shippedHook = statSync(join(fixture.root, bootHook)).ino;
   });
   afterEach(() => fixture.dispose());
-  it('reports software support read-only and strictly parses the enum-only contract', () => {
-    const r = report();
-    expect(r.status).toBe(0);
-    expect(parseWagoHardwareDeploymentReport(r.stdout)).toMatchObject({
-      platform: 'supported',
-      hardware: 'accessible',
-      docker: 'running',
-      exclusivity: 'clear',
-      provision: 'prepare-controller',
-      qualification: 'software-supported',
-    });
-    expect(() => parseWagoHardwareDeploymentReport(r.stdout.trimEnd())).toThrow();
-    expect(() => parseWagoHardwareDeploymentReport(r.stdout.replace('hardware=accessible', 'version=1'))).toThrow();
-    expect(existsSync(join(fixture.root, 'vendor.log'))).toBe(false);
-    expect(fixture.read(WAGO_DIN)).toBe('5');
-    expect(fixture.read(WAGO_DOUT)).toBe('2');
-  });
-
-  it('waits for an active supervisor gate before starting the owned preparation journal', () => {
-    const result = prepare('supervisor-lock-held');
-    expect(result.status).toBe(0);
-    const progress = jest.fn();
-    new CommissioningProgressReader(progress).write(result.stdout);
-    expect(progress.mock.calls.map(([checkpoint]) => checkpoint)).toEqual(Object.keys(commissioningCheckpoints));
-    expect(existsSync(join(fixture.root, journal, 'started'))).toBe(true);
-    expect(result.stderr).not.toContain('Another runtime transaction holds the controller lock');
-  });
-
   it('pins vendor subprocess Docker commands to the local socket despite an inherited remote context', () => {
     const script =
       'export DOCKER_CONTEXT=untrusted DOCKER_HOST=tcp://untrusted:2375\n' +
-      wagoCommissioningPreparationScript(token, fixture.root);
+      prepareScript(CC100_DIGITAL_PROFILE_ID, fixture.root);
     expect(fixture.run(script).status).toBe(0);
   });
 
-  it('falls back from BusyBox setpriv to capsh for report and preparation', () => {
-    expect(fixture.run(wagoHardwareDeploymentReportScript(fixture.root), 'busybox-setpriv').stdout).toContain(
-      'hardware=accessible',
-    );
+  it('falls back from BusyBox setpriv to capsh', () => {
     expect(prepare('busybox-setpriv').status).toBe(0);
     expect(fixture.read('privilege.log')).toContain('capsh');
   });
@@ -100,7 +61,6 @@ fi
       fixture.read('privilege-status').replace('CapBnd: 0000000000000000', 'CapBnd: 0000000000000001'),
     );
     expect(prepare().stderr).toContain('permission-tool-unavailable');
-    expect(existsSync(join(fixture.root, journal))).toBe(false);
     expect(existsSync(join(fixture.root, 'vendor.log'))).toBe(false);
     expect(existsSync(join(fixture.root, 'permission-tests.log'))).toBe(false);
   });
@@ -120,11 +80,9 @@ fi
   ] as const)('rejects invalid identity before changing the controller: %s', (_scenario, path, content) => {
     if (content === null) rmSync(join(fixture.root, path));
     else fixture.file(path, content);
-    expect(report().stdout).toContain('platform=unsupported-firmware');
     const result = prepare();
     expect(result.status).not.toBe(0);
     expect(result.stderr).toContain('unsupported-firmware');
-    expect(existsSync(join(fixture.root, journal))).toBe(false);
     expect(existsSync(join(fixture.root, 'vendor.log'))).toBe(false);
   });
 
@@ -133,7 +91,6 @@ fi
     chmodSync(join(fixture.root, WAGO_DIN), 0o444);
     chmodSync(join(fixture.root, WAGO_DOUT), 0o666);
     fixture.file('owners.json', '{}');
-    expect(report().stdout).toContain('exclusivity=codesys-active');
     expect(prepare().status).toBe(0);
     expect(fixture.read('vendor.log')).toContain(
       'runtime stop 1\nruntime stop 2\nconfig_runtime --wait runtime-version=0 force-new-version=yes restart-server=NO',
@@ -144,7 +101,7 @@ fi
     expect(statSync(join(fixture.root, WAGO_DIN)).mode & 0o777).toBe(0o400);
     expect(statSync(join(fixture.root, WAGO_DOUT)).mode & 0o777).toBe(0o600);
     expect(fixture.read(WAGO_DOUT)).toBe('2');
-    expect(existsSync(join(fixture.root, journal, 'started'))).toBe(true);
+    expect(prepared()).toBe(true);
     expect(prepare().status).toBe(0);
   });
 
@@ -160,7 +117,7 @@ fi
     symlinkSync('../init.d/runtime', join(fixture.root, 'etc/rc.d/S98_runtime'));
     expect(prepare().status).toBe(0);
     expect(existsSync(join(fixture.root, 'etc/rc.d/S98_runtime'))).toBe(false);
-    expect(existsSync(join(fixture.root, journal, 'started'))).toBe(true);
+    expect(prepared()).toBe(true);
   });
 
   it('keeps a runtime boot link that points elsewhere and fails closed', () => {
@@ -168,7 +125,7 @@ fi
     symlinkSync(join(fixture.root, 'etc/init.d/dockerd'), join(fixture.root, 'etc/rc.d/S98_runtime'));
     expect(prepare().stderr).toContain('codesys-boot-enabled');
     expect(existsSync(join(fixture.root, 'etc/rc.d/S98_runtime'))).toBe(true);
-    expect(existsSync(join(fixture.root, journal, 'started'))).toBe(false);
+    expect(prepared()).toBe(false);
   });
 
   it.each(['absent', 'broken'])('rejects vendor success with nonzero selection and an %s enabled link', (kind) => {
@@ -179,7 +136,7 @@ fi
     expect(prepare().stderr).toContain('codesys-boot-enabled');
     expect(fixture.read('etc/specific/rtsversion')).toBe('1');
     expect(fixture.read('owners.json')).toBe(owners);
-    expect(existsSync(join(fixture.root, journal, 'started'))).toBe(false);
+    expect(prepared()).toBe(false);
   });
 
   it('finishes the disable when the vendor tool clears the selection but leaves the boot link', () => {
@@ -196,7 +153,7 @@ fi
       fixture.file('owners.json', '{}');
       expect(prepare(fault).status).not.toBe(0);
       expect(fixture.read('owners.json')).toBe('{}');
-      expect(existsSync(join(fixture.root, journal, 'started'))).toBe(false);
+      expect(prepared()).toBe(false);
       expect(fixture.containers()).toEqual([]);
     },
   );
@@ -206,18 +163,17 @@ fi
     if (kind === 'directory') mkdirSync(join(fixture.root, WAGO_DOUT));
     if (kind === 'symlink') symlinkSync(join(fixture.root, WAGO_DIN), join(fixture.root, WAGO_DOUT));
     expect(prepare().status).not.toBe(0);
-    expect(existsSync(join(fixture.root, journal, 'started'))).toBe(false);
+    expect(prepared()).toBe(false);
   });
 
   it.each(['chown-failed', 'privilege-tools-unavailable', 'io-permissions'])('fails closed for %s', (fault) => {
     expect(prepare(fault).status).not.toBe(0);
-    expect(existsSync(join(fixture.root, journal, 'started'))).toBe(false);
+    expect(prepared()).toBe(false);
   });
 
   it('uses firmware install/activate and enables the vendor boot hook without downloading binaries', () => {
     fixture.file('daemon', 'stopped');
     renameSync(join(fixture.root, 'etc/rc.d/S99_docker'), join(fixture.root, 'etc/rc.d/disabled/S99_docker'));
-    expect(report().stdout).toContain('provision=install-vendor-runtime');
     expect(prepare().status).toBe(0);
     expect(fixture.read('vendor.log')).toContain('config_docker install\nconfig_docker activate\ndockerd start\n');
     expect(existsSync(join(fixture.root, 'etc/rc.d/S99_docker'))).toBe(true);
@@ -227,23 +183,9 @@ fi
   it('activates installed stopped Docker despite existing storage and prior workload metadata', () => {
     fixture.file('daemon', 'stopped');
     fixture.file('home/docker/containers/old/config.v2.json', '{}');
-    expect(report().stdout).toContain('docker=installed-stopped');
     expect(prepare().status).toBe(0);
     expect(fixture.read('vendor.log')).not.toContain('config_docker install');
     expect(fixture.read('vendor.log')).toContain('config_docker activate');
-  });
-
-  it('retains a retryable owned journal until Docker permits verified containment', () => {
-    fixture.file('daemon', 'stopped');
-    expect(prepare('docker-activate-failed').stderr).toContain('docker-activation-failed');
-    expect(recover().status).not.toBe(0);
-    expect(existsSync(join(fixture.root, journal, 'restored'))).toBe(false);
-    fixture.file('daemon', 'running');
-    expect(recover().status).toBe(0);
-    expect(finish().status).toBe(0);
-    expect(recover().status).toBe(0);
-    expect(finish().status).toBe(0);
-    expect(fixture.read('daemon')).toBe('running');
   });
 
   it('does not fabricate install support when a firmware binary is missing', () => {
@@ -276,20 +218,6 @@ fi
     expect(prepare().stderr).toContain('output-container-conflict');
   });
 
-  it('stops the exact owned predecessor and disables its unsafe restart before takeover', () => {
-    fixture.setContainers([
-      {
-        id: 'old',
-        name: 'attraccess-wago',
-        running: true,
-        restart: 'unless-stopped',
-        mounts: [join(fixture.root, WAGO_DOUT)],
-      },
-    ]);
-    expect(prepare().status).toBe(0);
-    expect(fixture.containers()[0]).toMatchObject({ running: false, restart: 'no' });
-  });
-
   it.each(['ps-failed', 'docker-info-failed', 'docker-list-failed', 'locked'])(
     'refuses uncertain state: %s',
     (fault) => {
@@ -297,75 +225,14 @@ fi
     },
   );
 
-  it('rejects an unrelated journal token and exposes explicit action validation', () => {
-    expect(() =>
-      wagoDockerProvisionScript({
-        token: token,
-        action: 'start-installed-runtime',
-        reviewedDockerActivation: false,
-      }),
-    ).toThrow();
-    expect(() => wagoCommissioningPreparationScript('invalid')).toThrow();
-    fixture.file(journal + '/token', 'b'.repeat(32));
-    fixture.file(journal + '/mode', 'destructive');
-    expect(prepare().stderr).toContain('token mismatch');
-    expect(recover().stderr).toContain('token mismatch');
-  });
-
-  it('recovers a preflight-only failure without requiring an old workload snapshot', () => {
-    expect(recover().status).toBe(0);
-    expect(finish().status).toBe(0);
-    expect(recover().status).toBe(0);
-    expect(fixture.containers()).toEqual([]);
-  });
-
-  it('contains legacy activation effects without restoring CODESYS or vendor networking', () => {
-    fixture.file(journal + '/token', token);
-    fixture.file(journal + '/prior', 'stopped');
-    fixture.file(journal + '/started', '');
-    fixture.file(journal + '/start-intent', '');
-    expect(recover().status).toBe(0);
-    expect(finish().status).toBe(0);
-    expect(fixture.read('daemon')).toBe('running');
-    expect(existsSync(join(fixture.root, 'vendor.log'))).toBe(false);
-  });
-
-  it('retains incomplete legacy integrity metadata rather than deleting it', () => {
-    fixture.file(journal + '/token', token);
-    fixture.file(journal + '/prior', 'stopped');
-    fixture.file(journal + '/os-release', fixture.read('etc/os-release'));
-    expect(recover().stderr).toContain('Incomplete firmware/service context');
-  });
-
-  it('retains recovery ownership when dockerd is absent but an owned writer may survive', () => {
-    fixture.file(journal + '/token', token);
-    fixture.file(journal + '/mode', 'destructive');
-    fixture.file('daemon', 'stopped');
-    fixture.setContainers([{ id: 'survivor', name: 'attraccess-wago', running: true }]);
-    expect(recover().status).not.toBe(0);
-    expect(existsSync(join(fixture.root, journal, 'restored'))).toBe(false);
-    expect(fixture.containers()[0].running).toBe(true);
-  });
-
   it('does not follow a planted fixed boot staging symlink', () => {
     fixture.file('unrelated-root-file', 'unchanged');
+    mkdirSync(join(fixture.root, 'etc/attraccess-wago'), { recursive: true });
     symlinkSync(join(fixture.root, 'unrelated-root-file'), join(fixture.root, 'etc/attraccess-wago/runtime-boot.next'));
     expect(prepare().status).toBe(0);
     expect(fixture.read('unrelated-root-file')).toBe('unchanged');
     expect(lstatSync(join(fixture.root, 'etc/rc.d/S99_zz_attraccess_wago')).isSymbolicLink()).toBe(false);
   });
-
-  it.each([journal, `etc/attraccess-wago/docker-provision.completed-${token}`])(
-    'rejects a non-root-owned retained preparation journal: %s',
-    (path) => {
-      fixture.file(path + '/token', token);
-      fixture.file(path + '/mode', 'destructive');
-      fixture.file('owners.json', JSON.stringify({ ['/' + path]: '20000:20000' }));
-      expect(prepare().stderr).toContain('Unsafe preparation journal ownership');
-      expect(recover().stderr).toContain('Unsafe preparation journal ownership');
-      expect(existsSync(join(fixture.root, path, 'started'))).toBe(false);
-    },
-  );
 
   it('contains a boot start when its supervisor cannot acknowledge startup', () => {
     fixture.file('etc/attraccess-wago/runtime-enabled', '');
@@ -515,20 +382,6 @@ fi
     expect(fixture.containers()[0].running).toBe(true);
   });
 
-  it('refuses a successful stop command whose postcondition still reports a running predecessor', () => {
-    fixture.setContainers([{ id: 'old', name: 'attraccess-wago', running: true, restart: 'unless-stopped' }]);
-    expect(prepare('stop-stuck').stderr).toContain('Cannot verify previous runtime containment');
-    expect(existsSync(join(fixture.root, journal, 'started'))).toBe(false);
-  });
-
-  it('contains the predecessor before a failed CODESYS stop can interrupt preparation', () => {
-    activePlc();
-    fixture.setContainers([{ id: 'old', name: 'attraccess-wago', running: true, restart: 'unless-stopped' }]);
-    expect(prepare('codesys-stop-failed').status).not.toBe(0);
-    expect(fixture.containers()[0]).toMatchObject({ running: false, restart: 'no' });
-    expect(existsSync(join(fixture.root, journal, 'started'))).toBe(false);
-  });
-
   it('blocks an unowned open writable DOUT descriptor before changing IO permissions', () => {
     fixture.file('proc/99/comm', 'writer\n');
     fixture.file('proc/99/status', 'Uid: 20000 20000 20000 20000\nGid: 20000 20000 20000 20000\nGroups: 20000\n');
@@ -544,7 +397,7 @@ fi
     expect(result.status).not.toBe(0);
     expect(result.stderr).toContain('unknown');
     expect(fixture.read('owners.json')).toBe(owners);
-    expect(existsSync(join(fixture.root, journal, 'started'))).toBe(false);
+    expect(prepared()).toBe(false);
   });
 
   it('rejects an alternate runtime boot link after the canonical entry is disabled', () => {

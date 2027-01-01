@@ -1,14 +1,11 @@
 import { mkdirSync, rmSync, symlinkSync } from 'node:fs';
 import { join } from 'node:path';
 import { fw31ShellFixture } from '../fixtures/fw31-shell-fixture';
-import { parseWagoCodesysClassification, wagoCodesysClassificationShell } from './codesys-classification';
-import {
-  parseWagoHardwareDeploymentReport,
-  WAGO_DOUT,
-  wagoHardwareDeploymentReportScript,
-} from './hardware-deployment';
+import { wagoCodesysClassificationShell } from './codesys-classification';
+import { WAGO_DOUT, wagoHardwareDeploymentPreflightScript } from './hardware-deployment';
 import { wagoRuntimeBootScript } from '../runtime/boot';
-import { wagoCommissioningPreparationScript } from './commissioning-preparation';
+import { prepareScript } from '../setup/prepare-script';
+import { CC100_DIGITAL_PROFILE_ID } from '../../shared/hardware-profile';
 
 describe('source-only CODESYS classification', () => {
   let fixture: ReturnType<typeof fw31ShellFixture>;
@@ -25,7 +22,8 @@ describe('source-only CODESYS classification', () => {
       fault,
     );
     expect(result.status).toBe(0);
-    return parseWagoCodesysClassification(result.stdout);
+    expect(result.stdout).toMatch(/^(active|inactive|unknown)\n$/);
+    return result.stdout.trim();
   };
   beforeEach(() => {
     fixture = fw31ShellFixture();
@@ -230,15 +228,13 @@ if(n===${scan}){
     rmSync(join(fixture.root, 'proc/88'), { recursive: true });
     expect(classify()).toBe('inactive');
   });
-  it('classifies the exact verified provider alone as non-runtime in the shared enum and hardware report', () => {
+  it('classifies the exact verified provider alone as non-runtime in the shared enum and hardware gate', () => {
     expect(classify()).toBe('inactive');
-    const result = fixture.run(wagoHardwareDeploymentReportScript(fixture.root));
-    expect(result.status).toBe(0);
-    expect(parseWagoHardwareDeploymentReport(result.stdout).exclusivity).toBe('clear');
+    expect(fixture.run(wagoHardwareDeploymentPreflightScript(fixture.root)).status).toBe(0);
   });
 
   it('keeps both vendor stops and permanent disablement with the provider still present', () => {
-    const result = fixture.run(wagoCommissioningPreparationScript('a'.repeat(32), fixture.root));
+    const result = fixture.run(prepareScript(CC100_DIGITAL_PROFILE_ID, fixture.root));
     expect(result.status).toBe(0);
     expect(fixture.read('vendor.log')).toContain(
       'runtime stop 1\nruntime stop 2\nconfig_runtime --wait runtime-version=0 force-new-version=yes restart-server=NO\n',
@@ -343,17 +339,17 @@ process.stdout.write(fs.readFileSync(p));
     symlinkSync(alias ? join(fixture.root, 'dout-alias') : target, join(fixture.root, 'proc/88/fd/3'));
     fixture.file('proc/88/fdinfo/3', 'flags:\t0100002\n');
     expect(classify()).toBe('inactive');
-    const report = fixture.run(wagoHardwareDeploymentReportScript(fixture.root));
-    expect(report.status).toBe(0);
-    expect(parseWagoHardwareDeploymentReport(report.stdout).exclusivity).toBe('unknown');
+    const gate = fixture.run(wagoHardwareDeploymentPreflightScript(fixture.root));
+    expect(gate.status).not.toBe(0);
+    expect(gate.stderr).toContain('unknown');
   });
 
   it('still blocks enabled boot runtime with only the verified provider', () => {
     fixture.file('etc/specific/rtsversion', '2');
     fixture.file('etc/attraccess-wago/runtime-enabled', '');
-    const report = fixture.run(wagoHardwareDeploymentReportScript(fixture.root));
-    expect(report.status).toBe(0);
-    expect(parseWagoHardwareDeploymentReport(report.stdout).exclusivity).toBe('codesys-boot-enabled');
+    const gate = fixture.run(wagoHardwareDeploymentPreflightScript(fixture.root));
+    expect(gate.status).not.toBe(0);
+    expect(gate.stderr).toContain('codesys-boot-enabled');
     const boot = fixture.run('set -- start-checked\n' + wagoRuntimeBootScript(fixture.root));
     expect(boot.status).not.toBe(0);
     expect(boot.stderr).toContain('codesys-boot-enabled');
@@ -363,8 +359,4 @@ process.stdout.write(fs.readFileSync(p));
     fixture.file('proc/88/comm', comm);
     expect(classify()).toBe('unknown');
   });
-  it.each(['', '\n', 'inactive', 'inactive\nextra\n', 'inactive\ninactive\n', 'pp_codesys3\n', 'rtswrapper\n'])(
-    'inspection rejects malformed classification %j',
-    (output) => expect(parseWagoCodesysClassification(output)).toBe('unknown'),
-  );
 });

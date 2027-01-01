@@ -240,7 +240,7 @@ describe('WAGO storage definition', () => {
   });
 
   it('ships the released layout as baseline version 1 and creates referenced tables first', () => {
-    expect(wagoStorage.migrations.map((migration) => migration.version)).toEqual([1, 2, 3, 4]);
+    expect(wagoStorage.migrations.map((migration) => migration.version)).toEqual([1, 2, 3, 4, 5]);
     const created = (wagoStorage.migrations[0].steps ?? []).map((item) =>
       item.op === 'createTable' ? item.table : '',
     );

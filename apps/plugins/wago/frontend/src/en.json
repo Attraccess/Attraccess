@@ -1,30 +1,18 @@
 {
   "controllers": {
-    "runtime": "Software",
     "heartbeat": "Last seen",
-    "claim": "Enroll",
-    "progress": "Setup progress",
-    "resume": "Continue setup",
     "never": "Not seen yet",
-    "enrollment": "CC100 setup",
     "enrolling": "Setting up",
-    "inProgress": "In progress",
-    "updated": "Updated {{date}}",
-    "verified": "Setup complete",
-    "pending": "Configuration pending",
     "unavailable": "Status unavailable",
-    "runtimeUpdatePending": "Software update pending",
     "status": "Status",
     "registration": "Enrollment",
     "setupPending": "Setup pending",
     "attention": "Needs attention",
-    "details": "Details",
-    "detailsFor": "Details for {{name}}",
     "hardwareId": "Device ID",
-    "address": "IP address",
-    "systemFirmware": "WAGO firmware baseline",
     "controllerModel": "Controller model",
-    "controllerModelValue": "WAGO CC100 {{model}}"
+    "controllerModelValue": "WAGO CC100 {{model}}",
+    "address": "IP address",
+    "systemFirmware": "WAGO firmware baseline"
   },
   "trust": {
     "claimed": "Enrolled",
@@ -40,34 +28,13 @@
     "runtime_update": "Software update",
     "disconnected": "Disconnected"
   },
-  "commissioning": {
-    "awaiting_delivery": "Waiting to install",
-    "delivering": "Installing software",
-    "awaiting_identity_confirmation": "Confirm device identity",
-    "awaiting_codesys_confirmation": "Approve installation",
-    "delivery_failed": "Installation failed",
-    "awaiting_discovery": "Waiting for connection",
-    "awaiting_claim": "Completing enrollment",
-    "completed": "Enrolled",
-    "awaiting_verification": "Checking setup",
-    "claim_interrupted": "Enrollment interrupted",
-    "recovery_revocation_pending": "Finishing recovery",
-    "revoked": "Enrollment cancelled"
-  },
   "settings": {
-    "description": "Choose the MQTT server used for new WAGO commissioning sessions. Change it before commissioning a controller.",
+    "description": "Choose the MQTT server that newly set up WAGO controllers use. Change it before you set up a controller.",
     "select": "Select an MQTT server",
     "server": "Default MQTT server",
     "none": "No default server",
     "empty": "No MQTT servers configured.",
     "save": "Save settings"
-  },
-  "claim": {
-    "title": "Enroll controller",
-    "description": "Verify physical access to this controller before it can receive commands.",
-    "name": "Controller name",
-    "verifier": "Physical pairing code or fingerprint",
-    "submit": "Verify and enroll"
   },
   "remove": {
     "title": "Remove controller",
@@ -79,7 +46,7 @@
     "unclaimedDescription": "This removes the registration of a controller that was never claimed. Nothing is changed on the CC100.",
     "force": "Force delete",
     "forceTitle": "Delete without cleaning up the CC100?",
-    "forceDescription": "This deletes {{name}} from Attraccess without touching the CC100. The device may still have the runtime, its managed SSH access and the changed root password, so it may need a factory reset before it can be commissioned again. The configuration revisions are deleted. A stored recovery password stays available in the retained commissioning record.",
+    "forceDescription": "This deletes {{name}} from Attraccess without touching the CC100. The device may still have the runtime, its managed SSH access and the changed root password, so it may need a factory reset before it can be commissioned again. The configuration revisions are deleted. Attraccess keeps its stored access only to set this CC100 up again; the root password can no longer be shown.",
     "manualTitle": "Revoke the MQTT credentials by hand",
     "manualWarning": "Attraccess cannot revoke this controller's MQTT credentials automatically. Before you continue, remove or disable each MQTT user below and its ACLs on the broker:",
     "manualCredential": "MQTT user \"{{username}}\" in vhost \"{{vhost}}\" on {{server}}",
@@ -98,7 +65,6 @@
   "common": {
     "cancel": "Cancel",
     "remove": "Remove",
-    "retry": "Please try again.",
-    "close": "Close"
+    "retry": "Please try again."
   }
 }

@@ -77,8 +77,6 @@ export abstract class WagoServiceState {
     { pending: Map<number, Buffer>; processing: boolean }
   >();
 
-  protected commissioningDiscoveryHandler: ((controller: WagoController) => Promise<void>) | null = null;
-
   protected runtimeStatusHandler:
     | ((
         id: number,
@@ -198,8 +196,6 @@ export abstract class WagoServiceState {
 
   abstract list(): Promise<WagoControllerSummary[]>;
 
-  abstract registerCommissioningDiscoveryHandler(handler: (controller: WagoController) => Promise<void>): void;
-
   abstract registerRuntimeStatusHandler(handler: NonNullable<WagoService['runtimeStatusHandler']>): void;
 
   abstract isRuntimeUpdateRequired(controllerId: number): boolean;
@@ -226,16 +222,14 @@ export abstract class WagoServiceState {
   abstract createEnrollment(
     hardwareId: string,
     mqttServerId?: number,
-    manualCredentials?: { username: string; password: string },
     assertOwned?: () => Promise<void>,
   ): Promise<{
     id: number;
     broker: { host: string; port: number; useTls: boolean };
     username: string;
-    password?: string;
+    password: string;
     claimSecret: string;
     expiresAt: string;
-    manualInstructions?: readonly string[];
   }>;
 
   abstract revokeEnrollmentById(
@@ -244,20 +238,11 @@ export abstract class WagoServiceState {
     options?: WagoRemovalOptions,
   ): Promise<void>;
 
-  abstract deleteEnrollmentById(id: number, assertOwned?: () => Promise<void>): Promise<void>;
-
   abstract remove(id: number, assertOwned?: () => Promise<void>, options?: WagoRemovalOptions): Promise<string>;
 
   abstract removalInfo(id: number): Promise<WagoRemovalInfo>;
 
   abstract assertRemovableWithoutManualRevocation(id: number, options?: WagoRemovalOptions): Promise<void>;
-
-  abstract completeManualCredentials(
-    id: number,
-    input: { name: string; verifier: string; username: string; password: string },
-    principal: PluginAuditPrincipal,
-    assertOwned?: () => Promise<void>,
-  ): Promise<{ controllerId: number; result: 'acknowledged' }>;
 
   abstract claim(
     id: number,
@@ -265,12 +250,6 @@ export abstract class WagoServiceState {
     verifier: string,
     mqttServerId?: number,
     assertOwned?: () => Promise<void>,
-    manual?: {
-      credentials: { username: string; password: string };
-      acknowledged: () => void;
-      expiresAt: string;
-      dispatched: () => void;
-    },
   ): Promise<WagoController>;
 
   protected abstract prepareClaim(
@@ -279,7 +258,7 @@ export abstract class WagoServiceState {
     verifier: string,
     mqttServerId?: number,
     assertOwned?: () => Promise<void>,
-    manualCredentials?: { username: string; password: string },
+    replaceUndelivered?: boolean,
   ): Promise<{
     controller: WagoController;
     enrollment: WagoEnrollment;
@@ -346,7 +325,6 @@ export abstract class WagoServiceState {
       credentialDelivered?: boolean;
     },
     acknowledgementToken: string,
-    manual?: { acknowledged: () => void; assertOwned: () => Promise<void> },
   ): Promise<void>;
 
   protected abstract onConfigurationReported(controllerId: number, payload: Buffer): Promise<void>;

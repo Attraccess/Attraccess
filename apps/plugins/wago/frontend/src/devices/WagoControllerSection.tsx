@@ -1,27 +1,20 @@
-import { StatusAlert, TableDataLoadingIndicator } from '@attraccess/plugins-frontend-ui';
-import { useState } from 'react';
+import { Button, StatusAlert, TableDataLoadingIndicator } from '@attraccess/plugins-frontend-ui';
 import { useNavigate } from 'react-router-dom';
-import type { CommissioningSession } from '../api/client';
-import { useCommissioningSessionsQuery, useControllersQuery } from '../api/queries';
-import { CommissioningModal } from '../commissioning/CommissioningModal';
+import { useControllersQuery, useSetupsQuery } from '../api/queries';
 import { ControllerDetails } from '../controllers/ControllerDetails';
 import { ControllerRemoveActions } from '../controllers/ControllerRemoveActions';
-import { sessionOf } from '../controllers/pendingControllers';
-import { SessionProgressAction } from '../controllers/SessionProgressAction';
 import { useWagoTranslations } from '../i18n';
 
 interface WagoControllerSectionProps {
   deviceId: string;
 }
 
-/** The Settings card of a controller: its details, software, network, setup progress and removal. */
+/** The Settings card of a controller: its details, software, network, an unfinished setup and removal. */
 export function WagoControllerSection({ deviceId }: WagoControllerSectionProps) {
   const { t } = useWagoTranslations();
   const navigate = useNavigate();
   const controllersQuery = useControllersQuery();
-  const sessionsQuery = useCommissioningSessionsQuery();
-  const [commissioningSession, setCommissioningSession] = useState<CommissioningSession | null>(null);
-  const [isCommissioningOpen, setCommissioningOpen] = useState(false);
+  const setups = useSetupsQuery().data ?? [];
 
   if (controllersQuery.isPending) return <TableDataLoadingIndicator />;
   const controller = controllersQuery.data?.find((candidate) => String(candidate.id) === deviceId);
@@ -33,40 +26,21 @@ export function WagoControllerSection({ deviceId }: WagoControllerSectionProps) 
           : t('deviceUi.section.notFound')}
       </StatusAlert>
     );
-  const session = sessionOf(controller, sessionsQuery.data ?? []);
-  // The session shown by the drawer follows the live list, as the setup progresses.
-  const openSession = commissioningSession
-    ? (sessionsQuery.data?.find((candidate) => candidate.id === commissioningSession.id) ?? commissioningSession)
-    : null;
+  const setup = setups.find((candidate) => candidate.controllerId === controller.id);
 
   return (
     <div className="wg:flex wg:flex-col wg:gap-4">
-      <ControllerDetails controller={controller} session={session} />
+      {setup && (
+        <StatusAlert status="warning" title={t('deviceUi.section.setupUnfinished')}>
+          <Button size="sm" variant="secondary" onPress={() => navigate(`/devices/new/wago?setup=${setup.id}`)}>
+            {t(setup.state === 'failed' ? 'deviceUi.section.retrySetup' : 'deviceUi.section.openSetup')}
+          </Button>
+        </StatusAlert>
+      )}
+      <ControllerDetails controller={controller} setupUnfinished={!!setup} />
       <div className="wg:flex wg:flex-wrap wg:gap-2">
-        {session && (
-          <SessionProgressAction
-            session={session}
-            onResume={(value) => {
-              setCommissioningSession(value);
-              setCommissioningOpen(true);
-            }}
-          />
-        )}
         <ControllerRemoveActions controller={controller} onRemoved={() => navigate('/devices')} />
       </div>
-      <CommissioningModal
-        isOpen={isCommissioningOpen}
-        session={openSession}
-        onConfigure={(controllerId) => {
-          setCommissioningOpen(false);
-          setCommissioningSession(null);
-          navigate(`/devices/wago/${controllerId}/configuration`);
-        }}
-        onOpenChange={(open) => {
-          setCommissioningOpen(open);
-          if (!open) setCommissioningSession(null);
-        }}
-      />
     </div>
   );
 }

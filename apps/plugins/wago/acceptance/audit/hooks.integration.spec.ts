@@ -4,19 +4,12 @@ import { PluginAuditHost } from '../../../../api/src/audit/plugin-audit-host';
 import { sessionRow } from '../../backend/rows.test-utils';
 import { spyOnWagoStorage } from '../../backend/storage-spy.test-utils';
 import { createWagoTestStorage } from '../../backend/storage/testing';
-import { WagoCommissioningService } from '../../backend/commissioning/service';
+import { WagoSetupService } from '../../backend/setup/service';
+import { ADDRESS, managedFixture, resetController } from '../../backend/setup/setup.test-utils';
 import { WagoService } from '../../backend/controllers/service';
-import {
-  AuditFixtureState,
-  AuditSink,
-  privateValue,
-  snapshot,
-  verifier,
-  pluginId,
-  FixtureMqtt,
-} from './fixture.test-utils';
+import { AuditFixtureState, AuditSink, privateValue, snapshot, pluginId, FixtureMqtt } from './fixture.test-utils';
 import type { PluginAuditDomainDeclaration, PluginContext } from '@attraccess/plugins-backend-sdk';
-import { mkdtemp, rm, mkdir } from 'node:fs/promises';
+import { mkdtemp, rm, mkdir, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import {
@@ -28,11 +21,17 @@ import { ConfigService } from '@nestjs/config';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { EncryptionService } from '../../../../api/src/encryption/encryption.service';
 import { createPluginAuditContext } from '../../../../api/src/plugin-system/runtime/audit-context';
-import { fw31IdentityOutput } from '../../backend/fixtures/fw31-identity';
-import { CLOCK_INSPECTION_SCRIPT } from '../../backend/commissioning/delivery/clock';
 import { WAGO_HARDWARE_PROFILE } from '../../backend/host/hardware-deployment';
 import { type RuntimeArtifactManifest } from '../../backend/runtime/artifacts/catalog';
 import { WagoRuntimeArtifactsService } from '../../backend/runtime/artifacts/service';
+
+jest.mock('../../backend/ssh/session', () => jest.requireActual('../../backend/setup/setup.test-utils').sessionMock());
+jest.mock('../../backend/ssh/host-identity', () =>
+  jest.requireActual('../../backend/setup/setup.test-utils').hostIdentityMock(),
+);
+jest.mock('../../backend/setup/recognise', () =>
+  jest.requireActual('../../backend/setup/setup.test-utils').recogniseMock(),
+);
 
 describe('composed WAGO hooks through the host audit bridge and the plugin record port', () => {
   const state = new AuditFixtureState();
@@ -82,9 +81,7 @@ describe('composed WAGO hooks through the host audit bridge and the plugin recor
         register: () => ({ setReady: () => undefined, changed: () => undefined, unregister: () => undefined }),
       },
       notifications: {
-        dispatch: async () => {
-          throw new Error('Unexpected fixture notification');
-        },
+        dispatch: async () => undefined,
       },
       startBlocked: { invalidate: () => undefined },
       resourceAccess: new Proxy({} as PluginContext['resourceAccess'], {
@@ -116,8 +113,8 @@ describe('composed WAGO hooks through the host audit bridge and the plugin recor
     state.wago = new WagoService(state.context);
     jest.spyOn(state.wago, 'createEnrollment');
     await state.wago.onApplicationBootstrap();
-    state.artifacts = new WagoRuntimeArtifactsService();
-    jest.spyOn(state.artifacts, 'has').mockResolvedValue(true);
+    resetController();
+    const artifacts = new WagoRuntimeArtifactsService();
     const artifactDirectory = join(state.directory, 'artifact');
     await mkdir(artifactDirectory);
     const image = `ghcr.io/attraccess/wago-cc100-runtime@sha256:${'a'.repeat(64)}`;
@@ -134,7 +131,7 @@ describe('composed WAGO hooks through the host audit bridge and the plugin recor
         profile: WAGO_HARDWARE_PROFILE,
       },
     };
-    jest.spyOn(state.artifacts, 'acquire').mockResolvedValue({
+    jest.spyOn(artifacts, 'acquire').mockResolvedValue({
       digest: 'a'.repeat(64),
       bytes: 512,
       image,
@@ -143,23 +140,19 @@ describe('composed WAGO hooks through the host audit bridge and the plugin recor
       cleanup: async () => undefined,
       manifest: artifactManifest,
     });
-    jest.spyOn(state.artifacts, 'current').mockResolvedValue({
+    jest.spyOn(artifacts, 'current').mockResolvedValue({
       digest: 'a'.repeat(64),
       bytes: 512,
       image,
       manifest: artifactManifest,
     });
-    state.commissioning = new WagoCommissioningService(state.context, state.wago, state.artifacts);
-    // Replace only transport boundaries; delivery, inspection, leases and automatic claim remain real.
-    state.commissioning['run'] = jest.fn(async (_host, _fingerprint, _credential, _command, input) => {
-      if (input === Buffer.from(CLOCK_INSPECTION_SCRIPT).toString('base64')) {
-        // Sample at invocation time so the real clock gate verifies fresh, aligned UTC.
-        return `epoch=${Math.floor(Date.now() / 1000)}\nuptime=120.00\nboot=11111111-1111-4111-8111-111111111111\ntool=supported\n`;
-      }
-      return `${fw31IdentityOutput()}\nCODESYS=inactive\n`;
-    });
-    state.commissioning['copyTo'] = jest.fn(async () => undefined);
-    await state.commissioning.onApplicationBootstrap();
+    await writeFile(join(artifactDirectory, 'runtime.tar'), 'fixture');
+    state.managed = managedFixture(state.storage.tables, state.context.secrets);
+    const bootSetups = () => {
+      state.setups = new WagoSetupService(state.context, state.wago, state.managed as never, artifacts);
+      state.setups.onApplicationBootstrap();
+    };
+    bootSetups();
     await state.mountApi();
     state.session = await state.storage.tables.commissioningSessions.insert(
       sessionRow({
@@ -167,26 +160,21 @@ describe('composed WAGO hooks through the host audit bridge and the plugin recor
         mqttServerId: 1,
         targetHost: '10.99.0.1',
         hostKeyFingerprint: `SHA256:${'A'.repeat(43)}`,
-        firmwareBaseline: '31',
         controllerName: 'Fixture',
-        state: 'awaiting_delivery',
-        pairingCode: `encrypted:v1:${state.context.secrets.encrypt(verifier)}`,
-        auditLog: '[]',
-        createdAt: new Date().toISOString(),
-        updatedAt: new Date().toISOString(),
-        runtimeArtifactDigest: 'a'.repeat(64),
+        state: 'completed',
       }),
     );
   });
 
   afterEach(async () => {
+    state.setups?.onModuleDestroy();
     await state.app?.close();
     state.wago?.onModuleDestroy();
     await rm(state.directory, { recursive: true, force: true });
     jest.restoreAllMocks();
   });
   it('rejects rotation without permission, confirmation, a fresh operational heartbeat or a pinned session before broker mutation', async () => {
-    const controller = await state.deliverAndClaim();
+    const controller = await state.enrollAndClaim();
     const rotate = state.observeRotationProvider();
     const path = `controllers/${controller.id}/credentials/rotate`;
     await state.post(path, { confirm: true }, 'settings-token').expect(403);
@@ -212,7 +200,7 @@ describe('composed WAGO hooks through the host audit bridge and the plugin recor
   });
 
   it('completes rotation only on the correlated reconnect, redacts recovery status and preserves audit through original-broker removal', async () => {
-    const controller = await state.deliverAndClaim();
+    const controller = await state.enrollAndClaim();
     await state.rotationReady(controller);
     const rotate = state.observeRotationProvider();
     let dispatched!: (message: {
@@ -299,7 +287,7 @@ describe('composed WAGO hooks through the host audit bridge and the plugin recor
   }, 30_000);
 
   it('reopens encrypted pending rotation and retries the same handoff', async () => {
-    const controller = await state.deliverAndClaim();
+    const controller = await state.enrollAndClaim();
     await state.rotationReady(controller);
     const rotate = state.observeRotationProvider();
     let firstPacket: Record<string, unknown>;
@@ -316,9 +304,6 @@ describe('composed WAGO hooks through the host audit bridge and the plugin recor
     state.wago.onModuleDestroy();
     // A restart keeps the stored rows and the audit evidence; only the services are new.
     state.wago = new WagoService(state.context);
-    state.commissioning = new WagoCommissioningService(state.context, state.wago, state.artifacts);
-    state.commissioning['run'] = jest.fn(async () => '');
-    state.commissioning['copyTo'] = jest.fn(async () => undefined);
     await state.mountApi();
     expect(await state.rotationRecord(controller.id)).toEqual(pending);
     expect(await state.rows('credential_rotation')).toEqual(failedEvidence);
@@ -352,7 +337,7 @@ describe('composed WAGO hooks through the host audit bridge and the plugin recor
   });
 
   it('bounds a stalled rotation dispatch and retains encrypted recovery', async () => {
-    const controller = await state.deliverAndClaim();
+    const controller = await state.enrollAndClaim();
     await state.rotationReady(controller);
     const rotate = state.observeRotationProvider();
     const dispatched = new Promise<void>((resolve) => {
@@ -389,28 +374,40 @@ describe('composed WAGO hooks through the host audit bridge and the plugin recor
 
   it('rejects unauthenticated lifecycle requests before creating audit evidence', async () => {
     await httpRequest(state.app.getHttpServer())
-      .post(`/wago/commissioning/sessions/${state.session.id}/deliver`)
-      .send({ confirmInstall: true, temporarySsh: { username: 'root', password: privateValue } })
+      .post('/wago/setup')
+      .send({ address: ADDRESS, name: 'Pool house', password: privateValue })
       .expect(401);
     expect(await state.sink.rows.length).toBe(0);
     expect(jest.mocked(state.wago.createEnrollment)).not.toHaveBeenCalled();
   });
 
-  it('persists initiating token identity through actual delivery and discovery automatic claim', async () => {
-    const controller = await state.deliverAndClaim();
-    await state.lifecycle('commissioning.install', state.session.id);
-    await state.lifecycle('claim', controller.id);
-    await state.mqtt.announce(state.session.hardwareId, 'invalid-replay');
-    expect(await state.rows('claim')).toHaveLength(2);
-    const before = state.sink.rows.map((row) => ({ ...row }));
-    expect(JSON.stringify(before)).not.toContain(privateValue);
-    expect(JSON.stringify(before)).not.toContain(verifier);
-    expect(JSON.stringify(before)).not.toContain('WAGO_ENROLLMENT_SECRET');
-    expect(state.sink.rows).toHaveLength(4);
-  });
+  it('audits a setup with the token that started it, and no password or MQTT credential', async () => {
+    jest.mocked(state.wago.createEnrollment).mockImplementation(async (...args) => {
+      const credentials = await WagoService.prototype.createEnrollment.apply(state.wago, args);
+      await state.mqtt.announce(args[0], credentials.claimSecret);
+      return credentials;
+    });
+    // The fixture runtime answers the claim's subscriptions but not the pairing code the setup generated.
+    jest.spyOn(state.wago, 'claim').mockImplementation(async (id) => {
+      await state.storage.tables.controllers.update({ id }, { trustState: 'claimed' });
+      return undefined as never;
+    });
+    const settings = await state.wago.getSettings();
+    jest.spyOn(state.wago, 'getSettings').mockResolvedValue({ ...settings, defaultMqttServerId: 1 });
+    const { body } = await state.post('setup', { address: ADDRESS, name: 'Pool house' }).expect(201);
+    expect(body.failure).toBeUndefined();
+    const outcomes = async () => (await state.rows('commissioning.setup')).map((row) => row.outcome);
+    for (let tries = 0; (await outcomes()).length < 2 && tries < 1_500; tries++)
+      await new Promise((resolve) => setTimeout(resolve, 20));
+    expect((await state.storage.tables.commissioningSessions.get(body.setup.id))?.failure).toBeNull();
+    expect(await outcomes()).toEqual(['attempted', 'succeeded']);
+    for (const row of await state.rows('commissioning.setup'))
+      expect(row).toMatchObject({ pluginId, actorId: 42, apiTokenId: 19, subjectId: body.setup.id });
+    expect(JSON.stringify(state.sink.rows)).not.toContain(privateValue);
+  }, 60_000);
 
   it('persists publication, forced publication, rollback and idempotent rejection acknowledgement revisions', async () => {
-    const controller = await state.deliverAndClaim();
+    const controller = await state.enrollAndClaim();
     const first = await state.saveAndPublish(controller.id);
     await state.lifecycle('publication', controller.id, 'succeeded', { revision: first.revision });
     const forced = await state.saveAndPublish(controller.id, { ...snapshot, logicalChannels: [] }, true);
@@ -463,7 +460,7 @@ describe('composed WAGO hooks through the host audit bridge and the plugin recor
   });
 
   it('records exactly one unclaim and retains success after session cleanup fails', async () => {
-    const controller = await state.deliverAndClaim();
+    const controller = await state.enrollAndClaim();
     const original = state.sink.record.bind(state.sink);
     jest.spyOn(state.sink, 'record').mockImplementation(async (event) => {
       if (event.action === 'wago.unclaim') {
@@ -480,7 +477,7 @@ describe('composed WAGO hooks through the host audit bridge and the plugin recor
   });
 
   it('records failed unclaim on credential revocation failure without deleting the controller', async () => {
-    const controller = await state.deliverAndClaim();
+    const controller = await state.enrollAndClaim();
     state.revoke.mockRejectedValueOnce(new Error(privateValue));
     await state.remove(controller.id).expect(500);
     await state.lifecycle('unclaim', controller.id, 'failed');
@@ -489,7 +486,7 @@ describe('composed WAGO hooks through the host audit bridge and the plugin recor
   });
 
   it('retains failed publication evidence after allocation without recording transport errors', async () => {
-    const controller = await state.deliverAndClaim();
+    const controller = await state.enrollAndClaim();
     await state.post(`controllers/${controller.id}/configuration/draft`, { snapshot: snapshot }).expect(201);
     const { body: review } = await state.post(`controllers/${controller.id}/configuration/review`).expect(201);
     state.mqtt.publish.mockRejectedValueOnce(new Error(privateValue));
@@ -508,7 +505,7 @@ describe('composed WAGO hooks through the host audit bridge and the plugin recor
   });
 
   it('retains source and allocated revision on rollback dispatch failure without duplicate publication events', async () => {
-    const controller = await state.deliverAndClaim();
+    const controller = await state.enrollAndClaim();
     const source = await state.saveAndPublish(controller.id);
     const { body: preview } = await httpRequest(state.app.getHttpServer())
       .get(`/wago/controllers/${controller.id}/configuration/revisions/${source.revision}/preview`)
@@ -538,7 +535,7 @@ describe('composed WAGO hooks through the host audit bridge and the plugin recor
   });
 
   it('retains the reused pending revision when a force without flow impacts repeatedly fails to dispatch', async () => {
-    const controller = await state.deliverAndClaim();
+    const controller = await state.enrollAndClaim();
     await state.post(`controllers/${controller.id}/configuration/draft`, { snapshot: snapshot }).expect(201);
     await state.post(`controllers/${controller.id}/configuration/review`).expect(201);
     state.mqtt.publish.mockRejectedValue(new Error(privateValue));
@@ -563,7 +560,7 @@ describe('composed WAGO hooks through the host audit bridge and the plugin recor
   it.each(['accepted', 'rejected', 'transport_failure', 'timeout', 'stalled_dispatch', 'shutdown'] as const)(
     'persists an authenticated manual command with its real dispatched UUID and %s result',
     async (status) => {
-      const controller = await state.deliverAndClaim();
+      const controller = await state.enrollAndClaim();
       const revision = await state.saveAndPublish(controller.id);
       await state.wago['onConfigurationReported'](
         controller.id,
@@ -624,102 +621,4 @@ describe('composed WAGO hooks through the host audit bridge and the plugin recor
       expect((await state.rows('manual_command'))[1].details).not.toHaveProperty('value');
     },
   );
-
-  it('persists manual credential fallback only after matching acknowledgement through the authenticated API', async () => {
-    const { controller, provision } = await state.manuallyEnrolledController();
-    state.mqtt.publish.mockImplementation(async (_server, topic, payload) => {
-      if (!topic.endsWith('/claim')) return;
-      const credentials = JSON.parse(payload.toString());
-      expect(credentials.password).toBe(privateValue);
-      expect(Date.parse(credentials.expiresAt)).toBeGreaterThan(Date.now());
-      expect(Date.parse(credentials.expiresAt)).toBeLessThanOrEqual(Date.now() + 30_000);
-      expect((await state.rows('manual_credential_fallback')).map((row) => row.outcome)).toEqual(['attempted']);
-      await state.mqtt.receive(`${topic}/ack`, { acknowledgementToken: 'incorrect-token' });
-      expect(await state.rows('manual_credential_fallback')).toHaveLength(1);
-      await state.mqtt.receive(`${topic}/ack`, { acknowledgementToken: credentials.acknowledgementToken });
-    });
-    const input = {
-      name: 'Manual fixture',
-      verifier: verifier,
-      username: 'wago-controller-manual-fixture',
-      password: privateValue,
-    };
-    await state.post(`controllers/${controller.id}/credentials/manual/complete`, input, 'settings-token').expect(403);
-    expect(await state.rows('manual_credential_fallback')).toHaveLength(0);
-    await state.post(`controllers/${controller.id}/credentials/manual/complete`, input).expect(201, {
-      controllerId: controller.id,
-      result: 'acknowledged',
-    });
-    await state.lifecycle('manual_credential_fallback', controller.id);
-    expect(provision).not.toHaveBeenCalled();
-    expect((await state.controllerById(controller.id)).trustState).toBe('claimed');
-    expect(JSON.stringify(await state.rows('manual_credential_fallback'))).not.toContain(privateValue);
-  });
-
-  it('persists failed manual fallback with no credential dispatch when the physical verifier is wrong', async () => {
-    const { controller, provision } = await state.manuallyEnrolledController();
-    state.mqtt.publish.mockClear();
-    await state
-      .post(`controllers/${controller.id}/credentials/manual/complete`, {
-        name: 'Manual fixture',
-        verifier: 'incorrect-verifier',
-        username: 'wago-controller-manual-fixture',
-        password: privateValue,
-      })
-      .expect(409);
-    await state.lifecycle('manual_credential_fallback', controller.id, 'failed');
-    expect(provision).not.toHaveBeenCalled();
-    expect(state.mqtt.publish).not.toHaveBeenCalled();
-    expect((await state.controllerById(controller.id)).trustState).toBe('untrusted');
-    expect(JSON.stringify(await state.rows('manual_credential_fallback'))).not.toContain(privateValue);
-  });
-
-  it('preserves acknowledged credentials when the later publish receipt fails', async () => {
-    const { controller, provision } = await state.manuallyEnrolledController();
-    // Associate the manually enrolled controller with a real pinned commissioning session.
-    await state.storage.tables.commissioningSessions.update(
-      { id: state.session.id },
-      { hardwareId: controller.hardwareId },
-    );
-    state.mqtt.publish.mockImplementation(async (_server, topic, payload) => {
-      if (!topic.endsWith('/claim')) return;
-      const credentials = JSON.parse(payload.toString());
-      await state.mqtt.receive(`${topic}/ack`, { acknowledgementToken: credentials.acknowledgementToken });
-      throw new Error(privateValue);
-    });
-    await state
-      .post(`controllers/${controller.id}/credentials/manual/complete`, {
-        name: 'Manual fixture',
-        verifier: verifier,
-        username: 'wago-controller-manual-fixture',
-        password: privateValue,
-      })
-      .expect(409);
-    await state.lifecycle('manual_credential_fallback', controller.id, 'failed');
-    expect(provision).not.toHaveBeenCalled();
-    expect(state.revoke.mock.calls).not.toContainEqual([
-      expect.objectContaining({ identity: 'wago-controller-manual-fixture' }),
-    ]);
-    expect((await state.controllerById(controller.id)).trustState).toBe('claimed');
-    expect(JSON.stringify(await state.rows('manual_credential_fallback'))).not.toContain(privateValue);
-  });
-
-  it('rejects a manual handoff to a runtime without expiry support before dispatch or audit admission', async () => {
-    const { controller } = await state.manuallyEnrolledController();
-    await state.storage.tables.controllers.update(
-      { id: controller.id },
-      { capabilities: '["claim","configuration-v1"]' },
-    );
-    state.mqtt.publish.mockClear();
-    await state
-      .post(`controllers/${controller.id}/credentials/manual/complete`, {
-        name: 'Manual fixture',
-        verifier: verifier,
-        username: 'wago-controller-manual-fixture',
-        password: privateValue,
-      })
-      .expect(409);
-    expect(state.mqtt.publish).not.toHaveBeenCalled();
-    expect(await state.rows('manual_credential_fallback')).toHaveLength(0);
-  });
 });

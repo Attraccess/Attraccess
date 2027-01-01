@@ -50,10 +50,8 @@ describe('WagoService discovery', () => {
     return { ...fixture, discover, warnings: () => jest.mocked(fixture.context.logger.warn).mock.calls.flat() };
   }
 
-  it('stores a new announcement as an untrusted controller and offers it for commissioning', async () => {
-    const { service, test, discover, warnings } = await setup();
-    const offered = jest.fn().mockResolvedValue(undefined);
-    service.registerCommissioningDiscoveryHandler(offered);
+  it('stores a new announcement as an untrusted controller', async () => {
+    const { test, discover, warnings } = await setup();
 
     await discover(announcement());
 
@@ -70,7 +68,6 @@ describe('WagoService discovery', () => {
         lastSequence: '9',
       }),
     ]);
-    expect(offered).toHaveBeenCalledWith(expect.objectContaining({ hardwareId: 'cc100-01', trustState: 'untrusted' }));
     expect(warnings()).toEqual([]);
   });
 
@@ -132,25 +129,10 @@ describe('WagoService discovery', () => {
 
   it('never modifies a claimed controller', async () => {
     const claimed = { ...controller(), trustState: 'claimed' as const, runtimeVersion: '1.0.0' };
-    const { service, test, discover } = await setup([claimed]);
-    const offered = jest.fn();
-    service.registerCommissioningDiscoveryHandler(offered);
-
+    const { test, discover } = await setup([claimed]);
     await discover(announcement({ runtimeVersion: '9.9.9' }));
 
     expect(test.rows('controllers')[0]).toMatchObject({ trustState: 'claimed', runtimeVersion: '1.0.0' });
-    expect(offered).not.toHaveBeenCalled();
-  });
-
-  it('does not offer a controller that a concurrent claim took over', async () => {
-    const { service, tables, discover } = await setup([controller()]);
-    const offered = jest.fn();
-    service.registerCommissioningDiscoveryHandler(offered);
-    jest.spyOn(tables.controllers, 'update').mockResolvedValue(0);
-
-    await discover(announcement());
-
-    expect(offered).not.toHaveBeenCalled();
   });
 
   it('ignores a topic that is not a single hardware ID', async () => {
@@ -193,18 +175,6 @@ describe('WagoService discovery', () => {
     );
   });
 
-  it('keeps the discovered controller when automatic commissioning fails', async () => {
-    const { service, test, discover, warnings } = await setup();
-    service.registerCommissioningDiscoveryHandler(jest.fn().mockRejectedValue(new Error('claim failed')));
-
-    await discover(announcement());
-
-    expect(test.rows('controllers')).toHaveLength(1);
-    expect(warnings()).toEqual([
-      'Could not automatically claim commissioned WAGO controller cc100-01: Error: claim failed',
-    ]);
-  });
-
   it('handles an announcement that lost the insert race as an update of the winner', async () => {
     const { tables, test, discover } = await setup();
     const insert = tables.controllers.insert.bind(tables.controllers);
@@ -231,8 +201,7 @@ describe('WagoService discovery', () => {
     /** Starts listening on a broker that hands out kept messages for the exact topic only, as RabbitMQ does. */
     async function listen(enrollments = [enrollment()], payloads = [announcement()]) {
       const fixture = await setup([], enrollments);
-      const offered = jest.fn().mockResolvedValue(undefined);
-      fixture.service.registerCommissioningDiscoveryHandler(offered);
+      const taken = jest.spyOn(fixture.service as unknown as Discovery, 'onDiscovery');
       const handlers = new Map<string, Handler>();
       const kept = { serverId: 2, topic, payload: payloads[payloads.length - 1] };
       jest.mocked(fixture.context.mqtt.subscribe).mockImplementation(async (_serverId, filter, handler) => {
@@ -243,44 +212,44 @@ describe('WagoService discovery', () => {
       const service = fixture.service as unknown as { subscribeConfiguredServers(): Promise<void> };
       await service.subscribeConfiguredServers();
       await new Promise((resolve) => setImmediate(resolve));
-      return { ...fixture, offered, handlers, kept };
+      return { ...fixture, taken, handlers, kept };
     }
 
     it('is taken up when Attraccess starts to listen after the controller announced itself', async () => {
-      const { test, offered } = await listen();
+      const { test, taken } = await listen();
 
       expect(test.rows('controllers')).toEqual([expect.objectContaining({ hardwareId: 'cc100-01' })]);
-      expect(offered).toHaveBeenCalledTimes(1);
+      expect(taken).toHaveBeenCalledTimes(1);
     });
 
     it('is read once, as last sent, when several arrive before the subscriptions take over', async () => {
-      const { test, offered } = await listen(undefined, [
+      const { test, taken } = await listen(undefined, [
         announcement({ runtimeVersion: '1.0.0' }),
         announcement({ runtimeVersion: '2.0.0' }),
       ]);
 
       expect(test.rows('controllers')).toEqual([expect.objectContaining({ runtimeVersion: '2.0.0' })]);
-      expect(offered).toHaveBeenCalledTimes(1);
+      expect(taken).toHaveBeenCalledTimes(1);
     });
 
     it('is asked for only while the enrollment is open and belongs to that broker', async () => {
       const revoked = enrollment({ revokedAt: '2026-01-01T00:00:00.000Z' });
       const elsewhere = enrollment({ id: 4, mqttServerId: 5, secretHash: hash('other') });
-      const { context, offered } = await listen([revoked, elsewhere]);
+      const { context, test } = await listen([revoked, elsewhere]);
 
       const asked = jest.mocked(context.mqtt.subscribe).mock.calls.filter(([, filter]) => filter === topic);
       expect(asked.map(([serverId]) => serverId)).toEqual([5]);
-      expect(offered).not.toHaveBeenCalled();
+      expect(test.rows('controllers')).toEqual([]);
     });
 
     it('handles a live announcement once although two subscriptions match it', async () => {
-      const { offered, handlers, kept } = await listen();
-      offered.mockClear();
+      const { taken, handlers, kept } = await listen();
+      taken.mockClear();
 
       await handlers.get('attraccess/wago/discovery/+')?.(kept);
       await handlers.get(topic)?.(kept);
 
-      expect(offered).toHaveBeenCalledTimes(1);
+      expect(taken).toHaveBeenCalledTimes(1);
     });
   });
 });

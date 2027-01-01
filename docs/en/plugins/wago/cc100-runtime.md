@@ -21,11 +21,11 @@ Input inversion affects reported input state, guards and feedback. Modbus switch
 
 For a fully managed controller, open the controller's device page and select **Settings → Controller → Advanced → Change or update MQTT server**. Enter its private IPv4 address on the new network and select an Attraccess MQTT server. Selecting the current server again refreshes its current address, TLS settings and device credentials. Select **Update only the CC100 address** to verify and save the new SSH destination without provisioning MQTT credentials or restarting the runtime. The address field changes where Attraccess connects; it does not configure the CC100's network.
 
-The first SSH connection uses the entered address and the existing pinned host fingerprint. Neither the previous controller address nor the previous broker needs to respond. The restricted management account receives only fixed helper commands; signed helper publication supplies the updated operation. **Restore previous SSH access** retires automatic management and is not part of a network change.
+The first SSH connection uses the entered address and the existing pinned host fingerprint. Neither the previous controller address nor the previous broker needs to respond. The restricted management account receives only fixed helper commands; signed helper publication supplies the updated operation.
 
 An MQTT change stops the runtime under the shared installation lock, updates `/etc/attraccess-wago/runtime.env` and permanent credentials in `/var/lib/attraccess-wago/state.json`, and recreates `attraccess-wago` using its installed image and captured Docker configuration. The existing mounts, devices, hardware profile, required environment and retained runtime state survive. A short-lived fixed maintenance program uses Node from that same image and the local Docker API to preserve container settings; the managed runtime itself never receives the Docker socket. Startup goes through the existing hardware gate and supervisor with restart policy `no`.
 
-Attraccess first refreshes its shared MQTT connection using the selected server’s current settings, preserving its registered topic subscriptions. This requires the matching Attraccess API build. It clears the previous retained credential acknowledgement and requires a new authenticated device acknowledgement on the selected broker. It then saves the controller, commissioning session, credential epoch and encrypted SSH address binding consistently. The drawer reports progress and specific failures without returning credentials. An interrupted change retains an encrypted server intent and private controller journal; **Retry saved change** finishes applying the same settings and credentials, including after interruption between container deletion and creation. If applying finished but MQTT verification failed, correct the configured server address or TLS settings and retry: Attraccess provisions and saves a replacement intent before releasing the previous journal. An interrupted replacement continues with its saved credentials. Commissioning, runtime updates, credential rotation and SSH recovery remain blocked until it finishes.
+Attraccess first refreshes its shared MQTT connection using the selected server’s current settings, preserving its registered topic subscriptions. This requires the matching Attraccess API build. It clears the previous retained credential acknowledgement and requires a new authenticated device acknowledgement on the selected broker. It then saves the controller, setup record, credential epoch and encrypted SSH address binding consistently. The card reports progress and specific failures without returning credentials. An interrupted change retains an encrypted server intent and private controller journal; **Retry saved change** finishes applying the same settings and credentials, including after interruption between container deletion and creation. If applying finished but MQTT verification failed, correct the configured server address or TLS settings and retry: Attraccess provisions and saves a replacement intent before releasing the previous journal. An interrupted replacement continues with its saved credentials. A new setup, runtime updates, credential rotation and SSH recovery remain blocked until it finishes.
 
 Migration retains the previous broker association for credential cleanup. When that broker is available, use **Retire previous broker credentials**. Cleanup is independent of migration success, rejects a broker destination shared with the current server, and must finish before controller removal.
 
@@ -175,7 +175,7 @@ The **Controller** card shows the before/after runtime versions and a live updat
 phase with an activity bar. The bar is indeterminate because the updater reports
 phases rather than a transfer percentage. Different images with the same version
 include a short image ID. Failures,
-retry times, SSH setup prerequisites and recovery controls are in the same card.
+retry times and recovery controls are in the same card.
 The list of devices is the core list, with its own search and paging. Startup,
 permanent runtime heartbeats and a 30-second retry sweep drive reconciliation,
 with at most two updates active.
@@ -217,19 +217,16 @@ The **Controller** card explains classified blockers and recovery steps in Engli
 including missing runtime assets, SSH identity/authentication, CODESYS conflicts,
 storage, transfer, readiness and recovery failures.
 The managed-access state **verified** means only that the SSH management key was
-proved. SSH cutover and reboot verification finish automatically after a fresh
-permanent MQTT connection, enrolment-credential revocation, applied configuration
-and runtime readiness are confirmed. The device list shows a short status; the
-**Controller** card shows the actual pending prerequisite and progress during
-SSH cutover/reboot. There is no manual continue
-action. When configuration is pending, open the **Configuration · WAGO** tab, then select **Apply to controller** on the
-**Inputs & outputs** front panel, and resolve any rejection shown there; SSH setup resumes
-automatically after the controller confirms it.
+proved. Ending SSH login with a password is the last step of the
+[setup](plugins/wago/cc100-commissioning.md), which also verifies it across a restart of the controller. It does not wait
+for an applied configuration, and nothing finishes it in the background: if a setup fails before this step is done, select
+**Try again**. When configuration is pending, open the **Configuration · WAGO** tab, then select **Apply to controller** on the
+**Inputs & outputs** front panel, and resolve any rejection shown there.
 Settled current controllers are rechecked over SSH at most once every five minutes;
 a changed build image bypasses this deadline, and retained transaction cleanup
 continues on its independent retry schedule. Peripheral Modbus read failures stay
 visible as channel faults without blocking controller/runtime readiness; onboard
-hardware and configuration failures still block commissioning and updates.
+hardware failures still block the setup and updates, and a rejected configuration still blocks updates.
 Database leases keyed by the pinned device identity serialize updates with
 commissioning, management transitions, removal and credential operations.
 
@@ -237,15 +234,15 @@ Enrolment creates the dedicated non-root `attraccess` account with a unique
 Ed25519 key. The private key and random root recovery password are encrypted by
 the host secrets service in `plugin_wago_managed_access` before remote mutation.
 The temporary bootstrap password is never saved. The encrypted envelope is bound
-to the commissioning session, transaction and pinned device identity. The dedicated
+to the setup record, transaction and pinned device identity. The dedicated
 account has only a fixed, no-argument sudo helper; its root-owned public-key entry
 forces that helper and denies forwarding and PTY. Transport uses an isolated,
 short-lived agent, pinned host keys and key-only authentication, with no private-key
 temporary file or inherited agent/password fallback.
 
-After permanent identity, enrollment revocation, applied configuration and fresh
-runtime readiness are verified, commissioning accepts its installation journals.
-Only then does it replace the Dropbear startup script with the Attraccess wrapper
+After the controller is registered and its live values arrive over the permanent
+MQTT login, the setup accepts its installation journal and
+removes its temporary key. Only then does it replace the Dropbear startup script with the Attraccess wrapper
 using `-G attraccess -w -s`. A second fresh managed connection, authenticated
 daemon/listening-socket policy inspection, a negative root-password probe and a
 further managed connection precede commit. An independent three-minute watchdog
@@ -256,20 +253,10 @@ boot hook starts a fresh three-minute rollback window; a lost server restores th
 previous SSH policy without remote input if cutover is not committed.
 The password remains rotated and its recovery copy remains encrypted.
 
-The server allows up to eighteen minutes for preparation, including three bounded
-installation-lock waits behind supervisor checks. Its three-minute SSH verification
-deadline starts after the cutover command confirms that SSH has changed. The shared device lease covers
-both phases. Before SSH cutover, acceptance uses the verified, pinned bootstrap
-login and a fixed server-owned script to retire only the enrolment’s journals.
-This also repairs unfinished registrations with older helpers that rejected a
-busy supervisor lock immediately; it does not reinstall the runtime. After
-cutover, runtime updates continue to use the restricted management key.
-Acceptance also refreshes the already-owned helper and rollback scripts before
-cutover. FW31 BusyBox `flock` has no `-w` option, so all SSH transition locks use
-`timeout -k 5 30 flock 7`. A failed attempt requests unconfirmed rollback on its
-next scan; it never confirms an unknown SSH policy. Old installations whose
-helper and watchdog both use `flock -w` require controller console access or
-restored root SSH before these scripts can be repaired.
+Runtime updates continue to use the restricted management key. FW31 BusyBox `flock` has no `-w` option, so all SSH
+transition locks use `timeout -k 5 30 flock 7`. An installation of an older release whose helper and watchdog both use
+`flock -w` needs controller console access or restored root SSH before these scripts can be repaired.
+
 For an existing unconfirmed cutover where both the helper and watchdog reject
 `flock -w`, WBM's normal SSH checkboxes cannot override the installed startup
 wrapper. Build a targeted, administrator-installed recovery package:
@@ -294,14 +281,13 @@ symbolic links and hard links are refused with specific diagnostics.
 It repairs the bounded lock commands and private lock creation mask, then
 invokes the existing rollback script. It refuses already-confirmed access and
 retains runtime configuration and credentials. Once root SSH is restored,
-automatic registration refreshes the management scripts and retries cutover.
+set the controller up again.
 Runtime inspection reads the installed helper hash and Docker image without
 taking the hardware supervisor's writer lock. A busy hardware check therefore
 does not make a running controller appear offline. Helper publication and every
 runtime transaction still validate private root-owned paths and wait at most
 310 seconds for the writer lock before changing anything.
-Setup failures retain a fixed diagnostic for the failed step and
-are shown in the **Controller** card on the controller's **Settings** tab; raw SSH output and credentials
+A failed setup shows its reason on the setup page; raw SSH output and credentials
 are never included.
 
 The **Recovery tools** section contains **Reveal root password (audited)**,
@@ -309,20 +295,9 @@ an explicit resource-manager action that asks for confirmation.
 It requires a recorded durable audit receipt before decrypting/returning the
 password, sends `Cache-Control: no-store`, and never returns the SSH private key.
 The secret is displayed only until hidden or the recovery section closes. Root SSH is denied
-after cutover. [Removing a registered controller](#remove-a-controller) restores the
-previous SSH policy itself. For a commissioning session without a registered
-controller, **Restore previous SSH access (audited)**
-uses the retained managed key to restore the prior SSH policy, proves the generated
-root password on a fresh pinned connection and retires automatic management. Use
-that recovered password as the next enrolment's temporary credential; the next
-session generates a new key/password, rather than adopting the retired identity.
-A restore only counts once an SSH daemon listens again. If the vendor restart leaves
-none, the CC100 starts it again; if that fails too, managed SSH stays reachable and the
-restore is retried. Retirement removes the dedicated account's authorized keys only after restored
-root access is independently proved. A durable `retiring` state blocks automatic
-updates and key retries until pinned root inspection verifies the removal, even
-after a lost SSH response or server restart. Unreadable encrypted
-credentials report recovery-required rather than healthy managed access.
+after cutover. [Removing a controller](#remove-a-controller) restores the previous SSH policy
+itself. Unreadable encrypted credentials report recovery-required rather than healthy
+managed access.
 
 The root-owned helper exposes fixed operations and never evaluates SSH commands
 or executes files extracted from a runtime bundle. Enrolment also creates a separate
@@ -341,7 +316,7 @@ Docker startup and before the runtime hook, leaving runtime enablement absent if
 recovery cannot be proved. Retained MQTT samples, the old boot's stream, loaded
 images alone, and recompressed identical images cannot establish update success.
 
-The remote bootstrap-restoration action is not a local recovery route. Before you put the controller into productive use, identify the physical or vendor recovery interface you can use and check that the root password shown by Attraccess works there. When both managed SSH and the server are unavailable, do not assume that root SSH, WBM or a serial console remains available.
+Removing a controller is not a local recovery route. Before you put the controller into productive use, identify the physical or vendor recovery interface you can use and check that the root password shown by Attraccess works there. When both managed SSH and the server are unavailable, do not assume that root SSH, WBM or a serial console remains available.
 
 The first usable beta targets CC100 `751-9301`, `751-9401`, `751-9402` and `751-9403` on firmware **31** or **32** (see [supported controller variants](plugins/wago/cc100-commissioning.md#supported-controller-variants)). Broader firmware references below are hardware background, not additional supported baselines. Guided commissioning uses a locally checksum-checked offline bundle, not a controller-side registry pull or mandatory WBM setup. It names its container `attraccess-wago` and bind-mounts the controller directory `/var/lib/attraccess-wago` there. As of **2026-09-06**, commissioning is destructive: existing applications/data may stop working or be erased, with no preservation, backup or restoration of preexisting CODESYS or other workloads by Attraccess. It always stops and permanently disables CODESYS and verifies this before I/O. Supported Docker setup and persistent narrow I/O permissions belong to the installer. See the current [platform contract](plugins/wago/commissioning-platform.md).
 
@@ -349,7 +324,7 @@ The legacy manual example below names its container `attraccess-wago-cc100` and 
 
 For guided installations, Docker itself never restarts `attraccess-wago`. The `runtime-enabled` marker records durable operator intent. Failed observations stop the writer but preserve that intent; after verified containment the supervisor waits 30 seconds and retries the complete gate. Lock contention waits for the owning transaction without stopping its writer. Explicit stop, replacement, and rollback still remove enablement. If stopping cannot be verified, supervision reports recovery-required instead of attempting an unchecked restart.
 
-The last failed supervisor observation is retained in `/etc/attraccess-wago/supervisor.last-error`, a private, atomically replaced file containing UTC time, exit status, action, and up to 4096 bytes of diagnostic output. Successful recovery preserves that evidence. A failed initial boot gate also starts background supervision after verified containment. Confirm recovery through a fresh heartbeat, not merely a successful hook exit. Older hooks removed enablement on failure; installations already in that state need explicit recovery through the [wizard cleanup/recommissioning route](plugins/wago/cc100-commissioning.md#recover-after-latched-containment) or an inspected support recovery. Do not bypass the host gate with `docker start` or change Docker's restart policy.
+The last failed supervisor observation is retained in `/etc/attraccess-wago/supervisor.last-error`, a private, atomically replaced file containing UTC time, exit status, action, and up to 4096 bytes of diagnostic output. Successful recovery preserves that evidence. A failed initial boot gate also starts background supervision after verified containment. Confirm recovery through a fresh heartbeat, not merely a successful hook exit. Older hooks removed enablement on failure; installations already in that state need explicit recovery: [remove the controller and set it up again](plugins/wago/cc100-commissioning.md#recover-after-latched-containment), or have support inspect and recover it. Do not bypass the host gate with `docker start` or change Docker's restart policy.
 
 Both paths use `/etc/attraccess-wago/runtime.env` on the **controller host**. Docker reads it through `--env-file`; it is not mounted into the container. Runtime state is `/var/lib/attraccess-wago/state.json` **inside the container**, backed by the host directory for guided commissioning or by the named volume for the manual example. Both the host environment file and runtime state can contain credentials. A local Attraccess backup is not proof that either device-side file or SSH recovery access has been backed up. Verify recoverability before credential changes and keep secrets out of support evidence.
 
@@ -492,7 +467,7 @@ If the broker refuses the login, for example while it restarts, the runtime (`0.
 The intended enrollment flow is discovery-scoped and one-time:
 
 1. The controller announces its hardware ID, pairing code, protocol/runtime versions, capabilities, and an enrollment secret to `attraccess/wago/discovery/<hardware-id>`.
-2. The operator claims it through the corresponding discovery claim topic within the 15-minute enrollment window.
+2. The setup claims it through the corresponding discovery claim topic within the 15-minute enrollment window.
 3. Attraccess returns controller-scoped MQTT credentials and operational topic details, then revokes the discovery credential.
 4. The controller persists permanent credentials and reconnects with only the controller-scoped identity.
 
@@ -636,7 +611,7 @@ Validate the returned image digest, heartbeat, retained configuration, and physi
 
 ### Managed enrolment and reconciliation
 
-Managed enrolment, managed-access retry and automatic reconciliation are available without additional environment configuration. Commissioning verifies controller compatibility, runtime prerequisites and encrypted management credentials before proceeding. Background reconciliation starts with the plugin and only manages controllers with an enrolled identity. New runtime connections trigger immediate reconciliation; periodic heartbeats coalesce fallback fleet scans into at most one new scan per 30 seconds. Encrypted recovery disclosure and bootstrap-restoration actions remain available to resource managers (`resources.update`).
+Managed enrolment, managed-access retry and automatic reconciliation are available without additional environment configuration. Commissioning verifies controller compatibility, runtime prerequisites and encrypted management credentials before proceeding. Background reconciliation starts with the plugin and only manages controllers with an enrolled identity. New runtime connections trigger immediate reconciliation; periodic heartbeats coalesce fallback fleet scans into at most one new scan per 30 seconds. Showing the encrypted root password and retrying the managed access are available to resource managers (`resources.update`).
 
 Resource managers can retry a failed, blocked or recovery-required runtime update from
 the **Recovery tools** section in the **Controller** card on the controller's **Settings** tab. This advances the durable retry deadline under the shared device
@@ -671,19 +646,17 @@ be commissioned again, also by another Attraccess server, with the factory login
 without a factory reset. Change that password or keep the CC100 on a protected network
 until it is commissioned again.
 
-An SSH management key that the **Management security** panel added to an existing
-non-root account is not removed. Run its recovery in that panel first, which removes
-the key; otherwise Attraccess keeps that commissioning record after the removal so the
-key can still be recovered.
-
 If a step fails, removal stops, nothing is deleted in Attraccess, and the message names
 the step. Every step can be repeated, so fix the cause and remove the controller again.
 After a failed attempt, and right away for a controller without managed SSH access,
 the **Controller** card also offers **Force delete**: it deletes
 the registration and its configuration revisions and revokes the broker credentials
 without touching the CC100. The device keeps the runtime, the managed SSH access and
-the generated root password and may need a factory reset; the recovery password stays
-available in the retained commissioning record. Controllers without managed SSH access,
+the generated root password. Attraccess keeps its encrypted access to the CC100 and uses it
+when the same controller is set up again, but it can no longer show the root password,
+because the controller is gone from Attraccess. If you need the password, reveal it under
+**Recovery tools** first; without it, only a new setup in this Attraccess or a factory reset
+gives access to the CC100 again. Controllers without managed SSH access,
 such as manual installations, can only be force deleted. Force delete is audited
 separately from a normal removal. A registration that was never claimed is removed
 without any device access.
