@@ -1,12 +1,14 @@
 import '@testing-library/jest-dom/vitest';
 import React from 'react';
-import { act, render, screen } from '@testing-library/react';
+import { act, cleanup, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { RegistrationForm } from './registrationForm';
 import { TestWrapper } from '../../test-utils/wrappers';
 import en from './registrationForm.en.json';
 import de from './registrationForm.de.json';
+import { ApiError } from '@attraccess/react-query-client';
+import apiDe from '../../global-translations/api-errors.de.json';
 import apiEn from '../../global-translations/api-errors.en.json';
 
 const mutateMock = vi.fn();
@@ -21,7 +23,9 @@ const change = vi.hoisted(() => ({
   mutate: vi.fn(),
   options: undefined as undefined | { onSuccess?: () => void; onError?: (error: unknown) => void },
 }));
-const createAccountOptions = vi.hoisted(() => ({ current: undefined as undefined | { onSuccess?: () => void } }));
+const createAccountOptions = vi.hoisted(() => ({
+  current: undefined as undefined | { onSuccess?: () => void; onError?: (error: unknown) => void },
+}));
 const labels = { en, de };
 
 vi.mock('@attraccess/plugins-frontend-ui', async (importOriginal) => ({
@@ -81,12 +85,21 @@ vi.mock('@attraccess/react-query-client', () => ({
   }),
   useFindManyKey: 'useFindManyKey',
   UseFindManyKeyFn: () => ['useFindManyKey'],
-  ApiError: class ApiError extends Error {},
+  ApiError: class ApiError extends Error {
+    constructor(
+      readonly status: number,
+      readonly body: unknown,
+    ) {
+      super('ApiError');
+    }
+  },
   AuthenticationType: { LOCAL_PASSWORD: 'LOCAL_PASSWORD' },
 }));
 
 vi.mock('../../components/PasswordPolicyHints', () => ({
-  PasswordPolicyHints: () => <div data-testid="policy-hints" />,
+  PasswordPolicyHints: ({ serverErrors }: { serverErrors?: { code: string }[] }) => (
+    <div data-testid="policy-hints">{serverErrors?.map((error) => error.code).join()}</div>
+  ),
   generateStrongPassword: () => 'GeneratedStrong-12345!',
 }));
 
@@ -204,6 +217,124 @@ describe('RegistrationForm', () => {
     await user.click(screen.getByRole('button', { name: 'Create account' }));
     act(() => createAccountOptions.current?.onSuccess?.());
   }
+
+  describe('errors', () => {
+    const scrollIntoView = vi.fn();
+    const FakeApiError = ApiError as unknown as new (status: number, body: unknown) => Error;
+    const fail = (status: number, body: unknown) =>
+      act(() => createAccountOptions.current?.onError?.(new FakeApiError(status, body)));
+
+    beforeEach(() => {
+      scrollIntoView.mockReset();
+      Element.prototype.scrollIntoView = scrollIntoView;
+    });
+
+    async function submit(user: ReturnType<typeof userEvent.setup>, labels: typeof en = en) {
+      renderForm();
+      await user.type(screen.getByLabelText(labels.username), 'jane');
+      await user.type(screen.getByLabelText(labels.email), 'jane@example.org');
+      await user.type(screen.getByLabelText(labels.password), 'correct-horse-battery-staple-42');
+      await user.type(screen.getByLabelText(labels.passwordConfirmation), 'correct-horse-battery-staple-42');
+      await user.click(screen.getByRole('button', { name: labels.createAccountButton }));
+    }
+
+    it.each([
+      ['username', 400, 'Username already exists', 'Username already exists'],
+      ['username', 400, 'Invalid username format', 'Invalid username format'],
+      ['username', 400, 'Invalid username length', 'Invalid username length'],
+      ['email', 400, 'Email already exists', 'Email already exists'],
+      ['email', 403, 'ForbiddenSignupDomainException', 'ForbiddenSignupDomainException'],
+      ['email', 400, ['email must be an email'], null],
+    ] as const)('explains at the %s field: %s %s', async (field, status, message, apiKey) => {
+      for (const [language, labels, api] of [
+        ['en', en, apiEn],
+        ['de', de, apiDe],
+      ] as const) {
+        locale.current = language;
+        const user = userEvent.setup();
+        await submit(user, labels);
+        fail(status, { message });
+
+        const input = screen.getByLabelText(labels[field]);
+        expect(input).toHaveAccessibleDescription(
+          expect.stringContaining(apiKey ? api[apiKey].description : labels.invalidEmail),
+        );
+        expect(input).toBeInvalid();
+        expect(input).toHaveFocus();
+        expect(scrollIntoView).toHaveBeenCalled();
+        expect(screen.queryByRole('alert')).toBeNull();
+        cleanup();
+      }
+    });
+
+    it('keeps a field error until that field changes', async () => {
+      const user = userEvent.setup();
+      await submit(user);
+      fail(400, { message: 'Username already exists' });
+      const text = apiEn['Username already exists'].description;
+
+      await user.type(screen.getByLabelText('Email address'), 'x');
+      expect(screen.getByText(text)).toBeInTheDocument();
+      await user.type(screen.getByLabelText('Username'), '2');
+      expect(screen.queryByText(text)).toBeNull();
+      expect(screen.getByLabelText('Username')).toBeValid();
+    });
+
+    it('shows an error without a field above the button and removes it with the next attempt', async () => {
+      const user = userEvent.setup();
+      await submit(user);
+      fail(429, { message: 'TooManyAuthAttempts', retryAfterSeconds: 30 });
+
+      const alert = screen.getByRole('alert');
+      const button = screen.getByRole('button', { name: 'Create account' });
+      expect(alert).toHaveTextContent('Please wait 30 seconds');
+      expect(alert.compareDocumentPosition(button)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+
+      await user.click(button);
+      expect(mutateMock).toHaveBeenCalledTimes(2);
+      expect(screen.queryByRole('alert')).toBeNull();
+    });
+
+    it('can be sent again unchanged, which removes the field error', async () => {
+      const user = userEvent.setup();
+      await submit(user);
+      fail(403, { message: 'ForbiddenSignupDomainException' });
+      await user.click(screen.getByRole('button', { name: 'Create account' }));
+      expect(mutateMock).toHaveBeenCalledTimes(2);
+      expect(screen.getByLabelText('Email address')).toBeValid();
+    });
+
+    it('brings rejected passwords into view at the password', async () => {
+      const user = userEvent.setup();
+      await submit(user);
+      fail(400, { message: 'x', policyErrors: [{ code: 'COMMON_PASSWORD' }] });
+      expect(screen.getByTestId('policy-hints')).toHaveTextContent('COMMON_PASSWORD');
+      expect(screen.getByLabelText('Password')).toHaveFocus();
+      expect(scrollIntoView).toHaveBeenCalled();
+    });
+
+    it('explains an invalid address after leaving the field, not while typing', async () => {
+      const user = userEvent.setup();
+      renderForm();
+      const email = screen.getByLabelText('Email address');
+      await user.click(email);
+      await user.tab();
+      expect(screen.queryByText(en.invalidEmail)).toBeNull();
+
+      await user.type(email, 'jane@example');
+      expect(screen.queryByText(en.invalidEmail)).toBeNull();
+      await user.tab();
+      expect(screen.getByText(en.invalidEmail)).toBeInTheDocument();
+      await user.type(email, '.org');
+      expect(screen.queryByText(en.invalidEmail)).toBeNull();
+    });
+
+    it('lets browsers fill in the username and the email address', () => {
+      renderForm();
+      expect(screen.getByLabelText('Username')).toHaveAttribute('autocomplete', 'username');
+      expect(screen.getByLabelText('Email address')).toHaveAttribute('autocomplete', 'email');
+    });
+  });
 
   describe('after registering', () => {
     it('replaces the form with a focused check-your-email screen without 2FA or storage', async () => {

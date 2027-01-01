@@ -1,9 +1,8 @@
-import React, { useCallback, useMemo } from 'react';
+import React, { useCallback, useMemo, useState } from 'react';
 import { Button } from '@heroui/react';
 import { Wand2 } from 'lucide-react';
 import { PasswordInput, useTranslations } from '@attraccess/plugins-frontend-ui';
 import { PasswordPolicyHints, generateStrongPassword } from '../PasswordPolicyHints';
-import { useToastMessage } from '../toastProvider';
 import { useGetPublicPasswordPolicy } from '@attraccess/react-query-client';
 import { PolicyError, PublicPasswordPolicy } from '@attraccess/shared';
 import en from './PasswordField.en.json';
@@ -72,7 +71,7 @@ export function PasswordField(props: PasswordFieldProps) {
   const onConfirmationChange = showConfirmation ? props.onConfirmationChange : undefined;
   const confirmationLabel = showConfirmation ? props.confirmationLabel : undefined;
   const { t } = useTranslations({ en, de });
-  const toast = useToastMessage();
+  const [generated, setGenerated] = useState<{ password: string; copied: boolean } | null>(null);
 
   const { data: fetchedPolicy } = useGetPublicPasswordPolicy({}, undefined, {
     enabled: !policy,
@@ -91,28 +90,32 @@ export function PasswordField(props: PasswordFieldProps) {
   }, [showConfirmation, value, confirmationValue]);
 
   const handleGenerate = useCallback(async () => {
-    const generated = generateStrongPassword({
+    const password = generateStrongPassword({
       length: Math.max(20, effectivePolicy.minLength + 4),
       requireUppercase: effectivePolicy.requireUppercase,
       requireLowercase: effectivePolicy.requireLowercase,
       requireDigit: effectivePolicy.requireDigit,
       requireSpecial: effectivePolicy.requireSpecial,
     });
-    onValueChange(generated);
+    setGenerated(null);
+    onValueChange(password);
     if (showConfirmation && onConfirmationChange) {
-      onConfirmationChange(generated);
+      onConfirmationChange(password);
     }
+    let copied = false;
     try {
       if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
-        await navigator.clipboard.writeText(generated);
-        toast.success({ title: t('generatedCopied') });
-      } else {
-        toast.success({ title: t('generated') });
+        await navigator.clipboard.writeText(password);
+        copied = true;
       }
     } catch {
-      toast.success({ title: t('generated') });
+      // Copying is a convenience: the password is filled in either way.
     }
-  }, [effectivePolicy, onValueChange, onConfirmationChange, showConfirmation, toast, t]);
+    setGenerated({ password, copied });
+  }, [effectivePolicy, onValueChange, onConfirmationChange, showConfirmation]);
+
+  // Only while the generated password is still in the field.
+  const showGenerated = generated !== null && generated.password === value;
 
   const cy = (suffix: string) => (dataCyPrefix ? `${dataCyPrefix}-${suffix}` : undefined);
 
@@ -129,16 +132,22 @@ export function PasswordField(props: PasswordFieldProps) {
       />
 
       {showGenerator && (
-        <Button
-          variant="outline"
-          onPress={handleGenerate}
-          data-cy={cy('generate-password-button')}
-          type="button"
-          fullWidth
-        >
-          <Wand2 className="h-4 w-4" />
-          {t('generate')}
-        </Button>
+        <>
+          <Button
+            variant="outline"
+            onPress={handleGenerate}
+            data-cy={cy('generate-password-button')}
+            type="button"
+            fullWidth
+          >
+            <Wand2 className="h-4 w-4" />
+            {t('generate')}
+          </Button>
+          {/* Always rendered: screen readers only announce text that appears in an existing status region. */}
+          <p role="status" className={showGenerated ? 'text-sm text-muted' : 'sr-only'}>
+            {showGenerated && t(generated.copied ? 'generatedCopied' : 'generated')}
+          </p>
+        </>
       )}
 
       {!hintsHidden && (

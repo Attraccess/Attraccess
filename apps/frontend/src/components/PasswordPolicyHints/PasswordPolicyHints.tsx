@@ -155,14 +155,16 @@ export function PasswordPolicyHints({ password, username, email, policy, serverE
       )}
 
       {serverErrors && serverErrors.length > 0 && (
-        <ul className="space-y-1 text-sm text-danger" data-cy="password-policy-server-errors">
-          {serverErrors.map((err, idx) => (
-            <li key={`${err.code}-${idx}`} className="flex items-center gap-2">
-              <AlertCircle className="h-4 w-4" aria-hidden />
-              <span>{t(`serverErrors.${err.code}` as const, err.params as Record<string, string | number>)}</span>
-            </li>
-          ))}
-        </ul>
+        <div role="alert">
+          <ul className="space-y-1 text-sm text-danger" data-cy="password-policy-server-errors">
+            {serverErrors.map((err, idx) => (
+              <li key={`${err.code}-${idx}`} className="flex items-center gap-2">
+                <AlertCircle className="h-4 w-4" aria-hidden />
+                <span>{t(`serverErrors.${err.code}` as const, err.params as Record<string, string | number>)}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
       )}
     </div>
   );

@@ -32,10 +32,6 @@ vi.mock('@attraccess/react-query-client', () => ({
   useGetPublicPasswordPolicy: () => ({ data: undefined }),
 }));
 
-vi.mock('../toastProvider', () => ({
-  useToastMessage: () => ({ success: vi.fn() }),
-}));
-
 vi.mock('../PasswordPolicyHints', () => ({
   PasswordPolicyHints: () => <div data-testid="password-policy-hints" />,
   generateStrongPassword: () => 'GeneratedStrong-12345!',
@@ -83,4 +79,23 @@ it('still generates a password when clipboard copying is denied', async () => {
   render(<PasswordField value="" onValueChange={change} />);
   fireEvent.click(screen.getByRole('button', { name: 'generate' }));
   await waitFor(() => expect(change).toHaveBeenCalledWith('GeneratedStrong-12345!'));
+});
+
+function Editable() {
+  const [value, setValue] = useState('');
+  return <PasswordField value={value} onValueChange={setValue} passwordLabel="New password" />;
+}
+it.each([
+  ['generatedCopied', true],
+  ['generated', false],
+])('reports "%s" next to the generate button until the password is changed', async (text, canCopy) => {
+  const copy = vi.spyOn(navigator.clipboard, 'writeText');
+  if (canCopy) copy.mockResolvedValue();
+  else copy.mockRejectedValue(new Error('Denied'));
+  render(<Editable />);
+  expect(screen.getByRole('status')).toBeEmptyDOMElement();
+  fireEvent.click(screen.getByRole('button', { name: 'generate' }));
+  await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent(new RegExp(`^${text}$`)));
+  await userEvent.type(screen.getByLabelText('New password'), 'x');
+  expect(screen.getByRole('status')).toBeEmptyDOMElement();
 });

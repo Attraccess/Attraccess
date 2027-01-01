@@ -10,6 +10,7 @@
     "format": "Nur Buchstaben, Zahlen, Unterstrich, Bindestrich und Punkt sind erlaubt."
   },
   "email": "E-Mail-Adresse",
+  "invalidEmail": "Geben Sie eine gültige E-Mail-Adresse ein.",
   "firstName": "Vorname (optional)",
   "lastName": "Nachname (optional)",
   "password": "Passwort",
