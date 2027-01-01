@@ -2,7 +2,6 @@ import {
   BadRequestException,
   CanActivate,
   ExecutionContext,
-  ForbiddenException,
   Injectable,
   Logger,
   UnauthorizedException,
@@ -15,6 +14,7 @@ import {
   InvalidSSOProviderIdException,
   InvalidSSOProviderTypeException,
   SSOProviderNotFoundException,
+  SsoNotLicensedException,
 } from '../errors';
 import { LicenseError, LicenseModuleType, LicenseService } from '../../../../license/license.service';
 import { LicenseRefusedException } from '../../../../license/license-refused.exception';
@@ -52,6 +52,8 @@ export class SSOSamlGuard implements CanActivate {
     const isCallback = new URL(req.url, 'http://placeholder').pathname.endsWith('/callback');
     // Single use: the callback clears the sign-in cookie whatever happens next.
     const answeredLogin = isCallback ? this.loginCookie.take(req, res) : null;
+    // Kept for SsoSignInFailureFilter: a refusal below still has to bring the browser back to the remembered page.
+    if (isCallback) (req as SSOSamlRequest).answeredLogin = answeredLogin;
 
     try {
       await this.licenseService.verifyLicense({ modules: [LicenseModuleType.SSO] });
@@ -60,7 +62,7 @@ export class SSOSamlGuard implements CanActivate {
       this.logger.warn(`Blocking SSO request due to license: ${reason}`);
       recordSsoLoginFailure(this.metricsService, SSOProviderType.SAML, 'guard_rejected', this.logger);
       if (error instanceof LicenseError) throw new LicenseRefusedException(error);
-      throw new ForbiddenException('SSO is not permitted by the current license');
+      throw new SsoNotLicensedException();
     }
 
     const url = await this.settingsService.getUrl();

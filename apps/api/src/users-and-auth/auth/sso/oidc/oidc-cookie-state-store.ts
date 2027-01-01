@@ -124,19 +124,29 @@ export class OidcCookieStateStore {
   }
 
   /**
-   * The identity check a callback answers, from the signed state cookie; null for a normal sign-in or when the cookie
-   * does not belong to this callback. Needed before {@link verify}: passport skips the state when the provider reports
-   * an error, and the user still has to come back to the account page then.
+   * The app state of the sign-in a callback answers, from the signed state cookie; null when the cookie is missing or
+   * belongs to another sign-in. Needed without {@link verify}: passport skips the state when the provider reports an
+   * error, and the guards may refuse the callback before it.
    */
-  takeIdentityCheck(req: Request, res: Response): PendingSsoIdentityCheck | null {
+  answeredAppState(req: Request): OIDCAppState | null {
     const cookie = (req.cookies as Record<string, unknown> | undefined)?.[OIDC_STATE_COOKIE_NAME];
     const payload = typeof cookie === 'string' ? (this.cookieValue.verify(cookie) as OidcStateCookiePayload) : null;
     if (!payload || payload.handle !== req.query.state) return null;
-    const appState = payload.appState as OIDCAppState | undefined;
+    return (payload.appState as OIDCAppState | undefined) ?? {};
+  }
+
+  /** The identity check a callback answers (see {@link answeredAppState}); null for a normal sign-in. */
+  takeIdentityCheck(req: Request, res: Response): PendingSsoIdentityCheck | null {
+    const appState = this.answeredAppState(req);
     const binding = toSsoIdentityCheckBinding(appState?.identityCheck);
     if (!binding) return null;
-    res.clearCookie(OIDC_STATE_COOKIE_NAME, { path: '/' });
+    this.clear(res);
     return { ...binding, redirectTo: appState?.redirectTo };
+  }
+
+  /** Forgets the sign-in: the cookie is single use. */
+  clear(res: Response): void {
+    res.clearCookie(OIDC_STATE_COOKIE_NAME, { path: '/' });
   }
 
   /**

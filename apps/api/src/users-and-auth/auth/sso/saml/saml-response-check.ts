@@ -1,4 +1,4 @@
-import { HttpException } from '@nestjs/common';
+import { HttpException, UnauthorizedException } from '@nestjs/common';
 
 /**
  * Tells a SAML response that node-saml refused apart from a server fault, so a refused response is answered as a
@@ -53,3 +53,10 @@ export const SamlResponseCheck = {
     );
   },
 };
+
+/** The 401 for a refused response, told apart from the other refusals of a callback. */
+export class SamlResponseRejectedException extends UnauthorizedException {
+  constructor() {
+    super('The SAML response was rejected');
+  }
+}

@@ -178,6 +178,13 @@ describe('SAML sign-in from a real browser', () => {
     const user = await db.getRepository(User).findOne({ where: { email } });
     return user ? db.getRepository(Session).count({ where: { userId: user.id } }) : 0;
   };
+  /** A refused answer goes back to the application with a code, and nothing the identity provider wrote. */
+  const expectFailedSignIn = (response: { status: () => number; headers: () => Record<string, string> }) => {
+    expect(response.status()).toBe(302);
+    const location = new URL(response.headers().location);
+    expect(location.origin).toBe(appUrl);
+    expect(location.searchParams.get('ssoError')).toBe('SsoSignInFailed');
+  };
   const callbackAnswers = () => answers.filter((a) => a.method === 'POST' && a.url === callbackPath());
 
   /** Starts a sign-in in a browser the way the login button does. */
@@ -237,7 +244,7 @@ describe('SAML sign-in from a real browser', () => {
 
     const response = await autoSubmitFrom(siblingUrl, forged);
 
-    expect(response.status()).toBe(401);
+    expectFailedSignIn(response);
     expect(await authCookie()).toBeUndefined();
     expect(await db.getRepository(User).count({ where: { email: attacker.email } })).toBe(0);
   });
@@ -251,7 +258,7 @@ describe('SAML sign-in from a real browser', () => {
 
     const response = await autoSubmitFrom(siblingUrl, issued[0]);
 
-    expect(response.status()).toBe(401);
+    expectFailedSignIn(response);
     expect(await authCookie()).toBe(sessionCookie);
     expect(await sessionsOf(user.email)).toBe(1);
   });
@@ -274,8 +281,7 @@ describe('SAML sign-in from a real browser', () => {
       RelayState: victimAnswer.RelayState,
     });
 
-    expect(response.status()).toBe(401);
-    expect(await response.text()).toContain('The SAML response was rejected');
+    expectFailedSignIn(response);
     expect(await authCookie()).toBeUndefined();
     expect(await db.getRepository(User).count({ where: { email: attacker.email } })).toBe(0);
   });
@@ -295,8 +301,7 @@ describe('SAML sign-in from a real browser', () => {
     await context.addCookies([kept as NonNullable<typeof kept>]);
     const replay = await autoSubmitFrom(siblingUrl, issued[0]);
 
-    expect(replay.status()).toBe(401);
-    expect(await replay.text()).toContain('The SAML response was rejected');
+    expectFailedSignIn(replay);
     expect(await authCookie()).toBe(sessionCookie);
     expect(await sessionsOf(user.email)).toBe(1);
   });
