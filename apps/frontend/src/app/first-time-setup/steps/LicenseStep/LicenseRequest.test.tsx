@@ -13,7 +13,7 @@ vi.mock('@attraccess/react-query-client', async (original) => ({
     useQuery({ queryKey: ['license-server'], queryFn: read, ...options }),
 }));
 
-const actions = { onEnterKey: vi.fn(), onSkip: vi.fn(), onBack: vi.fn() };
+const actions = { onEnterKey: vi.fn(), onSkip: vi.fn(), onBack: vi.fn(), onSetupClosed: vi.fn() };
 const show = () =>
   render(
     <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>

@@ -32,9 +32,8 @@ vi.mock('@attraccess/react-query-client', () => ({
   useGetPublicPasswordPolicy: () => ({ data: undefined }),
 }));
 
-vi.mock('../toastProvider', () => ({
-  useToastMessage: () => ({ success: vi.fn() }),
-}));
+const toast = vi.hoisted(() => ({ success: vi.fn() }));
+vi.mock('../toastProvider', () => ({ useToastMessage: () => toast }));
 
 vi.mock('../PasswordPolicyHints', () => ({
   PasswordPolicyHints: () => <div data-testid="password-policy-hints" />,
@@ -83,4 +82,18 @@ it('still generates a password when clipboard copying is denied', async () => {
   render(<PasswordField value="" onValueChange={change} />);
   fireEvent.click(screen.getByRole('button', { name: 'generate' }));
   await waitFor(() => expect(change).toHaveBeenCalledWith('GeneratedStrong-12345!'));
+});
+
+it('says below the button that a password was generated, until it is changed', async () => {
+  toast.success.mockClear();
+  function Form() {
+    const [password, setPassword] = useState('');
+    return <PasswordField value={password} onValueChange={setPassword} passwordLabel="Password" showsGeneratedInline />;
+  }
+  render(<Form />);
+  await userEvent.setup().click(screen.getByRole('button', { name: 'generate' }));
+  await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent(/generated/));
+  expect(toast.success).not.toHaveBeenCalled();
+  fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'my own one' } });
+  expect(screen.getByRole('status')).toBeEmptyDOMElement();
 });

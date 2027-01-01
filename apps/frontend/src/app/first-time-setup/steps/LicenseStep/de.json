@@ -1,5 +1,4 @@
 {
-  "title": "Lizenz",
   "subtitle": "Aktivieren Sie Attraccess.",
   "back": "Zurück",
   "use": {
@@ -63,9 +62,5 @@
     "title": "Lizenz erhalten",
     "description": "Ihre Lizenz ist aktiv.",
     "next": "Weiter"
-  },
-  "success": {
-    "title": "Lizenz gespeichert",
-    "description": "Ihre Lizenz ist aktiv."
   }
 }

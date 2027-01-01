@@ -1,5 +1,4 @@
 {
-  "title": "Create admin user",
   "subtitle": "Set up the first administrator account.",
   "username": "Username",
   "usernameDescription": "3-32 characters. Letters, numbers, underscores, hyphens, and dots.",

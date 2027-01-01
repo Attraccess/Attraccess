@@ -7,12 +7,15 @@ import {
   useUpdateSystemSettings,
   useGetSystemSettingsKey,
 } from '@attraccess/react-query-client';
-import { Form, TextField, Label, Input, Description, Spinner } from '@heroui/react';
+import { Form, TextField, Label, Input, Description, FieldError, Spinner } from '@heroui/react';
 import { Select } from '../../../../components/select/index';
 import { useQueryClient } from '@tanstack/react-query';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Button, LabeledSwitch, PasswordInput, useTranslations } from '@attraccess/plugins-frontend-ui';
 import { useToastMessage } from '../../../../components/toastProvider';
+import { isSetupClosedError } from '../../../first-time-setup/setupClosedError';
+import { SmtpErrorAlert } from './SmtpErrorAlert';
+import { SmtpTestEmail } from './SmtpTestEmail';
 import API_ERROR_TRANSLATIONS_DE from '../../../../global-translations/api-errors.de.json';
 import API_ERROR_TRANSLATIONS_EN from '../../../../global-translations/api-errors.en.json';
 import en from './en.json';
@@ -24,9 +27,26 @@ export type SmtpSettingsFormProps = {
   variant: SmtpSettingsFormVariant;
   onNext?: () => void;
   endpoint: 'first-time-setup' | 'settings';
+  /** Mail settings are stored already, so an empty password keeps the stored one. */
+  isStored?: boolean;
+  /** The API refused to store the settings because an administrator exists. */
+  onSetupClosed?: () => void;
 };
 
-export function SmtpSettingsForm({ variant, endpoint, onNext }: SmtpSettingsFormProps) {
+const MAX_PORT = 65_535;
+
+function isPort(value: string): boolean {
+  const port = Number(value);
+  return Number.isInteger(port) && port >= 1 && port <= MAX_PORT;
+}
+
+export function SmtpSettingsForm({
+  variant,
+  endpoint,
+  isStored = variant === 'standalone',
+  onNext,
+  onSetupClosed,
+}: SmtpSettingsFormProps) {
   const { t, tExists } = useTranslations({
     en: { ...en, api: API_ERROR_TRANSLATIONS_EN },
     de: { ...de, api: API_ERROR_TRANSLATIONS_DE },
@@ -42,6 +62,9 @@ export function SmtpSettingsForm({ variant, endpoint, onNext }: SmtpSettingsForm
   const [smtpUser, setSmtpUser] = useState('');
   const [smtpFrom, setSmtpFrom] = useState('');
   const [smtpPass, setSmtpPass] = useState('');
+  const [showsErrors, setShowsErrors] = useState(false);
+  /** The first field with an error gets the focus once it is marked. */
+  const [focusesError, setFocusesError] = useState(false);
 
   const { data: settings, isLoading } = useGetSystemSettings({}, undefined, {
     enabled: variant === 'standalone',
@@ -69,10 +92,13 @@ export function SmtpSettingsForm({ variant, endpoint, onNext }: SmtpSettingsForm
   const mutateConfig = useMemo(() => {
     return {
       onSuccess() {
-        toast.success({
-          title: t('success.title'),
-          description: t('success.description'),
-        });
+        // The wizard moves on and shows errors on the page: a toast would cover its buttons.
+        if (variant === 'standalone') {
+          toast.success({
+            title: t('success.title'),
+            description: t('success.description'),
+          });
+        }
         queryClient.invalidateQueries({ queryKey: [useGetSystemSettingsKey] });
         if (endpoint === 'first-time-setup') {
           queryClient.invalidateQueries({ queryKey: UseGetFirstTimeSetupStatusKeyFn() });
@@ -81,6 +107,10 @@ export function SmtpSettingsForm({ variant, endpoint, onNext }: SmtpSettingsForm
         if (variant === 'wizard') onNext?.();
       },
       onError(error: Error) {
+        if (variant === 'wizard') {
+          if (isSetupClosedError(error)) onSetupClosed?.();
+          return;
+        }
         toast.apiError({
           error: error as ApiError,
           t,
@@ -89,51 +119,48 @@ export function SmtpSettingsForm({ variant, endpoint, onNext }: SmtpSettingsForm
         });
       },
     };
-  }, [endpoint, variant, t, tExists, toast, queryClient, onNext]);
+  }, [endpoint, variant, t, tExists, toast, queryClient, onNext, onSetupClosed]);
 
   const { mutate: saveSettings, isPending: isSavingNormal } = useUpdateSystemSettings(undefined, mutateConfig);
-  const { mutate: saveSettingsFirstTimeSetup, isPending: isSavingFirstTimeSetup } = useApplyFirstTimeSetupSettings(
-    undefined,
-    mutateConfig,
-  );
+  const {
+    mutate: saveSettingsFirstTimeSetup,
+    isPending: isSavingFirstTimeSetup,
+    error: setupError,
+  } = useApplyFirstTimeSetupSettings(undefined, mutateConfig);
 
   const isSaving = endpoint === 'first-time-setup' ? isSavingFirstTimeSetup : isSavingNormal;
 
-  const handleSubmit = useCallback(() => {
-    if (!formRef.current?.checkValidity()) return;
-    if (smtpService !== SmtpServiceType.SMTP && smtpService !== SmtpServiceType.OUTLOOK365) return;
+  const smtp = {
+    service: smtpService,
+    host: smtpHost.trim(),
+    port: Number(smtpPort),
+    secure: smtpSecure,
+    user: smtpUser || undefined,
+    pass: smtpPass || undefined,
+    from: smtpFrom.trim(),
+  };
+  const isInvalid = { host: !smtp.host, port: !isPort(smtpPort), from: !smtp.from };
+  const hasErrors = Object.values(isInvalid).some(Boolean);
 
-    const payload = {
-      body: {
-        smtp: {
-          service: smtpService,
-          host: smtpHost,
-          port: Number(smtpPort),
-          secure: smtpSecure,
-          user: smtpUser || undefined,
-          pass: smtpPass || undefined,
-          from: smtpFrom,
-        },
-      },
-    };
+  const validate = () => {
+    setShowsErrors(hasErrors);
+    setFocusesError(hasErrors);
+    return !hasErrors;
+  };
+  useEffect(() => {
+    if (!focusesError) return;
+    setFocusesError(false);
+    formRef.current?.querySelector<HTMLInputElement>('input[aria-invalid="true"]')?.focus();
+  }, [focusesError]);
 
+  const handleSubmit = () => {
+    if (isSaving || !validate()) return;
     if (endpoint === 'first-time-setup') {
-      saveSettingsFirstTimeSetup(payload);
+      saveSettingsFirstTimeSetup({ body: { smtp } });
     } else {
-      saveSettings(payload);
+      saveSettings({ body: { smtp } });
     }
-  }, [
-    endpoint,
-    smtpService,
-    smtpHost,
-    smtpPort,
-    smtpSecure,
-    smtpUser,
-    smtpPass,
-    smtpFrom,
-    saveSettings,
-    saveSettingsFirstTimeSetup,
-  ]);
+  };
 
   const smtpServiceOptions = [
     { key: SmtpServiceType.SMTP, label: t('service.smtp') },
@@ -158,6 +185,7 @@ export function SmtpSettingsForm({ variant, endpoint, onNext }: SmtpSettingsForm
         e.preventDefault();
         handleSubmit();
       }}
+      validationBehavior="aria"
       className="flex flex-col gap-4"
     >
       <Select
@@ -174,15 +202,29 @@ export function SmtpSettingsForm({ variant, endpoint, onNext }: SmtpSettingsForm
         items={smtpServiceOptions}
         isRequired
       />
-      <TextField isRequired isDisabled={smtpService !== SmtpServiceType.SMTP} value={smtpHost} onChange={setSmtpHost}>
+      <TextField
+        isRequired
+        isDisabled={smtpService !== SmtpServiceType.SMTP}
+        isInvalid={showsErrors && isInvalid.host}
+        value={smtpHost}
+        onChange={setSmtpHost}
+      >
         <Label>{t('inputs.host.label')}</Label>
         <Input />
         <Description>{t('inputs.host.description')}</Description>
+        <FieldError>{t('inputs.host.invalid')}</FieldError>
       </TextField>
-      <TextField isRequired isDisabled={smtpService !== SmtpServiceType.SMTP} value={smtpPort} onChange={setSmtpPort}>
+      <TextField
+        isRequired
+        isDisabled={smtpService !== SmtpServiceType.SMTP}
+        isInvalid={showsErrors && isInvalid.port}
+        value={smtpPort}
+        onChange={setSmtpPort}
+      >
         <Label>{t('inputs.port.label')}</Label>
-        <Input type="number" min={1} />
+        <Input type="number" min={1} max={MAX_PORT} />
         <Description>{t('inputs.port.description')}</Description>
+        <FieldError>{t('inputs.port.invalid')}</FieldError>
       </TextField>
       <LabeledSwitch isSelected={smtpSecure} onChange={setSmtpSecure} isDisabled={smtpService !== SmtpServiceType.SMTP}>
         {t('inputs.secure.label')}
@@ -194,16 +236,23 @@ export function SmtpSettingsForm({ variant, endpoint, onNext }: SmtpSettingsForm
       </TextField>
       <PasswordInput
         label={t('inputs.pass.label')}
-        description={t('inputs.pass.description')}
+        description={t(isStored ? 'inputs.pass.keep' : 'inputs.pass.description')}
         value={smtpPass}
         onChange={setSmtpPass}
         autoComplete="off"
       />
-      <TextField isRequired value={smtpFrom} onChange={setSmtpFrom}>
+      <TextField isRequired isInvalid={showsErrors && isInvalid.from} value={smtpFrom} onChange={setSmtpFrom}>
         <Label>{t('inputs.from.label')}</Label>
         <Input />
         <Description>{t('inputs.from.description')}</Description>
+        <FieldError>{t('inputs.from.invalid')}</FieldError>
       </TextField>
+      {variant === 'wizard' && <SmtpTestEmail smtp={smtp} validateSettings={validate} onSetupClosed={onSetupClosed} />}
+      {variant === 'wizard' && (
+        <div role="status" className="empty:hidden">
+          {!!setupError && <SmtpErrorAlert error={setupError} isSentToSender />}
+        </div>
+      )}
       <Button variant="primary" onPress={handleSubmit} isPending={isSaving} isDisabled={showLoading}>
         {variant === 'wizard' ? t('actions.next') : t('actions.save')}
       </Button>

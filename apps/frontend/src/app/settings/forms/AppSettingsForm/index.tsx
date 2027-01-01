@@ -16,7 +16,9 @@ import {
 import { Form, TextField, Label, Input, Description, FieldError, Spinner } from '@heroui/react';
 import { Button, PasswordInput, StatusAlert, useTranslations } from '@attraccess/plugins-frontend-ui';
 import { CommunityLicenseButton } from '../../../../components/CommunityLicenseButton';
+import { ApiErrorAlert } from '../../../../components/ApiErrorAlert';
 import { useToastMessage } from '../../../../components/toastProvider';
+import { isSetupClosedError } from '../../../first-time-setup/setupClosedError';
 import API_ERROR_TRANSLATIONS_DE from '../../../../global-translations/api-errors.de.json';
 import API_ERROR_TRANSLATIONS_EN from '../../../../global-translations/api-errors.en.json';
 import en from './en.json';
@@ -36,9 +38,11 @@ export type AppSettingsFormProps = {
   variant: AppSettingsFormVariant;
   endpoint: 'first-time-setup' | 'settings';
   onNext?: () => void;
+  /** The API refused to store the settings because an administrator exists. */
+  onSetupClosed?: () => void;
 };
 
-export function AppSettingsForm({ variant, endpoint, onNext }: AppSettingsFormProps) {
+export function AppSettingsForm({ variant, endpoint, onNext, onSetupClosed }: AppSettingsFormProps) {
   const { t, tExists } = useTranslations({
     en: { ...en, api: API_ERROR_TRANSLATIONS_EN },
     de: { ...de, api: API_ERROR_TRANSLATIONS_DE },
@@ -89,10 +93,13 @@ export function AppSettingsForm({ variant, endpoint, onNext }: AppSettingsFormPr
   const mutateConfig = useMemo(() => {
     return {
       onSuccess() {
-        toast.success({
-          title: t('success.title'),
-          description: t('success.description'),
-        });
+        // The wizard moves on and shows errors on the page: a toast would cover its buttons.
+        if (variant === 'standalone') {
+          toast.success({
+            title: t('success.title'),
+            description: t('success.description'),
+          });
+        }
         queryClient.invalidateQueries({ queryKey: UseGetSystemSettingsKeyFn() });
         queryClient.invalidateQueries({ queryKey: UseGetSystemLanguageKeyFn() });
         if (endpoint === 'first-time-setup') {
@@ -106,6 +113,10 @@ export function AppSettingsForm({ variant, endpoint, onNext }: AppSettingsFormPr
         if (variant === 'wizard') onNext?.();
       },
       onError(error: Error) {
+        if (variant === 'wizard') {
+          if (isSetupClosedError(error)) onSetupClosed?.();
+          return;
+        }
         toast.apiError({
           error: error as ApiError,
           t,
@@ -114,13 +125,14 @@ export function AppSettingsForm({ variant, endpoint, onNext }: AppSettingsFormPr
         });
       },
     };
-  }, [endpoint, variant, t, tExists, toast, queryClient, onNext]);
+  }, [endpoint, variant, t, tExists, toast, queryClient, onNext, onSetupClosed]);
 
   const { mutate: saveSettings, isPending: isSavingNormal } = useUpdateSystemSettings(undefined, mutateConfig);
-  const { mutate: saveSettingsFirstTimeSetup, isPending: isSavingFirstTimeSetup } = useApplyFirstTimeSetupSettings(
-    undefined,
-    mutateConfig,
-  );
+  const {
+    mutate: saveSettingsFirstTimeSetup,
+    isPending: isSavingFirstTimeSetup,
+    error: setupError,
+  } = useApplyFirstTimeSetupSettings(undefined, mutateConfig);
 
   const isSaving = endpoint === 'first-time-setup' ? isSavingFirstTimeSetup : isSavingNormal;
 
@@ -239,6 +251,7 @@ export function AppSettingsForm({ variant, endpoint, onNext }: AppSettingsFormPr
           <CommunityLicenseButton onAccept={setLicenseKey} isDisabled={isSaving} />
         </>
       )}
+      {variant === 'wizard' && !!setupError && <ApiErrorAlert error={setupError} />}
       <Button variant="primary" onPress={handleSubmit} isPending={isSaving} isDisabled={showLoading}>
         {variant === 'wizard' ? t('actions.next') : t('actions.save')}
       </Button>

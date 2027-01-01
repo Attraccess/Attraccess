@@ -105,7 +105,12 @@ it('validates the wizard URL and advances after first-time setup succeeds', () =
     }),
   );
   expect(next).not.toHaveBeenCalled();
+  // The wizard shows errors on the page: a toast would cover its buttons.
+  act(() => state.options.onError(new Error('failed')));
+  expect(state.error).not.toHaveBeenCalled();
+  expect(next).not.toHaveBeenCalled();
   act(() => state.options.onSuccess());
+  expect(state.success).not.toHaveBeenCalled();
   expect(next).toHaveBeenCalledOnce();
   expect(state.invalidate).toHaveBeenCalledWith({ queryKey: ['setup-status'] });
 });

@@ -60,3 +60,16 @@ it('says so when copying does not work', async () => {
   );
   expect(toast.success).not.toHaveBeenCalled();
 });
+
+it('says the outcome beside the button where a toast would cover others', async () => {
+  const clipboard = { writeText: vi.fn().mockResolvedValue(undefined) };
+  render(<CopyInstanceIdButton instanceId="inst-1" showsResultInline />);
+  const pressWith = await press();
+  await pressWith(clipboard);
+  await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('Instance ID copied'));
+  document.execCommand = vi.fn(() => false);
+  await pressWith(undefined);
+  await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('Could not copy'));
+  expect(toast.success).not.toHaveBeenCalled();
+  expect(toast.error).not.toHaveBeenCalled();
+});

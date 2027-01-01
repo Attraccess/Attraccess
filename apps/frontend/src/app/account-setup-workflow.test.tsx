@@ -13,13 +13,27 @@ const state = vi.hoisted(() => ({
   success: vi.fn(),
   apiError: vi.fn(),
   invalidate: vi.fn(),
+  refetch: vi.fn(),
+  status: { stepsCompleted: { admin: false } } as { stepsCompleted: { admin: boolean } },
+  createError: null as Error | null,
   callbacks: {} as Record<string, { onSuccess: (user: { username: string }) => void; onError: (error: Error) => void }>,
 }));
 vi.mock('../hooks/useAuth', () => ({ useLogin: () => ({ mutate: state.login }) }));
 vi.mock('../components/toastProvider', () => ({
   useToastMessage: () => ({ success: state.success, apiError: state.apiError }),
 }));
-vi.mock('@tanstack/react-query', () => ({ useQueryClient: () => ({ invalidateQueries: state.invalidate }) }));
+vi.mock('@tanstack/react-query', async (original) => ({
+  ...(await original<typeof import('@tanstack/react-query')>()),
+  useQueryClient: () => ({
+    invalidateQueries: state.invalidate,
+    cancelQueries: async () => undefined,
+    refetchQueries: state.refetch,
+    setQueryData: (_key: unknown, update: (status: typeof state.status) => typeof state.status) => {
+      state.status = update(state.status);
+    },
+    getQueryData: () => state.status,
+  }),
+}));
 vi.mock('@attraccess/react-query-client', async (original) => ({
   ...(await original<typeof import('@attraccess/react-query-client')>()),
   useAcceptInvitation: (_mutationKey: unknown, callbacks: (typeof state.callbacks)[string]) => {
@@ -28,12 +42,14 @@ vi.mock('@attraccess/react-query-client', async (original) => ({
   },
   useCreateOneUser: (_mutationKey: unknown, callbacks: (typeof state.callbacks)[string]) => {
     state.callbacks.create = callbacks;
-    return { mutate: state.create, isPending: false };
+    return { mutate: state.create, isPending: false, error: state.createError };
   },
+  useGetPublicPasswordPolicy: () => ({ data: undefined }),
   UseFindManyKeyFn: () => ['users'],
   UseGetFirstTimeSetupStatusKeyFn: () => ['setup'],
 }));
-vi.mock('../components/PasswordField', () => ({
+vi.mock('../components/PasswordField', async (original) => ({
+  ...(await original<typeof import('../components/PasswordField')>()),
   PasswordField: ({
     value,
     onValueChange,
@@ -59,6 +75,8 @@ vi.mock('../components/PasswordField', () => ({
 beforeEach(() => {
   vi.clearAllMocks();
   state.callbacks = {};
+  state.status = { stepsCompleted: { admin: false } };
+  state.createError = null;
 });
 afterEach(cleanup);
 function policyError() {
@@ -114,54 +132,87 @@ it('shows missing invitation parameters and policy errors without generic error 
   act(() => state.callbacks.accept.onError(error));
   expect(state.apiError).toHaveBeenCalledWith(expect.objectContaining({ error, baseTranslationKey: 'api' }));
 });
+const STRONG_PASSWORD = 'violet-harbor-sings-92';
+function fillAdmin(password = STRONG_PASSWORD) {
+  fireEvent.change(screen.getByRole('textbox', { name: /Username/ }), { target: { value: 'admin-user' } });
+  fireEvent.change(screen.getByRole('textbox', { name: /Email address/ }), { target: { value: 'admin@example.test' } });
+  fireEvent.change(screen.getByLabelText('Password'), { target: { value: password } });
+  fireEvent.change(screen.getByLabelText('Confirm password'), { target: { value: password } });
+}
+const createButton = () => screen.getByRole('button', { name: 'Create admin account' });
+const apiError = (status: number, message: string) =>
+  new ApiError(
+    { method: 'POST', url: '/users' },
+    { url: '/users', ok: false, status, statusText: '', body: { message, statusCode: status } },
+    message,
+  );
 it.each([false, true])(
   'creates the first administrator and refreshes setup state (overwrite=%s)',
   async (isOverwrite) => {
-    const success = vi.fn();
-    render(
-      <MemoryRouter>
-        <CreateAdminStep isOverwrite={isOverwrite} onSuccess={success} />
-      </MemoryRouter>,
-    );
-    expect(screen.getByRole('button', { name: 'Create admin account' })).toBeDisabled();
-    fireEvent.change(screen.getByRole('textbox', { name: /Username/ }), { target: { value: 'admin-user' } });
-    fireEvent.change(screen.getByRole('textbox', { name: /Email address/ }), {
-      target: { value: 'admin@example.test' },
-    });
-    fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'secure-password' } });
-    fireEvent.change(screen.getByLabelText('Confirm password'), { target: { value: 'secure-password' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Create admin account' }));
+    // The next step opens unlocked only when the status already knows the administrator.
+    const success = vi.fn(() => expect(state.status.stepsCompleted.admin).toBe(true));
+    render(<CreateAdminStep isOverwrite={isOverwrite} onSuccess={success} />);
+    expect(createButton()).toBeDisabled();
+    fillAdmin();
+    fireEvent.click(createButton());
     await waitFor(() =>
       expect(state.create).toHaveBeenCalledWith({
         body: {
           username: 'admin-user',
           email: 'admin@example.test',
-          password: 'secure-password',
+          password: STRONG_PASSWORD,
           strategy: AuthenticationType.LOCAL_PASSWORD,
           ...(isOverwrite ? { overwriteFirstTimeAdmin: true } : {}),
         },
       }),
     );
-    act(() => state.callbacks.create.onSuccess({ username: 'admin-user' }));
-    expect(success).toHaveBeenCalledOnce();
+    await act(async () => state.callbacks.create.onSuccess({ username: 'admin-user' }));
+    expect(success).toHaveReturnedTimes(1);
     expect(state.invalidate).toHaveBeenCalledWith({ queryKey: ['users'] });
     expect(state.invalidate).toHaveBeenCalledWith({ queryKey: ['setup'] });
   },
 );
-it('presents first-admin policy and API errors and clears policy errors on edits', () => {
-  render(
-    <MemoryRouter>
-      <CreateAdminStep />
-    </MemoryRouter>,
-  );
+it('creates no second account when an administrator was created elsewhere in the meantime', async () => {
+  const closed = vi.fn();
+  state.refetch.mockImplementation(async () => {
+    state.status = { stepsCompleted: { admin: true } };
+  });
+  render(<CreateAdminStep onSetupClosed={closed} />);
+  fillAdmin();
+  fireEvent.click(createButton());
+  await waitFor(() => expect(closed).toHaveBeenCalledOnce());
+  expect(state.create).not.toHaveBeenCalled();
+});
+it.each(['short', 'admin-user-admin-user'])(
+  'does not offer to create an administrator with the password "%s"',
+  (password) => {
+    render(<CreateAdminStep />);
+    fillAdmin(password);
+    expect(createButton()).toBeDisabled();
+    fillAdmin();
+    expect(createButton()).toBeEnabled();
+  },
+);
+it('presents first-admin policy errors at the field and others on the page', () => {
+  const closed = vi.fn();
+  const view = render(<CreateAdminStep onSetupClosed={closed} />);
+  state.createError = policyError();
   act(() => state.callbacks.create.onError(policyError()));
   expect(screen.getByRole('status')).toHaveTextContent('minLength');
+  expect(screen.queryByRole('alert')).toBeNull();
   fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'new-password' } });
   expect(screen.getByRole('status')).toHaveTextContent('[]');
-  const error = new Error('Unavailable');
+
+  state.createError = apiError(409, 'Username taken');
   state.invalidate.mockClear();
-  act(() => state.callbacks.create.onError(error));
+  act(() => state.callbacks.create.onError(apiError(409, 'Username taken')));
+  view.rerender(<CreateAdminStep onSetupClosed={closed} />);
   // The account may exist after all: its answer was lost.
   expect(state.invalidate).toHaveBeenCalledWith({ queryKey: ['setup'] });
-  expect(state.apiError).toHaveBeenCalledWith(expect.objectContaining({ error, baseTranslationKey: 'api' }));
+  expect(screen.getByRole('alert')).toBeTruthy();
+  expect(state.apiError).not.toHaveBeenCalled();
+  expect(closed).not.toHaveBeenCalled();
+
+  act(() => state.callbacks.create.onError(apiError(403, 'First-time setup is already complete')));
+  expect(closed).toHaveBeenCalledOnce();
 });
