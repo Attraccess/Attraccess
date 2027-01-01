@@ -157,6 +157,15 @@ describe('setting up a controller', () => {
     expect(controller.keyInstalled).toBe(false);
     expect(await service.list()).toEqual([]);
     expect((await service.get(id)).leftovers).toBe(false);
+
+    // The next setup of this address must not claim that it already erased something.
+    const next = await service.start({ address: ADDRESS, name: 'Pool house' }, OPERATOR);
+    expect(next).toMatchObject({ ok: true, setup: { step: 'check', erased: false } });
+    const again = next.ok ? next.setup.id : id;
+    expect(again).not.toBe(id);
+    await service.stop(again, OPERATOR);
+    for (let tries = 0; (await service.get(again)).state !== 'stopped' && tries < 2_000; tries++)
+      await new Promise((resolve) => setTimeout(resolve, 20));
   }, 60_000);
 
   it('says that something may be left when a stop cannot reach the controller', async () => {

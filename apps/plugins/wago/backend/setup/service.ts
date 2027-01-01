@@ -151,7 +151,9 @@ export class WagoSetupService implements OnApplicationBootstrap, OnModuleDestroy
   private async unfinished(address: string) {
     const prior = await this.latest(address);
     if (prior?.state === 'running') throw new SetupError('controller-busy');
-    const open = prior && prior.state !== 'completed' ? prior : null;
+    // A stop that took everything back leaves an untouched controller: the next setup starts a record of its own.
+    const finished = prior?.state === 'completed' || (prior?.state === 'stopped' && !prior.failure);
+    const open = prior && !finished ? prior : null;
     const setupKey = open?.setupKey ? this.context.secrets.decrypt(open.setupKey) : null;
     return { open, setupKey };
   }
