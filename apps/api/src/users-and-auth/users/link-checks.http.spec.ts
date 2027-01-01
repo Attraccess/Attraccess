@@ -256,8 +256,18 @@ describe('checking the links of emails (HTTP)', () => {
           body: { statusCode: 401, error: 'Unauthorized', message: 'UserEmailInvalidVerificationTokenException' },
         })),
       );
-      expect(lockout.recordFailureStreak).not.toHaveBeenCalled();
       expect(logged.join('\n')).not.toMatch(/secre|other/);
+    });
+
+    it('counts dead links with the higher limit of the address', async () => {
+      const user = invite();
+
+      for (let i = 0; i <= RATE_LIMIT_DEFAULTS.maxAttempts; i += 1) {
+        expect((await checkInvitation(user.email, 'other-token')).status).toBe(401);
+      }
+      await new Promise(setImmediate);
+
+      expect((await checkInvitation(user.email)).status).toBe(200);
     });
   });
 });

@@ -262,6 +262,8 @@ export class UsersRegistrationController {
     status: 400,
     description: 'Invalid input data.',
   })
+  @ApiResponse({ status: 403, description: 'The link does not work, or resets are blocked after a recovery.' })
+  @ApiResponse({ status: 429, description: 'Too many attempts.' })
   async changePasswordViaResetToken(@Param('userId', ParseIntPipe) userId: number, @Body() body: ChangePasswordDto) {
     await this.passwordService.changePasswordViaResetToken(userId, body);
     return { message: 'OK' };

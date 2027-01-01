@@ -6,7 +6,7 @@ export const AUTH_RATE_LIMIT_OPTIONS_METADATA = 'auth_rate_limit_options';
 
 export interface AuthRateLimitOptions {
   clearFailuresOnSuccess?: boolean;
-  /** A failure counts against the address alone, with its higher limit: no account, and no single address bucket. */
+  /** Count a failure only toward the address's overall limit, not toward its stricter one or an account's lockout. */
   countAddressOnly?: boolean;
 }
 
