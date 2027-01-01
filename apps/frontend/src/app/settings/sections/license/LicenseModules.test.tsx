@@ -88,6 +88,22 @@ describe('LicenseModules', () => {
     await waitFor(async () => expect(await switchOf(/Maintenance/)).toBeChecked());
   });
 
+  it('keeps the same switch, and so the keyboard focus, when its value changes', async () => {
+    renderModules();
+    const billing = await switchOf(/Billing/);
+
+    billing.focus();
+    await userEvent.keyboard(' ');
+    await userEvent.click(confirmButton());
+    await waitFor(() => expect(billing).not.toBeChecked());
+    await waitFor(() => expect(billing).toHaveFocus());
+
+    await userEvent.keyboard(' ');
+    await waitFor(() => expect(billing).toBeChecked());
+    expect(await switchOf(/Billing/)).toBe(billing);
+    expect(billing).toHaveFocus();
+  });
+
   it('asks before switching on a module whose plugin restarts the server', async () => {
     renderModules();
 
@@ -95,6 +111,20 @@ describe('LicenseModules', () => {
 
     expect(screen.getByRole('alertdialog', { name: 'Switch on WAGO?' })).toHaveTextContent('server restarts');
     expect(setLicenseModuleEnabled).not.toHaveBeenCalled();
+  });
+
+  it('says that the server restarts when the module has a plugin', async () => {
+    renderModules();
+
+    await userEvent.click(await switchOf(/WAGO/));
+    await userEvent.click(confirmButton());
+
+    await waitFor(() =>
+      expect(toast.success).toHaveBeenCalledWith({
+        title: 'WAGO switched on',
+        description: 'The server is restarting. This page reloads when it is back.',
+      }),
+    );
   });
 
   it('keeps the stored value and reports the error when saving fails', async () => {

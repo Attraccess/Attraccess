@@ -1,5 +1,5 @@
 import { useQueryClient } from '@tanstack/react-query';
-import { ConfirmableButton, LabeledSwitch, useTranslations } from '@attraccess/plugins-frontend-ui';
+import { ConfirmableButton, ConfirmableHost, LabeledSwitch, useTranslations } from '@attraccess/plugins-frontend-ui';
 import { ApiError, UseListLicenseModulesKeyFn, useSetLicenseModuleEnabled } from '@attraccess/react-query-client';
 import { useModuleName } from '../../../../components/licenseRefusal/useModuleName';
 import { useToastMessage } from '../../../../components/toastProvider';
@@ -33,10 +33,15 @@ export function LicenseModuleSwitch({ module, isEnabled }: Readonly<Props>) {
     try {
       const modules = await mutateAsync({ path: { module }, body: { enabled } });
       queryClient.setQueryData(UseListLicenseModulesKeyFn(), modules);
-      toast.success({ title: t(enabled ? 'modules.switchedOn' : 'modules.switchedOff', { module: name }) });
+      toast.success({
+        title: t(enabled ? 'modules.switchedOn' : 'modules.switchedOff', { module: name }),
+        description: restartsServer ? t('modules.restartingDescription') : undefined,
+      });
       // The module is part of nearly every page: let all of them follow.
       void queryClient.invalidateQueries();
-      reload();
+      reload(() =>
+        toast.error({ title: t('modules.restartFailed'), description: t('modules.restartFailedDescription') }),
+      );
     } catch (error) {
       toast.error({ title: t('modules.saveFailed'), description: getApiErrorMessage(error as ApiError) });
       void queryClient.invalidateQueries({ queryKey: UseListLicenseModulesKeyFn() });
@@ -44,10 +49,11 @@ export function LicenseModuleSwitch({ module, isEnabled }: Readonly<Props>) {
     }
   };
 
+  // Read-only rather than disabled while saving: a disabled switch loses the keyboard focus.
   const renderSwitch = (onChange: () => void) => (
     <LabeledSwitch
       isSelected={isEnabled}
-      isDisabled={isPending}
+      isReadOnly={isPending}
       onChange={onChange}
       data-cy={`license-module-${module}`}
     >
@@ -58,24 +64,25 @@ export function LicenseModuleSwitch({ module, isEnabled }: Readonly<Props>) {
     </LabeledSwitch>
   );
 
-  if (!isEnabled && !restartsServer) {
-    return renderSwitch(() => void save(true).catch(() => undefined));
-  }
-
+  const needsConfirm = isEnabled || restartsServer;
   const action = isEnabled ? 'off' : 'on';
   const message = t(isEnabled ? `${textKey}.off` : 'modules.restartOnEnable', { module: name });
 
+  // One tree for both values: a remounted switch would lose the keyboard focus. The host keeps the dialog's texts as
+  // they were when it opened, also once the switch has its new value.
   return (
-    <ConfirmableButton
-      status="warning"
-      label={t(`modules.confirm.${action}`)}
-      onConfirm={() => save(!isEnabled)}
-      confirm={{
-        title: t(`modules.confirm.${action}Title`, { module: name }),
-        message,
-        confirmDataCy: 'license-module-confirm',
-      }}
-      renderActivator={renderSwitch}
-    />
+    <ConfirmableHost>
+      <ConfirmableButton
+        status="warning"
+        label={t(`modules.confirm.${action}`)}
+        onConfirm={() => save(!isEnabled)}
+        confirm={{
+          title: t(`modules.confirm.${action}Title`, { module: name }),
+          message,
+          confirmDataCy: 'license-module-confirm',
+        }}
+        renderActivator={(open) => renderSwitch(() => (needsConfirm ? open() : void save(true).catch(() => undefined)))}
+      />
+    </ConfirmableHost>
   );
 }

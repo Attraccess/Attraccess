@@ -11,6 +11,9 @@
     "saveFailed": "Das Modul konnte nicht umgeschaltet werden",
     "switchedOn": "{{module}} eingeschaltet",
     "switchedOff": "{{module}} ausgeschaltet",
+    "restartingDescription": "Der Server startet neu. Die Seite lädt neu, sobald er wieder da ist.",
+    "restartFailed": "Der Server ist nicht rechtzeitig zurückgekommen",
+    "restartFailedDescription": "Laden Sie die Seite in einem Moment neu.",
     "restartOnEnable": "Das Plugin wird geladen und der Server startet neu. {{module}} ist für alle kurz nicht erreichbar.",
     "confirm": {
       "off": "Ausschalten",

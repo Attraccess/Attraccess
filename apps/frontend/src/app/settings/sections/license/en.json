@@ -11,6 +11,9 @@
     "saveFailed": "The module could not be switched",
     "switchedOn": "{{module}} switched on",
     "switchedOff": "{{module}} switched off",
+    "restartingDescription": "The server is restarting. This page reloads when it is back.",
+    "restartFailed": "The server did not come back in time",
+    "restartFailedDescription": "Reload the page in a moment.",
     "restartOnEnable": "The plugin is loaded and the server restarts. {{module}} is briefly unavailable to everyone.",
     "confirm": {
       "off": "Switch off",

@@ -12,14 +12,14 @@ export function usePluginModuleRestart(module: string) {
   const { refetch } = useGetPluginSystemStatus(undefined, undefined, { enabled: false });
   const restartsServer = !!plugins?.some((plugin) => plugin.license?.modules?.includes(module));
 
-  /** Call before the change is saved; run the result after it. */
+  /** Call before the change is saved; run the result after it. `onTimeout` runs when the server stays away. */
   const reloadAfterRestart = useCallback(async () => {
     if (!restartsServer) return () => undefined;
     const getStatus = async () => (await refetch()).data;
     const previous = await getServerInstanceId(getStatus).catch(() => undefined);
-    return () => {
+    return (onTimeout: () => void) => {
       if (!previous) return;
-      void waitForServerRestart(previous, getStatus).then(reloadPage, () => undefined);
+      void waitForServerRestart(previous, getStatus).then(reloadPage, onTimeout);
     };
   }, [restartsServer, refetch]);
 
