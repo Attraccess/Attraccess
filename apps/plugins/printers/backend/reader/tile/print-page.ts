@@ -37,8 +37,9 @@ function why({ view }: TileView): TextKey | null {
   if (!view.controllable) return 'statusOnly';
   if (!rights.hasSession) return rights.mayStartSession && rights.sessionHelps ? 'needsSession' : null;
   if (rights.control) return null;
-  if (!rights.start) return 'membersMayNot';
-  return isActive(view.state ?? 'idle') ? 'notYourPrint' : null;
+  // Also true for somebody who may control the printer, but not the print of another person.
+  if (isActive(view.state ?? 'idle')) return 'notYourPrint';
+  return rights.start ? null : 'membersMayNot';
 }
 
 const seriousFault = ({ faults }: MachineView) => faults.find(({ severity }) => severity === 'serious');

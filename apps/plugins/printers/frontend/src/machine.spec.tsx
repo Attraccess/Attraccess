@@ -225,17 +225,17 @@ it('offers the own files whenever nothing can be started, whatever the printer d
 });
 
 it('says why a person with a session has no controls', async () => {
-  vi.mocked(fetchMachineView).mockResolvedValue({ ...machineView, rights: member });
+  vi.mocked(fetchMachineView).mockResolvedValue({ ...machineView, state: 'idle', rights: member });
   mount(<PrinterPanel resourceId={1} />);
   expect(await screen.findByText(/You can only watch this printer/)).toBeTruthy();
   cleanup();
-  vi.mocked(fetchMachineView).mockResolvedValue({
-    ...machineView,
-    rights: { ...member, start: true, upload: true },
-  });
-  mount(<PrinterPanel resourceId={1} />);
-  expect(await screen.findByText('You cannot pause or cancel this print.')).toBeTruthy();
-  cleanup();
+  // During the print of somebody else, whatever the person may do otherwise.
+  for (const rights of [member, { ...member, start: true, upload: true }]) {
+    vi.mocked(fetchMachineView).mockResolvedValue({ ...machineView, rights });
+    mount(<PrinterPanel resourceId={1} />);
+    expect(await screen.findByText('You cannot pause or cancel this print.')).toBeTruthy();
+    cleanup();
+  }
   vi.mocked(fetchMachineView).mockResolvedValue({ ...machineView, controllable: false, rights: member });
   mount(<PrinterPanel resourceId={1} />);
   expect(await screen.findByText('This printer only reports its status.')).toBeTruthy();

@@ -52,8 +52,8 @@ describe('the print page on a reader', () => {
     );
   });
 
-  it('tells somebody who may only start prints why a running one has no buttons', () => {
-    const rights = { ...sample().rights, hasSession: true, control: false, cancel: false, start: true };
+  it.each([true, false])('tells why a running print of somebody else has no buttons (may start: %s)', (start) => {
+    const rights = { ...sample().rights, hasSession: true, control: false, cancel: false, start };
     const sentence = 'You cannot pause or cancel this print.';
     expect(textsOf({ ...printing(), rights }).map(({ text }) => text)).toContain(sentence);
     expect(textsOf(sample({ rights })).map(({ text }) => text)).not.toContain(sentence);
