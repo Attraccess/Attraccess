@@ -4,7 +4,6 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { ApiError } from '@attraccess/react-query-client';
 import {
-  figures,
   renderPage,
   byCy,
   goBack,
@@ -14,7 +13,6 @@ import {
   closePanel,
   toggleHideNames,
   url,
-  back,
   resetState,
 } from './statisticsPage.test-fixture';
 import { state } from './statisticsPage.test-mocks';
