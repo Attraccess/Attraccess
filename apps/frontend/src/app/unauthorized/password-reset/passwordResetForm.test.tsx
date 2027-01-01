@@ -5,7 +5,7 @@ import { act, fireEvent, render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { useTranslationState } from '@attraccess/plugins-frontend-ui';
 import { PasswordResetForm } from './passwordResetForm';
-import { useSignInMemory } from '../signInMemory';
+import { useSignInMemory } from '../useSignInMemory';
 import { TestWrapper } from '../../../test-utils/wrappers';
 
 const state = vi.hoisted(() => ({ locale: 'en', pending: false }));
@@ -66,7 +66,7 @@ describe('PasswordResetForm labels', () => {
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(
       language === 'en' ? 'Forgot your password?' : 'Passwort vergessen?',
     );
-    expect(screen.getByRole('link', { name: expectedLabels.back })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: expectedLabels.back })).toBeInTheDocument();
     expect(screen.getByLabelText(expectedLabels.email)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: expectedLabels.submit })).toBeInTheDocument();
 
@@ -74,7 +74,7 @@ describe('PasswordResetForm labels', () => {
     await user.type(screen.getByLabelText(expectedLabels.email), 'maker@example.com');
     await user.click(screen.getByRole('button', { name: expectedLabels.submit }));
     expect(requestResetMock).toHaveBeenCalledWith({ body: { email: 'maker@example.com' } });
-    await user.click(screen.getByRole('link', { name: expectedLabels.back }));
+    await user.click(screen.getByRole('button', { name: expectedLabels.back }));
     expect(goBackMock).toHaveBeenCalledTimes(1);
   });
 

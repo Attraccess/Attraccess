@@ -42,9 +42,8 @@ export function LoginErrorAlert({
             {/* Keyed so a resend notice does not outlive the address it was about. */}
             <ResendVerificationAction
               key={resendEmail}
-              email={resendEmail}
-              credentials={resendEmail ? undefined : { identifier: trimmedIdentifier, password }}
               labelKey="button"
+              {...(resendEmail ? { email: resendEmail } : { credentials: { identifier: trimmedIdentifier, password } })}
             />
             <ChangeUnverifiedEmailAction
               identifier={trimmedIdentifier}

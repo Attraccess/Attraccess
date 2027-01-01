@@ -11,6 +11,7 @@ import { useToastMessage } from '../../components/toastProvider';
 import { extractPolicyErrors } from '../../utils/policyErrors';
 import { DeadLinkNotice } from '../unauthorized/link-page/DeadLinkNotice';
 import { LinkPageHeading } from '../unauthorized/link-page/LinkPageHeading';
+import { FORGOT_PASSWORD_PATH } from '../unauthorized/returnPath';
 import { LinkPageProblem } from '../unauthorized/link-page/LinkPageProblem';
 import { LinkProblemAlert } from '../unauthorized/link-page/LinkProblemAlert';
 import { isDeadLinkError, isDeadLinkOnOpening } from '../unauthorized/link-page/linkError';
@@ -88,7 +89,9 @@ export function AcceptInvitation() {
     return (
       <DeadLinkNotice
         advice={t(isAuthenticated ? 'deadLink.adviceSignedIn' : 'deadLink.advice')}
-        secondaryAction={isAuthenticated ? undefined : { label: t('deadLink.forgotPassword'), to: '/forgot-password' }}
+        secondaryAction={
+          isAuthenticated ? undefined : { label: t('deadLink.forgotPassword'), to: FORGOT_PASSWORD_PATH }
+        }
       />
     );
   }

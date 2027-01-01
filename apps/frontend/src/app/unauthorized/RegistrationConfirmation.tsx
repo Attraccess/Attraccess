@@ -4,7 +4,7 @@ import { buttonVariants } from '@heroui/react';
 import { useTranslations } from '@attraccess/plugins-frontend-ui';
 import { ChangeUnverifiedEmailAction } from './ChangeUnverifiedEmailAction';
 import { ResendVerificationAction } from './ResendVerificationAction';
-import { useReturnPath } from './returnPath';
+import { useReturnPath } from './useReturnPath';
 import en from './registrationConfirmation.en.json';
 import de from './registrationConfirmation.de.json';
 

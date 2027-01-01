@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import { ArrowRight } from 'lucide-react';
 import { Button, useTranslations } from '@attraccess/plugins-frontend-ui';
 import en from './en.json';
@@ -10,34 +10,12 @@ import { useToastMessage } from '../../../components/toastProvider';
 import { Alert, AlertContent, AlertDescription, AlertTitle, FieldError, TextField, Label, Input } from '@heroui/react';
 import { isValidEmail } from '../../../utils/email';
 import { SignedOutLink } from '../SignedOutLink';
-import { useReturnPath } from '../returnPath';
-import { useSignInMemory } from '../signInMemory';
+import { useReturnPath } from '../useReturnPath';
+import { useCarriedEmail } from './useCarriedEmail';
 
 interface PasswordResetFormProps {
   /** Goes back in place, for the kiosk, which has no links out. Otherwise "Back to sign in" is a link. */
   onGoBack?: () => void;
-}
-
-/** An address typed here is in the sign-in field afterwards. A username there is left alone. */
-function useCarriedEmail(): [string, (email: string) => void] {
-  const [email, setEmail] = useState(() => {
-    const identifier = useSignInMemory.getState().identifier.trim();
-    return isValidEmail(identifier) ? identifier : '';
-  });
-  const latest = useRef(email);
-  latest.current = email;
-
-  // On leaving, by link or browser Back: not while typing, where half an address already looks like one.
-  useEffect(
-    () => () => {
-      const typed = latest.current.trim();
-      const { identifier, setIdentifier } = useSignInMemory.getState();
-      if (isValidEmail(typed) && (!identifier.trim() || isValidEmail(identifier.trim()))) setIdentifier(typed);
-    },
-    [],
-  );
-
-  return [email, setEmail];
 }
 
 export function PasswordResetForm({ onGoBack }: Readonly<PasswordResetFormProps>) {
@@ -55,6 +33,8 @@ export function PasswordResetForm({ onGoBack }: Readonly<PasswordResetFormProps>
   const [requestedFor, setRequestedFor] = useState('');
   // The address can be edited while the request runs: its answer must not show next to another one.
   const [sentTo, setSentTo] = useState<string | null>(null);
+
+  const isSent = sentTo === trimmed;
 
   const toast = useToastMessage();
 
@@ -84,10 +64,10 @@ export function PasswordResetForm({ onGoBack }: Readonly<PasswordResetFormProps>
     <div className="space-y-6">
       <div>
         <h1 className="text-3xl font-bold">{t('title')}</h1>
-        <p className="mt-2 text-muted">{t('lead')}</p>
+        {!isSent && <p className="mt-2 text-muted">{t('lead')}</p>}
       </div>
 
-      {sentTo === trimmed && (
+      {isSent && (
         <Alert status="success" role="status" data-cy="password-reset-form-success-alert">
           <AlertContent>
             <AlertTitle>{t('success.title')}</AlertTitle>
@@ -123,7 +103,8 @@ export function PasswordResetForm({ onGoBack }: Readonly<PasswordResetFormProps>
         onPress={submit}
         className="w-full"
         isPending={isPending}
-        isDisabled={!isValid || isPending}
+        // Not disabled while it runs: that would drop the keyboard focus. `isPending` already ignores presses.
+        isDisabled={!isValid}
         data-cy="password-reset-form-submit-button"
       >
         {t('mainButton')}

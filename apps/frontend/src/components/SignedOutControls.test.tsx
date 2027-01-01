@@ -27,7 +27,7 @@ afterEach(cleanup);
 it('offers the install action next to the theme toggle when signed out', () => {
   open();
   expect(screen.getByRole('button', { name: 'Theme' })).toBeInTheDocument();
-  expect(screen.getAllByRole('button', { name: 'Language' })).toHaveLength(1);
+  expect(screen.getAllByRole('button', { name: /^Language/ })).toHaveLength(1);
   expect(screen.getByRole('button', { name: 'Install app' })).toBeInTheDocument();
 });
 it('keeps the install action out of kiosk mode', () => {

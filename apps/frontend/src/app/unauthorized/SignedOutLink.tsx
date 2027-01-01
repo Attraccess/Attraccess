@@ -1,8 +1,8 @@
 import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
-import { Link as ActionLink, cn, linkVariants } from '@heroui/react';
+import { cn, linkVariants } from '@heroui/react';
 
-const textLink = 'text-sm font-medium text-accent underline';
+const textLink = cn(linkVariants().base(), 'text-sm font-medium text-accent underline');
 
 type SignedOutLinkProps = Readonly<{ children: ReactNode; 'data-cy'?: string; 'data-testid'?: string }> &
   (
@@ -16,15 +16,24 @@ export function SignedOutLink(props: SignedOutLinkProps) {
 
   if (to !== undefined) {
     return (
-      <Link to={to} state={state} className={cn(linkVariants().base(), textLink)} {...rest}>
+      <Link to={to} state={state} className={textLink} {...rest}>
         {children}
       </Link>
     );
   }
 
+  // A button, which the Space key works on too. HeroUI's `Link` without an address calls itself a link.
   return (
-    <ActionLink className={textLink} onPress={onPress} isDisabled={isDisabled} {...rest}>
+    <button
+      type="button"
+      onClick={onPress}
+      disabled={isDisabled}
+      // The link styles know only the attribute.
+      aria-disabled={isDisabled || undefined}
+      className={textLink}
+      {...rest}
+    >
       {children}
-    </ActionLink>
+    </button>
   );
 }

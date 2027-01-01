@@ -12,7 +12,7 @@
   "recoveryCode": "Recovery code",
   "useRecoveryCode": "Use a recovery code instead",
   "useAuthenticatorCode": "Use the authenticator code instead",
-  "recoveryCodeHelp": "Recovery codes look like XXXXX-XXXXX. Each code works once.",
+  "recoveryCodeHelp": "Each code works once.",
   "required": {
     "username": "Enter your email or username.",
     "password": "Enter your password."

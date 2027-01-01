@@ -1,4 +1,3 @@
-import { useEffect } from 'react';
 import { create } from 'zustand';
 
 interface SignInMemory {
@@ -14,10 +13,3 @@ export const useSignInMemory = create<SignInMemory>((set) => ({
   identifier: '',
   setIdentifier: (next) => set((state) => ({ identifier: typeof next === 'function' ? next(state.identifier) : next })),
 }));
-
-/** Nobody who signs out afterwards, on a shared kiosk for example, leaves their name to the next person. */
-export function useForgetSignInMemoryOnSignIn(isAuthenticated: boolean) {
-  useEffect(() => {
-    if (isAuthenticated) useSignInMemory.setState({ identifier: '' });
-  }, [isAuthenticated]);
-}

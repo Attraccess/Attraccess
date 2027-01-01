@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react';
 import { useTranslations } from '@attraccess/plugins-frontend-ui';
 import { useIsLocalSignupEnabled } from '@attraccess/react-query-client';
 import { SignedOutLink } from './SignedOutLink';
-import { REGISTER_PATH, useReturnPath } from './returnPath';
+import { REGISTER_PATH } from './returnPath';
+import { useReturnPath } from './useReturnPath';
 import en from './loginForm.en.json';
 import de from './loginForm.de.json';
 

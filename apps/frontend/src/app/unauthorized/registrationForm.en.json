@@ -30,6 +30,7 @@
     "passwordsDoNotMatch": "The passwords do not match"
   },
   "passwordConfirmationError": "The passwords do not match",
+  "loading": "Loading the registration page",
   "loadError": {
     "title": "The registration page could not be loaded",
     "description": "Check your connection and try again.",

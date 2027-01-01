@@ -17,7 +17,8 @@ const locale = vi.hoisted(() => ({ current: 'en' }));
 const pending = vi.hoisted(() => ({ createAccount: false }));
 const resend = vi.hoisted(() => ({
   mutate: vi.fn(),
-  options: undefined as undefined | { onSuccess?: () => void; onError?: (error: unknown) => void },
+  options: undefined as
+    undefined | { onSuccess?: () => void; onError?: (error: unknown) => void; onSettled?: () => void },
 }));
 const change = vi.hoisted(() => ({
   mutate: vi.fn(),
@@ -109,8 +110,8 @@ vi.mock('../../components/PasswordPolicyHints', async (importOriginal) => ({
   ),
 }));
 
-function renderForm() {
-  return render(<RegistrationForm />, { wrapper: TestWrapper });
+function renderForm(alternatives?: React.ReactNode) {
+  return render(<RegistrationForm alternatives={alternatives} />, { wrapper: TestWrapper });
 }
 
 describe('RegistrationForm', () => {
@@ -199,6 +200,19 @@ describe('RegistrationForm', () => {
     });
   });
 
+  it('registers in German when the page is German, whatever the browser says', async () => {
+    locale.current = 'de';
+    const user = userEvent.setup();
+    renderForm();
+    await user.type(screen.getByLabelText(de.username), 'jane');
+    await user.type(screen.getByLabelText(de.email), 'test@example.com');
+    await user.type(screen.getByLabelText(de.password), 'correct-horse-battery-staple-42');
+    await user.type(screen.getByLabelText(de.passwordConfirmation), 'correct-horse-battery-staple-42');
+    await user.click(screen.getByRole('button', { name: de.createAccountButton }));
+
+    expect(mutateMock).toHaveBeenCalledWith({ body: expect.objectContaining({ locale: 'de' }) });
+  });
+
   it('sends optional first and last name, trimmed, only when set', async () => {
     const user = userEvent.setup();
     renderForm();
@@ -231,8 +245,8 @@ describe('RegistrationForm', () => {
     expect(mutateMock).toHaveBeenCalledTimes(2);
   });
 
-  async function register(user: ReturnType<typeof userEvent.setup>) {
-    renderForm();
+  async function register(user: ReturnType<typeof userEvent.setup>, alternatives?: React.ReactNode) {
+    renderForm(alternatives);
     await user.type(screen.getByLabelText('Username'), 'jane');
     await user.type(screen.getByLabelText('Email address'), 'jane@example.org');
     await user.type(screen.getByLabelText('Password'), 'correct-horse-battery-staple-42');
@@ -526,8 +540,19 @@ describe('RegistrationForm', () => {
       expect(sessionStorage.length).toBe(0);
       expect(localStorage.length).toBe(0);
       expect(screen.getByRole('button', { name: 'Resend email' })).toBeInTheDocument();
-      expect(screen.getByRole('link', { name: 'Change email address' })).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Change email address' })).toBeInTheDocument();
       expect(screen.getByRole('link', { name: 'Back to sign in' })).toBeInTheDocument();
+    });
+
+    it('no longer offers the other ways to create an account', async () => {
+      const user = userEvent.setup();
+      const first = renderForm(<p>Other ways</p>);
+      expect(screen.getByText('Other ways')).toBeInTheDocument();
+      first.unmount();
+
+      await register(user, <p>Other ways</p>);
+      expect(screen.getByRole('heading', { name: 'Check your email' })).toBeInTheDocument();
+      expect(screen.queryByText('Other ways')).toBeNull();
     });
 
     it('links back to sign-in from "Back to sign in"', async () => {
@@ -542,7 +567,10 @@ describe('RegistrationForm', () => {
       await user.click(screen.getByRole('button', { name: 'Resend email' }));
       expect(resend.mutate).toHaveBeenCalledWith({ body: { email: 'jane@example.org' } });
 
-      act(() => resend.options?.onSuccess?.());
+      act(() => {
+        resend.options?.onSuccess?.();
+        resend.options?.onSettled?.();
+      });
       expect(screen.getByRole('status')).toHaveTextContent('If the account for jane@example.org is not activated yet');
       expect(screen.getByRole('status')).toHaveTextContent('Link requested');
 
@@ -577,7 +605,7 @@ describe('RegistrationForm', () => {
     it('changes the address with the registration credentials and shows the new one', async () => {
       const user = userEvent.setup();
       await register(user);
-      await user.click(screen.getByRole('link', { name: 'Change email address' }));
+      await user.click(screen.getByRole('button', { name: 'Change email address' }));
       await user.type(screen.getByLabelText('New email address'), ' new@example.org ');
       await user.click(screen.getByRole('button', { name: 'Send activation link' }));
 
@@ -595,7 +623,7 @@ describe('RegistrationForm', () => {
     it('shows a change error inline and keeps the form, and cancel returns to the confirmation', async () => {
       const user = userEvent.setup();
       await register(user);
-      await user.click(screen.getByRole('link', { name: 'Change email address' }));
+      await user.click(screen.getByRole('button', { name: 'Change email address' }));
       await user.type(screen.getByLabelText('New email address'), 'taken@example.org');
       await user.click(screen.getByRole('button', { name: 'Send activation link' }));
 
@@ -616,7 +644,7 @@ describe('RegistrationForm', () => {
     ])('translates a %s change error inline', async (message, title) => {
       const user = userEvent.setup();
       await register(user);
-      await user.click(screen.getByRole('link', { name: 'Change email address' }));
+      await user.click(screen.getByRole('button', { name: 'Change email address' }));
       await user.type(screen.getByLabelText('New email address'), 'new@example.org');
       await user.click(screen.getByRole('button', { name: 'Send activation link' }));
 
@@ -627,7 +655,7 @@ describe('RegistrationForm', () => {
     it("shows the server's message for an untranslated change error, not the error object", async () => {
       const user = userEvent.setup();
       await register(user);
-      await user.click(screen.getByRole('link', { name: 'Change email address' }));
+      await user.click(screen.getByRole('button', { name: 'Change email address' }));
       await user.type(screen.getByLabelText('New email address'), 'new@example.org');
       await user.click(screen.getByRole('button', { name: 'Send activation link' }));
 
@@ -639,7 +667,7 @@ describe('RegistrationForm', () => {
     it('shows the address that was submitted, even when the field changed while the request ran', async () => {
       const user = userEvent.setup();
       await register(user);
-      await user.click(screen.getByRole('link', { name: 'Change email address' }));
+      await user.click(screen.getByRole('button', { name: 'Change email address' }));
       const field = screen.getByLabelText('New email address');
       await user.type(field, 'new@example.org');
       await user.click(screen.getByRole('button', { name: 'Send activation link' }));
@@ -652,7 +680,7 @@ describe('RegistrationForm', () => {
     it('does not submit an invalid new address', async () => {
       const user = userEvent.setup();
       await register(user);
-      await user.click(screen.getByRole('link', { name: 'Change email address' }));
+      await user.click(screen.getByRole('button', { name: 'Change email address' }));
       await user.type(screen.getByLabelText('New email address'), 'not-an-email');
       expect(screen.getByRole('button', { name: 'Send activation link' })).toBeDisabled();
       expect(screen.getByText('Enter a valid email address.')).toBeInTheDocument();
@@ -663,7 +691,7 @@ describe('RegistrationForm', () => {
     it('closes the change form on Escape without sending anything', async () => {
       const user = userEvent.setup();
       await register(user);
-      await user.click(screen.getByRole('link', { name: 'Change email address' }));
+      await user.click(screen.getByRole('button', { name: 'Change email address' }));
       await user.type(screen.getByLabelText('New email address'), 'half@exam');
       await user.keyboard('{Escape}');
       expect(screen.queryByLabelText('New email address')).toBeNull();
@@ -684,7 +712,7 @@ describe('RegistrationForm', () => {
 
       expect(screen.getByRole('heading', { name: 'Prüfen Sie Ihre E-Mails' })).toBeInTheDocument();
       expect(screen.getByRole('button', { name: 'E-Mail erneut senden' })).toBeInTheDocument();
-      expect(screen.getByRole('link', { name: 'E-Mail-Adresse ändern' })).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'E-Mail-Adresse ändern' })).toBeInTheDocument();
       expect(screen.getByRole('link', { name: 'Zurück zur Anmeldung' })).toBeInTheDocument();
     });
   });

@@ -1,45 +1,11 @@
 import { memo, useEffect } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { Alert, AlertContent, AlertDescription, AlertTitle } from '@heroui/react';
-import { useTranslations } from '@attraccess/plugins-frontend-ui';
 import { useGetFirstTimeSetupStatus } from '@attraccess/react-query-client';
-import { LoginForm } from './loginForm';
 import { UnauthorizedLayout } from './unauthorized-layout/layout';
-import { AlternativeSignIn } from './AlternativeSignIn';
 import { RegisterView } from './RegisterView';
-import { SignupOffer } from './SignupOffer';
-import { SsoErrorNotice } from './SsoErrorNotice';
+import { SignInView } from './SignInView';
 import { SSOLinkingRequiredModal } from './ssoLinkingRequiredModal';
 import { PasswordResetForm } from './password-reset/passwordResetForm';
-import en from './loginForm.en.json';
-import de from './loginForm.de.json';
-
-function SignInView() {
-  const { t } = useTranslations({ en, de });
-  const { state } = useLocation();
-  // Set by the registration page when registration is off. A reload starts a new document, so it does not come back.
-  const isSignupClosed = (state as { signupClosed?: number } | null)?.signupClosed === performance.timeOrigin;
-
-  return (
-    <LoginForm
-      notices={
-        <>
-          {isSignupClosed && (
-            <Alert status="accent" role="status" data-cy="signup-closed-notice">
-              <AlertContent>
-                <AlertTitle>{t('signupClosed.title')}</AlertTitle>
-                <AlertDescription>{t('signupClosed.description')}</AlertDescription>
-              </AlertContent>
-            </Alert>
-          )}
-          <SsoErrorNotice />
-        </>
-      }
-      alternatives={<AlternativeSignIn withPasskey />}
-      signup={<SignupOffer />}
-    />
-  );
-}
 
 export interface UnauthorizedProps {
   view?: 'login' | 'register' | 'forgotPassword';

@@ -8,10 +8,10 @@ import { LanguageSwitch } from './LanguageSwitch';
 beforeEach(() => useTranslationState.setState({ language: 'en', explicitLanguage: undefined }));
 
 describe('LanguageSwitch', () => {
-  it('changes the language with the keyboard and marks the current one', async () => {
+  it('opens with the keyboard, marks the current language and changes it', async () => {
     const user = userEvent.setup();
     render(<LanguageSwitch />);
-    const button = screen.getByRole('button', { name: 'Language' });
+    const button = screen.getByRole('button', { name: 'Language: EN' });
     expect(button).toHaveTextContent('EN');
 
     await user.tab();
@@ -20,6 +20,6 @@ describe('LanguageSwitch', () => {
     await user.click(screen.getByRole('menuitemradio', { name: 'Deutsch' }));
 
     expect(useTranslationState.getState().explicitLanguage).toBe('de');
-    expect(screen.getByRole('button', { name: 'Sprache' })).toHaveTextContent('DE');
+    expect(screen.getByRole('button', { name: 'Sprache: DE' })).toHaveTextContent('DE');
   });
 });

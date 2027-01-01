@@ -6,7 +6,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { useTranslationState } from '@attraccess/plugins-frontend-ui';
 import { LoginForm } from './loginForm';
 import { SignupOffer } from './SignupOffer';
-import { useSignInMemory } from './signInMemory';
+import { useSignInMemory } from './useSignInMemory';
 import { TestWrapper } from '../../test-utils/wrappers';
 import en from './loginForm.en.json';
 import de from './loginForm.de.json';
@@ -23,6 +23,8 @@ const labels = { en, de };
 let loginError: Error | null = null;
 let resendOnSuccess: (() => void) | undefined;
 let resendOnError: ((error: unknown) => void) | undefined;
+type ResendOptions = { onSuccess?: () => void; onError?: (error: unknown) => void; onSettled?: () => void };
+let byCredentials: ResendOptions | undefined;
 
 vi.mock('@attraccess/plugins-frontend-ui', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@attraccess/plugins-frontend-ui')>()),
@@ -79,7 +81,10 @@ vi.mock('@attraccess/react-query-client', async () => {
       changeOnSuccess = options?.onSuccess;
       return { mutate: changeMutateMock, isPending: false };
     },
-    useResendVerificationEmailByCredentials: () => ({ mutate: resendByCredentialsMock, isPending: false }),
+    useResendVerificationEmailByCredentials: (_mutationKey: unknown, options: ResendOptions) => {
+      byCredentials = options;
+      return { mutate: resendByCredentialsMock, isPending: false };
+    },
     useResendVerificationEmail: (
       _mutationKey: unknown,
       options: { onSuccess?: () => void; onError?: (error: unknown) => void },
@@ -172,7 +177,9 @@ describe('LoginForm – resend verification email', () => {
     renderLogin();
 
     const button = screen.getByRole('button', { name: 'Resend verification email' });
-    expect(button).toBeDisabled();
+    // Not `disabled`, which would drop the keyboard focus.
+    expect(button).toBeEnabled();
+    expect(button).toHaveAttribute('aria-disabled', 'true');
   });
 
   it.each([
@@ -277,6 +284,29 @@ describe('LoginForm – resend verification email', () => {
       body: { identifier: 'jane', password: 'secret-password' },
     });
     expect(resendMutateMock).not.toHaveBeenCalled();
+  });
+
+  it('reports the resend of a username without naming an address, and ignores a second press meanwhile', async () => {
+    const user = await signInUnverified(' jane ');
+    const button = screen.getByRole('button', { name: 'Resend verification email' });
+    await user.click(button);
+    await user.click(button);
+    expect(resendByCredentialsMock).toHaveBeenCalledTimes(1);
+    expect(resendByCredentialsMock).toHaveBeenCalledWith({
+      body: { identifier: 'jane', password: 'secret-password' },
+    });
+
+    act(() => {
+      byCredentials?.onSuccess?.();
+      byCredentials?.onSettled?.();
+    });
+    expect(screen.getByTestId('resend-success-alert')).not.toHaveTextContent('@');
+
+    await user.click(button);
+    expect(resendByCredentialsMock).toHaveBeenCalledTimes(2);
+    act(() => byCredentials?.onError?.(apiFailure('GenericException')));
+    expect(screen.queryByTestId('resend-success-alert')).toBeNull();
+    expect(screen.getByTestId('resend-error-alert')).toBeInTheDocument();
   });
 
   it('shows a status notice inside the error card after resend succeeds, and a failure as an alert', async () => {
@@ -520,9 +550,9 @@ describe('LoginForm credential and authenticator steps', () => {
     const user = userEvent.setup();
     renderLogin();
     await submitCredentials(user);
-    await user.click(screen.getByRole('link', { name: 'Use a recovery code instead' }));
+    await user.click(screen.getByRole('button', { name: 'Use a recovery code instead' }));
     expect(screen.queryByRole('textbox', { name: 'Authenticator code' })).not.toBeInTheDocument();
-    expect(screen.getByText(/XXXXX-XXXXX/, { selector: '[data-slot="description"]' })).toBeInTheDocument();
+    expect(screen.getByText('Each code works once.')).toBeInTheDocument();
     const field = screen.getByRole('textbox', { name: 'Recovery code' });
     expect(field).toHaveFocus();
     expect(screen.getByRole('button', { name: 'Verify code' })).toBeDisabled();
@@ -547,7 +577,7 @@ describe('LoginForm credential and authenticator steps', () => {
     const user = userEvent.setup();
     renderLogin();
     await submitCredentials(user);
-    await user.click(screen.getByRole('link', { name: 'Use a recovery code instead' }));
+    await user.click(screen.getByRole('button', { name: 'Use a recovery code instead' }));
     await user.type(screen.getByRole('textbox', { name: 'Recovery code' }), 'abcde-fghjk');
     await user.click(screen.getByRole('button', { name: 'Verify code' }));
 
@@ -560,8 +590,8 @@ describe('LoginForm credential and authenticator steps', () => {
     const user = userEvent.setup();
     renderLogin();
     await submitCredentials(user);
-    await user.click(screen.getByRole('link', { name: 'Use a recovery code instead' }));
-    await user.click(screen.getByRole('link', { name: 'Use the authenticator code instead' }));
+    await user.click(screen.getByRole('button', { name: 'Use a recovery code instead' }));
+    await user.click(screen.getByRole('button', { name: 'Use the authenticator code instead' }));
     expect(screen.getByRole('textbox', { name: 'Authenticator code' })).toBeInTheDocument();
     expect(screen.queryByRole('textbox', { name: 'Recovery code' })).not.toBeInTheDocument();
   });
@@ -652,7 +682,7 @@ describe('LoginForm credential and authenticator steps', () => {
     await user.paste('012345');
     await waitFor(() => expect(loginMock).toHaveBeenCalledTimes(2));
     expect(await screen.findByText('Server Error')).toBeInTheDocument();
-    await user.click(screen.getByRole('link', { name: 'Back to sign in' }));
+    await user.click(screen.getByRole('button', { name: 'Back to sign in' }));
     expect(screen.queryByLabelText('Authenticator code')).not.toBeInTheDocument();
     const identifier = screen.getByLabelText('Email or username');
     expect(identifier).toHaveFocus();
@@ -746,7 +776,7 @@ describe('LoginForm credential and authenticator steps', () => {
     fireEvent.submit(container.querySelector('form') as HTMLFormElement);
     fireEvent.submit(container.querySelector('form') as HTMLFormElement);
     await waitFor(() => expect(loginMock).toHaveBeenCalledTimes(2));
-    expect(screen.getByRole('link', { name: 'Back to sign in' })).toHaveAttribute('aria-disabled', 'true');
+    expect(screen.getByRole('button', { name: 'Back to sign in' })).toBeDisabled();
     expect(screen.getByLabelText('Password')).toBeDisabled();
     await act(async () => finish?.());
   });
@@ -772,7 +802,7 @@ describe('LoginForm credential and authenticator steps', () => {
         card.compareDocumentPosition(screen.getByLabelText(labels.en.password)) & Node.DOCUMENT_POSITION_FOLLOWING,
       ).toBeTruthy();
       expect(card).toContainElement(screen.getByTestId('resend-verification-section'));
-      expect(card).toContainElement(screen.getByRole('link', { name: 'Change email address' }));
+      expect(card).toContainElement(screen.getByRole('button', { name: 'Change email address' }));
       // One live region: the actions and their own notices sit outside the announced message.
       expect(message).not.toContainElement(screen.getByTestId('resend-verification-section'));
     });
@@ -796,7 +826,7 @@ describe('LoginForm credential and authenticator steps', () => {
       );
       await user.click(screen.getByRole('button', { name: 'Sign in' }));
 
-      await user.click(await screen.findByRole('link', { name: 'Change email address' }));
+      await user.click(await screen.findByRole('button', { name: 'Change email address' }));
       await user.type(screen.getByLabelText('New email address'), 'new@example.org');
       await user.click(screen.getByRole('button', { name: 'Send activation link' }));
 
@@ -805,7 +835,7 @@ describe('LoginForm credential and authenticator steps', () => {
       });
       act(() => changeOnSuccess?.());
       expect(screen.getAllByRole('status').at(-1)).toHaveTextContent('new@example.org');
-      expect(screen.getByRole('link', { name: 'Change email address' })).toHaveFocus();
+      expect(screen.getByRole('button', { name: 'Change email address' })).toHaveFocus();
       expect(window.sessionStorage.length).toBe(0);
       // Nothing of the credentials is stored, only whether sign-up is offered.
       expect(window.localStorage.length).toBe(1);
@@ -824,7 +854,7 @@ describe('LoginForm credential and authenticator steps', () => {
       await user.clear(await screen.findByLabelText(labels.en.password));
       await user.type(screen.getByLabelText(labels.en.password), 'sec');
 
-      await user.click(screen.getByRole('link', { name: 'Change email address' }));
+      await user.click(screen.getByRole('button', { name: 'Change email address' }));
       await user.type(screen.getByLabelText('New email address'), 'new@example.org');
       await user.click(screen.getByRole('button', { name: 'Send activation link' }));
 
@@ -848,7 +878,7 @@ describe('LoginForm credential and authenticator steps', () => {
         );
         await user.click(screen.getByRole('button', { name: 'Sign in' }));
 
-        await user.click(await screen.findByRole('link', { name: 'Change email address' }));
+        await user.click(await screen.findByRole('button', { name: 'Change email address' }));
         await user.type(screen.getByLabelText('New email address'), 'new@example.org');
         await user.click(screen.getByRole('button', { name: 'Send activation link' }));
         act(() => changeOnSuccess?.());

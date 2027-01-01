@@ -30,6 +30,7 @@
     "passwordsDoNotMatch": "Die Passwörter stimmen nicht überein"
   },
   "passwordConfirmationError": "Die Passwörter stimmen nicht überein",
+  "loading": "Registrierung wird geladen",
   "loadError": {
     "title": "Die Registrierung konnte nicht geladen werden",
     "description": "Prüfen Sie Ihre Verbindung und versuchen Sie es erneut.",

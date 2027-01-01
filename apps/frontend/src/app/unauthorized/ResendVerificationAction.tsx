@@ -3,36 +3,49 @@ import { Button, useTranslations } from '@attraccess/plugins-frontend-ui';
 import { useResendVerificationEmail, useResendVerificationEmailByCredentials } from '@attraccess/react-query-client';
 import API_ERROR_TRANSLATIONS_DE from '../../global-translations/api-errors.de.json';
 import API_ERROR_TRANSLATIONS_EN from '../../global-translations/api-errors.en.json';
-import { useState } from 'react';
-import { ApiErrorNotice, toApiErrorNotice } from './apiErrorNotice';
+import { useRef, useState } from 'react';
+import { toApiErrorNotice } from './apiErrorNotice';
 import en from './resendVerificationAction.en.json';
 import de from './resendVerificationAction.de.json';
 
-interface ResendVerificationActionProps {
-  /** The known address of the account. */
-  email?: string;
-  /** Used when the address is not known: they prove the account, and the mail goes to its stored address. */
-  credentials?: { identifier: string; password: string };
-  labelKey: 'button' | 'confirmationButton';
-}
+type ResendVerificationActionProps = Readonly<{ labelKey: 'button' | 'confirmationButton' }> &
+  (
+    | Readonly<{
+        /** The known address of the account. */
+        email: string;
+        credentials?: never;
+      }>
+    | Readonly<{
+        email?: never;
+        /** For an address that is not known: they prove the account, and the mail goes to its stored address. */
+        credentials: { identifier: string; password: string };
+      }>
+  );
 
 /** One click sends the activation link again. */
-export function ResendVerificationAction({ email, credentials, labelKey }: Readonly<ResendVerificationActionProps>) {
+export function ResendVerificationAction({ email, credentials, labelKey }: ResendVerificationActionProps) {
   const { t, tExists } = useTranslations({
     en: { ...en, api: API_ERROR_TRANSLATIONS_EN },
     de: { ...de, api: API_ERROR_TRANSLATIONS_DE },
   });
   const [isSent, setIsSent] = useState(false);
-  const [error, setError] = useState<ApiErrorNotice | null>(null);
+  // As the server sent it: the text follows when the language is changed.
+  const [failure, setFailure] = useState<unknown>(null);
+  const error = failure ? toApiErrorNotice(failure, t, tExists) : null;
+  // `isPending` only changes with the next render; a second press before that must not send another mail.
+  const isSending = useRef(false);
 
   const callbacks = {
     onSuccess: () => {
-      setError(null);
+      setFailure(null);
       setIsSent(true);
     },
     onError: (mutationError: unknown) => {
       setIsSent(false);
-      setError(toApiErrorNotice(mutationError, t, tExists));
+      setFailure(mutationError);
+    },
+    onSettled: () => {
+      isSending.current = false;
     },
   };
   const byEmail = useResendVerificationEmail(undefined, callbacks);
@@ -40,10 +53,11 @@ export function ResendVerificationAction({ email, credentials, labelKey }: Reado
   const isPending = byEmail.isPending || byCredentials.isPending;
 
   const send = () => {
-    if (isPending) return;
+    if (isSending.current) return;
+    isSending.current = true;
     setIsSent(false);
-    if (email) byEmail.mutate({ body: { email } });
-    else if (credentials) byCredentials.mutate({ body: credentials });
+    if (credentials) byCredentials.mutate({ body: credentials });
+    else byEmail.mutate({ body: { email } });
   };
 
   return (
@@ -71,8 +85,8 @@ export function ResendVerificationAction({ email, credentials, labelKey }: Reado
         variant="secondary"
         className="w-full"
         onPress={send}
+        // Pending, not disabled: a disabled button would drop the keyboard focus.
         isPending={isPending}
-        isDisabled={isPending}
         data-testid="resend-verification-button"
       >
         {t(labelKey)}

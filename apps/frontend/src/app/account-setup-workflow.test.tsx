@@ -1,4 +1,5 @@
 import type { ComponentProps } from 'react';
+import { useTranslationState } from '@attraccess/plugins-frontend-ui';
 import { ApiError, AuthenticationType } from '@attraccess/react-query-client';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
@@ -155,6 +156,15 @@ const apiError = (status: number, message: string) =>
     { url: '/users', ok: false, status, statusText: '', body: { message, statusCode: status } },
     message,
   );
+it('creates the first administrator in the language the page is shown in', async () => {
+  render(<CreateAdminStep isOverwrite={false} onSuccess={vi.fn()} />);
+  fillAdmin();
+  const button = createButton();
+  act(() => useTranslationState.setState({ language: 'de' }));
+  fireEvent.click(button);
+  await waitFor(() => expect(state.create).toHaveBeenCalledWith({ body: expect.objectContaining({ locale: 'de' }) }));
+  act(() => useTranslationState.setState({ language: 'en' }));
+});
 it.each([false, true])(
   'creates the first administrator and refreshes setup state (overwrite=%s)',
   async (isOverwrite) => {

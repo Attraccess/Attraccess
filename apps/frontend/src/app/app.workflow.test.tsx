@@ -4,6 +4,7 @@ import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { App } from './app';
 import { hideSystemAlerts, useHiddenSystemAlerts } from '../components/SystemAlertBanner/useHiddenSystemAlerts';
+import { useSignInMemory } from './unauthorized/useSignInMemory';
 const state = vi.hoisted(() => ({
   authenticated: false,
   setup: false,
@@ -376,4 +377,20 @@ it('forgets hidden system alerts when the user signs out', () => {
   view.rerender(page());
 
   expect(hidden.result.current.hasHidden).toBe(false);
+});
+
+it('forgets the identifier typed at sign-in once someone is signed in, however they signed in', () => {
+  state.initialized = true;
+  useSignInMemory.setState({ identifier: 'jane@example.org' });
+  const tree = () => (
+    <MemoryRouter>
+      <App />
+    </MemoryRouter>
+  );
+  const view = render(tree());
+  expect(useSignInMemory.getState().identifier).toBe('jane@example.org');
+
+  state.authenticated = true;
+  view.rerender(tree());
+  expect(useSignInMemory.getState().identifier).toBe('');
 });

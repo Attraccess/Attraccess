@@ -31,7 +31,7 @@ import { VerifyEmail } from './verify-email/index';
 import { ResetPassword } from './reset-password/resetPassword';
 import { SignedOutPage } from './unauthorized/SignedOutPage';
 import { FORGOT_PASSWORD_PATH, REGISTER_PATH } from './unauthorized/returnPath';
-import { useForgetSignInMemoryOnSignIn } from './unauthorized/signInMemory';
+import { useForgetSignInMemoryOnSignIn } from './unauthorized/useForgetSignInMemoryOnSignIn';
 import { UnauthorizedLayout } from './unauthorized/unauthorized-layout/layout';
 import { AcceptInvitation } from './accept-invitation/index';
 import { FormPhotoPage } from './form-photo/FormPhotoPage';

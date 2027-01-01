@@ -23,7 +23,7 @@ import { RegistrationConfirmation } from './RegistrationConfirmation';
 import { RegistrationErrorAlert } from './RegistrationErrorAlert';
 import { RegistrationFailure, toRegistrationFailure } from './registrationFailure';
 import { SignedOutLink } from './SignedOutLink';
-import { useReturnPath } from './returnPath';
+import { useReturnPath } from './useReturnPath';
 
 export interface RegisterFormProps {
   /** The other ways to create an account, below the button. */
