@@ -1,3 +1,4 @@
+/** Publishing a configuration version to its controller, and what the controller answers. */
 import type { WagoConfigurationRevision } from './revision.entity';
 
 import { type WagoAuditLifecycle, WagoAudit } from '../audit/index';
@@ -9,16 +10,21 @@ import { configurationFlowImpacts, type ConfigurationImpact } from './flow-refer
 import { PluginStorageUniqueViolation, type PluginAuditPrincipal } from '@attraccess/plugins-backend-sdk';
 
 import { configurationHash, type ConfigurationValidationError } from './model';
+import { compatibilityError } from '../protocol/index';
 
 import { validateEditorSnapshot } from './editor';
 
 import type { WagoConfigurationDraft } from './draft.entity';
 
-import { compatibilityError } from '../protocol/index';
-
 import type { WagoControllerRow } from '../storage';
 
-import { WagoDrafts, assertExpectedDraft, type WagoExpectedDraft } from './drafts';
+import { assertExpectedDraft, type WagoExpectedDraft } from './drafts';
+import { configurationDesiredTopic, parseControllerJson, CONFIGURATION_PROTOCOL_VERSION } from '../protocol/index';
+import { parseConfigurationReport } from './model';
+import type { WagoController } from '../controllers/entity';
+import type { WagoCore } from '../controllers/core';
+import type { WagoSettingsStore } from '../controllers/settings';
+import { MAX_PENDING_CONFIGURATION_REPORTS } from '../controllers/model';
 
 import { requireRuntimeSupport } from './channel-enabled';
 
@@ -34,38 +40,17 @@ export type WagoApplyResult =
   | { status: 'invalid'; errors: ConfigurationValidationError[] }
   | { status: 'confirm'; impacts: ConfigurationImpact[] };
 
-export abstract class WagoRevisions extends WagoDrafts {
-  protected async latestRevision(controllerId: number): Promise<WagoConfigurationRevision | null> {
-    const [revision] = await this.revisions.find({
-      where: { controllerId },
-      orderBy: [{ field: 'revision', direction: 'desc' }],
-      limit: 1,
-    });
-    return revision ?? null;
-  }
+export class WagoPublications {
+  private readonly reports = new Map<number, { pending: Map<number, Buffer>; processing: boolean }>();
 
-  protected async auditRevision(
-    lifecycle: WagoAuditLifecycle | undefined,
-    operation: () => Promise<WagoConfigurationRevision>,
-    allocated: () => number | undefined,
-  ): Promise<WagoConfigurationRevision> {
-    await lifecycle?.attempt();
-    try {
-      const result = await operation();
-      await lifecycle?.finish('succeeded', { revision: result.revision });
-      return result;
-    } catch (error) {
-      await lifecycle?.finish('failed', { revision: allocated() });
-      throw error;
-    }
-  }
+  constructor(
+    private readonly core: WagoCore,
+    private readonly settings: WagoSettingsStore,
+  ) {}
 
-  protected requireConfigurationCompatibility(controller: WagoControllerRow): void {
-    const incompatibility = compatibilityError({
-      protocolVersion: controller.protocolVersion,
-      capabilities: JSON.parse(controller.capabilities) as string[],
-    });
-    if (incompatibility) throw new ConflictException(`Cannot publish configuration: ${incompatibility}`);
+  /** Forgets what is still queued for a removed controller. */
+  forget(controllerId: number): void {
+    this.reports.delete(controllerId);
   }
 
   /** Publishes the saved draft as a new version, unless it is invalid or would break flows. */
@@ -74,10 +59,10 @@ export abstract class WagoRevisions extends WagoDrafts {
     { force = false, expectedDraft }: WagoApplyOptions = {},
     principal?: PluginAuditPrincipal,
   ): Promise<WagoApplyResult> {
-    return this.withConfigurationLock(controllerId, async () => {
-      const controller = await this.claimedController(controllerId);
+    return this.core.configurationLocks.run(controllerId, async () => {
+      const controller = await this.core.claimedController(controllerId);
       this.requireConfigurationCompatibility(controller);
-      const draft = await this.drafts.findOne({ where: { controllerId } });
+      const draft = await this.core.tables.configurationDrafts.findOne({ where: { controllerId } });
       if (expectedDraft !== undefined) assertExpectedDraft(expectedDraft, draft);
       if (!draft) throw new NotFoundException(`WAGO controller ${controllerId} has no configuration draft`);
       const snapshot = JSON.parse(draft.snapshot);
@@ -85,13 +70,13 @@ export abstract class WagoRevisions extends WagoDrafts {
       if (errors.length) return { status: 'invalid', errors };
       requireRuntimeSupport(snapshot, controller.capabilities);
       // Flows run against what the controller accepted; a rejected version never reached them.
-      const [current] = await this.revisions.find({
+      const [current] = await this.core.tables.configurationRevisions.find({
         where: { controllerId, state: { in: ['pending', 'published', 'applied'] } },
         orderBy: [{ field: 'revision', direction: 'desc' }],
         limit: 1,
       });
       const impacts = await configurationFlowImpacts(
-        this.context,
+        this.core.context,
         controllerId,
         current ? JSON.parse(current.snapshot) : null,
         snapshot,
@@ -99,7 +84,7 @@ export abstract class WagoRevisions extends WagoDrafts {
       if (impacts.length && !force) return { status: 'confirm', impacts };
       // Forced only when there were impacts to override; `force` without any changed nothing.
       const lifecycle = principal
-        ? new WagoAudit(this.context).begin(
+        ? new WagoAudit(this.core.context).begin(
             principal,
             controllerId,
             impacts.length ? 'forced_publication' : 'publication',
@@ -109,6 +94,14 @@ export abstract class WagoRevisions extends WagoDrafts {
       void _snapshot;
       return { status: 'applied', revision };
     });
+  }
+
+  private requireConfigurationCompatibility(controller: WagoControllerRow): void {
+    const incompatibility = compatibilityError({
+      protocolVersion: controller.protocolVersion,
+      capabilities: JSON.parse(controller.capabilities) as string[],
+    });
+    if (incompatibility) throw new ConflictException(`Cannot publish configuration: ${incompatibility}`);
   }
 
   private async publishAudited(
@@ -142,7 +135,7 @@ export abstract class WagoRevisions extends WagoDrafts {
     )
       return previous;
     try {
-      return await this.revisions.insert({
+      return await this.core.tables.configurationRevisions.insert({
         controllerId,
         revision: (previous?.revision ?? 0) + 1,
         snapshot: draft.snapshot,
@@ -161,19 +154,132 @@ export abstract class WagoRevisions extends WagoDrafts {
     }
   }
 
-  /** Loads an earlier version into the draft. Nothing reaches the controller until it is applied. */
-  async restoreRevision(controllerId: number, revision: number): Promise<WagoConfigurationDraft> {
-    return this.withConfigurationLock(controllerId, async () => {
-      await this.claimedController(controllerId);
-      const source = await this.revisions.findOne({ where: { controllerId, revision } });
-      if (!source) throw new NotFoundException(`WAGO configuration revision ${revision} not found`);
-      return this.storeDraft({
-        ...(await this.drafts.findOne({ where: { controllerId } })),
-        controllerId,
-        snapshot: source.snapshot,
-        presetProvenance: source.presetProvenance ?? null,
-        updatedAt: new Date().toISOString(),
+  private async latestRevision(controllerId: number): Promise<WagoConfigurationRevision | null> {
+    const [revision] = await this.core.tables.configurationRevisions.find({
+      where: { controllerId },
+      orderBy: [{ field: 'revision', direction: 'desc' }],
+      limit: 1,
+    });
+    return revision ?? null;
+  }
+
+  private async publishRevision(
+    controller: WagoController,
+    revision: WagoConfigurationRevision,
+  ): Promise<WagoConfigurationRevision> {
+    if (!controller.mqttServerId) throw new ConflictException(`WAGO controller ${controller.id} has no MQTT server`);
+    const incompatibility = compatibilityError({
+      protocolVersion: controller.protocolVersion,
+      capabilities: JSON.parse(controller.capabilities) as string[],
+    });
+    if (incompatibility) throw new ConflictException(`Cannot publish configuration: ${incompatibility}`);
+    // Rechecks publications at dispatch; the snapshot is never altered.
+    requireRuntimeSupport(JSON.parse(revision.snapshot), controller.capabilities);
+    const settings = await this.settings.get();
+    await this.core.context.mqtt.publish(
+      controller.mqttServerId,
+      configurationDesiredTopic(settings.operationalPrefix ?? 'attraccess/wago', controller.hardwareId),
+      JSON.stringify({
+        protocolVersion: CONFIGURATION_PROTOCOL_VERSION,
+        revision: revision.revision,
+        contentHash: revision.contentHash,
+        snapshot: JSON.parse(revision.snapshot),
+      }),
+      { qos: 1, retain: true },
+    );
+    // A report that already settled the revision (applied or rejected) is never moved back to published.
+    const published = await this.core.tables.configurationRevisions.update(
+      { id: revision.id, state: { in: ['pending', 'published'] } },
+      { state: 'published' },
+    );
+    if (published) return { ...revision, state: 'published' };
+    return (await this.core.tables.configurationRevisions.get(revision.id)) ?? revision;
+  }
+
+  enqueueConfigurationReport(controllerId: number, payload: Buffer): void {
+    const queue = this.reports.get(controllerId) ?? { pending: new Map(), processing: false };
+    this.reports.set(controllerId, queue);
+    if (queue.processing) {
+      // Preserve acknowledgements for distinct immutable revisions in arrival order. A report that is
+      // too large, too deep or not JSON is dropped here, so the pending queue only holds bounded payloads.
+      let revision: number | null;
+      try {
+        revision = this.configurationReportRevision(payload);
+      } catch (error) {
+        this.core.context.logger.warn(
+          `Dropping invalid WAGO configuration report for controller ${controllerId}: ${(error as Error).message}`,
+        );
+        return;
+      }
+      const key = revision ?? Number.NaN;
+      if (queue.pending.has(key) || queue.pending.size < MAX_PENDING_CONFIGURATION_REPORTS)
+        queue.pending.set(key, payload);
+      else this.core.context.logger.warn(`Dropping excess WAGO configuration report for controller ${controllerId}`);
+      return;
+    }
+    queue.processing = true;
+    void this.processConfigurationReports(controllerId, payload, queue);
+  }
+
+  private async processConfigurationReports(
+    controllerId: number,
+    payload: Buffer,
+    queue: { pending: Map<number, Buffer>; processing: boolean },
+  ): Promise<void> {
+    let next: Buffer | null = payload;
+    while (next) {
+      try {
+        await this.onConfigurationReported(controllerId, next);
+      } catch (error) {
+        this.core.context.logger.warn(`Could not process WAGO configuration report: ${String(error)}`);
+      }
+      const pending = queue.pending.entries().next();
+      if (pending.done) next = null;
+      else {
+        const [revision, report] = pending.value;
+        queue.pending.delete(revision);
+        next = report;
+      }
+    }
+    queue.processing = false;
+    if (this.reports.get(controllerId) === queue) this.reports.delete(controllerId);
+  }
+
+  /** Revision a queued report acknowledges; throws for a report outside the controller payload limits. */
+  private configurationReportRevision(payload: Buffer): number | null {
+    const report = parseControllerJson(payload, 'configuration report');
+    const revision = report && typeof report === 'object' ? (report as { revision?: unknown }).revision : undefined;
+    return Number.isSafeInteger(revision) && (revision as number) >= 1 ? (revision as number) : null;
+  }
+
+  async onConfigurationReported(controllerId: number, payload: Buffer): Promise<void> {
+    let report: ReturnType<typeof parseConfigurationReport>;
+    try {
+      report = parseConfigurationReport(parseControllerJson(payload, 'configuration report'));
+    } catch {
+      this.core.context.logger.warn(`Ignoring invalid WAGO configuration report for controller ${controllerId}`);
+      return;
+    }
+    if (!report) {
+      this.core.context.logger.warn(`Ignoring malformed WAGO configuration report for controller ${controllerId}`);
+      return;
+    }
+    await this.core.configurationLocks.run(controllerId, async () => {
+      const revision = await this.core.tables.configurationRevisions.findOne({
+        where: { controllerId, revision: report.revision },
       });
+      if (!revision || revision.contentHash !== report.contentHash) return;
+      // Still pending when the broker did not answer the publish in time, though the controller got it.
+      if (revision.state !== 'published' && revision.state !== 'pending') return;
+      await this.core.tables.configurationRevisions.update(
+        { id: revision.id, state: revision.state },
+        {
+          state: report.errors.length ? 'rejected' : 'applied',
+          rejectionErrors: report.errors.length ? JSON.stringify(report.errors) : null,
+          reportedAt: new Date().toISOString(),
+        },
+      );
+      this.core.controllersChanged();
     });
   }
 }

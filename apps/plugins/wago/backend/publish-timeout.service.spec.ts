@@ -31,8 +31,11 @@ describe('a publish the broker does not answer in time', () => {
     mqtt.publish.mockRejectedValueOnce(timedOut());
     await expect(service.applyDraft(1)).rejects.toThrow('no answer');
     const { revision, contentHash } = await revisions.first();
-    const report = Reflect.get(service, 'onConfigurationReported') as (id: number, payload: Buffer) => Promise<void>;
-    await report.call(service, 1, Buffer.from(JSON.stringify({ revision, contentHash, errors: [] })));
+    const report = Reflect.get(service['publications'], 'onConfigurationReported') as (
+      id: number,
+      payload: Buffer,
+    ) => Promise<void>;
+    await report.call(service['publications'], 1, Buffer.from(JSON.stringify({ revision, contentHash, errors: [] })));
     expect(await revisions.first()).toMatchObject({ revision: 1, state: 'applied' });
   });
 });

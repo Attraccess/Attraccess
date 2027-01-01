@@ -42,11 +42,10 @@ describe('WagoService discovery', () => {
       }),
     );
 
-  type Discovery = { onDiscovery(serverId: number, topic: string, payload: Buffer): Promise<void> };
   async function setup(controllers: ReturnType<typeof controller>[] = [], enrollments = [enrollment()]) {
     const fixture = await createWagoServiceFixture(services, controllers, enrollments, 2);
     const discover = (payload: Buffer, discoveryTopic = topic, serverId = 2) =>
-      (fixture.service as unknown as Discovery).onDiscovery(serverId, discoveryTopic, payload);
+      fixture.service['inbound'].onDiscovery(serverId, discoveryTopic, payload);
     return { ...fixture, discover, warnings: () => jest.mocked(fixture.context.logger.warn).mock.calls.flat() };
   }
 
@@ -201,7 +200,7 @@ describe('WagoService discovery', () => {
     /** Starts listening on a broker that hands out kept messages for the exact topic only, as RabbitMQ does. */
     async function listen(enrollments = [enrollment()], payloads = [announcement()]) {
       const fixture = await setup([], enrollments);
-      const taken = jest.spyOn(fixture.service as unknown as Discovery, 'onDiscovery');
+      const taken = jest.spyOn(fixture.service['inbound'], 'onDiscovery');
       const handlers = new Map<string, Handler>();
       const kept = { serverId: 2, topic, payload: payloads[payloads.length - 1] };
       jest.mocked(fixture.context.mqtt.subscribe).mockImplementation(async (_serverId, filter, handler) => {
@@ -209,8 +208,7 @@ describe('WagoService discovery', () => {
         if (filter === topic) for (const payload of payloads) await handler({ ...kept, payload });
         return { unsubscribe: jest.fn() };
       });
-      const service = fixture.service as unknown as { subscribeConfiguredServers(): Promise<void> };
-      await service.subscribeConfiguredServers();
+      await fixture.service['mqtt'].refresh();
       await new Promise((resolve) => setImmediate(resolve));
       return { ...fixture, taken, handlers, kept };
     }

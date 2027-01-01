@@ -1,7 +1,8 @@
-import { ConflictException, HttpException, BadRequestException } from '@nestjs/common';
+/** The configuration draft of a controller and the history of its versions. */
+import { ConflictException, HttpException, BadRequestException, NotFoundException } from '@nestjs/common';
 import { type PluginAuditPrincipal } from '@attraccess/plugins-backend-sdk';
 import { WagoAudit, wagoAuditSummary } from '../audit/index';
-import { WagoRegistry } from '../controllers/registry';
+import type { WagoCore } from '../controllers/core';
 import type { WagoConfigurationDraft, WagoConfigurationDraftInput } from './draft.entity';
 import type { WagoConfigurationRevision } from './revision.entity';
 import { canonicalSnapshot, configurationHash, type WagoConfigurationSnapshot } from './model';
@@ -41,22 +42,24 @@ function parseContent<T>(parse: () => T): T {
   }
 }
 
-export abstract class WagoDrafts extends WagoRegistry {
+export class WagoDraftStore {
+  constructor(private readonly core: WagoCore) {}
+
   async revisionsFor(
     controllerId: number,
     offset = 0,
     limit = 20,
   ): Promise<{ revisions: WagoRevisionSummary[]; offset: number; limit: number }> {
-    await this.claimedController(controllerId);
+    await this.core.claimedController(controllerId);
     const pageOffset = Number.isSafeInteger(offset) && offset > 0 ? offset : 0;
     const pageLimit = Number.isSafeInteger(limit) && limit > 0 ? Math.min(limit, 100) : 20;
-    const rows = await this.revisions.find({
+    const rows = await this.core.tables.configurationRevisions.find({
       where: { controllerId },
       orderBy: [{ field: 'revision', direction: 'desc' }],
       offset: pageOffset,
       limit: pageLimit,
     });
-    const active = (await this.appliedRevision(controllerId))?.revision;
+    const active = (await this.core.appliedRevision(controllerId))?.revision;
     // The record port returns whole rows; only a rejected version needs its snapshot in the list.
     const revisions = rows.map(({ snapshot, ...summary }) => ({
       ...summary,
@@ -73,7 +76,7 @@ export abstract class WagoDrafts extends WagoRegistry {
     principal?: PluginAuditPrincipal,
     expectedDraft?: WagoExpectedDraft,
   ): Promise<WagoConfigurationDraft> {
-    return this.withConfigurationLock(controllerId, async () => {
+    return this.core.configurationLocks.run(controllerId, async () => {
       const previous = await this.getDraft(controllerId);
       if (expectedDraft !== undefined) assertExpectedDraft(expectedDraft, previous);
       const validatedMetadata = metadata === undefined ? undefined : parseContent(() => editorMetadata(metadata));
@@ -87,7 +90,7 @@ export abstract class WagoDrafts extends WagoRegistry {
           const operation = persist;
           const details = { profileId: profile.id, profileVersion: profile.version, before: wagoAuditSummary(before) };
           persist = () =>
-            new WagoAudit(this.context).run(
+            new WagoAudit(this.core.context).run(
               principal,
               controllerId,
               old ? 'profile_change' : 'profile_creation',
@@ -102,8 +105,8 @@ export abstract class WagoDrafts extends WagoRegistry {
   }
 
   async getConfigurationBaseline(controllerId: number): Promise<WagoConfigurationRevision | null> {
-    await this.claimedController(controllerId);
-    const [revision] = await this.revisions.find({
+    await this.core.claimedController(controllerId);
+    const [revision] = await this.core.tables.configurationRevisions.find({
       where: { controllerId, state: 'applied' },
       orderBy: [{ field: 'revision', direction: 'desc' }],
       limit: 1,
@@ -111,14 +114,14 @@ export abstract class WagoDrafts extends WagoRegistry {
     return revision ?? null;
   }
 
-  protected async saveDraftWhileLocked(
+  private async saveDraftWhileLocked(
     controllerId: number,
     snapshot: unknown,
     metadata?: ConfigurationEditorMetadata,
   ): Promise<WagoConfigurationDraft> {
-    await this.claimedController(controllerId);
+    await this.core.claimedController(controllerId);
     const provenance = metadata && JSON.stringify({ editor: metadata });
-    const existing = await this.drafts.findOne({ where: { controllerId } });
+    const existing = await this.core.tables.configurationDrafts.findOne({ where: { controllerId } });
     return this.storeDraft({
       ...existing,
       controllerId,
@@ -129,15 +132,31 @@ export abstract class WagoDrafts extends WagoRegistry {
   }
 
   /** Stores the draft: one per controller, created on first save. */
-  protected storeDraft(draft: WagoConfigurationDraftInput): Promise<WagoConfigurationDraft> {
-    return this.drafts.upsert(draft, {
+  storeDraft(draft: WagoConfigurationDraftInput): Promise<WagoConfigurationDraft> {
+    return this.core.tables.configurationDrafts.upsert(draft, {
       conflictOn: ['controllerId'],
       update: ['snapshot', 'presetProvenance', 'updatedAt'],
     });
   }
 
   async getDraft(controllerId: number): Promise<WagoConfigurationDraft | null> {
-    await this.claimedController(controllerId);
-    return this.drafts.findOne({ where: { controllerId } });
+    await this.core.claimedController(controllerId);
+    return this.core.tables.configurationDrafts.findOne({ where: { controllerId } });
+  }
+
+  /** Loads an earlier version into the draft. Nothing reaches the controller until it is applied. */
+  async restoreRevision(controllerId: number, revision: number): Promise<WagoConfigurationDraft> {
+    return this.core.configurationLocks.run(controllerId, async () => {
+      await this.core.claimedController(controllerId);
+      const source = await this.core.tables.configurationRevisions.findOne({ where: { controllerId, revision } });
+      if (!source) throw new NotFoundException(`WAGO configuration revision ${revision} not found`);
+      return this.storeDraft({
+        ...(await this.core.tables.configurationDrafts.findOne({ where: { controllerId } })),
+        controllerId,
+        snapshot: source.snapshot,
+        presetProvenance: source.presetProvenance ?? null,
+        updatedAt: new Date().toISOString(),
+      });
+    });
   }
 }

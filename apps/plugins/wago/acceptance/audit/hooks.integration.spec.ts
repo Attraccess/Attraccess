@@ -36,6 +36,7 @@ jest.mock('../../backend/setup/recognise', () =>
 );
 
 describe('composed WAGO hooks through the host audit bridge and the plugin record port', () => {
+  let createEnrollment: WagoService['createEnrollment'];
   const state = new AuditFixtureState();
   beforeAll(() => {
     // Mirrors PluginModule loading: the host bridge admits only what the plugin registered.
@@ -114,6 +115,7 @@ describe('composed WAGO hooks through the host audit bridge and the plugin recor
       }),
     };
     state.wago = new WagoService(state.context);
+    createEnrollment = state.wago.createEnrollment;
     jest.spyOn(state.wago, 'createEnrollment');
     await state.wago.onApplicationBootstrap();
     resetController();
@@ -188,7 +190,7 @@ describe('composed WAGO hooks through the host audit bridge and the plugin recor
 
   it('audits a setup with the token that started it, and no password or MQTT credential', async () => {
     jest.mocked(state.wago.createEnrollment).mockImplementation(async (...args) => {
-      const credentials = await WagoService.prototype.createEnrollment.apply(state.wago, args);
+      const credentials = await createEnrollment(...args);
       await state.mqtt.announce(args[0], credentials.claimSecret);
       return credentials;
     });
@@ -298,7 +300,7 @@ describe('composed WAGO hooks through the host audit bridge and the plugin recor
     async (status) => {
       const controller = await state.enrollAndClaim();
       const revision = await state.saveAndPublish(controller.id);
-      await state.wago['onConfigurationReported'](
+      await state.wago['publications'].onConfigurationReported(
         controller.id,
         Buffer.from(JSON.stringify({ revision: revision.revision, contentHash: revision.contentHash })),
       );

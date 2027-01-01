@@ -43,9 +43,7 @@ describe('WagoService connection monitoring', () => {
       handlers.set(topic, handler as (message: { serverId: number; topic: string; payload: Buffer }) => Promise<void>);
       return { unsubscribe: jest.fn() };
     });
-    const heartbeat = jest
-      .spyOn(service as unknown as { onHeartbeat(id: string, payload: Buffer): Promise<void> }, 'onHeartbeat')
-      .mockResolvedValue(undefined);
+    const heartbeat = jest.spyOn(service['inbound'], 'onHeartbeat').mockResolvedValue(undefined);
     await service.refreshNetworkConnection(1);
     expect(context.mqtt.subscribe).toHaveBeenCalledTimes(7);
     expect(jest.mocked(context.mqtt.subscribe).mock.calls.every(([serverId]) => serverId === 3)).toBe(true);
@@ -64,12 +62,10 @@ describe('WagoService connection monitoring', () => {
     type Handler = (message: { serverId: number; topic: string; payload: Buffer }) => Promise<void>;
     const handlers = new Map<string, Handler>();
     const ingest = jest.spyOn(service.values, 'ingest').mockReturnValue(true);
-    const internals = service as unknown as {
-      enqueueConfigurationReport(id: number, payload: Buffer): void;
-      onCommandAcknowledgement(id: number, payload: Buffer): void;
-    };
-    const report = jest.spyOn(internals, 'enqueueConfigurationReport').mockImplementation(() => undefined);
-    const acknowledge = jest.spyOn(internals, 'onCommandAcknowledgement').mockImplementation(() => undefined);
+    const report = jest
+      .spyOn(service['publications'], 'enqueueConfigurationReport')
+      .mockImplementation(() => undefined);
+    const acknowledge = jest.spyOn(service['commands'], 'acknowledge').mockImplementation(() => undefined);
     jest.mocked(context.mqtt.subscribe).mockImplementation(async (serverId, topic, handler) => {
       handlers.set(topic, handler as Handler);
       // Brokers replay retained messages before the full subscription set is installed.
@@ -127,9 +123,7 @@ describe('WagoService connection monitoring', () => {
       handlers.set(topic, handler as (message: { serverId: number; topic: string; payload: Buffer }) => Promise<void>);
       return { unsubscribe: jest.fn() };
     });
-    const heartbeat = jest
-      .spyOn(service as unknown as { onHeartbeat(id: string, payload: Buffer): Promise<void> }, 'onHeartbeat')
-      .mockResolvedValue(undefined);
+    const heartbeat = jest.spyOn(service['inbound'], 'onHeartbeat').mockResolvedValue(undefined);
 
     await service.onApplicationBootstrap();
     const topic = 'attraccess/wago/v1/controllers/cc100-01/heartbeat';
@@ -143,7 +137,7 @@ describe('WagoService connection monitoring', () => {
   it('keeps the migrated broker active when an overlapping rebuild captured its previous association', async () => {
     const claimed = { ...controller(), trustState: 'claimed' as const };
     const { service, context, tables } = await createService([claimed], [], 2);
-    const rebuild = (Reflect.get(service, 'subscribeConfiguredServers') as () => Promise<void>).bind(service);
+    const rebuild = service['mqtt'].refresh.bind(service['mqtt']);
     await rebuild();
     let finish!: () => void;
     const stale = { unsubscribe: jest.fn() },
@@ -161,9 +155,7 @@ describe('WagoService connection monitoring', () => {
       if (serverId === 3 && topic.endsWith('/heartbeat')) heartbeatHandler = handler as typeof heartbeatHandler;
       return serverId === 3 ? migrated : { unsubscribe: jest.fn() };
     });
-    const heartbeat = jest
-      .spyOn(service as unknown as { onHeartbeat(id: string, payload: Buffer): Promise<void> }, 'onHeartbeat')
-      .mockResolvedValue(undefined);
+    const heartbeat = jest.spyOn(service['inbound'], 'onHeartbeat').mockResolvedValue(undefined);
     await tables.controllers.update({ id: 1 }, { mqttServerId: 3 });
     await service.refreshNetworkConnection(1);
     finish();
@@ -345,7 +337,10 @@ describe('WagoService connection monitoring', () => {
 
   it('requires a non-empty matching fingerprint', async () => {
     const { service } = await createService();
-    const matchesVerifier = Reflect.get(service, 'matchesVerifier') as (item: WagoController, value: string) => boolean;
+    const matchesVerifier = Reflect.get(service['claims'], 'matchesVerifier') as (
+      item: WagoController,
+      value: string,
+    ) => boolean;
 
     expect(matchesVerifier(controller(), '')).toBe(false);
   });
@@ -353,9 +348,7 @@ describe('WagoService connection monitoring', () => {
   it('accepts a heartbeat that omits the optional sequence', async () => {
     const claimed = { ...controller(), trustState: 'claimed' as const };
     const { service, test } = await createService([claimed]);
-    const onHeartbeat = (
-      Reflect.get(service, 'onHeartbeat') as (hardwareId: string, payload: Buffer) => Promise<void>
-    ).bind(service);
+    const onHeartbeat = service['inbound'].onHeartbeat.bind(service['inbound']);
 
     await onHeartbeat(
       claimed.hardwareId,
@@ -382,9 +375,7 @@ describe('WagoService connection monitoring', () => {
       await update({ id: claimed.id }, { mqttServerId: 3, credentialEpoch: 'new-epoch' });
       return update(where, patch, options);
     });
-    const onHeartbeat = (Reflect.get(service, 'onHeartbeat') as (id: string, payload: Buffer) => Promise<void>).bind(
-      service,
-    );
+    const onHeartbeat = service['inbound'].onHeartbeat.bind(service['inbound']);
     await onHeartbeat(
       claimed.hardwareId,
       Buffer.from(
@@ -407,9 +398,7 @@ describe('WagoService connection monitoring', () => {
     const stale = new Date(Date.now() - 5 * 60_000).toISOString();
     const claimed = { ...controller(), trustState: 'claimed' as const, lastHeartbeatAt: stale, lastSeenAt: stale };
     const { service, test } = await createService([claimed]);
-    const onHeartbeat = (Reflect.get(service, 'onHeartbeat') as (id: string, payload: Buffer) => Promise<void>).bind(
-      service,
-    );
+    const onHeartbeat = service['inbound'].onHeartbeat.bind(service['inbound']);
     // The controller reports its versions without a length limit; the columns are unbounded text.
     const runtimeVersion = `1.0.0+${'r'.repeat(300)}`;
     const protocolVersion = `1.0.0+${'p'.repeat(300)}`;
@@ -431,9 +420,7 @@ describe('WagoService connection monitoring', () => {
 
   it('keeps replacement subscriptions inert until they replace the active generation', async () => {
     const { service, context, subscriptions } = await createService([], [], 2);
-    const subscribeConfiguredServers = (Reflect.get(service, 'subscribeConfiguredServers') as () => Promise<void>).bind(
-      service,
-    );
+    const subscribeConfiguredServers = service['mqtt'].refresh.bind(service['mqtt']);
 
     await subscribeConfiguredServers();
     const firstCallback = (context.mqtt.subscribe as jest.Mock).mock.calls[0][2] as (message: {
@@ -456,9 +443,7 @@ describe('WagoService connection monitoring', () => {
     await new Promise<void>((resolve) => setImmediate(resolve));
     const message = { topic: 'attraccess/wago/discovery/cc100-01', payload: Buffer.from('{}') };
 
-    const onDiscovery = jest
-      .spyOn(service as unknown as { onDiscovery: WagoService['onDiscovery'] }, 'onDiscovery')
-      .mockResolvedValue(undefined);
+    const onDiscovery = jest.spyOn(service['inbound'], 'onDiscovery').mockResolvedValue(undefined);
     await secondCallback(message);
     expect(onDiscovery).not.toHaveBeenCalled();
 
@@ -473,9 +458,7 @@ describe('WagoService connection monitoring', () => {
   it('preserves retained state delivered before replacement subscriptions activate', async () => {
     const claimed = { ...controller(), trustState: 'claimed' as const };
     const { service, context } = await createService([claimed], [], 2);
-    const subscribeConfiguredServers = (Reflect.get(service, 'subscribeConfiguredServers') as () => Promise<void>).bind(
-      service,
-    );
+    const subscribeConfiguredServers = service['mqtt'].refresh.bind(service['mqtt']);
     await subscribeConfiguredServers();
     const retained = Buffer.from(
       JSON.stringify({
@@ -511,9 +494,7 @@ describe('WagoService connection monitoring', () => {
           };
         }),
     );
-    const subscribeConfiguredServers = (Reflect.get(service, 'subscribeConfiguredServers') as () => Promise<void>).bind(
-      service,
-    );
+    const subscribeConfiguredServers = service['mqtt'].refresh.bind(service['mqtt']);
 
     const rebuild = subscribeConfiguredServers();
     await new Promise<void>((resolve) => setImmediate(resolve));

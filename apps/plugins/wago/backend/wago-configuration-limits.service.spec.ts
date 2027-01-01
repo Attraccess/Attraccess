@@ -179,16 +179,14 @@ describe('configuration editor service limits', () => {
 
     it('refuses at publication when the controller lost the capability after the draft was checked', async () => {
       const { service, mqtt, revisions } = fixture();
-      const controller = await (
-        service as unknown as { controllers: { get: (id: number) => Promise<{ capabilities: string }> } }
-      ).controllers.get(1);
+      const controller = await service['core'].tables.controllers.get(1);
       const revision = await revisions.add({
         revision: 1,
         snapshot: canonicalSnapshot(meterFleet(1)),
         contentHash: configurationHash(meterFleet(1)),
         state: 'pending',
       });
-      const publishRevision = Reflect.get(service, 'publishRevision').bind(service) as (
+      const publishRevision = Reflect.get(service['publications'], 'publishRevision').bind(service['publications']) as (
         controller: unknown,
         revision: unknown,
       ) => Promise<unknown>;

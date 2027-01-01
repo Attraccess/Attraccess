@@ -64,14 +64,5 @@ export async function createWagoServiceFixture(
   } as unknown as PluginContext;
   const service = new WagoService(context);
   services.push(service);
-  // Unit tests invoke service methods directly, outside Nest's module lifecycle.
-  Object.assign(service, {
-    storage: tables,
-    controllers: tables.controllers,
-    settings: tables.settings,
-    enrollments: tables.enrollments,
-    drafts: tables.configurationDrafts,
-    revisions: tables.configurationRevisions,
-  });
   return { service, test, tables, context, subscriptions, open };
 }

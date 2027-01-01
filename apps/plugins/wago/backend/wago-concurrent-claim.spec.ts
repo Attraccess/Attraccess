@@ -57,16 +57,8 @@ describe('concurrent WAGO claims on two instances', () => {
     };
     const service = new WagoService(context as unknown as PluginContext);
     services.push(service);
-    Object.assign(service, {
-      storage: test.tables,
-      controllers: test.tables.controllers,
-      enrollments: test.tables.enrollments,
-      drafts: test.tables.configurationDrafts,
-      revisions: test.tables.configurationRevisions,
-      settings: test.tables.settings,
-    });
     jest
-      .spyOn(service, 'getSettings')
+      .spyOn(service['settings'], 'get')
       .mockResolvedValue({ operationalPrefix: 'attraccess/wago', defaultMqttServerId: 1 } as never);
     return { service, provider, context };
   }

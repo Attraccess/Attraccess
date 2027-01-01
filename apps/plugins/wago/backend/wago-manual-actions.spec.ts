@@ -70,18 +70,10 @@ async function fixture() {
     }),
   });
   const service = new WagoService(context);
-  Object.assign(service, {
-    storage: tables,
-    controllers: tables.controllers,
-    enrollments: tables.enrollments,
-    revisions: tables.configurationRevisions,
-    drafts: tables.configurationDrafts,
-    settings: tables.settings,
-  });
   jest
-    .spyOn(service, 'getSettings')
+    .spyOn(service['settings'], 'get')
     .mockResolvedValue({ id: 1, operationalPrefix: 'attraccess/wago', defaultMqttServerId: 2 });
-  jest.spyOn(service as never, 'subscribeConfiguredServers').mockResolvedValue(undefined as never);
+  jest.spyOn(service['mqtt'], 'refresh').mockResolvedValue(undefined);
   const acknowledge = async (topic: string, payload: object) =>
     callbacks.get(topic)?.(createMock<PluginMqttMessage>({ payload: Buffer.from(JSON.stringify(payload)) }));
   const controller = () => tables.controllers.get(7);
@@ -119,7 +111,7 @@ describe('real manual administration lifecycle boundaries', () => {
       let sent!: { id: string };
       h.publish.mockImplementation(async (_server, _topic, payload) => {
         sent = JSON.parse(payload);
-        h.service['onCommandAcknowledgement'](
+        h.service['commands'].acknowledge(
           7,
           Buffer.from(JSON.stringify({ id: sent.id, status, message: privateValue })),
         );
@@ -150,7 +142,7 @@ describe('real manual administration lifecycle boundaries', () => {
       const h = await fixture();
       h.publish.mockImplementation((_server, _topic, payload) => {
         if (earlyAck)
-          h.service['onCommandAcknowledgement'](
+          h.service['commands'].acknowledge(
             7,
             Buffer.from(JSON.stringify({ id: JSON.parse(payload).id, status: 'accepted' })),
           );
@@ -169,7 +161,7 @@ describe('real manual administration lifecycle boundaries', () => {
     const h = await fixture();
     h.publish.mockImplementation(async (_server, _topic, payload) => {
       const acknowledgement = { id: JSON.parse(payload).id, status: 'accepted' };
-      h.service['onCommandAcknowledgement'](7, Buffer.from(JSON.stringify(acknowledgement)));
+      h.service['commands'].acknowledge(7, Buffer.from(JSON.stringify(acknowledgement)));
     });
     await h.service.executeCommand({ ...command, controllerId: 7 });
     expect(JSON.parse(h.publish.mock.calls.at(-1)?.[2])).not.toHaveProperty('source');

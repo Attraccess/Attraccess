@@ -153,7 +153,7 @@ describe('WagoLiveState', () => {
       await rig.tables.controllers.insert(
         controllerRow({ id: 2, hardwareId: 'second', trustState: 'claimed', mqttServerId: 2 }),
       );
-      rig.wago['controllersChanged']();
+      rig.wago['core'].controllersChanged();
       await pass(0);
       expect(rig.live.roster).not.toBe(before);
       expect(changes).toContainEqual({ controllerId: null });

@@ -80,12 +80,8 @@ describe('WagoService configuration and commands', () => {
     ]);
     (context.mqtt.publish as jest.Mock).mockImplementation(async () => {
       const command = JSON.parse((context.mqtt.publish as jest.Mock).mock.calls[0][2]) as { id: string };
-      const acknowledge = Reflect.get(service, 'onCommandAcknowledgement') as (
-        controllerId: number,
-        payload: Buffer,
-      ) => void;
-      acknowledge.call(
-        service,
+      const commands = service['commands'];
+      commands.acknowledge(
         claimed.id,
         Buffer.from(JSON.stringify({ id: command.id, status: 'rejected', error: 'command expired' })),
       );
@@ -116,13 +112,9 @@ describe('WagoService configuration and commands', () => {
     ]);
     (context.mqtt.publish as jest.Mock).mockImplementation(() => {
       const command = JSON.parse((context.mqtt.publish as jest.Mock).mock.calls[0][2]) as { id: string };
-      const acknowledge = Reflect.get(service, 'onCommandAcknowledgement') as (
-        controllerId: number,
-        payload: Buffer,
-      ) => void;
-      acknowledge.call(service, claimed.id, Buffer.from('null'));
-      acknowledge.call(
-        service,
+      const commands = service['commands'];
+      commands.acknowledge(claimed.id, Buffer.from('null'));
+      commands.acknowledge(
         claimed.id,
         Buffer.from(JSON.stringify({ id: command.id, status: 'rejected', error: 'command expired' })),
       );
@@ -195,9 +187,7 @@ describe('WagoService configuration and commands', () => {
       reportedAt: null,
     };
     await seedRevisions(tables, [revision]);
-    const onConfigurationReported = (
-      Reflect.get(service, 'onConfigurationReported') as (controllerId: number, payload: Buffer) => Promise<void>
-    ).bind(service);
+    const onConfigurationReported = service['publications'].onConfigurationReported.bind(service['publications']);
 
     await onConfigurationReported(
       1,
@@ -223,9 +213,7 @@ describe('WagoService configuration and commands', () => {
       jest.spyOn(tables.configurationRevisions, method),
     );
     const report = { revision: 2, contentHash: 'a'.repeat(64), errors: [] };
-    const onConfigurationReported = (
-      Reflect.get(service, 'onConfigurationReported') as (controllerId: number, payload: Buffer) => Promise<void>
-    ).bind(service);
+    const onConfigurationReported = service['publications'].onConfigurationReported.bind(service['publications']);
     await onConfigurationReported(1, Buffer.from(JSON.stringify({ ...report, pad: 'x'.repeat(64 * 1024) })));
     await onConfigurationReported(
       1,
@@ -249,9 +237,7 @@ describe('WagoService configuration and commands', () => {
     };
     await seedRevisions(tables, [revision]);
     const writes = writesTo(tables.configurationRevisions);
-    const onConfigurationReported = (
-      Reflect.get(service, 'onConfigurationReported') as (controllerId: number, payload: Buffer) => Promise<void>
-    ).bind(service);
+    const onConfigurationReported = service['publications'].onConfigurationReported.bind(service['publications']);
 
     await onConfigurationReported(
       1,
@@ -270,9 +256,7 @@ describe('WagoService configuration and commands', () => {
 
   it('ignores controller rejections without field-level error details', async () => {
     const { context, service, tables } = await createService([{ ...controller(), trustState: 'claimed' as const }]);
-    const onConfigurationReported = (
-      Reflect.get(service, 'onConfigurationReported') as (controllerId: number, payload: Buffer) => Promise<void>
-    ).bind(service);
+    const onConfigurationReported = service['publications'].onConfigurationReported.bind(service['publications']);
 
     await onConfigurationReported(
       1,
@@ -298,12 +282,8 @@ describe('WagoService configuration and commands', () => {
     };
     await seedRevisions(tables, [revision]);
     const writes = writesTo(tables.configurationRevisions);
-    const withConfigurationLock = (
-      Reflect.get(service, 'withConfigurationLock') as <T>(id: number, operation: () => Promise<T>) => Promise<T>
-    ).bind(service);
-    const onConfigurationReported = (
-      Reflect.get(service, 'onConfigurationReported') as (controllerId: number, payload: Buffer) => Promise<void>
-    ).bind(service);
+    const withConfigurationLock = service['core'].configurationLocks.run.bind(service['core'].configurationLocks);
+    const onConfigurationReported = service['publications'].onConfigurationReported.bind(service['publications']);
     let releasePublish!: () => void;
     const publish = withConfigurationLock(1, () => new Promise<void>((resolve) => (releasePublish = resolve)));
     const report = onConfigurationReported(
@@ -324,10 +304,7 @@ describe('WagoService configuration and commands', () => {
     const { context, service } = await createService([first, second]);
     let releaseFirst!: () => void;
     const onConfigurationReported = jest
-      .spyOn(
-        service as unknown as { onConfigurationReported: WagoService['onConfigurationReported'] },
-        'onConfigurationReported',
-      )
+      .spyOn(service['publications'], 'onConfigurationReported')
       .mockImplementation((controllerId) =>
         controllerId === first.id ? new Promise<void>((resolve) => (releaseFirst = resolve)) : Promise.resolve(),
       );
@@ -361,15 +338,10 @@ describe('WagoService configuration and commands', () => {
     const { context, service } = await createService([claimed]);
     let releaseFirst!: () => void;
     const processed: Buffer[] = [];
-    jest
-      .spyOn(
-        service as unknown as { onConfigurationReported: WagoService['onConfigurationReported'] },
-        'onConfigurationReported',
-      )
-      .mockImplementation((_controllerId, payload) => {
-        processed.push(payload);
-        return processed.length === 1 ? new Promise<void>((resolve) => (releaseFirst = resolve)) : Promise.resolve();
-      });
+    jest.spyOn(service['publications'], 'onConfigurationReported').mockImplementation((_controllerId, payload) => {
+      processed.push(payload);
+      return processed.length === 1 ? new Promise<void>((resolve) => (releaseFirst = resolve)) : Promise.resolve();
+    });
 
     await service.onApplicationBootstrap();
 
@@ -396,15 +368,10 @@ describe('WagoService configuration and commands', () => {
     const { context, service } = await createService([claimed]);
     let releaseFirst!: () => void;
     const processed: Buffer[] = [];
-    jest
-      .spyOn(
-        service as unknown as { onConfigurationReported: WagoService['onConfigurationReported'] },
-        'onConfigurationReported',
-      )
-      .mockImplementation((_controllerId, payload) => {
-        processed.push(payload);
-        return processed.length === 1 ? new Promise<void>((resolve) => (releaseFirst = resolve)) : Promise.resolve();
-      });
+    jest.spyOn(service['publications'], 'onConfigurationReported').mockImplementation((_controllerId, payload) => {
+      processed.push(payload);
+      return processed.length === 1 ? new Promise<void>((resolve) => (releaseFirst = resolve)) : Promise.resolve();
+    });
 
     await service.onApplicationBootstrap();
 
@@ -443,15 +410,10 @@ describe('WagoService configuration and commands', () => {
     const { context, service } = await createService([claimed]);
     let releaseFirst!: () => void;
     const processed: Buffer[] = [];
-    jest
-      .spyOn(
-        service as unknown as { onConfigurationReported: WagoService['onConfigurationReported'] },
-        'onConfigurationReported',
-      )
-      .mockImplementation((_controllerId, payload) => {
-        processed.push(payload);
-        return processed.length === 1 ? new Promise<void>((resolve) => (releaseFirst = resolve)) : Promise.resolve();
-      });
+    jest.spyOn(service['publications'], 'onConfigurationReported').mockImplementation((_controllerId, payload) => {
+      processed.push(payload);
+      return processed.length === 1 ? new Promise<void>((resolve) => (releaseFirst = resolve)) : Promise.resolve();
+    });
 
     await service.onApplicationBootstrap();
 

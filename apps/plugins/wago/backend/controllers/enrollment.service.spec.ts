@@ -1,6 +1,7 @@
 import { ConflictException } from '@nestjs/common';
 import type { WagoEnrollment } from './enrollment.entity';
 import { controller, createWagoServiceFixture } from '../wago-service.test-fixture';
+import { isActiveEnrollment } from './enrollment.entity';
 import { WagoService } from './service';
 
 describe('WagoService enrollment and claim lifecycle', () => {
@@ -194,9 +195,7 @@ describe('WagoService enrollment and claim lifecycle', () => {
 
   it('serializes concurrent claims for the same controller', async () => {
     const { service } = await createService();
-    const withClaimLock = (
-      Reflect.get(service, 'withClaimLock') as <T>(id: number, operation: () => Promise<T>) => Promise<T>
-    ).bind(service);
+    const withClaimLock = service['claims']['locks'].run.bind(service['claims']['locks']);
     const started: number[] = [];
     let release!: () => void;
     const first = withClaimLock(1, async () => {
@@ -277,9 +276,7 @@ describe('WagoService enrollment and claim lifecycle', () => {
     (context.getMqttCredentialProvisioning as jest.Mock).mockReturnValue({
       revoke: jest.fn().mockResolvedValue({ instructions: ['Remove this account manually.'] }),
     });
-    const revokeEnrollment = (Reflect.get(service, 'revokeEnrollment') as (item: WagoEnrollment) => Promise<void>).bind(
-      service,
-    );
+    const revokeEnrollment = service['enrollments']['revokeEnrollment'].bind(service['enrollments']);
 
     await expect(revokeEnrollment(enrollment)).rejects.toThrow('Manual credential revocation is required');
 
@@ -458,16 +455,12 @@ describe('WagoService enrollment and claim lifecycle', () => {
     jest.spyOn(tables.controllers, 'update').mockRejectedValueOnce(claimError);
 
     await expect(service.claim(candidate.id, 'Controller', 'fingerprint')).rejects.toBe(claimError);
-    const withClaimConfigurationLock = (
-      Reflect.get(service, 'withClaimConfigurationLock') as <T>(operation: () => Promise<T>) => Promise<T>
-    ).bind(service);
-    await expect(withClaimConfigurationLock(async () => 'available')).resolves.toBe('available');
+    const claimConfiguration = service['claims']['claimConfiguration'];
+    await expect(claimConfiguration.run(0, async () => 'available')).resolves.toBe('available');
   });
 
   it('does not treat revoked enrollments as active', async () => {
     const { service } = await createService();
-    const isActiveEnrollment = Reflect.get(service, 'isActiveEnrollment') as (item: WagoEnrollment) => boolean;
-
     expect(isActiveEnrollment(enrollmentRow({ revokedAt: '2026-01-01T00:00:00.000Z' }))).toBe(false);
   });
 
@@ -478,9 +471,7 @@ describe('WagoService enrollment and claim lifecycle', () => {
       revoke: jest.fn().mockResolvedValue(undefined),
     });
     jest.spyOn(tables.enrollments, 'update').mockRejectedValue(new Error('database unavailable'));
-    const revokeEnrollment = (Reflect.get(service, 'revokeEnrollment') as (item: WagoEnrollment) => Promise<void>).bind(
-      service,
-    );
+    const revokeEnrollment = service['enrollments']['revokeEnrollment'].bind(service['enrollments']);
 
     await expect(revokeEnrollment(enrollment)).rejects.toThrow('database unavailable');
 
@@ -493,9 +484,7 @@ describe('WagoService enrollment and claim lifecycle', () => {
     const { service, context, test } = await createService([], [enrollment]);
     const revoke = jest.fn();
     (context.getMqttCredentialProvisioning as jest.Mock).mockReturnValue({ revoke });
-    const revokeEnrollment = (Reflect.get(service, 'revokeEnrollment') as (item: WagoEnrollment) => Promise<void>).bind(
-      service,
-    );
+    const revokeEnrollment = service['enrollments']['revokeEnrollment'].bind(service['enrollments']);
 
     await revokeEnrollment(enrollment);
 
