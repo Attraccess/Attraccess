@@ -100,7 +100,7 @@ Each printer belongs to at most one [resource](resources/creating-resources.md).
 
 The block for a serious error is lifted when nobody has a session on the resource and the printer has not been reachable for a minute, for example because its power was switched off. If the error is still there when the printer comes back, the resource is blocked again. Whoever gets messages about the state of the resource is told that it has recovered when the block is lifted.
 
-A cancelled or simply failed print does not block the resource. OctoPrint and Klipper run on their own computer: when that answers but the printer is switched off, the printer counts as not reachable, not as an error.
+A cancelled or simply failed print does not block the resource, and neither does a change of filament that waits for an answer. OctoPrint and Klipper run on their own computer: when that answers but the printer is switched off, the printer counts as not reachable, not as an error.
 
 ## Use the printer
 
@@ -139,7 +139,7 @@ Open **Filament**. Every spool is drawn where it is in the printer, with its mat
 - **Load** under a spool and **Unload** in the bar heat the nozzle, move the filament and clean the nozzle. That takes minutes. The bar shows the steps; you can leave the page meanwhile.
 - The **pencil** at a spool sets its material and colour, so that Attraccess suggests the right slot for a file. If a Bambu printer knows a spool by its tag, it sets both by itself and they cannot be changed. **Read tag again** makes an AMS read the tag once more.
 - With several material changers, choose one at the top. A dot marks the one in use.
-- **Dry** is offered for the AMS 2 Pro and AMS HT. Temperature and hours are suggested for the material. While it dries, no filament can be loaded; **Stop drying** always works.
+- **Dry** is offered for the AMS 2 Pro and AMS HT. Temperature and hours are suggested for the material. While it dries, no filament can be loaded or pushed and the axes do not move; **Stop drying** always works.
 - If the printer stops because of a filament problem, the bar says what to do, for example to push the filament into the print head. A Bambu printer without an AMS always asks for your hands like this. Do it and press **Try again**, or **Done, continue** if you are asked whether filament has come out. **Cancel** ends the change and switches the nozzle off. Klipper and OctoPrint printers go on with **Resume**.
 
 Printers that cannot load by themselves show how to do it by hand with **Heat**. Printers with two nozzles show their spools, but load and unload on their own screen.
@@ -153,7 +153,7 @@ Filament that is loaded, purged or extruded outside of a print is not counted an
 > [!WARNING]
 > Only heat and move a printer you stand next to. The heaters **stay on until somebody switches them off**, also when your session ends. Press **Off** before you leave.
 
-- **Temperatures:** choose a material, change the degrees with **-** and **+** or type them. During a change of filament the printer sets them itself. The nozzle takes 150 to 300 °C and the bed 30 to 110 °C, or less if the printer allows less.
+- **Temperatures:** choose a material, change the degrees with **-** and **+** or type them. During a change of filament the printer sets them itself. The nozzle takes 150 to 300 °C and the bed 30 to 110 °C, or less if the printer allows less. A number outside of that is not sent.
 - **Push filament:** push 10 or 50 mm of filament forward or pull it back. The nozzle has to be at least 170 °C hot.
 
 ### Move the axes

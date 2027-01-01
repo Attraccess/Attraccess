@@ -100,7 +100,7 @@ Jeder Drucker gehört zu höchstens einer [Ressource](resources/creating-resourc
 
 Die Sperre wegen eines schweren Fehlers wird aufgehoben, wenn niemand eine Sitzung an der Ressource hat und der Drucker seit einer Minute nicht erreichbar ist, etwa weil sein Strom abgeschaltet wurde. Besteht der Fehler noch, wenn der Drucker zurückkommt, wird die Ressource wieder gesperrt. Wer Meldungen über den Zustand der Ressource bekommt, erfährt beim Aufheben, dass sie wiederhergestellt ist.
 
-Ein abgebrochener oder einfach fehlgeschlagener Druck sperrt die Ressource nicht. OctoPrint und Klipper laufen auf einem eigenen Computer: Antwortet dieser, aber der Drucker ist ausgeschaltet, gilt der Drucker als nicht erreichbar, nicht als fehlerhaft.
+Ein abgebrochener oder einfach fehlgeschlagener Druck sperrt die Ressource nicht, ebenso wenig ein Filamentwechsel, der auf eine Antwort wartet. OctoPrint und Klipper laufen auf einem eigenen Computer: Antwortet dieser, aber der Drucker ist ausgeschaltet, gilt der Drucker als nicht erreichbar, nicht als fehlerhaft.
 
 ## Den Drucker benutzen
 
@@ -139,8 +139,8 @@ Eine geslicte Datei ist für ein Druckermodell gemacht und lässt sich nicht fü
 - **Laden** unter einer Spule und **Entladen** in der Leiste heizen die Düse, bewegen das Filament und spülen die Düse. Das dauert Minuten. Die Leiste zeigt die Schritte; Sie können die Seite inzwischen verlassen.
 - Der **Stift** an einer Spule setzt ihr Material und ihre Farbe, damit Attraccess zu einer Datei den richtigen Platz vorschlägt. Erkennt ein Bambu-Drucker eine Spule an ihrem Chip, setzt er beides selbst, und es lässt sich nicht ändern. **Chip neu lesen** lässt ein AMS den Chip noch einmal lesen.
 - Bei mehreren Materialwechslern wählen Sie oben einen aus. Ein Punkt markiert den, der benutzt wird.
-- **Trocknen** gibt es für AMS 2 Pro und AMS HT. Temperatur und Stunden sind passend zum Material vorgeschlagen. Während des Trocknens lässt sich kein Filament laden; **Trocknen beenden** geht immer.
-- Hält der Drucker wegen eines Problems mit dem Filament an, sagt die Leiste, was zu tun ist, zum Beispiel das Filament in den Druckkopf zu schieben. Ein Bambu-Drucker ohne AMS bittet immer so um Ihre Mithilfe. Klicken Sie danach auf **Noch einmal**, oder auf **Erledigt, weiter**, wenn gefragt wird, ob Filament ausgetreten ist. **Abbrechen** beendet den Wechsel und schaltet die Düse aus. Klipper- und OctoPrint-Drucker machen mit **Fortsetzen** weiter.
+- **Trocknen** gibt es für AMS 2 Pro und AMS HT. Temperatur und Stunden sind passend zum Material vorgeschlagen. Während des Trocknens lässt sich kein Filament laden oder schieben, und die Achsen bewegen sich nicht; **Trocknen beenden** geht immer.
+- Hält der Drucker wegen eines Problems mit dem Filament an, sagt die Leiste, was zu tun ist, zum Beispiel das Filament in den Druckkopf zu schieben. Ein Bambu-Drucker ohne AMS bittet immer so um Ihre Mithilfe. Klicken Sie danach auf **Erneut versuchen**, oder auf **Erledigt, weiter**, wenn gefragt wird, ob Filament ausgetreten ist. **Abbrechen** beendet den Wechsel und schaltet die Düse aus. Klipper- und OctoPrint-Drucker machen mit **Fortsetzen** weiter.
 
 Drucker, die nicht selbst laden können, zeigen, wie es mit **Heizen** von Hand geht. Drucker mit zwei Düsen zeigen ihre Spulen, geladen und entladen wird aber an ihrem eigenen Bildschirm.
 
@@ -153,7 +153,7 @@ Filament, das außerhalb eines Drucks geladen, gespült oder extrudiert wird, wi
 > [!WARNING]
 > Heizen und bewegen Sie nur einen Drucker, neben dem Sie stehen. Die Heizungen **bleiben an, bis jemand sie ausschaltet**, auch wenn Ihre Sitzung endet. Klicken Sie auf **Aus**, bevor Sie gehen.
 
-- **Temperaturen:** Wählen Sie ein Material, ändern Sie die Grad mit **-** und **+** oder tippen Sie sie ein. Während eines Filamentwechsels stellt der Drucker sie selbst ein. Die Düse nimmt 150 bis 300 °C an, das Bett 30 bis 110 °C, oder weniger, wenn der Drucker weniger erlaubt.
+- **Temperaturen:** Wählen Sie ein Material, ändern Sie die Grad mit **-** und **+** oder tippen Sie sie ein. Während eines Filamentwechsels stellt der Drucker sie selbst ein. Die Düse nimmt 150 bis 300 °C an, das Bett 30 bis 110 °C, oder weniger, wenn der Drucker weniger erlaubt. Eine Zahl außerhalb davon wird nicht gesendet.
 - **Filament bewegen:** 10 oder 50 mm Filament vorschieben oder zurückziehen. Die Düse muss mindestens 170 °C heiß sein.
 
 ### Die Achsen bewegen
