@@ -100,6 +100,8 @@ export function ResourceEntry(props: Readonly<ResourceEntryProps>) {
             onOpenHistory={onOpenHistory}
           />
         ) : null}
+        {/* The menu's room, so the dates line up in rows without one. */}
+        {!resource.introduction && since && !reason ? <span className="w-9 md:w-8" aria-hidden="true" /> : null}
       </div>
     </li>
   );
