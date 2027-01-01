@@ -1,0 +1,31 @@
+import { PropsWithChildren, useState } from 'react';
+import { SignedOutControls } from '../../components/SignedOutControls';
+import { ServerNotAvailable } from '../serverNotAvailable';
+import { OwnPageLayoutContext } from './OwnPageLayoutContext';
+
+/**
+ * The frame of the app's pages for visitors who are not signed in: the controls and the page margin of the signed-in
+ * shell. Sign-in and first-time setup render UnauthorizedLayout in here; it brings both itself and fills the screen.
+ */
+export function SignedOutLayout({ children }: PropsWithChildren) {
+  const [hasOwnLayout, setHasOwnLayout] = useState(false);
+
+  return (
+    <OwnPageLayoutContext.Provider value={setHasOwnLayout}>
+      <div className="bg-background h-[var(--vvh,100dvh)] min-h-0 flex flex-col overflow-y-auto app-scroll-container">
+        <ServerNotAvailable />
+        {!hasOwnLayout && <SignedOutControls className="self-end px-4 pt-[calc(1rem+var(--page-top-inset))]" />}
+        {/* One element in both cases, so the page is not mounted again when it reports its own layout. */}
+        <div
+          className={
+            hasOwnLayout
+              ? 'contents'
+              : 'p-4 md:p-6 lg:p-8 mb-[env(safe-area-inset-bottom)] [:root:has([data-install-banner])_&]:mb-[calc(9rem+env(safe-area-inset-bottom))]'
+          }
+        >
+          {children}
+        </div>
+      </div>
+    </OwnPageLayoutContext.Provider>
+  );
+}

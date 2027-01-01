@@ -18,9 +18,8 @@ import { EnrollLinkDialog } from './attractap/pairing/EnrollLinkDialog';
 import { MassIntroductionRedeemModal } from './mass-introduction/MassIntroductionRedeemModal';
 import { IssuedRecoveryCodesHost } from './account/two-factor/IssuedRecoveryCodesHost';
 import { PwaUpdateIndicator } from '../pwa-update/PwaUpdateIndicator';
-import { ThemeToggle } from '../components/themeToggle';
 import { PullToRefresh } from '../components/pullToRefresh';
-import { InstallAppButton, InstallAppPrompts } from '../pwa-install';
+import { InstallAppPrompts } from '../pwa-install';
 import { SessionBillingSummary } from './billing/sessionSummary/index';
 import { Layout } from './layout/layout';
 import { DashboardPinHeaderAccessory } from './dashboard/DashboardPinToggle';
@@ -239,7 +238,7 @@ export function AppLayout(props: PropsWithChildren) {
   const navigate = useNavigate();
   const { pathname } = useLocation();
   const isKiosk = pathname.startsWith('/kiosk/');
-  // A bare plugin page fills the screen on its own: no floating theme and install buttons over it.
+  // A bare plugin page fills the screen on its own: no install prompts over it.
   const isBarePluginPage = useIsBarePluginPage(pathname);
 
   const { t, language } = useTranslations({ de, en });
@@ -254,12 +253,6 @@ export function AppLayout(props: PropsWithChildren) {
         <ToastProvider>
           {/* Above every route, signed in or not: in the flow, and the full-height layouts below make room for it. */}
           <DevelopmentLicenseBanner />
-          {(!isAuthenticated || needsTwoFactorSetup) && !isBarePluginPage && (
-            <div className="fixed top-[calc(1rem+max(env(safe-area-inset-top),var(--development-license-banner-height,0px)))] right-[calc(1rem+env(safe-area-inset-right))] z-30 flex gap-1">
-              {!isKiosk && <InstallAppButton />}
-              <ThemeToggle />
-            </div>
-          )}
           <PwaUpdateIndicator />
           {!isKiosk && !isBarePluginPage && <InstallAppPrompts />}
           <ReactFlowProvider>

@@ -2,6 +2,7 @@ import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { MemoryRouter, useNavigate } from 'react-router-dom';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { Layout } from './layout';
+import { UnauthorizedLayout } from '../unauthorized/unauthorized-layout/layout';
 const state = vi.hoisted(() => ({
   authenticated: true,
   needsTwoFactorSetup: false,
@@ -43,6 +44,7 @@ vi.mock('../../components/UpdateNotificationBanner', () => ({
 vi.mock('../../components/PluginRestartBanner', () => ({
   PluginRestartBanner: () => <div>Plugin restart banner</div>,
 }));
+vi.mock('../../components/SignedOutControls', () => ({ SignedOutControls: () => <div>Signed-out controls</div> }));
 vi.mock('../serverNotAvailable', () => ({ ServerNotAvailable: () => <div>Server status</div> }));
 vi.mock('../messaging/GlobalMessagingLive', () => ({
   GlobalMessagingLive: ({ enabled }: { enabled: boolean }) => <div>Messaging {String(enabled)}</div>,
@@ -112,6 +114,25 @@ it('renders unauthenticated content with server status and disables live subscri
   expect(screen.queryByRole('complementary')).toBeNull();
   expect(screen.queryByText('License missing banner')).toBeNull();
   expect(state.live.enabled).toBe(false);
+});
+it('gives signed-out pages the normal page margin and one set of controls', () => {
+  state.authenticated = false;
+  open();
+  expect(screen.getAllByText('Signed-out controls')).toHaveLength(1);
+  expect(screen.getByText('Page contents').parentElement).toHaveClass('p-4', 'md:p-6', 'lg:p-8');
+});
+it('leaves the margin and the controls to a page that brings its own full-page layout', () => {
+  state.authenticated = false;
+  render(
+    <MemoryRouter>
+      <Layout>
+        <UnauthorizedLayout>Sign in</UnauthorizedLayout>
+      </Layout>
+    </MemoryRouter>,
+  );
+  expect(screen.getAllByText('Signed-out controls')).toHaveLength(1);
+  const page = screen.getByText('Sign in').closest('.h-\\[var\\(--vvh\\,100dvh\\)\\]');
+  expect(page?.parentElement).toHaveClass('contents');
 });
 it('keeps the mobile bars out of the unauthenticated layout below md', () => {
   state.authenticated = false;

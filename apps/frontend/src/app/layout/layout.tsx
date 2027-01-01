@@ -1,5 +1,6 @@
 import React, { useState, useCallback } from 'react';
 import { PageHeaderTitleProvider } from '@attraccess/plugins-frontend-ui';
+import { SignedOutLayout } from './SignedOutLayout';
 import { Sidebar } from './sidebar/index';
 import { MobileAppBar } from './mobile/MobileAppBar';
 import { MobileNavigation } from './mobile/MobileNavigation';
@@ -67,12 +68,7 @@ export function Layout({ children }: LayoutProps) {
   });
 
   if (!isAuthenticated) {
-    return (
-      <div className="bg-background h-[var(--vvh,100dvh)] min-h-0 flex flex-col overflow-y-auto app-scroll-container">
-        <ServerNotAvailable />
-        {children}
-      </div>
-    );
+    return <SignedOutLayout>{children}</SignedOutLayout>;
   }
 
   // --vvh tracks the visually-visible height, so the shell shrinks when the mobile
