@@ -3,12 +3,26 @@ import { BadRequestException, ConflictException } from '@nestjs/common';
 import type { PluginContext } from '@attraccess/plugins-backend-sdk';
 import { isPrivateIpv4 } from '../../shared/private-address';
 import type { WagoController } from '../controllers/entity';
+import { sharesCredentialDestination } from '../controllers/credential-destination';
 import { controllerMqttIdentity } from '../controllers/removal';
 import type { WagoService } from '../controllers/service';
 import { commandTopic, configurationDesiredTopic, normalizeOperationalPrefix } from '../protocol/index';
 import { connectionEnvironment } from '../setup/environment';
 import type { ConnectionSettings } from './device-scripts';
 import type { ConnectionChangeRecord } from './model';
+
+/**
+ * Whether a login made on the new server entry replaces the password of the previous one: two entries for one host
+ * usually lead to one broker, and going back then needs the new password.
+ */
+export async function sharesLogins(
+  context: PluginContext,
+  previousId: number,
+  next: { host: string },
+): Promise<boolean> {
+  const previous = await context.getMqttServerConfig(previousId).catch(() => null);
+  return !!previous && (await sharesCredentialDestination(previous, next).catch(() => false));
+}
 
 export async function provisionConnection(
   context: PluginContext,

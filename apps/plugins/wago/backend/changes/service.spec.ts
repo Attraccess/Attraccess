@@ -238,6 +238,13 @@ describe('updates and connection changes', () => {
     runScript.mockImplementation(answer);
   });
 
+  it('sends the new password along to go back with when both server entries are on one host', async () => {
+    const brokers = await Promise.all([1, 2].map((server) => world.context.getMqttServerConfig(server)));
+    Object.assign(brokers[1], { host: brokers[0].host, port: 8883 });
+    await change({ address: '10.0.0.7', mqttServerId: 2 });
+    expect(controller.scripts.some((script) => script.includes('$state/override'))).toBe(true);
+  });
+
   it.each([
     ['host-key-changed', 'The device at this address is not this controller.'],
     ['unreachable', 'The controller cannot be reached at this address.'],

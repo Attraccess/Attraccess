@@ -37,7 +37,7 @@ import {
   type RuntimeBundle,
   type SwitchStatus,
 } from './device-scripts';
-import { connectionInput, provisionConnection } from './connection';
+import { connectionInput, provisionConnection, sharesLogins } from './connection';
 import type { ChangeKind, ConnectionChangeRecord, UpdateChange } from './model';
 
 const SCAN_EVERY_MS = 30_000;
@@ -414,6 +414,7 @@ export class WagoChangeService implements OnApplicationBootstrap, OnModuleDestro
       const broker = await this.context.getMqttServerConfig(mqttServerId);
       if (!broker) throw new NotFoundException(`MQTT server ${mqttServerId} not found`);
       assertCommissioningBroker(broker);
+      value.renewed ||= await sharesLogins(this.context, previous, broker);
       const status = await this.status(lock, login);
       if (status.state === 'running') throw new ConflictException(BUSY_MESSAGE);
       const profile = releaseProfile((await this.artifacts.current()) ?? {});
@@ -455,7 +456,8 @@ export class WagoChangeService implements OnApplicationBootstrap, OnModuleDestro
         { id: access.sessionId },
         { mqttServerId: value.mqttServerId, updatedAt: new Date().toISOString() },
       );
-    if (!value.renewed) await this.wago.retireLogin(controllerId, value.previousMqttServerId);
+    const { mqttServerId: next, previousMqttServerId: previous } = value;
+    if (next !== previous) await this.wago.retireLogin(controllerId, previous);
     await this.forget(controllerId, 'connection');
     await this.wago.refreshNetworkConnection(controllerId).catch(() => undefined);
     await this.audit(controllerId, 'wago.network_change', value, 'succeeded');
