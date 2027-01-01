@@ -80,7 +80,7 @@ describe('LicenseModules', () => {
 
     await userEvent.click(await switchOf(/Billing/));
     expect(screen.getByRole('alertdialog', { name: 'Switch off Billing?' })).toHaveTextContent(
-      'They are never charged later.',
+      'A session that ends or starts while billing is switched off is never charged later.',
     );
     expect(setLicenseModuleEnabled).not.toHaveBeenCalled();
 
