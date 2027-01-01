@@ -51,7 +51,7 @@ Every code works once. Attraccess then sends you an email that says how many are
 
 ## Create an account
 
-**You got an invitation by email:** open the link, choose a password and select **Accept Invitation**. You are signed in.
+**You got an invitation by email:** open the link, choose a password and select **Accept invitation**. You are signed in.
 
 **Without an invitation:**
 

@@ -51,7 +51,7 @@ Jeder Code funktioniert einmal. Danach sagt Ihnen eine E-Mail, wie viele noch ü
 
 ## Ein Konto erstellen
 
-**Sie haben eine Einladung per E-Mail erhalten:** Öffnen Sie den Link, wählen Sie ein Passwort und dann **Einladung akzeptieren**. Sie sind angemeldet.
+**Sie haben eine Einladung per E-Mail erhalten:** Öffnen Sie den Link, wählen Sie ein Passwort und dann **Einladung annehmen**. Sie sind angemeldet.
 
 **Ohne Einladung:**
 
