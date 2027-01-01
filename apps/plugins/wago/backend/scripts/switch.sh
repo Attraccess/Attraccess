@@ -36,11 +36,24 @@ install_file() { cp "$1" "$2.next" && chmod "${3:-600}" "$2.next" && mv "$2.next
 
 enable() { : > "$config/runtime-enabled" && chmod 600 "$config/runtime-enabled"; }
 
+note() { echo "$(date '+%T') $*" >> "$state/switch.log"; }
+
 finish() {
+	note "$1"
 	put result "$1"
 	rm -f "$boot" "$data/reported"
 	rm -rf "$state/next" "$previous" "$state/bundle.tar" "$state/load-output"
 	sync
+}
+
+# The supervisor of the other version may still be checking and hold the controller lock for a while: try again.
+start_runtime() {
+	tries=1
+	until "$hook" start </dev/null >/dev/null 2>>"$state/switch.log" 7>&-; do
+		test "$tries" -lt 12 || return 1
+		tries=$((tries + 1))
+		sleep "${WAGO_SWITCH_RETRY:-5}"
+	done
 }
 
 lock_install() {
@@ -84,7 +97,7 @@ switch_over() {
 	sh "$state/create.sh" "$(cat "$state/image")" >/dev/null || return 1
 	enable || return 1
 	exec 9>&-
-	"$hook" start </dev/null >/dev/null 7>&- || return 1
+	start_runtime || return 1
 	reason=not-reported
 	waited=0
 	until test -s "$data/reported"; do
@@ -159,7 +172,8 @@ restore() {
 	fi
 	test "$ok" = 1 && enable
 	exec 9>&-
-	"$hook" start </dev/null >/dev/null 7>&- || ok=0
+	test "$ok" = 1 || note 'the previous container or settings could not be put back'
+	start_runtime || { ok=0; note "the boot hook failed"; }
 	test "$ok" = 1 && test "$(docker inspect --format '{{.State.Running}}' attraccess-wago)" = true || ok=0
 	if test "$ok" = 1; then finish "restored $code"; else finish "restore-failed $code"; fi
 }
@@ -173,6 +187,7 @@ run() {
 	exec 7<>"$state/switch.lock"
 	flock -n 7 || exit 0
 	test "$(phase)" = staged || exit 0
+	: > "$state/switch.log"
 	put phase starting
 	trap '' HUP INT
 	if ! boot_hook || ! lock_install; then
@@ -180,7 +195,7 @@ run() {
 		exit 1
 	fi
 	put phase switching
-	if switch_over; then accept; else restore "$reason"; fi
+	if switch_over; then accept; else note "$reason"; restore "$reason"; fi
 }
 
 recover() {

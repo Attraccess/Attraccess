@@ -22,6 +22,7 @@ jest.setTimeout(180_000);
 
 // A power cut as far as the switch can tell: its process is gone right after it created the new container.
 const cutPower = `#!/bin/sh
+if test "$FAULT" = busy-once && test "$3" = start && test ! -f "$FIXTURE_ROOT/busy"; then : > "$FIXTURE_ROOT/busy"; exit 1; fi
 "$FIXTURE_ROOT/bin/docker-shim" "$@" || exit "$?"
 test "$FAULT" = power-cut && test "$3" = create || exit 0
 pid=$PPID
@@ -40,7 +41,7 @@ describe('runtime switch with automatic way back (isolated FW31 fixture)', () =>
   const bootHook = 'etc/rc.d/S99_zy_attraccess_wago_switch';
   const exists = (path: string) => existsSync(join(fixture.root, path));
   const succeeds = (script: string, fault = '', input?: Buffer) => {
-    const result = fixture.run(`export WAGO_SWITCH_WAIT=4\n${script}`, fault, input);
+    const result = fixture.run(`export WAGO_SWITCH_WAIT=4 WAGO_SWITCH_RETRY=0\n${script}`, fault, input);
     expect({ status: result.status, stderr: result.stderr }).toEqual({ status: 0, stderr: '' });
     return result.stdout;
   };
@@ -66,7 +67,7 @@ describe('runtime switch with automatic way back (isolated FW31 fixture)', () =>
     fixture.file('bundle/image-reference', image + '\n');
     fixture.file('bundle/image.tar', 'fixture image bytes');
     const files = ['-cf', join(fixture.root, 'bundle.tar'), '-C', join(fixture.root, 'bundle')];
-    const tar = spawnSync('/usr/bin/tar', [...files, 'image-reference', 'image.tar']);
+    const tar = spawnSync('tar', [...files, 'image-reference', 'image.tar']);
     expect(tar.status).toBe(0);
     fixture.setContainers([
       { id: 'old-id', name: 'attraccess-wago', running: true, restart: 'no', imageId: 'sha256:old' },
@@ -120,6 +121,15 @@ describe('runtime switch with automatic way back (isolated FW31 fixture)', () =>
     expect(exists(config + '/runtime-enabled')).toBe(true);
     expect(exists(bootHook)).toBe(false);
     expect(status()).toEqual({ state: 'restored', reason, token });
+  });
+
+  it('starts the runtime again when the supervisor of the other version still holds the controller', async () => {
+    prepare();
+    stage();
+    // The boot hook fails once, as it does while another supervisor's check holds the controller lock.
+    launch('busy-once');
+    expect(await finished()).toBe('done');
+    expect(exists('busy')).toBe(true);
   });
 
   const connection: ConnectionSettings = {
