@@ -144,8 +144,10 @@ void Display::updateFooter()
     }
     // The step overlay sits below the footer on the top layer (StepModal::show places it there).
     lv_obj_t *footer = lv_obj_get_parent(Display::deviceNameLabel);
-    lv_obj_set_flag(footer, LV_OBJ_FLAG_HIDDEN,
-                    Display::activeScreen == &Display::sessionSummaryScreen && !Display::stepModal.isOpen());
+    // The tabs of a plugin page take the place of the footer.
+    const bool ownBottom = Display::activeScreen == &Display::sessionSummaryScreen ||
+                           (Display::activeScreen == &Display::pluginScreen && Display::pluginScreen.hasTabs());
+    lv_obj_set_flag(footer, LV_OBJ_FLAG_HIDDEN, ownBottom && !Display::stepModal.isOpen());
 
     const auto now = WallClock::now();
     const bool bigClockShown = Display::activeScreen == &Display::lockscreen ||

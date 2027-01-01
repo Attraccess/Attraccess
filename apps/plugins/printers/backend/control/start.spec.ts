@@ -80,6 +80,17 @@ describe('starting a file', () => {
     expect(rig.dispatch).not.toHaveBeenCalled();
   });
 
+  it('does not start over a change of filament that began while the file travelled', async () => {
+    slowUpload();
+    expect(await start()).toBe('sending');
+    device.report({ filament: { operation: { step: 'loading', slot: 1 }, changers: [], problem: null } });
+    arrive();
+    await soon();
+    expect(device.commands).toEqual([]);
+    expect(rig.dispatch).toHaveBeenCalledTimes(1);
+    expect(await pending()).toBeNull();
+  });
+
   it('tells the person when it fails after the answer', async () => {
     slowUpload();
     expect(await start()).toBe('sending');
@@ -236,6 +247,13 @@ describe('starting a file', () => {
       expect(device.uploads).toEqual([]);
     },
   );
+
+  it('does not start while a change of filament waits for an answer', async () => {
+    const problem = { code: 'waiting' as const, text: null, answers: ['retry' as const, 'abort' as const] };
+    device.report({ filament: { operation: null, changers: [], problem } });
+    expect(await code(start())).toBe('filament_waiting');
+    expect(device.uploads).toEqual([]);
+  });
 
   it('ignores a slot for a filament the plate does not use', async () => {
     device.report({ materials: [slot(0), slot(1)] });

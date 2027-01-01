@@ -5,6 +5,9 @@ import {
   READER_UI_BUTTON_ICONS,
   READER_UI_BUTTON_VARIANTS,
   READER_UI_CALENDAR_MARKS,
+  READER_UI_CANVAS,
+  READER_UI_CANVAS_ALIGN,
+  READER_UI_CANVAS_COLORS,
   READER_UI_COMPONENTS,
   READER_UI_DETAILS_TEXTS_VERSION,
   READER_UI_SCREEN_DISMISS_REASONS,
@@ -22,6 +25,7 @@ import {
   READER_UI_SLOTS,
   READER_UI_SLOT_NODE_BUDGET,
   READER_UI_STEP_KINDS,
+  READER_UI_SYMBOLS,
   READER_UI_TEXT_STYLES,
   READER_UI_TIMING,
   READER_UI_TONES,
@@ -33,6 +37,8 @@ const header = firmwareUi('ui_schema.hpp');
 const record = firmwareUi('ui_record.cpp');
 const screenHeader = firmwareUi('ui_screen_schema.hpp');
 const screenRecord = firmwareUi('ui_screen_record.cpp');
+const canvasParse = firmwareUi('ui_canvas_parse.cpp');
+const canvasRecord = firmwareUi('ui_canvas_record.hpp');
 const stepParse = firmwareUi('ui_step_parse.hpp');
 
 /** Source between two markers, so a string compare is attributed to the right parser. */
@@ -171,6 +177,29 @@ describe('ui_schema.hpp parity with the SDK', () => {
       expect(limit('MAX_TIMELINE_LEGEND')).toBe(READER_UI_SCREEN_LIMITS.maxTimelineLegend);
       expect(limit('READER_ANSWER_TIMEOUT_MS')).toBe(READER_UI_SCREEN_TIMING.readerAnswerTimeoutMs);
       expect(str('BACK_ACTION', screenHeader)).toBe(READER_UI_BACK_ACTION);
+    });
+
+    it('matches the canvas and the frame with tabs', () => {
+      expect(limit('MAX_SCREEN_PAYLOAD_BYTES')).toBe(READER_UI_SCREEN_LIMITS.maxTabsPayloadBytes);
+      expect(limit('MAX_SCREEN_TABS')).toBe(READER_UI_SCREEN_LIMITS.maxTabs);
+      expect(limit('MAX_TAB_CHARS')).toBe(READER_UI_SCREEN_LIMITS.maxTabChars);
+      expect(limit('MAX_STATUS_CHARS')).toBe(READER_UI_SCREEN_LIMITS.maxStatusChars);
+      expect(limit('CANVAS_WIDTH')).toBe(READER_UI_CANVAS.width);
+      expect(limit('CANVAS_HEIGHT')).toBe(READER_UI_CANVAS.height);
+      expect(limit('MAX_CANVAS_SHAPES')).toBe(READER_UI_CANVAS.maxShapes);
+      expect(limit('MAX_LINE_POINTS')).toBe(READER_UI_CANVAS.maxLinePoints);
+    });
+
+    // Colours, places and styles go over the wire as their position.
+    it('lists canvas colours, symbols and places in the order of the SDK', () => {
+      const words = (source: string, name: string) =>
+        [...(new RegExp(`enum class ${name}[^{]*\\{([^}]*)\\}`).exec(source)?.[1] ?? '').matchAll(/\w+/g)].map(
+          ([word]) => word.replace(/(?!^)[A-Z]/g, '-$&').toLowerCase(),
+        );
+      expect(words(screenHeader, 'CanvasColor')).toEqual([...READER_UI_CANVAS_COLORS, 'count']);
+      expect(words(screenHeader, 'Symbol')).toEqual(['none', ...READER_UI_SYMBOLS]);
+      expect(words(canvasRecord, 'ShapeAlign')).toEqual([...READER_UI_CANVAS_ALIGN]);
+      expect(cStringArray(canvasParse, 'SYMBOL_NAMES')).toEqual([...READER_UI_SYMBOLS]);
     });
 
     it('knows exactly the SDK button looks, text styles, legend kinds, cells and marks', () => {

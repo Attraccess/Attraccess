@@ -512,6 +512,19 @@ The reader acknowledges these messages, like every message of the server, with `
   LVGL pool keeps its 32 KB reserve (`ui::poolHasRoomForScreen`); otherwise the user gets a message and the server
   `unrenderable`. `tests/lvgl-memory` measures the pages.
 
+Since 2.33.0 (ATT-2008) the reader announces `capabilities.ui.screens: {"version": 2}`. Servers send the following only
+to such readers:
+
+- **`canvas`**, alone in `body`: shapes the server has measured, drawn by one LVGL object (`ui_canvas.cpp`, its symbols in
+  `ui_symbols.cpp`, the parser in `ui_canvas_parse.cpp`). It covers 456 x 346 pixels and holds at most 72 shapes. Keys of a
+  shape: `b` box, `l` line or `a` part of a ring; `f` fill, `e` edge, `g` width, `r` radius, `x` text, `z` style, `h`
+  alignment, `m` several lines, `c` colour, `y` symbol, `n` fill level, `i` id, `v` value, `d` disabled. A shape outside of
+  the canvas or an unknown symbol makes the whole screen invalid.
+- **`tabs`** (1 to 4) at the bottom in place of `actions`, and with them `status` beside the title and `headerButton`. The
+  device footer is hidden on these screens. The payload may have 3584 bytes instead of 3072.
+- **Refreshing.** The server may send a higher `revision` without a tap. It is no answer, does not restart the sign-in
+  countdown, and is kept until the finger on the display is lifted.
+
 `src/display/ui/ui_screen_flow.hpp` holds the rules for taps and answers, `ui_screen_record.cpp` the parser,
 `ui_screen_builder.cpp` the drawing and `src/application/application_plugin_screen.cpp` connects them. The payloads in
 `tests/ui-fixtures/screens` are drawn by `tests/display-theme/plugin_screens.cpp`; with a directory as argument it writes

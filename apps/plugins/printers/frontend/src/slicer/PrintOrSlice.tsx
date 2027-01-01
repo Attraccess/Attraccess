@@ -7,6 +7,9 @@ import { usePrinterTranslations } from '../i18n';
 import { MainAction } from './MainAction';
 import { printObstacle } from './printObstacle';
 
+/** What is seen and answered on the page of the resource. */
+const AT_THE_RESOURCE = ['busy', 'filament', 'filamentHelp'];
+
 export function PrintOrSlice({
   context,
   view,
@@ -52,7 +55,7 @@ export function PrintOrSlice({
   const print = {
     why: obstacle && t(`slicer.check.cannotStart.${obstacle}`),
     // After a start its note has the way there already.
-    more: obstacle === 'busy' && !isStarted ? toResource : null,
+    more: obstacle !== null && AT_THE_RESOURCE.includes(obstacle) && !isStarted ? toResource : null,
     onPress: onPrint,
   };
   return (

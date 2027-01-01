@@ -94,7 +94,7 @@ export function plateObstacles(
   const obstacles: string[] = [];
   if (misplaced) obstacles.push(t(`slicer.problem.${misplaced.issue}`, { name: misplaced.name }));
   if (refused) {
-    const slot = slotName(refused.name, t);
+    const slot = slotName(refused, t);
     obstacles.push(t('slicer.problem.not_offered', { slot, type: refused.type ?? '' }));
   }
   return obstacles;

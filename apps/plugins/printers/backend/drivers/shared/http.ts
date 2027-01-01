@@ -1,4 +1,5 @@
 // HTTP against a printer: a time limit, no redirects (credentials never travel to another host), a size limit.
+import { request } from 'node:http';
 import { PrinterError, type CommandResult } from '../contract';
 
 export interface PrinterRequest extends Omit<RequestInit, 'redirect' | 'signal'> {
@@ -36,6 +37,32 @@ export async function printerFetch(url: URL | string, { timeoutMs, ...init }: Pr
     if (error instanceof PrinterError) throw error;
     throw new PrinterError(wasNotSent(error) ? 'unreachable' : 'timeout');
   }
+}
+
+/**
+ * A POST that may be answered later than the five minutes `fetch` waits at most. Gives the status; follows no redirect.
+ * Throws like `printerFetch`.
+ */
+export function postSlowly(url: string, headers: Record<string, string>, timeoutMs: number): Promise<number> {
+  return new Promise((resolve, reject) => {
+    let isConnected = false;
+    const sent = request(
+      url,
+      {
+        method: 'POST',
+        agent: false,
+        signal: AbortSignal.timeout(timeoutMs),
+        headers: { ...headers, 'Content-Length': 0 },
+      },
+      (response) => {
+        response.on('error', () => undefined).resume();
+        resolve(response.statusCode ?? 0);
+      },
+    );
+    sent.on('socket', (socket) => socket.once('connect', () => (isConnected = true)));
+    sent.on('error', () => reject(new PrinterError(isConnected ? 'timeout' : 'unreachable')));
+    sent.end();
+  });
 }
 
 /** Maps the status of a refused request to a `PrinterError`. */

@@ -1,14 +1,14 @@
 # 3D-Drucker
 
-<!-- llms-description: Bambu-Lab-, Prusa-, OctoPrint- und Klipper-Drucker anbinden: Fortschritt, Pausieren und Abbrechen, eigene Dateien, Druckverlauf, Materialabrechnung, Flows und Lesegerät. -->
+<!-- llms-description: Bambu-Lab-, Prusa-, OctoPrint- und Klipper-Drucker anbinden: Fortschritt, Pausieren und Abbrechen, Filament und Heizen, eigene Dateien, Druckverlauf, Materialabrechnung, Flows und Lesegerät. -->
 
-Mit dem Plugin **3D-Drucker** sehen Mitglieder ihren Druck auf der Seite der Ressource und am Lesegerät, pausieren ihn, brechen ihn ab und starten eigene geslicte Dateien. Verwalter bekommen den Verlauf aller Drucke, den Materialverbrauch und Meldungen, wenn etwas schiefgeht. Alles bleibt in Ihrem Netzwerk: eine Cloud eines Herstellers wird nicht benutzt.
+Mit dem Plugin **3D-Drucker** sehen Mitglieder ihren Druck auf der Seite der Ressource und am Lesegerät, pausieren ihn, brechen ihn ab, wechseln das Filament, bewegen und heizen den Drucker und starten eigene geslicte Dateien. Verwalter bekommen den Verlauf aller Drucke, den Materialverbrauch und Meldungen, wenn etwas schiefgeht. Alles bleibt in Ihrem Netzwerk: eine Cloud eines Herstellers wird nicht benutzt.
 
 ```mermaid
 flowchart LR
   accTitle: Attraccess liest den Drucker und gibt Befehle berechtigter Personen an ihn weiter
   member[Mitglied<br/>Web oder Lesegerät] --> attraccess[Attraccess]
-  attraccess -->|"starten, pausieren,<br/>abbrechen"| printer[3D-Drucker]
+  attraccess -->|"starten, pausieren, abbrechen,<br/>Filament, bewegen, heizen"| printer[3D-Drucker]
   printer -->|"Zustand, Fortschritt,<br/>Temperaturen"| attraccess
 ```
 
@@ -16,7 +16,7 @@ flowchart LR
 > Nur verfügbar, wenn das Plugin **3D-Drucker** installiert ist, siehe [Plugins installieren](plugins/installing-plugins.md). Zum Hinzufügen und Einrichten von Druckern brauchen Sie die Berechtigung **3D-Drucker verwalten** (`printers.manage`); Ressourcenverwalter und Administratoren haben sie.
 
 > [!WARNING]
-> Ein Start aus der Ferne bewegt eine echte Maschine. Jemand muss prüfen, ob das Druckbett leer und sauber ist. Attraccess ist **keine Sicherheitsfunktion**: Es ersetzt weder Aufsicht noch Brandschutz.
+> Ein Start aus der Ferne bewegt eine echte Maschine, ebenso die Schaltflächen für Filament, Bewegen und Heizen. Jemand muss am Drucker sein und prüfen, dass nichts im Weg ist und das Druckbett leer und sauber ist. **Attraccess schaltet Heizungen nicht von selbst aus**, auch nicht am Ende der Sitzung. Attraccess ist **keine Sicherheitsfunktion**: Es ersetzt weder Aufsicht noch Brandschutz.
 
 ## Einen Drucker hinzufügen
 
@@ -54,7 +54,7 @@ Schalten Sie PrusaLink am Drucker ein. Geben Sie Adresse, Benutzername (in der R
 
 ### OctoPrint
 
-Geben Sie die Adresse von OctoPrint ein. Klicken Sie auf **Schlüssel bei OctoPrint anfordern** und bestätigen Sie die Anfrage in OctoPrint, oder fügen Sie einen API-Schlüssel aus dessen Einstellungen ein.
+Geben Sie die Adresse von OctoPrint ein. Klicken Sie auf **Schlüssel bei OctoPrint anfordern** und bestätigen Sie die Anfrage in OctoPrint, oder fügen Sie einen API-Schlüssel aus dessen Einstellungen ein. Zum Bewegen, Extrudieren und Heizen braucht der Benutzer des Schlüssels in OctoPrint die Berechtigung **Control**.
 
 ### Klipper (Moonraker)
 
@@ -62,16 +62,25 @@ Geben Sie die Adresse des Klipper-Rechners ein. Der Port ist 7125, sofern Sie ih
 
 ## Was welche Marke kann
 
-| Funktion                         | Bambu Lab                      | PrusaLink           | OctoPrint         | Klipper                                          |
-| -------------------------------- | ------------------------------ | ------------------- | ----------------- | ------------------------------------------------ |
-| Pausieren, fortsetzen, abbrechen | Ja, im Developer Mode          | Ja                  | Ja                | Ja                                               |
-| Dateien hochladen und starten    | `.gcode.3mf`, `.3mf`, `.gcode` | `.bgcode`, `.gcode` | `.gcode`, `.gco`  | `.gcode`                                         |
-| Kamera (Standbilder)             | Serien A1 und P1               | Wenn vorhanden      | Wenn eingerichtet | Wenn eingerichtet                                |
-| Licht                            | Ja                             | Nein                | Nein              | Ein Power-Gerät oder Ausgangs-Pin namens „light“ |
-| Material wählen (Plätze)         | Mit AMS                        | Nein                | Nein              | Nein                                             |
-| Schichten                        | Ja                             | Nein                | Nein              | Wenn der Slicer sie schreibt                     |
+| Funktion                                | Bambu Lab                                             | PrusaLink           | OctoPrint            | Klipper                                                                             |
+| --------------------------------------- | ----------------------------------------------------- | ------------------- | -------------------- | ----------------------------------------------------------------------------------- |
+| Pausieren, fortsetzen, abbrechen        | Ja, im Developer Mode                                 | Ja                  | Ja                   | Ja                                                                                  |
+| Dateien hochladen und starten           | `.gcode.3mf`, `.3mf`, `.gcode`                        | `.bgcode`, `.gcode` | `.gcode`, `.gco`     | `.gcode`                                                                            |
+| Kamera (Standbilder)                    | Serien A1 und P1                                      | Wenn vorhanden      | Wenn eingerichtet    | Wenn eingerichtet                                                                   |
+| Licht                                   | Ja                                                    | Nein                | Nein                 | Ein Power-Gerät oder Ausgangs-Pin namens „light“                                    |
+| Material wählen (Plätze)                | Mit AMS                                               | Nein                | Nein                 | Mit Happy Hare oder AFC                                                             |
+| Geladene Plätze anzeigen                | AMS, AMS lite, AMS 2 Pro, AMS HT, externe Spule       | Nein                | Nein                 | Gates von Happy Hare, Lanes von AFC                                                 |
+| Filament laden und entladen             | Ja, nicht bei zwei Düsen                              | Nein                | Nein                 | Mit Happy Hare oder AFC, sonst mit den Makros `LOAD_FILAMENT` und `UNLOAD_FILAMENT` |
+| Material und Farbe eines Platzes ändern | Ja, nicht bei Spulen, die der Drucker am Chip erkennt | Nein                | Nein                 | Mit Happy Hare oder AFC                                                             |
+| Spule neu einlesen                      | Plätze eines AMS                                      | Nein                | Nein                 | Nein                                                                                |
+| Filament trocknen                       | AMS 2 Pro und AMS HT                                  | Nein                | Nein                 | Nein                                                                                |
+| Extrudieren und zurückziehen            | Ja, nicht bei zwei Düsen                              | Nein                | Ja                   | Ja                                                                                  |
+| Grundstellung und Achsen bewegen        | Ja                                                    | Nein                | Ja                   | Ja                                                                                  |
+| Temperatur der Düse                     | Ja, nicht bei zwei Düsen                              | Nein                | Ja, aktives Werkzeug | Ja                                                                                  |
+| Temperatur des Betts                    | Ja                                                    | Nein                | Ja                   | Ja                                                                                  |
+| Schichten                               | Ja                                                    | Nein                | Nein                 | Wenn der Slicer sie schreibt                                                        |
 
-Schaltflächen für etwas, das ein Drucker nicht kann, werden nicht angezeigt.
+Schaltflächen für etwas, das ein Drucker nicht kann, werden nicht angezeigt. Bambu-Drucker mit zwei Düsen sind H2D, H2D Pro, H2C und X2D: Was die Tabelle dort ausnimmt, geht am Bildschirm des Druckers.
 
 ## Einen Drucker einer Ressource zuordnen
 
@@ -79,27 +88,30 @@ Jeder Drucker gehört zu höchstens einer [Ressource](resources/creating-resourc
 
 | Einstellung                                                          | Bedeutung                                                                                             | Vorgabe    |
 | -------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- | ---------- |
-| **Mitglieder dürfen pausieren, fortsetzen und abbrechen**            | Mit laufender Sitzung                                                                                 | An         |
+| **Mitglieder dürfen den Drucker steuern**                            | Pausieren, Fortsetzen, Abbrechen, Licht, Filament, Bewegung und Temperaturen, mit laufender Sitzung   | An         |
 | **Mitglieder dürfen Dateien hochladen und starten**                  | Starten braucht eine laufende Sitzung                                                                 | An         |
 | **Mitglieder sehen die Kamera**                                      | Mit laufender Sitzung                                                                                 | An         |
 | **Ein Druck ohne Sitzung**                                           | **Nichts tun**, **Die Verantwortlichen benachrichtigen** oder **Den Druck pausieren**, nach 5 Minuten | Nichts tun |
 | **Ressource sperren, solange der Drucker einen schweren Fehler hat** | Die Ressource braucht Aufmerksamkeit, bis der Drucker sich erholt                                     | An         |
 | **Ressource auch sperren, solange der Drucker nicht erreichbar ist** | Dasselbe, wenn der Drucker nicht antwortet                                                            | Aus        |
 
+> [!NOTE]
+> **Mitglieder dürfen den Drucker steuern** hieß bisher **Mitglieder dürfen pausieren, fortsetzen und abbrechen**. Wo die Einstellung an ist, können Mitglieder jetzt auch das Filament wechseln und den Drucker bewegen und heizen. Schalten Sie sie aus, wenn Sie das nicht möchten; dann können sie auch nicht mehr pausieren oder abbrechen.
+
 **Lassen Sie die letzte Einstellung aus, wenn eine Sitzung an der Ressource den Strom des Druckers schaltet.** Mitglieder können eine gesperrte Ressource nicht starten, der Drucker bliebe also ausgeschaltet. Das Häkchen **Ressource als ungesund markieren, solange ein Gerät nicht erreichbar oder gestört ist** im [einfachen Modus](flows/simple-mode.md#den-zustand-der-geräte-überwachen) wirkt genauso, wenn der Drucker dort eines der Geräte ist.
 
 Die Sperre wegen eines schweren Fehlers wird aufgehoben, wenn niemand eine Sitzung an der Ressource hat und der Drucker seit einer Minute nicht erreichbar ist, etwa weil sein Strom abgeschaltet wurde. Besteht der Fehler noch, wenn der Drucker zurückkommt, wird die Ressource wieder gesperrt. Wer Meldungen über den Zustand der Ressource bekommt, erfährt beim Aufheben, dass sie wiederhergestellt ist.
 
-Ein abgebrochener oder einfach fehlgeschlagener Druck sperrt die Ressource nicht. OctoPrint und Klipper laufen auf einem eigenen Computer: Antwortet dieser, aber der Drucker ist ausgeschaltet, gilt der Drucker als nicht erreichbar, nicht als fehlerhaft.
+Ein abgebrochener oder einfach fehlgeschlagener Druck sperrt die Ressource nicht, ebenso wenig ein Filamentwechsel, der auf eine Antwort wartet. OctoPrint und Klipper laufen auf einem eigenen Computer: Antwortet dieser, aber der Drucker ist ausgeschaltet, gilt der Drucker als nicht erreichbar, nicht als fehlerhaft.
 
 ## Den Drucker benutzen
 
-Öffnen Sie die Ressource. Die Karte **3D-Drucker** zeigt Zustand, Fortschritt, Restzeit, Temperaturen, Kamera und das bisher verbrauchte Material.
+Öffnen Sie die Ressource. Die Karte **3D-Drucker** liegt unter der für Ihre Sitzung. Oben nennt sie den Drucker, seinen Zustand und die Temperaturen und schaltet das Licht. Darunter gibt es bis zu vier Ansichten: **Drucken**, **Filament**, **Heizen** und **Bewegen**. Sie sehen nur, was Ihr Drucker kann und Sie dürfen. **Drucken** zeigt Fortschritt, Restzeit, das bisher verbrauchte Material und die Kamera.
 
 ![Die Karte „3D-Drucker“ auf der Seite einer Ressource während eines laufenden Drucks](../../../_media/app/de/printers-machine.webp)
 
 - Ohne laufende Sitzung sehen Sie nur Zustand, Fortschritt und Restzeit.
-- Mit einer Sitzung können Sie pausieren, fortsetzen und abbrechen, wenn die Druckereinstellungen es erlauben.
+- Mit einer Sitzung können Sie pausieren, fortsetzen und abbrechen, das Filament wechseln, bewegen und heizen, wenn die Druckereinstellungen es erlauben.
 - Verwalter, also Personen mit **3D-Drucker verwalten** oder Wartungsrecht für die Ressource, dürfen ohne Sitzung alles außer einen Druck starten: Zum **Starten** brauchen auch sie, wie alle anderen, eine laufende Sitzung.
 
 ### Eine eigene Datei drucken
@@ -108,7 +120,7 @@ Ein Drucker druckt geslicte Dateien: aus Ihrem eigenen Slicer oder in Attraccess
 
 1. Klicken Sie auf **Datei drucken**. Unter **Bereit für** den Drucker stehen Ihre Dateien, die zu ihm passen, mit Druckzeit und Material, soweit die Datei sie nennt.
 2. Wählen Sie eine aus oder klicken Sie auf **Datei hochladen**.
-3. Bei mehreren Materialplätzen wählen Sie den Platz für jede Farbe der Datei.
+3. Bei mehreren Materialplätzen wählen Sie den Platz für jede Farbe der Datei. Bei einem Klipper-Drucker teilt Attraccess Ihre Wahl vor dem Start Happy Hare oder AFC mit; sie wirkt, wenn der G-Code der Datei seine Werkzeuge anwählt (`T0`, `T1`), wie es Dateien für einen Materialwechsler tun.
 4. Prüfen Sie das Druckbett und setzen Sie den Haken bei **Das Druckbett ist leer und sauber**. Bei einer in Attraccess geslicten Datei nennt der Text auch die Druckplatte, die darauf liegen muss. Meldet der Drucker eine andere Düse als die, für die die Datei geslict wurde, erscheint eine Warnung.
 5. Klicken Sie auf **Druck starten**.
 
@@ -123,6 +135,44 @@ Dauert der Druck länger, als Ihre Sitzung läuft, bevor sie [automatisch endet]
 Wer die Ressource starten darf, kann Dateien auch **ohne** Sitzung hochladen und ansehen, unter **Meine Dateien**, zum Beispiel von zu Hause, und dafür [Modelle slicen](#ein-modell-slicen). Das gilt auch für Personen, die nur mit einer Aufsicht starten dürfen. Um einen Druck zu starten, braucht es eine Sitzung. Mitglieder sehen nur ihre eigenen Dateien. Wer die Ressource betreut, sieht auch, was andere für ihren Drucker behalten; dort gelöscht, bleibt eine solche Datei auf den anderen Druckern.
 
 Eine geslicte Datei ist für ein Druckermodell gemacht und lässt sich nicht für ein anderes umwandeln; angeboten wird sie nur auf den Druckern, für die sie geslict wurde. Von der Seite einer Ressource aus hochgeladen, gehört sie zu diesem Drucker. Auf der Seite **3D-Druck** hochgeladen, bekommt sie der einzige Drucker, der sie drucken kann; können es mehrere, fragt Attraccess, für welche Drucker sie geslict wurde. Der in der Datei genannte Drucker ist dort vorgewählt, Drucker, die sie nicht drucken können, sind mit Begründung ausgegraut. Die Drucker lassen sich später auf der Seite **3D-Druck** ändern, mit **Drucker** im Menü der Datei. Um auf einem anderen Drucker zu drucken, laden Sie das 3D-Modell hoch und slicen es.
+
+### Das Filament wechseln
+
+Öffnen Sie **Filament**. Jede Spule ist dort gezeichnet, wo sie im Drucker steckt, mit Material, Farbe und, wenn der Drucker es meldet, der restlichen Menge. Die Plätze heißen wie am Drucker: **A1** bis **A4** beim ersten AMS, **B1** bis **B4** beim zweiten, **Ext** für die externe Spule. Von jedem belegten Platz führt eine Linie zur Leiste darunter; die benutzte hat die Farbe ihres Filaments. Die Leiste handelt immer von dem Filament, das gerade geladen ist.
+
+![Die Ansicht „Filament“ mit vier Spulen, Linien von den Spulen und dem geladenen Filament in der Leiste darunter](../../../_media/app/de/printers-filament.webp)
+
+- **Laden** unter einer Spule und **Entladen** in der Leiste heizen die Düse, bewegen das Filament und spülen die Düse. Das dauert Minuten. Die Leiste zeigt die Schritte; Sie können die Seite inzwischen verlassen.
+- Der **Stift** an einer Spule setzt ihr Material und ihre Farbe, damit Attraccess zu einer Datei den richtigen Platz vorschlägt. Erkennt ein Bambu-Drucker eine Spule an ihrem Chip, setzt er beides selbst, und es lässt sich nicht ändern. **Chip neu lesen** lässt ein AMS den Chip noch einmal lesen.
+- Bei mehreren Materialwechslern wählen Sie oben einen aus. Ein Punkt markiert den, der benutzt wird.
+- **Trocknen** gibt es für AMS 2 Pro und AMS HT. Temperatur und Stunden sind passend zum Material vorgeschlagen. Während des Trocknens lässt sich kein Filament laden oder schieben, und die Achsen bewegen sich nicht; **Trocknen beenden** geht immer.
+- Hält der Drucker wegen eines Problems mit dem Filament an, sagt die Leiste, was zu tun ist, zum Beispiel das Filament in den Druckkopf zu schieben. Ein Bambu-Drucker ohne AMS bittet immer so um Ihre Mithilfe. Klicken Sie danach auf **Erneut versuchen**, oder auf **Erledigt, weiter**, wenn gefragt wird, ob Filament ausgetreten ist. **Abbrechen** beendet den Wechsel und schaltet die Düse aus. Steht es so in der Leiste, antworten Sie stattdessen am Bildschirm des Druckers. Klipper- und OctoPrint-Drucker machen mit **Fortsetzen** weiter.
+
+Drucker, die nicht selbst laden können, zeigen, wie es mit **Heizen** von Hand geht. Drucker mit zwei Düsen zeigen ihre Spulen, geladen und entladen wird aber an ihrem eigenen Bildschirm.
+
+Filament, das außerhalb eines Drucks geladen, gespült oder extrudiert wird, wird nicht gezählt und nicht abgerechnet.
+
+### Heizen und Filament bewegen
+
+![Die Ansicht „Heizen“ mit den Temperaturen von Düse und Bett und den Schaltflächen zum Bewegen des Filaments](../../../_media/app/de/printers-heat.webp)
+
+> [!WARNING]
+> Heizen und bewegen Sie nur einen Drucker, neben dem Sie stehen. Die Heizungen **bleiben an, bis jemand sie ausschaltet**, auch wenn Ihre Sitzung endet. Klicken Sie auf **Aus**, bevor Sie gehen.
+
+- **Temperaturen:** Wählen Sie ein Material, ändern Sie die Grad mit **-** und **+** oder tippen Sie sie ein. Während eines Filamentwechsels stellt der Drucker sie selbst ein. Die Düse nimmt 150 bis 300 °C an, das Bett 30 bis 110 °C, oder weniger, wenn der Drucker weniger erlaubt. Eine Zahl außerhalb davon wird nicht gesendet.
+- **Filament bewegen:** 10 oder 50 mm Filament vorschieben oder zurückziehen. Die Düse muss mindestens 170 °C heiß sein.
+
+### Die Achsen bewegen
+
+![Die Ansicht „Bewegen“ mit dem runden Feld für den Druckkopf und den Schaltflächen für das Bett](../../../_media/app/de/printers-move.webp)
+
+1. Sehen Sie nach, ob der Bauraum frei ist, und klicken Sie auf **Ja, Bewegung freigeben**.
+2. Klicken Sie auf das Haus in der Mitte, um die Grundstellung anzufahren.
+3. Klicken Sie auf einen Teil des runden Feldes: Der innere Ring bewegt um 1 mm, der äußere um 10 mm. Die Schaltflächen daneben ändern den Abstand zwischen Düse und Bett. Sie nennen, was sich wohin bewegt, wie Sie es von vorn am Drucker sehen. Weiß Attraccess nicht, ob sich Bett oder Kopf bewegt, heißt hoch: weiter auseinander.
+
+Die Bewegung sperrt sich wieder, wenn der Drucker etwas anderes beginnt oder Sie die Ansicht verlassen. **Sperren** tut es sofort.
+
+Filament, Bewegen und Heizen gehen, solange der Drucker bereit ist oder nachdem ein Druck fertig, fehlgeschlagen oder abgebrochen ist. Ist ein Druck **pausiert**, geht alles außer Achsen bewegen und Trocknen. Ein pausierter Druck kann weitergehen, sobald der Filamentwechsel fertig ist. Während der Drucker druckt, geht nur **Trocknen beenden**.
 
 ### Ein Modell slicen
 
@@ -168,7 +218,17 @@ Sie können bis zu 100 Dateien behalten: Modelle und hochgeladene geslicte Datei
 
 Lesegeräte zeigen Fortschritt und Restzeit eines Drucks an der Ressource. Läuft eine Sitzung, zeigt das Lesegerät stattdessen, wer die Ressource benutzt. Ohne Anmeldung nennt das Plugin weder eine Datei noch eine Person.
 
-Touch-Lesegeräte mit [Plugin-Bildschirmen](plugins/plugin-readers.md) haben die Kachel **3D-Drucker**: Zustand, Fortschritt und Temperaturen, **Pausieren**, **Fortsetzen**, **Druck abbrechen** mit Rückfrage, Licht und **Meine Datei drucken** für Ihre Dateien, die für diesen Drucker bereit sind. Hat die Datei mehrere Platten oder kann Attraccess nicht erkennen, welcher Materialplatz passt, starten Sie die Datei in der Web-App. Attractap Lite zeigt nichts Zusätzliches.
+Touch-Lesegeräte haben die Kachel **3D-Drucker**. Sie öffnet dieselben vier Ansichten wie die Web-App, die sich von selbst aktualisieren:
+
+| **Drucken**                                                                                                              | **Filament**                                                                                                  |
+| ------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------- |
+| ![Ein laufender Druck mit Fortschritt, Restzeit und zwei Schaltflächen](../../../_media/attractap/de/printer-print.webp) | ![Vier Spulen mit Linien zum geladenen Filament darunter](../../../_media/attractap/de/printer-filament.webp) |
+
+- **Drucken:** Fortschritt, **Pausieren**, **Fortsetzen** und **Druck abbrechen** mit Rückfrage sowie **Datei auswählen** für Ihre Dateien, die für diesen Drucker bereit sind. Kann Attraccess nicht erkennen, welcher Materialplatz passt, fragt das Lesegerät für jede Farbe nach dem Platz. Hat die Datei mehrere Platten, starten Sie sie in der Web-App.
+- **Filament:** **Laden**, **Entladen**, Trocknen und die Antworten, wenn der Drucker Hilfe braucht. Tippen Sie auf eine Spule, um Material und Farbe zu ändern.
+- **Heizen** und **Bewegen** gehen wie in der Web-App; die Lampe oben schaltet das Licht.
+
+Ein Kamerabild zeigt das Lesegerät nicht. Auch Verwalter brauchen hier eine laufende Sitzung. Attractap Lite zeigt nichts Zusätzliches.
 
 ## Verlauf und Meldungen
 
@@ -278,7 +338,9 @@ Damit zählt die [Abrechnung pro Betriebsminute](billing/configuration.md) nur d
 ## Grenzen
 
 - Zum Slicen braucht es den [Slicer](plugins/printers/slicer.md), und er ersetzt keinen Desktop-Slicer: kein Malen von Farben oder Stützen, keine STEP-Dateien, eine Platte pro Modell.
-- Keine Druckwarteschlange, keine Spulenverwaltung, keine Firmware-Updates, kein Bewegen der Achsen oder Setzen von Temperaturen.
+- Keine Druckwarteschlange, keine Spulenverwaltung, keine Firmware-Updates, keine Lüfter, Druckgeschwindigkeit oder Kalibrierung, kein eigener G-Code.
+- Während der Drucker druckt, lassen sich die Temperaturen nicht ändern.
+- In Attraccess für einen Klipper-Drucker geslicte Dateien sind einfarbig, auch mit Happy Hare oder AFC. Mehrfarbige Dateien slicen Sie in Ihrem eigenen Slicer.
 - Kein Live-Video. Drucker, deren Kamera nur Video liefert (Bambu X1, P2 und H2), zeigen kein Bild.
 - Keine Bambu Cloud und kein Prusa Connect.
 - PrusaLink wird alle paar Sekunden gefragt. Ein Druck, der zwischen zwei Abfragen endet, gilt ab 99 % als fertig, sonst als abgebrochen. War die Verbindung dazwischen unterbrochen, etwa nach einem Stromausfall, ist das Ende unbekannt.

@@ -21,6 +21,7 @@ export interface StatusInput {
   capabilities: ReadonlySet<Capability>;
   light: LightSource | null;
   powerDevices: PowerDevice[];
+  handling: Pick<PrinterSnapshot, 'materials' | 'filament' | 'homed' | 'maxTemperatures'>;
 }
 
 /** What Klipper says when the printer's own board does not answer, usually because it has no power. */
@@ -132,7 +133,9 @@ export function buildSnapshot(input: StatusInput): PrinterSnapshot {
       chamber: chamberOf(objects),
     },
     light: lightOf(input),
-    materials: [],
+    ...input.handling,
+    // Klipper does not say which part moves.
+    bedAxis: null,
     measuredGrams: fileName && active ? measuredGrams(asNumber(stats.filament_used), metadata) : null,
     faults: faultsOf(input, state),
     controllable: true,

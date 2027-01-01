@@ -1,6 +1,6 @@
 // Moonraker's HTTP API. Answers are wrapped in `result`; the API key, when there is one, only goes to the printer.
 import { PrinterError, type DriverConfig } from '../contract';
-import { baseUrl, printerFetch, readJson, refusal } from '../shared/http';
+import { baseUrl, postSlowly, printerFetch, readJson, refusal } from '../shared/http';
 import { asObject } from '../shared/values';
 
 export const DEFAULT_PORT = 7125;
@@ -51,8 +51,14 @@ export class MoonrakerClient {
     return this.unwrap(await this.send('GET', path)) as T;
   }
 
-  async post(path: string): Promise<void> {
-    await this.send('POST', path);
+  async post(path: string, timeoutMs?: number): Promise<void> {
+    await this.send('POST', path, undefined, timeoutMs);
+  }
+
+  /** For what Moonraker answers only minutes later. */
+  async postSlowly(path: string, timeoutMs: number): Promise<void> {
+    const status = await postSlowly(`${this.base}${path}`, this.headers(), timeoutMs);
+    if (status < 200 || status >= 300) throw refusal(status);
   }
 
   async delete(path: string): Promise<void> {

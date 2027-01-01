@@ -1,5 +1,6 @@
 // The printer's reports are deltas: they are merged into one picture, and the picture is read into a snapshot.
-import { EXTERNAL_SPOOL_SLOT, type MaterialSlot, type PrinterState, type PrinterTemperatures } from '../contract';
+import type { Heater } from '../../../shared/filament/limits';
+import type { PrinterState, PrinterTemperatures } from '../contract';
 import { asNumber, asObject, asText, clampPercent } from '../shared/values';
 import { CANCEL_ERRORS, hmsFaults } from './faults';
 import type { BambuModel } from './models';
@@ -93,8 +94,11 @@ export function startsJob(state: PrinterState | null, delta: Report): boolean {
   return state === 'idle' || TERMINAL.includes(state);
 }
 
-export const withoutLastJob = (report: Report): Report =>
-  Object.fromEntries(Object.entries(report).filter(([key]) => !LAST_JOB.includes(key)));
+/** The report as the next job begins: at 0 %, since the printer does not repeat a percentage that stays the same. */
+export const withoutLastJob = (report: Report): Report => ({
+  ...Object.fromEntries(Object.entries(report).filter(([key]) => !LAST_JOB.includes(key))),
+  mc_percent: 0,
+});
 
 export function temperatures(print: Report, model: BambuModel): PrinterTemperatures {
   // H2 firmware packs the chamber value into the low 16 bits of `device.ctc.info.temp`.
@@ -117,79 +121,29 @@ export function chamberLight(print: Report): boolean | null {
   return typeof mode === 'string' ? mode !== 'off' : null;
 }
 
-function color(value: unknown): string | null {
-  const match = /^([0-9a-f]{6})([0-9a-f]{2})?$/i.exec(typeof value === 'string' ? value : '');
-  // Fully transparent black is what an unset spool reports.
-  if (!match || (match[1] === '000000' && match[2] === '00')) return null;
-  return `#${match[1].toLowerCase()}`;
-}
-
-const bit = (bits: unknown, index: number): boolean | null => {
-  if (typeof bits !== 'string' || !/^[0-9a-f]+$/i.test(bits) || index > 255) return null;
+/** One bit of a hexadecimal string, as the firmware packs its flags; null when it does not report them. */
+export const bit = (bits: unknown, index: number): boolean | null => {
+  if (typeof bits !== 'string' || !/^[0-9a-f]+$/i.test(bits) || !Number.isInteger(index)) return null;
+  if (index < 0 || index > 255) return null;
   return ((BigInt(`0x${bits}`) >> BigInt(index)) & 1n) === 1n;
 };
 
-/** `GFA01` for PLA Matte: Bambu's number of a filament, also of the generic ones. */
-const filamentId = (tray: Report | null): string | null => {
-  const id = asText(tray?.['tray_info_idx'], 20);
-  return id && /^\w+$/.test(id) ? id : null;
-};
-
-function slot(number: number, name: string, tray: Report | null, loaded: boolean): MaterialSlot {
-  const id = loaded ? filamentId(tray) : null;
-  return {
-    slot: number,
-    name,
-    type: loaded ? asText(tray?.['tray_type'], 30) : null,
-    color: loaded ? color(tray?.['tray_color']) : null,
-    loaded,
-    ...(id ? { filamentId: id } : {}),
-  };
+/** Whether X, Y and Z are known. */
+export function homed(print: Report): boolean | null {
+  const flags = asNumber(print['home_flag']);
+  return flags === null ? null : (flags & 0b111) === 0b111;
 }
 
-export const FIRST_AMS_HT = 128;
+const highest = (range: unknown): number | null =>
+  Array.isArray(range) && range.length > 1 ? asNumber(range[1]) : null;
 
-/** A single spool holder is 254 on older printers and 255 on the P2S and the H2S; an H2D has both. */
-const EXTERNAL_IDS = [EXTERNAL_SPOOL_SLOT, 255];
+export const highestNozzle = (print: Report): number | null => highest(print['nozzle_temp_range']);
 
-function externalTray(print: Report): Report | null {
-  const virtual = Array.isArray(print['vir_slot']) ? print['vir_slot'].map(asObject) : [];
-  for (const id of EXTERNAL_IDS) {
-    const tray = virtual.find((item) => asNumber(item?.['id']) === id);
-    if (tray) return tray;
-  }
-  return asObject(print['vt_tray']);
-}
-
-/** The number the printer itself gives its spool holder; the plugin always says `EXTERNAL_SPOOL_SLOT`. */
-export function externalSpoolId(print: Report): number | null {
-  const id = asNumber(externalTray(print)?.['id']);
-  return id !== null && EXTERNAL_IDS.includes(id) ? id : null;
-}
-
-/** AMS trays (numbered unit * 4 + tray; an AMS HT by its own id) and then the external spool. */
-export function materials(print: Report): MaterialSlot[] {
-  const ams = asObject(print['ams']);
-  const units = Array.isArray(ams?.['ams']) ? ams['ams'].map(asObject) : [];
-  const slots: MaterialSlot[] = [];
-  for (const unit of units) {
-    const unitId = asNumber(unit?.['id']);
-    // The bit fields number only the units with four trays by their id; an AMS HT has the ids from 128.
-    const single = (unitId ?? 0) >= FIRST_AMS_HT;
-    if (!unit || unitId === null || (!single && bit(ams?.['ams_exist_bits'], unitId) === false)) continue;
-    const trays = Array.isArray(unit['tray']) ? unit['tray'].map(asObject) : [];
-    for (const tray of trays) {
-      const trayId = asNumber(tray?.['id']);
-      if (!tray || trayId === null) continue;
-      const number = single ? unitId : unitId * 4 + trayId;
-      const loaded = (single ? null : bit(ams?.['tray_exist_bits'], number)) ?? Boolean(tray['tray_type']);
-      slots.push(slot(number, `Slot ${slots.length + 1}`, tray, loaded));
-    }
-  }
-  const external = externalTray(print);
-  if (external) slots.push(slot(EXTERNAL_SPOOL_SLOT, 'External spool', external, Boolean(external['tray_type'])));
-  return slots;
-}
+/** The highest temperatures the firmware allows, where it says so. */
+export const maxTemperatures = (print: Report, model: BambuModel): Record<Heater, number | null> => ({
+  nozzle: highestNozzle(print),
+  bed: highest(print['bed_temp_range']) ?? model.maxBed,
+});
 
 /** The fitted nozzle's diameter in mm; the H2 series tells it per nozzle, the first is the one a print uses. */
 export function nozzleDiameter(print: Report): number | null {

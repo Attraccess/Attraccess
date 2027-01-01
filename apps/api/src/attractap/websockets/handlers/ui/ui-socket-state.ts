@@ -92,6 +92,8 @@ export interface UiSlotsState {
 export interface UiOpenScreen {
   screenId: string;
   revision: number;
+  /** The revision that answered the last tap. A tap may be made on any later one: those only refreshed the page. */
+  since: number;
   plugin: string;
   resourceId: number;
   cardSessionId: string;
@@ -100,6 +102,8 @@ export interface UiOpenScreen {
   /** The plugin's state as JSON; it never goes to the reader. */
   state: string;
   targets: UiTapTarget[];
+  /** What the reader shows, as JSON, to tell whether a refreshed page differs. */
+  content: string;
 }
 
 export interface UiScreenState {
@@ -112,6 +116,8 @@ export interface UiScreenState {
   window: { since: number; taps: number };
   /** The last screen message, so a pending retry of an earlier one is dropped. */
   latest: Record<string, unknown> | null;
+  /** The next look at the open screen, see `UiScreenService.scheduleRefresh`. */
+  refreshTimer: NodeJS.Timeout | null;
 }
 
 export function contributionKey(resourceId: number, slot: string, plugin: string, key: string): string {

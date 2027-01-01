@@ -49,6 +49,9 @@ const urgent = (snapshot: PrinterSnapshot): string =>
     snapshot.faults.map((fault) => fault.code),
     snapshot.controllable,
     snapshot.light,
+    snapshot.filament.operation,
+    snapshot.filament.problem,
+    snapshot.materials.map(({ slot, type, color, active }) => [slot, type, color, active]),
     [...snapshot.capabilities].sort(),
   ]);
 

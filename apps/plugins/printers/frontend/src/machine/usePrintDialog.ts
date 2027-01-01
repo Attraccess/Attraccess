@@ -1,6 +1,6 @@
 // Whether the print dialog of a machine is open and which file is chosen, kept in the URL: the machine page builds its
 // cards anew when it changes between the phone and the desktop layout, which would close a dialog held in state.
-// Shared by PrinterPanel and PrintFileDialog.
+// Shared by PrintActions and PrintFileDialog.
 import { useEffect, useRef } from 'react';
 import { useLocation, useSearchParams } from 'react-router-dom';
 

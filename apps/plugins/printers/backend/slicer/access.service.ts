@@ -99,7 +99,7 @@ export class SlicerAccess {
     if (!grant) return null;
     const { setup, machine, advanced } = grant;
     const snapshot = this.connections.snapshot(printer.id);
-    const { slots, spool } = slotsOf(snapshot.materials);
+    const { slots, spool } = slotsOf(printer, snapshot.materials);
     const { setup: usable } = await this.readiness.setupOf(printer);
     const { maxModelMb } = await this.settings.limits();
     const nozzles = nozzlesOf(setup, machine);
