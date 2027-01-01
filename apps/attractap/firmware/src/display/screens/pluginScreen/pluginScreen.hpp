@@ -42,7 +42,10 @@ public:
     bool isWaiting() const { return blocker != nullptr; } // for the answer to a tap
     bool hasTabs() const { return tabs.isShown(); }
     // Whether a finger is on something drawn: a refreshed page waits until it is lifted.
-    bool isTouched() const { return view.canvas.pressed >= 0 || view.tabs.pressed >= 0 || view.headerButton.pressed >= 0; }
+    bool isTouched() const
+    {
+        return view.canvas.pressed >= 0 || view.tabs.pressed >= 0 || view.headerButton.pressed >= 0 || tabs.isBackPressed();
+    }
     // The calendar and timeline objects on display, or nullptr (host tests and the self-test tap them).
     lv_obj_t *calendar() const { return view.calendar; }
     lv_obj_t *timeline() const { return view.timeline; }

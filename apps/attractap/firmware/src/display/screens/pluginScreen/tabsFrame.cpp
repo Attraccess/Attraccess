@@ -73,11 +73,11 @@ bool TabsFrame::create(lv_obj_t *screen, ui::ScreenView *view, const ui::TabsSpe
     lv_obj_remove_flag(this->header, static_cast<lv_obj_flag_t>(LV_OBJ_FLAG_SCROLLABLE | LV_OBJ_FLAG_CLICKABLE));
     lv_obj_set_pos(this->header, 0, ui::TabBar::HEADER_TOP);
     lv_obj_set_size(this->header, ui::TabBar::WIDTH, ui::TabBar::HEADER_BUTTON);
-    lv_obj_t *button = ReaderHeader::createBackButton(this->header, [](lv_event_t *e) {
+    this->backButton = ReaderHeader::createBackButton(this->header, [](lv_event_t *e) {
         auto *self = static_cast<TabsFrame *>(lv_event_get_user_data(e));
         if (self->back) self->back();
     }, this);
-    lv_obj_set_pos(button, SIDE, 0);
+    lv_obj_set_pos(this->backButton, SIDE, 0);
     lv_obj_t *status = spec.hasStatus ? createStatus(this->header, view->record->str(spec.statusOffset), spec.statusTone) : nullptr;
     createTitle(this->header, title, status);
     // What is drawn belongs to the record of the page.
@@ -118,7 +118,7 @@ void TabsFrame::remove()
 {
     if (this->header) lv_obj_delete(this->header);
     if (this->tabs) lv_obj_delete(this->tabs);
-    this->header = this->tabs = this->timeLabel = this->timeBar = nullptr;
+    this->header = this->tabs = this->backButton = this->timeLabel = this->timeBar = nullptr;
 }
 
 void TabsFrame::setDeadline(uint32_t value)

@@ -271,6 +271,17 @@ namespace
         touch(LEFT + 200, TOP + 300, true);
         touch(LEFT + 200, TOP + 300, false);
         expect(sent.empty(), name + ": a finger that slid off sends nothing");
+        // A refreshed page waits for the finger wherever it is, or the tap would be lost with the old page.
+        const auto isNoticed = [&](int x, int y) {
+            touch(x, y, true);
+            const bool pressed = screen.isTouched();
+            touch(x, y, false);
+            return pressed && !screen.isTouched();
+        };
+        expect(isNoticed(LEFT + 45, TOP + 192), name + ": a finger on the page is noticed");
+        expect(isNoticed(300, 445), name + ": a finger on a tab is noticed");
+        expect(isNoticed(380, 30), name + ": a finger on the button in the header is noticed");
+        expect(isNoticed(30, 30), name + ": a finger on Back is noticed");
         lv_screen_load(lv_obj_create(nullptr));
         screen.destroy();
     }
