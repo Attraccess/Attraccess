@@ -6,10 +6,13 @@ import {
   ResourceGroup,
   ResourceIntroducer,
   ResourceIntroduction,
+  ResourceIntroductionHistoryItem,
   ResourceUsage,
 } from '@attraccess/database-entities';
 import { IntroductionHistoryAction, type UserAccessSnapshot } from '@attraccess/application-models';
 import type { UserAccessStore } from '../../../resources/introductions/user-access-store.port';
+import { collectBy, readGroupMembers } from './group-members';
+import { newestFirst } from './introduction-mappers';
 
 const policyColumns = {
   id: true,
@@ -19,58 +22,45 @@ const policyColumns = {
   retrainingBlocksAccess: true,
 } as const;
 
-/** Newest first, and the higher id for items of the same moment: the order of the access checks. */
-const newestFirst = (a: { id: number; createdAt: Date }, b: { id: number; createdAt: Date }) =>
-  b.createdAt.getTime() - a.createdAt.getTime() || b.id - a.id;
-
 @Injectable()
 export class TypeOrmUserAccessStore implements UserAccessStore {
   constructor(@InjectDataSource() private readonly dataSource: DataSource) {}
 
   async load(userId: number): Promise<UserAccessSnapshot> {
-    const [resources, groups, introductions, lastUses, grants] = await Promise.all([
+    // Members and history are read apart and matched by id: loaded as relations, TypeORM compares every row with every
+    // other one, which blocks the process for seconds in a large workshop.
+    const [resources, groups, members, introductions, history, lastUses, grants] = await Promise.all([
       this.dataSource.getRepository(Resource).find({ select: policyColumns, order: { name: 'ASC', id: 'ASC' } }),
-      this.dataSource.getRepository(ResourceGroup).find({
-        select: { ...policyColumns, resources: { id: true } },
-        relations: { resources: true },
-        relationLoadStrategy: 'query',
-        order: { name: 'ASC', id: 'ASC' },
-      }),
+      this.dataSource.getRepository(ResourceGroup).find({ select: policyColumns, order: { name: 'ASC', id: 'ASC' } }),
+      readGroupMembers(this.dataSource.manager),
       this.dataSource.getRepository(ResourceIntroduction).find({
         where: { receiverUserId: userId },
-        select: {
-          id: true,
-          resourceId: true,
-          resourceGroupId: true,
-          completedAt: true,
-          createdAt: true,
-          history: { id: true, action: true, createdAt: true },
-        },
-        relations: { history: true },
-        relationLoadStrategy: 'query',
+        select: { id: true, resourceId: true, resourceGroupId: true, completedAt: true, createdAt: true },
+      }),
+      this.dataSource.getRepository(ResourceIntroductionHistoryItem).find({
+        where: { introduction: { receiverUserId: userId } },
+        select: { id: true, introductionId: true, action: true, createdAt: true },
       }),
       // The latest ended usage per resource: one row each, however long the user's history is.
       this.dataSource
         .getRepository(ResourceUsage)
         .createQueryBuilder('usage')
-        .distinctOn(['usage.resourceId'])
+        .select('usage.resourceId', 'resourceId')
+        .addSelect('MAX(usage.endTime)', 'endTime')
         .where({ userId, endTime: Not(IsNull()) })
-        .orderBy('usage.resourceId')
-        .addOrderBy('usage.endTime', 'DESC')
-        .getMany(),
+        .groupBy('usage.resourceId')
+        .getRawMany<{ resourceId: number; endTime: Date }>(),
       this.dataSource.getRepository(ResourceIntroducer).find({ where: { userId } }),
     ]);
+    const historyOf = collectBy(history, (item) => item.introductionId);
 
     return {
       resources,
-      groups: groups.map(({ resources: members, ...group }) => ({
-        ...group,
-        resourceIds: (members ?? []).map(({ id }) => id),
-      })),
+      groups: groups.map((group) => ({ ...group, resourceIds: (members.get(group.id) ?? []).map(({ id }) => id) })),
       introductions: introductions.map((introduction) => {
-        const history = [...introduction.history].sort(newestFirst);
-        const latest = history[0];
-        const grant = history.find((item) => item.action === IntroductionHistoryAction.GRANT);
+        const items = [...(historyOf.get(introduction.id) ?? [])].sort(newestFirst);
+        const latest = items[0];
+        const grant = items.find((item) => item.action === IntroductionHistoryAction.GRANT);
         return {
           id: introduction.id,
           resourceId: introduction.resourceId ?? null,
@@ -79,7 +69,7 @@ export class TypeOrmUserAccessStore implements UserAccessStore {
           trainedAt: grant?.createdAt ?? introduction.completedAt ?? introduction.createdAt,
         };
       }),
-      lastUsedAt: new Map(lastUses.map((usage) => [usage.resourceId, usage.endTime])),
+      lastUsedAt: new Map(lastUses.map(({ resourceId, endTime }) => [resourceId, endTime])),
       grants: grants.map(({ type, resourceId, resourceGroupId }) => ({
         type,
         resourceId: resourceId ?? null,

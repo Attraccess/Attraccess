@@ -84,7 +84,6 @@ describe('introduction stores on real PostgreSQL', () => {
         resource: { id: resourceId, name: 'Laser' },
         resourceGroup: null,
         latest: { action: IntroductionHistoryAction.REVOKE, comment: 'Unsafe', createdAt: expect.any(Date) },
-        hasRetrainingRule: true,
         createdAt: expect.any(Date),
       },
       {
@@ -99,7 +98,6 @@ describe('introduction stores on real PostgreSQL', () => {
           ],
         },
         latest: { action: IntroductionHistoryAction.GRANT, comment: null, createdAt: expect.any(Date) },
-        hasRetrainingRule: false,
         createdAt: expect.any(Date),
       },
     ]);

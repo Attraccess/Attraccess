@@ -1,6 +1,12 @@
 import { closeTestDataSource, createTestDataSource } from '../../../test-utils/test-database';
 import type { DataSource } from 'typeorm';
-import { Resource, ResourceGroup, ResourceUsage, User } from '@attraccess/database-entities';
+import {
+  Resource,
+  ResourceGroup,
+  ResourceIntroductionHistoryItem,
+  ResourceUsage,
+  User,
+} from '@attraccess/database-entities';
 import {
   IntroductionHistoryAction,
   ResourceIntroducerType,
@@ -88,6 +94,87 @@ describe('user access store on real PostgreSQL', () => {
     expect([...snapshot.lastUsedAt]).toEqual([[saw.id, new Date('2030-03-01T01:00:00Z')]]);
     expect(snapshot.grants).toEqual([
       { type: ResourceIntroducerType.MAINTAINER, resourceId: drill.id, resourceGroupId: null },
+    ]);
+  });
+
+  it('reads the whole retraining rule of resources and groups', async () => {
+    const user = await source.getRepository(User).save({ username: 'alice', email: 'alice@example.test' });
+    await source.getRepository(Resource).save({
+      name: 'Saw',
+      type: ResourceType.Machine,
+      retrainingMaxAgeDays: 30,
+      retrainingMaxInactivityDays: 7,
+      retrainingBlocksAccess: true,
+    });
+    await source.getRepository(ResourceGroup).save({
+      name: 'Wood',
+      retrainingMaxAgeDays: 90,
+      retrainingMaxInactivityDays: 14,
+      retrainingBlocksAccess: true,
+    });
+
+    const { resources, groups } = await new TypeOrmUserAccessStore(source).load(user.id);
+
+    expect(resources).toEqual([
+      expect.objectContaining({
+        name: 'Saw',
+        retrainingMaxAgeDays: 30,
+        retrainingMaxInactivityDays: 7,
+        retrainingBlocksAccess: true,
+      }),
+    ]);
+    expect(groups).toEqual([
+      expect.objectContaining({
+        name: 'Wood',
+        retrainingMaxAgeDays: 90,
+        retrainingMaxInactivityDays: 14,
+        retrainingBlocksAccess: true,
+      }),
+    ]);
+  });
+
+  it('reads the last ended use although a session is running', async () => {
+    const user = await source.getRepository(User).save({ username: 'alice', email: 'alice@example.test' });
+    const [saw, drill] = await source
+      .getRepository(Resource)
+      .save(['Saw', 'Drill'].map((name) => ({ name, type: ResourceType.Machine })));
+    const ended = new Date('2030-01-01T01:00:00Z');
+    const use = { userId: user.id, usageAction: ResourceUsageAction.Usage, isFinalized: true };
+    await source.getRepository(ResourceUsage).save([
+      { ...use, resourceId: saw.id, startTime: new Date('2030-01-01T00:00:00Z'), endTime: ended },
+      { ...use, resourceId: saw.id, startTime: new Date('2030-02-01T00:00:00Z'), endTime: null },
+      { ...use, resourceId: drill.id, startTime: new Date('2030-02-01T00:00:00Z'), endTime: null },
+    ]);
+
+    const { lastUsedAt } = await new TypeOrmUserAccessStore(source).load(user.id);
+
+    // The drill was never used to the end.
+    expect([...lastUsedAt]).toEqual([[saw.id, ended]]);
+  });
+
+  it('starts the retraining period at the latest grant after a revocation', async () => {
+    const user = await source.getRepository(User).save({ username: 'alice', email: 'alice@example.test' });
+    const saw = await source.getRepository(Resource).save({ name: 'Saw', type: ResourceType.Machine });
+    const { id } = await new TypeOrmResourceIntroductionStore(source).create(saw.id, user.id);
+    const secondGrant = new Date('2030-03-01T00:00:00Z');
+    for (const [action, createdAt] of [
+      [IntroductionHistoryAction.GRANT, new Date('2030-01-01T00:00:00Z')],
+      [IntroductionHistoryAction.REVOKE, new Date('2030-02-01T00:00:00Z')],
+      [IntroductionHistoryAction.GRANT, secondGrant],
+    ] as const) {
+      await source
+        .getRepository(ResourceIntroductionHistoryItem)
+        .save({ introduction: { id }, performedByUser: { id: user.id }, action, createdAt });
+    }
+
+    const { introductions } = await new TypeOrmUserAccessStore(source).load(user.id);
+
+    expect(introductions).toEqual([
+      expect.objectContaining({
+        id,
+        latest: { action: IntroductionHistoryAction.GRANT, createdAt: secondGrant },
+        trainedAt: secondGrant,
+      }),
     ]);
   });
 });

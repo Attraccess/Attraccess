@@ -57,26 +57,28 @@ export const toIntroductionRecord = (entity: ResourceIntroduction): Introduction
   return record;
 };
 
+/** Newest first, and the higher id for items of the same moment: the order of the access checks. */
+export const newestFirst = (a: { id: number; createdAt: Date }, b: { id: number; createdAt: Date }): number =>
+  b.createdAt.getTime() - a.createdAt.getTime() || b.id - a.id;
+
 const toTargetName = ({ id, name }: { id: number; name: string }) => ({ id, name });
 
 const byName = (a: { name: string }, b: { name: string }) => a.name.localeCompare(b.name);
 
-/** Expects `resource`, `resourceGroup.resources` and `history` to be loaded. */
-export const toUserIntroductionRecord = (entity: ResourceIntroduction): UserIntroductionRecord => {
-  const policy = entity.resourceGroup ?? entity.resource;
-  // The same order as the access checks: newest first, and the higher id for items of the same moment.
-  const [latest] = [...entity.history].sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime() || b.id - a.id);
+/** Expects `resource` and `resourceGroup` to be loaded; `history` and the group's resources are read apart. */
+export const toUserIntroductionRecord = (
+  entity: ResourceIntroduction,
+  history: ResourceIntroductionHistoryItem[],
+  groupResources: Array<{ id: number; name: string }>,
+): UserIntroductionRecord => {
+  const [latest] = [...history].sort(newestFirst);
   return {
     id: entity.id,
     resource: entity.resource ? toTargetName(entity.resource) : null,
     resourceGroup: entity.resourceGroup
-      ? {
-          ...toTargetName(entity.resourceGroup),
-          resources: entity.resourceGroup.resources.map(toTargetName).sort(byName),
-        }
+      ? { ...toTargetName(entity.resourceGroup), resources: groupResources.map(toTargetName).sort(byName) }
       : null,
     latest: latest ? { action: latest.action, comment: latest.comment ?? null, createdAt: latest.createdAt } : null,
-    hasRetrainingRule: policy.retrainingMaxAgeDays != null || policy.retrainingMaxInactivityDays != null,
     createdAt: entity.createdAt,
   };
 };

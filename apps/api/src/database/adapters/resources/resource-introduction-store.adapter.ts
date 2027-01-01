@@ -18,6 +18,7 @@ import type { ResourceIntroductionStore } from '../../../resources/introductions
 import { ScopedUnitOfWork, UNIT_OF_WORK } from '../../unit-of-work';
 import { managerFor } from './persistence-context';
 import { toHistoryRecord, toIntroductionRecord, toUserIntroductionRecord } from './introduction-mappers';
+import { collectBy, readGroupMembers } from './group-members';
 import { findRelations } from '../find-options';
 
 @Injectable()
@@ -141,27 +142,33 @@ export class TypeOrmResourceIntroductionStore implements ResourceIntroductionSto
   }
 
   async listForUser(userId: number): Promise<UserIntroductionRecord[]> {
-    const rows = await this.introductions.find({
-      where: { receiverUserId: userId },
-      relations: { resource: true, resourceGroup: { resources: true }, history: true },
-      select: {
-        id: true,
-        createdAt: true,
-        resource: { id: true, name: true, retrainingMaxAgeDays: true, retrainingMaxInactivityDays: true },
-        resourceGroup: {
+    // History and group members are read apart and matched by id: TypeORM compares every row with every other one.
+    const [rows, history, members] = await Promise.all([
+      this.introductions.find({
+        where: { receiverUserId: userId },
+        relations: { resource: true, resourceGroup: true },
+        select: {
           id: true,
-          name: true,
-          retrainingMaxAgeDays: true,
-          retrainingMaxInactivityDays: true,
-          resources: { id: true, name: true },
+          createdAt: true,
+          resource: { id: true, name: true },
+          resourceGroup: { id: true, name: true },
         },
-        history: { id: true, action: true, comment: true, createdAt: true },
-      },
-      // One query per relation: joined, every history item would be repeated for every resource of the group.
-      relationLoadStrategy: 'query',
-    });
-    // A deleted resource stays in the database but is not loaded, so its introduction has no target.
-    return rows.filter((row) => row.resource || row.resourceGroup).map(toUserIntroductionRecord);
+      }),
+      this.history.find({
+        where: { introduction: { receiverUserId: userId } },
+        select: { id: true, introductionId: true, action: true, comment: true, createdAt: true },
+      }),
+      readGroupMembers(this.introductions.manager),
+    ]);
+    const historyOf = collectBy(history, (item) => item.introductionId);
+    return (
+      rows
+        // A deleted resource stays in the database but is not loaded, so its introduction has no target.
+        .filter((row) => row.resource || row.resourceGroup)
+        .map((row) =>
+          toUserIntroductionRecord(row, historyOf.get(row.id) ?? [], members.get(row.resourceGroup?.id) ?? []),
+        )
+    );
   }
 
   async historyOfUser(resourceId: number, userId: number): Promise<IntroductionHistoryRecord[]> {
