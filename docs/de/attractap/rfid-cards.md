@@ -42,7 +42,7 @@ Das lässt sich nicht rückgängig machen. Haben Sie die Karte nicht mehr, nutze
 
 ## Karten anderer Personen
 
-Mit der Berechtigung **RFID-Karten von Benutzern verwalten**: Öffnen Sie **Benutzer**, wählen Sie die Person, und klicken Sie auf **RFID-Karten verwalten**. Alles funktioniert wie bei Ihren eigenen Karten. Das [Audit-Protokoll](settings/audit-log.md) hält fest, wer es war.
+Mit der Berechtigung **RFID-Karten von Benutzern verwalten**: Öffnen Sie **Benutzer**, wählen Sie die Person, und klicken Sie bei **RFID-Karten** auf **Öffnen** (auf einem schmalen Bildschirm auf die Kachel **RFID-Karten**). Alles funktioniert wie bei Ihren eigenen Karten. Das [Audit-Protokoll](settings/audit-log.md) hält fest, wer es war.
 
 ## Kartentypen
 

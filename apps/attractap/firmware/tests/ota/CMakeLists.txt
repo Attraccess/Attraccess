@@ -19,6 +19,7 @@ target_link_libraries(ota-lifecycle PRIVATE ArduinoJson)
 
 enable_testing()
 foreach(scenario nfc-before-flash preparation-failure nfc-failure resume one-request-per-connection
-        no-offer-after-reconnect invalid-offer)
+        no-offer-after-reconnect request-ahead request-ahead-send-failure chunk-after-failure slow-link
+        chunks-grow-again invalid-offer)
     add_test(NAME "ota-${scenario}" COMMAND ota-lifecycle "${scenario}")
 endforeach()

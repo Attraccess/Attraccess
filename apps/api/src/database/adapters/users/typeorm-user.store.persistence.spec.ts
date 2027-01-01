@@ -19,6 +19,8 @@ import {
 import { DataSource } from 'typeorm';
 import { publishedState } from '../../../resources/usage/sessions/published-state';
 import { LIST_SORT_NAMES, LIST_SORT_NAMES_ASCENDING, readSortedPages } from '../list-sort-names.test-fixture';
+import { isUniqueViolation } from '../../persistence-errors';
+import { UserIdentityTakenError } from '../../../users-and-auth/users/user-store.port';
 import { PostgresDatabaseFixture } from '../postgres-database.test-fixture';
 import { unitOfWorkFor } from '../shared-unit-of-work';
 import { TransactionContextResolver } from '../transaction-context';
@@ -159,6 +161,15 @@ describe('user store on real PostgreSQL', () => {
       expect(await store.findUserBySso(SSOProviderType.OIDC, 3, 'other')).toBeNull();
       expect(await store.hasSsoCredential(alice.id)).toBe(true);
       expect(await store.hasSsoCredential(alice.id + 1)).toBe(false);
+    });
+
+    it('says so when a new username is taken, and leaves other refusals alone', async () => {
+      const [anna] = await store.insertUsers([aNewUser('anna'), aNewUser('ben')]);
+
+      await expect(store.updateUser(anna.id, { username: 'ben' })).rejects.toBeInstanceOf(UserIdentityTakenError);
+      const emailRefusal = await store.updateUser(anna.id, { email: 'ben@example.com' }).catch((error) => error);
+      expect(isUniqueViolation(emailRefusal)).toBe(true);
+      await expect(store.findUser({ id: anna.id })).resolves.toMatchObject({ username: 'anna' });
     });
 
     it('changes only the defined columns, clears columns set to null and sends nothing for an empty patch', async () => {

@@ -13,3 +13,5 @@ export * from './useDataTableQuery';
 export { DataTableLoadError, type DataTableLoadErrorProps } from './DataTableLoadError';
 export { DataTableCell } from './DataTableCell';
 export { dataTableRowProps } from './dataTableRowProps';
+export { DataTablePagination } from './DataTablePagination';
+export { DataTableFilterSelect } from './DataTableFilterSelect';

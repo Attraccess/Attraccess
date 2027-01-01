@@ -1,19 +1,15 @@
-import { Alert, AlertContent, AlertDescription, AlertTitle } from '@heroui/react';
-import {
-  AlertStatusIcon,
-  Button,
-  StatusAlert,
-  useDateTimeFormatter,
-  useTranslations,
-} from '@attraccess/plugins-frontend-ui';
+import { Alert, AlertContent, AlertDescription, AlertIndicator, AlertTitle } from '@heroui/react';
+import { Button, StatusAlert, useDateTimeFormatter, useTranslations } from '@attraccess/plugins-frontend-ui';
 import { ApiError, UseGetUserLockoutKeyFn, useGetUserLockout, useUnlockUser } from '@attraccess/react-query-client';
 import { useQueryClient } from '@tanstack/react-query';
+import { LockIcon } from 'lucide-react';
 import { useToastMessage } from '../../../../components/toastProvider';
 import API_ERROR_TRANSLATIONS_DE from '../../../../global-translations/api-errors.de.json';
 import API_ERROR_TRANSLATIONS_EN from '../../../../global-translations/api-errors.en.json';
 import { useAuth } from '../../../../hooks/useAuth';
 import de from '../de.json';
 import en from '../en.json';
+import { useKeepFocus } from './useKeepFocus';
 
 const REFRESH_WHILE_LOCKED_MS = 30_000;
 
@@ -53,6 +49,8 @@ export function AccountLockoutNotice({ userId }: Readonly<Props>) {
     },
   });
 
+  useKeepFocus(lockout && !!lockout.lockedUntil);
+
   // Without the answer, showing nothing would read as "not locked".
   if (mayUnlock && isLoadingError) {
     return (
@@ -65,24 +63,27 @@ export function AccountLockoutNotice({ userId }: Readonly<Props>) {
   if (!mayUnlock || !lockout?.lockedUntil) return null;
 
   return (
-    <Alert status="warning" data-cy="user-details-lockout">
-      <AlertStatusIcon status="warning" />
-      <AlertContent>
+    <Alert status="danger" className="flex-wrap items-center bg-danger/10" data-cy="user-details-lockout">
+      <AlertIndicator>
+        <LockIcon className="size-5" aria-hidden="true" />
+      </AlertIndicator>
+      {/* In the narrow side panel the button goes below the text. */}
+      <AlertContent className="flex-1 basis-40">
         <AlertTitle>{t('lockout.lockedUntil', { time: formatDateTime(lockout.lockedUntil) })}</AlertTitle>
         <AlertDescription>{t(isSelf ? 'lockout.ownDescription' : 'lockout.description')}</AlertDescription>
-        {!isSelf && (
-          <Button
-            variant="secondary"
-            size="sm"
-            className="mt-2"
-            isPending={isPending}
-            onPress={() => unlock({ path: { id: userId } })}
-            data-cy="admin-unlock-user-button"
-          >
-            {t('lockout.unlock')}
-          </Button>
-        )}
       </AlertContent>
+      {!isSelf && (
+        <Button
+          variant="secondary"
+          size="sm"
+          className="ml-auto shrink-0"
+          isPending={isPending}
+          onPress={() => unlock({ path: { id: userId } })}
+          data-cy="admin-unlock-user-button"
+        >
+          {t('lockout.unlock')}
+        </Button>
+      )}
     </Alert>
   );
 }

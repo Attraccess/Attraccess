@@ -18,10 +18,10 @@ Wer mehrere Rollen hat, darf alles, was eine davon erlaubt. Änderungen gelten s
 ![Rollen eines Benutzers mit einem Schalter pro Rolle](../../_media/app/de/users-assign-roles.webp)
 
 1. Öffnen Sie **Benutzer** in der Seitenleiste und wählen Sie die Person.
-2. Wählen Sie unter **Rollen & Berechtigungen** die Rollen.
+2. Klicken Sie bei **Rollen** auf **Bearbeiten** (auf einem schmalen Bildschirm auf die Kachel **Rollen**) und schalten Sie Rollen ein oder aus. **Was diese Rollen erlauben** folgt den Schaltern, noch bevor Sie speichern.
 3. Klicken Sie auf **Speichern**.
 
-Sie brauchen die Berechtigung **Benutzerrollen verwalten** und können nur Rollen vergeben, deren Berechtigungen Sie alle selbst haben. **Effektive Berechtigungen** darunter zeigt das Ergebnis.
+Sie brauchen die Berechtigung **Benutzerrollen verwalten** und können nur Rollen geben oder entziehen, deren Berechtigungen Sie alle selbst haben. Ihre eigenen Rollen können Sie nur ansehen: Ändern muss sie eine andere Person mit dieser Berechtigung.
 
 ## Mitgelieferte Rollen
 

@@ -73,6 +73,27 @@ You can introduce people to a whole [resource group](resources/resource-groups.m
 > [!NOTE]
 > If you take a resource out of the group, people who were introduced only through the group can no longer use it.
 
+### When Somebody Missed One Resource
+
+An introduction to a group always covers the whole group: you cannot take out one resource for one person. Revoking a direct introduction to that resource does not help either, because the group introduction still counts. Do one of these instead:
+
+- **It is one person:** introduce them to the other resources one by one, not to the group. Did they already get the group? Then first grant the single resources and revoke the group introduction afterwards. Resources you add to the group later are not included.
+- **It happens often with the same resource:** take that resource out of the group and introduce people to it separately. A dangerous resource is better off this way.
+
+Once the person has caught up, introduce them to the group. You do all of this in one place on the [page of the person](#introductions-of-one-person).
+
+## Introductions of One Person
+
+Under **Users**, open a person. **What may … use?** shows how many resources they are introduced to and lists the [resource groups](resources/resource-groups.md). Each group has a status: **Retraining due**, **Whole group**, **Some resources**, **All resources** (each one on its own) or **None**. Groups with retraining due come first.
+
+- Open a group to see its resources, with the date of the introduction or **Grant** where it is missing.
+- **Grant whole group** introduces the person to the group. **Renew** grants a due introduction again; do it after the retraining.
+- The **⋮** menu shows the history and revokes or re-grants an introduction.
+- **Find a resource** searches resources and group names and says why the person may or may not use each one: introduced directly, through a group, revoked, retraining due, or as introducer or maintainer.
+- **Grant introductions** introduces the person to several groups and resources at once.
+
+Someone with the permission **Update Resources** may use every resource without an introduction; the page says so.
+
 ## Revoking an Introduction
 
 1. On the **People** tab, open the **⋮** menu in the person's row.

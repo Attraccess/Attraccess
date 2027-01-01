@@ -169,3 +169,25 @@ describe('changing a username while the user is loaded again', () => {
     expect(input()).toHaveValue('renamed');
   });
 });
+
+describe('changing the username of another user', () => {
+  const form = <ChangeUsernameForm userId={7} />;
+  const stored = state.user;
+  afterEach(() => {
+    state.user = stored;
+  });
+
+  it('is not offered for SSO users', () => {
+    state.user = { ...stored, authenticationDetails: [{ type: 'sso', providerId: 1 }] } as typeof stored;
+    render(form);
+    expect(screen.getByRole('textbox', { name: 'username.label' })).toHaveAttribute('readonly');
+    expect(screen.getByText('username.ssoManaged')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'actions.save' })).toBeNull();
+  });
+
+  it('says in words that the name is taken', () => {
+    render(form);
+    act(() => state.options.onError(apiError('Username already exists')));
+    expect(state.error).toHaveBeenCalledWith({ title: 'errors.taken' });
+  });
+});

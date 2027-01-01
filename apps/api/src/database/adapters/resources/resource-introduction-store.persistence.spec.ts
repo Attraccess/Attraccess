@@ -59,6 +59,50 @@ describe('introduction stores on real PostgreSQL', () => {
     ).rejects.toThrow('roll back');
   });
 
+  it('lists what one user is introduced to: resources and groups with their resources, but nothing deleted', async () => {
+    const resources = source.getRepository(Resource);
+    const [saw, drill, gone] = await resources.save(
+      ['Saw', 'Drill', 'Gone'].map((name) => resources.create({ name, type: ResourceType.Machine })),
+    );
+    const groups = source.getRepository(ResourceGroup);
+    const group = await groups.save(groups.create({ name: 'Wood', resources: [saw, drill, gone] }));
+
+    const direct = await store.create(resourceId, userId);
+    await store.addHistoryItem(direct.id, IntroductionHistoryAction.GRANT, undefined, tutorId);
+    await store.addHistoryItem(direct.id, IntroductionHistoryAction.REVOKE, 'Unsafe', tutorId);
+    const viaGroup = await store.createForGroup(group.id, userId);
+    await store.addHistoryItem(viaGroup.id, IntroductionHistoryAction.GRANT, undefined, tutorId);
+    await store.create(gone.id, userId);
+    await store.create(resourceId, tutorId);
+    await resources.softDelete(gone.id);
+
+    const listed = await store.listForUser(userId);
+
+    expect(listed.sort((a, b) => a.id - b.id)).toEqual([
+      {
+        id: direct.id,
+        resource: { id: resourceId, name: 'Laser' },
+        resourceGroup: null,
+        latest: { action: IntroductionHistoryAction.REVOKE, comment: 'Unsafe', createdAt: expect.any(Date) },
+        createdAt: expect.any(Date),
+      },
+      {
+        id: viaGroup.id,
+        resource: null,
+        resourceGroup: {
+          id: group.id,
+          name: 'Wood',
+          resources: [
+            { id: drill.id, name: 'Drill' },
+            { id: saw.id, name: 'Saw' },
+          ],
+        },
+        latest: { action: IntroductionHistoryAction.GRANT, comment: null, createdAt: expect.any(Date) },
+        createdAt: expect.any(Date),
+      },
+    ]);
+  });
+
   it('lists introductions with people and history, changes the tutor and tracks retraining markers', async () => {
     const created = await store.create(resourceId, userId);
     await store.addHistoryItem(created.id, IntroductionHistoryAction.GRANT, undefined, userId);
