@@ -31,6 +31,7 @@ import { EveryResourceNotice } from './EveryResourceNotice';
 import { GrantIntroductionsDrawer } from './GrantIntroductionsDrawer';
 import { GroupRow } from './GroupRow';
 import { NoIntroductionsNotice } from './NoIntroductionsNotice';
+import { NoMatchNotice } from './NoMatchNotice';
 import { SearchResult } from './SearchResult';
 import { useUserIntroductionMutations } from './useUserIntroductionMutations';
 import { useKeepFocus } from '../useKeepFocus';
@@ -114,9 +115,6 @@ export function ResourceAccessSection({ userId }: Readonly<{ userId: number }>) 
   const hasSomethingToGrant = resources.length > 0 || groups.length > 0;
   const isEmptyNoticeShown = hasNoIntroductions && !mayUseEveryResource && resources.length > 0;
 
-  let noMatch = 'status';
-  if (search) noMatch = status === 'all' ? 'search' : 'searchAndStatus';
-
   return (
     <section className="flex min-w-0 flex-col gap-4 @container" data-cy="user-access-section">
       <div className="flex flex-wrap items-start justify-between gap-3">
@@ -170,12 +168,7 @@ export function ResourceAccessSection({ userId }: Readonly<{ userId: number }>) 
           </div>
 
           {total === 0 ? (
-            <div className="flex flex-col items-center gap-2 py-6" data-cy="user-access-no-match">
-              <p className="text-sm text-muted">{t(`noMatch.${noMatch}`)}</p>
-              <Button variant="secondary" size="sm" onPress={() => state.clearSearchAndFilters()}>
-                {t('noMatch.clear')}
-              </Button>
-            </div>
+            <NoMatchNotice search={search} status={status} onClear={() => state.clearSearchAndFilters()} />
           ) : null}
 
           {search ? (
