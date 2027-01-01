@@ -267,8 +267,6 @@ const BASELINE = new Map(
     'dark:bg-default-100/5',
     'text-warning-700',
     'bg-warning-50',
-    'text-default-900',
-    'text-default-800',
     'text-primary-700',
     'dark:text-default-400',
     'dark:bg-primary-900/30',
