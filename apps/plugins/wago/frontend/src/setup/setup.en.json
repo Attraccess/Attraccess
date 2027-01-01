@@ -1,19 +1,23 @@
 {
   "find": {
-    "intro": "Connect it to power and to your network. We are looking for it.",
+    "intro": "Connect it to power and to your network.",
+    "looking": "We are looking for it.",
     "searching": "Searching your network…",
     "cards": "Controllers found",
-    "model": "WAGO CC100",
-    "unknownModel": "WAGO controller",
+    "found": {
+      "one": "1 controller found",
+      "many": "{{count}} controllers found"
+    },
+    "controller": "WAGO controller",
     "new": "New · {{address}}",
     "registered": "Already set up: {{name}}",
     "notListed": "Not listed?",
     "address": "Address of the controller",
     "addressHint": "For example 192.168.1.42",
-    "addressError": "Enter an address like 192.168.1.42.",
+    "addressError": "Enter an address in your own network, like 192.168.1.42.",
     "range": "Network range",
     "rangeHint": "We could not work out which network to search. For example 192.168.1.0/24.",
-    "rangeError": "Enter a private range like 192.168.1.0/24.",
+    "rangeError": "Enter a private range like 192.168.1.0/24, at most /22.",
     "search": "Search",
     "continue": "Continue",
     "cancel": "Cancel",
@@ -51,7 +55,8 @@
     "model": "WAGO CC100 {{model}}",
     "ready": "Ready for setup",
     "blink": "Make its light blink",
-    "blinking": "The RUN light of the controller is blinking.",
+    "blinkPending": "Look at the controller: its RUN light blinks for about ten seconds.",
+    "blinking": "The RUN light has blinked. Select the button again to repeat it.",
     "noBlink": "The light of this controller cannot blink. You can continue.",
     "name": "Name",
     "warningTitle": "The controller will be erased",
@@ -78,13 +83,13 @@
     "stopTitle": "Stop setting up this controller?",
     "stopUnchanged": "Nothing has been changed on the controller yet.",
     "stopErased": "Attraccess removes what it installed. You can still log in to the controller, with its factory password or the password it had. Its previous program does not come back.",
-    "keep": "Continue setup"
+    "keep": "Back"
   },
   "stopped": {
     "title": "Setup stopped",
     "unchanged": "Nothing was changed on the controller.",
     "erased": "Attraccess removed what it installed. You can log in to the controller with its factory password or the password it had. Its previous program does not come back.",
-    "leftovers": "The controller could not be reached, so software may be left on it. The next setup removes it. You can log in to the controller with its factory password or the password it had.",
+    "leftovers": "The controller could not be cleaned up, so software may be left on it. The next setup removes it. If you cannot log in to the controller any more, reset it to factory settings.",
     "again": "Add a controller"
   },
   "finished": {
@@ -97,6 +102,8 @@
     "title": "This setup does not exist any more.",
     "again": "Add a controller"
   },
+  "loadFailed": "The setup could not be loaded.",
+  "requestFailed": "That did not work. Please try again.",
   "failure": {
     "halted": "Setup stopped halfway",
     "unchanged": "Nothing was changed on the controller.",
@@ -147,12 +154,12 @@
       "already-set-up": {
         "title": "This controller is already set up",
         "what": "Attraccess already manages the controller at this address.",
-        "fix": "Remove it from Attraccess first if you want to set it up again."
+        "fix": "If its address has changed, enter the new address in the settings of the controller. To set it up again, remove it from Attraccess first."
       },
-      "reset-required": {
-        "title": "The controller has to be reset",
-        "what": "No login that Attraccess knows works on this controller.",
-        "fix": "Reset the controller to factory settings, then try again."
+      "controller-changed": {
+        "title": "Another controller answers at this address",
+        "what": "The controller at this address is not the one this setup was started for, or it was reset.",
+        "fix": "Search again and select the controller you want to set up."
       },
       "login-rights": {
         "title": "This user may not set up the controller",
@@ -167,12 +174,17 @@
       "not-enough-storage": {
         "title": "Not enough storage on the controller",
         "what": "The controller has too little free space for the software.",
-        "fix": "If the controller starts from an SD card, switch it off, remove the card and switch it on again. Otherwise free space or reset it to factory settings."
+        "fix": "Free space on the controller or reset it to factory settings, then try again."
+      },
+      "sd-card": {
+        "title": "The controller starts from an SD card",
+        "what": "The software cannot be installed on a controller that starts from an SD card.",
+        "fix": "Switch the controller off, remove the SD card, switch it on again and wait two minutes, then try again."
       },
       "mqtt-not-chosen": {
         "title": "No MQTT server is chosen",
         "what": "Attraccess does not know which MQTT server the controller should use.",
-        "fix": "Choose a default MQTT server in the WAGO settings, then try again."
+        "fix": "Choose a default MQTT server in the WAGO settings, or ask your administrator to do it, then try again."
       },
       "mqtt-invalid": {
         "title": "The MQTT server settings are not complete",

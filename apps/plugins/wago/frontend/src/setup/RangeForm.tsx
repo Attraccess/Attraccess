@@ -1,13 +1,13 @@
 import { Button } from '@attraccess/plugins-frontend-ui';
 import { Description, FieldError, Form, Input, Label, TextField } from '@heroui/react';
 import { useState } from 'react';
-import { isPrivateIpv4 } from '../../../backend/setup/model';
+import { isPrivateIpv4 } from '../../../shared/private-address';
 import { useWagoTranslations } from '../i18n';
 
-/** A range the server would search: a private address and a prefix, as `192.168.1.0/24`. */
+/** A range the server would search: a private address and a prefix from /22 on, as `192.168.1.0/24`. */
 function isPrivateRange(value: string): boolean {
   const [address, prefix, ...rest] = value.split('/');
-  return !rest.length && /^\d{1,2}$/.test(prefix ?? '') && Number(prefix) <= 32 && isPrivateIpv4(address);
+  return !rest.length && /^(2[2-9]|3[0-2])$/.test(prefix ?? '') && isPrivateIpv4(address);
 }
 
 /** Asked when nothing told Attraccess which network the controllers are in. */

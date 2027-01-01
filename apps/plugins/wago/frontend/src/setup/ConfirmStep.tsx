@@ -11,15 +11,17 @@ import type { Login } from './SetupWizard';
 interface ConfirmStepProps {
   login: Login & { mqttServerId?: number };
   model: string;
+  /** The name given before, when this is another attempt. */
+  initialName: string;
   starting: boolean;
   onStart: (name: string) => void;
   onBack: () => void;
 }
 
 /** The last look before the controller is erased: which one it is, and its name. */
-export function ConfirmStep({ login, model, starting, onStart, onBack }: ConfirmStepProps) {
+export function ConfirmStep({ login, model, initialName, starting, onStart, onBack }: ConfirmStepProps) {
   const { t } = useWagoTranslations();
-  const [name, setName] = useState('');
+  const [name, setName] = useState(initialName);
   const [light, setLight] = useState<'idle' | 'pending' | 'blinking' | 'impossible'>('idle');
 
   async function blink() {
@@ -48,6 +50,7 @@ export function ConfirmStep({ login, model, starting, onStart, onBack }: Confirm
           {t('setup.confirm.blink')}
         </Button>
         <p role="status" className="wg:text-sm wg:text-muted">
+          {light === 'pending' && t('setup.confirm.blinkPending')}
           {light === 'blinking' && t('setup.confirm.blinking')}
           {light === 'impossible' && t('setup.confirm.noBlink')}
         </p>

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { SetupFollow } from './SetupFollow';
-import { SetupWizard } from './SetupWizard';
+import { SetupWizard, type StoredSetup } from './SetupWizard';
 
 interface SetupPageProps {
   onAdded: (deviceId: string) => void;
@@ -11,7 +11,7 @@ interface SetupPageProps {
 /** Adding a WAGO controller. A started setup has its own address (`?setup=`), so reloading and links lead to it. */
 export function SetupPage({ onAdded, onCancel }: SetupPageProps) {
   const [params, setParams] = useSearchParams();
-  const [passwordFor, setPasswordFor] = useState<string | null>(null);
+  const [restart, setRestart] = useState<{ stored?: StoredSetup } | null>(null);
   const setupId = Number(params.get('setup')) || null;
   const open = (id: number | null) => setParams(id ? { setup: String(id) } : {}, { replace: true });
 
@@ -21,17 +21,17 @@ export function SetupPage({ onAdded, onCancel }: SetupPageProps) {
         key={setupId}
         id={setupId}
         onAdded={onAdded}
-        onRestart={(address) => {
-          setPasswordFor(address ?? null);
+        onRestart={(stored) => {
+          setRestart({ stored });
           open(null);
         }}
       />
     );
   return (
     <SetupWizard
-      passwordFor={passwordFor}
+      restart={restart}
       onStarted={(id) => {
-        setPasswordFor(null);
+        setRestart(null);
         open(id);
       }}
       onOpen={open}

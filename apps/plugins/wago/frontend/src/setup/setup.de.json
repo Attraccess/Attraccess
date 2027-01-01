@@ -1,19 +1,23 @@
 {
   "find": {
-    "intro": "Schließen Sie sie an Strom und Netzwerk an. Wir suchen danach.",
+    "intro": "Schließen Sie die Steuerung an Strom und Netzwerk an.",
+    "looking": "Wir suchen sie.",
     "searching": "Ihr Netzwerk wird durchsucht…",
     "cards": "Gefundene Steuerungen",
-    "model": "WAGO CC100",
-    "unknownModel": "WAGO-Steuerung",
+    "found": {
+      "one": "1 Steuerung gefunden",
+      "many": "{{count}} Steuerungen gefunden"
+    },
+    "controller": "WAGO-Steuerung",
     "new": "Neu · {{address}}",
     "registered": "Bereits eingerichtet: {{name}}",
     "notListed": "Nicht dabei?",
     "address": "Adresse der Steuerung",
     "addressHint": "Zum Beispiel 192.168.1.42",
-    "addressError": "Geben Sie eine Adresse wie 192.168.1.42 ein.",
+    "addressError": "Geben Sie eine Adresse aus Ihrem Netzwerk ein, zum Beispiel 192.168.1.42.",
     "range": "Netzwerkbereich",
     "rangeHint": "Wir konnten nicht ermitteln, welches Netzwerk durchsucht werden soll. Zum Beispiel 192.168.1.0/24.",
-    "rangeError": "Geben Sie einen privaten Bereich wie 192.168.1.0/24 ein.",
+    "rangeError": "Geben Sie einen privaten Bereich wie 192.168.1.0/24 ein, höchstens /22.",
     "search": "Suchen",
     "continue": "Weiter",
     "cancel": "Abbrechen",
@@ -50,17 +54,18 @@
     "title": "Diese Steuerung einrichten?",
     "model": "WAGO CC100 {{model}}",
     "ready": "Bereit zur Einrichtung",
-    "blink": "Ihre LED blinken lassen",
-    "blinking": "Die RUN-LED der Steuerung blinkt.",
+    "blink": "LED blinken lassen",
+    "blinkPending": "Schauen Sie auf die Steuerung: Die RUN-LED blinkt etwa zehn Sekunden lang.",
+    "blinking": "Die RUN-LED hat geblinkt. Wählen Sie die Schaltfläche erneut, um es zu wiederholen.",
     "noBlink": "Die LED dieser Steuerung kann nicht blinken. Sie können fortfahren.",
     "name": "Name",
-    "warningTitle": "Die Steuerung wird gelöscht",
-    "warning": "Ihr bisheriges Programm wird dauerhaft beendet. Schalten Sie zuerst die angeschlossenen Geräte aus.",
+    "warningTitle": "Alles auf der Steuerung wird gelöscht",
+    "warning": "Das bisherige Programm wird dauerhaft beendet. Schalten Sie zuerst die angeschlossenen Geräte aus.",
     "back": "Zurück",
     "start": "Löschen und einrichten"
   },
   "running": {
-    "title": "\"{{name}}\" wird eingerichtet",
+    "title": "„{{name}}“ wird eingerichtet",
     "progress": "Fortschritt der Einrichtung",
     "minutes": "Noch etwa {{count}} Minuten",
     "almost": "Fast fertig",
@@ -77,18 +82,18 @@
     "stopping": "Die Einrichtung wird abgebrochen…",
     "stopTitle": "Einrichtung dieser Steuerung abbrechen?",
     "stopUnchanged": "An der Steuerung wurde noch nichts geändert.",
-    "stopErased": "Attraccess entfernt, was es installiert hat. Sie können sich weiterhin an der Steuerung anmelden, mit dem Werkspasswort oder ihrem bisherigen Passwort. Ihr bisheriges Programm kommt nicht zurück.",
-    "keep": "Einrichtung fortsetzen"
+    "stopErased": "Attraccess entfernt, was es installiert hat. Sie können sich weiterhin mit dem Werkspasswort oder dem bisherigen Passwort an der Steuerung anmelden. Das bisherige Programm kommt nicht zurück.",
+    "keep": "Zurück"
   },
   "stopped": {
     "title": "Einrichtung abgebrochen",
     "unchanged": "An der Steuerung wurde nichts geändert.",
-    "erased": "Attraccess hat entfernt, was es installiert hatte. Sie können sich mit dem Werkspasswort oder dem bisherigen Passwort an der Steuerung anmelden. Ihr bisheriges Programm kommt nicht zurück.",
-    "leftovers": "Die Steuerung war nicht erreichbar, daher kann noch Software darauf liegen. Die nächste Einrichtung entfernt sie. Sie können sich mit dem Werkspasswort oder dem bisherigen Passwort an der Steuerung anmelden.",
+    "erased": "Attraccess hat entfernt, was es installiert hatte. Sie können sich mit dem Werkspasswort oder dem bisherigen Passwort an der Steuerung anmelden. Das bisherige Programm kommt nicht zurück.",
+    "leftovers": "Die Steuerung konnte nicht aufgeräumt werden, daher kann noch Software darauf liegen. Die nächste Einrichtung entfernt sie. Wenn Sie sich nicht mehr an der Steuerung anmelden können, setzen Sie sie auf Werkseinstellungen zurück.",
     "again": "Steuerung hinzufügen"
   },
   "finished": {
-    "title": "\"{{name}}\" ist bereit",
+    "title": "„{{name}}“ ist bereit",
     "text": "Sagen Sie Attraccess als Nächstes, was angeschlossen ist, zum Beispiel ein Türschloss oder eine Lampe.",
     "later": "Später",
     "connections": "Anschlüsse einrichten"
@@ -97,8 +102,10 @@
     "title": "Diese Einrichtung gibt es nicht mehr.",
     "again": "Steuerung hinzufügen"
   },
+  "loadFailed": "Die Einrichtung konnte nicht geladen werden.",
+  "requestFailed": "Das hat nicht funktioniert. Bitte versuchen Sie es erneut.",
   "failure": {
-    "halted": "Die Einrichtung wurde mittendrin abgebrochen",
+    "halted": "Die Einrichtung wurde nicht abgeschlossen",
     "unchanged": "An der Steuerung wurde nichts geändert.",
     "leftovers": "Reste dieses Versuchs werden für Sie entfernt.",
     "retry": "Erneut versuchen",
@@ -147,12 +154,12 @@
       "already-set-up": {
         "title": "Diese Steuerung ist bereits eingerichtet",
         "what": "Attraccess verwaltet die Steuerung unter dieser Adresse bereits.",
-        "fix": "Entfernen Sie sie zuerst aus Attraccess, wenn Sie sie neu einrichten möchten."
+        "fix": "Wenn sich ihre Adresse geändert hat, tragen Sie die neue Adresse in den Einstellungen der Steuerung ein. Um sie neu einzurichten, entfernen Sie sie zuerst aus Attraccess."
       },
-      "reset-required": {
-        "title": "Die Steuerung muss zurückgesetzt werden",
-        "what": "Keine Anmeldung, die Attraccess kennt, funktioniert an dieser Steuerung.",
-        "fix": "Setzen Sie die Steuerung auf Werkseinstellungen zurück und versuchen Sie es erneut."
+      "controller-changed": {
+        "title": "Unter dieser Adresse antwortet eine andere Steuerung",
+        "what": "Die Steuerung unter dieser Adresse ist nicht die, für die diese Einrichtung gestartet wurde, oder sie wurde zurückgesetzt.",
+        "fix": "Suchen Sie erneut und wählen Sie die Steuerung aus, die Sie einrichten möchten."
       },
       "login-rights": {
         "title": "Dieser Benutzer darf die Steuerung nicht einrichten",
@@ -167,12 +174,17 @@
       "not-enough-storage": {
         "title": "Nicht genug Speicher auf der Steuerung",
         "what": "Die Steuerung hat zu wenig freien Speicher für die Software.",
-        "fix": "Startet die Steuerung von einer SD-Karte, schalten Sie sie aus, entnehmen Sie die Karte und schalten Sie sie wieder ein. Andernfalls schaffen Sie Platz oder setzen Sie sie auf Werkseinstellungen zurück."
+        "fix": "Schaffen Sie Platz auf der Steuerung oder setzen Sie sie auf Werkseinstellungen zurück und versuchen Sie es erneut."
+      },
+      "sd-card": {
+        "title": "Die Steuerung startet von einer SD-Karte",
+        "what": "Auf einer Steuerung, die von einer SD-Karte startet, kann die Software nicht installiert werden.",
+        "fix": "Schalten Sie die Steuerung aus, entnehmen Sie die SD-Karte, schalten Sie die Steuerung wieder ein, warten Sie zwei Minuten und versuchen Sie es erneut."
       },
       "mqtt-not-chosen": {
         "title": "Kein MQTT-Server ausgewählt",
         "what": "Attraccess weiß nicht, welchen MQTT-Server die Steuerung verwenden soll.",
-        "fix": "Wählen Sie in den WAGO-Einstellungen einen Standard-MQTT-Server und versuchen Sie es erneut."
+        "fix": "Wählen Sie in den WAGO-Einstellungen einen Standard-MQTT-Server oder bitten Sie Ihre Administration darum und versuchen Sie es erneut."
       },
       "mqtt-invalid": {
         "title": "Die Einstellungen des MQTT-Servers sind unvollständig",
@@ -221,7 +233,7 @@
       },
       "host-key-replacement": {
         "title": "Die Steuerung konnte nicht vorbereitet werden",
-        "what": "Ihre werkseitigen Sicherheitsschlüssel konnten nicht ersetzt werden.",
+        "what": "Die werkseitigen Sicherheitsschlüssel konnten nicht ersetzt werden.",
         "fix": "Schalten Sie die Steuerung aus und wieder ein, warten Sie zwei Minuten und versuchen Sie es erneut."
       },
       "clock": {

@@ -100,6 +100,24 @@ describe('the controller card', () => {
     expect(screen.getByText('fixture')).toBeTruthy();
   });
 
+  it('shows the address and the system firmware when they are known', async () => {
+    await mount();
+    await waitFor(() => expect(api.getRuntimeUpdateStatus).toHaveBeenCalled());
+    expect(screen.queryByText('IP address')).toBeNull();
+    expect(screen.queryByText('WAGO firmware baseline')).toBeNull();
+    api.getRuntimeUpdateStatus.mockResolvedValue({
+      management: 'managed',
+      sessionId: 7,
+      address: '192.168.1.20',
+      firmware: '32',
+      update: null,
+      physicalQualification: 'unverified',
+    });
+    await act(refreshRuntimeStatus);
+    expect((await screen.findByText('IP address')).nextSibling?.textContent).toBe('192.168.1.20');
+    expect(screen.getByText('WAGO firmware baseline').nextSibling?.textContent).toBe('32');
+  });
+
   it('leads back to a failed setup of the controller to try it again', async () => {
     api.getRuntimeUpdateStatus.mockResolvedValue({ management: 'managed', sessionId: 7, update: null });
     await mount(controller, [setup]);

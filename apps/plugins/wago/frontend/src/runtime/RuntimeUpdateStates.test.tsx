@@ -24,6 +24,8 @@ const update = (patch: Partial<Update>): Update => ({
 const status = (patch: Partial<Update>): RuntimeUpdateStatus => ({
   sessionId: 1,
   management: 'managed',
+  address: null,
+  firmware: null,
   keyFingerprint: null,
   physicalQualification: 'unverified',
   runtime: {

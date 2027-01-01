@@ -51,13 +51,21 @@ export function SupportDetails({ failure, address, model, firmware }: SupportDet
       <Disclosure.Content>
         <Disclosure.Body className="wg:flex wg:flex-col wg:items-start wg:gap-2">
           <pre className="wg:max-w-full wg:whitespace-pre-wrap wg:break-all wg:text-sm">{text}</pre>
-          <Button
-            size="sm"
-            variant="secondary"
-            onPress={() => void navigator.clipboard.writeText(text).then(() => setCopied(true))}
-          >
-            {t(copied ? 'setup.failure.copied' : 'setup.failure.copy')}
-          </Button>
+          {/* Browsers offer the clipboard only on secure pages. */}
+          {navigator.clipboard && (
+            <Button
+              size="sm"
+              variant="secondary"
+              onPress={() =>
+                void navigator.clipboard.writeText(text).then(
+                  () => setCopied(true),
+                  () => setCopied(false),
+                )
+              }
+            >
+              {t(copied ? 'setup.failure.copied' : 'setup.failure.copy')}
+            </Button>
+          )}
         </Disclosure.Body>
       </Disclosure.Content>
     </Disclosure>

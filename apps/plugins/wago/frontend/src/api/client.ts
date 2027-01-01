@@ -131,6 +131,9 @@ export interface RuntimeUpdateStatus {
   blocker?: string;
   runtimeUpdateRequired?: boolean;
   sessionId: number | null;
+  /** Where Attraccess reaches the controller, and the firmware its setup read. */
+  address: string | null;
+  firmware: string | null;
   management: 'pending' | 'verified' | 'managed' | 'recovery_required' | 'retiring' | 'retired' | 'reenrol_required';
   keyFingerprint: string | null;
   physicalQualification: 'unverified';

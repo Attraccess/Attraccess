@@ -42,10 +42,22 @@ export function ControllerDetails({ controller, setupUnfinished }: ControllerDet
           <dd>{t(`trust.${controller.trustState}`)}</dd>
         </div>
         <ControllerModelFact controller={controller} />
+        {runtimeStatus.data?.address && (
+          <div>
+            <dt className="wg:text-sm wg:text-muted">{t('controllers.address')}</dt>
+            <dd>{runtimeStatus.data.address}</dd>
+          </div>
+        )}
         <div>
           <dt className="wg:text-sm wg:text-muted">{t('controllers.heartbeat')}</dt>
           <dd>{controller.lastHeartbeatAt ? formatDateTime(controller.lastHeartbeatAt) : t('controllers.never')}</dd>
         </div>
+        {runtimeStatus.data?.firmware && (
+          <div>
+            <dt className="wg:text-sm wg:text-muted">{t('controllers.systemFirmware')}</dt>
+            <dd>{runtimeStatus.data.firmware}</dd>
+          </div>
+        )}
         {claimed && <ControllerDropCountsRow controllerId={controller.id} />}
       </dl>
       {controller.compatibilityError && (

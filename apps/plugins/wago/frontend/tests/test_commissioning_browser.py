@@ -128,7 +128,7 @@ class SetupDesktop(unittest.TestCase):
         self.button("Continue").click()
         expect(self.page.get_by_role("heading", name="Set up this controller?")).to_be_visible()
         self.button("Make its light blink").click()
-        expect(self.text("The RUN light of the controller is blinking.")).to_be_visible()
+        expect(self.text("The RUN light has blinked. Select the button again to repeat it.")).to_be_visible()
         self.capture("confirm")
         self.erase()
         expect(self.page.get_by_role("heading", name='Setting up "Pool house"')).to_be_visible()

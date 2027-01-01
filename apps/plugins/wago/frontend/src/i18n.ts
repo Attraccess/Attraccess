@@ -7,8 +7,6 @@ import setupEn from './setup/setup.en.json';
 import setupDe from './setup/setup.de.json';
 import revisionsEn from './revisions.en.json';
 import revisionsDe from './revisions.de.json';
-import artifactsEn from './artifacts.en.json';
-import artifactsDe from './artifacts.de.json';
 import diagnosticsEn from './diagnostics.en.json';
 import diagnosticsDe from './diagnostics.de.json';
 import channelsEn from './channels.en.json';
@@ -39,18 +37,6 @@ const serverMessagePatterns: {
   parameters: string[];
   referenceParameter?: string;
 }[] = [
-  {
-    pattern:
-      /^Installation cleanup failed \((busy|authentication|identity|ownership|filesystem|runtime|timeout|transport)\)\. (.+)$/,
-    key: 'Installation cleanup failed ({{stage}}). {{reason}}',
-    parameters: ['stage', 'reason'],
-  },
-  {
-    pattern:
-      /^Managed SSH setup failed \((tools|accounts|policy|peer|filesystem|account|key|helper|password|proof|root|commit)\)\. (.+)$/,
-    key: 'Managed SSH setup failed ({{stage}}). {{reason}}',
-    parameters: ['stage', 'reason'],
-  },
   {
     pattern: /^Manual credential revocation is required: (.+)$/,
     key: 'Manual credential revocation is required: {{instructions}}',
@@ -121,17 +107,6 @@ const serverMessagePatterns: {
     key: 'The controller offers no SSH host key Attraccess accepts (offered: {{offered}}). Supported: Ed25519, ECDSA, RSA ≥ 2048 bits.',
     parameters: ['offered'],
   },
-  {
-    pattern:
-      /^Firmware (.+) found on this (751-\d{4}); 04\.09\.01\(31\) or 04\.10\.06\(32\) is required\. Update the controller firmware, restart it, and start a new commissioning session\.$/,
-    key: 'Firmware {{firmware}} found on this {{model}}; 04.09.01(31) or 04.10.06(32) is required. Update the controller firmware, restart it, and start a new commissioning session.',
-    parameters: ['firmware', 'model'],
-  },
-  {
-    pattern: /^WAGO CC100 (751-\d{4}) on firmware (.+)\.$/,
-    key: 'WAGO CC100 {{model}} on firmware {{firmware}}.',
-    parameters: ['model', 'firmware'],
-  },
 ];
 
 export const wagoTranslations = {
@@ -141,7 +116,6 @@ export const wagoTranslations = {
     runtimeManagement: managedRuntimeEn,
     setup: setupEn,
     revisions: revisionsEn,
-    artifacts: artifactsEn,
     diagnostics: diagnosticsEn,
     channels: channelsEn,
     modbus: modbusEn,
@@ -157,7 +131,6 @@ export const wagoTranslations = {
     runtimeManagement: managedRuntimeDe,
     setup: setupDe,
     revisions: revisionsDe,
-    artifacts: artifactsDe,
     diagnostics: diagnosticsDe,
     channels: channelsDe,
     modbus: modbusDe,

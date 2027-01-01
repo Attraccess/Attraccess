@@ -11,7 +11,12 @@ const MQTT_SERVER_PAGE = '/devices/mqtt/servers';
 const WAGO_SETTINGS_PAGE = '/settings#plugins';
 
 /** Retrying cannot change these: the way forward is another controller or address. */
-const BACK_TO_SEARCH: SetupFailureCode[] = ['not-a-wago-controller', 'already-set-up', 'unsupported-model'];
+const BACK_TO_SEARCH: SetupFailureCode[] = [
+  'not-a-wago-controller',
+  'already-set-up',
+  'controller-changed',
+  'unsupported-model',
+];
 const NEEDS_PASSWORD: SetupFailureCode[] = ['password-refused', 'login-rights'];
 const MQTT_SERVER: SetupFailureCode[] = [
   'mqtt-invalid',
@@ -33,15 +38,19 @@ interface FailureScreenProps {
   onRetry: () => void;
   onBack?: () => void;
   onPassword?: () => void;
+  /** Shown above the buttons, such as a retry that did not get through. */
+  notice?: ReactNode;
   /** The stop action of a stored setup. */
   stop?: ReactNode;
 }
 
 /** Every failure: what happened, what to do, one main button and folded-away details for support. */
 export function FailureScreen(props: FailureScreenProps) {
-  const { failure, erased, retrying, onRetry, onBack, onPassword } = props;
+  const { failure, retrying, onRetry, onBack, onPassword } = props;
   const { t } = useWagoTranslations();
   const navigate = useNavigate();
+  // The controller that answers now is not the one that was erased.
+  const erased = props.erased && failure.code !== 'controller-changed';
   const text = (part: 'title' | 'what' | 'fix') => t(`setup.failure.codes.${failure.code}.${part}`);
   const settings = MQTT_SERVER.includes(failure.code)
     ? { label: t('setup.failure.mqttSettings'), press: () => navigate(MQTT_SERVER_PAGE) }
@@ -81,6 +90,7 @@ export function FailureScreen(props: FailureScreenProps) {
         model={failure.controller?.model ?? props.model ?? null}
         firmware={failure.controller?.firmware ?? props.firmware ?? null}
       />
+      {props.notice}
       <div className="wg:flex wg:flex-wrap wg:justify-end wg:gap-2">
         {props.stop}
         {/* A stored setup offers to stop it; going back to the search would only leave it there. */}
