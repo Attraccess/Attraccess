@@ -28,11 +28,11 @@ export function useAfterPress(): (action: () => void) => void {
       });
     };
     const release = ({ pointerType }: PointerEvent) => {
-      if (pointerType !== 'touch') {
+      if (pointerType === 'mouse') {
         end();
         return;
       }
-      // A tap moves the focus only after the finger is lifted, just before its click.
+      // A tap moves the focus only after the finger or pen is lifted, just before its click.
       window.clearTimeout(timer);
       timer = window.setTimeout(end, TAP_CLICK_TIMEOUT_MS);
     };
@@ -45,6 +45,8 @@ export function useAfterPress(): (action: () => void) => void {
     window.addEventListener('pointercancel', end, true);
     // Ctrl+click on a Mac: the menu swallows the release.
     window.addEventListener('contextmenu', end, true);
+    // Safari sends neither a release nor a cancel once something is dragged.
+    window.addEventListener('dragstart', end, true);
     return () => {
       window.clearTimeout(timer);
       window.removeEventListener('pointerdown', press, true);
@@ -52,6 +54,7 @@ export function useAfterPress(): (action: () => void) => void {
       window.removeEventListener('click', click, true);
       window.removeEventListener('pointercancel', end, true);
       window.removeEventListener('contextmenu', end, true);
+      window.removeEventListener('dragstart', end, true);
     };
   }, []);
 
