@@ -55,6 +55,7 @@ namespace connection_help
     };
 
     constexpr int TLS_CANNOT_RESOLVE_HOSTNAME = 0x8001;
+    constexpr int TLS_CONNECTION_TIMEOUT = 0x8006;
     constexpr int TLS_HANDSHAKE_FAILED = 0x801A;
     constexpr int MBEDTLS_CERT_VERIFY_FAILED = 0x2700;
     constexpr int MBEDTLS_FATAL_ALERT = 0x7780;
@@ -98,6 +99,8 @@ namespace connection_help
             if (attempt.tlsError == MBEDTLS_FATAL_ALERT) return {.cause = Cause::Address, .networkWorks = true};
             check = Check::PlainHttp;
         }
+        // Some plain HTTP servers wait silently for more when they get a TLS greeting.
+        if (attempt.useSSL && attempt.transportError == TLS_CONNECTION_TIMEOUT) check = Check::PlainHttp;
         return {.cause = Cause::Unreachable};
     }
 

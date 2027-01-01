@@ -47,6 +47,7 @@ void Websocket::connectWebSocketLocked()
     lastReconnectAttemptTime = millis();
     this->attemptOpened = false;
     this->attemptAnswered = false;
+    this->attemptError = {};
 
     logger.info("connectWebSocket");
 
@@ -314,6 +315,7 @@ void Websocket::processWebSocketEvent(esp_event_base_t base, int32_t event_id, v
 
     case WEBSOCKET_EVENT_ERROR:
         logger.error("WebSocket error");
+        noteAttemptError(data);
         if (data && data->error_handle.error_type == WEBSOCKET_ERROR_TYPE_PONG_TIMEOUT)
         {
             recordNetworkQualityEvent(this->pongTimeoutEventTimes, this->pongTimeoutEventNextIndex);

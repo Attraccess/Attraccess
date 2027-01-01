@@ -36,6 +36,8 @@ namespace connection_help
             if (cause == Cause::None) return;
             if (searching)
             {
+                // A search that found nothing counts until something else is known: the next one runs behind it.
+                if (pending == Cause::Certificate) return;
                 // Another error does not hold any more once certificates are being tried, twice in a row.
                 if (pending != Cause::None) onServerAnswered();
                 if (++equalFailures >= 2 && shownCause != Cause::Certificate) shownCause = Cause::None;

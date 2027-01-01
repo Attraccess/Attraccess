@@ -93,6 +93,7 @@ private:
     void destroyClient();
 
     // Failed attempts (failed_attempt.cpp). The WebSocket task notes one, the connect task judges it.
+    void noteAttemptError(const esp_websocket_event_data_t *data);
     void noteFailedAttempt(const esp_websocket_event_data_t *data);
     void noteLostConnection();
     void noteInboundFrame(uint8_t opcode);
@@ -103,6 +104,7 @@ private:
     // This attempt: the client reported "connected", and the server really spoke WebSocket.
     std::atomic<bool> attemptOpened{false};
     std::atomic<bool> attemptAnswered{false};
+    esp_websocket_error_codes_t attemptError = {};
     std::atomic<bool> retryRequested{false};
     std::atomic<bool> certificateSearching{false};
     // The last attempt reached something that answered, and when that was.

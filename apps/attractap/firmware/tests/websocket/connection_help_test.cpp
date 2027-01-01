@@ -49,6 +49,8 @@ static void attempts()
 
     expect("TLS to a plain port", verdict({.useSSL = true, .transportError = 0x801A, .tlsError = 0x7200}, {.httpStatus = 400}),
            Cause::SslMismatch, true);
+    expect("TLS to a plain port that keeps waiting", verdict({.useSSL = true, .transportError = 0x8006}, {.httpStatus = 200}),
+           Cause::SslMismatch, true);
     expect("TLS handshake breaks off", verdict({.useSSL = true, .transportError = 0x801A, .tlsError = 0x7280}), Cause::Unreachable, false);
     expect("TLS server does not know the name", verdict({.useSSL = true, .transportError = 0x801A, .tlsError = 0x7780}), Cause::Address, true);
     expect("plain to a TLS port", verdict({.httpStatus = 400}, {.httpStatus = 400, .speaksTls = true}), Cause::SslMismatch, true);
@@ -148,6 +150,17 @@ static void policy()
     for (int i = 0; i < 2; ++i) search.onFailure(Cause::Certificate, true);
     search.tick(waiting, 5000);
     require(search.shown() == Cause::None, "a cured error stayed during the search");
+
+    // A search that ends in the quiet first minute of an outage is shown after it, not after the next whole search.
+    ProblemPolicy outage;
+    outage.tick(ready, 0);
+    outage.tick(waiting, 1000);
+    outage.onFailure(Cause::Certificate, false);
+    outage.tick(waiting, 42000);
+    require(outage.shown() == Cause::None, "shown in the first minute");
+    for (int i = 0; i < 5; ++i) outage.onFailure(Cause::Certificate, true);
+    outage.tick(waiting, 61000);
+    require(outage.shown() == Cause::Certificate, "the next search hid the finished one");
 
     // "Try again": the error stays, and the very next answer counts.
     ProblemPolicy again;

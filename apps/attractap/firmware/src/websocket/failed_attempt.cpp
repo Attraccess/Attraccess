@@ -11,9 +11,20 @@ using connection_help::Cause;
 using connection_help::Check;
 using connection_help::Verdict;
 
+// The client hands out the details once and clears them: a new client with DISCONNECTED, a reused one already with the
+// ERROR before it. In events of any other type those fields are not even initialised.
+void Websocket::noteAttemptError(const esp_websocket_event_data_t *data)
+{
+    if (!data) return;
+    const auto &error = data->error_handle;
+    if (error.error_type == WEBSOCKET_ERROR_TYPE_TCP_TRANSPORT && (error.esp_tls_last_esp_err != 0 || this->attemptError.esp_tls_last_esp_err == 0))
+        this->attemptError = error;
+}
+
 void Websocket::noteFailedAttempt(const esp_websocket_event_data_t *data)
 {
-    const auto error = data ? data->error_handle : esp_websocket_error_codes_t{};
+    noteAttemptError(data);
+    const auto error = this->attemptError;
     Attempt attempt;
     attempt.useSSL = this->_lastApiConfig.useSSL;
     attempt.opened = this->attemptOpened;
@@ -22,7 +33,7 @@ void Websocket::noteFailedAttempt(const esp_websocket_event_data_t *data)
     attempt.certificateFlags = static_cast<uint32_t>(error.esp_tls_cert_verify_flags);
     attempt.socketError = error.esp_transport_sock_errno;
     // Left over from an earlier attempt when this one did not get as far as HTTP.
-    attempt.httpStatus = attempt.transportError == 0 && !attempt.opened ? error.esp_ws_handshake_status_code : 0;
+    attempt.httpStatus = attempt.transportError == 0 && !attempt.opened && data ? data->error_handle.esp_ws_handshake_status_code : 0;
     std::lock_guard<std::mutex> lock(this->failedAttemptMutex);
     this->failedAttempt = attempt;
 }
