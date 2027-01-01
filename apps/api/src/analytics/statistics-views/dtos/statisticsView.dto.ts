@@ -9,6 +9,7 @@ import {
   IsIn,
   IsInt,
   IsNotEmpty,
+  IsObject,
   IsPositive,
   IsString,
   Matches,
@@ -113,6 +114,8 @@ export class CreateStatisticsViewDto {
 
   @ApiProperty({ type: StatisticsViewFiltersDto })
   @IsDefined()
+  // An array would pass ValidateNested, which checks each of its entries.
+  @IsObject()
   @ValidateNested()
   @Type(() => StatisticsViewFiltersDto)
   filters!: StatisticsViewFiltersDto;

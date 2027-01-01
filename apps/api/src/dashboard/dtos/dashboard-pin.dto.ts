@@ -3,6 +3,7 @@ import { Type } from 'class-transformer';
 import {
   IsDefined,
   IsIn,
+  IsObject,
   IsOptional,
   IsString,
   MaxLength,
@@ -86,6 +87,8 @@ export class UpdateDashboardPinsDto {
 
   @ApiProperty({ type: DashboardPinItemDto })
   @IsDefined()
+  // An array would pass ValidateNested, which checks each of its entries.
+  @IsObject()
   @ValidateNested()
   @Type(() => DashboardPinItemDto)
   item!: DashboardPinItemDto;
@@ -96,6 +99,7 @@ export class UpdateDashboardPinsDto {
     description: 'For move: the pin to place the item before. Omit to move it to the end. Ignored by add and remove.',
   })
   @IsOptional()
+  @IsObject()
   @ValidateNested()
   @Type(() => DashboardPinItemDto)
   before?: DashboardPinItemDto;
