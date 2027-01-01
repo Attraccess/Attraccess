@@ -24,6 +24,7 @@ import API_ERROR_TRANSLATIONS_DE from '../../../global-translations/api-errors.d
 import API_ERROR_TRANSLATIONS_EN from '../../../global-translations/api-errors.en.json';
 import { getApiErrorMessage, getTranslationKeyForApiError } from '../../../utils/apiError';
 import { useCallback, useMemo, useRef, useState } from 'react';
+import { formatRetryWait, getRetryAfterSeconds } from '../../../utils/retryAfterSeconds';
 import { useCallbackURL } from '../use-sso-callback-url';
 
 interface Props {
@@ -89,6 +90,7 @@ export function SSOLinkingRequiredModal(props: Props) {
 
   const cleanHref = useMemo(() => {
     const url = new URL(window.location.href);
+    url.searchParams.delete('ssoError');
     url.searchParams.delete('accountLinking');
     url.searchParams.delete('email');
     url.searchParams.delete('ssoLinkToken');
@@ -136,13 +138,9 @@ export function SSOLinkingRequiredModal(props: Props) {
         baseTranslationKey: 'api',
         fallbackKey: 'generic',
       });
-      const retryAfterSeconds = Number((error.body as { retryAfterSeconds?: unknown } | undefined)?.retryAfterSeconds);
       toast.error({
         title: t(key + '.title'),
-        description: t(key + '.description', {
-          error: message,
-          retryAfterSeconds: Number.isFinite(retryAfterSeconds) && retryAfterSeconds > 0 ? retryAfterSeconds : '',
-        }),
+        description: t(key + '.description', { error: message, wait: formatRetryWait(getRetryAfterSeconds(error)) }),
       });
     },
   });

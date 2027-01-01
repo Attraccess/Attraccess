@@ -59,7 +59,7 @@ export function matchMaterials(filaments: SlicedFilament[], slots: MaterialSlot[
 }
 
 /** Whether a slot holds what a filament of the file is: the same type and a close colour, as far as both are known. */
-function holds(slot: MaterialSlot, filament: SlicedFilament): boolean {
+export function holds(slot: MaterialSlot, filament: SlicedFilament): boolean {
   const wanted = rgb(filament.color);
   const there = rgb(slot.color);
   return sameType(filament, slot) && (!wanted || !there || distance(wanted, there) <= CLOSE);

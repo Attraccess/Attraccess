@@ -73,18 +73,25 @@ const NOTICES = {
   },
 } satisfies Record<string, Localized>;
 
-/** The loaded slots as the planner needs them: the changer's, and without one the spool. */
-export function slotsOf(materials: readonly MaterialSlot[]): { slots: FilamentSlot[]; spool: FilamentSlot | null } {
+/**
+ * The loaded slots as the planner needs them: the changer's, and without one the spool. Printers of other brands
+ * with a changer are sliced for in one material, whatever their slots hold.
+ */
+export function slotsOf(
+  printer: Pick<PrinterRow, 'driver'>,
+  materials: readonly MaterialSlot[],
+): { slots: FilamentSlot[]; spool: FilamentSlot | null } {
   const loaded = materials
     .filter((item) => item.loaded)
     .map(({ slot, name, type, color, filamentId = null }) => ({ slot, name, type, color, filamentId }));
-  if (materials.some((item) => item.slot !== EXTERNAL_SPOOL_SLOT)) return { slots: loaded, spool: null };
+  if (materials.some((item) => item.slot !== EXTERNAL_SPOOL_SLOT))
+    return { slots: printer.driver === 'bambu' ? loaded : [], spool: null };
   return { slots: [], spool: loaded[0] ?? null };
 }
 
 /**
  * Whether a printer that prints several materials names none: its changer is empty, or it was not heard since the
- * server started. Only Bambu Lab printers tell what they have loaded.
+ * server started. Only Bambu Lab printers are sliced for in the materials they have loaded.
  */
 export function namesNoMaterials(printer: Pick<PrinterRow, 'driver'>, snapshot: PrinterSnapshot): boolean {
   if (printer.driver !== 'bambu' || snapshot.materials.some((item) => item.loaded)) return false;
@@ -193,7 +200,7 @@ export class Slicing {
       offer,
       plate,
       process,
-      ...slotsOf(snapshot.materials),
+      ...slotsOf(printer, snapshot.materials),
     });
     const made: Made = {
       nozzle,

@@ -8,5 +8,5 @@ export function filamentName(
   t: (key: string) => string,
 ): string {
   const slot = slots.find((item) => item.slot === filament.slot);
-  return [slot && slotName(slot.name, t), filament.type].filter(Boolean).join(' · ');
+  return [slot && slotName(slot, t), filament.type].filter(Boolean).join(' · ');
 }

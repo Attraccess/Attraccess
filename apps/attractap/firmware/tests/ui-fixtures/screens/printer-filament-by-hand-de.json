@@ -1,0 +1,80 @@
+{
+  "name": "printer-filament-by-hand-de",
+  "kind": "screen",
+  "verdict": "accept",
+  "note": "Written by reader-pages.spec.ts of the 3D Printers plugin.",
+  "payload": {
+    "screenId": "scrAAAAAAAAAAAAAAAAAAA",
+    "revision": 1,
+    "resourceId": 1,
+    "owner": "printers",
+    "cardSessionId": "cs-1",
+    "serverNowMs": 1797340320000,
+    "back": "close",
+    "title": "H2S Workshop",
+    "body": {
+      "t": "canvas",
+      "s": [
+        {
+          "b": [0, 8, 456, 24],
+          "x": "Filament von Hand einlegen",
+          "h": 1
+        },
+        {
+          "b": [0, 36, 456, 92],
+          "x": "Heizen Sie die Düse für Ihr Material, schieben Sie das Filament in den Druckkopf und dann weiter, bis es in der neuen Farbe austritt.",
+          "h": 1,
+          "m": 1,
+          "c": 5
+        },
+        {
+          "b": [0, 140, 456, 24],
+          "x": "Filament von Hand entnehmen",
+          "h": 1
+        },
+        {
+          "b": [0, 168, 456, 92],
+          "x": "Heizen Sie die Düse für Ihr Material, ziehen Sie das Filament zurück und nehmen Sie es aus dem Druckkopf.",
+          "h": 1,
+          "m": 1,
+          "c": 5
+        },
+        {
+          "b": [0, 278, 456, 60],
+          "f": 2,
+          "x": "Heizen und Filament bewegen",
+          "c": 4,
+          "y": "heat",
+          "i": "tab-heat"
+        }
+      ]
+    },
+    "tabs": [
+      {
+        "id": "tab-print",
+        "text": "Drucken",
+        "symbol": "print"
+      },
+      {
+        "id": "tab-filament",
+        "text": "Filament",
+        "symbol": "filament",
+        "selected": true
+      },
+      {
+        "id": "tab-heat",
+        "text": "Heizen",
+        "symbol": "heat"
+      },
+      {
+        "id": "tab-move",
+        "text": "Bewegen",
+        "symbol": "move"
+      }
+    ],
+    "status": {
+      "text": "Bereit",
+      "tone": "success"
+    }
+  }
+}

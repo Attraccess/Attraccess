@@ -2,7 +2,7 @@
 // administrator's connection view.
 import type { PrinterRights } from '../control/access.service';
 import { driverById } from '../drivers/registry';
-import { CERTIFICATE_CHANGED_FAULT, currentFaults, type PrinterSnapshot } from '../drivers/contract';
+import { CERTIFICATE_CHANGED_FAULT, currentFaults, NO_FILAMENT_STATE, type PrinterSnapshot } from '../drivers/contract';
 import { startState } from '../control/starting';
 import type { PrinterRow, PrintRow } from '../storage';
 
@@ -37,6 +37,10 @@ export function machineView(
     temperatures: seen && live ? snapshot.temperatures : null,
     light: rights.control && live ? snapshot.light : null,
     materials: seen ? snapshot.materials : [],
+    filament: seen && live ? snapshot.filament : NO_FILAMENT_STATE,
+    homed: seen && live ? snapshot.homed : null,
+    bedAxis: snapshot.bedAxis,
+    maxTemperatures: snapshot.maxTemperatures,
     /** Diameter of the nozzle the printer says it has. */
     nozzleDiameter: snapshot.nozzleDiameter ?? null,
     usedGrams: seen && live && open && open.usedMg !== null ? open.usedMg / 1000 : null,

@@ -12,6 +12,7 @@ import {
 import { useQueryClient } from '@tanstack/react-query';
 import { getTranslationKeyForApiError } from '../../utils/apiError';
 import { isValidEmail } from '../../utils/email';
+import { formatRetryWait } from '../../utils/retryAfterSeconds';
 import { useAuth } from '../../hooks/useAuth';
 import { UnauthorizedLayout } from '../unauthorized/unauthorized-layout/layout';
 import { DeadLinkNotice } from '../unauthorized/link-page/DeadLinkNotice';
@@ -31,7 +32,7 @@ export function ConfirmDeleteAccount() {
   const [isSuccess, setIsSuccess] = useState(false);
   const [isDeadLink, setIsDeadLink] = useState(false);
   const { isAuthenticated } = useAuth();
-  const { t, tMessage, tExists } = useTranslations({
+  const { t, tMessage, tExists, language } = useTranslations({
     en: { ...en, apiErrors: { ...API_ERROR_TRANSLATIONS_EN, ...en.apiErrors } },
     de: { ...de, apiErrors: { ...API_ERROR_TRANSLATIONS_DE, ...de.apiErrors } },
   });
@@ -154,7 +155,11 @@ export function ConfirmDeleteAccount() {
         }
         data-cy="confirm-delete-account-error-dialog"
       >
-        {tMessage(error.message)}
+        {/* The waiting time is worded on each render, so it follows a language switch like the rest. */}
+        {tMessage({
+          ...error.message,
+          data: { ...error.message.data, wait: formatRetryWait(error.message.data?.retryAfterSeconds, language) },
+        })}
       </StatusDialog>
     );
   }

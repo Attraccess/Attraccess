@@ -1,10 +1,14 @@
 import { BadRequestException, ServiceUnavailableException } from '@nestjs/common';
+import { MailNotConfiguredException } from './errors/mailNotConfigured.exception';
 import { isMailConfigured, mapEmailSendError } from './email-send-error.util';
 
 describe('mapEmailSendError', () => {
-  it('maps missing SMTP configuration to a client-safe configuration error', () => {
-    expect(() => mapEmailSendError(new Error('SMTP configuration not set'))).toThrow(BadRequestException);
-  });
+  it.each([new Error('SMTP configuration not set'), new BadRequestException('SMTP configuration is incomplete')])(
+    'gives the same answer whenever mail is not set up: %s',
+    (error) => {
+      expect(() => mapEmailSendError(error)).toThrow(MailNotConfiguredException);
+    },
+  );
 
   it.each(['ECONNREFUSED', 'ETIMEDOUT', 'ECONNRESET', 'ENOTFOUND', 'EAI_AGAIN'])(
     'maps transient transport failure %s to a service-unavailable error',

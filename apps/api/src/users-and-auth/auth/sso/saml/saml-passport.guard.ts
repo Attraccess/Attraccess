@@ -1,4 +1,4 @@
-import { ExecutionContext, Injectable, Logger, UnauthorizedException } from '@nestjs/common';
+import { ExecutionContext, Injectable, Logger } from '@nestjs/common';
 import { AuthGuard } from '@nestjs/passport';
 import type { Response } from 'express';
 import { SSOProviderType } from '@attraccess/application-models';
@@ -9,9 +9,10 @@ import {
   isSsoFailureMetricRecorded,
   recordSsoLoginFailure,
 } from '../sso-metrics';
+import { oneLogLine } from '../one-log-line';
 import { assertSsoIdentityCheckAnswered } from '../../identity-check/sso-identity-check.exception-filter';
 import { SamlLoginCookie } from './saml-login-cookie';
-import { SamlResponseCheck } from './saml-response-check';
+import { SamlResponseCheck, SamlResponseRejectedException } from './saml-response-check';
 import { SSOSamlRequest } from './saml.types';
 
 @Injectable()
@@ -46,9 +47,9 @@ export class SSOSamlPassportGuard extends AuthGuard('sso-saml') {
 
     if (phase === 'callback' && SamlResponseCheck.isRefused(request, err)) {
       // A refused response is a failed sign-in, not a server fault.
-      this.logger.warn(`Rejected SAML response: ${err.message}`);
+      this.logger.warn(`Rejected SAML response: ${oneLogLine(err.message)}`);
       recordSsoLoginFailure(this.metricsService, SSOProviderType.SAML, 'invalid_assertion', this.logger);
-      throw new UnauthorizedException('The SAML response was rejected');
+      throw new SamlResponseRejectedException();
     }
 
     if ((err || !user) && !isAccountLinkingFailure(err) && !isSsoFailureMetricRecorded(err)) {

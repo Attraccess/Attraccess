@@ -13,11 +13,22 @@ export function LoginFormHeader(props: Readonly<LoginFormHeaderProps>) {
 
   return (
     <div>
-      <h2 className="text-3xl font-bold">{t('title')}</h2>
-      {isLocalSignupEnabled && onNeedsAccount && (
-        <p className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-gray-600 dark:text-gray-300">
+      <h1 className="text-3xl font-bold">{t('title')}</h1>
+      {onNeedsAccount && (
+        // Invisible rather than absent while the setting is unknown: the row wraps on narrow screens, and the form
+        // must not move when the answer arrives.
+        <p
+          className={`mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-gray-600 dark:text-gray-300 ${
+            isLocalSignupEnabled ? '' : 'invisible'
+          }`}
+          aria-hidden={!isLocalSignupEnabled}
+        >
           <span>{t('noAccount')}</span>
-          <Button variant="secondary" onPress={onNeedsAccount} data-cy="login-form-sign-up-button">
+          <Button
+            variant="secondary"
+            onPress={onNeedsAccount}
+            data-cy={isLocalSignupEnabled ? 'login-form-sign-up-button' : undefined}
+          >
             {t('signUpButton')}
           </Button>
         </p>

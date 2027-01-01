@@ -105,6 +105,12 @@ export function PasswordPolicyHints({ password, username, email, policy, serverE
       ? 'warning'
       : 'danger';
 
+  // "Too easy to guess" is said once: not next to "too common", nor again when the checklist shows it. The checklist
+  // marks it with a silent icon only, so a screen reader still gets the line.
+  const isStrengthMarked = !isEmpty && policy.minZxcvbnScore > 0 && !meetsScore;
+  const isTooCommon = !!serverErrors?.some((error) => error.code === 'COMMON_PASSWORD');
+  const shownServerErrors = (serverErrors ?? []).filter((error) => error.code !== 'ZXCVBN_SCORE' || !isTooCommon);
+
   return (
     <div className="space-y-3" data-cy="password-policy-hints">
       <ul className="space-y-1 text-sm" data-cy="password-policy-checklist">
@@ -145,11 +151,14 @@ export function PasswordPolicyHints({ password, username, email, policy, serverE
         </Meter>
       )}
 
-      {serverErrors && serverErrors.length > 0 && (
+      {shownServerErrors.length > 0 && (
         <div role="alert">
           <ul className="space-y-1 text-sm text-danger" data-cy="password-policy-server-errors">
-            {serverErrors.map((err, idx) => (
-              <li key={`${err.code}-${idx}`} className="flex items-center gap-2">
+            {shownServerErrors.map((err, idx) => (
+              <li
+                key={`${err.code}-${idx}`}
+                className={err.code === 'ZXCVBN_SCORE' && isStrengthMarked ? 'sr-only' : 'flex items-center gap-2'}
+              >
                 <AlertCircle className="h-4 w-4 shrink-0" aria-hidden />
                 <span>{t(`serverErrors.${err.code}` as const, err.params as Record<string, string | number>)}</span>
               </li>

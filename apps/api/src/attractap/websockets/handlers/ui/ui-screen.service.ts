@@ -4,7 +4,9 @@ import {
   READER_UI_BACK_ACTION,
   READER_UI_SCREEN_TIMING,
   supportsReaderScreens,
+  supportsReaderTabs,
   type ReaderUiActionContext,
+  type ReaderUiCapabilities,
   type ReaderUiScreenCloseReason,
 } from '@attraccess/plugins-backend-sdk';
 import { ReaderUiRegistry } from '../../../../plugin-system/reader-ui/reader-ui.registry';
@@ -15,7 +17,7 @@ import { CardSessionService } from './card-session.service';
 import { UiActionRunner, type UiActionOutcome, type UiNotice } from './ui-action-runner';
 import { UiSlotService } from './ui-slot.service';
 import type { CardSessionState, UiOpenScreen, UiScreenState } from './ui-socket-state';
-import { allowsTap, tapTargets } from './ui-tap-targets';
+import { allowsTap, frameTargets, tapTargets } from './ui-tap-targets';
 
 const SCREEN_ID = /^[A-Za-z0-9_-]{22}$/;
 
@@ -71,6 +73,8 @@ export class UiScreenService {
       // A stale revision needs no answer: the newer one is on its way. The reader waits for an answer otherwise.
       if (tap === 'unknown-screen') this.close(socket, screenIdOf(payload), 'expired');
       else if (tap === 'not-offered' && !payload.screenId) this.close(socket, null, 'done');
+      // What was tapped went with a refreshed page the reader may have shown already.
+      else if (tap === 'not-offered' && state.open) this.sendOpen(socket, state, nextRevision(state.open));
       return;
     }
 
@@ -132,7 +136,8 @@ export class UiScreenService {
     if (payload.screenId !== undefined) {
       const { open } = state;
       if (!open || open.screenId !== payload.screenId || open.cardSessionId !== session.id) return 'unknown-screen';
-      if (open.revision !== payload.revision) return 'stale';
+      const { revision } = payload;
+      if (typeof revision !== 'number' || revision < open.since || revision > open.revision) return 'stale';
       const offered =
         actionId === READER_UI_BACK_ACTION
           ? open.back === 'action' && value === undefined
@@ -179,33 +184,69 @@ export class UiScreenService {
     if (!('screen' in outcome)) return this.finish(socket, state, tap, 'done', outcome.notice);
     const cardSessionId = this.cardSessions.current(socket)?.id;
     if (!cardSessionId) return;
-    const open = this.opened(tap, outcome.screen, cardSessionId);
+    this.sendOpen(socket, state, opened(tap, outcome.screen, cardSessionId));
+    this.scheduleRefresh(socket, state, context.capabilities);
+  }
+
+  private sendOpen(socket: AuthenticatedWebSocket, state: UiScreenState, open: UiOpenScreen): void {
     state.open = open;
     this.send(socket, state, AttractapEventType.UI_SCREEN_OPEN, {
       screenId: open.screenId,
       revision: open.revision,
-      owner: tap.plugin.slice(0, 64),
-      resourceId: context.resourceId,
-      cardSessionId,
+      owner: open.plugin.slice(0, 64),
+      resourceId: open.resourceId,
+      cardSessionId: open.cardSessionId,
       serverNowMs: Date.now(),
       back: open.back,
-      ...outcome.screen.content,
+      ...JSON.parse(open.content),
     });
   }
 
-  /** The next revision of the open screen, or a new screen. */
-  private opened({ screen, plugin, resourceId }: Tap, next: ValidatedScreen, cardSessionId: string): UiOpenScreen {
-    return {
-      screenId: screen?.screenId ?? randomBytes(16).toString('base64url'),
-      revision: (screen?.revision ?? 0) + 1,
-      plugin,
-      resourceId,
-      cardSessionId,
-      key: next.key,
-      back: next.back,
-      state: JSON.stringify(next.state ?? null),
-      targets: tapTargets([next.content.body, ...(next.content.actions ?? [])]),
-    };
+  /** Looks at the open screen again and again while it shows; each new screen starts over. */
+  private scheduleRefresh(
+    socket: AuthenticatedWebSocket,
+    state: UiScreenState,
+    capabilities: ReaderUiCapabilities,
+  ): void {
+    if (state.refreshTimer) clearTimeout(state.refreshTimer);
+    state.refreshTimer = null;
+    if (!state.open || !supportsReaderTabs(capabilities)) return;
+    if (!this.registry.provider(state.open.plugin)?.refreshScreen) return;
+    state.refreshTimer = setTimeout(() => {
+      void this.refresh(socket, state, capabilities).finally(() => {
+        if (socket.state?.uiScreen === state) this.scheduleRefresh(socket, state, capabilities);
+      });
+    }, READER_UI_SCREEN_TIMING.refreshMs);
+    state.refreshTimer.unref?.();
+  }
+
+  private async refresh(
+    socket: AuthenticatedWebSocket,
+    state: UiScreenState,
+    capabilities: ReaderUiCapabilities,
+  ): Promise<void> {
+    const { open } = state;
+    const session = this.cardSessions.current(socket);
+    const provider = open && this.registry.provider(open.plugin);
+    // Nothing for a login that ran out, and no page in between while a tap is answered.
+    if (!provider?.refreshScreen || state.turn || session?.id !== open.cardSessionId || socket.readerId == null) return;
+    const next = await this.runner.refresh(open.plugin, provider.refreshScreen.bind(provider), {
+      readerId: socket.readerId,
+      resourceId: open.resourceId,
+      userId: session.userId,
+      capabilities,
+      language: session.language,
+      screen: { key: open.key, state: parseState(open.state) },
+      now: new Date(),
+    });
+    const current = socket.state?.uiScreen === state && state.open === open && !state.turn;
+    if (!next || !current || this.cardSessions.current(socket)?.id !== open.cardSessionId) return;
+    const shown = { ...nextRevision(open), ...contentOf(next) };
+    if (shown.content === open.content && shown.key === open.key && shown.back === open.back) {
+      state.open = { ...open, state: shown.state };
+      return;
+    }
+    this.sendOpen(socket, state, shown);
   }
 
   /** Answers a tap without a (next) screen. */
@@ -278,6 +319,7 @@ export class UiScreenService {
       lastSeq: 0,
       window: { since: 0, taps: 0 },
       latest: null,
+      refreshTimer: null,
     };
     return socket.state.uiScreen;
   }
@@ -287,7 +329,33 @@ export class UiScreenService {
 function forget(state: UiScreenState): void {
   state.open = null;
   state.turn = null;
+  if (state.refreshTimer) clearTimeout(state.refreshTimer);
+  state.refreshTimer = null;
 }
+
+const contentOf = ({ key, back, state, content }: ValidatedScreen) => ({
+  key,
+  back,
+  state: JSON.stringify(state ?? null),
+  targets: [...tapTargets([content.body, ...(content.actions ?? [])]), ...frameTargets(content)],
+  content: JSON.stringify(content),
+});
+
+/** The next revision of the open screen, or a new screen. */
+function opened({ screen, plugin, resourceId }: Tap, next: ValidatedScreen, cardSessionId: string): UiOpenScreen {
+  const revision = (screen?.revision ?? 0) + 1;
+  return {
+    screenId: screen?.screenId ?? randomBytes(16).toString('base64url'),
+    revision,
+    since: revision,
+    plugin,
+    resourceId,
+    cardSessionId,
+    ...contentOf(next),
+  };
+}
+
+const nextRevision = (open: UiOpenScreen): UiOpenScreen => ({ ...open, revision: open.revision + 1 });
 
 const parseState = (json: string): unknown => JSON.parse(json);
 

@@ -1,5 +1,5 @@
 /**
- * Plugin screens and buttons on readers with a touch display (screen contract v1).
+ * Plugin screens and buttons on readers with a touch display (screen contract v2).
  *
  * The server decides what a screen shows; the reader only draws it and reports taps. A plugin gets a tap through
  * `ReaderUiProvider.onAction` and answers with the next screen. The host checks every tap before the plugin sees it:
@@ -9,9 +9,11 @@
  * The firmware mirrors the constants in `display/ui/ui_screen_schema.hpp`; a Jest parity test keeps both in sync.
  */
 
+import type { ReaderUiCanvasNode, ReaderUiSymbol } from './reader-ui-canvas';
 import type { ReaderUiButtonNode, ReaderUiCapabilities, ReaderUiNode, ReaderUiTone } from './reader-ui';
 
-export const READER_UI_SCREEN_VERSION = 1;
+/** 2 added {@link ReaderUiTabs tabs} with their header, the canvas and `refreshScreen`, see {@link supportsReaderTabs}. */
+export const READER_UI_SCREEN_VERSION = 2;
 
 export type ReaderUiButtonVariant = 'primary' | 'secondary' | 'danger' | 'auto';
 /**
@@ -87,7 +89,7 @@ export interface ReaderUiTimelineNode {
   legend: { kind: ReaderUiTimelineLegend; label: string }[];
 }
 
-export type ReaderUiScreenOnlyNode = ReaderUiCalendarNode | ReaderUiTimelineNode;
+export type ReaderUiScreenOnlyNode = ReaderUiCalendarNode | ReaderUiTimelineNode | ReaderUiCanvasNode;
 
 export const READER_UI_SCREEN_LIMITS = {
   /** Nodes of `body` plus the `actions`. */
@@ -106,6 +108,11 @@ export const READER_UI_SCREEN_LIMITS = {
   maxTimelineLegend: 5,
   /** Highest `value` of a button. */
   maxValue: 2_147_483_647,
+  /** UTF-8 bytes of a screen for readers with {@link supportsReaderTabs}, with what the host adds. */
+  maxTabsPayloadBytes: 3584,
+  maxTabs: 4,
+  maxTabChars: 12,
+  maxStatusChars: 20,
   /** Plugin state kept by the host for an open screen, as JSON. */
   maxStateBytes: 4096,
 } as const;
@@ -118,6 +125,8 @@ export const READER_UI_SCREEN_TIMING = {
   /** Flood protection per reader: at most this many taps per window. */
   maxActionsPerWindow: 40,
   actionWindowMs: 10_000,
+  /** How often the host asks for the open screen again, see `ReaderUiProvider.refreshScreen`. */
+  refreshMs: 1500,
 } as const;
 
 /** Why a screen closed: told by the host (`UI_SCREEN_CLOSE`). */
@@ -137,8 +146,30 @@ export type ReaderUiScreenDismissReason = (typeof READER_UI_SCREEN_DISMISS_REASO
 /** Action ids of the host start with an underscore; plugins may not use them. */
 export const READER_UI_BACK_ACTION = '_back';
 
+/** One of the pages a screen belongs to. A tap calls `onAction` with its `id`. */
+export interface ReaderUiTab {
+  id: string;
+  /** At most 12 characters. */
+  text: string;
+  symbol: ReaderUiSymbol;
+  /** The open one. */
+  selected?: boolean;
+  /** A dot: somebody has to look at this page. */
+  attention?: boolean;
+}
+
+/** The frame of a screen with tabs, only on readers with {@link supportsReaderTabs}. */
+export interface ReaderUiTabs {
+  /** One to four tabs at the bottom edge, in place of `actions`. They stay in the same place on every screen. */
+  tabs: ReaderUiTab[];
+  /** Small text beside the title, at most 20 characters. */
+  status?: { text: string; tone?: ReaderUiTone };
+  /** One button with a symbol in the header, such as the light of a machine. */
+  headerButton?: { id: string; symbol: ReaderUiSymbol; selected?: boolean };
+}
+
 /** What a plugin wants the reader to show. The host draws the header with Back, the title and the sign-in time. */
-export interface ReaderUiScreen {
+export interface ReaderUiScreen extends Partial<ReaderUiTabs> {
   /** Plugin-local name of the screen, passed back with every tap on it. */
   key: string;
   title: string;
@@ -173,6 +204,11 @@ export interface ReaderUiActionContext {
   now: Date;
 }
 
+/** Asks for the open screen again. The rights may have changed since it was opened. */
+export type ReaderUiRefreshContext = Omit<ReaderUiActionContext, 'actionId' | 'value' | 'screen'> & {
+  screen: { key: string; state: unknown };
+};
+
 /** `screen` shows or replaces the plugin's screen; `close` returns to the resource page, with an optional notice. */
 export type ReaderUiActionResult =
   { screen: ReaderUiScreen } | { close: true; notice?: { text: string; tone?: ReaderUiTone } };
@@ -180,4 +216,9 @@ export type ReaderUiActionResult =
 /** Whether the reader can show plugin screens and buttons. Older firmware and readers without a screen cannot. */
 export function supportsReaderScreens(capabilities: ReaderUiCapabilities | null): boolean {
   return (capabilities?.screens?.version ?? 0) >= 1 && capabilities?.input.touch === true;
+}
+
+/** Whether the reader can show screens with tabs and a canvas and takes a refreshed screen (firmware 2.33.0 and later). */
+export function supportsReaderTabs(capabilities: ReaderUiCapabilities | null): boolean {
+  return supportsReaderScreens(capabilities) && (capabilities?.screens?.version ?? 0) >= 2;
 }

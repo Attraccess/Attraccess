@@ -285,9 +285,13 @@ namespace ui
     uint32_t screenPoolCost(const ScreenRecord &rec)
     {
         constexpr uint32_t BUTTON_COST_BYTES = 1500; // with its label and icon; tests/lvgl-memory
+        constexpr uint32_t CANVAS_COST_BYTES = 1000;
+        constexpr uint32_t TABS_COST_BYTES = 6000; // header and tabs, see tabsFrame.hpp
         uint32_t cost = 1200; // layout and scrolling of the page itself
         for (uint8_t i = 0; i < rec.tree.nodeCount; i++)
             cost += rec.tree.nodes[i].type == NodeType::Button ? BUTTON_COST_BYTES : NODE_COST_BYTES;
+        if (rec.canvas.count) cost += CANVAS_COST_BYTES;
+        if (rec.tabs.count) cost += TABS_COST_BYTES;
         return cost + rec.actionCount * BUTTON_COST_BYTES;
     }
 
@@ -299,6 +303,14 @@ namespace ui
     bool buildScreen(lv_obj_t *body, lv_obj_t *actions, ScreenView *view, uint32_t nowMillis)
     {
         const ScreenRecord &rec = *view->record;
+        view->canvasObj = nullptr;
+        if (rec.canvas.count)
+        {
+            lv_obj_set_layout(body, LV_LAYOUT_NONE);
+            auto &canvas = const_cast<ScreenRecord &>(rec).canvas;
+            view->canvasObj = createCanvas(body, view, &view->canvas, canvas.shapes, canvas.count, CANVAS_WIDTH, CANVAS_HEIGHT);
+            return view->canvasObj != nullptr;
+        }
         view->busyDay = view->busyMinute = view->dragMinute = -1;
         view->pressed = view->sliding = view->slid = false;
         view->calendar = view->timeline = nullptr;

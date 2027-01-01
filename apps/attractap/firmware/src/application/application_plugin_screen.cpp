@@ -76,6 +76,7 @@ void Application::handlePluginScreenOpen(ui::ScreenRecord *record)
     this->api.sendUiScreenDismissed(record->screenId, ui::dismissName(ui::ScreenDismiss::Replaced));
     return;
   }
+  const bool answered = this->pluginFlow.isPending();
   switch (this->pluginFlow.onOpen(record->screenId, record->revision)) {
   case ui::ScreenFlow::Open::Ignore: return;
   case ui::ScreenFlow::Open::Unwanted:
@@ -92,7 +93,9 @@ void Application::handlePluginScreenOpen(ui::ScreenRecord *record)
   ui::freeScreenRecord(this->deferredPluginScreen);
   this->deferredPluginScreen = nullptr;
   if (this->state == APPLICATION_STATE_PLUGIN_SCREEN) {
-    if (!Display::pluginScreen.show(owned.release())) this->failPluginScreen();
+    // The server refreshed the page by itself: not under a finger, or the tap would be lost (tickPluginScreen).
+    if (!answered && Display::pluginScreen.isTouched()) this->deferredPluginScreen = owned.release();
+    else if (!Display::pluginScreen.show(owned.release())) this->failPluginScreen();
     return;
   }
   this->state = APPLICATION_STATE_PLUGIN_SCREEN;
@@ -240,6 +243,14 @@ void Application::tickPluginScreen()
   }
   if (!open && this->state != APPLICATION_STATE_UNLOCKED) {
     this->releasePluginTap();
+    return;
+  }
+  // A refreshed page that waited for the finger to lift. Before the first page there is no record.
+  if (open && this->deferredPluginScreen && Display::pluginScreen.record() && !Display::pluginScreen.isTouched() &&
+      !this->pluginFlow.isPending()) {
+    ui::ScreenRecord *next = this->deferredPluginScreen;
+    this->deferredPluginScreen = nullptr;
+    if (!Display::pluginScreen.show(next)) this->failPluginScreen();
     return;
   }
   if (!this->pluginFlow.answerOverdue(millis())) return;

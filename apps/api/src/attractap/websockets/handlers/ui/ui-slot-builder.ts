@@ -5,6 +5,7 @@ import {
   type ReaderUiCapabilities,
   type ReaderUiTone,
 } from '@attraccess/plugins-backend-sdk';
+import { packCanvas } from '../../../../resources/forms/reader-ui.canvas';
 
 type Json = Record<string, unknown>;
 
@@ -19,7 +20,7 @@ export class TreeTooLargeError extends Error {
 }
 
 /**
- * Plugin form (`countdown.to: Date`) to wire form (`countdown.toMs`). Unknown keys are dropped by the validator.
+ * Plugin form (`countdown.to: Date`) to wire form (`countdown.toMs`, a packed canvas). Unknown keys are dropped by the validator.
  * Bounded by depth and node count, so cyclic or huge plugin trees throw instead of overflowing the stack.
  */
 export function toWireTree(node: unknown): unknown {
@@ -32,6 +33,7 @@ function convert(node: unknown, depth: number, budget: { nodes: number }): unkno
   budget.nodes += 1;
   if (depth > WIRE_DEPTH_LIMIT || budget.nodes > WIRE_NODE_LIMIT) throw new TreeTooLargeError();
   const n = node as Json;
+  if (n['t'] === 'canvas') return packCanvas(n);
   const out: Json = { ...n };
   if (n['t'] === 'countdown') {
     const to = n['to'];

@@ -10,6 +10,8 @@ const REASONS: Readonly<Record<string, FailureCode>> = {
   no_job: 'not_printing',
   not_supported: 'not_supported',
   auth_failed: 'rejected_credentials',
+  mapping_failed: 'mapping_failed',
+  not_done: 'not_done',
 };
 
 /** What a driver's reason says; null when that is no more than the outcome does. */

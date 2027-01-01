@@ -388,11 +388,7 @@ describe('RegistrationForm', () => {
 
     it.each([
       ['no connection', () => new TypeError('Failed to fetch'), 'serverUnreachable'],
-      [
-        'mail not set up',
-        () => new FakeApiError(400, { message: 'SMTP is not configured. Configure email before sending email.' }),
-        'mailNotConfigured',
-      ],
+      ['mail not set up', () => new FakeApiError(400, { message: 'MailNotConfiguredException' }), 'mailNotConfigured'],
     ] as const)('explains %s in the language of the visitor', async (_name, error, key) => {
       for (const [language, labels] of [
         ['en', en],

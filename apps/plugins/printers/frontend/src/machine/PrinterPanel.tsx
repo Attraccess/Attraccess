@@ -1,142 +1,105 @@
-// The printer of a machine as the person may see it: card on the machine page, compact in the running session.
-import { useState } from 'react';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Card, Spinner } from '@heroui/react';
-import { Button, StatusAlert } from '@attraccess/plugins-frontend-ui';
-import { BoxIcon, FileUpIcon, PrinterIcon } from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
-import { fetchMachineView } from '../api';
+// The printer in a card of its own on the machine page: Print, Filament, Heat and Move as screens of one height.
+import { Spinner, Tabs } from '@heroui/react';
+import { StatusAlert } from '@attraccess/plugins-frontend-ui';
+import { MoveIcon, PrinterIcon, ThermometerIcon } from 'lucide-react';
+import type { ReactNode } from 'react';
 import { usePrinterTranslations } from '../i18n';
 import { errorText } from '../shared/errorText';
-import { isRunning } from '../shared/format';
 import { RefreshNotice } from '../shared/RefreshNotice';
-import { StateChip } from '../shared/StateChip';
-import { canSlice, fetchSlicer, slicerPath } from '../slicer/slicerApi';
-import { usePrinterLive, whileStarting } from '../shared/usePrinterLive';
-import { CameraPicture } from './CameraPicture';
-import { PrintControls } from './PrintControls';
-import { PrintFileDialog } from './PrintFileDialog';
-import { PrinterNotes } from './PrinterNotes';
-import { PrintStatus } from './PrintStatus';
-import { SessionHint } from './SessionHint';
-import { usePrintDialog } from './usePrintDialog';
+import { CommandError } from './CommandError';
+import { screensOf, type TileScreen } from '../../../shared/machine/canHandle';
+import { FilamentScreen } from './tile/FilamentScreen';
+import { HeatScreen } from './tile/HeatScreen';
+import { MoveScreen } from './tile/MoveScreen';
+import { PrintScreen } from './tile/PrintScreen';
+import { SpoolIcon } from './tile/SpoolIcon';
+import { TileHeader } from './tile/TileHeader';
+import { useOperate } from './tile/useOperate';
+import { useMachineView } from './useMachineView';
+import { useTileScreen } from './useTileScreen';
 
-export const machineViewKey = (resourceId: number) => ['printers', 'machine', resourceId] as const;
+const ICONS: Record<TileScreen, ReactNode> = {
+  print: <PrinterIcon className="pr:size-5" aria-hidden />,
+  filament: <SpoolIcon />,
+  heat: <ThermometerIcon className="pr:size-5" aria-hidden />,
+  move: <MoveIcon className="pr:size-5" aria-hidden />,
+};
 
-export function PrinterPanel({ resourceId, compact = false }: { resourceId: number; compact?: boolean }) {
+export function PrinterPanel({ resourceId }: { resourceId: number }) {
   const { t, language } = usePrinterTranslations();
-  const client = useQueryClient();
-  const dialog = usePrintDialog(resourceId);
-  const [interval, setInterval] = useState<number | false>(false);
-  const query = useQuery({
-    queryKey: machineViewKey(resourceId),
-    queryFn: () => fetchMachineView(resourceId),
-    refetchInterval: ({ state }) => interval || whileStarting(state.data),
-  });
-  const view = query.data;
-  const navigate = useNavigate();
-  // Null when slicing is not offered to this person for this printer: then nothing of it shows.
-  const slicer = useQuery({
-    queryKey: ['printers', 'slicer', view?.printerId],
-    queryFn: () => fetchSlicer(view?.printerId as number),
-    enabled: !!view?.rights.upload,
-    retry: false,
-  });
-  const fallback = usePrinterLive(view?.printerId, machineViewKey(resourceId));
-  if (fallback !== interval) setInterval(fallback);
+  const { view, error, isLoading, reload } = useMachineView(resourceId);
+  const screens: TileScreen[] = view ? screensOf(view) : ['print'];
+  const [screen, show] = useTileScreen(screens);
+  const operate = useOperate(view?.printerId ?? 0, reload);
 
-  if (query.isError && view === undefined)
-    return <StatusAlert status="danger" title={errorText(query.error, language)} />;
-  if (query.isLoading) return <Spinner />;
+  if (error && view === undefined) return <StatusAlert status="danger" title={errorText(error, language)} />;
+  if (isLoading) return <Spinner />;
   if (!view) return null;
-  const { rights } = view;
-  const running = view.online && isRunning(view.state);
-  const reload = () => client.invalidateQueries({ queryKey: machineViewKey(resourceId) });
-  const printable =
-    !running && view.state !== 'error' && view.online && view.controllable && view.capabilities.includes('start');
-  const canPrint = rights.start && printable && !view.starting;
-  const camera = rights.camera && view.capabilities.includes('camera') && view.online && !compact;
 
-  const body = (
-    <div className="pr:@container pr:flex pr:flex-col pr:gap-3">
-      <RefreshNotice error={query.error} />
-      <div className="pr:flex pr:flex-col pr:gap-4 pr:@xl:flex-row">
-        {camera && (
-          <div className="pr:@xl:w-1/2">
-            <CameraPicture printerId={view.printerId} />
-          </div>
-        )}
-        <div className="pr:flex pr:min-w-0 pr:flex-1 pr:flex-col pr:gap-3">
-          <div className="pr:flex pr:flex-wrap pr:items-center pr:gap-2">
-            <StateChip online={view.online} state={view.state} />
-            {running && view.fileName && (
-              <span className="pr:min-w-0 pr:break-all pr:font-medium" data-cy="printers-file-name">
-                {view.fileName}
-              </span>
-            )}
-          </div>
-          <PrintStatus view={view} />
-          <PrinterNotes view={view} />
-          <div className="pr:flex pr:flex-wrap pr:gap-2">
-            <PrintControls view={view} onDone={reload} />
-            {rights.start && printable && (
-              <Button
-                variant="primary"
-                onPress={dialog.show}
-                isDisabled={view.starting !== null}
-                data-cy="printers-print-file"
-              >
-                <FileUpIcon className="pr:size-4" /> {t('card.printFile')}
-              </Button>
-            )}
-            {canSlice(slicer.data) && (
-              <Button
-                variant="secondary"
-                onPress={() => navigate(slicerPath(undefined, view.printerId, resourceId))}
-                data-cy="printers-slice-model"
-              >
-                <BoxIcon className="pr:size-4" /> {t('card.sliceModel')}
-              </Button>
-            )}
-            {/* Files can be prepared whenever none can be started, whatever the printer is doing. */}
-            {rights.upload && !canPrint && (
-              <Button variant="secondary" onPress={dialog.show} data-cy="printers-my-files">
-                <FileUpIcon className="pr:size-4" /> {t('card.myFiles')}
-              </Button>
-            )}
-          </div>
-          <SessionHint view={view} />
-        </div>
-      </div>
-      {dialog.isOpen && (rights.start || rights.upload) && (
-        <PrintFileDialog
-          resourceId={resourceId}
-          view={view}
-          canPrint={canPrint}
-          onClose={dialog.close}
-          onStarted={reload}
-        />
-      )}
-    </div>
-  );
-
-  if (!compact)
-    return (
-      <section className="pr:flex pr:flex-col pr:gap-3" data-cy="printers-card">
-        <div className="pr:flex pr:min-w-0 pr:items-center pr:gap-2">
-          <PrinterIcon className="pr:size-4 pr:shrink-0 pr:text-muted" aria-hidden />
-          <h3 className="pr:text-sm pr:font-medium">{t('plugin.kind.name')}</h3>
-          <span className="pr:min-w-0 pr:truncate pr:text-sm pr:text-muted">{view.name}</span>
-        </div>
-        {body}
-      </section>
-    );
+  const content: Record<TileScreen, ReactNode> = {
+    print: <PrintScreen resourceId={resourceId} view={view} isShown={screen === 'print'} onDone={reload} />,
+    filament: <FilamentScreen view={view} operate={operate} onHeat={() => show('heat')} />,
+    heat: <HeatScreen view={view} operate={operate} />,
+    move: <MoveScreen view={view} isShown={screen === 'move'} operate={operate} />,
+  };
   return (
-    <Card data-cy="printers-session-card">
-      <Card.Header>
-        <Card.Title>{view.name}</Card.Title>
-      </Card.Header>
-      <Card.Content>{body}</Card.Content>
-    </Card>
+    <div className="pr:@container pr:flex pr:flex-col pr:gap-4" data-cy="printers-card">
+      <TileHeader view={view} onDone={reload} />
+      <RefreshNotice error={error} />
+      {screens.length === 1 ? (
+        content.print
+      ) : (
+        <Tabs
+          orientation="vertical"
+          selectedKey={screen}
+          onSelectionChange={(key) => show(key as TileScreen)}
+          className="pr:flex pr:flex-col pr:gap-4 pr:@lg:flex-row"
+        >
+          <Tabs.List
+            aria-label={t('card.screens')}
+            className="pr:grid pr:shrink-0 pr:auto-cols-fr pr:grid-flow-col pr:content-start pr:gap-1 pr:p-0 pr:@lg:w-26 pr:@lg:grid-flow-row pr:@lg:border-r pr:@lg:border-separator pr:@lg:pr-3"
+          >
+            {screens.map((item) => (
+              <Tabs.Tab
+                key={item}
+                id={item}
+                className="pr:h-auto pr:min-w-0 pr:flex-col pr:gap-1 pr:rounded-3xl pr:px-1 pr:py-2 pr:text-[13px] pr:leading-tight pr:data-[selected=true]:bg-accent-soft pr:data-[selected=true]:font-semibold pr:data-[selected=true]:text-accent-soft-foreground"
+                data-cy={`printers-screen-${item}`}
+              >
+                {ICONS[item]}
+                {item === 'filament' && view.filament.problem && (
+                  <span
+                    className="pr:absolute pr:top-1.5 pr:right-1/3 pr:size-2 pr:rounded-full pr:bg-warning"
+                    aria-hidden
+                  />
+                )}
+                {t(`card.screen.${item}`)}
+                {item === 'filament' && view.filament.problem && (
+                  <>
+                    {' '}
+                    <span className="pr:sr-only">({t('card.needsHelp')})</span>
+                  </>
+                )}
+              </Tabs.Tab>
+            ))}
+          </Tabs.List>
+          {/* All screens lie on top of each other, so that the card keeps the height of the tallest. What hides them is not
+              `inert`: a list or dialog that closes takes that attribute away from everything around it. */}
+          <div className="pr:grid pr:min-w-0 pr:flex-1">
+            {screens.map((item) => (
+              <Tabs.Panel
+                key={item}
+                id={item}
+                shouldForceMount
+                className={`pr:m-0 pr:min-w-0 pr:p-0 pr:[grid-area:1/1] ${item === screen ? '' : 'pr:invisible'}`}
+              >
+                {content[item]}
+              </Tabs.Panel>
+            ))}
+          </div>
+        </Tabs>
+      )}
+      <CommandError error={operate.error} onClose={operate.clearError} />
+    </div>
   );
 }

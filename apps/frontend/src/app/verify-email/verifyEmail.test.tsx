@@ -148,6 +148,19 @@ describe('VerifyEmail', () => {
     expect(api.verify).toHaveBeenCalledTimes(2);
   });
 
+  it.each([
+    ['email that is not set up', refusal(400, 'MailNotConfiguredException'), /email is not set up here/],
+    ['a wait of over a minute', refusal(429, 'TooManyAuthAttempts', { retryAfterSeconds: 90 }), /wait 2 minutes/],
+  ])('explains a new link refused for %s', async (_case, error, message) => {
+    api.resend.mockRejectedValue(error);
+    open('');
+
+    await userEvent.setup().type(screen.getByLabelText(en.resend.emailLabel), 'alex@example.test{Enter}');
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(message);
+    expect(screen.getByRole('alert')).not.toHaveTextContent(/was not accepted/);
+  });
+
   it('sends the new link on Enter, once, and moves the focus to the answer', async () => {
     open('');
     const user = userEvent.setup();
@@ -214,7 +227,7 @@ describe('VerifyEmail', () => {
     api.verify.mockRejectedValue(refusal(429, 'Too Many Requests'));
     open();
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('Please wait a while before trying again.');
+    expect(await screen.findByRole('alert')).toHaveTextContent('Please wait a moment before trying again.');
   });
 
   it('tries while offline instead of spinning until the browser is back', async () => {

@@ -1,6 +1,7 @@
 // Which printer objects, power devices and webcams the driver uses.
 import { asText } from '../shared/values';
 import type { LightSource, PowerDevice } from './api-types';
+import { isChangerObject } from './changer';
 
 const FIXED = ['print_stats', 'virtual_sdcard', 'display_status', 'heater_bed', 'toolhead', 'pause_resume'];
 const LIGHT_NAME = /light|lamp|(^|[_ -])leds?($|[_ \d-])/i;
@@ -11,6 +12,7 @@ export function wantedObjects(loaded: string[]): Record<string, null> {
   const wanted = loaded.filter(
     (name) =>
       FIXED.includes(name) ||
+      isChangerObject(name) ||
       /^extruder\d*$/.test(name) ||
       /^(temperature_sensor|heater_generic|temperature_fan) .*chamber/i.test(name) ||
       (name.startsWith('output_pin ') && LIGHT_NAME.test(name.slice('output_pin '.length))),

@@ -2,7 +2,7 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { fetchMachineView } from '../api';
-import { machineViewKey } from '../machine/PrinterPanel';
+import { machineViewKey } from '../machine/useMachineView';
 import { usePrinterLive, whileStarting } from '../shared/usePrinterLive';
 
 /** Null `view`: the person may not see it; undefined: not known yet. */

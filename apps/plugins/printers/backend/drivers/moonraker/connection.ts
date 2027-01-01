@@ -33,6 +33,7 @@ import type {
 } from './api-types';
 import { MoonrakerClient, printerPort } from './client';
 import { lightSource, wantedObjects } from './discovery-objects';
+import { KlipperHandling } from './handling';
 import { RpcSocket } from './rpc';
 import { buildSnapshot, printerAway } from './status';
 
@@ -69,6 +70,7 @@ export class MoonrakerConnection implements PrinterConnection {
   private cameraUrls: URL[] = [];
   private metadata: { fileName: string; value: GcodeMetadata | null; retryAt: number | null } | null = null;
   private lastHeard = 0;
+  private readonly handling: KlipperHandling;
 
   constructor(
     private readonly config: DriverConfig,
@@ -76,6 +78,15 @@ export class MoonrakerConnection implements PrinterConnection {
     sink: (snapshot: PrinterSnapshot) => void,
   ) {
     this.client = new MoonrakerClient(config, context.timing.requestTimeoutMs);
+    this.handling = new KlipperHandling(
+      this.client,
+      {
+        objects: () => this.objects,
+        loaded: () => this.loaded,
+        changed: () => this.publisher.value.online && this.publish(),
+      },
+      context.timing.requestTimeoutMs,
+    );
     this.publisher = new SnapshotPublisher(offlineSnapshot(new Set(BASE_CAPABILITIES)), (snapshot) => {
       if (!this.closed) sink(snapshot);
     });
@@ -182,8 +193,9 @@ export class MoonrakerConnection implements PrinterConnection {
     }
   }
 
-  /** Power devices and webcams are optional components; a printer without them is fine. */
+  /** Limits, power devices and webcams are optional components; a printer without them is fine. */
   private async loadExtras(): Promise<void> {
+    await this.handling.loadLimits();
     const power = await this.client.get<{ devices?: PowerDevice[] }>('/machine/device_power/devices').catch(() => null);
     this.powerDevices = Array.isArray(power?.devices) ? power.devices.filter(asObject) : [];
     this.light = lightSource(this.powerDevices, this.loaded);
@@ -238,7 +250,7 @@ export class MoonrakerConnection implements PrinterConnection {
   }
 
   private capabilities(): ReadonlySet<Capability> {
-    const capabilities = new Set<Capability>(BASE_CAPABILITIES);
+    const capabilities = new Set<Capability>([...BASE_CAPABILITIES, ...this.handling.capabilities()]);
     if (this.light) capabilities.add('light');
     if (this.cameraUrls.length) capabilities.add('camera');
     return capabilities;
@@ -251,6 +263,9 @@ export class MoonrakerConnection implements PrinterConnection {
     const retryAt = this.metadata?.retryAt ?? null;
     if (fileName && (this.metadata?.fileName !== fileName || (retryAt !== null && Date.now() >= retryAt)))
       this.loadMetadata(fileName);
+    // Only as a print begins: what fails after that is news.
+    if (this.objects.print_stats?.state === 'printing' && this.publisher.value.state !== 'printing')
+      this.handling.forgetFailure();
     this.publisher.publish(
       buildSnapshot({
         klippy: this.klippy,
@@ -260,6 +275,12 @@ export class MoonrakerConnection implements PrinterConnection {
         capabilities: this.capabilities(),
         light: this.light,
         powerDevices: this.powerDevices,
+        handling: {
+          materials: this.handling.materials(),
+          filament: this.handling.state(),
+          homed: this.handling.homed(),
+          maxTemperatures: this.handling.maxTemperatures(),
+        },
       }),
     );
   }
@@ -299,6 +320,14 @@ export class MoonrakerConnection implements PrinterConnection {
         } catch {
           return { outcome: 'refused', reason: 'invalid' };
         }
+        if (command.materialMapping?.some((slot) => slot >= 0)) {
+          try {
+            await this.handling.map(command.materialMapping);
+          } catch {
+            // With the wrong slots it would print in the wrong material.
+            return { outcome: 'refused', reason: 'mapping_failed' };
+          }
+        }
         path = `/printer/print/start?filename=${encodeURIComponent(command.path)}`;
         break;
       case 'light': {
@@ -310,6 +339,8 @@ export class MoonrakerConnection implements PrinterConnection {
             : `/printer/gcode/script?script=${encodeURIComponent(`SET_PIN PIN=${light.name} VALUE=${command.on ? 1 : 0}`)}`;
         break;
       }
+      default:
+        return this.handling.execute(command);
     }
     try {
       await this.client.post(path);

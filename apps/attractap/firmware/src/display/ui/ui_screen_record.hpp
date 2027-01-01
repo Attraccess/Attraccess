@@ -9,6 +9,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
+#include "ui_canvas_record.hpp"
 #include "ui_record.hpp"
 #include "ui_screen_schema.hpp"
 
@@ -82,6 +83,8 @@ namespace ui
         Node actions[MAX_SCREEN_ACTIONS];
         CalendarSpec calendar; // at most one of each per screen
         TimelineSpec timeline;
+        CanvasSpec canvas;
+        TabsSpec tabs;
         uint16_t titleOffset;
         SlotRecord tree; // body nodes and the pool of every string
 

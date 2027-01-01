@@ -1,10 +1,13 @@
 import { BadRequestException, ValidationPipe, type Type } from '@nestjs/common';
+import { PrinterFailure } from '../control/failure';
 import {
   AuthorizePollDto,
   AuthorizeStartDto,
+  operationOf,
   PluginSettingsDto,
   PrinterCommandDto,
   PrinterInputDto,
+  PrinterOperationDto,
   PrinterSettingsDto,
   StartPrintDto,
   TestPrinterDto,
@@ -46,6 +49,17 @@ describe('request bodies', () => {
     ['an unknown command', PrinterCommandDto, { action: 'home' }],
     ['a missing command', PrinterCommandDto, undefined],
     ['light as text', PrinterCommandDto, { action: 'light', on: 'false' }],
+    ['an unknown operation', PrinterOperationDto, { action: 'gcode', param: 'M112' }],
+    ['a material with a line break', PrinterOperationDto, { action: 'slot', slot: 1, material: 'PLA\nM112' }],
+    ['a colour by name', PrinterOperationDto, { action: 'slot', slot: 1, color: 'red' }],
+    ['a colour with more behind it', PrinterOperationDto, { action: 'slot', slot: 1, color: '#ffffff\nG28' }],
+    ['a slot below 0', PrinterOperationDto, { action: 'load', slot: -1 }],
+    ['an axis that is none', PrinterOperationDto, { action: 'move', axis: 'e', millimetres: 1 }],
+    ['a distance of its own', PrinterOperationDto, { action: 'move', axis: 'x', millimetres: 7 }],
+    ['a distance as text', PrinterOperationDto, { action: 'extrude', millimetres: '10' }],
+    ['a temperature no printer takes', PrinterOperationDto, { action: 'temperature', celsius: 301 }],
+    ['a heater that is none', PrinterOperationDto, { action: 'temperature', heater: 'chamber', celsius: 40 }],
+    ['two days of drying', PrinterOperationDto, { action: 'dry', hours: 48 }],
     ['a start without a file', StartPrintDto, { bedConfirmed: true }],
     ['a start without a look at the bed', StartPrintDto, { fileId: 3 }],
     ['a bed confirmed as text', StartPrintDto, { ...start, bedConfirmed: 'true' }],
@@ -69,6 +83,8 @@ describe('request bodies', () => {
     ['settings', PrinterSettingsDto, { membersCamera: false, noSessionAction: 'pause' }],
     ['a command', PrinterCommandDto, { action: 'pause' }],
     ['the light', PrinterCommandDto, { action: 'light', on: false }],
+    ['a slot', PrinterOperationDto, { action: 'slot', slot: 254, material: 'PLA-CF', color: '#0a2989' }],
+    ['a movement', PrinterOperationDto, { action: 'move', axis: 'z', millimetres: -10 }],
     ['a start', StartPrintDto, start],
     ['a start with slots', StartPrintDto, { ...start, plate: 2, materialMapping: [-1, 0, 254] }],
   ])('passes on %s unchanged', async (_name, metatype, value) => {
@@ -82,5 +98,19 @@ describe('request bodies', () => {
     expect(passed.password).toBe(' secret ');
     expect(passed).not.toHaveProperty('extra');
     await expect(check(PrinterSettingsDto, undefined)).resolves.toEqual({});
+  });
+
+  it('makes a command of an operation only with all it needs', () => {
+    expect(operationOf({ action: 'load' })).toEqual({ type: 'load', slot: null });
+    expect(operationOf({ action: 'dry', changer: 0, celsius: 55, hours: 8 })).toEqual({
+      type: 'dry',
+      changer: 0,
+      temperature: 55,
+      hours: 8,
+    });
+    // Fields that belong to another command do not travel.
+    expect(operationOf({ action: 'home', axis: 'x' })).toEqual({ type: 'home' });
+    for (const action of ['slot', 'rfid', 'dry', 'dry-stop', 'extrude', 'move', 'temperature'] as const)
+      expect(() => operationOf({ action })).toThrow(PrinterFailure);
   });
 });

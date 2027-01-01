@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { getRetryAfterSeconds } from './retryAfterSeconds';
+import { formatRetryWait, getRetryAfterSeconds } from './retryAfterSeconds';
+import API_ERROR_TRANSLATIONS_DE from '../global-translations/api-errors.de.json';
 import API_ERROR_TRANSLATIONS_EN from '../global-translations/api-errors.en.json';
 
 describe('getRetryAfterSeconds', () => {
@@ -15,7 +16,25 @@ describe('getRetryAfterSeconds', () => {
   });
 
   it('is shown in the shared rate-limit copy without naming sign-in', () => {
-    expect(API_ERROR_TRANSLATIONS_EN.TooManyAuthAttempts.description).toContain('{{retryAfterSeconds}}');
+    for (const translations of [API_ERROR_TRANSLATIONS_EN, API_ERROR_TRANSLATIONS_DE]) {
+      expect(translations.TooManyAuthAttempts.description).toContain('{{wait}}');
+      expect(translations.AccountLocked.description).toContain('{{wait}}');
+    }
     expect(JSON.stringify(API_ERROR_TRANSLATIONS_EN.TooManyAuthAttempts)).not.toMatch(/sign[- ]in/i);
+  });
+});
+
+describe('formatRetryWait', () => {
+  it.each([
+    [1, '1 second', '1 Sekunde'],
+    [59, '59 seconds', '59 Sekunden'],
+    [60, '1 minute', '1 Minute'],
+    [61, '2 minutes', '2 Minuten'],
+    [847, '15 minutes', '15 Minuten'],
+    ['', 'a moment', 'einen Moment'],
+    [undefined, 'a moment', 'einen Moment'],
+  ])('words %j seconds', (seconds, english, german) => {
+    expect(formatRetryWait(seconds, 'en')).toBe(english);
+    expect(formatRetryWait(seconds, 'de')).toBe(german);
   });
 });

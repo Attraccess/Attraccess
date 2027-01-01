@@ -8,7 +8,7 @@ import type { PrinterRow, PrintRow } from '../storage';
 export interface PrinterRights {
   manager: boolean;
   hasSession: boolean;
-  /** Pause, resume, light. */
+  /** Pause, resume, light, filament, movement and temperatures. */
   control: boolean;
   cancel: boolean;
   /** Keep files for this printer. */

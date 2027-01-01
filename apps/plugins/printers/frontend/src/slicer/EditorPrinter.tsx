@@ -1,5 +1,6 @@
 // The printer the file is prepared for, and what it does right now.
 import type { SlicerContext } from '../../../shared/slicer/types';
+import { workOf } from '../../../shared/machine/canHandle';
 import type { MachineView } from '../api';
 import { usePrinterTranslations } from '../i18n';
 import { PrinterBox } from './PrinterBox';
@@ -24,7 +25,7 @@ export function EditorPrinter({
 }) {
   const { t, language } = usePrinterTranslations();
   const { mountedDiameter } = context;
-  const state = view && t(view.online ? `state.${view.state ?? 'unknown'}` : 'state.offline');
+  const state = view && t(view.online ? `state.${workOf(view) ?? view.state ?? 'unknown'}` : 'state.offline');
   const progress = view?.online && view.state === 'printing' ? view.progress : null;
   const detail = [
     state,

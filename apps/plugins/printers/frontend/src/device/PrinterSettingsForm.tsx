@@ -11,6 +11,11 @@ import { MachineChoice } from './MachineChoice';
 import { SessionEndHint } from './SessionEndHint';
 
 const SWITCHES = ['membersControl', 'membersUpload', 'membersCamera', 'blockOnError', 'blockOnOffline'] as const;
+/** The settings that need a sentence more than their label. */
+const HELP: Partial<Record<(typeof SWITCHES)[number], string>> = {
+  membersControl: 'settings.membersControlHelp',
+  blockOnOffline: 'settings.blockOnOfflineHelp',
+};
 
 /** Every control saves at once. `withMachine` is off where the machine is already given (machine settings). */
 export function PrinterSettingsForm({ printer, withMachine = true }: { printer: AdminPrinter; withMachine?: boolean }) {
@@ -53,15 +58,15 @@ export function PrinterSettingsForm({ printer, withMachine = true }: { printer: 
             // Not disabled, which would take the focus from the switch just pressed.
             isReadOnly={saving !== null}
             onChange={(selected) => void save({ [key]: selected })}
-            aria-describedby={key === 'blockOnOffline' ? helpId : undefined}
+            aria-describedby={HELP[key] && `${helpId}-${key}`}
             data-cy={`printers-setting-${key}`}
           >
             <span>{t(`settings.${key}`)}</span>
             {saving && key in saving && <Spinner size="sm" aria-label={t('common.saving')} />}
           </LabeledSwitch>
-          {key === 'blockOnOffline' && (
-            <p id={helpId} className="pr:text-sm pr:text-muted">
-              {t('settings.blockOnOfflineHelp')}
+          {HELP[key] && (
+            <p id={`${helpId}-${key}`} className="pr:text-sm pr:text-muted">
+              {t(HELP[key])}
             </p>
           )}
         </div>

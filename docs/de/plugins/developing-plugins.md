@@ -1518,6 +1518,46 @@ einen Hinweis und schließt den Bildschirm. Eine abgelaufene Aktion kann in Ihre
 machen Sie wiederholte Aktionen daher unschädlich. Der Bildschirm schließt auch, wenn sich die Person abmeldet oder das
 Plugin für die Ressource oder den Reader abgeschaltet wird.
 
+#### Gezeichnete Bildschirme mit Reitern
+
+Touch-Reader können Bildschirme zeigen, die Sie selbst zeichnen, mit bis zu vier Reitern am unteren Rand. Das gibt es seit
+Attraccess 2.1.0 mit der Reader-Firmware 2.33.0; geben Sie Attraccess 2.1.0 als Minimum an. Ob ein Reader solche Bildschirme
+annimmt, sagt `supportsReaderTabs(ctx.capabilities)`; sonst lehnt der Host `tabs` und `canvas` ab.
+
+```ts
+return {
+  screen: {
+    key: 'filament',
+    title: 'Drucker',
+    status: { text: 'Bereit', tone: 'success' },
+    headerButton: { id: 'light', symbol: 'light', selected: true },
+    tabs: [
+      { id: 'print', text: 'Drucken', symbol: 'print' },
+      { id: 'filament', text: 'Filament', symbol: 'filament', selected: true },
+    ],
+    body: {
+      t: 'canvas',
+      shapes: [
+        { line: [60, 120, 60, 200, 228, 200], color: '#1f79c1', width: 4 },
+        { box: [20, 20, 80, 90], symbol: 'spool', color: '#1f79c1', level: 64, id: 'edit', value: 0 },
+        { box: [20, 120, 80, 44], fill: 'surface-secondary', text: 'Laden', id: 'load', value: 0 },
+      ],
+    },
+  },
+};
+```
+
+- **Die Zeichenfläche** (`canvas`) ist der ganze `body`: 456 x 346 Pixel, auf denen Sie Kästen, Linien und Ringteile
+  platzieren. Spätere Formen liegen über früheren, und jede Form muss ganz darin liegen. Farben sind Namen aus dem
+  Farbschema des Readers oder `#rrggbb`. Ein Kasten oder Ringteil mit einer `id` ist eine Schaltfläche; machen Sie sie
+  mindestens 44 Pixel breit und hoch.
+- **Reiter** (`tabs`), `status` neben dem Titel und `headerButton` rahmen den Bildschirm ein. Ein Tipp auf einen Reiter
+  ruft `onAction` mit seiner `id` auf; antworten Sie mit seinem Bildschirm. Ein Reiter mit `attention` hat einen Punkt.
+- **`refreshScreen(ctx)`** Ihres Providers liefert den offenen Bildschirm, wie er jetzt aussieht, oder `null`, damit er
+  bleibt. Der Host fragt alle 1,5 s und sendet ihn nur, wenn sich etwas geändert hat. Halten Sie die Funktion schnell und
+  ohne Änderungen, und prüfen Sie die Rechte wie in `onAction`. Sie verlängert die Anmeldung nicht, und der Reader wartet
+  mit dem neuen Bild, solange ein Finger aufliegt.
+
 | Grenze für Bildschirme                   | Wert                                                       |
 | ---------------------------------------- | ---------------------------------------------------------- |
 | Knoten (Inhalt und `actions`) / UI-Daten | 32 / 3072 Bytes UTF-8                                      |
@@ -1527,6 +1567,9 @@ Plugin für die Ressource oder den Reader abgeschaltet wird.
 | Zeitleiste                               | 1500 Minuten, 288 Abschnitte, 7 Marken, 5 Legendeneinträge |
 | `state`                                  | 4096 Bytes als JSON                                        |
 | Tipps                                    | 40 pro 10 s und Reader; weitere werden ignoriert           |
+| Zeichenfläche                            | 72 Formen, 2 bis 4 Punkte pro Linie                        |
+| Reiter / Text eines Reiters / `status`   | 4 / 12 / 20 Zeichen                                        |
+| UI-Daten mit Reitern                     | 3584 Bytes UTF-8                                           |
 
 ### Zeitzone auf Readern
 
@@ -2073,13 +2116,13 @@ Die Detailseite einer Ressource besteht aus Abschnitten: auf breiten Bildschirme
 Betriebsbereich eine kleine Übersichtskarte, die die Details öffnet. Ein Beitrag zu `resource.overview` beschreibt
 einen Abschnitt mit `ResourceOverviewContribution`. Alle diese Felder sind optional:
 
-| Feld         | Bedeutung                                                                                                                        |
-| ------------ | -------------------------------------------------------------------------------------------------------------------------------- |
-| `zone`       | `action` (in der Aktionskarte, ohne Übersichtskarte), `schedule`, `reference` (Standard) oder `manage` (schließt `managers` ein) |
-| `audience`   | `everyone` (Standard) oder `managers` (Personen mit `resources.update`); in der Zone `manage` ohne Wirkung                       |
-| `title`      | Name der Karte und der Detailansicht                                                                                             |
-| `icon`       | Symbol der Karte und der Detailansicht                                                                                           |
-| `useSection` | Ein React-Hook, der liefert, was die Seite auch bei geschlossenem Inhalt wissen muss                                             |
+| Feld         | Bedeutung                                                                                                                                                                                 |
+| ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `zone`       | `action` (in der Aktionskarte, ohne Übersichtskarte), `controls` (eigene Karte direkt unter der Aktionskarte), `schedule`, `reference` (Standard) oder `manage` (schließt `managers` ein) |
+| `audience`   | `everyone` (Standard) oder `managers` (Personen mit `resources.update`); in der Zone `manage` ohne Wirkung                                                                                |
+| `title`      | Name der Karte und der Detailansicht                                                                                                                                                      |
+| `icon`       | Symbol der Karte und der Detailansicht                                                                                                                                                    |
+| `useSection` | Ein React-Hook, der liefert, was die Seite auch bei geschlossenem Inhalt wissen muss                                                                                                      |
 
 `render()` bleibt der Inhalt. `useSection(context)` liefert:
 
@@ -2096,6 +2139,9 @@ Alle `href`-Werte sind Pfade innerhalb der App. Der Host ruft den Hook in einer 
 sobald die Seite angezeigt wird. Laden Sie dort nur, was die Zusammenfassung braucht, und halten Sie Dialoge, die von
 selbst erscheinen müssen, aus dem Inhalt heraus. Wirft der Hook oder der Inhalt einen Fehler, verschwindet nur dieser
 Abschnitt.
+
+Ein Abschnitt in der Zone `controls` dient der Bedienung der Maschine selbst. Seine Karte ist auf jeder Bildschirmgröße
+offen, und der Host zeichnet nur den Rahmen. Beginnen Sie den Inhalt daher mit einer eigenen Überschrift.
 
 Ein Abschnitt in der Zone `manage` ist immer für Verantwortliche: Personen ohne `resources.update` sehen ihn nie, und
 sein Hook läuft für sie nicht, unabhängig von `audience`.

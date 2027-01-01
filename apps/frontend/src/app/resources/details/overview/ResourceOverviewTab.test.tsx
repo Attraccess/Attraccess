@@ -103,6 +103,20 @@ describe('resource overview sections', () => {
     expect(within(dialog).getByText('Controller details')).toBeInTheDocument();
   });
 
+  it.each([false, true])(
+    'puts a controls section into an open card right below the action card (phone: %s)',
+    (phone) => {
+      state.phone = phone;
+      install({ zone: 'controls', title: 'Machine', render: () => <div>Machine controls</div> });
+
+      mount();
+
+      const card = screen.getByRole('region', { name: 'Machine' });
+      expect(within(card).getByText('Machine controls')).toBeInTheDocument();
+      expect(card.previousElementSibling).toHaveTextContent('Action card');
+    },
+  );
+
   it('collects attention items and offers them next to the tabs', async () => {
     install({
       zone: 'manage',

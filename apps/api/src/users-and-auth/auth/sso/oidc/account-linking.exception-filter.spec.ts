@@ -47,7 +47,23 @@ describe('AccountLinkingExceptionFilter', () => {
     expect(target.origin).toBe('https://app.example');
     expect(target.searchParams.get('accountLinking')).toBe('required');
     expect(target.searchParams.get('ssoLinkToken')).toBe('signed-token');
-    expect(target.searchParams.has('foo')).toBe(false);
+    expect(target.searchParams.get('foo')).toBe('bar');
+  });
+
+  it('keeps the query of the page opened before, replacing what an earlier attempt added', async () => {
+    const page =
+      'https://app.example/resources?qa=1&x=2&ssoError=SsoSignInFailed&ssoLinkToken=old&email=old@example.com';
+    const { filter, host, response } = setup({ query: { redirectTo: page } });
+    await filter.catch(exception(SSOProviderType.OIDC), host);
+    const target = new URL(response.redirect.mock.calls[0][0]);
+    expect(target.pathname).toBe('/resources');
+    expect([...target.searchParams]).toEqual([
+      ['qa', '1'],
+      ['x', '2'],
+      ['accountLinking', 'required'],
+      ['ssoLinkToken', 'signed-token'],
+      ['email', 'user@example.com'],
+    ]);
   });
 
   it('sends a SAML callback without a verified sign-in to the configured application URL', async () => {

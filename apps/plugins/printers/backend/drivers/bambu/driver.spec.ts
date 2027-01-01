@@ -122,7 +122,8 @@ describe('bambu driver', () => {
     expect(snapshot().progressIncludesStart).toBe(true);
     fake.push({ gcode_state: 'RUNNING', stg_cur: 0 });
     await until(() => snapshot().state === 'printing', 'printing');
-    expect(snapshot().progress).not.toBe(100);
+    // The printer does not repeat an unchanged 0: the bar is there from the start.
+    expect(snapshot().progress).toBe(0);
     expect(snapshot().layer).not.toBe(100);
   });
 
@@ -206,9 +207,9 @@ describe('bambu driver', () => {
       print: { command: 'push_status', ams: { ams: [{ id: '0', tray: [{ id: '0', tray_color: '00FF00FF' }] }] } },
     });
     await until(() => snapshot().materials[0].color === '#00ff00', 'new colour');
-    expect(snapshot().materials).toEqual([
-      { slot: 0, name: 'Slot 1', type: 'PLA', color: '#00ff00', loaded: true },
-      { slot: 1, name: 'Slot 2', type: null, color: null, loaded: false },
+    expect(snapshot().materials).toMatchObject([
+      { slot: 0, name: 'A1', type: 'PLA', color: '#00ff00', loaded: true },
+      { slot: 1, name: 'A2', type: null, color: null, loaded: false },
       { slot: 254, name: 'External spool', type: 'PLA', color: '#ffffff', loaded: true },
     ]);
   });

@@ -11,8 +11,9 @@ function hintOf({ rights, online, controllable, state }: MachineView): string | 
     return rights.manager ? 'card.startNeedsSession' : 'card.needSession';
   }
   if (rights.control) return null;
-  if (!rights.start) return 'card.watchOnly';
-  return online && isRunning(state) ? 'card.noControl' : null;
+  // Also true for somebody who may control the printer, but not the print of another person.
+  if (online && isRunning(state)) return 'card.noControl';
+  return rights.start ? null : 'card.watchOnly';
 }
 
 export function SessionHint({ view }: { view: MachineView }) {
