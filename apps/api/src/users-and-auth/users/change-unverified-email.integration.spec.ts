@@ -246,9 +246,6 @@ describe('POST /users/change-unverified-email (HTTP integration)', () => {
     expect(recipient).toMatchObject({ id: user.id, email: 'jane@typo.example' });
     // generateEmailVerificationToken stores only the hash of the token it mails.
     expect(stored(user.id).emailVerificationToken).toBe(`hashed:${token}`);
-    expect(audit.record).toHaveBeenCalledWith(
-      expect.objectContaining({ action: 'identity.verification_email_resent', outcome: 'succeeded' }),
-    );
   });
 
   it('answers an unknown identifier and a wrong password identically (401, same body)', async () => {

@@ -50,7 +50,6 @@ export class UnverifiedEmailChangeService {
         if (user.email.trim().toLowerCase() === body.newEmail.trim().toLowerCase()) {
           // Nothing to change: the user wants the link again, so send a fresh one.
           await this.sendLink(user);
-          await this.recordSuccess('verification_email_resent', user.id, request);
           return;
         }
         await this.usersService.changeEmail(user.id, body.newEmail, { id: user.id });
