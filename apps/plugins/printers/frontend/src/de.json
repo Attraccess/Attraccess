@@ -222,7 +222,9 @@
     },
     "busyWithFilament": "Drucken ist wieder möglich, sobald der Drucker mit dem Filament fertig ist.",
     "moreControls": "Weitere Funktionen",
-    "filamentNeedsHelp": "Der Drucker braucht Ihre Hilfe beim Filament. Öffnen Sie „Filament“."
+    "filamentNeedsHelp": "Der Drucker braucht Ihre Hilfe beim Filament. Öffnen Sie „Filament“.",
+    "resumeLater": "Der Druck kann weitergehen, sobald der Drucker mit dem Filament fertig ist.",
+    "needsHelp": "Braucht Hilfe"
   },
   "filament": {
     "empty": "Leer",
@@ -268,7 +270,7 @@
     "changer": "Materialwechsler",
     "units": "Materialwechsler",
     "unknown": "Unbekannt",
-    "notSet": "Ohne Angabe",
+    "notSet": "Unbekannt",
     "edit": "{{slot}} bearbeiten",
     "loadSlot": "{{slot}} laden",
     "loaded": "Geladen",
@@ -296,7 +298,13 @@
       "purging": "Spülen"
     },
     "afterDrying": "Filament lässt sich nach dem Trocknen wechseln.",
-    "whenReady": "Filament lässt sich wechseln, wenn der Drucker bereit oder pausiert ist."
+    "whenReady": "Filament lässt sich wechseln, wenn der Drucker bereit oder pausiert ist.",
+    "answerThere": "Antworten Sie am Bildschirm des Druckers.",
+    "dryBlocked": {
+      "power": "Zum Trocknen braucht der Materialwechsler sein eigenes Netzteil.",
+      "filament": "Im Ausgang des Materialwechslers ist noch Filament. Entladen Sie es zuerst.",
+      "other": "Der Materialwechsler kann gerade nicht trocknen."
+    }
   },
   "machine": {
     "nozzle": "Düse",
@@ -337,14 +345,16 @@
     "moveNotNow": "Die Achsen lassen sich wieder bewegen, sobald der Drucker bereit ist.",
     "head": "Druckkopf",
     "headAndBed": "Druckkopf und Bett",
-    "distance": "Düse und Bett",
+    "distance": "Düse und Bett (hoch = auseinander)",
     "short": {
       "back": "Hinten",
       "front": "Vorn",
       "left": "Links",
       "right": "Rechts"
     },
-    "heatRange": "Geben Sie {{min}} bis {{max}} °C ein oder 0 für aus."
+    "heatRange": "Geben Sie {{min}} bis {{max}} °C ein oder 0 für aus.",
+    "busyNow": "Der Drucker ist beschäftigt. Warten Sie einen Moment.",
+    "pushAfterDrying": "Filament lässt sich nach dem Trocknen wieder bewegen."
   },
   "colors": {
     "white": "Weiß",
@@ -602,7 +612,8 @@
         "filament": "Der Drucker ist mit dem Filament beschäftigt. Drucken können Sie, sobald er fertig ist.",
         "filamentHelp": "Der Drucker braucht Hilfe beim Filament. Antworten Sie ihm zuerst auf der Seite der Ressource.",
         "unknown": "Der Zustand des Druckers wird gelesen.",
-        "gone": "Die geslicte Datei wurde gelöscht. Slicen Sie neu."
+        "gone": "Die geslicte Datei wurde gelöscht. Slicen Sie neu.",
+        "moment": "Der Drucker ist beschäftigt. Warten Sie einen Moment."
       },
       "ready": "Das Slicen ist fertig. Das Ergebnis wird angezeigt.",
       "kept": "In „Meine Dateien“ und bereit für {{name}}.",

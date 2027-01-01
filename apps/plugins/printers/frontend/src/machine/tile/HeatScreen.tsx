@@ -1,9 +1,9 @@
 // Target temperatures of nozzle and bed, for a material or by hand, and pushing filament.
 import { useState } from 'react';
-import { HEATERS, HEAT_PRESETS, mayHeat } from '../../../../shared/filament/limits';
+import { HEATERS, HEAT_OFF, HEAT_PRESETS, mayHeat } from '../../../../shared/filament/limits';
 import type { MachineView } from '../../api';
 import { usePrinterTranslations } from '../../i18n';
-import { canHandle, isChanging } from '../../../../shared/machine/canHandle';
+import { canHandle, isChanging, isMoving } from '../../../../shared/machine/canHandle';
 import { HeaterRow } from './HeaterRow';
 import { OperateButton } from './OperateButton';
 import { PushFilament } from './PushFilament';
@@ -13,10 +13,22 @@ export function HeatScreen({ view, operate }: { view: MachineView; operate: Oper
   const { t } = usePrinterTranslations();
   const [presses, setPresses] = useState(0);
   const heaters = HEATERS.filter((heater) => view.capabilities.includes(`${heater}-heat`));
-  const presets = [...HEAT_PRESETS, { name: t('machine.off'), nozzle: 0, bed: 0 }];
+  const presets = [...HEAT_PRESETS, { ...HEAT_OFF, name: t('machine.off') }];
   // The printer sets the nozzle itself during a change of filament.
   const mayChange = canHandle(view) && !isChanging(view);
   const targetOf = (heater: (typeof HEATERS)[number]) => Math.round(view.temperatures?.[`${heater}Target`] ?? 0);
+  const isSet = (preset: { nozzle: number; bed: number }) =>
+    heaters.every((heater) => targetOf(heater) === preset[heater]);
+  const { operation, problem } = view.filament;
+  const note = isChanging(view)
+    ? problem
+      ? 'card.filamentNeedsHelp'
+      : operation && !isMoving(view)
+        ? 'machine.busyNow'
+        : 'machine.changing'
+    : canHandle(view)
+      ? 'machine.staysOn'
+      : 'machine.heatNotNow';
   return (
     <div className="pr:flex pr:flex-col pr:gap-4 pr:text-sm" data-cy="printers-heat">
       {heaters.length > 0 && (
@@ -32,7 +44,8 @@ export function HeatScreen({ view, operate }: { view: MachineView; operate: Oper
                 operate={operate}
                 name={`preset-${index}`}
                 className="pr:min-w-0 pr:px-3"
-                variant={heaters.every((heater) => targetOf(heater) === preset[heater]) ? 'primary' : 'secondary'}
+                variant={isSet(preset) ? 'primary' : 'secondary'}
+                aria-pressed={isSet(preset)}
                 aria-label={
                   preset.nozzle ? `${preset.name} ${heaters.map((heater) => preset[heater]).join('/')} °C` : undefined
                 }
@@ -58,17 +71,7 @@ export function HeatScreen({ view, operate }: { view: MachineView; operate: Oper
               isDisabled={!mayChange}
             />
           ))}
-          <p className="pr:text-[13px] pr:text-muted">
-            {t(
-              view.filament.problem && isChanging(view)
-                ? 'card.filamentNeedsHelp'
-                : isChanging(view)
-                  ? 'machine.changing'
-                  : canHandle(view)
-                    ? 'machine.staysOn'
-                    : 'machine.heatNotNow',
-            )}
-          </p>
+          <p className="pr:text-[13px] pr:text-muted">{t(note)}</p>
         </>
       )}
       {view.capabilities.includes('extrude') && <PushFilament view={view} operate={operate} />}

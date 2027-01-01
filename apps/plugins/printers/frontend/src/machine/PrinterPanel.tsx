@@ -74,6 +74,12 @@ export function PrinterPanel({ resourceId }: { resourceId: number }) {
                   />
                 )}
                 {t(`card.screen.${item}`)}
+                {item === 'filament' && view.filament.problem && (
+                  <>
+                    {' '}
+                    <span className="pr:sr-only">({t('card.needsHelp')})</span>
+                  </>
+                )}
               </Tabs.Tab>
             ))}
           </Tabs.List>

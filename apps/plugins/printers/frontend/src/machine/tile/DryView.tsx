@@ -1,7 +1,7 @@
 // Drying the filament in a changer: how it is in there, how warm and how long.
 import { useState } from 'react';
 import { Description, Label, NumberField } from '@heroui/react';
-import { DRY_CELSIUS, DRY_HOURS } from '../../../../shared/filament/limits';
+import { DRY_CELSIUS, DRY_HOURS, dryingFor } from '../../../../shared/filament/limits';
 import type { MachineView, MaterialChanger } from '../../api';
 import { usePrinterTranslations } from '../../i18n';
 import { formatDuration } from '../../shared/format';
@@ -24,12 +24,9 @@ export function DryView({
   const { t } = usePrinterTranslations();
   const { drying, humidityPercent: humidity, temperature } = changer;
   // What the spools in it ask for, as long as nobody chose something else.
-  const wanted = view.materials.find((slot) => slot.changer === changer.id && slot.drying)?.drying;
-  const max = drying?.maxTemperature ?? DRY_CELSIUS.max;
-  const [celsius, setCelsius] = useState(
-    Math.max(DRY_CELSIUS.min, Math.min(wanted?.temperature ?? DRY_CELSIUS.default, max)),
-  );
-  const [hours, setHours] = useState<number>(wanted?.hours ?? DRY_HOURS.default);
+  const [chosen, setChosen] = useState<{ celsius?: number; hours?: number }>({});
+  const { celsius, hours, max } = dryingFor(changer, view.materials, chosen);
+  const reason = drying?.blocked ? `filament.dryBlocked.${drying.blocked}` : isFree(view) ? null : 'filament.dryNotNow';
   const facts = [
     humidity !== null && t('filament.humidity', { value: Math.round(humidity) }),
     temperature !== null && `${Math.round(temperature)} °C`,
@@ -84,7 +81,7 @@ export function DryView({
             {amount({
               label: t('filament.celsius'),
               value: celsius,
-              onChange: setCelsius,
+              onChange: (value) => setChosen({ ...chosen, celsius: value }),
               range: { min: DRY_CELSIUS.min, max },
               step: 1,
               name: 'celsius',
@@ -92,7 +89,7 @@ export function DryView({
             {amount({
               label: t('filament.hours'),
               value: hours,
-              onChange: setHours,
+              onChange: (value) => setChosen({ ...chosen, hours: value }),
               range: DRY_HOURS,
               step: 1,
               name: 'hours',
@@ -103,12 +100,12 @@ export function DryView({
               operate={operate}
               name="dry"
               variant="primary"
-              isDisabled={!isFree(view) || !isReady(view)}
+              isDisabled={reason !== null || !isReady(view)}
               operations={[{ action: 'dry', changer: changer.id, celsius, hours }]}
             >
               {t('filament.dryStart')}
             </OperateButton>
-            {!isFree(view) && <span className="pr:text-muted">{t('filament.dryNotNow')}</span>}
+            {reason && <span className="pr:text-muted">{t(reason)}</span>}
           </div>
         </>
       )}

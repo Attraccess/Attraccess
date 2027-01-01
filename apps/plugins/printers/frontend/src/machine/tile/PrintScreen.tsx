@@ -11,7 +11,7 @@ import { PrintControls } from '../PrintControls';
 import { PrinterNotes } from '../PrinterNotes';
 import { PrintStatus } from '../PrintStatus';
 import { SessionHint } from '../SessionHint';
-import { isChanging, isFree } from '../../../../shared/machine/canHandle';
+import { FilamentHint } from './FilamentHint';
 
 export function PrintScreen({
   resourceId,
@@ -46,11 +46,7 @@ export function PrintScreen({
       )}
       <PrintStatus view={view} />
       <PrinterNotes view={view} />
-      {view.online && isChanging(view) && (isFree(view) || view.filament.problem) && (
-        <p className="pr:text-sm pr:text-muted">
-          {t(view.filament.problem ? 'card.filamentNeedsHelp' : 'card.busyWithFilament')}
-        </p>
-      )}
+      <FilamentHint view={view} />
       <div className="pr:flex pr:flex-wrap pr:gap-2 pr:empty:hidden">
         <PrintControls view={view} onDone={onDone} />
         <PrintActions resourceId={resourceId} view={view} onDone={onDone} />

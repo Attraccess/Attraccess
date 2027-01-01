@@ -19,9 +19,7 @@ export function FilamentChoices({
   const { t } = usePrinterTranslations();
   return used.map(({ place, slot, loaded: type, options, filament, gone }) => {
     const loaded = slot ?? spool;
-    const label = slot
-      ? t('slicer.choices.filamentIn', { slot: slotName(slot.name, t) })
-      : t('slicer.choices.filament');
+    const label = slot ? t('slicer.choices.filamentIn', { slot: slotName(slot, t) }) : t('slicer.choices.filament');
     return (
       <div key={place} className="pr:flex pr:items-start pr:gap-2">
         {loaded?.color && (

@@ -3,29 +3,16 @@ import { useEffect, useState } from 'react';
 import { NumberField } from '@heroui/react';
 import { Button } from '@attraccess/plugins-frontend-ui';
 import { HeaterIcon, MinusIcon, PlusIcon, ThermometerIcon } from 'lucide-react';
-import { heatRange, mayHeat, type Heater } from '../../../../shared/filament/limits';
+import { HEAT_STEP, heatRange, mayHeat, steppedHeat, type Heater } from '../../../../shared/filament/limits';
 import type { MachineView } from '../../api';
 import { usePrinterTranslations } from '../../i18n';
 import type { Operate } from './useOperate';
 
-const STEP = 5;
 /** Several quick presses are one command. */
 const SEND_AFTER_MS = 700;
 /** The printer reports the new target a moment later; until then the chosen one stays. */
 const SETTLES_WITHIN_MS = 4000;
 const WARM_CELSIUS = 50;
-
-interface Range {
-  min: number;
-  max: number;
-}
-
-/** Below the lowest temperature a heater is off, so a step leaps over what would be refused. */
-function stepped(from: number, by: number, { min, max }: Range): number {
-  const next = from + by;
-  if (next >= min) return Math.min(max, next);
-  return by > 0 ? min : 0;
-}
 
 export function HeaterRow({
   view,
@@ -96,7 +83,7 @@ export function HeaterRow({
           variant="secondary"
           aria-label={t('machine.cooler', { heater: name })}
           isDisabled={isDisabled || shown === 0}
-          onPress={() => choose(stepped(shown, -STEP, range))}
+          onPress={() => choose(steppedHeat(range, shown, -HEAT_STEP))}
           data-cy={`printers-cooler-${heater}`}
         >
           <MinusIcon className="pr:size-4" />
@@ -121,7 +108,7 @@ export function HeaterRow({
           variant="secondary"
           aria-label={t('machine.warmer', { heater: name })}
           isDisabled={isDisabled || shown >= range.max}
-          onPress={() => choose(stepped(shown, STEP, range))}
+          onPress={() => choose(steppedHeat(range, shown, HEAT_STEP))}
           data-cy={`printers-warmer-${heater}`}
         >
           <PlusIcon className="pr:size-4" />

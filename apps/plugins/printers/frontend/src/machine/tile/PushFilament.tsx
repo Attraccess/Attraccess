@@ -2,7 +2,7 @@ import { useId } from 'react';
 import { MIN_EXTRUDE_CELSIUS } from '../../../../shared/filament/limits';
 import type { MachineView } from '../../api';
 import { usePrinterTranslations } from '../../i18n';
-import { isReady } from '../../../../shared/machine/canHandle';
+import { canHandle, isChanging, isReady } from '../../../../shared/machine/canHandle';
 import { OperateButton } from './OperateButton';
 import type { Operate } from './useOperate';
 
@@ -14,6 +14,8 @@ export function PushFilament({ view, operate }: { view: MachineView; operate: Op
   const { t } = usePrinterTranslations();
   const label = useId();
   const cold = (view.temperatures?.nozzle ?? 0) < MIN_EXTRUDE_CELSIUS;
+  // With nothing else in the way, it is the drying.
+  const isDrying = canHandle(view) && !isChanging(view) && !isReady(view);
   return (
     <div className="pr:flex pr:flex-col pr:gap-1.5" data-cy="printers-extrude">
       <div className="pr:flex pr:flex-wrap pr:items-center pr:gap-x-3 pr:gap-y-1.5">
@@ -39,7 +41,7 @@ export function PushFilament({ view, operate }: { view: MachineView; operate: Op
         </div>
       </div>
       <p className="pr:min-h-lh pr:text-[13px] pr:text-muted">
-        {cold && t('machine.cold', { min: MIN_EXTRUDE_CELSIUS })}
+        {isDrying ? t('machine.pushAfterDrying') : cold && t('machine.cold', { min: MIN_EXTRUDE_CELSIUS })}
       </p>
     </div>
   );

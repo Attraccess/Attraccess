@@ -19,7 +19,12 @@ export function SubviewHeader({ title, onBack }: { title: string; onBack: () => 
       >
         <ChevronLeftIcon className="pr:size-5" />
       </Button>
-      <h3 ref={heading} tabIndex={-1} className="pr:text-base pr:font-semibold pr:outline-none">
+      <h3
+        ref={heading}
+        tabIndex={-1}
+        className="pr:text-base pr:font-semibold pr:outline-none"
+        data-cy="printers-subview-title"
+      >
         {title}
       </h3>
     </div>

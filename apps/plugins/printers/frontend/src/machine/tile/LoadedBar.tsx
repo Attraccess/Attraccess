@@ -22,8 +22,10 @@ export function LoadedBar({ view, operate }: { view: MachineView; operate: Opera
   let content: ReactNode;
   let actions: ReactNode = null;
   if (problem) {
-    const answers = inCharge ? problem.answers : [];
-    content = <FilamentProblem problem={problem} />;
+    // Some printers take the answer only on their own screen.
+    const takesAnswers = view.capabilities.includes('filament-retry');
+    const answers = inCharge && takesAnswers ? problem.answers : [];
+    content = <FilamentProblem problem={problem} isElsewhere={problem.answers.length > 0 && !takesAnswers} />;
     // The answer that goes on stands last, where the hand expects it.
     actions = [...answers].reverse().map((action) => (
       <OperateButton

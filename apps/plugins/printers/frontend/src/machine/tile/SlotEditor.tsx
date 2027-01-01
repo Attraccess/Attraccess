@@ -40,7 +40,11 @@ export function SlotEditor({
   const [material, setMaterial] = useState<string | null>(filamentOf(slot.type ?? '')?.name ?? null);
   const [color, setColor] = useState(slot.color?.toLowerCase() ?? '#ffffff');
   const [isTouched, setIsTouched] = useState(false);
-  const choose = (next: Color) => setColor(next.toString('hex').toLowerCase());
+  const choose = (next: Color) => {
+    setColor(next.toString('hex').toLowerCase());
+    // A colour alone cannot be saved.
+    setIsTouched(true);
+  };
   const mayChange = view.capabilities.includes('slot-settings') && !slot.identified;
   const mayRead = view.capabilities.includes('rfid') && !isExternalSlot(slot);
   const near = nearestColor(color);
@@ -104,7 +108,12 @@ export function SlotEditor({
                     className="pr:flex-wrap pr:gap-2.5"
                   >
                     {COMMON_COLORS.map((item) => (
-                      <ColorSwatchPicker.Item key={item.key} color={item.color}>
+                      <ColorSwatchPicker.Item
+                        key={item.key}
+                        color={item.color}
+                        // Its own colour would not show around a white one.
+                        className="pr:data-[selected=true]:border-foreground"
+                      >
                         <ColorSwatchPicker.Swatch
                           className="pr:border pr:border-border"
                           colorName={t(`colors.${item.key}`)}

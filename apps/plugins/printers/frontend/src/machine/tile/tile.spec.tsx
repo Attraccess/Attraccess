@@ -230,7 +230,7 @@ describe('the filament screen', () => {
     show({
       filament: { operation: null, changers: [changer], problem: { code: 'failed', text: null, advice, answers: [] } },
     });
-    await open('Filament');
+    await open('Filament (Needs help)');
     await press('Unload');
     await waitFor(() => expect(sent()).toEqual([{ action: 'unload' }]));
   });
@@ -297,13 +297,56 @@ describe('the filament screen', () => {
       },
     });
     expect(await screen.findByText('Needs help')).toBeTruthy();
-    await open('Filament');
+    await open('Filament (Needs help)');
     expect(screen.getByRole('alert').textContent).toMatch(/Pull out the filament.*07FF-C003/);
     // Nothing the printer would not understand.
     expect(screen.getByRole('button', { name: 'Cancel' })).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Done, continue' })).toBeNull();
     await press('Try again');
     await waitFor(() => expect(sent()).toEqual([{ action: 'retry' }]));
+  });
+
+  it('sends somebody to the printer where only its own screen takes the answer', async () => {
+    const problem = { code: 'waiting' as const, text: null, advice: { en: 'Pull it out.', de: '' } };
+    show({
+      state: 'paused',
+      capabilities: idle.capabilities.filter((name) => name !== 'filament-retry'),
+      filament: { operation: null, changers: [changer], problem: { ...problem, answers: ['retry'] } },
+    });
+    await open('Filament (Needs help)');
+    expect(screen.getByRole('alert').textContent).toContain('Answer on the screen of the printer.');
+    expect(screen.queryByRole('button', { name: 'Try again' })).toBeNull();
+  });
+
+  it('lets a paused print wait for a change, and says so', async () => {
+    const { client } = show({
+      state: 'paused',
+      filament: { operation: { step: 'loading', slot: 1 }, changers: [changer], problem: null },
+    });
+    expect(await screen.findByText(/^The print can go on when/)).toBeTruthy();
+    expect(isDisabled('Resume')).toBe(true);
+    vi.mocked(fetchMachineView).mockResolvedValue({ ...idle, state: 'paused' });
+    await client.invalidateQueries();
+    await waitFor(() => expect(isDisabled('Resume')).toBe(false));
+  });
+
+  it('says why a changer cannot dry', async () => {
+    const blocked = { ...changer, drying: { ...changer.drying, blocked: 'power' as const } };
+    show({ filament: { operation: null, changers: [blocked], problem: null } });
+    await open('Filament');
+    await press('Dry');
+    expect(screen.getByText('The changer needs its own power supply for drying.')).toBeTruthy();
+    expect(isDisabled('Start drying')).toBe(true);
+  });
+
+  it('asks for the material when only a colour was chosen, and goes on at the heading', async () => {
+    show({ materials: [{ slot: 1, name: 'A2', type: null, color: null, loaded: true, changer: 0 }] });
+    await open('Filament');
+    await press('Edit A2');
+    expect(document.activeElement?.getAttribute('data-cy')).toBe('printers-subview-title');
+    expect(screen.queryByText('Choose a material from the list.')).toBeNull();
+    fireEvent.click(screen.getByRole('option', { name: /^Red/ }));
+    expect(screen.getByText('Choose a material from the list.')).toBeTruthy();
   });
 
   it('leaves loading to the screen of a printer with two nozzles', async () => {
@@ -404,6 +447,17 @@ describe('the heat screen', () => {
     await waitFor(() => expect(sent()).toEqual([{ action: 'extrude', millimetres: -50 }]));
   });
 
+  it('tells which preset is set, and that nothing is pushed while filament is dried', async () => {
+    const temperatures = { nozzle: 218, nozzleTarget: 220, bed: 60, bedTarget: 60, chamber: null };
+    const drying = { ...changer, drying: { ...changer.drying, active: true, minutesLeft: 90 } };
+    show({ temperatures, filament: { operation: null, changers: [drying], problem: null } });
+    await open('Heat');
+    const isPressed = (name: string) => screen.getByRole('button', { name }).getAttribute('aria-pressed');
+    expect([isPressed('PLA 220/60 °C'), isPressed('Off')]).toEqual(['true', 'false']);
+    expect(screen.getByText('Filament can be pushed again after drying.')).toBeTruthy();
+    expect(isDisabled('Push 10 mm of filament')).toBe(true);
+  });
+
   it('heats only when the printer does not set the nozzle itself', async () => {
     show({ filament: { operation: { step: 'loading', slot: 1 }, changers: [], problem: null } });
     await open('Heat');
@@ -441,6 +495,26 @@ describe('the move screen', () => {
     vi.mocked(fetchMachineView).mockResolvedValue(idle);
     await client.invalidateQueries();
     expect(await screen.findByText('Is the build space clear?')).toBeTruthy();
+  });
+
+  it('keeps the button that was pressed while the printer moves, and takes no second press', async () => {
+    vi.mocked(operatePrinter).mockReturnValue(new Promise(() => undefined));
+    show();
+    await open('Move');
+    await press('Yes, unlock movement');
+    await press('Bed down, 10 mm');
+    await waitFor(() => expect(sent()).toHaveLength(1));
+    expect(isDisabled('Bed up, 1 mm')).toBe(false);
+    await press('Bed up, 1 mm');
+    await press('Bed down, 10 mm');
+    expect(sent()).toHaveLength(1);
+  });
+
+  it('calls a printer that homes busy, and not changing filament', async () => {
+    show({ filament: { operation: { step: 'homing', slot: null }, changers: [changer], problem: null } });
+    await open('Heat');
+    expect(screen.getAllByText('The printer is busy. Wait a moment.').length).toBeGreaterThan(0);
+    expect(screen.queryByText(/^The filament is being changed/)).toBeNull();
   });
 
   it('locks again when another screen is opened', async () => {

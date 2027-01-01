@@ -66,7 +66,7 @@ export function SpoolCell({
           </Button>
         )}
       </span>
-      <span className="pr:max-w-full pr:truncate pr:font-semibold">
+      <span className="pr:max-w-full pr:truncate pr:text-xs pr:leading-5 pr:font-semibold pr:@lg:text-sm">
         {slot.type ?? t(filled ? 'filament.unknown' : external ? 'filament.notSet' : 'filament.empty')}
       </span>
       <span className="pr:min-h-lh pr:max-w-full pr:truncate pr:text-xs pr:text-muted pr:@lg:text-[13px]">

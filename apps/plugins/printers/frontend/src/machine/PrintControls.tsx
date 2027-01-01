@@ -29,6 +29,8 @@ export function PrintControls({ view, onDone }: { view: MachineView; onDone: () 
       {pause && view.state === 'paused' && (
         <Button
           variant="primary"
+          // The printer would go on without its filament.
+          isDisabled={view.filament.operation !== null}
           onPress={() => void send('resume')}
           isPending={busy === 'resume'}
           data-cy="printers-resume"

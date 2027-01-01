@@ -17,6 +17,7 @@ export function OperateButton({
   onStart,
   onDone,
   'aria-label': ariaLabel,
+  'aria-pressed': ariaPressed,
 }: {
   operate: Operate;
   name: string;
@@ -31,6 +32,7 @@ export function OperateButton({
   onStart?: () => void;
   onDone?: () => void;
   'aria-label'?: string;
+  'aria-pressed'?: boolean;
 }) {
   return (
     <Button
@@ -40,6 +42,7 @@ export function OperateButton({
       isPending={operate.busy === name}
       isDisabled={isDisabled}
       aria-label={ariaLabel}
+      aria-pressed={ariaPressed}
       onPress={() => {
         onStart?.();
         void (isNext ? operate.runNext : operate.run)(name, ...operations).then((done) => done && onDone?.());

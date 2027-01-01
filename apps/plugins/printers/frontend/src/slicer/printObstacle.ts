@@ -1,4 +1,4 @@
-import { isChanging } from '../../../shared/machine/canHandle';
+import { isChanging, isMoving } from '../../../shared/machine/canHandle';
 import type { MachineView } from '../api';
 import { isRunning } from '../shared/format';
 
@@ -16,6 +16,6 @@ export function printObstacle(resourceId: number | null, view: MachineView | nul
   if (view.starting === 'unconfirmed') return 'unconfirmed';
   if (view.starting || isRunning(view.state)) return 'busy';
   if (view.state === 'error') return 'fault';
-  if (isChanging(view)) return view.filament.problem ? 'filamentHelp' : 'filament';
+  if (isChanging(view)) return view.filament.problem ? 'filamentHelp' : isMoving(view) ? 'filament' : 'moment';
   return view.rights.start || (!view.rights.hasSession && view.rights.mayPrint) ? null : 'notAllowed';
 }

@@ -1,9 +1,9 @@
 // The spools, the way of the filament into the print head, and what is loaded. Editing a spool and drying lie over it.
 import { useEffect, useRef, useState } from 'react';
-import { isFilled, layoutOf, type AnyChanger, type AnySlot, type SlotUnit } from '../../../../shared/filament/layout';
+import { indexOfShown, isFilled, layoutOf } from '../../../../shared/filament/layout';
 import type { MachineView } from '../../api';
 import { usePrinterTranslations } from '../../i18n';
-import { isReady } from '../../../../shared/machine/canHandle';
+import { isMoving, isReady } from '../../../../shared/machine/canHandle';
 import { DryView } from './DryView';
 import { ExternalSpool } from './ExternalSpool';
 import { LoadedBar } from './LoadedBar';
@@ -16,10 +16,6 @@ import { UnknownSpool } from './UnknownSpool';
 import type { Operate } from './useOperate';
 
 const isGone = (element: Element): boolean => !element.isConnected || element.matches(':disabled');
-
-/** The unit in use comes first, as long as nobody chose another one. */
-const shownUnit = <S extends AnySlot, C extends AnyChanger>(units: SlotUnit<S, C>[], chosen: string | null) =>
-  units.find(({ key }) => key === chosen) ?? units.find(({ slots }) => slots.some((slot) => slot.active)) ?? units[0];
 
 export function FilamentScreen({
   view,
@@ -38,7 +34,7 @@ export function FilamentScreen({
   const [over, setOver] = useState<{ slot: number } | { dry: number } | null>(null);
   const spools = useRef<HTMLDivElement>(null);
 
-  const unit = shownUnit(units, chosen);
+  const unit = units.at(indexOfShown(units, chosen));
   // A printer that began something meanwhile takes no change of a spool, and the editor does not come back later.
   if (over && 'slot' in over && !isReady(view)) setOver(null);
   const edited = over && 'slot' in over && isReady(view) ? materials.find(({ slot }) => slot === over.slot) : undefined;
@@ -50,16 +46,18 @@ export function FilamentScreen({
     setTimeout(() => spools.current?.querySelector<HTMLElement>(`[data-cy="${from}"]`)?.focus({ preventScroll: true }));
   };
 
-  // A button that is pressed may be gone or off a moment later. Who works with the keyboard goes on at the bar below.
+  // A button that is pressed may be gone or off a moment later. Who works with the keyboard goes on at the bar below, or
+  // at the heading of what lies over the spools.
+  const all = useRef<HTMLDivElement>(null);
   const hadFocus = useRef(false);
+  const next = edited || dried ? 'printers-subview-title' : 'printers-loaded';
   useEffect(() => {
     if (!hadFocus.current || document.activeElement !== document.body) return;
-    spools.current?.querySelector<HTMLElement>('[data-cy="printers-loaded"]')?.focus({ preventScroll: true });
+    all.current?.querySelector<HTMLElement>(`[data-cy="${next}"]`)?.focus({ preventScroll: true });
   });
 
   const hasLoad = capabilities.includes('load');
   if (!materials.length && !hasLoad) return <ManualFilament onHeat={onHeat} />;
-  const isMoving = !!filament.operation && !['reading', 'homing'].includes(filament.operation.step);
   const cell = (slot: (typeof materials)[number]) => (
     <SpoolCell
       key={slot.slot}
@@ -71,6 +69,7 @@ export function FilamentScreen({
   );
   return (
     <div
+      ref={all}
       className="pr:grid"
       onFocus={() => (hadFocus.current = true)}
       onBlur={({ relatedTarget, target }) => (hadFocus.current = !relatedTarget && isGone(target))}
@@ -107,7 +106,7 @@ export function FilamentScreen({
           external={
             external ? { slot: external, isFilled: isFilled(external) } : unit ? null : { slot: null, isFilled: true }
           }
-          isMoving={isMoving}
+          isMoving={isMoving(view)}
           movingSlot={filament.operation?.slot ?? null}
         />
         <LoadedBar view={view} operate={operate} />

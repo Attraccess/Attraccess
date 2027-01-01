@@ -38,11 +38,7 @@ export function ColorChoices({
   const { t } = usePrinterTranslations();
   const options = slots.map((slot) => ({
     value: String(slot.slot),
-    label: [
-      slotName(slot.name, t),
-      slot.type,
-      filaments && !isOffered(slot, filaments) && t('slicer.colors.notOffered'),
-    ]
+    label: [slotName(slot, t), slot.type, filaments && !isOffered(slot, filaments) && t('slicer.colors.notOffered')]
       .filter(Boolean)
       .join(' · '),
     color: slot.color,
