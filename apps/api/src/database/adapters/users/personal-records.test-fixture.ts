@@ -294,9 +294,10 @@ export async function expectPersonalRecordsRemoved(
   source: DataSource,
   { leaver, stayer }: { leaver: SeededPerson; stayer: SeededPerson },
   before: Record<string, unknown[]>,
+  removedTables: readonly (typeof REMOVED_TABLES)[number][] = REMOVED_TABLES,
 ): Promise<void> {
-  const after = await rowsOf(source, [...REMOVED_TABLES, ...KEPT_TABLES]);
-  for (const table of REMOVED_TABLES) {
+  const after = await rowsOf(source, [...removedTables, ...KEPT_TABLES]);
+  for (const table of removedTables) {
     // One row of the leaver is gone, the other person's is as it was (a card has a pending reset and enrollment too).
     const perPerson = table === 'nfc_card_pending_change' ? 2 : 1;
     expect({ table, before: before[table].length, after: after[table].length }).toEqual({
