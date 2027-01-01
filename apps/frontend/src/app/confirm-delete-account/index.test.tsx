@@ -1,6 +1,7 @@
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter, useLocation } from 'react-router-dom';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { Providers } from '@attraccess/ui';
 import { ConfirmDeleteAccount } from './index';
 import en from './en.json';
 import de from './de.json';
@@ -67,10 +68,12 @@ function Location() {
 }
 function mount() {
   return render(
-    <MemoryRouter initialEntries={['/confirm-delete-account']}>
-      <ConfirmDeleteAccount />
-      <Location />
-    </MemoryRouter>,
+    <Providers>
+      <MemoryRouter initialEntries={['/confirm-delete-account']}>
+        <ConfirmDeleteAccount />
+        <Location />
+      </MemoryRouter>
+    </Providers>,
   );
 }
 const apiError = (message: string) => Object.assign(new Error(message), { body: { message } });
@@ -236,7 +239,9 @@ it.each([
   mount();
   expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('deadLink.title');
   expect(state.mutate).not.toHaveBeenCalled();
-  expect(screen.getAllByRole('button')).toHaveLength(1);
+  // Besides the page's own controls (language, appearance) there is only the way to sign in.
+  const notice = document.querySelector('[data-cy="dead-link-notice"]') as HTMLElement;
+  expect(within(notice).getAllByRole('button')).toHaveLength(1);
   press('signIn');
   expectStartPage();
 });
