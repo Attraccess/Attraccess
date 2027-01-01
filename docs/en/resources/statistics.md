@@ -1,12 +1,14 @@
 # Statistics
 
-<!-- llms-description: Evaluate usage: your own figures with an anonymous comparison, and with permission those of all or selected members, filtered by resource and time range. -->
+<!-- llms-description: Evaluate usage: your own figures with an anonymous comparison, and with permission those of all or selected members, filtered by resource and time range, and saved as views. -->
 
 Who was most active, how long was the longest print, and when is the workshop busy? The **Statistics** page answers this for a time range of your choice, for example last month or last year.
 
 Every member sees their own figures. With the permission [**Export Resource Reports**](user-management/permissions.md) you also see those of all members or of the ones you select.
 
 ## Filtering
+
+The filters are one line of buttons below the title. Each button shows what is set, and a set filter is highlighted. **Reset** returns to the standard: the last 12 months, everyone, all resources, all groups and all sessions. **Resource group**, **Session length** and **Hide names** are under **More**. On a phone, the time range has its own button and the other filters are under **Filters**.
 
 | Filter             | Effect                                                                                 |
 | ------------------ | -------------------------------------------------------------------------------------- |
@@ -16,11 +18,26 @@ Every member sees their own figures. With the permission [**Export Resource Repo
 | **Resource group** | The resources of one group. Together with **Resources**, a session has to match both   |
 | **Session length** | Leaves out very long sessions, for example ones that nobody ended                      |
 
-The filters are part of the address of the page, so you can bookmark a view or send it to somebody. Select a resource in a table to see only its figures, and with permission a member to see only theirs. The browser's back button returns to the view before.
+Select a resource in a table to see only its figures, and with permission a member to see only theirs. The browser's back button returns to the selection before.
 
 With permission you also find **Statistics** in the menu of a resource page and on the page of a user, already filtered to it.
 
 For the longest 3D prints, choose the group of your printers under **Resource group**.
+
+## Saved views
+
+Save the filters you look at often under **Saved views** with **Save as new view…**. A view keeps the time range, people, resources, resource group and session length, but not **Hide names**. A time range such as **Last month** moves along: it always means the month before the day you open the view. A custom time range keeps its dates. You can save up to 50 views, and only you see them.
+
+The button shows the name of the open view. If you change a filter, the view counts as changed, and **Save changes** stores the new filters in it. The **⋮** menu of a view renames or deletes it.
+
+- **Start view:** choose **Use as start view** to open **Statistics** with this view, for example from the sidebar. A link that already names filters shows those filters, and **Reset** shows the standard.
+- **Dashboard:** while a view is open, the **star** at the top pins the view to your [dashboard](end-user/dashboard.md) instead of the whole page.
+- **Deleted entries:** if a person, resource or group in a view is deleted or hidden from you, it stays in the view and keeps limiting the figures. The page says so.
+- **Without permission:** if you lose **Export Resource Reports**, a view that names people shows only your own figures.
+
+## Sharing a selection
+
+The address of the page contains all filters. Send it to somebody, and they see the same selection as far as their permissions allow.
 
 ## What you see
 
@@ -50,7 +67,7 @@ The page adapts to how many people you select. If you only see your own figures,
 > [!WARNING]
 > The rankings are personal data. Turn on **Hide names** before you show the page at a meeting, or ask the members it names first.
 
-While names are hidden, the people filter only shows how many are selected.
+While names are hidden, the people filter only shows how many are selected, and **Saved views** does not show the name of the open view on its button. Names you gave your views are visible once you open the menu.
 
 ## Exporting
 

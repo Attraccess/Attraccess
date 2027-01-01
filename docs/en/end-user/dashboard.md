@@ -20,6 +20,8 @@ Open it with **Dashboard** in the sidebar. Once something is on it, it is also y
 
 **Even faster:** open a page or a machine and select the **star** at the top (**Pin to dashboard**). Select it again to remove the tile.
 
+**Saved statistics views:** open one of your [saved views](resources/statistics.md#saved-views) and select the star. The tile opens the view as it is saved at that time, and disappears when you delete the view.
+
 To add a single machine from the gallery, use the entry **Resource** and pick the machine under **Choose resource**.
 
 ## Change it

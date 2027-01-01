@@ -20,6 +20,8 @@ Sie öffnen es über **Dashboard** in der Seitenleiste. Sobald etwas darauf ist,
 
 **Noch schneller:** Öffnen Sie eine Seite oder eine Maschine und wählen Sie oben den **Stern** (**An Dashboard anheften**). Wählen Sie ihn erneut, um die Kachel zu entfernen.
 
+**Gespeicherte Statistik-Ansichten:** Öffnen Sie eine Ihrer [gespeicherten Ansichten](resources/statistics.md#gespeicherte-ansichten) und wählen Sie den Stern. Die Kachel öffnet die Ansicht so, wie sie dann gespeichert ist, und verschwindet, wenn Sie die Ansicht löschen.
+
 Eine einzelne Maschine fügen Sie in der Galerie über den Eintrag **Ressource** hinzu: Wählen Sie die Maschine unter **Ressource wählen**.
 
 ## Das Dashboard ändern
