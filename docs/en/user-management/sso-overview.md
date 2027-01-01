@@ -4,6 +4,9 @@
 
 With single sign-on, people use the account they already have at your organization, for example at your university or company. They need no extra password for Attraccess, and you don't have to create accounts by hand.
 
+> [!NOTE]
+> Single sign-on needs the **sso** module in your license. While it is missing or [switched off](settings/overview.md#modules), nobody can sign in with it, and linked people use **Forgot password?** and their password.
+
 It is worth it if your organization already has such a sign-in service. For a club or a small makerspace, [invitations](user-management/creating-users.md) are much less work.
 
 ![Sign-in page with a button for the organization account](../../_media/app/en/sso-login.webp)

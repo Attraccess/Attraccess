@@ -185,6 +185,8 @@ its [free use](getting-started/overview.md#licensing) by private individuals and
 covered by that non-profit permission: it ships its own `LICENSE.md` and declares its paid module as below. The
 free license covers the core modules only and **never a plugin module**.
 
+A module an administrator [switched off](settings/overview.md#modules) counts as missing: the plugin is not loaded, and `context.license` reports the module as absent. A refusal of a switched-off module has the code `LICENSE_MODULE_DISABLED`.
+
 ### Declaring a requirement
 
 Add an optional `license` block. In a ZIP plugin it belongs in `plugin.json`; in an npm plugin it belongs in

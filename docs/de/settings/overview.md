@@ -12,7 +12,8 @@ Sie sehen nur die Bereiche, die Sie öffnen dürfen. Die meisten brauchen die Be
 
 | Bereich                      | Was Sie dort tun                                                                                                                                                                 |
 | ---------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Allgemein**                | Adressen, Sprache, [Upload-Größe](#adresse-uploads-und-bild-cache), [Lizenz](#lizenz), [wer Maschinen sieht](#sichtbarkeit-der-maschinenliste) und deren Nutzung                 |
+| **Allgemein**                | Adressen, Sprache, [Upload-Größe](#adresse-uploads-und-bild-cache), [wer Maschinen sieht](#sichtbarkeit-der-maschinenliste) und deren Nutzung                                    |
+| **Lizenz**                   | [Lizenzschlüssel, Module und der Lizenzserver](#lizenz)                                                                                                                          |
 | **E-Mail**                   | Einen [Mailserver](setup/smtp-email.md) verbinden und die [E-Mail-Vorlagen](setup/email-templates.md) bearbeiten                                                                 |
 | **Nachrichten**              | [Grenzen für Nachrichten](#grenzen-für-nachrichten-und-push-schlüssel) und die Schlüssel für Push-Benachrichtigungen                                                             |
 | **Über**                     | Version, verfügbares Update und Kennzahlen dieser Instanz                                                                                                                        |
@@ -28,7 +29,7 @@ Sie sehen nur die Bereiche, die Sie öffnen dürfen. Die meisten brauchen die Be
 Plugins können eigene Bereiche mit ihrem Namen ergänzen, zum Beispiel **Matter**, **Shelly** oder **WAGO**. Dort steht, was das ganze Plugin betrifft. Seine Geräte finden Sie auf den [Geräteseiten](devices/overview.md#die-seite-eines-geräts).
 
 > [!TIP]
-> Eine Änderung gilt erst, wenn Sie in der Leiste unten auf der Seite auf **Speichern** klicken. Einiges, zum Beispiel die Lizenz, gilt sofort.
+> Eine Änderung gilt erst, wenn Sie in der Leiste unten auf der Seite auf **Speichern** klicken. Einiges, zum Beispiel Lizenzschlüssel und Module, gilt sofort.
 
 ## Anwendungseinstellungen
 
@@ -57,7 +58,31 @@ Nur was Attraccess braucht, bevor es seine Datenbank öffnen kann, und einige te
 
 ## Lizenz
 
+Öffnen Sie **Einstellungen → Lizenz** für die Lizenzschlüssel, die genutzten Module und den Lizenzserver.
+
 Privatpersonen nutzen für ihr Hobby die kostenlose Lizenz, ebenso kleine gemeinnützige Organisationen, wenn sie die [Bedingungen](getting-started/overview.md#lizenzierung) erfüllen. Alle anderen wenden sich bitte an uns: [contact@attraccess.com](mailto:contact@attraccess.com).
+
+### Module
+
+Die Liste **Module** hat einen Schalter für jedes Modul, das Ihre Lizenz enthält. Schalten Sie aus, was Sie nicht nutzen. Eine Änderung gilt sofort und für alle. Nur ein Plugin-Modul braucht einen Neustart des Servers, der von selbst geschieht. Bevor ein Modul ausgeschaltet wird, sagt Attraccess, was dann endet.
+
+Ein fehlendes Modul verhält sich so, als hätte es nie existiert. Das ist gleich, ob Sie es ausgeschaltet haben, Ihre Lizenz es nicht enthält, die Lizenz abgelaufen oder ungültig ist oder kein Schlüssel vorhanden ist:
+
+- Seine Menüeinträge, Seiten, Reiter, Spalten, Berechtigungen und E-Mail-Vorlagen verschwinden, in der Weboberfläche und auf den Readern.
+- Es blockiert nichts und tut nichts Neues.
+- Seine Daten bleiben in der Datenbank und gelten wieder, wenn das Modul zurückkommt.
+
+| Modul          | Solange es fehlt                                                                                                                                                                                                                                                                    |
+| -------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Abrechnung** | Nichts wird berechnet und kein Guthaben geprüft. Eine Nutzung wird nur berechnet, wenn die Abrechnung bei ihrem Beginn und bei ihrem Ende vorhanden war; nichts wird nachberechnet. Eine bei SumUp begonnene [Aufladung](billing/overview.md) wird trotzdem gutgeschrieben.         |
+| **Wartung**    | Ressourcen in Wartung sind nutzbar, **auch solche, die gesperrt sind, weil sie unsicher sind**. Kein Wartungsplan startet eine Wartung. Der [Zustand der Maschine](resources/overview.md) ist davon unabhängig und wirkt weiter.                                                    |
+| **SSO**        | Niemand kann sich mit SSO anmelden. Verknüpfte Personen können **Passwort vergessen?** nutzen und sich mit Passwort anmelden. Deaktivieren Sie Konten, die keinen Zugang haben dürfen. Kommt SSO zurück, gilt die Verknüpfung wieder und die Anmeldung mit Passwort wird abgelehnt. |
+| **Attractap**  | Die Reader werden getrennt. Kopplung und Karten bleiben erhalten; die Reader arbeiten später ohne neues Koppeln.                                                                                                                                                                    |
+| **SCADA**      | Der Live-Feed wird beendet.                                                                                                                                                                                                                                                         |
+| **Plugins**    | Das Plugin des Moduls (zum Beispiel WAGO oder Reservations) wird mit einem Neustart des Servers entladen. Seine Daten bleiben erhalten.                                                                                                                                             |
+
+> [!WARNING]
+> Eine abgelaufene Lizenz wirkt wie ein ausgeschaltetes Modul. Ressourcen in Wartung werden nutzbar, und SSO-verknüpfte Personen können ein Passwort setzen.
 
 ### Lizenzserver
 

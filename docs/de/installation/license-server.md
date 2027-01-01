@@ -81,4 +81,4 @@ Ist der Server nicht erreichbar, versucht Attraccess es mit wachsenden Pausen er
 - Die Adresse benennt meist eine Organisation. **Bei Privatpersonen und Einzelunternehmern können Adresse und IP-Adresse personenbezogene Daten im Sinne der DSGVO sein.**
 - Verantwortlich für diese Daten ist der Betreiber des Lizenzservers. Wenn es auf Sie zutrifft, erwähnen Sie das in Ihrer eigenen Datenschutzerklärung.
 - Berichte werden nach **24 Monaten** automatisch gelöscht.
-- Um die Daten Ihrer Installation löschen zu lassen, schicken Sie Ihre Instanz-ID an den Betreiber des Lizenzservers. Sie steht unter **Einstellungen → Allgemein → Lizenzserver**.
+- Um die Daten Ihrer Installation löschen zu lassen, schicken Sie Ihre Instanz-ID an den Betreiber des Lizenzservers. Sie steht unter **Einstellungen → Lizenz → Lizenzserver**.

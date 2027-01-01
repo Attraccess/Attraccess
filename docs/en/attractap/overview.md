@@ -4,6 +4,9 @@
 
 An Attractap is a small card reader next to a machine or door. People hold up their card, and Attraccess decides whether the machine starts or the door opens.
 
+> [!NOTE]
+> Readers need the **attractap** module in your license. While it is missing or [switched off](settings/overview.md#modules), readers are disconnected. Their pairing and the cards are kept.
+
 ```mermaid
 flowchart LR
   accTitle: From the card to the machine

@@ -81,4 +81,4 @@ If the server cannot be reached, Attraccess tries again with growing pauses, fro
 - The address usually names an organization. **For private persons and sole traders, address and IP address can be personal data under the GDPR.**
 - The operator of the license server is the controller of this data. If it applies to you, mention it in your own privacy notice.
 - Reports are deleted automatically after **24 months**.
-- To have the data of your installation deleted, send your instance ID to the operator of the license server. You find it under **Settings → General → License server**.
+- To have the data of your installation deleted, send your instance ID to the operator of the license server. You find it under **Settings → License → License server**.

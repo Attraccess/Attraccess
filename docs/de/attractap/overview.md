@@ -4,6 +4,9 @@
 
 Ein Attractap ist ein kleiner Kartenleser neben einer Maschine oder Tür. Wer seine Karte auflegt, bekommt von Attraccess die Maschine oder die Tür freigegeben – oder eben nicht. In der Web-App heißen die Reader **Reader**.
 
+> [!NOTE]
+> Reader brauchen das Modul **attractap** in Ihrer Lizenz. Solange es fehlt oder [ausgeschaltet](settings/overview.md#module) ist, sind die Reader getrennt. Kopplung und Karten bleiben erhalten.
+
 ```mermaid
 flowchart LR
   accTitle: Von der Karte zur Maschine

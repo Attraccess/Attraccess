@@ -184,6 +184,8 @@ Lizenz fällt nicht unter diese Erlaubnis: Es bringt eine eigene `LICENSE.md` mi
 unten beschrieben. Die kostenlose Lizenz deckt nur die Kernmodule ab und **nie ein
 Plugin-Modul**.
 
+Ein Modul, das ein Administrator [ausgeschaltet](settings/overview.md#module) hat, gilt als fehlend: Das Plugin wird nicht geladen, und `context.license` meldet das Modul als nicht vorhanden. Die Ablehnung eines ausgeschalteten Moduls hat den Code `LICENSE_MODULE_DISABLED`.
+
 ### Anforderung deklarieren
 
 Ergänzen Sie einen optionalen `license`-Block. Bei einem ZIP-Plugin steht er in der `plugin.json`, bei einem npm-Plugin in
