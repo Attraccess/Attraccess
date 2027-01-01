@@ -10,6 +10,7 @@ describe('one operation at a time on a controller', () => {
   const test = () => {
     const storage = createWagoTestStorage();
     const wago = {
+      releaseRegistration: jest.fn(async () => true),
       assertRemovableWithoutManualRevocation: jest.fn(async () => undefined),
       revokeEnrollmentById: jest.fn(async () => undefined),
     };

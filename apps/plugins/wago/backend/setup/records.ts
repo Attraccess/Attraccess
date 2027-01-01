@@ -64,6 +64,15 @@ export async function retainedAccess(
   return rows.filter((row) => row.host === host || row.sessionId === setupId || !isPlaceholderHostKey(fingerprint));
 }
 
+/** The temporary key of a setup, unless it has none or the server can no longer read it. */
+export function setupKeyOf(context: PluginContext, row: WagoCommissioningSessionRow | null): string | null {
+  try {
+    return row?.setupKey ? context.secrets.decrypt(row.setupKey) : null;
+  } catch {
+    return null;
+  }
+}
+
 export function retainedCredentials(context: PluginContext, row: WagoManagedAccessRow): Credentials | null {
   try {
     return JSON.parse(context.secrets.decrypt(row.encryptedCredentials)) as Credentials;

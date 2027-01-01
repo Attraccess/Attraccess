@@ -43,7 +43,11 @@ jest.mock('../../readiness/readiness', () => ({ WagoCommissioningReadiness: clas
 
 jest.mock('../transport/ssh', () => ({ ...jest.requireActual('../transport/ssh'), managedSsh: jest.fn() }));
 
-jest.mock('../root-login', () => ({ rootLoginAccepted: jest.fn(), runAsRoot: jest.fn() }));
+jest.mock('../root-login', () => {
+  // One fixture answers both questions: does root get in, and may it still get in.
+  const probe = jest.fn();
+  return { rootLoginAccepted: probe, rootLoginOpen: probe, runAsRoot: jest.fn() };
+});
 
 describe('managed cutover and reboot evidence', () => {
   let store: WagoTestStorage;

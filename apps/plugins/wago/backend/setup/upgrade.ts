@@ -35,7 +35,8 @@ export async function closeUnfinishedSetups(
     // The old setup held a token for as long as its preparation or installation was on the controller.
     const changed = INSTALLED.includes(state) || !!row.deliveryToken || !!row.dockerProvisionToken;
     await storage.commissioningSessions.update(
-      { id: row.id },
+      // Another instance may have closed it, and somebody started it again since.
+      { id: row.id, state: row.state },
       {
         state: over ? 'stopped' : 'failed',
         failure: over ? null : JSON.stringify(failure),

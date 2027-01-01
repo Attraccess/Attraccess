@@ -67,7 +67,7 @@ describe('WagoService enrollment and claim lifecycle', () => {
     const revoke = jest.fn().mockRejectedValue(new Error('broker unavailable'));
     (context.getMqttCredentialProvisioning as jest.Mock).mockReturnValue({ revoke });
 
-    await service.releaseRegistration(claimed.id);
+    await expect(service.releaseRegistration(claimed.id)).resolves.toBe(false);
     expect(revoke).toHaveBeenCalledWith(expect.objectContaining({ mqttServerId: 2, vhost: '/' }));
     expect(await tables.mqttCredentialRetirements.find({})).toMatchObject([{ controllerId: 1, mqttServerId: 2 }]);
     expect(await tables.controllers.get(claimed.id)).toMatchObject({
@@ -76,6 +76,10 @@ describe('WagoService enrollment and claim lifecycle', () => {
       credentialMqttServerId: null,
       credentialEpoch: null,
     });
+
+    revoke.mockResolvedValue(undefined);
+    await expect(service.releaseRegistration(claimed.id)).resolves.toBe(true);
+    expect(await tables.mqttCredentialRetirements.count({})).toBe(0);
   });
 
   it('revokes a claimed controller before deleting its local records', async () => {

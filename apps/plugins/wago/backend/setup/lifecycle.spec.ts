@@ -16,6 +16,8 @@ jest.mock('./recognise', () => jest.requireActual('./setup.test-utils').recognis
 jest.mock('./sleep', () => jest.requireActual('./setup.test-utils').sleepMock());
 
 const LOCK = `setup:${ADDRESS}`;
+/** WAGO's public Ed25519 host key, which every new controller with firmware 31 shows. */
+const PLACEHOLDER = 'SHA256:K1WQBPX6U6ANQnylvrza5bAXetM7KtYn6qj/x0PvZhM';
 const OTHER_FINGERPRINT = `SHA256:${'C'.repeat(43)}`;
 
 describe('stopping, retrying and continuing a setup', () => {
@@ -256,6 +258,48 @@ describe('stopping, retrying and continuing a setup', () => {
     expect(await ended(other)).toMatchObject({ state: 'done' });
     expect((await row(other))?.hardwareId).not.toBe((await row(id))?.hardwareId);
     expect((await service.get(id)).state).toBe('stopped');
+  });
+
+  it('tries a setup with a public host key again only on the controller that knows its temporary key', async () => {
+    controller.fingerprint = PLACEHOLDER;
+    const id = await failedInPreparation();
+    Object.assign(controller, { keyInstalled: false, scripts: [] });
+    await expect(service.retry(id, OPERATOR)).resolves.toMatchObject({ failure: { code: 'controller-changed' } });
+    expect(controller.scripts).toEqual([]);
+    expect(controller.passwordsSeen.filter((password) => password !== 'wago')).toEqual([]);
+  });
+
+  it('does not take the entry of a newer setup with it', async () => {
+    const id = await connecting();
+    const { hardwareId } = (await row(id)) ?? {};
+    await world.tables.commissioningSessions.insert({
+      ...(await row(id)),
+      id: undefined,
+      hardwareId,
+      targetHost: '10.99.0.8',
+      state: 'completed',
+    } as never);
+    await service.stop(id, OPERATOR);
+    await ended(id);
+    expect(world.wago.remove).not.toHaveBeenCalled();
+    expect(world.wago.releaseRegistration).not.toHaveBeenCalled();
+  });
+
+  it('goes on when the enrollment of a former MQTT server cannot be revoked', async () => {
+    world.managed.enrol.mockRejectedValueOnce(new Error('not verified'));
+    const id = await start();
+    expect((await ended(id)).state).toBe('failed');
+    world.wago.revokeEnrollmentById.mockRejectedValue(new Error('MQTT server not found'));
+    await expect(service.retry(id, OPERATOR)).resolves.toMatchObject({ ok: true });
+    expect((await ended(id)).state).toBe('done');
+  });
+
+  it('waits for a controller that is just restarting before it gives up cleaning it', async () => {
+    const id = await connecting();
+    controller.unreachable = true;
+    await service.stop(id, OPERATOR);
+    setTimeout(() => void (controller.unreachable = false), 50);
+    expect(await ended(id)).toMatchObject({ state: 'stopped', leftovers: false });
   });
 
   it('leaves stored access of a controller that had this address before alone', async () => {

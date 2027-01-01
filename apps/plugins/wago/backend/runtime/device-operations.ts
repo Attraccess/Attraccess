@@ -2,6 +2,9 @@ import { PluginStorageUniqueViolation } from '@attraccess/plugins-backend-sdk';
 import type { WagoStorage } from '../storage';
 import { leaseEnd } from '../storage/lease';
 
+/** The lease of a setup. The host key of a controller changes during it, so the address names the lease. */
+export const setupLock = (address: string) => `setup:${address}`;
+
 /**
  * Lease table shared by commissioning, managed SSH and runtime updates, keyed by pinned device identity. Every state
  * transition is a compare-and-set `update`, so two replicas never both own a device.

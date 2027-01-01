@@ -218,6 +218,8 @@ export abstract class WagoManagedRuntimeAccess extends WagoManagedRuntimeEnrollm
     guard: CommissioningOperationGuard,
     host = access.host,
   ): Promise<string | null> {
+    // Whatever becomes of the request, this access is no longer known to be the only way in.
+    await this.access.update({ sessionId: access.sessionId, state: 'managed' }, { state: 'recovery_required' });
     const restoring = await this.connection(
       access,
       `access-restore ${access.token}`,

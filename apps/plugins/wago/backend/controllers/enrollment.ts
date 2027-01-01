@@ -247,14 +247,35 @@ export abstract class WagoControllerEnrollment extends WagoRevisions {
 
   /**
    * Makes a controller that was erased an unregistered one again; its device, name and configuration stay. Its permanent
-   * broker login is void and revoked. One that cannot be revoked now is kept to be retired later.
+   * broker login is void and revoked. False when one cannot be revoked now: it is kept and revoked with the next
+   * attempt, or before the controller is removed.
    */
-  async releaseRegistration(id: number, assertOwned: () => Promise<void> = async () => undefined): Promise<void> {
+  async releaseRegistration(id: number, assertOwned: () => Promise<void> = async () => undefined): Promise<boolean> {
     const controller = await this.controllers.get(id);
-    if (!controller) return;
+    if (!controller) return true;
     const mqttServerId = controllerCredentialServerId(controller);
-    if (mqttServerId) {
-      const identity = controllerMqttIdentity(controller.hardwareId);
+    await assertOwned();
+    if (mqttServerId)
+      await this.storage.mqttCredentialRetirements.upsert(
+        { controllerId: id, mqttServerId },
+        { conflictOn: ['controllerId', 'mqttServerId'], update: [] },
+      );
+    await this.controllers.update(
+      { id },
+      { trustState: 'untrusted', credentialMqttServerId: null, credentialEpoch: null },
+    );
+    this.controllersChanged();
+    return this.revokeRetiredLogins(controller, assertOwned);
+  }
+
+  /** Only for a controller without a current login: another server entry may lead to the broker that one is on. */
+  private async revokeRetiredLogins(
+    { id, hardwareId }: Pick<WagoController, 'id' | 'hardwareId'>,
+    assertOwned: () => Promise<void>,
+  ): Promise<boolean> {
+    const identity = controllerMqttIdentity(hardwareId);
+    const retirements = this.storage.mqttCredentialRetirements;
+    for (const { mqttServerId } of await retirements.find({ where: { controllerId: id } })) {
       await assertOwned();
       const revoked = await this.context
         .getMqttCredentialProvisioning()
@@ -263,20 +284,11 @@ export abstract class WagoControllerEnrollment extends WagoRevisions {
           (manual) => !manual,
           () => false,
         );
-      // Without the server there is nothing left to revoke, and a kept entry could never be settled.
-      const exists = revoked || (await this.context.getMqttServerConfig(mqttServerId).then(Boolean, () => true));
-      if (!revoked && exists)
-        await this.storage.mqttCredentialRetirements.upsert(
-          { controllerId: id, mqttServerId },
-          { conflictOn: ['controllerId', 'mqttServerId'], update: [] },
-        );
+      // Without the server there is nothing left to revoke.
+      if (revoked || !(await this.context.getMqttServerConfig(mqttServerId).then(Boolean, () => true)))
+        await retirements.delete({ controllerId: id, mqttServerId });
     }
-    await assertOwned();
-    await this.controllers.update(
-      { id },
-      { trustState: 'untrusted', credentialMqttServerId: null, credentialEpoch: null },
-    );
-    this.controllersChanged();
+    return !(await retirements.count({ controllerId: id }));
   }
 
   /** Refused as busy instead of queueing behind another claim or a removal. */

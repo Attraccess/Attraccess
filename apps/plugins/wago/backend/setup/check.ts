@@ -2,7 +2,6 @@
 import type { MqttServerConnectionConfig } from '@attraccess/plugins-backend-sdk';
 import { CC100_DIGITAL_PROFILE_ID } from '../../shared/hardware-profile';
 import { isPrivateIpv4 } from '../../shared/private-address';
-import type { SetupCredentials } from '../../shared/setup';
 import type { WagoService } from '../controllers/service';
 import { CC100_SUPPORTED_FIRMWARE_TEXT, readCc100Identity } from '../host/firmware-identity';
 import type { WagoRuntimeArtifactsService } from '../runtime/artifacts/service';
@@ -12,7 +11,8 @@ import { ControllerCommandError, type SshTarget } from '../ssh/session';
 import type { WagoCommissioningSessionRow } from '../storage';
 import { brokerTarget, setupBroker } from './broker';
 import { SetupError, setupError } from './failure';
-import { enteredLogins, openRoot, runOn } from './login';
+import { openRoot, runOn } from './login';
+import type { TemporarySshCredential } from './model';
 import { isWagoController } from './recognise';
 import { ownLogins, type SetupServices } from './records';
 import { precheckScript } from './scripts';
@@ -89,13 +89,13 @@ export async function identify(login: SshTarget, script: string, signal?: AbortS
 
 export async function checkController(
   services: CheckServices,
-  credentials: SetupCredentials,
+  address: string,
+  passwords: TemporarySshCredential[],
   { open, setupKey }: UnfinishedSetup,
   onlyServerId: number | undefined,
   guard: CommissioningOperationGuard,
 ): Promise<Checked> {
   const { context, storage, wago, artifacts, managed } = services;
-  const { address } = credentials;
   if (await registeredAt(services, address, undefined, open)) throw new SetupError('already-set-up');
   await assertWago(address);
   const broker = await setupBroker(context, (await wago.getSettings()).defaultMqttServerId, onlyServerId);
@@ -112,7 +112,7 @@ export async function checkController(
       fingerprint: key.fingerprint,
       setupKey,
       retained: own.retained,
-      passwords: enteredLogins(credentials),
+      passwords,
     },
     managed,
     guard,

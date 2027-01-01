@@ -5,7 +5,7 @@
 import { randomUUID } from 'node:crypto';
 import type { SetupFailure } from '../../shared/setup';
 import type { CommissioningOperationGuard } from '../runtime/operation-guard';
-import { WagoDeviceOperations } from '../runtime/device-operations';
+import { setupLock, WagoDeviceOperations } from '../runtime/device-operations';
 import type { WagoCommissioningSessionRow, WagoStorage } from '../storage';
 import { Attempt } from './attempt';
 import { auditSetup, storedPrincipal } from './audit';
@@ -30,8 +30,6 @@ async function finishRun(
   );
   return ended ? storage.commissioningSessions.get(id) : null;
 }
-
-export const setupLock = (address: string) => `setup:${address}`;
 
 export class SetupRunner {
   private readonly active = new Map<number, AbortController>();
@@ -163,25 +161,35 @@ export class SetupRunner {
     return true;
   }
 
+  /** An entry whose MQTT login cannot be revoked yet stays, so that it is not forgotten. */
+  private async giveUpEntry(controllerId: number, created: boolean) {
+    const { wago, context } = this.services;
+    const settled = await wago.releaseRegistration(controllerId);
+    if (created && settled) await wago.remove(controllerId);
+    if (!settled) context.logger.warn(`WAGO controller ${controllerId}: its MQTT login could not be revoked yet.`);
+  }
+
   /** "Stop setup". A controller that cannot be reached is left as it is; the next setup cleans it up. */
   private async stopNow(row: WagoCommissioningSessionRow, guard: CommissioningOperationGuard) {
-    const { storage, context, wago } = this.services;
+    const { storage, context } = this.services;
     const attempt = new Attempt(this.services, row, guard);
     let notUndone: SetupFailure | null = null;
     await attempt.undo().catch((error) => {
-      if (this.destroyed) throw error;
+      // Interrupted or overtaken, this says nothing about the controller: the next round stops it.
+      if (guard.signal.aborted) throw error;
       notUndone = setupFailure(error, setupStep(row.progressStep));
       context.logger.warn(`WAGO setup ${row.id} stopped without cleaning the controller: ${setupError(error).code}`);
     });
-    await attempt.revokeEnrollment().catch(() => {
-      context.logger.warn(`WAGO setup ${row.id}: the unused enrollment could not be revoked.`);
-    });
+    await guard.assertOwned();
+    await attempt.revokeEnrollment();
     const controller = await storage.controllers.findOne({ where: { hardwareId: row.hardwareId } });
     // An entry this setup created goes again. One it took over stays, but an erased controller is no longer set up.
-    if (controller && (row.createdDevice || row.erasedAt))
-      await (row.createdDevice ? wago.remove(controller.id) : wago.releaseRegistration(controller.id)).catch(() => {
+    const newer = await storage.commissioningSessions.count({ hardwareId: row.hardwareId, id: { gt: row.id } });
+    if (controller && !newer && (row.createdDevice || row.erasedAt))
+      await this.giveUpEntry(controller.id, !!row.createdDevice).catch(() => {
         context.logger.warn(`WAGO setup ${row.id}: the controller entry could not be updated.`);
       });
+    await guard.assertOwned();
     await updateSetup(storage, row.id, {
       state: 'stopped',
       stopRequestedAt: null,

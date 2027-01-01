@@ -9,7 +9,11 @@ import { runAsRoot } from './root-login';
 jest.mock('../../controllers/service', () => ({ WagoService: class {} }));
 jest.mock('../artifacts/service', () => ({ WagoRuntimeArtifactsService: class {} }));
 jest.mock('../readiness/readiness', () => ({ WagoCommissioningReadiness: class {} }));
-jest.mock('./root-login', () => ({ rootLoginAccepted: jest.fn(), runAsRoot: jest.fn() }));
+jest.mock('./root-login', () => ({
+  rootLoginAccepted: jest.fn(),
+  rootLoginOpen: jest.fn(async () => false),
+  runAsRoot: jest.fn(),
+}));
 jest.mock('./transport/ssh', () => ({ ...jest.requireActual('./transport/ssh'), managedSsh: jest.fn() }));
 
 describe('decommissioning a managed controller', () => {

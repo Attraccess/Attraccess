@@ -12,7 +12,7 @@ import type {
 } from '../../shared/setup';
 import { WagoService } from '../controllers/service';
 import { WagoRuntimeArtifactsService } from '../runtime/artifacts/service';
-import { WagoDeviceOperations } from '../runtime/device-operations';
+import { setupLock, WagoDeviceOperations } from '../runtime/device-operations';
 import type { CommissioningOperationGuard } from '../runtime/operation-guard';
 import { generateManagementKey, restoreManagementKey } from '../runtime/managed/key';
 import { WagoManagedRuntimeService } from '../runtime/managed/service';
@@ -27,8 +27,8 @@ import { setupError, setupFailure, SetupError } from './failure';
 import { enteredLogins, openRoot, runOn } from './login';
 import { SetupNotifier } from './notify';
 import { isWagoController } from './recognise';
-import { setupStep, setupView } from './records';
-import { HEARTBEAT_MS, LEASE_MS, SetupRunner, setupLock } from './runner';
+import { setupKeyOf, setupStep, setupView } from './records';
+import { HEARTBEAT_MS, LEASE_MS, SetupRunner } from './runner';
 import { blinkScript, installKeyScript } from './scripts';
 import { closeUnfinishedSetups } from './upgrade';
 
@@ -172,8 +172,7 @@ export class WagoSetupService implements OnApplicationBootstrap, OnModuleDestroy
     // A stop that took everything back leaves an untouched controller: the next setup starts a record of its own.
     const finished = prior?.state === 'completed' || (prior?.state === 'stopped' && !prior.failure);
     const open = prior && !finished ? prior : null;
-    const setupKey = open?.setupKey ? this.context.secrets.decrypt(open.setupKey) : null;
-    return { open, setupKey };
+    return { open, setupKey: setupKeyOf(this.context, open) };
   }
 
   async check(credentials: SetupCredentials & { mqttServerId?: number }): Promise<SetupCheck> {
@@ -182,7 +181,8 @@ export class WagoSetupService implements OnApplicationBootstrap, OnModuleDestroy
       return await this.exclusive(address, async (guard) => {
         const checked = await checkController(
           this.services,
-          credentials,
+          address,
+          enteredLogins(credentials),
           await this.unfinished(address),
           credentials.mqttServerId,
           guard,
@@ -219,7 +219,9 @@ export class WagoSetupService implements OnApplicationBootstrap, OnModuleDestroy
       firmwareBaseline: checked.firmware,
       controllerName: request.name.trim(),
       initiatingPrincipal: JSON.stringify(principal),
-      setupKey: same?.setupKey ?? this.context.secrets.encrypt(generateManagementKey().privateKey),
+      setupKey:
+        (setupKeyOf(this.context, same) && same?.setupKey) ||
+        this.context.secrets.encrypt(generateManagementKey().privateKey),
       state: 'running' as const,
       progressStep: 'check',
       stepStartedAt: now,
@@ -266,13 +268,17 @@ export class WagoSetupService implements OnApplicationBootstrap, OnModuleDestroy
     return this.load(open.id);
   }
 
-  /** The controller answering at the address of a failed setup must be the one that was being set up. */
-  private async assertSameController(row: WagoCommissioningSessionRow): Promise<void> {
+  /**
+   * The controller answering at the address of a failed setup must be the one that was being set up. False when its
+   * host key does not tell, because it still is WAGO's public one.
+   */
+  private async sameController(row: WagoCommissioningSessionRow): Promise<boolean> {
     const key = await scanHostKey(row.targetHost).catch((error) => {
       throw setupError(error, 'controller-unreachable');
     });
     const comparable = ![row.hostKeyFingerprint, key.fingerprint].some(isPlaceholderHostKey);
     if (comparable && key.fingerprint !== row.hostKeyFingerprint) throw new SetupError('controller-changed');
+    return comparable;
   }
 
   /** Lets the temporary key in. From here on the setup needs no password. */
@@ -303,6 +309,7 @@ export class WagoSetupService implements OnApplicationBootstrap, OnModuleDestroy
       const row = await this.exclusive(address, async (guard) => {
         const unfinished = await this.unfinished(address);
         const { open } = unfinished;
+        let logins = enteredLogins(request);
         if (retried !== undefined) {
           // A newer setup at this address belongs to another controller, or this one just ended on another page.
           if (open?.id !== retried)
@@ -314,9 +321,20 @@ export class WagoSetupService implements OnApplicationBootstrap, OnModuleDestroy
             await auditSetup(this.context, principal, continued.id, 'setup', 'attempted');
             return continued;
           }
-          await this.assertSameController(open);
+          // Then only a login of Attraccess's own proves it; any controller may have the factory login.
+          if (!(await this.sameController(open)) && unfinished.setupKey) logins = [];
         }
-        const checked = await checkController(this.services, request, unfinished, request.mqttServerId, guard);
+        const checked = await checkController(
+          this.services,
+          address,
+          logins,
+          unfinished,
+          request.mqttServerId,
+          guard,
+        ).catch((error) => {
+          const unproven = !logins.length && error instanceof SetupError && error.code === 'password-refused';
+          throw unproven ? new SetupError('controller-changed') : error;
+        });
         await guard.assertOwned();
         const saved = await this.record(request, principal, checked, open);
         await auditSetup(this.context, principal, saved.id, 'setup', 'attempted');

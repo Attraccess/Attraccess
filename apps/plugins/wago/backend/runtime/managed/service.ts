@@ -28,7 +28,7 @@ import { WagoManagedRuntimeReconciliation } from './reconciliation';
 
 import type { WagoManagedAccess } from './access.entity';
 
-import { rootLoginAccepted } from './root-login';
+import { rootLoginAccepted, rootLoginOpen } from './root-login';
 
 @Injectable()
 export class WagoManagedRuntimeService
@@ -99,7 +99,7 @@ export class WagoManagedRuntimeService
     if ((await this.connection(access, `access-policy ${access.token}`, signal)) !== 'OK\n')
       throw new Error('Managed SSH policy is unverified');
     const password = this.credentials(access).recoveryPassword;
-    if (await rootLoginAccepted(access.host, access.fingerprint, password)) throw new Error('Root SSH remains enabled');
+    if (await rootLoginOpen(access.host, access.fingerprint, password)) throw new Error('Root SSH remains enabled');
     await this.prove(access, signal);
   }
 

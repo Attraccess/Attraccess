@@ -179,7 +179,9 @@ export function setupWorld() {
     }),
     releaseRegistration: jest.fn(async (id: number) => {
       await tables.controllers.update({ id }, { trustState: 'untrusted' });
+      return true;
     }),
+    refreshNetworkConnection: jest.fn(async () => undefined),
     remove: jest.fn(async (id: number) => void (await tables.controllers.delete({ id }))),
   };
   const managed = managedFixture(tables, secrets);

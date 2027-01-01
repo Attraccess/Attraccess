@@ -22,14 +22,23 @@ import { syncClock } from './clock';
 import { enrollmentEnvironment } from './environment';
 import { SetupError, setupError } from './failure';
 import { FACTORY_LOGIN, openRoot, runOn } from './login';
-import { ownLogins, retainedAccess, setupStep, updateSetup, VERIFIER_PREFIX, type ControllerIdentity } from './records';
+import {
+  ownLogins,
+  retainedAccess,
+  setupKeyOf,
+  setupStep,
+  updateSetup,
+  VERIFIER_PREFIX,
+  type ControllerIdentity,
+} from './records';
 import { installKeyScript, removeKeyScript, resetScript } from './scripts';
 import { prepareScript } from './prepare-script';
 import { sleep } from './sleep';
 
 const CONNECT_WAIT_MS = 5 * 60_000;
 /** The SSH service may only come back with a restart of the controller. */
-const SSH_RETURN_MS = 5 * 60_000;
+const SSH_RETURN_MS = 4 * 60_000;
+const RETURN_TRIES = 30;
 const POLL_MS = 3_000;
 
 export class Attempt {
@@ -56,10 +65,6 @@ export class Attempt {
     return runOn(login, script, { signal: this.guard.signal, ...options });
   }
 
-  private secret(value: string): string {
-    return this.services.context.secrets.decrypt(value);
-  }
-
   private get identity(): ControllerIdentity {
     return { host: this.row.targetHost, fingerprint: this.row.hostKeyFingerprint, setupId: this.row.id };
   }
@@ -72,8 +77,8 @@ export class Attempt {
     if (isPlaceholderHostKey(this.row.hostKeyFingerprint))
       await this.patch({ hostKeyFingerprint: (await scanHostKey(address)).fingerprint });
     const fingerprint = this.row.hostKeyFingerprint;
-    if (!this.row.setupKey) throw new SetupError('interrupted-by-update');
-    const setupKey = this.secret(this.row.setupKey);
+    const setupKey = setupKeyOf(context, this.row);
+    if (!setupKey) throw new SetupError('interrupted-by-update');
     const { retained } = await ownLogins(context, storage, this.identity);
     const login = await openRoot({ host: address, fingerprint, setupKey, retained }, managed, this.guard);
     if ('privateKey' in login.auth) return login;
@@ -82,19 +87,25 @@ export class Attempt {
     return { host: address, fingerprint, user: 'root', auth: { privateKey: setupKey } };
   }
 
+  /** The result of `reach`, which a controller that is just restarting may answer only later. */
+  private async returned<T>(reach: () => Promise<T>): Promise<T> {
+    const deadline = Date.now() + SSH_RETURN_MS;
+    for (let tries = 1; ; tries++)
+      try {
+        return await reach();
+      } catch (error) {
+        const away = setupError(error).code === 'controller-unreachable';
+        if (!away || tries >= RETURN_TRIES || Date.now() >= deadline || this.guard.signal.aborted) throw error;
+        await sleep(POLL_MS * 2, this.guard.signal);
+      }
+  }
+
   /** Removes what any earlier setup or management left, and gives the SSH service time to come back. */
   private async reset(login: SshTarget) {
     await this.patch({ erasedAt: this.row.erasedAt ?? new Date().toISOString() });
     await this.run(login, resetScript(), { timeoutMs: 12 * 60_000 });
-    for (const deadline = Date.now() + SSH_RETURN_MS; ;) {
-      await sleep(POLL_MS * 2, this.guard.signal);
-      try {
-        await this.run(login, 'true\n', { timeoutMs: 30_000 });
-        return;
-      } catch (error) {
-        if (Date.now() >= deadline || this.guard.signal.aborted) throw error;
-      }
-    }
+    await sleep(POLL_MS * 2, this.guard.signal);
+    await this.returned(() => this.run(login, 'true\n', { timeoutMs: 30_000 }));
   }
 
   /** Access from an earlier management is void after the reset; its root password becomes the factory one again. */
@@ -243,17 +254,26 @@ export class Attempt {
     return controller.id;
   }
 
+  /** The enrollment of an earlier attempt. One that cannot be revoked now, such as on a former server, expires. */
   async revokeEnrollment() {
-    const { wago } = this.services;
-    if (this.row.enrollmentId) await wago.revokeEnrollmentById(this.row.enrollmentId, () => this.guard.assertOwned());
+    const { wago, context } = this.services;
+    if (this.row.enrollmentId)
+      await wago
+        .revokeEnrollmentById(this.row.enrollmentId, () => this.guard.assertOwned())
+        .catch(() => {
+          context.logger.warn(`WAGO setup ${this.row.id}: the unused enrollment could not be revoked.`);
+        });
   }
 
   /** Returns the registered controller's id. */
   async execute(): Promise<number> {
-    const { managed, storage } = this.services;
+    const { managed, storage, wago } = this.services;
     const access = await storage.managedAccess.get(this.row.id);
     let controllerId = access?.state === 'managed' ? access.controllerId : null;
-    if (!controllerId) {
+    if (controllerId) {
+      // This instance may not listen to a controller that another one registered.
+      await wago.refreshNetworkConnection(controllerId).catch(() => undefined);
+    } else {
       const login = await this.prepare();
       await this.install(login);
       controllerId = await this.connect(login);
@@ -275,24 +295,20 @@ export class Attempt {
     const { context, storage, managed } = this.services;
     const address = this.row.targetHost;
     const fingerprint = this.row.hostKeyFingerprint;
+    const setupKey = setupKeyOf(context, this.row);
     // Before anything was erased there is only the temporary key to take away again.
     if (!this.row.erasedAt) {
-      if (this.row.setupKey) {
-        const login = {
-          host: address,
-          fingerprint,
-          user: 'root',
-          auth: { privateKey: this.secret(this.row.setupKey) },
-        };
-        await this.run(login, removeKeyScript());
-      }
+      if (setupKey)
+        await this.run({ host: address, fingerprint, user: 'root', auth: { privateKey: setupKey } }, removeKeyScript());
       return;
     }
-    const setupKey = this.row.setupKey ? this.secret(this.row.setupKey) : null;
     const { retained } = await ownLogins(context, storage, this.identity);
     // A setup of an earlier Attraccess has no key; its controller may still have the factory login.
-    const passwords = setupKey ? [] : [FACTORY_LOGIN];
-    const login = await openRoot({ host: address, fingerprint, setupKey, retained, passwords }, managed, this.guard);
+    // WAGO's public host key does not tell it from another new one, which must not be touched.
+    const passwords = setupKey || isPlaceholderHostKey(fingerprint) ? [] : [FACTORY_LOGIN];
+    const login = await this.returned(() =>
+      openRoot({ host: address, fingerprint, setupKey, retained, passwords }, managed, this.guard),
+    );
     await this.reset(login);
     await this.dropRetainedAccess(login);
     // The password just set replaces the one this login used.
