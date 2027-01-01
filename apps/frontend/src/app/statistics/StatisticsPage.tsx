@@ -2,7 +2,6 @@
 import { PageHeader, useDataTableQuery, useTranslations } from '@attraccess/plugins-frontend-ui';
 import {
   DashboardPinItemType,
-  StatisticsViewFiltersDto,
   useGetMyUsageStatistics,
   useGetUsageStatistics,
   useResourceGroupsGetMany,
@@ -26,7 +25,8 @@ import { useBarLayout } from './useBarLayout';
 import { useStartView } from './useStartView';
 import { useStatisticsViews } from './useStatisticsViews';
 import { ViewNotices } from './ViewNotices';
-import { filtersOf, sameFilters, STANDARD_FILTERS, viewIdOf, withFilters, withPeriod } from './viewFilters';
+import { openViewState } from './openViewState';
+import { STANDARD_FILTERS, withFilters, withPeriod } from './viewFilters';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import de from './de.json';
 import en from './en.json';
@@ -49,16 +49,13 @@ export function StatisticsPage() {
 
   const views = useStatisticsViews();
   const startView = useStartView(views);
-  const openViewId = viewIdOf(filters.searchParams);
-  // While it waits the address does not have the filters of its view yet, so nothing may be compared or saved.
-  const openView = startView.isWaiting ? undefined : views.data?.find((view) => view.id === openViewId);
-  const shown = filtersOf(filters.searchParams);
-  // Viewers who only see their own figures cannot choose people, so those make no difference to them.
-  const applied = (given: StatisticsViewFiltersDto) => (canSeeOthers ? given : { ...given, userIds: [] });
-  const current = applied(shown);
-  const isChanged = !!openView && !sameFilters(current, applied(openView.filters));
-  // Also closes an open view that is the standard.
-  const canReset = filters.isInvalid || !!openView || !sameFilters(current, STANDARD_FILTERS);
+  const { openView, current, isChanged, canReset } = openViewState({
+    views: views.data,
+    isWaiting: startView.isWaiting,
+    searchParams: filters.searchParams,
+    isInvalid: filters.isInvalid,
+    canSeeOthers,
+  });
 
   const userIds = canSeeOthers ? filters.userIds : [ownId];
   const mode = selectionModeOf(userIds);
