@@ -171,6 +171,7 @@ it.each([false, true])(
           email: 'admin@example.test',
           password: STRONG_PASSWORD,
           strategy: AuthenticationType.LOCAL_PASSWORD,
+          locale: 'en',
           ...(isOverwrite ? { overwriteFirstTimeAdmin: true } : {}),
         },
       }),
