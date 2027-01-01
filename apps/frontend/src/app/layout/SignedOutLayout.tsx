@@ -23,7 +23,7 @@ export function SignedOutLayout({ children, isFullHeight }: PropsWithChildren<Si
 
   return (
     <OwnPageLayoutContext.Provider value={setHasOwnLayout}>
-      <div className="bg-background h-[var(--vvh,100dvh)] min-h-0 flex flex-col overflow-y-auto app-scroll-container [:root:has([data-install-banner])_&]:scroll-pb-[calc(9rem+env(safe-area-inset-bottom))]">
+      <div className="bg-background h-[var(--vvh,100dvh)] min-h-0 flex flex-col overflow-y-auto app-scroll-container [:root:has([data-install-banner])_&]:scroll-pb-[calc(10rem+env(safe-area-inset-bottom))]">
         <ServerNotAvailable />
         {!hasOwnLayout && <SignedOutControls className="self-end px-4 pt-[calc(1rem+var(--page-top-inset))]" />}
         {/* One element in both cases, so the page is not mounted again when it reports its own layout (which also brings
