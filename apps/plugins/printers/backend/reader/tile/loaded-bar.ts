@@ -5,7 +5,7 @@ import { slotLabel } from '../../../shared/filament/layout';
 import { isReady } from '../../../shared/machine/canHandle';
 import type { MachineView } from '../../api/views';
 import type { FilamentAnswer } from '../../drivers/contract';
-import { text, type Lang, type TextKey } from '../texts';
+import { problemText, text, type Lang, type TextKey } from '../texts';
 import { area, button, columns, dot, HEIGHT, icon, label, WIDTH, type Shapes } from './draw';
 import type { TileView } from './state';
 import { spoolName } from './words';
@@ -28,13 +28,6 @@ export const barTop = (view: MachineView): number =>
   HEIGHT - (isInTheWay(view) ? PROBLEM_HEIGHT : view.filament.problem ? NOTE_HEIGHT : NORMAL_HEIGHT);
 
 const ANSWERS: Record<FilamentAnswer, TextKey> = { retry: 'answerRetry', done: 'answerDone', abort: 'problemAbort' };
-
-function problemText(lang: Lang, problem: NonNullable<MachineView['filament']['problem']>): string {
-  const advice = problem.advice?.[lang];
-  // With answers, the advice says the same as the text of the printer, and what to do.
-  if (advice && (problem.answers.length || !problem.text)) return advice;
-  return [problem.text || text(lang, 'problem'), advice].filter(Boolean).join(' ');
-}
 
 function problemShapes(lang: Lang, view: MachineView, top: number): Shapes {
   const { problem } = view.filament;

@@ -12,7 +12,7 @@ import {
 } from '../drivers/contract';
 import type { HandlingView } from './handling';
 import { button, column, grid, line, paged } from './nodes';
-import { duration, text, type Lang } from './texts';
+import { duration, problemText, text, type Lang } from './texts';
 
 export const SLOTS_PER_PAGE = 4;
 const MATERIALS_PER_PAGE = 8;
@@ -36,7 +36,7 @@ export const slotLabel = (lang: Lang, slot: MaterialSlot): string =>
 
 /** What the printer does with the filament at the moment, or what it waits for. */
 function progressNodes(lang: Lang, { operation, problem }: FilamentState, materials: MaterialSlot[]): ReaderUiNode[] {
-  if (problem) return [line(problem.advice?.[lang] ?? (problem.text || text(lang, 'problem')))];
+  if (problem) return [line(problemText(lang, problem))];
   if (!operation) return [];
   const slot = materials.find((item) => item.slot === operation.slot);
   return [line([text(lang, operation.step), slot && slotName(lang, slot)].filter(Boolean).join(' · '))];
@@ -136,6 +136,9 @@ export function slotScreen({ lang, snapshot, state, notice }: HandlingView, slot
     ],
     2,
   );
+  const { operation, problem } = snapshot.filament;
+  const mayAsk = snapshot.capabilities.has('load') && !slot.active && !operation && !problem;
+  const refused = mayAsk ? refusalOf(snapshot, { type: 'load', slot: slot.slot }) : null;
   return {
     key: 'slot',
     title: slotName(lang, slot),
@@ -143,6 +146,7 @@ export function slotScreen({ lang, snapshot, state, notice }: HandlingView, slot
       ...notice,
       ...slotDetails(lang, slot),
       ...progressNodes(lang, snapshot.filament, snapshot.materials),
+      ...(refused ? [line(refused[lang], 'small')] : []),
       ...nodes,
     ]),
     actions: refreshWhile(lang, !!snapshot.filament.operation),

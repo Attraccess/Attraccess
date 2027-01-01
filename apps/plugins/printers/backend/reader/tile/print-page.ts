@@ -2,6 +2,7 @@
 import type { PrinterState } from '../../drivers/contract';
 import { isActive } from '../../drivers/contract';
 import { isChanging } from '../../../shared/machine/canHandle';
+import { faultText } from '../../../shared/machine/faultText';
 import { duration, stateText, text, type Lang, type TextKey } from '../texts';
 import { area, button, columns, dot, GAP, label, WIDTH, type Shapes, type Tap } from './draw';
 import type { TileView } from './state';
@@ -80,7 +81,7 @@ function free(lang: Lang, tile: TileView): Shapes {
       : (HEADLINES[view.state ?? 'idle'] ?? 'ready');
   const fault = view.faults.find(({ severity }) => severity !== 'info')?.text;
   const active = view.materials.find((slot) => slot.active);
-  const note = busy ? text(lang, view.filament.problem ? 'helpFirst' : 'busyHint') : fault;
+  const note = busy ? text(lang, view.filament.problem ? 'helpFirst' : 'busyHint') : fault && faultText(lang, fault);
   const below: Shapes = note
     ? [label([0, 110, WIDTH, 64], note, { align: 'left', wrap: true, color: 'muted' })]
     : active

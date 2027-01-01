@@ -16,6 +16,7 @@ import {
   type ReaderUiScreen,
 } from '@attraccess/plugins-backend-sdk';
 import type { PrinterActor } from '../audit';
+import { workOf } from '../../shared/machine/canHandle';
 import { PLUGIN_CONTEXT, PRINTERS_CLOCK, type Clock } from '../constants';
 import { PrinterControl, type ControlAction } from '../control/control.service';
 import { failureText, PrinterFailure } from '../control/failure';
@@ -28,12 +29,12 @@ import { PrinterConnections } from '../printers/connections.service';
 import { PrinterStore } from '../printers/store';
 import type { PrinterRow } from '../storage';
 import { handlingScreen, handlingStep, type HandlingState, type HandlingStep } from './handling';
-import { LateWork, type Outcome } from './late-work';
+import { LateWork, type LateOutcome } from './late-work';
 import { line } from './nodes';
 import { publishReaderServices } from './runtime';
 import { cancelScreen, fileScreen, filesScreen, mainScreen, messageScreen, type FileState } from './screens';
 import { answered, slotQuestion, slotQuestionScreen } from './slot-choice';
-import { duration, stateText, text, type Lang } from './texts';
+import { duration, nowText, stateText, text, type Lang } from './texts';
 import { drawsPages, openPage, PrinterTile } from './tile/tile.service';
 
 /** A reader is told about new progress at most this often. */
@@ -77,7 +78,10 @@ export class PrinterReader implements OnModuleInit, OnModuleDestroy {
       refresh: (ctx) => this.refresh(ctx),
     });
     this.stop = this.connections.subscribe(({ printerId, previous, snapshot }) => {
-      const changed = previous.state !== snapshot.state || previous.online !== snapshot.online;
+      const changed =
+        previous.state !== snapshot.state ||
+        previous.online !== snapshot.online ||
+        workOf(previous) !== workOf(snapshot);
       if (changed || previous.progress !== snapshot.progress) this.invalidate(printerId, changed);
     });
   }
@@ -164,7 +168,7 @@ export class PrinterReader implements OnModuleInit, OnModuleDestroy {
           id: 'main',
           text: text(lang, 'tile'),
           variant: 'secondary',
-          caption: stateText(lang, snapshot.state, snapshot.online),
+          caption: nowText(lang, snapshot),
           chevron: true,
         },
       });
@@ -290,7 +294,7 @@ export class PrinterReader implements OnModuleInit, OnModuleDestroy {
         ctx,
         printer,
         work,
-        'done',
+        () => (sent ? null : 'done'),
         async () => show(sent ? text(lang, 'commandSent') : null),
         () => show(text(lang, 'commandSent')),
       );
@@ -366,7 +370,7 @@ export class PrinterReader implements OnModuleInit, OnModuleDestroy {
     ctx: ReaderUiActionContext,
     printer: PrinterRow,
     work: Promise<void>,
-    outcome: Outcome,
+    outcome: LateOutcome,
     then: () => Promise<ReaderUiActionResult>,
     meanwhile?: () => ReaderUiActionResult,
   ): Promise<ReaderUiActionResult> {

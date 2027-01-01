@@ -1,5 +1,7 @@
 // Texts on readers, English and German (formal), Latin-1 only.
-import type { PrinterState } from '../drivers/contract';
+import { workOf, type Work } from '../../shared/machine/canHandle';
+import { faultText } from '../../shared/machine/faultText';
+import type { FilamentState, PrinterSnapshot, PrinterState } from '../drivers/contract';
 
 export type Lang = 'en' | 'de';
 
@@ -255,6 +257,28 @@ export const text = (lang: Lang, key: TextKey, values: Record<string, string | n
 
 export const stateText = (lang: Lang, state: PrinterState | null, online: boolean): string =>
   text(lang, !online || state === null ? 'offline' : state);
+
+const WORK: Record<Work, TextKey> = {
+  needsHelp: 'needsHelp',
+  homing: 'homingShort',
+  reading: 'readingShort',
+  changing: 'changingShort',
+  drying: 'drying',
+};
+export const workText = (lang: Lang, work: Work): string => text(lang, WORK[work]);
+
+/** What the printer is at, in a word or two. */
+export function nowText(lang: Lang, snapshot: PrinterSnapshot): string {
+  const work = workOf(snapshot);
+  return work ? workText(lang, work) : stateText(lang, snapshot.state, snapshot.online);
+}
+
+export function problemText(lang: Lang, problem: NonNullable<FilamentState['problem']>): string {
+  const advice = problem.advice?.[lang];
+  // With answers, the advice says the same as the text of the printer, and what to do.
+  if (advice && (problem.answers.length || !problem.text)) return advice;
+  return [faultText(lang, problem.text) || text(lang, 'problem'), advice].filter(Boolean).join(' ');
+}
 
 export function duration(seconds: number): string {
   const minutes = Math.max(1, Math.round(seconds / 60));

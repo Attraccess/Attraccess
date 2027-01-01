@@ -197,6 +197,13 @@ describe('starting a file', () => {
     },
   );
 
+  it('does not start while a change of filament waits for an answer', async () => {
+    const problem = { code: 'waiting' as const, text: '', answers: ['retry' as const, 'abort' as const] };
+    device.report({ filament: { operation: null, changers: [], problem } });
+    expect(await code(start())).toBe('filament_waiting');
+    expect(device.uploads).toEqual([]);
+  });
+
   it('ignores a slot for a filament the plate does not use', async () => {
     device.report({ materials: [slot(0), slot(1)] });
     await start(5000, { materialMapping: [1, 99] });

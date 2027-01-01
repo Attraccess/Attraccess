@@ -2,6 +2,7 @@
 import { randomUUID } from 'node:crypto';
 import { Inject, Injectable } from '@nestjs/common';
 import type { PluginContext } from '@attraccess/plugins-backend-sdk';
+import { isChanging } from '../../shared/machine/canHandle';
 import { PrinterAudit, type PrinterActor } from '../audit';
 import { PENDING_START_MS, PLUGIN_CONTEXT, PRINTERS_CLOCK, type Clock } from '../constants';
 import { isActive, type PrinterCommand, type PrinterConnection, type PrinterSnapshot } from '../drivers/contract';
@@ -182,6 +183,7 @@ export class PrinterControl {
       throw new PrinterFailure('not_supported');
     if (isActive(snapshot.state) || snapshot.state === 'error') throw new PrinterFailure('busy');
     if (snapshot.filament.operation) throw new PrinterFailure('filament_running');
+    if (isChanging(snapshot)) throw new PrinterFailure('filament_waiting');
     if (request.bedConfirmed !== true) throw new PrinterFailure('bed_not_confirmed');
     if (isOtherModel(file.printerModel, printer.model)) throw new PrinterFailure('wrong_model');
     const plates = platesOf(file);

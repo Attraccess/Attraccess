@@ -1,5 +1,6 @@
 // The screens of the reader tile. They show what `onAction` decided; nothing here checks rights.
 import type { ReaderUiButtonNode, ReaderUiNode, ReaderUiScreen } from '@attraccess/plugins-backend-sdk';
+import { isChanging } from '../../shared/machine/canHandle';
 import type { PrinterRights } from '../control/access.service';
 import { mayHandle } from '../control/operations';
 import { isActive, type PrinterSnapshot } from '../drivers/contract';
@@ -8,7 +9,7 @@ import { offersFilament } from './filament-screens';
 import { offersMachine } from './machine-screens';
 import type { FileRow, PrinterRow } from '../storage';
 import { button, column, line, paged, shortName } from './nodes';
-import { duration, stateText, text, type Lang } from './texts';
+import { duration, nowText, text, type Lang } from './texts';
 
 export const FILES_PER_PAGE = 4;
 
@@ -67,7 +68,7 @@ export function mainScreen(
   const { state, online, progress, remainingSeconds } = snapshot;
   const busy = online && isActive(state);
   const sending = starting && !busy;
-  const nodes: ReaderUiNode[] = [line(stateText(lang, state, online), 'large')];
+  const nodes: ReaderUiNode[] = [line(nowText(lang, snapshot), 'large')];
   if (notice) nodes.push(line(notice));
   if (sending) nodes.push(line(text(lang, 'sending')));
   if (busy && progress !== null) nodes.push(...progressNodes(lang, progress, remainingSeconds));
@@ -79,7 +80,13 @@ export function mainScreen(
   const why = whyNothing(lang, snapshot, rights);
   if (why) nodes.push(line(why, 'small'));
   const startable =
-    online && !busy && !sending && state !== 'error' && snapshot.controllable && snapshot.capabilities.has('start');
+    online &&
+    !busy &&
+    !sending &&
+    !isChanging(snapshot) &&
+    state !== 'error' &&
+    snapshot.controllable &&
+    snapshot.capabilities.has('start');
   const actions = rights.start && startable ? [button('files', text(lang, 'printMine'), 'primary')] : undefined;
   return { key: 'main', title: printer.name.slice(0, 40), body: column(nodes), actions };
 }

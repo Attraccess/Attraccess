@@ -9,6 +9,8 @@ const ANSWER_BUDGET_MS = 2500;
 const NOTICE_MS = 10 * 60_000;
 
 export type Outcome = 'sent' | 'done';
+/** Known only afterwards where the printer may still be at it: then there is nothing to tell, its state does. */
+export type LateOutcome = Outcome | (() => Outcome | null);
 
 /** Who works with which printer at which reader. */
 export interface Asker {
@@ -38,7 +40,7 @@ export class LateWork {
     asker: Asker,
     printerId: number,
     work: Promise<void>,
-    outcome: Outcome,
+    outcome: LateOutcome,
     then: () => Promise<ReaderUiActionResult>,
     meanwhile: () => ReaderUiActionResult | Promise<ReaderUiActionResult>,
   ): Promise<ReaderUiActionResult> {
@@ -54,10 +56,13 @@ export class LateWork {
       clearTimeout(timer);
     }
     void work.then(
-      () => this.outcomes.set(key, { key: outcome, at: this.clock().getTime() }),
+      () => {
+        const told = typeof outcome === 'function' ? outcome() : outcome;
+        if (told) this.outcomes.set(key, { key: told, at: this.clock().getTime() });
+      },
       (error) =>
         this.outcomes.set(key, {
-          key: outcome,
+          key: 'done',
           at: this.clock().getTime(),
           failure: error instanceof PrinterFailure ? error : new PrinterFailure('rejected'),
         }),

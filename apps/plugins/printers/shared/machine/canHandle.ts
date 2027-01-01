@@ -20,7 +20,7 @@ interface AnyView {
 const FREE = ['idle', 'finished', 'cancelled', 'failed'];
 
 /** Nothing prints and nothing is about to: the only time the axes may be moved. */
-export const isFree = ({ state }: AnyView): boolean => state !== null && FREE.includes(state);
+export const isFree = ({ state }: Pick<AnyView, 'state'>): boolean => state !== null && FREE.includes(state);
 
 export const canHandle = (view: AnyView): boolean =>
   view.rights.control &&
@@ -30,7 +30,7 @@ export const canHandle = (view: AnyView): boolean =>
   (isFree(view) || view.state === 'paused');
 
 /** A change of filament runs or waits for an answer: the printer sets the nozzle itself and takes nothing else. */
-export const isChanging = ({ filament }: AnyView): boolean =>
+export const isChanging = ({ filament }: Pick<AnyView, 'filament'>): boolean =>
   filament.operation !== null || !!filament.problem?.answers.includes('abort');
 
 /** The changer or the filament path is at work: further filament and movement commands would be refused. */
@@ -44,7 +44,7 @@ export type Work = 'needsHelp' | 'homing' | 'reading' | 'changing' | 'drying';
  * What to call the printer by, before its plain state. While it prints it changes filament by itself, and drying says
  * nothing about a print that runs or went wrong.
  */
-export function workOf(view: AnyView): Work | null {
+export function workOf(view: Pick<AnyView, 'online' | 'state' | 'filament'>): Work | null {
   const { operation, problem, changers } = view.filament;
   if (!view.online) return null;
   if (problem) return 'needsHelp';

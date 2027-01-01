@@ -212,6 +212,18 @@ describe.each(['en', 'de'] as const)('filament, movement and heat at the reader 
     expect(device.commands.at(-1)).toEqual({ type: 'dry-stop', changer: 0 });
   });
 
+  it('says on the first screen that the printer needs help, and starts nothing meanwhile', async () => {
+    const problem = {
+      code: 'waiting' as const,
+      text: 'Print error 0700-FFFF',
+      answers: ['retry' as const, 'abort' as const],
+    };
+    report({ state: 'idle', filament: { operation: null, changers: [], problem } });
+    expect(await press('main')).toContain(said('Needs help', 'Braucht Hilfe'));
+    expect(button('files')).toBeUndefined();
+    expect(await press('filament')).toContain(said('Print error 0700-FFFF', 'Druckfehler 0700-FFFF'));
+  });
+
   it('says what the printer waits for and answers it', async () => {
     const advice = { en: 'Look at the nozzle.', de: 'Sehen Sie auf die Düse.' };
     const answers = ['retry', 'done', 'abort'] as const;
