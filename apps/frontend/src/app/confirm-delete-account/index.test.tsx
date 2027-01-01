@@ -12,6 +12,7 @@ const state = vi.hoisted(() => ({
   currentUser: undefined as { status: string; fetchStatus: string } | undefined,
   pending: false,
   existing: [] as string[],
+  signedIn: false,
   options: {} as { onSuccess: () => void; onError: (error: Error) => void; onSettled: () => void },
 }));
 const t = (key: string, vars?: { email?: string; retryAfterSeconds?: number }) =>
@@ -27,6 +28,7 @@ vi.mock('@attraccess/plugins-frontend-ui', async (importOriginal) => ({
   }),
   useUrlQuery: () => state.query,
 }));
+vi.mock('../../hooks/useAuth', () => ({ useAuth: () => ({ isAuthenticated: state.signedIn }) }));
 vi.mock('@tanstack/react-query', () => ({
   useQueryClient: () => ({
     invalidateQueries: state.invalidate,
@@ -49,6 +51,7 @@ beforeEach(() => {
   state.query = new URLSearchParams('token=one-use-token&email=user%40example.com');
   state.pending = false;
   state.existing = [];
+  state.signedIn = false;
   state.currentUser = { status: 'error', fetchStatus: 'idle' };
 });
 afterEach(() => {
@@ -167,18 +170,36 @@ it.each([
   expect(screen.getByText('success.title')).toBeTruthy();
 });
 
-it.each([
-  'DeleteAccountTokenInvalidException',
-  'DeleteAccountTokenExpiredException',
-  'Cannot delete the last administrator',
-])('does not offer a retry for %s', (message) => {
-  state.existing = [`apiErrors.${message}`];
+it('does not offer a retry to the last administrator', () => {
+  state.existing = ['apiErrors.Cannot delete the last administrator'];
   mount();
-  act(() => state.options.onError(apiError(message)));
-  expect(screen.getByText(`apiErrors.${message}`)).toBeTruthy();
+  act(() => state.options.onError(apiError('Cannot delete the last administrator')));
+  expect(screen.getByText('apiErrors.Cannot delete the last administrator')).toBeTruthy();
   expect(screen.queryByRole('button', { name: 'error.tryAgain' })).toBeNull();
   press('error.backToLogin');
   expectStartPage();
+});
+
+it.each(['DeleteAccountTokenInvalidException', 'DeleteAccountTokenExpiredException'])(
+  'shows the common dead link display after %s',
+  (message) => {
+    mount();
+    act(() => state.options.onError(apiError(message)));
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('deadLink.title');
+    expect(screen.getByText('deadLink.advice')).toBeTruthy();
+    expect(screen.queryByRole('alertdialog')).toBeNull();
+    press('signIn');
+    expectStartPage();
+  },
+);
+
+it('leads a signed-in visitor of a dead link to the account page', () => {
+  state.signedIn = true;
+  state.query = new URLSearchParams('');
+  mount();
+  expect(screen.getByRole('button', { name: 'openApp' })).toBeTruthy();
+  press('deadLink.account');
+  expect(screen.getByTestId('location').textContent).toBe('/account');
 });
 
 it('shows the description of an error that translates to a title and description, and allows a retry', () => {
@@ -201,14 +222,14 @@ it('shows the rate limit message with the waiting time', () => {
 });
 
 it.each(['token=&email=', 'token=abc', '', 'token=abc&email=user%40example.com.%20Call%20us%20now'])(
-  'shows the invalid link dialog for "%s" without an API call',
+  'shows the dead link display for "%s" without an API call',
   (search) => {
     state.query = new URLSearchParams(search);
     mount();
-    expect(screen.getByText('apiErrors.invalidLink')).toBeTruthy();
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('deadLink.title');
     expect(state.mutate).not.toHaveBeenCalled();
     expect(screen.getAllByRole('button')).toHaveLength(1);
-    press('error.backToLogin');
+    press('signIn');
     expectStartPage();
   },
 );

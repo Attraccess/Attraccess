@@ -1,40 +1,53 @@
-import { useCallback, useMemo, useRef, useState } from 'react';
-import { Button, PageHeader, useUrlQuery } from '@attraccess/plugins-frontend-ui';
+import { useMemo, useRef, useState } from 'react';
+import { Button, useTranslations, useUrlQuery } from '@attraccess/plugins-frontend-ui';
 import { useNavigate } from 'react-router-dom';
-import { Alert, AlertContent, AlertDescription, AlertTitle, Form } from '@heroui/react';
-import { useTranslations } from '@attraccess/plugins-frontend-ui';
+import { Form } from '@heroui/react';
+import { checkInvitation, useAcceptInvitation } from '@attraccess/react-query-client';
+import { PolicyError } from '@attraccess/shared';
+import { Loading } from '../loading';
+import { PasswordField } from '../../components/PasswordField';
+import { useAuth, useLogin } from '../../hooks/useAuth';
+import { useToastMessage } from '../../components/toastProvider';
+import { extractPolicyErrors } from '../../utils/policyErrors';
+import { DeadLinkNotice } from '../unauthorized/link-page/DeadLinkNotice';
+import { LinkPageHeading } from '../unauthorized/link-page/LinkPageHeading';
+import { LinkPageProblem } from '../unauthorized/link-page/LinkPageProblem';
+import { LinkProblemAlert } from '../unauthorized/link-page/LinkProblemAlert';
+import { isDeadLinkError } from '../unauthorized/link-page/linkError';
+import { useLinkCheck } from '../unauthorized/link-page/useLinkCheck';
 import en from './en.json';
 import de from './de.json';
-import API_ERROR_TRANSLATIONS_EN from '../../global-translations/api-errors.en.json';
-import API_ERROR_TRANSLATIONS_DE from '../../global-translations/api-errors.de.json';
-import { ApiError, useAcceptInvitation } from '@attraccess/react-query-client';
-import { PasswordField } from '../../components/PasswordField';
-import { useLogin } from '../../hooks/useAuth';
-import { useToastMessage } from '../../components/toastProvider';
-import { PolicyError } from '@attraccess/shared';
-import { extractPolicyErrors } from '../../utils/policyErrors';
 
 export function AcceptInvitation() {
   const query = useUrlQuery();
   const navigate = useNavigate();
-  // The token errors are worded for an invitation, so they live in this page's own files, not in the shared ones.
-  const { t, tExists } = useTranslations({
-    en: { ...en, api: { ...API_ERROR_TRANSLATIONS_EN, ...en.api } },
-    de: { ...de, api: { ...API_ERROR_TRANSLATIONS_DE, ...de.api } },
-  });
+  const { isAuthenticated } = useAuth();
+  const { t } = useTranslations({ en, de });
   const toast = useToastMessage();
 
   const token = useMemo(() => query.get('token'), [query]);
   const email = useMemo(() => query.get('email'), [query]);
+  const link = token && email ? { token, email } : null;
 
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [serverErrors, setServerErrors] = useState<PolicyError[]>([]);
-  const formRef = useRef<HTMLFormElement>(null);
+  const [submitError, setSubmitError] = useState<Error | null>(null);
+  // `isPending` only changes with the next render, and a second request would find the link used up.
+  const isSending = useRef(false);
 
   const { mutate: login } = useLogin();
 
-  const { mutate: acceptInvitation, isPending } = useAcceptInvitation(undefined, {
+  const check = useLinkCheck(
+    ['invitation', String(email), String(token)],
+    link &&
+      (async () => {
+        const { data } = await checkInvitation({ body: link, throwOnError: true });
+        return data;
+      }),
+  );
+
+  const accept = useAcceptInvitation(undefined, {
     onSuccess: (user) => {
       toast.success({
         title: t('success.title'),
@@ -53,59 +66,53 @@ export function AcceptInvitation() {
         setServerErrors(policyErrors);
         return;
       }
-      setServerErrors([]);
-      toast.apiError({
-        error: error as ApiError,
-        t,
-        tExists,
-        baseTranslationKey: 'api',
-        // A dead link's text says what to do next: too much to read in the default 5 seconds.
-        duration: (error as ApiError).status === 401 ? 15000 : undefined,
-      });
+      setSubmitError(error as Error);
+    },
+    onSettled: () => {
+      isSending.current = false;
     },
   });
 
-  const onSubmit = useCallback(() => {
-    if (!formRef.current) {
-      return;
-    }
-
-    if (!token || !email) {
-      return;
-    }
-
-    if (!formRef.current.checkValidity()) {
-      return;
-    }
-
-    if (password !== confirmPassword) {
-      return;
-    }
-
+  const submit = () => {
+    if (!link || isSending.current || password !== confirmPassword) return;
+    isSending.current = true;
     setServerErrors([]);
-    acceptInvitation({ body: { token, email, password } });
-  }, [password, confirmPassword, token, email, acceptInvitation]);
+    setSubmitError(null);
+    accept.mutate({ body: { ...link, password } });
+  };
 
-  if (!token || !email) {
+  // A 400 on submitting is about the input, not the link.
+  const diedWhileOpen = (submitError as { status?: number } | null)?.status === 401;
+
+  if (!link || diedWhileOpen || isDeadLinkError(check.error)) {
     return (
-      <Alert status="danger">
-        <AlertContent>
-          <AlertTitle>{t('error.noTokenOrEmail.title')}</AlertTitle>
-          <AlertDescription>{t('error.noTokenOrEmail.description')}</AlertDescription>
-        </AlertContent>
-      </Alert>
+      <DeadLinkNotice
+        advice={t('deadLink.advice')}
+        secondaryAction={isAuthenticated ? undefined : { label: t('deadLink.forgotPassword'), to: '/forgot-password' }}
+      />
     );
   }
 
+  if (check.error) {
+    return <LinkPageProblem title={t('title')} error={check.error} onRetry={() => check.refetch()} />;
+  }
+
+  if (!check.data) {
+    return <Loading />;
+  }
+
   return (
-    <div>
-      <PageHeader title={t('title')} />
+    <div className="flex flex-col gap-4">
+      <LinkPageHeading>{t('title')}</LinkPageHeading>
+      <div className="break-words" data-cy="accept-invitation-account">
+        <p>{t('account.username', { username: check.data.username })}</p>
+        <p>{t('account.email', { email: check.data.email })}</p>
+      </div>
 
       <Form
-        ref={formRef}
         onSubmit={(e) => {
           e.preventDefault();
-          onSubmit();
+          submit();
         }}
         className="flex flex-col gap-4"
       >
@@ -115,7 +122,8 @@ export function AcceptInvitation() {
             setPassword(v);
             setServerErrors([]);
           }}
-          email={email}
+          username={check.data.username}
+          email={check.data.email}
           serverErrors={serverErrors}
           passwordLabel={t('inputs.password.label')}
           confirmationLabel={t('inputs.confirmPassword.label')}
@@ -127,7 +135,9 @@ export function AcceptInvitation() {
           dataCyPrefix="accept-invitation"
         />
 
-        <Button variant="primary" isPending={isPending} type="submit">
+        {submitError && <LinkProblemAlert error={submitError} />}
+
+        <Button variant="primary" isPending={accept.isPending} type="submit">
           {t('actions.acceptInvitation')}
         </Button>
       </Form>

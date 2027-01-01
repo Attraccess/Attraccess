@@ -11,14 +11,14 @@ import {
 } from '@attraccess/react-query-client';
 import { useQueryClient } from '@tanstack/react-query';
 import { getTranslationKeyForApiError } from '../../utils/apiError';
+import { useAuth } from '../../hooks/useAuth';
+import { UnauthorizedLayout } from '../unauthorized/unauthorized-layout/layout';
+import { DeadLinkNotice } from '../unauthorized/link-page/DeadLinkNotice';
 import API_ERROR_TRANSLATIONS_EN from '../../global-translations/api-errors.en.json';
 import API_ERROR_TRANSLATIONS_DE from '../../global-translations/api-errors.de.json';
 
-const NON_RETRYABLE_ERRORS = [
-  'DeleteAccountTokenInvalidException',
-  'DeleteAccountTokenExpiredException',
-  'Cannot delete the last administrator',
-];
+const DEAD_LINK_ERRORS = ['DeleteAccountTokenInvalidException', 'DeleteAccountTokenExpiredException'];
+const NON_RETRYABLE_ERRORS = ['Cannot delete the last administrator'];
 
 // Rejects free text in the link's email parameter, which the confirm dialog displays.
 const isPlausibleEmail = (value: string) => value.length <= 254 && /^[^\s@]+@[^\s@]+$/.test(value);
@@ -28,6 +28,8 @@ export function ConfirmDeleteAccount() {
   const navigate = useNavigate();
   const [error, setError] = useState<{ message: TranslationMessage; retryable: boolean } | null>(null);
   const [isSuccess, setIsSuccess] = useState(false);
+  const [isDeadLink, setIsDeadLink] = useState(false);
+  const { isAuthenticated } = useAuth();
   const { t, tMessage, tExists } = useTranslations({
     en: { ...en, apiErrors: { ...API_ERROR_TRANSLATIONS_EN, ...en.apiErrors } },
     de: { ...de, apiErrors: { ...API_ERROR_TRANSLATIONS_DE, ...de.apiErrors } },
@@ -60,6 +62,10 @@ export function ConfirmDeleteAccount() {
         baseTranslationKey: 'apiErrors',
         fallbackKey: 'unexpectedError',
       });
+      if (DEAD_LINK_ERRORS.includes(errorMessage)) {
+        setIsDeadLink(true);
+        return;
+      }
       // Some API errors translate to `{ title, description }`; the dialog has its own title.
       const messageKey = tExists(key) ? key : `${key}.description`;
       const { retryAfterSeconds } = ((apiError as ApiError).body ?? {}) as { retryAfterSeconds?: number };
@@ -89,18 +95,15 @@ export function ConfirmDeleteAccount() {
     confirmDelete.mutate({ body: { token, email } });
   };
 
-  if (!token || !email || !isPlausibleEmail(email)) {
+  if (!token || !email || !isPlausibleEmail(email) || isDeadLink) {
+    // This page has no layout of its own route; the other pages behind email links get theirs there.
     return (
-      <StatusDialog
-        isOpen
-        status="error"
-        title={t('error.title')}
-        closeLabel={t('error.backToLogin')}
-        onClose={goToLogin}
-        data-cy="confirm-delete-account-invalid-dialog"
-      >
-        {t('apiErrors.invalidLink')}
-      </StatusDialog>
+      <UnauthorizedLayout>
+        <DeadLinkNotice
+          advice={t('deadLink.advice')}
+          secondaryAction={isAuthenticated ? { label: t('deadLink.account'), to: '/account' } : undefined}
+        />
+      </UnauthorizedLayout>
     );
   }
 

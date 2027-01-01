@@ -54,7 +54,7 @@ export function PasswordResetForm({ onGoBack }: PasswordResetFormProps) {
   return (
     <>
       <div>
-        <h2 className="text-3xl font-bold">{t('title')}</h2>
+        <h1 className="text-3xl font-bold">{t('title')}</h1>
         <p className="mt-2 text-gray-600 dark:text-gray-300">
           <Button variant="secondary" onPress={onGoBack} data-cy="password-reset-form-go-back-button">
             <ArrowLeft />

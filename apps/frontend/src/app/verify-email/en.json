@@ -1,27 +1,16 @@
 {
+  "title": "Confirm email address",
   "success": {
-    "title": "Email Verified!",
-    "message": "Your email has been successfully verified. You can now log in to your account.",
-    "goToLogin": "Go to sign in"
+    "title": "Email address confirmed",
+    "message": "Your email address has been confirmed. You can now sign in to your account."
   },
-  "error": {
-    "title": "Verification Failed",
-    "tryAgain": "Verify email again",
-    "backToLogin": "Back to sign in",
-    "errorTitle": "Error"
+  "deadLink": {
+    "advice": "If you already confirmed your email address, you can simply sign in. Otherwise send yourself a new link."
   },
   "resend": {
-    "prompt": "Need a new verification link? Enter your email and we'll send you one.",
     "emailLabel": "Email address",
-    "button": "Resend verification email",
+    "button": "Send a new link",
     "successTitle": "Link requested",
     "successMessage": "If an account with that email exists and is not yet verified, a new verification link is on its way. Please check your inbox. After several requests, please wait a while and use the newest link you received."
-  },
-  "apiErrors": {
-    "UserEmailInvalidVerificationTokenException": "Invalid verification token. Please request a new verification link.",
-    "UserEmailVerificationTokenExpiredException": "Your verification link has expired. Please request a new one below.",
-    "TooManyAuthAttempts": "Too many attempts. Please wait {{retryAfterSeconds}} seconds before trying again.",
-    "invalidLink": "Invalid verification link. Please request a new one.",
-    "unexpectedError": "An unexpected error occurred"
   }
 }

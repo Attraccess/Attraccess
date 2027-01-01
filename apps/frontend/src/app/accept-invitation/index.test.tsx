@@ -1,80 +1,136 @@
 import '@testing-library/jest-dom/vitest';
 import { useTranslationState } from '@attraccess/plugins-frontend-ui';
-import { ApiError } from '@attraccess/react-query-client';
-import { Providers } from '@attraccess/ui';
-import { act, cleanup, render, screen } from '@testing-library/react';
-import { MemoryRouter } from 'react-router-dom';
-import { toast } from 'sonner';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { cleanup, render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { useMutation } from '@tanstack/react-query';
+import { Route } from 'react-router-dom';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AcceptInvitation } from '.';
-import { ToastProvider } from '../../components/toastProvider';
+import { TestWrapper } from '../../test-utils/wrappers';
+import { refusal } from '../../test-utils/linkPage';
+import en from './en.json';
+import de from './de.json';
 
-const state = vi.hoisted(() => ({ onError: undefined as undefined | ((error: Error) => void) }));
+const api = vi.hoisted(() => ({ check: vi.fn(), accept: vi.fn(), login: vi.fn() }));
 
-vi.mock('../../hooks/useAuth', () => ({ useLogin: () => ({ mutate: vi.fn() }) }));
+vi.mock('../../hooks/useAuth', () => ({
+  useAuth: () => ({ isAuthenticated: false }),
+  useLogin: () => ({ mutate: api.login }),
+}));
 vi.mock('@attraccess/react-query-client', async (original) => ({
   ...(await original<typeof import('@attraccess/react-query-client')>()),
-  useAcceptInvitation: (_mutationKey: unknown, callbacks: { onError: (error: Error) => void }) => {
-    state.onError = callbacks.onError;
-    return { mutate: vi.fn(), isPending: false };
-  },
+  checkInvitation: api.check,
+  useAcceptInvitation: (_key: unknown, options: object) => useMutation({ mutationFn: api.accept, ...options }),
+  useGetPublicPasswordPolicy: () => ({ data: undefined }),
 }));
-vi.mock('../../components/PasswordField', () => ({ PasswordField: () => null }));
+
+const NEW_PASSWORD = 'Correct-Hummingbird-9!plate';
+const DEAD = 'This link no longer works';
+const account = { username: 'alex', email: 'alex@example.test' };
+
+function open(search = 'token=secret&email=alex%40example.test') {
+  return render(
+    <TestWrapper
+      initialRoute={`/accept-invitation?${search}`}
+      routes={
+        <>
+          <Route path="/accept-invitation" element={<AcceptInvitation />} />
+          <Route path="/forgot-password" element={<p>forgot password page</p>} />
+          <Route path="/" element={<p>app</p>} />
+        </>
+      }
+    />,
+  );
+}
+
+async function submit() {
+  const user = userEvent.setup();
+  await user.type(await screen.findByLabelText(en.inputs.password.label, { selector: 'input' }), NEW_PASSWORD);
+  await user.type(screen.getByLabelText(en.inputs.confirmPassword.label, { selector: 'input' }), NEW_PASSWORD);
+  await user.click(screen.getByRole('button', { name: en.actions.acceptInvitation }));
+}
+
+const heading = () => screen.getAllByRole('heading', { level: 1 }).map((h1) => h1.textContent);
+
+beforeEach(() => {
+  api.check.mockReset().mockResolvedValue({ data: account });
+  api.accept.mockReset().mockResolvedValue({ username: 'alex' });
+  api.login.mockReset();
+});
 
 afterEach(() => {
-  act(() => {
-    toast.dismiss();
-    useTranslationState.getState().setLanguage('en');
-  });
+  useTranslationState.getState().setLanguage('en');
   cleanup();
 });
 
-const refusal = (status: number, message: string) =>
-  new ApiError(
-    { method: 'POST', url: '/users/accept-invitation' },
-    { url: '/users/accept-invitation', ok: false, status, statusText: 'Refused', body: { message } },
-    message,
+describe('AcceptInvitation', () => {
+  it.each(['', 'token=secret', 'email=alex%40example.test'])(
+    'explains the incomplete link "%s" without asking the server',
+    async (search) => {
+      open(search);
+
+      expect(heading()).toEqual([DEAD]);
+      expect(screen.getByText(en.deadLink.advice)).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Go to sign in' })).toBeInTheDocument();
+      expect(api.check).not.toHaveBeenCalled();
+    },
   );
 
-describe.each([
-  {
-    language: 'en' as const,
-    invalid: ['This invitation link no longer works', /already used or is not valid.*"Forgot password\?"/],
-    expired: ['This invitation link has expired', /"Forgot password\?" on the sign-in page/],
-    other: 'Server Error',
-  },
-  {
-    language: 'de' as const,
-    invalid: ['Dieser Einladungslink funktioniert nicht mehr', /bereits verwendet.*„Passwort vergessen\?“/],
-    expired: ['Dieser Einladungslink ist abgelaufen', /„Passwort vergessen\?“ auf der Anmeldeseite/],
-    other: 'Server Fehler',
-  },
-])('a refused invitation in $language', ({ language, invalid, expired, other }) => {
-  it.each([
-    ['a used or invalid link', 401, 'UserEmailInvalidVerificationTokenException', invalid],
-    ['an expired link', 401, 'UserEmailVerificationTokenExpiredException', expired],
-    ['any other error', 500, 'Something broke', [other, 'Something broke']],
-  ])('explains %s', async (_case, status, message, [title, description]) => {
-    useTranslationState.getState().setLanguage(language);
-    const errorToast = vi.spyOn(toast, 'error');
-    render(
-      <Providers>
-        <ToastProvider>
-          <MemoryRouter initialEntries={['/accept?token=t&email=alex%40example.test']}>
-            <AcceptInvitation />
-          </MemoryRouter>
-        </ToastProvider>
-      </Providers>,
-    );
+  it('shows the account of a working link and signs in after accepting', async () => {
+    open();
 
-    act(() => state.onError?.(refusal(status, message as string)));
+    expect(await screen.findByText('Your username: alex')).toBeInTheDocument();
+    expect(screen.getByText('Email address: alex@example.test')).toBeInTheDocument();
+    expect(heading()).toEqual([en.title]);
 
-    expect(await screen.findByText(title)).toBeInTheDocument();
-    expect(screen.getByText(description)).toBeInTheDocument();
-    expect(document.body).not.toHaveTextContent('!!!');
-    expect(errorToast).toHaveBeenLastCalledWith(
-      title,
-      expect.objectContaining({ duration: status === 401 ? 15000 : 5000 }),
-    );
+    await submit();
+    await waitFor(() => expect(screen.getByText('app')).toBeInTheDocument());
+    expect(api.login).toHaveBeenCalledWith({ username: 'alex', password: NEW_PASSWORD, tokenLocation: 'cookie' });
+  });
+
+  it('shows a used link on opening, without account data, and leads to "Forgot password"', async () => {
+    api.check.mockRejectedValue(refusal(401, 'UserEmailInvalidVerificationTokenException'));
+    open();
+
+    expect(await screen.findByText(en.deadLink.advice)).toBeInTheDocument();
+    expect(document.body).not.toHaveTextContent('alex');
+    expect(screen.queryByLabelText(en.inputs.password.label)).not.toBeInTheDocument();
+
+    await userEvent.setup().click(screen.getByRole('button', { name: en.deadLink.forgotPassword }));
+    expect(screen.getByText('forgot password page')).toBeInTheDocument();
+  });
+
+  it('replaces the form when the link is refused on submitting', async () => {
+    api.accept.mockRejectedValue(refusal(401, 'UserEmailVerificationTokenExpiredException'));
+    open();
+    await submit();
+
+    await waitFor(() => expect(heading()).toEqual([DEAD]));
+    expect(screen.queryByLabelText(en.inputs.password.label)).not.toBeInTheDocument();
+  });
+
+  it('keeps the typed password when submitting fails', async () => {
+    api.accept.mockRejectedValue(refusal(503, 'Unavailable'));
+    open();
+    await submit();
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('server could not be reached');
+    expect(screen.getByLabelText(en.inputs.password.label, { selector: 'input' })).toHaveValue(NEW_PASSWORD);
+  });
+
+  it('offers to try again after a network error', async () => {
+    api.check.mockRejectedValueOnce(new TypeError('Failed to fetch'));
+    open();
+
+    await userEvent.setup().click(await screen.findByRole('button', { name: 'Try again' }));
+    expect(await screen.findByText('Your username: alex')).toBeInTheDocument();
+  });
+
+  it('speaks German', async () => {
+    useTranslationState.getState().setLanguage('de');
+    open();
+
+    expect(await screen.findByText('Ihr Benutzername: alex')).toBeInTheDocument();
+    expect(heading()).toEqual([de.title]);
   });
 });

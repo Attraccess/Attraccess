@@ -6,16 +6,15 @@
   },
   "submit": "Passwort zurücksetzen",
   "success": {
-    "title": "Passwort zurücksetzen",
-    "message": "Passwort wurde erfolgreich zurückgesetzt",
-    "goToLogin": "Zur Anmeldung"
+    "title": "Passwort geändert",
+    "message": "Sie können sich jetzt mit Ihrem neuen Passwort anmelden."
   },
-  "error": {
-    "title": "Passwort zurücksetzen",
-    "message": "Passwort konnte nicht zurückgesetzt werden",
-    "passwordsDoNotMatch": {
-      "title": "Passwort zurücksetzen",
-      "description": "Passwörter stimmen nicht überein"
-    }
+  "blocked": {
+    "title": "Zurücksetzen ist gesperrt",
+    "message": "Ein Administrator hat die Zwei-Faktor-Authentifizierung dieses Kontos wiederhergestellt. Für 7 Tage danach kann das Passwort nicht per E-Mail zurückgesetzt werden. Versuchen Sie es nach dieser Zeit erneut oder wenden Sie sich an einen Administrator."
+  },
+  "deadLink": {
+    "advice": "Fordern Sie einen neuen Link an, um ein Passwort zu wählen.",
+    "requestNew": "Neuen Link anfordern"
   }
 }

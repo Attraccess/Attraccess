@@ -1,27 +1,16 @@
 {
+  "title": "E-Mail-Adresse bestätigen",
   "success": {
-    "title": "E-Mail verifiziert!",
-    "message": "Ihre E-Mail wurde erfolgreich verifiziert. Sie können sich jetzt in Ihr Konto einloggen.",
-    "goToLogin": "Zur Anmeldung"
+    "title": "E-Mail-Adresse bestätigt",
+    "message": "Ihre E-Mail-Adresse wurde bestätigt. Sie können sich jetzt in Ihrem Konto anmelden."
   },
-  "error": {
-    "title": "Verifizierung fehlgeschlagen",
-    "tryAgain": "E-Mail erneut verifizieren",
-    "backToLogin": "Zurück zur Anmeldung",
-    "errorTitle": "Fehler"
+  "deadLink": {
+    "advice": "Wenn Sie Ihre E-Mail-Adresse schon bestätigt haben, können Sie sich einfach anmelden. Andernfalls senden Sie sich einen neuen Link."
   },
   "resend": {
-    "prompt": "Neuen Verifizierungslink benötigt? Geben Sie Ihre E-Mail-Adresse ein und wir senden Ihnen einen neuen.",
     "emailLabel": "E-Mail-Adresse",
-    "button": "Verifizierungsmail erneut senden",
+    "button": "Neuen Link senden",
     "successTitle": "Link angefordert",
     "successMessage": "Wenn ein Konto mit dieser E-Mail-Adresse existiert und noch nicht verifiziert ist, ist ein neuer Verifizierungslink unterwegs. Bitte überprüfen Sie Ihren Posteingang. Bitte warten Sie nach mehreren Anfragen eine Weile und verwenden Sie den neuesten Link, den Sie erhalten haben."
-  },
-  "apiErrors": {
-    "UserEmailInvalidVerificationTokenException": "Ungültiger Verifizierungstoken. Bitte fordern Sie einen neuen Verifizierungslink an.",
-    "UserEmailVerificationTokenExpiredException": "Ihr Verifizierungslink ist abgelaufen. Bitte fordern Sie unten einen neuen an.",
-    "TooManyAuthAttempts": "Zu viele Versuche. Bitte warten Sie {{retryAfterSeconds}} Sekunden, bevor Sie es erneut versuchen.",
-    "invalidLink": "Ungültiger Verifizierungslink. Bitte fordern Sie einen neuen an.",
-    "unexpectedError": "Ein unerwarteter Fehler ist aufgetreten"
   }
 }

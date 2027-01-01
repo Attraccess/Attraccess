@@ -16,12 +16,13 @@
     "backToLogin": "Zurück zur Anmeldung"
   },
   "apiErrors": {
-    "invalidLink": "Der Bestätigungslink ist ungültig.",
-    "DeleteAccountTokenInvalidException": "Der Bestätigungslink ist ungültig oder wurde bereits verwendet.",
-    "DeleteAccountTokenExpiredException": "Der Bestätigungslink ist abgelaufen. Bitte fordern Sie einen neuen an.",
     "UserHasActiveUsageSessions": "Ihr Konto hat noch aktive Nutzungssitzungen. Beenden Sie diese, bevor Sie Ihr Konto löschen.",
     "Cannot delete the last administrator": "Sie sind der letzte Administrator, daher kann Ihr Konto nicht gelöscht werden. Ernennen Sie zuerst einen anderen Benutzer zum Administrator.",
     "TooManyAuthAttempts": "Zu viele Versuche. Bitte warten Sie {{retryAfterSeconds}} Sekunden, bevor Sie es erneut versuchen.",
     "unexpectedError": "Etwas ist schiefgelaufen. Bitte versuchen Sie es erneut."
+  },
+  "deadLink": {
+    "advice": "Um Ihr Konto zu löschen, fordern Sie auf der Kontoseite einen neuen Link an.",
+    "account": "Zur Kontoseite"
   }
 }
