@@ -15,6 +15,8 @@
   },
   "deadLink": {
     "advice": "Request a new link to choose a password.",
-    "requestNew": "Request a new link"
+    "requestNew": "Request a new link",
+    "adviceSignedIn": "You are signed in. You can change your password on your account page.",
+    "account": "Go to account page"
   }
 }

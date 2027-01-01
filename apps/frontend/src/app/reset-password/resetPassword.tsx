@@ -114,8 +114,9 @@ export function ResetPassword() {
   if (!link || diedWhileOpen || isDeadLinkError(check.error)) {
     return (
       <DeadLinkNotice
-        advice={t('deadLink.advice')}
-        // A signed-in visitor is sent on from there, and changes the password in the account instead.
+        advice={t(isAuthenticated ? 'deadLink.adviceSignedIn' : 'deadLink.advice')}
+        // A signed-in visitor is sent on from "Forgot password", and changes the password in the account instead.
+        secondaryAction={isAuthenticated ? { label: t('deadLink.account'), to: '/account' } : undefined}
         primaryAction={isAuthenticated ? undefined : { label: t('deadLink.requestNew'), to: '/forgot-password' }}
       />
     );
@@ -135,7 +136,7 @@ export function ResetPassword() {
         e.preventDefault();
         submit();
       }}
-      className="w-full gap-4"
+      className="w-full flex flex-col gap-4"
       data-cy="reset-password-form"
     >
       <LinkPageHeading>{t('title')}</LinkPageHeading>

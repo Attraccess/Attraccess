@@ -15,6 +15,8 @@
   },
   "deadLink": {
     "advice": "Fordern Sie einen neuen Link an, um ein Passwort zu wählen.",
-    "requestNew": "Neuen Link anfordern"
+    "requestNew": "Neuen Link anfordern",
+    "adviceSignedIn": "Sie sind angemeldet. Ihr Passwort können Sie auf Ihrer Kontoseite ändern.",
+    "account": "Zur Kontoseite"
   }
 }

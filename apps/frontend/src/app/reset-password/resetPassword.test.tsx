@@ -88,11 +88,13 @@ describe('ResetPassword', () => {
     expect(screen.getByText('forgot password page')).toBeInTheDocument();
   });
 
-  it('offers a signed-in visitor the app instead of "Forgot password"', () => {
+  it('offers a signed-in visitor the app and the account page instead of "Forgot password"', () => {
     api.signedIn = true;
     open('');
 
     expect(screen.getByRole('button', { name: 'Open Attraccess' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: en.deadLink.account })).toBeInTheDocument();
+    expect(screen.getByText(en.deadLink.adviceSignedIn)).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: en.deadLink.requestNew })).not.toBeInTheDocument();
   });
 
