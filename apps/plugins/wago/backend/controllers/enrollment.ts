@@ -137,7 +137,6 @@ export abstract class WagoControllerEnrollment extends WagoRevisions {
     verifier: string,
     mqttServerId?: number,
     assertOwned: () => Promise<void> = async () => undefined,
-    replaceUndelivered = false,
   ): Promise<{
     controller: WagoController;
     enrollment: WagoEnrollment;
@@ -170,9 +169,7 @@ export abstract class WagoControllerEnrollment extends WagoRevisions {
     const identity = `wago-controller-${controller.hardwareId}`;
     const settings = await this.getSettings();
     const namespace = normalizeOperationalPrefix(settings.operationalPrefix);
-    const unfinished = controller.credentialMqttServerId;
-    if (unfinished && (!replaceUndelivered || unfinished !== selectedServerId))
-      throw new ConflictException(UNFINISHED_CREDENTIAL);
+    if (controller.credentialMqttServerId) throw new ConflictException(UNFINISHED_CREDENTIAL);
     // Persist the exact broker before provisioning. Discovery may later update
     // mqttServerId; removal must still revoke this identity on its original broker.
     await assertOwned();
@@ -184,14 +181,6 @@ export abstract class WagoControllerEnrollment extends WagoRevisions {
       credentialEpoch: controller.credentialEpoch,
     });
     await assertOwned();
-    if (unfinished && replaceUndelivered) {
-      // Never delivered: a claim saves `claimed` before it publishes. Revoked only under this claim's epoch.
-      const manual = await this.context
-        .getMqttCredentialProvisioning()
-        .revoke({ mqttServerId: selectedServerId, identity, username: identity, vhost: '/' });
-      if (manual) throw new ConflictException(UNFINISHED_CREDENTIAL);
-      await assertOwned();
-    }
     const credential = await this.context.getMqttCredentialProvisioning().provision({
       mqttServerId: selectedServerId,
       identity,
@@ -256,23 +245,53 @@ export abstract class WagoControllerEnrollment extends WagoRevisions {
     }
   }
 
+  /**
+   * Makes a controller that was erased an unregistered one again; its device, name and configuration stay. Its permanent
+   * broker login is void and revoked. One that cannot be revoked now is kept to be retired later.
+   */
+  async releaseRegistration(id: number, assertOwned: () => Promise<void> = async () => undefined): Promise<void> {
+    const controller = await this.controllers.get(id);
+    if (!controller) return;
+    const mqttServerId = controllerCredentialServerId(controller);
+    if (mqttServerId) {
+      const identity = controllerMqttIdentity(controller.hardwareId);
+      await assertOwned();
+      const revoked = await this.context
+        .getMqttCredentialProvisioning()
+        .revoke({ mqttServerId, identity, username: identity, vhost: '/' })
+        .then(
+          (manual) => !manual,
+          () => false,
+        );
+      // Without the server there is nothing left to revoke, and a kept entry could never be settled.
+      const exists = revoked || (await this.context.getMqttServerConfig(mqttServerId).then(Boolean, () => true));
+      if (!revoked && exists)
+        await this.storage.mqttCredentialRetirements.upsert(
+          { controllerId: id, mqttServerId },
+          { conflictOn: ['controllerId', 'mqttServerId'], update: [] },
+        );
+    }
+    await assertOwned();
+    await this.controllers.update(
+      { id },
+      { trustState: 'untrusted', credentialMqttServerId: null, credentialEpoch: null },
+    );
+    this.controllersChanged();
+  }
+
+  /** Refused as busy instead of queueing behind another claim or a removal. */
   async claim(
     id: number,
     name: string,
     verifier: string,
     mqttServerId?: number,
     assertOwned: () => Promise<void> = async () => undefined,
-    /**
-     * An automatic claim is refused as busy instead of queueing behind another one, first revokes a credential that an
-     * earlier attempt created but never delivered, and leaves refreshing the subscriptions to the background.
-     */
-    { automatic = false }: { automatic?: boolean } = {},
   ): Promise<WagoController> {
-    if (automatic && this.claimLocks.has(id))
+    if (this.claimLocks.has(id))
       throw new WagoControllerBusyError('Another controller operation is active. Retry after it finishes.');
     return this.withClaimLock(id, async () => {
       const prepared = await this.withClaimConfigurationLock(() =>
-        this.prepareClaim(id, name, verifier, mqttServerId, assertOwned, automatic),
+        this.prepareClaim(id, name, verifier, mqttServerId, assertOwned),
       );
       let rolledBack = false;
       try {
@@ -300,6 +319,8 @@ export abstract class WagoControllerEnrollment extends WagoRevisions {
           throw error;
         }
         prepared.credentialDelivered = true;
+        // The login an earlier registration had on this server is the current one again.
+        await this.storage.mqttCredentialRetirements.delete({ controllerId: id, mqttServerId: prepared.mqttServerId });
         await assertOwned();
         await this.context.mqtt.publish(prepared.mqttServerId, discoveryTopic(prepared.controller.hardwareId), '', {
           qos: 1,
@@ -315,9 +336,8 @@ export abstract class WagoControllerEnrollment extends WagoRevisions {
         throw error;
       } finally {
         // The refresh covers every broker, and an unreachable one delays it: it must not use up the short time an
-        // automatic claim may hold its controller, nor repeat after each attempt that changed nothing.
-        if (automatic) void (rolledBack || this.refreshSubscriptionsAfter('claim'));
-        else await this.refreshSubscriptionsAfter('claim');
+        // claim may hold its controller, nor repeat after each attempt that changed nothing.
+        void (rolledBack || this.refreshSubscriptionsAfter('claim'));
       }
     });
   }

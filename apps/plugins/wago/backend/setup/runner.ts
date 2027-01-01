@@ -6,7 +6,7 @@ import { randomUUID } from 'node:crypto';
 import type { SetupFailure } from '../../shared/setup';
 import type { CommissioningOperationGuard } from '../runtime/operation-guard';
 import { WagoDeviceOperations } from '../runtime/device-operations';
-import type { WagoCommissioningSessionRow } from '../storage';
+import type { WagoCommissioningSessionRow, WagoStorage } from '../storage';
 import { Attempt } from './attempt';
 import { auditSetup, storedPrincipal } from './audit';
 import type { CheckServices } from './check';
@@ -14,9 +14,22 @@ import { setupError, setupFailure } from './failure';
 import type { SetupNotifier } from './notify';
 import { setupStep, updateSetup } from './records';
 
-const LEASE_MS = 60_000;
-const HEARTBEAT_MS = 5_000;
+export const LEASE_MS = 60_000;
+export const HEARTBEAT_MS = 5_000;
 const LIMIT_MS = 2 * 60 * 60_000;
+
+/** Ends a running setup, unless a stop was requested meanwhile: then null. */
+async function finishRun(
+  storage: WagoStorage,
+  id: number,
+  patch: Partial<Omit<WagoCommissioningSessionRow, 'id'>>,
+): Promise<WagoCommissioningSessionRow | null> {
+  const ended = await storage.commissioningSessions.update(
+    { id, state: 'running', stopRequestedAt: null },
+    { ...patch, updatedAt: new Date().toISOString() },
+  );
+  return ended ? storage.commissioningSessions.get(id) : null;
+}
 
 export const setupLock = (address: string) => `setup:${address}`;
 
@@ -64,7 +77,7 @@ export class SetupRunner {
     const lock = setupLock(row.targetHost);
     const owner = randomUUID();
     if (!(await this.operations.acquire(lock, owner, Date.now(), Date.now() + LEASE_MS))) return;
-    let stopping = !!row.stopRequestedAt;
+    const stopping = !!row.stopRequestedAt;
     let lost = false;
     const heartbeat = setInterval(() => {
       void (async () => {
@@ -90,13 +103,11 @@ export class SetupRunner {
       if (stopping) await this.stopNow(row, guard);
       else await this.run(row, guard);
     } catch (error) {
-      const current = await storage.commissioningSessions.get(id);
-      stopping = !!current?.stopRequestedAt;
-      // Shutting down or having lost the lease leaves the setup running: it is continued from here or elsewhere.
-      if (current && !this.destroyed && !lost) {
-        if (stopping) restart = true;
-        else await this.fail(current, error);
-      }
+      // Shutting down or having lost the lease leaves the setup running: it is continued from here or elsewhere. A stop
+      // that could not be recorded is tried again with the next round.
+      if (this.destroyed || lost || stopping) return;
+      if (!(await this.operations.renew(lock, owner, Date.now() + LEASE_MS))) return;
+      restart = !(await this.fail(id, error));
     } finally {
       clearInterval(heartbeat);
       await this.operations.release(lock, owner);
@@ -110,25 +121,35 @@ export class SetupRunner {
     const attempt = new Attempt(this.services, row, guard);
     const controllerId = await attempt.execute();
     await guard.assertOwned();
-    const done = await updateSetup(storage, row.id, {
+    const done = await finishRun(storage, row.id, {
       state: 'completed',
       managementControllerId: controllerId,
       setupKey: null,
       pairingCode: null,
       failure: null,
     });
+    if (!done) throw new Error('Setup interrupted');
     // Earlier attempts and setups of this controller are history.
-    for (const other of await storage.commissioningSessions.find({ where: { hardwareId: done.hardwareId } }))
-      if (other.id !== done.id && other.state !== 'running')
-        await storage.commissioningSessions.delete({ id: other.id });
+    await storage.commissioningSessions
+      .delete({ hardwareId: done.hardwareId, id: { ne: done.id }, state: { ne: 'running' } })
+      .catch(() => context.logger.warn(`WAGO setup ${row.id}: older setup records could not be deleted.`));
     const principal = storedPrincipal(done.initiatingPrincipal);
     await auditSetup(context, principal, done.id, 'setup', 'succeeded');
     if (principal) await this.notifier.done(principal.userId, done);
   }
 
-  private async fail(row: WagoCommissioningSessionRow, error: unknown) {
+  /** False when a stop was requested meanwhile, which then decides how the setup ends. */
+  private async fail(id: number, error: unknown): Promise<boolean> {
     const { storage, context, wago } = this.services;
+    const row = await storage.commissioningSessions.get(id);
+    if (!row) return true;
     const failure = setupFailure(error, setupStep(row.progressStep));
+    const failed = await finishRun(storage, id, {
+      state: 'failed',
+      failure: JSON.stringify(failure),
+      pairingCode: null,
+    });
+    if (!failed) return false;
     context.logger.error(
       `WAGO setup ${row.id} failed: step=${failure.step} code=${failure.code} exit=${failure.exitCode ?? '-'} address=${row.targetHost}`,
     );
@@ -136,14 +157,10 @@ export class SetupRunner {
       await wago.revokeEnrollmentById(row.enrollmentId).catch(() => {
         context.logger.warn(`WAGO setup ${row.id}: the unused enrollment could not be revoked yet.`);
       });
-    const failed = await updateSetup(storage, row.id, {
-      state: 'failed',
-      failure: JSON.stringify(failure),
-      pairingCode: null,
-    });
     const principal = storedPrincipal(failed.initiatingPrincipal);
     await auditSetup(context, principal, row.id, 'setup', 'failed');
     if (principal) await this.notifier.failed(principal.userId, failed);
+    return true;
   }
 
   /** "Stop setup". A controller that cannot be reached is left as it is; the next setup cleans it up. */
@@ -159,13 +176,12 @@ export class SetupRunner {
     await attempt.revokeEnrollment().catch(() => {
       context.logger.warn(`WAGO setup ${row.id}: the unused enrollment could not be revoked.`);
     });
-    if (row.createdDevice) {
-      const controller = await storage.controllers.findOne({ where: { hardwareId: row.hardwareId } });
-      if (controller)
-        await wago.remove(controller.id).catch(() => {
-          context.logger.warn(`WAGO setup ${row.id}: the controller entry could not be removed.`);
-        });
-    }
+    const controller = await storage.controllers.findOne({ where: { hardwareId: row.hardwareId } });
+    // An entry this setup created goes again. One it took over stays, but an erased controller is no longer set up.
+    if (controller && (row.createdDevice || row.erasedAt))
+      await (row.createdDevice ? wago.remove(controller.id) : wago.releaseRegistration(controller.id)).catch(() => {
+        context.logger.warn(`WAGO setup ${row.id}: the controller entry could not be updated.`);
+      });
     await updateSetup(storage, row.id, {
       state: 'stopped',
       stopRequestedAt: null,

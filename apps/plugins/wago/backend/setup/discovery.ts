@@ -3,7 +3,7 @@ import { existsSync } from 'node:fs';
 import { lookup } from 'node:dns/promises';
 import { connect } from 'node:net';
 import { networkInterfaces } from 'node:os';
-import { isPrivateIpv4 } from './model';
+import { isPrivateIpv4 } from '../../shared/private-address';
 import { isWagoController, WAGO_WEB_PORTS } from './recognise';
 
 const MIN_PREFIX = 22;

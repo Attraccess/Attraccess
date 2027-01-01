@@ -30,6 +30,8 @@ const SCRIPT_MESSAGES: [string, SetupFailureCode][] = [
   ['Insufficient runtime storage', 'not-enough-storage'],
   ['Another runtime transaction holds the controller lock', 'controller-busy'],
   ['Runtime tool unavailable', 'controller-tools'],
+  ['Unsupported Docker boot medium', 'sd-card'],
+  ['Unsupported firmware Docker version', 'controller-tools'],
   ['codesys-', 'codesys-stop-failed'],
   ['docker-', 'docker-start-timeout'],
   ['unsupported-firmware', 'unsupported-firmware'],

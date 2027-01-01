@@ -44,6 +44,9 @@ export interface ManagedAccessStatus {
     desiredImageId: RuntimeArtifactMetadata['imageId'] | null;
   };
   sessionId: number | null;
+  /** Where Attraccess reaches the controller, and the firmware its setup read. */
+  address: string | null;
+  firmware: string | null;
   management: string;
   keyFingerprint: string | null;
   update: RuntimeUpdateRecord | null;

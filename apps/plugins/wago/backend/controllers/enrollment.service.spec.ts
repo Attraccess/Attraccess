@@ -40,23 +40,42 @@ describe('WagoService enrollment and claim lifecycle', () => {
     (context as unknown as { getMqttServerConfig: jest.Mock }).getMqttServerConfig = jest.fn().mockResolvedValue({});
   };
 
-  it('revokes an undelivered credential before an automatic claim creates a new one', async () => {
+  it('never replaces a credential an earlier claim left, and retires it with the registration', async () => {
     const candidate = { ...controller(), fingerprint: 'fingerprint', credentialMqttServerId: 2 };
-    const { service, context } = await createService([candidate], [enrollmentRow()]);
+    const { service, context, tables } = await createService([candidate], [enrollmentRow()]);
     const provision = jest.fn().mockResolvedValue({ username: 'wago-controller-cc100-01', password: 'secret' });
-    const revoke = jest.fn().mockResolvedValue({ action: 'revoke by hand' });
+    const revoke = jest.fn();
     withBrokerConfig(context);
     (context.getMqttCredentialProvisioning as jest.Mock).mockReturnValue({ provision, revoke });
-    const automaticClaim = () =>
-      service.claim(candidate.id, 'Controller', 'fingerprint', undefined, undefined, { automatic: true });
+    const claim = () => service.claim(candidate.id, 'Controller', 'fingerprint');
 
-    await expect(service.claim(candidate.id, 'Controller', 'fingerprint')).rejects.toThrow(ConflictException);
-    await expect(automaticClaim()).rejects.toThrow(ConflictException);
+    await expect(claim()).rejects.toThrow(ConflictException);
     expect(provision).not.toHaveBeenCalled();
 
     revoke.mockResolvedValue(undefined);
-    await automaticClaim();
+    await service.releaseRegistration(candidate.id);
+    expect(await tables.mqttCredentialRetirements.count({})).toBe(0);
+    await claim();
     expect(revoke.mock.invocationCallOrder.at(-1)).toBeLessThan(provision.mock.invocationCallOrder[0]);
+    expect((await tables.controllers.get(candidate.id))?.trustState).toBe('claimed');
+  });
+
+  it('keeps the login of an unreachable MQTT server for later when a registration is released', async () => {
+    const claimed = { ...controller(), trustState: 'claimed' as const, mqttServerId: 2, credentialMqttServerId: 2 };
+    const { service, context, tables } = await createService([claimed]);
+    withBrokerConfig(context);
+    const revoke = jest.fn().mockRejectedValue(new Error('broker unavailable'));
+    (context.getMqttCredentialProvisioning as jest.Mock).mockReturnValue({ revoke });
+
+    await service.releaseRegistration(claimed.id);
+    expect(revoke).toHaveBeenCalledWith(expect.objectContaining({ mqttServerId: 2, vhost: '/' }));
+    expect(await tables.mqttCredentialRetirements.find({})).toMatchObject([{ controllerId: 1, mqttServerId: 2 }]);
+    expect(await tables.controllers.get(claimed.id)).toMatchObject({
+      trustState: 'untrusted',
+      name: claimed.name,
+      credentialMqttServerId: null,
+      credentialEpoch: null,
+    });
   });
 
   it('revokes a claimed controller before deleting its local records', async () => {

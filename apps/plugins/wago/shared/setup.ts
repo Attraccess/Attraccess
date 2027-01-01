@@ -17,10 +17,11 @@ export const SETUP_FAILURE_CODES = [
   'unsupported-firmware',
   'password-refused',
   'already-set-up',
-  'reset-required',
+  'controller-changed',
   'login-rights',
   'controller-tools',
   'not-enough-storage',
+  'sd-card',
   'mqtt-not-chosen',
   'mqtt-invalid',
   'mqtt-no-provisioner',
@@ -77,8 +78,6 @@ export interface SetupView {
 
 export interface FoundController {
   address: string;
-  /** Unknown until a login has read it. */
-  model: string | null;
   /** Name of the registered controller at this address, which cannot be set up again here. */
   registeredAs: string | null;
 }
@@ -96,7 +95,6 @@ export interface SetupCredentials {
   password?: string;
 }
 
-export type SetupCheck =
-  { ok: true; model: string; firmware: string } | { ok: false; failure: SetupFailure; name?: string };
+export type SetupCheck = { ok: true; model: string; firmware: string } | { ok: false; failure: SetupFailure };
 
-export type SetupStart = { ok: true; setup: SetupView } | { ok: false; failure: SetupFailure; name?: string };
+export type SetupStart = { ok: true; setup: SetupView } | { ok: false; failure: SetupFailure };

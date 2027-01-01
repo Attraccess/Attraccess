@@ -169,8 +169,12 @@ export abstract class WagoManagedRuntimeEnrollment extends WagoManagedRuntimeSer
     const controllerId = requestedControllerId ?? access?.controllerId;
     const controller = controllerId ? await this.controllers.get(controllerId) : null;
     const desired = controller ? await this.artifacts.current().catch(() => null) : null;
+    const setup = access ? await this.sessions.get(access.sessionId) : null;
     return {
       sessionId: access?.sessionId ?? null,
+      address: access?.host ?? null,
+      // Before the setup had steps, `31` was stored for every supported firmware.
+      firmware: setup?.stepStartedAt ? setup.firmwareBaseline || null : null,
       management: access?.state ?? 'reenrol_required',
       keyFingerprint: access?.keyFingerprint ?? null,
       update: row?.metadata ? (JSON.parse(row.metadata) as RuntimeUpdateRecord) : null,

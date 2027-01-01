@@ -1,5 +1,6 @@
 /** How the setup gets a root shell on a controller, whatever state an earlier attempt left it in. */
-import type { WagoCommissioningSessionRow, WagoManagedAccessRow } from '../storage';
+import type { SetupCredentials } from '../../shared/setup';
+import type { WagoManagedAccessRow } from '../storage';
 import type { TemporarySshCredential } from './model';
 import { WagoManagedRuntimeService } from '../runtime/managed/service';
 import { WAGO_STOCK_ROOT_PASSWORD } from '../runtime/decommission';
@@ -14,14 +15,15 @@ export const runOn = (target: SshTarget, script: string, options: Partial<Script
   runScript(target, script, { timeoutMs: SCRIPT_TIMEOUT_MS, ...options });
 
 /** False when the login is refused; any other failure says nothing about the login and is thrown. */
-async function accepted(target: SshTarget): Promise<boolean> {
+async function accepted(target: SshTarget, signal: AbortSignal): Promise<boolean> {
   try {
-    await runOn(target, 'true\n', { timeoutMs: 45_000 });
+    await runOn(target, 'true\n', { timeoutMs: 45_000, signal });
     return true;
   } catch (error) {
     if (error instanceof WagoSshError && error.failure === 'authentication') return false;
-    // The password was accepted, but the account may not become root.
-    if (error instanceof ControllerCommandError) throw new SetupError('login-rights', error.exitCode);
+    // The password was accepted, but the account may not become root. A command that never ended proves neither.
+    if (error instanceof ControllerCommandError)
+      throw error.timedOut ? new SetupError('controller-unreachable') : new SetupError('login-rights', error.exitCode);
     throw setupError(error);
   }
 }
@@ -34,32 +36,39 @@ export interface LoginCandidates {
   setupKey?: string | null;
   /** Access Attraccess kept from managing this controller before. */
   retained?: { row: WagoManagedAccessRow; recoveryPassword: string } | null;
-  supplied?: TemporarySshCredential;
+  /** Passwords to try, in this order: only those a person allowed for this controller. */
+  passwords?: TemporarySshCredential[];
 }
+
+export const FACTORY_LOGIN: TemporarySshCredential = { username: 'root', password: WAGO_STOCK_ROOT_PASSWORD };
+
+/** The factory login first, so that an entered password is only sent to a controller that needs one. */
+export const enteredLogins = ({ username, password }: SetupCredentials): TemporarySshCredential[] => [
+  FACTORY_LOGIN,
+  ...(password ? [{ username: username?.trim() || 'root', password }] : []),
+];
 
 export async function openRoot(
   candidates: LoginCandidates,
   managed: WagoManagedRuntimeService,
   guard: CommissioningOperationGuard,
 ): Promise<SshTarget> {
-  const { host, fingerprint, setupKey, retained, supplied } = candidates;
+  const { host, fingerprint, setupKey, retained, passwords = [] } = candidates;
   const target = (user: string, auth: SshTarget['auth']): SshTarget => ({ host, fingerprint, user, auth });
   if (setupKey) {
     const login = target('root', { privateKey: setupKey });
-    if (await accepted(login)) return login;
+    if (await accepted(login, guard.signal)) return login;
   }
   if (retained && retained.row.fingerprint === fingerprint) {
     const recovery = target('root', { password: retained.recoveryPassword });
-    if (await accepted(recovery)) return recovery;
+    if (await accepted(recovery, guard.signal)) return recovery;
     // A secured controller first hands password login back through the key Attraccess kept.
-    const password = await managed.restoreBootstrapLogin(retained.row, retained.recoveryPassword, guard);
+    const password = await managed.restoreBootstrapLogin(retained.row, retained.recoveryPassword, guard, host);
     if (password !== null) return target('root', { password });
   }
-  const factory = target('root', { password: WAGO_STOCK_ROOT_PASSWORD });
-  if (await accepted(factory)) return factory;
-  if (supplied?.password) {
-    const own = target(supplied.username, { password: supplied.password });
-    if (await accepted(own)) return own;
+  for (const { username, password } of passwords) {
+    const login = target(username, { password });
+    if (await accepted(login, guard.signal)) return login;
   }
-  throw new SetupError(retained ? 'reset-required' : 'password-refused');
+  throw new SetupError('password-refused');
 }

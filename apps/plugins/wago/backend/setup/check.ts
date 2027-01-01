@@ -1,17 +1,18 @@
 /** Everything that can be known before a controller is changed. Both "Continue" and the start of a setup run it. */
 import type { MqttServerConnectionConfig } from '@attraccess/plugins-backend-sdk';
 import { CC100_DIGITAL_PROFILE_ID } from '../../shared/hardware-profile';
+import { isPrivateIpv4 } from '../../shared/private-address';
 import type { SetupCredentials } from '../../shared/setup';
 import type { WagoService } from '../controllers/service';
 import { CC100_SUPPORTED_FIRMWARE_TEXT, readCc100Identity } from '../host/firmware-identity';
 import type { WagoRuntimeArtifactsService } from '../runtime/artifacts/service';
 import type { CommissioningOperationGuard } from '../runtime/operation-guard';
-import { probeSshServer, scanHostKey, type ScannedHostKey } from '../ssh/host-identity';
+import { isPlaceholderHostKey, probeSshServer, scanHostKey, type ScannedHostKey } from '../ssh/host-identity';
 import { ControllerCommandError, type SshTarget } from '../ssh/session';
+import type { WagoCommissioningSessionRow } from '../storage';
 import { brokerTarget, setupBroker } from './broker';
 import { SetupError, setupError } from './failure';
-import { openRoot, runOn } from './login';
-import { isPrivateIpv4 } from './model';
+import { enteredLogins, openRoot, runOn } from './login';
 import { isWagoController } from './recognise';
 import { ownLogins, type SetupServices } from './records';
 import { precheckScript } from './scripts';
@@ -19,6 +20,12 @@ import { precheckScript } from './scripts';
 export interface CheckServices extends SetupServices {
   wago: WagoService;
   artifacts: WagoRuntimeArtifactsService;
+}
+
+/** An earlier setup of this address that did not finish, and the key its controller may still accept. */
+export interface UnfinishedSetup {
+  open: WagoCommissioningSessionRow | null;
+  setupKey: string | null;
 }
 
 export interface Checked {
@@ -32,12 +39,22 @@ export interface Checked {
   hardwareId: string | null;
 }
 
-/** The name of the registered controller Attraccess manages at this address. */
-export async function registeredAt({ storage }: SetupServices, address: string): Promise<string | null> {
-  const accesses = await storage.managedAccess.find({ where: { host: address, state: 'managed' } });
-  for (const access of accesses) {
-    const controller = access.controllerId ? await storage.controllers.get(access.controllerId) : null;
-    if (controller?.trustState === 'claimed') return controller.name ?? controller.hardwareId;
+/**
+ * The name of the registered controller at this address, or with this host key when it got another address. `unfinished`
+ * is the earlier setup that may continue: the controller it was setting up is not in the way.
+ */
+export async function registeredAt(
+  { storage }: SetupServices,
+  address: string,
+  fingerprint?: string,
+  unfinished?: WagoCommissioningSessionRow | null,
+): Promise<string | null> {
+  const where = [{ host: address }, ...(fingerprint && !isPlaceholderHostKey(fingerprint) ? [{ fingerprint }] : [])];
+  for (const access of await storage.managedAccess.find({ where: { or: where } })) {
+    if (access.state === 'retired' || !access.controllerId || access.sessionId === unfinished?.id) continue;
+    const controller = await storage.controllers.get(access.controllerId);
+    if (controller?.trustState === 'claimed' && controller.hardwareId !== unfinished?.hardwareId)
+      return controller.name ?? controller.hardwareId;
   }
   return null;
 }
@@ -55,8 +72,8 @@ async function assertWago(address: string): Promise<void> {
 const identityIn = (output: string) => readCc100Identity(/^IDENTITY\n([\s\S]*?)END_IDENTITY$/m.exec(output)?.[1] ?? '');
 const firmwareNumber = (firmware: string) => /\((\d+)\)$/.exec(firmware)?.[1] ?? CC100_SUPPORTED_FIRMWARE_TEXT;
 
-export async function identify(login: SshTarget, script: string) {
-  const output = await runOn(login, script, { timeoutMs: 2 * 60_000 }).catch((error) => {
+export async function identify(login: SshTarget, script: string, signal?: AbortSignal) {
+  const output = await runOn(login, script, { timeoutMs: 2 * 60_000, signal }).catch((error) => {
     // The script prints the identity first, so a later check that fails still says which controller it was.
     const known = error instanceof ControllerCommandError ? identityIn(error.output) : null;
     if (known?.status !== 'supported') throw error;
@@ -72,12 +89,14 @@ export async function identify(login: SshTarget, script: string) {
 
 export async function checkController(
   services: CheckServices,
-  credentials: SetupCredentials & { setupKey?: string | null },
+  credentials: SetupCredentials,
+  { open, setupKey }: UnfinishedSetup,
   onlyServerId: number | undefined,
   guard: CommissioningOperationGuard,
 ): Promise<Checked> {
   const { context, storage, wago, artifacts, managed } = services;
   const { address } = credentials;
+  if (await registeredAt(services, address, undefined, open)) throw new SetupError('already-set-up');
   await assertWago(address);
   const broker = await setupBroker(context, (await wago.getSettings()).defaultMqttServerId, onlyServerId);
   const release = await artifacts.current().catch(() => null);
@@ -85,21 +104,20 @@ export async function checkController(
   const key = await scanHostKey(address).catch((error) => {
     throw setupError(error, 'controller-unreachable');
   });
-  const own = await ownLogins(context, storage, address, key.fingerprint);
+  if (await registeredAt(services, address, key.fingerprint, open)) throw new SetupError('already-set-up');
+  const own = await ownLogins(context, storage, { host: address, fingerprint: key.fingerprint, setupId: open?.id });
   const login = await openRoot(
     {
       host: address,
       fingerprint: key.fingerprint,
-      setupKey: credentials.setupKey,
+      setupKey,
       retained: own.retained,
-      supplied: credentials.password
-        ? { username: credentials.username?.trim() || 'root', password: credentials.password }
-        : undefined,
+      passwords: enteredLogins(credentials),
     },
     managed,
     guard,
   );
-  const identity = await identify(login, precheckScript(release.bytes, brokerTarget(broker)));
+  const identity = await identify(login, precheckScript(release.bytes, brokerTarget(broker)), guard.signal);
   const models: readonly string[] | undefined = 'manifest' in release ? release.manifest.hardware.models : undefined;
   if (models && !models.includes(identity.model)) throw new SetupError('unsupported-model');
   return { login, key, ...identity, broker, hardwareId: own.hardwareId };

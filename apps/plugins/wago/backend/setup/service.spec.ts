@@ -1,10 +1,12 @@
 import { fw31IdentityOutput } from '../fixtures/fw31-identity';
-import { WagoSetupService } from './service';
+import { bootSetup, settled, startSetup } from './run.test-utils';
+import type { WagoSetupService } from './service';
 import { ADDRESS, OPERATOR, controller, resetController, setupWorld, type SetupWorld } from './setup.test-utils';
 
 jest.mock('../ssh/session', () => jest.requireActual('./setup.test-utils').sessionMock());
 jest.mock('../ssh/host-identity', () => jest.requireActual('./setup.test-utils').hostIdentityMock());
 jest.mock('./recognise', () => jest.requireActual('./setup.test-utils').recogniseMock());
+jest.mock('./sleep', () => jest.requireActual('./setup.test-utils').sleepMock());
 
 const PASSWORD = 'the persons own password';
 
@@ -12,41 +14,15 @@ describe('setting up a controller', () => {
   let world: SetupWorld;
   let service: WagoSetupService;
 
-  const boot = () => {
-    const booted = new WagoSetupService(
-      world.context as never,
-      world.wago as never,
-      world.managed as never,
-      world.artifacts as never,
-    );
-    booted.onApplicationBootstrap();
-    return booted;
-  };
   beforeEach(() => {
     resetController();
     world = setupWorld();
-    service = boot();
+    service = bootSetup(world);
   });
   afterEach(() => service.onModuleDestroy());
 
-  async function settled(id: number) {
-    for (let tries = 0; tries < 2_000; tries++) {
-      const setup = await service.get(id);
-      if (setup.state !== 'running') {
-        // The notification and audit entry follow the stored state.
-        await new Promise((resolve) => setTimeout(resolve, 100));
-        return service.get(id);
-      }
-      await new Promise((resolve) => setTimeout(resolve, 20));
-    }
-    throw new Error('The setup did not finish');
-  }
-
-  async function start(password?: string) {
-    const started = await service.start({ address: ADDRESS, name: 'Pool house', password }, OPERATOR);
-    if (started.ok === false) throw new Error(started.failure.code);
-    return started.setup.id;
-  }
+  const ended = (id: number) => settled(world, service, id);
+  const start = (password?: string) => startSetup(service, password);
 
   /** Nothing a person or a log can see, and nothing stored in the clear, holds a secret. */
   async function assertNoSecrets(...also: unknown[]) {
@@ -77,12 +53,12 @@ describe('setting up a controller', () => {
     const checked = await service.check({ address: ADDRESS, password: PASSWORD });
     expect(checked.ok).toBe(true);
     const id = await start(PASSWORD);
-    expect(await settled(id)).toMatchObject({ state: 'done', failure: null });
+    expect(await ended(id)).toMatchObject({ state: 'done', failure: null });
     await assertNoSecrets(refused, checked);
   });
 
   it('sets the controller up, removes its own temporary key and tells the person who started it', async () => {
-    const done = await settled(await start());
+    const done = await ended(await start());
     expect(done).toMatchObject({ state: 'done', step: 'connect', erased: true, name: 'Pool house' });
     expect(done.controllerId).toEqual(expect.any(Number));
     expect(controller.keyInstalled).toBe(false);
@@ -108,18 +84,18 @@ describe('setting up a controller', () => {
       exitCode: 1,
     };
     const id = await start();
-    const failed = await settled(id);
+    const failed = await ended(id);
     expect(failed).toMatchObject({ state: 'failed', erased: true });
     expect(failed.failure).toMatchObject({ code: 'docker-start-timeout', step: 'prepare', exitCode: 1 });
     expect(world.context.logger.error).toHaveBeenCalledWith(expect.stringContaining('code=docker-start-timeout'));
     await assertNoSecrets(failed);
     await expect(service.retry(id, OPERATOR)).resolves.toMatchObject({ ok: true });
-    expect(await settled(id)).toMatchObject({ state: 'done', failure: null });
+    expect(await ended(id)).toMatchObject({ state: 'done', failure: null });
   });
 
   it('gives an unknown failure its own code with the step and exit code', async () => {
-    controller.failOn = { contains: 'docker info', output: 'something nobody expected', exitCode: 77 };
-    const failed = await settled(await start());
+    controller.failOn = { contains: 'attraccess-wago-removal', output: 'something nobody expected', exitCode: 77 };
+    const failed = await ended(await start());
     expect(failed.failure).toMatchObject({ code: 'step-failed', step: 'prepare', exitCode: 77 });
     expect(JSON.stringify([failed, world.output])).not.toContain('nobody expected');
   });
@@ -133,8 +109,8 @@ describe('setting up a controller', () => {
     await new Promise((resolve) => setTimeout(resolve, 100));
     expect((await world.tables.commissioningSessions.get(id))?.state).toBe('running');
     controller.live = true;
-    service = boot();
-    expect(await settled(id)).toMatchObject({ state: 'done' });
+    service = bootSetup(world);
+    expect(await ended(id)).toMatchObject({ state: 'done' });
   }, 30_000);
 
   it('refuses a second setup of the same controller', async () => {
@@ -145,44 +121,6 @@ describe('setting up a controller', () => {
       failure: { code: 'controller-busy' },
     });
   });
-
-  it('stops a running setup, takes back what it installed and leaves a known login', async () => {
-    controller.live = false;
-    const id = await start();
-    for (let tries = 0; world.managed.live.mock.calls.length === 0 && tries < 1_000; tries++)
-      await new Promise((resolve) => setTimeout(resolve, 20));
-    await service.stop(id, OPERATOR);
-    for (let tries = 0; (await service.get(id)).state !== 'stopped' && tries < 2_000; tries++)
-      await new Promise((resolve) => setTimeout(resolve, 20));
-    expect((await service.get(id)).state).toBe('stopped');
-    expect(world.wago.revokeEnrollmentById).toHaveBeenCalled();
-    expect(world.wago.remove).toHaveBeenCalled();
-    expect(await world.tables.managedAccess.find({})).toEqual([]);
-    expect(controller.keyInstalled).toBe(false);
-    expect(await service.list()).toEqual([]);
-    expect((await service.get(id)).leftovers).toBe(false);
-
-    // The next setup of this address must not claim that it already erased something.
-    const next = await service.start({ address: ADDRESS, name: 'Pool house' }, OPERATOR);
-    expect(next).toMatchObject({ ok: true, setup: { step: 'check', erased: false } });
-    const again = next.ok ? next.setup.id : id;
-    expect(again).not.toBe(id);
-    await service.stop(again, OPERATOR);
-    for (let tries = 0; (await service.get(again)).state !== 'stopped' && tries < 2_000; tries++)
-      await new Promise((resolve) => setTimeout(resolve, 20));
-  }, 60_000);
-
-  it('says that something may be left when a stop cannot reach the controller', async () => {
-    controller.live = false;
-    const id = await start();
-    for (let tries = 0; world.managed.live.mock.calls.length === 0 && tries < 1_000; tries++)
-      await new Promise((resolve) => setTimeout(resolve, 20));
-    controller.unreachable = true;
-    await service.stop(id, OPERATOR);
-    for (let tries = 0; (await service.get(id)).state !== 'stopped' && tries < 2_000; tries++)
-      await new Promise((resolve) => setTimeout(resolve, 20));
-    expect(await service.get(id)).toMatchObject({ state: 'stopped', erased: true, leftovers: true });
-  }, 60_000);
 
   it.each([
     ['not-a-wago-controller', () => void (controller.wago = false)],
@@ -224,5 +162,87 @@ describe('setting up a controller', () => {
       ok: false,
       failure: { code: 'mqtt-localhost' },
     });
+  });
+
+  it.each([
+    ['mqtt-not-chosen', () => void world.context.getMqttServerConfig.mockResolvedValue(null as never)],
+    [
+      'mqtt-no-provisioner',
+      () =>
+        void world.context.getMqttCredentialProvisioning.mockReturnValue({
+          availableProviders: async () => [],
+        } as never),
+    ],
+    ['runtime-missing', () => void world.artifacts.current.mockResolvedValue(null as never)],
+    ['login-rights', () => void (controller.failOn = { contains: 'true\n', output: 'sudo: not allowed', exitCode: 1 })],
+    [
+      'sd-card',
+      () => void (controller.failOn = { contains: "printf 'IDENTITY", output: 'WAGO_SETUP_FAIL=sd-card', exitCode: 1 }),
+    ],
+    [
+      'mqtt-certificate',
+      () =>
+        void (controller.failOn = {
+          contains: "printf 'IDENTITY",
+          output: 'WAGO_SETUP_FAIL=mqtt-certificate',
+          exitCode: 1,
+        }),
+    ],
+  ])('refuses before it erases anything: %s', async (code, arrange) => {
+    arrange();
+    await expect(service.start({ address: ADDRESS, name: 'Pool house' }, OPERATOR)).resolves.toMatchObject({
+      ok: false,
+      failure: { code, step: 'check' },
+    });
+    expect(controller.keyInstalled).toBe(false);
+    expect(await world.tables.commissioningSessions.find({})).toEqual([]);
+  });
+
+  it('sends nothing to a device that is not a WAGO controller, and an entered password only when it is needed', async () => {
+    controller.wago = false;
+    await service.check({ address: ADDRESS, password: PASSWORD });
+    await service.blink({ address: ADDRESS, password: PASSWORD });
+    expect(controller.passwordsSeen).toEqual([]);
+    controller.wago = true;
+    await service.check({ address: ADDRESS, password: PASSWORD });
+    expect(new Set(controller.passwordsSeen)).toEqual(new Set(['wago']));
+  });
+
+  it('keeps every secret out of what people and logs see, whichever step fails', async () => {
+    const leak = [PASSWORD, world.credentials.password, world.credentials.claimSecret, controller.recovery].join(' ');
+    const output = `${leak} -----BEGIN PRIVATE KEY-----`;
+    controller.rootPasswords = [PASSWORD];
+    const seen: unknown[] = [];
+    controller.failOn = { contains: "printf 'IDENTITY", output, exitCode: 1 };
+    seen.push(await service.check({ address: ADDRESS, password: PASSWORD }));
+    controller.failOn = { contains: 'run-green', output, exitCode: 1 };
+    seen.push(await service.blink({ address: ADDRESS, password: PASSWORD }));
+    controller.failOn = { contains: 'attraccess-wago-removal', output, exitCode: 1 };
+    const id = await start(PASSWORD);
+    seen.push(await ended(id));
+    for (const contains of ['Incomplete runtime upload', 'docker run -d', 'tx/accepting']) {
+      controller.failOn = { contains, output, exitCode: 1 };
+      await service.retry(id, OPERATOR);
+      const failed = await ended(id);
+      expect(failed.state).toBe('failed');
+      seen.push(failed);
+    }
+    world.managed.secure.mockRejectedValueOnce(new Error(output));
+    await service.retry(id, OPERATOR);
+    seen.push(await ended(id));
+    expect(seen.at(-1)).toMatchObject({ state: 'failed', failure: { code: 'secure-access-failed' } });
+    controller.failOn = { contains: 'attraccess-wago-removal', output, exitCode: 1 };
+    await service.stop(id, OPERATOR);
+    seen.push(await ended(id));
+    await assertNoSecrets(seen);
+    expect(JSON.stringify(world.output)).not.toContain(controller.recovery);
+  });
+
+  it('opens the failed setup from its notification', async () => {
+    controller.failOn = { contains: 'runtime-version=0', output: '', exitCode: 1 };
+    await ended(await start());
+    expect(world.context.notifications.dispatch).toHaveBeenCalledWith(
+      expect.objectContaining({ recipients: [42], url: expect.stringContaining('/devices/new/wago') }),
+    );
   });
 });

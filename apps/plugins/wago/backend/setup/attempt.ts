@@ -8,31 +8,29 @@ import { restoreManagementKey } from '../runtime/managed/key';
 import { hardwareIdFor, replacePlaceholderHostKeys } from '../ssh/host-key-replacement';
 import { fingerprintLines, isPlaceholderHostKey, scanHostKey, scanKeysOrNone } from '../ssh/host-identity';
 import type { ScriptOptions, SshTarget } from '../ssh/session';
-import { WAGO_STOCK_ROOT_PASSWORD, stockRootPasswordScript } from '../runtime/decommission';
+import { stockRootPasswordScript } from '../runtime/decommission';
 import { runtimeBundleDeliveryScript, runtimeBundleStageScript } from '../runtime/delivery';
 import { runtimeBundleAcceptScript, runtimeBundlePreflightScript } from '../runtime/install';
+import { WagoAudit } from '../audit/index';
 import type { CommissioningOperationGuard } from '../runtime/operation-guard';
 import type { SetupStep } from '../../shared/setup';
 import { SETUP_STEPS } from '../../shared/setup';
 import type { WagoCommissioningSessionRow } from '../storage';
+import { storedPrincipal } from './audit';
 import { releaseProfile, type CheckServices } from './check';
-import { commissionClock } from './clock';
+import { syncClock } from './clock';
 import { enrollmentEnvironment } from './environment';
 import { SetupError, setupError } from './failure';
-import { openRoot, runOn } from './login';
-import { ownLogins, retainedAccess, setupStep, updateSetup, VERIFIER_PREFIX } from './records';
+import { FACTORY_LOGIN, openRoot, runOn } from './login';
+import { ownLogins, retainedAccess, setupStep, updateSetup, VERIFIER_PREFIX, type ControllerIdentity } from './records';
 import { installKeyScript, removeKeyScript, resetScript } from './scripts';
 import { prepareScript } from './prepare-script';
+import { sleep } from './sleep';
 
 const CONNECT_WAIT_MS = 5 * 60_000;
+/** The SSH service may only come back with a restart of the controller. */
+const SSH_RETURN_MS = 5 * 60_000;
 const POLL_MS = 3_000;
-
-export const sleep = (ms: number, signal: AbortSignal) =>
-  new Promise<void>((resolve) => {
-    if (signal.aborted) return resolve();
-    const timer = setTimeout(resolve, ms);
-    signal.addEventListener('abort', () => (clearTimeout(timer), resolve()), { once: true });
-  });
 
 export class Attempt {
   constructor(
@@ -62,7 +60,11 @@ export class Attempt {
     return this.services.context.secrets.decrypt(value);
   }
 
-  /** A root shell through the temporary key, installing it first. */
+  private get identity(): ControllerIdentity {
+    return { host: this.row.targetHost, fingerprint: this.row.hostKeyFingerprint, setupId: this.row.id };
+  }
+
+  /** A root shell through the temporary key, or through access Attraccess kept, which then gets the key first. */
   private async openShell(): Promise<SshTarget> {
     const { context, storage, managed } = this.services;
     const address = this.row.targetHost;
@@ -72,7 +74,7 @@ export class Attempt {
     const fingerprint = this.row.hostKeyFingerprint;
     if (!this.row.setupKey) throw new SetupError('interrupted-by-update');
     const setupKey = this.secret(this.row.setupKey);
-    const { retained } = await ownLogins(context, storage, address, fingerprint);
+    const { retained } = await ownLogins(context, storage, this.identity);
     const login = await openRoot({ host: address, fingerprint, setupKey, retained }, managed, this.guard);
     if ('privateKey' in login.auth) return login;
     await this.patch({ erasedAt: this.row.erasedAt ?? new Date().toISOString() });
@@ -84,13 +86,13 @@ export class Attempt {
   private async reset(login: SshTarget) {
     await this.patch({ erasedAt: this.row.erasedAt ?? new Date().toISOString() });
     await this.run(login, resetScript(), { timeoutMs: 12 * 60_000 });
-    for (let tries = 0; ; tries++) {
+    for (const deadline = Date.now() + SSH_RETURN_MS; ;) {
       await sleep(POLL_MS * 2, this.guard.signal);
       try {
         await this.run(login, 'true\n', { timeoutMs: 30_000 });
         return;
       } catch (error) {
-        if (tries >= 10 || this.guard.signal.aborted) throw error;
+        if (Date.now() >= deadline || this.guard.signal.aborted) throw error;
       }
     }
   }
@@ -98,10 +100,11 @@ export class Attempt {
   /** Access from an earlier management is void after the reset; its root password becomes the factory one again. */
   private async dropRetainedAccess(login: SshTarget) {
     const { storage } = this.services;
-    const retained = await retainedAccess(storage, this.row.targetHost, this.row.hostKeyFingerprint);
-    if (!retained.length) return;
-    await this.run(login, stockRootPasswordScript());
-    for (const access of retained) await storage.managedAccess.delete({ sessionId: access.sessionId });
+    const retained = await retainedAccess(storage, this.identity);
+    // Only a root password Attraccess itself chose is replaced; one the person knows stays.
+    if (retained.length) await this.run(login, stockRootPasswordScript());
+    for (const sessionId of [this.row.id, ...retained.map((access) => access.sessionId)])
+      await storage.managedAccess.delete({ sessionId });
   }
 
   private async replacePlaceholderKey(login: SshTarget): Promise<SshTarget> {
@@ -119,7 +122,6 @@ export class Attempt {
       scan: () => scanKeysOrNone(host),
       sleep: (ms) => sleep(ms, this.guard.signal),
       now: () => Date.now(),
-      starting: async () => undefined,
       created: pin,
     }).catch((error) => {
       throw setupError(error, 'host-key-replacement');
@@ -140,18 +142,14 @@ export class Attempt {
     const profile = releaseProfile(release);
     await this.run(login, prepareScript(profile), { timeoutMs: 12 * 60_000 });
     await this.run(login, runtimeBundlePreflightScript(release.bytes, '', profile));
+    await this.assertClock(login);
     return login;
   }
 
   private async assertClock(login: SshTarget) {
-    const clock = await commissionClock(
-      (script, { timeoutMs }) => this.run(login, script, { timeoutMs }),
-      true,
-      async () => undefined,
-    ).catch((error) => {
+    await syncClock((script, { timeoutMs }) => this.run(login, script, { timeoutMs })).catch((error) => {
       throw setupError(error, 'clock');
     });
-    if (!['within-tolerance', 'synchronized'].includes(clock.result)) throw new SetupError('clock');
   }
 
   private async install(login: SshTarget) {
@@ -162,8 +160,8 @@ export class Attempt {
     });
     const profile = releaseProfile(bundle);
     const token = randomBytes(16).toString('hex');
-    await this.patch({ deliveryToken: token, runtimeArtifactDigest: bundle.digest });
     try {
+      await this.patch({ runtimeArtifactDigest: bundle.digest });
       await this.run(login, runtimeBundleStageScript(bundle.image, bundle.bytes, bundle.digest, token, '', profile), {
         file: bundle.path,
         timeoutMs: 30 * 60_000,
@@ -177,9 +175,9 @@ export class Attempt {
     await this.assertClock(login);
     await this.revokeEnrollment();
     const registered = await storage.controllers.findOne({ where: { hardwareId: this.row.hardwareId } });
+    await this.patch({ createdDevice: registered ? (this.row.createdDevice ?? 0) : 1 });
     // A registration of this controller is taken over: it keeps its device, name and configuration.
-    if (registered) await storage.controllers.update({ id: registered.id }, { trustState: 'untrusted' });
-    await this.patch({ createdDevice: this.row.createdDevice ?? (registered ? 0 : 1) });
+    if (registered) await wago.releaseRegistration(registered.id, () => this.guard.assertOwned());
     const enrollment = await wago.createEnrollment(this.row.hardwareId, this.row.mqttServerId, () =>
       this.guard.assertOwned(),
     );
@@ -234,14 +232,11 @@ export class Attempt {
     await this.patch({ managementControllerId: controller.id });
     await storage.controllers.update({ id: controller.id }, { controllerModel: this.row.controllerModel });
     const code = context.secrets.decrypt((this.row.pairingCode ?? '').slice(VERIFIER_PREFIX.length));
-    await wago.claim(
-      controller.id,
-      this.row.controllerName ?? this.row.targetHost,
-      code,
-      this.row.mqttServerId,
-      () => this.guard.assertOwned(),
-      { automatic: true },
-    );
+    const { controllerName, targetHost, mqttServerId } = this.row;
+    const claim = () =>
+      wago.claim(controller.id, controllerName ?? targetHost, code, mqttServerId, () => this.guard.assertOwned());
+    const principal = storedPrincipal(this.row.initiatingPrincipal);
+    await (principal ? new WagoAudit(context).run(principal, controller.id, 'claim', {}, claim) : claim());
     await this.patch({ pairingCode: null });
     await this.waitFor(() => managed.live(controller.id, since));
     await this.run(login, runtimeBundleAcceptScript());
@@ -294,17 +289,14 @@ export class Attempt {
       return;
     }
     const setupKey = this.row.setupKey ? this.secret(this.row.setupKey) : null;
-    const { retained } = await ownLogins(context, storage, address, fingerprint);
-    const login = await openRoot({ host: address, fingerprint, setupKey, retained }, managed, this.guard);
-    await this.run(login, resetScript(), { timeoutMs: 12 * 60_000 });
-    await sleep(POLL_MS * 2, this.guard.signal);
-    // Only a root password Attraccess itself chose is replaced; one the person knows stays.
-    if ((await retainedAccess(storage, address, fingerprint)).length) {
-      await this.run(login, stockRootPasswordScript());
-      await this.run({ ...login, user: 'root', auth: { password: WAGO_STOCK_ROOT_PASSWORD } }, 'true\n');
-      for (const access of await retainedAccess(storage, address, fingerprint))
-        await storage.managedAccess.delete({ sessionId: access.sessionId });
-    }
-    await this.run(login, removeKeyScript());
+    const { retained } = await ownLogins(context, storage, this.identity);
+    // A setup of an earlier Attraccess has no key; its controller may still have the factory login.
+    const passwords = setupKey ? [] : [FACTORY_LOGIN];
+    const login = await openRoot({ host: address, fingerprint, setupKey, retained, passwords }, managed, this.guard);
+    await this.reset(login);
+    await this.dropRetainedAccess(login);
+    // The password just set replaces the one this login used.
+    const last = retained && 'password' in login.auth ? { ...login, auth: FACTORY_LOGIN } : login;
+    await this.run(last, removeKeyScript());
   }
 }

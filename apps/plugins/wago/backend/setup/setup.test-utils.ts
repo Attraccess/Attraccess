@@ -21,6 +21,11 @@ export const controllerState = () => ({
   rootPasswords: ['wago'] as string[],
   keyInstalled: false,
   wago: true,
+  fingerprint: FINGERPRINT,
+  /** The password Attraccess gave root while it set the controller up. */
+  recovery: 'recovery-fixture-secret',
+  /** Every password the controller was sent. */
+  passwordsSeen: [] as string[],
   /** A script containing this text fails once with this output. */
   failOn: null as { contains: string; output: string; exitCode: number } | null,
   identity: fw31IdentityOutput(),
@@ -36,6 +41,7 @@ async function runScript(target: SshTarget, script: string, _options: ScriptOpti
   const { WagoSshError } = await import('../ssh/ssh-errors');
   const { ControllerCommandError } = await import('../ssh/session');
   if (controller.unreachable) throw new WagoSshError('unreachable');
+  if ('password' in target.auth) controller.passwordsSeen.push(target.auth.password);
   const allowed =
     'privateKey' in target.auth ? controller.keyInstalled : controller.rootPasswords.includes(target.auth.password);
   if (!allowed) throw new WagoSshError('authentication');
@@ -47,6 +53,7 @@ async function runScript(target: SshTarget, script: string, _options: ScriptOpti
   }
   if (script.includes('>> "$keys"')) controller.keyInstalled = true;
   else if (script.includes('mv "$keys.next" "$keys"')) controller.keyInstalled = false;
+  if (script.includes('| passwd root')) controller.rootPasswords = ['wago'];
   if (script.includes("printf 'IDENTITY")) return `IDENTITY\n${controller.identity}END_IDENTITY\n`;
   if (script.includes('uptime='))
     return `epoch=${Math.floor(Date.now() / 1000)}\nuptime=120.00\nboot=11111111-1111-4111-8111-111111111111\ntool=supported\n`;
@@ -58,9 +65,12 @@ export const sessionMock = () => ({
   runScript: jest.fn(runScript),
 });
 
+/** The waits between two looks at the controller, shortened. */
+export const sleepMock = () => ({ sleep: () => new Promise((resolve) => setTimeout(resolve, 5)) });
+
 export const hostIdentityMock = () => ({
   ...jest.requireActual<typeof import('../ssh/host-identity')>('../ssh/host-identity'),
-  scanHostKey: jest.fn(async () => ({ fingerprint: FINGERPRINT, label: 'ED25519', key: 'fixture' })),
+  scanHostKey: jest.fn(async () => ({ fingerprint: controller.fingerprint, label: 'ED25519', key: 'fixture' })),
   probeSshServer: jest.fn(async () => undefined),
 });
 
@@ -72,8 +82,9 @@ export const recogniseMock = () => ({
 /** The managed SSH access of a fixture controller, kept in the given tables. */
 export function managedFixture(tables: WagoStorage, secrets: { encrypt(value: string): string }) {
   return {
-    restoreBootstrapLogin: jest.fn(async () => null),
-    enrol: jest.fn(async (row: { id: number; targetHost: string; hostKeyFingerprint: string }) => {
+    restoreBootstrapLogin: jest.fn(async (): Promise<string | null> => null),
+    enrol: jest.fn(async (row: { id: number; targetHost: string; hostKeyFingerprint: string; hardwareId: string }) => {
+      controller.rootPasswords = [controller.recovery];
       await tables.managedAccess.insert({
         sessionId: row.id,
         controllerId: null,
@@ -82,7 +93,9 @@ export function managedFixture(tables: WagoStorage, secrets: { encrypt(value: st
         state: 'verified',
         token: 'fixture',
         keyFingerprint: 'fixture',
-        encryptedCredentials: secrets.encrypt(JSON.stringify({ recoveryPassword: 'recovery-fixture-secret' })),
+        encryptedCredentials: secrets.encrypt(
+          JSON.stringify({ recoveryPassword: controller.recovery, hardwareId: row.hardwareId }),
+        ),
       } as never);
     }),
     bind: jest.fn(async (sessionId: number, controllerId: number) => {
@@ -128,7 +141,7 @@ export function setupWorld() {
     notifications: { dispatch: jest.fn(async (message: unknown) => void output.push(message)) },
     hostData: { users: { getLocales: jest.fn(async () => new Map([[42, 'de']])) } },
     getMqttServerConfig: jest.fn(async () => broker),
-    getMqttCredentialProvisioning: () => ({ availableProviders: async () => [{ providerId: 'fixture' }] }),
+    getMqttCredentialProvisioning: jest.fn(() => ({ availableProviders: async () => [{ providerId: 'fixture' }] })),
   };
   const credentials = { password: 'mqtt-fixture-secret', claimSecret: 'claim-fixture-secret' };
   let enrollments = 0;
@@ -163,6 +176,9 @@ export function setupWorld() {
     revokeEnrollmentById: jest.fn(async () => undefined),
     claim: jest.fn(async (id: number, name: string) => {
       await tables.controllers.update({ id }, { name, trustState: 'claimed' });
+    }),
+    releaseRegistration: jest.fn(async (id: number) => {
+      await tables.controllers.update({ id }, { trustState: 'untrusted' });
     }),
     remove: jest.fn(async (id: number) => void (await tables.controllers.delete({ id }))),
   };

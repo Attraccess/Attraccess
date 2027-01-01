@@ -4,6 +4,7 @@ import { SETUP_STEPS, type SetupFailure, type SetupStep, type SetupView } from '
 import type { WagoManagedRuntimeService } from '../runtime/managed/service';
 import type { Credentials } from '../runtime/managed/contracts';
 import type { WagoCommissioningSessionRow, WagoManagedAccessRow, WagoStorage } from '../storage';
+import { isPlaceholderHostKey } from '../ssh/host-identity';
 import type { LoginCandidates } from './login';
 
 export const VERIFIER_PREFIX = 'encrypted:v1:';
@@ -41,16 +42,26 @@ export async function updateSetup(
   return row;
 }
 
-/** The newest access Attraccess kept for the controller at this address or with this host key. */
+/** The controller a lookup is about: where it answers, the host key it shows there, and its setup if it has one. */
+export interface ControllerIdentity {
+  host: string;
+  fingerprint: string;
+  setupId?: number;
+}
+
+/**
+ * The access Attraccess kept for this controller, newest first. Its host key tells the controller, not its address:
+ * another controller may have had that address before. Only WAGO's public placeholder key identifies nothing by itself.
+ */
 export async function retainedAccess(
   storage: WagoStorage,
-  host: string,
-  fingerprint: string,
+  { host, fingerprint, setupId }: ControllerIdentity,
 ): Promise<WagoManagedAccessRow[]> {
-  return storage.managedAccess.find({
-    where: { or: [{ host }, { fingerprint }] },
+  const rows = await storage.managedAccess.find({
+    where: { fingerprint },
     orderBy: [{ field: 'sessionId', direction: 'desc' }],
   });
+  return rows.filter((row) => row.host === host || row.sessionId === setupId || !isPlaceholderHostKey(fingerprint));
 }
 
 export function retainedCredentials(context: PluginContext, row: WagoManagedAccessRow): Credentials | null {
@@ -65,11 +76,10 @@ export function retainedCredentials(context: PluginContext, row: WagoManagedAcce
 export async function ownLogins(
   context: PluginContext,
   storage: WagoStorage,
-  host: string,
-  fingerprint: string,
+  identity: ControllerIdentity,
 ): Promise<Pick<LoginCandidates, 'retained'> & { hardwareId: string | null }> {
-  for (const row of await retainedAccess(storage, host, fingerprint)) {
-    const credentials = row.fingerprint === fingerprint ? retainedCredentials(context, row) : null;
+  for (const row of await retainedAccess(storage, identity)) {
+    const credentials = retainedCredentials(context, row);
     if (credentials)
       return {
         retained: { row, recoveryPassword: credentials.recoveryPassword },

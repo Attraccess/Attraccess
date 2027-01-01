@@ -30,4 +30,28 @@ describe('setups an earlier Attraccess left unfinished', () => {
     expect(closed?.state).toBe(after);
     expect(!!closed?.erasedAt).toBe(changed);
   });
+
+  it('names the reason, and revokes the enrollment that was never used', async () => {
+    const { tables } = createWagoTestStorage();
+    const revokeEnrollmentById = jest.fn().mockRejectedValue(new Error('broker unavailable'));
+    const { id } = await tables.commissioningSessions.insert(
+      row('awaiting_discovery', { enrollmentId: 5, pairingCode: 'sealed' }) as never,
+    );
+    const logger = { warn: jest.fn() };
+    await closeUnfinishedSetups({ logger } as never, tables, { revokeEnrollmentById } as never);
+    expect(revokeEnrollmentById).toHaveBeenCalledWith(5);
+    expect(logger.warn).toHaveBeenCalled();
+    const closed = await tables.commissioningSessions.get(id);
+    expect(closed).toMatchObject({ state: 'failed', pairingCode: null });
+    expect(JSON.parse(closed?.failure ?? '')).toMatchObject({ code: 'interrupted-by-update', step: 'check' });
+  });
+
+  it('asks nobody to repeat a setup whose controller another setup finished', async () => {
+    const { tables } = createWagoTestStorage();
+    const done = await tables.commissioningSessions.insert(row('completed', { hardwareId: 'cc100-door' }) as never);
+    const open = await tables.commissioningSessions.insert(row('delivering', { hardwareId: 'cc100-door' }) as never);
+    await closeUnfinishedSetups({ logger: { warn: jest.fn() } } as never, tables, {} as never);
+    expect(await tables.commissioningSessions.get(open.id)).toMatchObject({ state: 'stopped', failure: null });
+    expect((await tables.commissioningSessions.get(done.id))?.state).toBe('completed');
+  });
 });

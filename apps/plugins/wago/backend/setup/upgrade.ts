@@ -28,14 +28,17 @@ export async function closeUnfinishedSetups(
         context.logger.warn(`WAGO setup ${row.id}: the unused enrollment could not be revoked.`);
       });
     const failure: SetupFailure = { code: 'interrupted-by-update', step: 'check', exitCode: null, at: now };
-    const revoked = state === 'revoked';
+    // Another setup finished this controller: what this one still had open is no longer needed.
+    const over =
+      state === 'revoked' ||
+      !!(await storage.commissioningSessions.count({ hardwareId: row.hardwareId, state: 'completed' }));
     // The old setup held a token for as long as its preparation or installation was on the controller.
     const changed = INSTALLED.includes(state) || !!row.deliveryToken || !!row.dockerProvisionToken;
     await storage.commissioningSessions.update(
       { id: row.id },
       {
-        state: revoked ? 'stopped' : 'failed',
-        failure: revoked ? null : JSON.stringify(failure),
+        state: over ? 'stopped' : 'failed',
+        failure: over ? null : JSON.stringify(failure),
         pairingCode: null,
         erasedAt: row.erasedAt ?? (changed ? now : null),
         updatedAt: now,

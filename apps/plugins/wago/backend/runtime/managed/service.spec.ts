@@ -438,6 +438,8 @@ describe('managed enrolment and durable credential lifecycle', () => {
     expect(await service.recoverPassword(1, principal)).toEqual({ password: first.recoveryPassword });
     expect(await service.status(100)).toEqual({
       sessionId: null,
+      address: null,
+      firmware: null,
       management: 'reenrol_required',
       keyFingerprint: null,
       update: null,
@@ -622,16 +624,16 @@ describe('managed enrolment and durable credential lifecycle', () => {
       expect(await leaseOwner()).toBeNull();
     });
 
-    it('recommits the managed key through the proven root login while the receipt is open', async () => {
+    it('asks for a new setup while password login is open', async () => {
       answer({ 'access-status': 'open\n' });
-      await service.retryAccess(1);
+      await expect(service.retryAccess(1)).rejects.toThrow('set it up again');
       expect(rootProbe).toHaveBeenCalledWith(
         session().targetHost,
         session().hostKeyFingerprint,
         JSON.parse(decrypt(await storedEnvelope(store))).recoveryPassword,
       );
-      expect(headers()).toEqual(['proof', 'access-status', 'access-key-commit', 'proof']);
-      expect((await accessStatus()).management).toBe('verified');
+      expect(headers()).toEqual(['proof', 'access-status']);
+      expect((await accessStatus()).management).toBe('recovery_required');
       expect(await leaseOwner()).toBeNull();
     });
 

@@ -7,6 +7,7 @@ import { wagoCc100IdentityRead } from '../host/firmware-identity';
 import { managedAccountPreflight } from '../runtime/managed/provisioning/provision';
 import { runtimeBundleStagingCapacityPreflightScript } from '../runtime/install';
 import { runtimeRemovalScript } from '../runtime/decommission';
+import { hostKeyReloadScript } from '../ssh/host-key-replacement';
 import { shellQuote } from '../ssh/quote';
 
 const PATH = 'PATH=/usr/sbin:/usr/bin:/sbin:/bin\nexport PATH\n';
@@ -68,6 +69,11 @@ test -f /etc/specific/rtsversion || fail controller-tools
 ${requireAll(managedAccountPreflight, 'controller-tools')}
 ( ${runtimeBundleStagingCapacityPreflightScript(bundleBytes, '', true)}
 ) >&2
+# The firmware's Docker does not start from an SD card; the preparation would only find out after the erase.
+if ! test -e /etc/rc.d/S99_docker || ! timeout -k 5 45 docker info >/dev/null 2>&1; then
+  medium=$(timeout -k 5 10 /etc/config-tools/get_filesystem_data active-partition-medium 2>/dev/null) || medium=
+  test "$medium" != sd-card || fail sd-card
+fi
 ${brokerCheck(broker, now)}
 `;
 }
@@ -92,6 +98,8 @@ ${ROOT_KEYS}
 mkdir -p "$home/.ssh"
 chmod 0700 "$home/.ssh"
 ${DROP_KEY}
+# A last key without a line break would otherwise become one line with this one, and be removed with it.
+if test -s "$keys" && test -n "$(tail -c 1 "$keys")"; then printf '\\n' >> "$keys"; fi
 printf '%s ${KEY_COMMENT}\\n' ${shellQuote(publicKey)} >> "$keys"
 chmod 0600 "$keys"
 sync
@@ -118,11 +126,12 @@ umask 077
 ${PATH}${fail}
 base=/etc/attraccess-wago-management
 if test -d "$base" && test ! -L "$base"; then
-  restart=
-  if test -f "$base/dropbear.previous" && test ! -L "$base/dropbear.previous"; then
-    cp "$base/dropbear.previous" /etc/init.d/dropbear
-    chmod 0755 /etc/init.d/dropbear
-    restart=1
+  if test -f "$base/dropbear.previous" && test ! -L "$base/dropbear.previous" &&
+    test "$(sha256sum < "$base/dropbear.previous")" != "$(sha256sum < /etc/init.d/dropbear)"; then
+    touch "$base/dropbear.reload"
+    cp "$base/dropbear.previous" /etc/init.d/dropbear.next
+    chmod 0755 /etc/init.d/dropbear.next
+    mv /etc/init.d/dropbear.next /etc/init.d/dropbear
   fi
   rm -f /etc/rc.d/S01_attraccess_recovery /etc/rc.d/S99_zy_attraccess_recovery /etc/sudoers.d/attraccess-wago /usr/sbin/attraccess-wago-management
   if test -f "$base/owned-account"; then
@@ -134,9 +143,6 @@ if test -d "$base" && test ! -L "$base"; then
     fi
     rm -rf /home/attraccess
   fi
-  rm -rf "$base"
-  # Detached, because the restart may end the session that asked for it.
-  if test -n "$restart"; then nohup sh -c 'sleep 2; /etc/init.d/dropbear restart' </dev/null >/dev/null 2>&1 & fi
 fi
 if command -v docker >/dev/null && ! timeout -k 5 45 docker info >/dev/null 2>&1; then
   timeout -k 5 90 /etc/config-tools/config_docker activate >/dev/null 2>&1 || :
@@ -144,6 +150,13 @@ fi
 (
 ${runtimeRemovalScript()}
 ) >/dev/null
+# Last, because the restart ends this session, and a repeated run must still find that it is needed.
+if test -e "$base/dropbear.reload"; then
+  rm -rf "$base"
+  sync
+${hostKeyReloadScript()}  exit 0
+fi
+rm -rf "$base"
 sync
 `;
 }

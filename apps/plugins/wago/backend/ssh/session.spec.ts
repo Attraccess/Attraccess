@@ -53,7 +53,9 @@ describe('a script on the controller', () => {
     expect(failure).toBeInstanceOf(ControllerCommandError);
     expect(failure).toMatchObject({ exitCode: 7, timedOut: true });
     jest.mocked(run).mockResolvedValue(finished({ code: null, stopped: 'missing' }));
-    await expect(runScript(root, 'true', { timeoutMs: 1000 })).rejects.toMatchObject({ name: expect.any(String) });
+    await expect(runScript(root, 'true', { timeoutMs: 1000 })).rejects.toMatchObject({
+      failure: 'tools-missing',
+    });
     jest.mocked(run).mockResolvedValue(finished({ code: 255, stderr: 'Permission denied (publickey).' }));
     await expect(runScript(root, 'true', { timeoutMs: 1000 })).rejects.not.toBeInstanceOf(ControllerCommandError);
   });

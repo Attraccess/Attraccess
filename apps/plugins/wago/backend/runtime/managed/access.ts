@@ -163,9 +163,8 @@ export abstract class WagoManagedRuntimeAccess extends WagoManagedRuntimeEnrollm
         status === 'open\n' &&
         (await rootLoginAccepted(access.host, access.fingerprint, this.credentials(access).recoveryPassword))
       ) {
-        await this.setActiveState(sessionId, 'verified');
-        await this.connection(access, `access-key-commit ${access.token}`, operation.signal);
-        await this.prove(access, operation.signal);
+        // Securing it again takes a restart, which only a setup does.
+        throw new ConflictException('Password login is open on this controller. Remove it and set it up again');
       } else throw new ConflictException('Wait for the SSH-policy watchdog to restore access before retrying');
     } finally {
       clearTimeout(timer);
@@ -210,19 +209,27 @@ export abstract class WagoManagedRuntimeAccess extends WagoManagedRuntimeEnrollm
 
   /**
    * Returns the root password that bootstrap SSH accepts, or null. A hardened controller first restores that policy
-   * through the managed key; one that an earlier attempt already cleaned up accepts a password right away.
+   * through the managed key; one that an earlier attempt already cleaned up accepts a password right away. `host` is
+   * where the controller is now, when its address changed.
    */
   async restoreBootstrapLogin(
     access: WagoManagedAccess,
     recoveryPassword: string,
     guard: CommissioningOperationGuard,
+    host = access.host,
   ): Promise<string | null> {
-    const restoring = await this.connection(access, `access-restore ${access.token}`, guard.signal).then(
+    const restoring = await this.connection(
+      access,
+      `access-restore ${access.token}`,
+      guard.signal,
+      undefined,
+      host,
+    ).then(
       () => true,
       () => false,
     );
     return this.awaitRootLogin(
-      access,
+      { host, fingerprint: access.fingerprint },
       [recoveryPassword, WAGO_STOCK_ROOT_PASSWORD],
       guard.signal,
       restoring ? 30_000 : 0,
@@ -235,7 +242,7 @@ export abstract class WagoManagedRuntimeAccess extends WagoManagedRuntimeEnrollm
    * or null. Without a wait it probes once, for a controller whose bootstrap SSH is already back.
    */
   private async awaitRootLogin(
-    access: WagoManagedAccess,
+    access: Pick<WagoManagedAccess, 'host' | 'fingerprint'>,
     candidates: string[],
     signal: AbortSignal,
     wait: number,

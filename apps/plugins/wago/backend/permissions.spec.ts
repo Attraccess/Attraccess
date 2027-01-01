@@ -3,6 +3,7 @@ import { GUARDS_METADATA, METHOD_METADATA, PATH_METADATA } from '@nestjs/common/
 import { Reflector } from '@nestjs/core';
 import {
   AUTH_EXTENSION,
+  MCP_EXCLUDE_EXTENSION,
   EffectivePermissionsGuard,
   type AuthenticatedUser,
   type PluginContext,
@@ -104,6 +105,13 @@ describe('WAGO permissions: resources.update is the only permission', () => {
       });
     },
   );
+
+  it('offers no setup endpoint as an MCP tool, for they take the login of a PLC and erase it', () => {
+    const setup = controllers.find((type) => type.name === 'WagoSetupController') as Type;
+    expect(Reflect.getMetadata(SWAGGER_EXTENSIONS, setup)?.[MCP_EXCLUDE_EXTENSION]).toMatchObject({
+      reason: expect.any(String),
+    });
+  });
 
   it('authorizes every live-update channel for resource managers only', async () => {
     expect(pluginModule.providers).toContain(WagoLiveUpdatesService);

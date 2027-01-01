@@ -8,6 +8,7 @@ import { Readable } from 'node:stream';
 import type { WagoManagedAccess } from '../access.entity';
 import { MANAGEMENT_USERNAME } from '../provisioning/provision';
 import { restoreManagementKey } from '../key';
+import { isPrivateIpv4 } from '../../../../shared/private-address';
 import {
   isPinnableHostKeyType,
   PINNABLE_HOST_KEY_SCAN_TYPES,
@@ -152,17 +153,7 @@ export async function managedSsh(
 ): Promise<string> {
   if (!/^[a-z-]+ [a-f0-9]{32}(?: [A-Za-z0-9:/@_.+=-]+){0,5}$/.test(header) || header.length > 1024)
     throw new Error('Invalid managed operation');
-  const address = access.host.split('.').map(Number);
-  if (
-    address.length !== 4 ||
-    address.some((value) => !Number.isInteger(value) || value < 0 || value > 255) ||
-    !(
-      address[0] === 10 ||
-      (address[0] === 172 && address[1] >= 16 && address[1] <= 31) ||
-      (address[0] === 192 && address[1] === 168)
-    )
-  )
-    throw new Error('Invalid managed target');
+  if (!isPrivateIpv4(access.host)) throw new Error('Invalid managed target');
   const identity = restoreManagementKey(privateKey, access.keyFingerprint);
   const directory = await mkdtemp(join(tmpdir(), 'attraccess-managed-ssh-'));
   let agent: ReturnType<typeof spawn> | undefined;
