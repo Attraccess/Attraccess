@@ -12,7 +12,7 @@ export function LoginFormHeader({ signingInAs }: Readonly<{ signingInAs?: string
     <div className="space-y-2">
       <h1 className="text-3xl font-bold">{t('twoFactorTitle')}</h1>
       <p className="text-muted">
-        {t('signingInAs')} <strong className="break-all">{signingInAs}</strong>
+        {t('signingInAs')} <strong className="wrap-anywhere">{signingInAs}</strong>
       </p>
     </div>
   );

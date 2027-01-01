@@ -34,7 +34,7 @@ export function RegistrationConfirmation({ email, username, password }: Readonly
         </h1>
         <p>
           {t('lead')}{' '}
-          <strong className="break-all" data-cy="registration-confirmation-email">
+          <strong className="wrap-anywhere" data-cy="registration-confirmation-email">
             {currentEmail}
           </strong>
         </p>
