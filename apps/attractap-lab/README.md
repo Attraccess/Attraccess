@@ -545,6 +545,9 @@ deployments). With a prebuilt `READER_IMAGE` the tests skip unless
   secure lab reader, one signed with a foreign key (refused at the end of the
   download, by the same esp_ota_end path a flipped byte takes). Each time the reader
   keeps its version, restarts and pairs without a new approval.
+- Another image offered during a download: the reader aborts and restarts to take it.
+- After every aborted update the reader must report `SW` as the reason of its own
+  restart, and the server must have no new crash report.
 - The good image installs; the reader boots the new version, reports it to the
   API and stays paired. The test leaves the reader on the new version.
 - During the download the test asks the screen for its widget list every few

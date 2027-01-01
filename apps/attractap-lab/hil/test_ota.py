@@ -39,6 +39,8 @@ UNDERRUN = re.compile(r"LCD underrun")
 CAMERA_EVERY_SECONDS = 8
 # A download takes 20 s or more; this far in, the reader's Wi-Fi is reconnected once.
 WIFI_DROP_AFTER_SECONDS = 8
+# A reader with a crash to report sends the report right after it told the server its firmware.
+CRASH_REPORT_SECONDS = 8
 RESUMED = "Resuming OTA update at"
 # Image kinds whose checksum and appended SHA-256 are intact, so the reader refuses them for the signature.
 SIGNATURE_ONLY = ("wrong-signature",)
@@ -95,6 +97,24 @@ def wait_for_api_version(api, admin, reader, version, timeout=180):
         time.sleep(2)
 
 
+def crash_reports(api, reader):
+    rows, _ = api.sql('SELECT id, "resetReason" FROM attractap_crash_report WHERE "attractapId" = ? ORDER BY id',
+                      reader["id"])
+    return rows
+
+
+def expect_planned_restart(api, reader, wire, wire_mark, reports_before):
+    """After an aborted update the reader restarts itself: a software reset, which is no crash.
+
+    Read from what the reader tells the server when it is back: its console does not survive the restart, and a
+    reset by the harness would hide the reason behind its own ("USB").
+    """
+    info = wire.wait_for(wire_mark, "READER_FIRMWARE_INFO", "r2s", 90)["payload"]
+    assert info["resetReason"] == "SW", f"the aborted update ended in a {info['resetReason']} reset"
+    time.sleep(CRASH_REPORT_SECONDS)
+    assert crash_reports(api, reader) == reports_before, "the aborted update was reported as a crash"
+
+
 def boot_cleanly_on(target, reader, version, api, admin):
     """Reset the reader and check from its boot log that it runs ``version`` and is still paired.
 
@@ -116,13 +136,16 @@ def boot_cleanly_on(target, reader, version, api, admin):
 # byte, a bad signature) takes the same abort path in the firmware; the secure lab reader proves it with a foreign
 # signature, which also shows the signature check on update is on. Each full image costs a whole download.
 @pytest.mark.parametrize("kind", ["bad-magic", "wrong-signature"])
-def test_rejected_image_leaves_the_reader_on_the_old_version(kind, target, reader, ota, images, api, admin, artifacts):
+def test_rejected_image_leaves_the_reader_on_the_old_version(kind, target, reader, ota, images, api, admin, wire,
+                                                             artifacts):
     if kind not in images:
         pytest.skip(f"{kind} images only exist for secure lab readers")
     console = reader["console"]
+    reports = crash_reports(api, reader)
     mark = start_update(target, reader, ota, images[kind])
     try:
         refusal = console.expect(r"OTA aborted: ([^\r\n]*)", mark, UPDATE_TIMEOUT).group(1).decode()
+        wire_mark = wire.mark()
     finally:
         stop_offering(ota)
     (artifacts / f"ota-rejected-{kind}.txt").write_text(refusal + "\n")
@@ -134,9 +157,26 @@ def test_rejected_image_leaves_the_reader_on_the_old_version(kind, target, reade
         assert "Secure boot signature verification failed" in log and "image valid, signature bad" in log, kind
     assert "Firmware update complete" not in console.since(mark)
     # The reader restarts itself a few seconds after the refusal; a clean boot then shows the version it kept.
-    time.sleep(10)
+    expect_planned_restart(api, reader, wire, wire_mark, reports)
     after = boot_cleanly_on(target, reader, ota["base"], api, admin)
     assert not re.search(version_pattern(ota["version"]), console.since(after))
+
+
+def test_other_image_during_an_update_restarts_the_reader(target, reader, ota, images, api, admin, wire):
+    """The server offers another image while one is being downloaded: the reader aborts and restarts to take it."""
+    console = reader["console"]
+    reports = crash_reports(api, reader)
+    mark = start_update(target, reader, ota, images["good"])
+    try:
+        time.sleep(3)
+        ota_images.offer(ota["directory"], ota_images.with_version(ota["definition"], ota["version"] + "x"))
+        send_reader_wifi(target, PIN)  # the server offers the image again when the reader reconnects
+        console.expect(r"OTA aborted: Different firmware offered mid-update", mark, 120)
+        wire_mark = wire.mark()
+    finally:
+        stop_offering(ota)
+    expect_planned_restart(api, reader, wire, wire_mark, reports)
+    boot_cleanly_on(target, reader, ota["base"], api, admin)
 
 
 def test_update_to_the_new_version(target, reader, ota, images, api, admin, screenshot, artifacts):
