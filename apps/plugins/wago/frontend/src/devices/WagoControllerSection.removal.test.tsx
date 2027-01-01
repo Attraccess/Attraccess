@@ -1,8 +1,10 @@
 import { PluginApiError } from '@attraccess/plugins-frontend-sdk';
 import { useTranslationState } from '@attraccess/plugins-frontend-ui';
 import type { QueryClient } from '@tanstack/react-query';
-import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { MemoryRouter } from 'react-router-dom';
+import { ControllerRemovedPage } from '../controllers/ControllerRemovedPage';
 import { createQueryClient, resetWagoApi, wagoApi as api } from './wagoController.test-fixture';
 import { mountCard } from './controllerCard.test-fixture';
 
@@ -49,18 +51,25 @@ describe('removal', () => {
     await waitFor(() => expect(navigate).toHaveBeenCalledWith('/devices'));
   });
 
-  it('names the MQTT login that still works before leaving the page', async () => {
-    api.removeController.mockResolvedValue({
-      leftoverLogins: [{ server: 'Workshop MQTT', username: 'wago-controller-fixture' }],
-    });
+  it('leaves for the page that names the MQTT logins that still work', async () => {
+    const logins = [{ server: 'Workshop MQTT', username: 'wago-controller-fixture' }];
+    api.removeController.mockResolvedValue({ leftoverLogins: logins });
     await mountCard(client);
-    api.listControllers.mockResolvedValue([]);
     await confirmRemoval();
+    await waitFor(() => expect(navigate).toHaveBeenCalledWith('/wago/removed', { state: { logins } }));
+  });
+
+  it('names those logins there and goes on to the device list', async () => {
+    const logins = [{ server: 'Workshop MQTT', username: 'wago-controller-fixture' }];
+    render(
+      <MemoryRouter initialEntries={[{ pathname: '/wago/removed', state: { logins } }]}>
+        <ControllerRemovedPage />
+      </MemoryRouter>,
+    );
     const notice = await screen.findByRole('alertdialog', { name: 'Delete these MQTT logins by hand' });
     expect(within(notice).getByText('“wago-controller-fixture” on “Workshop MQTT”')).toBeTruthy();
-    expect(navigate).not.toHaveBeenCalled();
     fireEvent.click(within(notice).getByRole('button', { name: 'Close' }));
-    expect(navigate).toHaveBeenCalledWith('/devices');
+    expect(navigate).toHaveBeenCalledWith('/devices', { replace: true });
   });
 
   it('names the flows that use the controller before removing it', async () => {

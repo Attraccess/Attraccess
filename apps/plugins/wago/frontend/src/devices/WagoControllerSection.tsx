@@ -1,12 +1,10 @@
-import { Button, StatusAlert, StatusDialog, TableDataLoadingIndicator } from '@attraccess/plugins-frontend-ui';
+import { Button, StatusAlert, TableDataLoadingIndicator } from '@attraccess/plugins-frontend-ui';
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import type { LeftoverLogin } from '../../../shared/management';
 import { useControllersQuery, useManagementQuery, useSetupsQuery } from '../api/queries';
 import { ChangeConnectionDialog } from '../controllers/ChangeConnectionDialog';
 import { ControllerDetails } from '../controllers/ControllerDetails';
 import { ControllerRemoveActions } from '../controllers/ControllerRemoveActions';
-import { LeftoverLoginList } from '../controllers/LeftoverLoginList';
 import { RootPasswordButton } from '../controllers/RootPasswordButton';
 import { useWagoTranslations } from '../i18n';
 
@@ -25,25 +23,10 @@ export function WagoControllerSection({ deviceId }: WagoControllerSectionProps) 
   const managementQuery = useManagementQuery(controller?.id ?? 0, claimed);
   const management = claimed ? managementQuery.data : undefined;
   const [changing, setChanging] = useState(false);
-  // Kept here: the notice must outlive the removed controller.
-  const [leftovers, setLeftovers] = useState<LeftoverLogin[]>([]);
-
-  const leftoverNotice = (
-    <StatusDialog
-      isOpen={leftovers.length > 0}
-      status="warning"
-      title={t('remove.leftoverTitle')}
-      onClose={() => navigate('/devices')}
-    >
-      <LeftoverLoginList logins={leftovers} />
-    </StatusDialog>
-  );
 
   if (controllersQuery.isPending) return <TableDataLoadingIndicator />;
   if (!controller)
-    return leftovers.length > 0 ? (
-      leftoverNotice
-    ) : (
+    return (
       <StatusAlert status={controllersQuery.isError ? 'danger' : 'warning'}>
         {controllersQuery.isError && controllersQuery.error instanceof Error
           ? controllersQuery.error.message
@@ -92,7 +75,9 @@ export function WagoControllerSection({ deviceId }: WagoControllerSectionProps) 
         {claimed && <RootPasswordButton key={controller.id} controllerId={controller.id} />}
         <ControllerRemoveActions
           controller={controller}
-          onRemoved={(logins) => (logins.length ? setLeftovers(logins) : navigate('/devices'))}
+          onRemoved={(logins) =>
+            logins.length ? navigate('/wago/removed', { state: { logins } }) : navigate('/devices')
+          }
         />
       </div>
       {changing && management && (
@@ -102,7 +87,6 @@ export function WagoControllerSection({ deviceId }: WagoControllerSectionProps) 
           onClose={() => setChanging(false)}
         />
       )}
-      {leftoverNotice}
     </div>
   );
 }
