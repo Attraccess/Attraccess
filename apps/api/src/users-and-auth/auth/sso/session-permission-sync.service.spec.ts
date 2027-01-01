@@ -5,6 +5,8 @@ import { SSOProviderType, SsoSessionContext } from '@attraccess/application-mode
 import { SsoSessionPermissionSyncService } from './session-permission-sync.service';
 import { SessionPermissionResyncer, SessionRejectedError } from './session-permission-sync';
 import { SessionService } from '../session.service';
+import { LicenseError, LicenseService } from '../../../license/license.service';
+import { LicenseRefusalCode } from '@attraccess/application-models';
 import { MetricsService } from '../../../metrics/metrics.service';
 import { LogoutSession } from '../session-store/session-store';
 import type { EventEmitter2 } from '@nestjs/event-emitter';
@@ -34,6 +36,7 @@ describe('SsoSessionPermissionSyncService', () => {
   let providerTtl: number | null;
   let service: SsoSessionPermissionSyncService;
 
+  const license = { verifyLicense: jest.fn() };
   const session = (ssoContext: SsoSessionContext | null = context()): LogoutSession => ({ id: '11', ssoContext });
   const build = (resyncers: SessionPermissionResyncer[]) =>
     new SsoSessionPermissionSyncService(
@@ -41,6 +44,7 @@ describe('SsoSessionPermissionSyncService', () => {
       metrics as unknown as MetricsService,
       resyncers,
       audit as unknown as AuditRecorder,
+      license as unknown as LicenseService,
     );
 
   beforeEach(() => {
@@ -284,6 +288,13 @@ describe('SsoSessionPermissionSyncService', () => {
     expect(await service.syncIfDue(session(context(now - 5 * 60_000)), 7, { force: true })).toBe('unchanged');
   });
 
+  it('asks the provider nothing while SSO is missing, and keeps the session', async () => {
+    license.verifyLicense.mockRejectedValueOnce(new LicenseError('off', LicenseRefusalCode.ModuleDisabled));
+    expect(await service.syncIfDue(session(), 7)).toBe('skipped');
+    expect(resyncer.resync).not.toHaveBeenCalled();
+    expect(sessionService.revokeLogoutSession).not.toHaveBeenCalled();
+  });
+
   it('never throws when the provider lookup fails', async () => {
     resyncer.loadProvider.mockRejectedValue(new Error('database is locked'));
     expect(await service.syncIfDue(session(), 7)).toBe('skipped');
@@ -296,6 +307,7 @@ describe('SsoSessionPermissionSyncService', () => {
         metrics as unknown as MetricsService,
         [resyncer],
         audit as unknown as AuditRecorder,
+        license as unknown as LicenseService,
         { emit } as unknown as EventEmitter2,
       );
 

@@ -6,6 +6,7 @@ import { SSOProviderOIDCConfiguration } from '@attraccess/database-entities';
 import { SSOProviderType, SsoSessionContext } from '@attraccess/application-models';
 import { OidcTokenVerifier } from './oidc-token-verifier.service';
 import { SsoLogoutService } from '../sso-logout.service';
+import type { LicenseService } from '../../../../license/license.service';
 import { SessionService } from '../../session.service';
 import { SSOService } from '../sso.service';
 import { SessionStore } from '../../session-store/session-store';
@@ -100,6 +101,7 @@ describe('Signed OIDC logout with a local discovery/JWKS provider', () => {
       { decrypt: (value: string) => value } as EncryptionService,
       verifier,
       {} as ModuleRef,
+      { verifyLicense: async () => ({}) } as unknown as LicenseService,
     );
   });
   const token = async (overrides: JWTPayload = {}, kid = 'first', signingKey = key.privateKey, algorithm = 'RS256') => {
