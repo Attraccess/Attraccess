@@ -94,6 +94,10 @@ function printerToOpen(offered: PrinterStanding[], asked: number | null, last: n
   return known ?? (offered.length === 1 ? offered[0].id : null);
 }
 
+/** Whose file it is; one's own until the server says otherwise. */
+const ownerOf = (head: ProjectHead | undefined) =>
+  head?.isOwn === false ? { isOwn: false, owner: head.owner } : { isOwn: true, owner: null };
+
 /** What is to be told about the open file that the editor cannot know. */
 function PageNotes({
   otherShown,
@@ -182,8 +186,7 @@ function FilePage({ fileId, named, from }: { fileId: number; named: string | nul
         key={`${fileId}:${view.data.printerId}`}
         project={view.data}
         context={context.known}
-        isOwn={head.data?.isOwn !== false}
-        owner={head.data?.isOwn === false ? head.data.owner : null}
+        {...ownerOf(head.data)}
         isNewHere={view.data.isNew && before !== null && before !== view.data.printerId}
         isChanged={shown.before !== null}
         backTo={list}

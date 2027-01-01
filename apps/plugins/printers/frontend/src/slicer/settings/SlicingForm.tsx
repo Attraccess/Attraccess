@@ -37,6 +37,20 @@ const isProcessLost = (draft: SetupDraft, options: ReadonlyMap<string, MachineOp
       }),
   );
 
+/** Why the setup cannot be saved as it is. */
+function SetupProblem({ isGone, isIncomplete, isSetUp }: { isGone: boolean; isIncomplete: boolean; isSetUp: boolean }) {
+  const { t } = usePrinterTranslations();
+  if (isGone) return <StatusAlert role="alert" status="warning" title={t('slicer.setup.goneWarning')} />;
+  if (!isIncomplete) return null;
+  return (
+    <StatusAlert
+      role="alert"
+      status="warning"
+      title={t(isSetUp ? 'slicer.setup.incomplete' : 'slicer.setup.missing')}
+    />
+  );
+}
+
 export function SlicingForm({
   printerId,
   view,
@@ -189,14 +203,11 @@ export function SlicingForm({
               )
             );
           })}
-          {gone && <StatusAlert role="alert" status="warning" title={t('slicer.setup.goneWarning')} />}
-          {!gone && !setup && !failure && (isRead || draft.machines.length === 0) && (
-            <StatusAlert
-              role="alert"
-              status="warning"
-              title={t(view.setup ? 'slicer.setup.incomplete' : 'slicer.setup.missing')}
-            />
-          )}
+          <SetupProblem
+            isGone={gone}
+            isIncomplete={!setup && !failure && (isRead || draft.machines.length === 0)}
+            isSetUp={!!view.setup}
+          />
           {message && (
             <StatusAlert
               role={message.status === 'danger' ? 'alert' : undefined}
