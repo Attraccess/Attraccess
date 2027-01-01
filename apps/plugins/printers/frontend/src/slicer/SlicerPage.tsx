@@ -10,7 +10,6 @@ import { PrintersApiError } from '../api';
 import { usePrinterTranslations } from '../i18n';
 import { errorText } from '../shared/errorText';
 import { RefreshNotice } from '../shared/RefreshNotice';
-import { TitleBar } from './EditorHeader';
 import { LibraryList } from './LibraryList';
 import { LibraryNotices } from './LibraryNotices';
 import { Note } from './Note';
@@ -26,6 +25,7 @@ import {
   slicerPath,
   type PrinterStanding,
 } from './slicerApi';
+import { TitleBar } from './TitleBar';
 
 /** The id in the address, or null for anything that is none. */
 const idOf = (value: string | null | undefined): number | null =>

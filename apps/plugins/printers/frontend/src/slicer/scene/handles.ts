@@ -44,7 +44,8 @@ export function createHandles({ camera, canvas, scene, controls, draw }: Stage, 
 
   const rest = () => {
     if (!mesh) return;
-    mesh.geometry.computeBoundingBox();
+    // Once per shape, which comes as another geometry: this runs for every move of the part.
+    if (!mesh.geometry.boundingBox) mesh.geometry.computeBoundingBox();
     height = mesh.geometry.boundingBox?.max.z ?? 0;
     held.position.set(mesh.position.x, mesh.position.y, height / 2);
     held.quaternion.identity();
@@ -107,6 +108,10 @@ export function createHandles({ camera, canvas, scene, controls, draw }: Stage, 
       // A finger was nowhere before it came down.
       handles.pointerHover({ x, y, button: -1 } as never);
       return handles.axis !== null;
+    },
+    /** Ends a drag the system took away: the handles themselves only know of a finger that is lifted. */
+    release() {
+      handles.pointerUp(null);
     },
     /** Leaves the handles out of what `draws` draws. */
     without<T>(draws: () => T): T {

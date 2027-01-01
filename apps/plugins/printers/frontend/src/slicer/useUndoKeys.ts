@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react';
 
 /** Fields where the browser takes typed text back itself, and dialogs, which stand above what would change. */
 const OWN_UNDO =
-  'input, textarea, select, [contenteditable=""], [contenteditable=true], [role=dialog], [role=alertdialog]';
+  'input:not([type=checkbox], [type=radio], [type=range]), textarea, select, [contenteditable=""], [contenteditable=true], [role=dialog], [role=alertdialog]';
 
 /** Ctrl or Cmd with Z takes back, together with Shift it does again. */
 export function useUndoKeys(undo: () => void, redo: () => void): void {

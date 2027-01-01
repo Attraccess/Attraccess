@@ -49,7 +49,15 @@ const path = {
   truncated: false,
 };
 const layers = () => (
-  <LayerView path={path} error={null} volume={slicerNozzle.volume} filaments={[]} slots={[]} room={canvasRoom} />
+  <LayerView
+    path={path}
+    error={null}
+    onRetry={vi.fn()}
+    volume={slicerNozzle.volume}
+    filaments={[]}
+    slots={[]}
+    room={canvasRoom}
+  />
 );
 
 it.each([

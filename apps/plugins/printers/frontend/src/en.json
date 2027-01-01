@@ -465,7 +465,7 @@
       "settingsUsed": "Settings used",
       "supportsOn": "Supports on",
       "supportsOff": "Supports off",
-      "changedSettings": "{{number}} changed"
+      "changedSettings": "All settings: {{number}} changed"
     },
     "changed": {
       "title": "Changed elsewhere",
@@ -483,7 +483,8 @@
       "notSaved": "Your last change is not saved.",
       "saveAgain": "Save again",
       "objectCount": "Objects ({{number}})",
-      "someOutside": "Outside the plate"
+      "someOutside": "Outside the plate",
+      "empty": "The plate is empty. Add a model to slice."
     },
     "problem": {
       "off_bed": "{{name}} is outside the plate.",
@@ -495,7 +496,8 @@
       "nozzleGone": "The chosen nozzle is not offered any more. Choose another one.",
       "plateGone": "The chosen build plate is not offered any more. Choose another one.",
       "processGone": "The chosen printing profile is not offered any more. Choose another one.",
-      "filamentGone": "The filament profile “{{name}}” is not offered any more. Choose another one."
+      "filamentGone": "The filament profile “{{name}}” is not offered any more. Choose another one.",
+      "importedGone": "The imported filament profile chosen before is not offered any more. Choose another one."
     },
     "job": {
       "waiting": "Waiting to be sliced",
@@ -535,11 +537,11 @@
     },
     "profiles": {
       "title": "Imported profiles",
-      "help": "JSON files exported from OrcaSlicer: printer, process and filament profiles.",
+      "help": "JSON files exported from OrcaSlicer: printer, printing and filament profiles.",
       "kind": "Kind",
       "kinds": {
         "machine": "Printer",
-        "process": "Process",
+        "process": "Printing",
         "filament": "Filament"
       },
       "empty": "No imported profiles.",

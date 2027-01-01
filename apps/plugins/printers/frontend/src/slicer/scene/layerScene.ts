@@ -5,8 +5,10 @@ import type { LayerPath } from './meshData';
 import { createStage } from './stage';
 import { createTrackMaterial, ROUGH_INDICES, trackGeometry, type ColorBy } from './trackMaterial';
 
-/** Prints with more lines than this are drawn a little rougher while the view moves. */
+/** Prints with more lines than this are drawn a little rougher while the view or the slider moves. */
 const HEAVY = 150_000;
+/** So long after the last move they are drawn in full again. */
+const SETTLED_MS = 150;
 
 /** Where the print is, without what the printer does at the edge of the plate before it begins. */
 function boxOf({ features, feature, lines, layers }: LayerPath): Box3 {
@@ -38,12 +40,23 @@ export function createLayerScene(host: HTMLElement, volume: BuildVolume, path: L
   const box = boxOf(path);
   if (!box.isEmpty()) stage.lookAt(box);
 
-  if (path.feature.length > HEAVY) {
-    stage.controls.addEventListener('start', () => geometry.setDrawRange(0, ROUGH_INDICES));
-    stage.controls.addEventListener('end', () => {
+  const isHeavy = path.feature.length > HEAVY;
+  let settling: ReturnType<typeof setTimeout> | undefined;
+  const beRough = () => {
+    clearTimeout(settling);
+    geometry.setDrawRange(0, ROUGH_INDICES);
+  };
+  const settle = () => {
+    clearTimeout(settling);
+    settling = setTimeout(() => {
       geometry.setDrawRange(0, Infinity);
       stage.draw();
-    });
+    }, SETTLED_MS);
+  };
+  if (isHeavy) {
+    stage.controls.addEventListener('start', beRough);
+    // Later, as the wheel starts and ends at once with every notch.
+    stage.controls.addEventListener('end', settle);
   }
 
   return {
@@ -55,10 +68,15 @@ export function createLayerScene(host: HTMLElement, volume: BuildVolume, path: L
     upTo(layer: number) {
       const last = path.layers[Math.min(layer, path.layers.length - 1)];
       geometry.instanceCount = last ? last.start + last.count : 0;
+      if (isHeavy) {
+        beRough();
+        settle();
+      }
       stage.draw();
     },
     setInsets: stage.setInsets,
     dispose() {
+      clearTimeout(settling);
       geometry.dispose();
       dispose();
       stage.dispose();

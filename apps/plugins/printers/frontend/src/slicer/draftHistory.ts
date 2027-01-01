@@ -1,4 +1,5 @@
 // Taking changes of a file back and doing them again, since it was opened. Used by useDraft.
+import { canonical } from '../../../shared/slicer/revision';
 import type { PlateObject, SliceChoices } from '../../../shared/slicer/types';
 
 interface Draft {
@@ -25,9 +26,14 @@ export function record(history: DraftHistory, before: Draft, step?: string): Dra
   return { past: [...history.past, before].slice(-MAX_STEPS), future: [], open: step ?? null };
 }
 
+export const isSameDraft = (a: Draft, b: Draft): boolean => canonical(a) === canonical(b);
+
 export function stepBack({ past, future }: DraftHistory, now: Draft) {
-  const draft = past.at(-1);
-  return draft && { draft, history: { past: past.slice(0, -1), future: [...future, now], open: null } };
+  // A drag that was given up left everything as it was: that is no step to anybody.
+  let at = past.length - 1;
+  while (at >= 0 && isSameDraft(past[at], now)) at -= 1;
+  if (at < 0) return undefined;
+  return { draft: past[at], history: { past: past.slice(0, at), future: [...future, now], open: null } };
 }
 
 export function stepForward({ past, future }: DraftHistory, now: Draft) {

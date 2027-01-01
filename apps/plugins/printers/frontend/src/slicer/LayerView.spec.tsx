@@ -54,6 +54,7 @@ function Layers({ filaments = [], slots = [], room = canvasRoom }: Shown) {
         <LayerView
           path={path.data}
           error={path.error}
+          onRetry={() => void path.refetch()}
           volume={slicerNozzle.volume}
           filaments={filaments}
           slots={slots}

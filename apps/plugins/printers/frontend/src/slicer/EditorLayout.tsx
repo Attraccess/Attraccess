@@ -24,6 +24,10 @@ export interface Room {
 
 const PANEL_WIDTH = 360;
 const SHEET_BELOW = 640;
+/** How much of the height the notes may take beside open settings, and in a low window. */
+const NOTES_SHARE = 0.35;
+const LOW_NOTES_SHARE = 0.2;
+const LOW = 400;
 /** The tools in one column, with the closed list of parts below them. */
 const TOOLS_HEIGHT = 510;
 /** The same in two columns. */
@@ -36,7 +40,8 @@ export function EditorLayout({
   canvas,
   top,
   body,
-  foot,
+  notes,
+  action,
   summary,
   isPanelOpen,
   sheetLabel,
@@ -51,8 +56,10 @@ export function EditorLayout({
   top: ReactNode;
   /** The only part that scrolls. */
   body: ReactNode;
-  /** What is wrong and the main action, always in reach. */
-  foot: ReactNode;
+  /** What is to be known; scrolled by itself when that is much. */
+  notes: ReactNode;
+  /** The main action, always in sight. */
+  action: ReactNode;
   /** What the closed sheet says. */
   summary: ReactNode;
   isPanelOpen: boolean;
@@ -82,6 +89,22 @@ export function EditorLayout({
     cornerWidth: isSheet || isPanelOpen || free >= TOOLS_HEIGHT ? 0 : panelWidth + 12,
   };
 
+  const maxNotes = height ? Math.round(height * (height < LOW ? LOW_NOTES_SHARE : NOTES_SHARE)) : undefined;
+  const foot = (isBounded: boolean) => (
+    <div
+      className={`pr:flex pr:min-h-0 pr:flex-col pr:gap-3 pr:px-4 pr:py-3 ${isBounded ? 'pr:shrink-0 pr:border-t pr:border-border' : ''}`}
+    >
+      <div
+        style={{ maxHeight: isBounded ? maxNotes : undefined }}
+        className="pr:min-h-0 pr:overflow-y-auto pr:overscroll-contain pr:has-[>:empty]:hidden"
+        data-cy="printers-slicer-notes"
+      >
+        {notes}
+      </div>
+      <div className="pr:shrink-0">{action}</div>
+    </div>
+  );
+
   const sheetView = () => (
     <div
       ref={sheet}
@@ -108,7 +131,7 @@ export function EditorLayout({
           <div className="pr:min-h-0 pr:flex-1 pr:overflow-y-auto pr:overscroll-contain pr:px-4 pr:py-4">{body}</div>
         </div>
       )}
-      <div className="pr:max-h-[45%] pr:shrink-0 pr:overflow-y-auto pr:px-4 pr:py-3">{foot}</div>
+      {foot(isSheetOpen)}
     </div>
   );
 
@@ -125,11 +148,7 @@ export function EditorLayout({
             <div className="pr:min-h-0 pr:flex-1 pr:overflow-y-auto pr:overscroll-contain pr:px-4 pr:py-4">{body}</div>
           </>
         )}
-        <div
-          className={`pr:shrink-0 pr:overflow-y-auto pr:px-4 pr:py-3 ${isPanelOpen ? 'pr:max-h-[50%] pr:border-t pr:border-border' : ''}`}
-        >
-          {foot}
-        </div>
+        {foot(isPanelOpen)}
       </div>
     </FloatingCard>
   );

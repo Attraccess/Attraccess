@@ -1,6 +1,6 @@
 // Printing what was just sliced without leaving the slicer: first a session on the resource, when the person has none,
 // then a last check and the start.
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { ModalBody, ModalCloseTrigger, ModalFooter, ModalHeader, ModalHeading, Spinner } from '@heroui/react';
 import { PluginSessionStart } from '@attraccess/plugins-frontend-sdk';
@@ -9,7 +9,8 @@ import { CheckIcon } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { fetchFiles, PrintersApiError, type MachineView } from '../api';
 import { usePrinterTranslations } from '../i18n';
-import { PrintChecks, SlicedFor } from '../machine/PrintChecks';
+import { PrintChecks } from '../machine/PrintChecks';
+import { SlicedFor } from '../machine/SlicedFor';
 import { usePrintStart } from '../machine/usePrintStart';
 import { errorText } from '../shared/errorText';
 import { FailureAlert } from '../shared/FailureAlert';
@@ -21,13 +22,21 @@ function Steps({ isChecking }: { isChecking: boolean }) {
   const { t } = usePrinterTranslations();
   const steps = [t('slicer.print.stepSession'), t('slicer.print.stepCheck')];
   const at = isChecking ? 1 : 0;
+  const box = useRef<HTMLOListElement>(null);
+  const before = useRef(at);
+  // What had the focus went away with the step before; and the new one is read out.
+  useEffect(() => {
+    if (at > before.current) box.current?.querySelector<HTMLElement>('[aria-current]')?.focus();
+    before.current = at;
+  }, [at]);
   return (
-    <ol className="pr:flex pr:items-center pr:gap-3 pr:text-sm">
+    <ol ref={box} className="pr:flex pr:items-center pr:gap-3 pr:text-sm">
       {steps.map((name, index) => (
         <li
           key={name}
           aria-current={index === at ? 'step' : undefined}
-          className={`pr:flex pr:items-center pr:gap-2 ${index > 0 ? 'pr:before:mr-1 pr:before:h-px pr:before:w-6 pr:before:bg-border' : ''} ${index === at ? 'pr:font-medium' : 'pr:text-muted'}`}
+          tabIndex={-1}
+          className={`pr:flex pr:outline-none pr:items-center pr:gap-2 ${index > 0 ? 'pr:before:mr-1 pr:before:h-px pr:before:w-6 pr:before:bg-border' : ''} ${index === at ? 'pr:font-medium' : 'pr:text-muted'}`}
         >
           <span
             aria-hidden
@@ -46,6 +55,7 @@ export function SlicerPrintDialog({
   resourceId,
   view,
   fileId,
+  isShown,
   fileName,
   onViewChanged,
   onStarted,
@@ -56,6 +66,8 @@ export function SlicerPrintDialog({
   view: MachineView;
   /** The kept result. */
   fileId: number;
+  /** It still is the result of what the page shows. */
+  isShown: boolean;
   fileName: string;
   /** Reads the printer and the person's rights on it anew. */
   onViewChanged: () => Promise<unknown>;
@@ -91,7 +103,9 @@ export function SlicerPrintDialog({
   const code = print.error instanceof PrintersApiError ? print.error.code : undefined;
   const isStale = code === 'file_outdated' || code === 'file_missing';
   /** The list was read and does not have it. */
-  const isGone = files.isSuccess && !files.isFetching && !file;
+  const isMissing = files.isSuccess && !files.isFetching && !file;
+  // While it is sent its answer is waited for.
+  const isGone = isMissing || (!isShown && !isSending);
   const close = () => {
     if (isSending) return;
     void client.invalidateQueries({ queryKey: filesKey });
@@ -112,10 +126,10 @@ export function SlicerPrintDialog({
   );
 
   const checks = () => {
+    if (isGone) return <StatusAlert status="warning" title={t('slicer.check.gone')} />;
     if (files.isLoading) return <Spinner />;
     if (files.isError && !files.data) return <FailureAlert failure={files.error} />;
-    if (!file || !chosen)
-      return files.isFetching ? <Spinner /> : <StatusAlert status="warning" title={t('slicer.check.gone')} />;
+    if (!file || !chosen) return <Spinner />;
     const amounts = [
       chosen.durationSeconds && formatDuration(chosen.durationSeconds),
       chosen.grams !== null && formatGrams(chosen.grams, language),

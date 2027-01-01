@@ -2,24 +2,13 @@
 // whether the session lasts. Used by the print dialogs of the resource and of the slicer.
 import { Checkbox } from '@heroui/react';
 import { StatusAlert } from '@attraccess/plugins-frontend-ui';
-import type { MachineView, Plate } from '../api';
+import type { MachineView } from '../api';
 import { usePrinterTranslations } from '../i18n';
 import { ChoiceSelect } from '../shared/ChoiceSelect';
 import { ColorDot } from '../shared/ColorDot';
 import { slotName } from '../shared/slotName';
 import { useClock } from '../shared/useClock';
 import type { PrintStart } from './usePrintStart';
-
-/** What the file was sliced for, as far as it is known. */
-export function SlicedFor({ plate: { nozzle, plateType } }: { plate: Plate }) {
-  const { t, language } = usePrinterTranslations();
-  const parts = [
-    plateType && t(`slicer.value.${plateType}`),
-    nozzle !== null && t('dialog.nozzle', { size: nozzle.toLocaleString(language) }),
-  ].filter(Boolean);
-  if (parts.length === 0) return null;
-  return <p className="pr:text-sm pr:text-muted">{t('dialog.slicedFor', { what: parts.join(' · ') })}</p>;
-}
 
 export function PrintChecks({
   view,

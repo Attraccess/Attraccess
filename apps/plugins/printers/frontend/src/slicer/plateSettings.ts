@@ -12,8 +12,9 @@ import {
   singleFilament,
   type OfferedFilament,
 } from '../../../shared/slicer/materials';
-import type { PlateType, PrinterLimits } from '../../../shared/slicer/options';
+import { applicableOptions, type PlateType, type PrinterLimits } from '../../../shared/slicer/options';
 import {
+  isImportedKey,
   SINGLE_MATERIAL,
   type FilamentSlot,
   type MeshInfo,
@@ -59,6 +60,21 @@ export interface PlateSettings {
 export function nozzleOf(choices: Pick<SliceChoices, 'nozzle'>, context: SlicerContext): NozzleView {
   const named = (key: string) => context.nozzles.find((nozzle) => nozzle.key === key);
   return named(shownNozzle(choices, context)) ?? named(context.nozzle) ?? context.nozzles[0];
+}
+
+/**
+ * The choices of a step back or forward without the settings its nozzle cannot use: the server refuses those, unless
+ * they stand there already.
+ */
+export function savableChoices(next: SliceChoices, now: SliceChoices, context: SlicerContext): SliceChoices {
+  const refused = applicableOptions(next.advanced, nozzleOf(next, context).limits).ignored.filter(
+    (key) => next.advanced[key] !== now.advanced[key],
+  );
+  if (refused.length === 0) return next;
+  return {
+    ...next,
+    advanced: Object.fromEntries(Object.entries(next.advanced).filter(([key]) => !refused.includes(key))),
+  };
 }
 
 function usedFilaments(
@@ -137,7 +153,12 @@ export function choiceObstacles(
     ...(isNozzleGone ? [t('slicer.problem.nozzleGone')] : []),
     ...(isPlateGone ? [t('slicer.problem.plateGone')] : []),
     ...(isProcessGone ? [t('slicer.problem.processGone')] : []),
-    ...used.flatMap(({ gone }) => (gone ? [t('slicer.problem.filamentGone', { name: gone })] : [])),
+    ...used.flatMap(({ gone }) => {
+      if (!gone) return [];
+      return [
+        isImportedKey(gone) ? t('slicer.problem.importedGone') : t('slicer.problem.filamentGone', { name: gone }),
+      ];
+    }),
     ...(unknown?.loaded ? [t('slicer.problem.spool_not_offered', { type: unknown.loaded })] : []),
     ...(mixesTemperatures(types)
       ? [t('slicer.problem.mixed_materials', { types: [...new Set(types.filter(Boolean))].join(' + ') })]

@@ -465,7 +465,7 @@
       "settingsUsed": "Verwendete Einstellungen",
       "supportsOn": "Mit Stützen",
       "supportsOff": "Ohne Stützen",
-      "changedSettings": "{{number}} geändert"
+      "changedSettings": "Alle Einstellungen: {{number}} geändert"
     },
     "changed": {
       "title": "An anderer Stelle geändert",
@@ -483,7 +483,8 @@
       "notSaved": "Ihre letzte Änderung ist nicht gespeichert.",
       "saveAgain": "Erneut speichern",
       "objectCount": "Objekte ({{number}})",
-      "someOutside": "Außerhalb der Platte"
+      "someOutside": "Außerhalb der Platte",
+      "empty": "Die Platte ist leer. Fügen Sie ein Modell hinzu, um zu slicen."
     },
     "problem": {
       "off_bed": "{{name}} steht über die Platte hinaus.",
@@ -495,7 +496,8 @@
       "nozzleGone": "Die gewählte Düse wird nicht mehr angeboten. Wählen Sie eine andere.",
       "plateGone": "Die gewählte Druckplatte wird nicht mehr angeboten. Wählen Sie eine andere.",
       "processGone": "Das gewählte Druckprofil wird nicht mehr angeboten. Wählen Sie ein anderes.",
-      "filamentGone": "Das Filamentprofil „{{name}}“ wird nicht mehr angeboten. Wählen Sie ein anderes."
+      "filamentGone": "Das Filamentprofil „{{name}}“ wird nicht mehr angeboten. Wählen Sie ein anderes.",
+      "importedGone": "Das zuvor gewählte importierte Filamentprofil wird nicht mehr angeboten. Wählen Sie ein anderes."
     },
     "job": {
       "waiting": "Wartet auf das Slicen",
@@ -535,11 +537,11 @@
     },
     "profiles": {
       "title": "Importierte Profile",
-      "help": "Aus OrcaSlicer exportierte JSON-Dateien: Drucker-, Prozess- und Filamentprofile.",
+      "help": "Aus OrcaSlicer exportierte JSON-Dateien: Drucker-, Druck- und Filamentprofile.",
       "kind": "Art",
       "kinds": {
         "machine": "Drucker",
-        "process": "Prozess",
+        "process": "Druck",
         "filament": "Filament"
       },
       "empty": "Keine importierten Profile.",
@@ -672,7 +674,7 @@
     },
     "notConfigured": "Es ist kein Slicer eingerichtet, daher können keine Modelle geslict werden.",
     "openSettings": "Einstellungen öffnen",
-    "profileMissing": "Ein Slicing-Profil dieses Druckers ist nicht mehr verfügbar. Die Verwaltung muss es neu wählen.",
+    "profileMissing": "Ein Slicing-Profil dieses Druckers ist nicht mehr verfügbar. Verantwortliche müssen es neu wählen.",
     "panel": {
       "label": "Einstellungen und Ergebnis",
       "open": "Einstellungen einblenden",

@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 // What a person changes in the editor stays, whatever arrives from the server meanwhile, and what it says is true.
-import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { MeshInfo, PlateObject, ProjectView, SlicerContext } from '../../../shared/slicer/types';
 import { fetchFiles, fetchMachineView, PrintersApiError, startPrint } from '../api';
@@ -171,6 +171,22 @@ it('shows no result while the plate has a change the slicer cannot know', async 
   await act(async () => answer());
   await waitFor(() => expect(vi.mocked(fetchJob).mock.calls.length).toBeGreaterThan(asked));
   expect(screen.queryByText(/ready for/)).toBeNull();
+});
+
+it('says that an empty plate needs a model, and takes one there', async () => {
+  editor({ objects: [], meshes: [] });
+  const note = (await screen.findByText(/The plate is empty/)).closest('[data-cy=printers-slicer-notes]');
+  expect(within(note as HTMLElement).getByRole('button', { name: /Add/ })).toBeTruthy();
+});
+
+it('loads a model again that could not be loaded', async () => {
+  vi.mocked(fetchMesh).mockRejectedValue(new PrintersApiError('The model is not there.', 404));
+  editor();
+  const again = await screen.findByRole('button', { name: 'Try again' });
+  vi.mocked(fetchMesh).mockImplementation(async () => meshBytes(20, 20));
+  fireEvent.click(again);
+  await waitFor(() => expect(screen.queryByRole('button', { name: 'Try again' })).toBeNull());
+  expect(screen.queryByText('The model is not there.')).toBeNull();
 });
 
 it('loads and judges only the models that are on the plate', async () => {

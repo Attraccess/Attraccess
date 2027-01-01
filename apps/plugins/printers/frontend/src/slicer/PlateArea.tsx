@@ -3,7 +3,7 @@ import { useState, type RefObject } from 'react';
 import { Spinner } from '@heroui/react';
 import type { BuildVolume, PlateObject } from '../../../shared/slicer/types';
 import type { Room } from './EditorLayout';
-import { scaledBy, turnedBy } from './objectEdits';
+import { onPlateRange, scaledBy, turnedBy } from './objectEdits';
 import type { PlateCheck } from './plateCheck';
 import { plateRoom } from './plateRoom';
 import { PlateTools, type PlateHistory } from './PlateTools';
@@ -62,7 +62,9 @@ export function PlateArea({
           onChange: (next, gesture) => {
             // Laying flat is meant once; a later tap selects again.
             if (tool === 'flat') onTool(null);
-            change(next.id, () => next, `drag:${gesture}`);
+            // Seen from low down, a small drag reaches far beyond what can be saved.
+            const [x, y] = [onPlateRange(next.x), onPlateRange(next.y)];
+            change(next.id, () => ({ ...next, x, y }), `drag:${gesture}`);
           },
           onTurn: (id, by) => change(id, (item) => turnedBy(item, by)),
           onSize: (id, factor) => {

@@ -8,7 +8,7 @@ import {
   slicerNozzle,
   slicerProject,
 } from '../slicer.test-utils';
-import { choiceObstacles, plateSettings } from './plateSettings';
+import { choiceObstacles, plateSettings, savableChoices } from './plateSettings';
 
 const matte = offeredFilament('PLA Matte', 'PLA', { filamentId: 'GFA01', maxNozzleTemperature: 230 });
 const profiles = {
@@ -83,5 +83,17 @@ describe('the settings of a plate', () => {
     expect(said({ plate: 'Cool Plate' })).toEqual(['slicer.problem.plateGone']);
     expect(said({ process: 'old' })).toEqual(['slicer.problem.processGone']);
     expect(said({ filaments: { 2: 'old', 3: 'unused and old' } })).toEqual(['slicer.problem.filamentGone']);
+  });
+});
+
+it('takes back a step without the settings its nozzle cannot use, which would not be saved', () => {
+  const at = (advanced: SliceChoices['advanced']) => ({ ...DEFAULT_CHOICES, nozzle: 'n04', advanced });
+  const now = at({ wall_loops: 2 });
+  const fits = at({ layer_height: 0.2 });
+  expect(savableChoices(fits, now, context)).toBe(fits);
+  expect(savableChoices(at({ layer_height: 0.5, wall_loops: 4 }), now, context).advanced).toEqual({ wall_loops: 4 });
+  // What stands there already is let through by the server too.
+  expect(savableChoices(at({ layer_height: 0.5 }), at({ layer_height: 0.5 }), context).advanced).toEqual({
+    layer_height: 0.5,
   });
 });

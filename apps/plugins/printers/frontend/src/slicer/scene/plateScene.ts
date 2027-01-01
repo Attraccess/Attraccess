@@ -219,11 +219,16 @@ export function createPlateScene(host: HTMLElement, volume: BuildVolume, events:
     press = null;
   };
 
+  const cancel = (event: PointerEvent) => {
+    handles?.release();
+    up(event);
+  };
+
   // Captured, so turning the view is switched off before the controls see a drag of an object.
   stage.canvas.addEventListener('pointerdown', down, true);
   stage.canvas.addEventListener('pointermove', move);
   stage.canvas.addEventListener('pointerup', up);
-  stage.canvas.addEventListener('pointercancel', up);
+  stage.canvas.addEventListener('pointercancel', cancel);
 
   const dispose = () => {
     handles?.dispose();

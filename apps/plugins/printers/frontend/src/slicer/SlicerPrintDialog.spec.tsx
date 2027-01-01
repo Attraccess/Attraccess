@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
 // Print in the slicer: a session first when the person has none, then the last check and the start.
 import { useState } from 'react';
-import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
 import { PluginSessionStartProvider } from '@attraccess/plugins-frontend-sdk';
+import { useTranslationState } from '@attraccess/plugins-frontend-ui';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fetchFiles, PrintersApiError, startPrint, type MachineView } from '../api';
 import { stubLayout } from '../slicer.test-utils';
@@ -30,16 +31,20 @@ beforeEach(() => {
   vi.mocked(fetchFiles).mockResolvedValue([FILE]);
   vi.mocked(startPrint).mockResolvedValue(undefined as never);
 });
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  useTranslationState.setState({ language: 'en' });
+});
 
 /** The page around the dialog: it reads the printer anew when it is told to. */
-function Page({ before }: { before: MachineView }) {
+function Page({ before, isShown = true }: { before: MachineView; isShown?: boolean }) {
   const [view, setView] = useState(before);
   return (
     <SlicerPrintDialog
       resourceId={2}
       view={view}
       fileId={9}
+      isShown={isShown}
       fileName="bracket"
       onViewChanged={async () => setView(ready)}
       {...calls}
@@ -77,6 +82,19 @@ describe('with a session', () => {
     expect((await button('Start print')).disabled).toBe(false);
   });
 
+  it('leads to the page that explains the refusal, in the language of the person', async () => {
+    useTranslationState.setState({ language: 'de' });
+    const text = { en: 'The printer refused.', de: 'Der Drucker hat abgelehnt.' };
+    const help = { en: 'https://wiki.example/en', de: 'https://wiki.example/de' };
+    vi.mocked(startPrint).mockRejectedValue(new PrintersApiError(text.en, 409, 'refused', undefined, text, help));
+    mount(<Page before={ready} />);
+    await confirmBed();
+    fireEvent.click(await button('Druck starten'));
+    const alert = await screen.findByRole('alert');
+    expect(alert.textContent).toContain(text.de);
+    expect(alert.querySelector('a')?.getAttribute('href')).toBe(help.de);
+  });
+
   it('does not offer a result that is outdated or gone', async () => {
     vi.mocked(fetchFiles).mockResolvedValue([{ ...FILE, outdated: 'printer' as never }]);
     mount(<Page before={ready} />);
@@ -85,6 +103,23 @@ describe('with a session', () => {
     fireEvent.click(await button('Cancel'));
     expect(calls.onOutdated).toHaveBeenCalledWith(null);
   });
+});
+
+it('says so when the page does not show this result any more, and starts nothing', async () => {
+  let moveOn: () => void = () => undefined;
+  const Changing = () => {
+    const [isShown, setShown] = useState(true);
+    moveOn = () => setShown(false);
+    return <Page before={ready} isShown={isShown} />;
+  };
+  mount(<Changing />);
+  await confirmBed();
+  act(() => moveOn());
+  expect(await screen.findByText('The sliced result was deleted. Slice again.')).toBeTruthy();
+  expect(screen.queryByRole('button', { name: 'Start print' })).toBeNull();
+  fireEvent.click(await button('Cancel'));
+  expect(calls.onOutdated).toHaveBeenCalledWith(null);
+  expect(calls.onClose).toHaveBeenCalled();
 });
 
 describe('without a session', () => {

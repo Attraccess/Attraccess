@@ -1,4 +1,5 @@
 // The settings of a file on one printer, in the order they are thought about. The only part of the editor that scrolls.
+import { memo } from 'react';
 import type { MeshInfo, NozzleProfiles, PlateObject, SliceChoices, SlicerContext } from '../../../shared/slicer/types';
 import { usePrinterTranslations } from '../i18n';
 import { AllSettings } from './AllSettings';
@@ -11,7 +12,8 @@ import { ProcessChoice } from './ProcessChoice';
 import { SimpleChoices } from './SimpleChoices';
 import type { ChoiceActions } from './useChoiceActions';
 
-export function SettingsBody({
+/** Not drawn again while a part is dragged: with many profiles that would be most of the work. */
+export const SettingsBody = memo(function SettingsBody({
   context,
   profiles,
   settings,
@@ -94,4 +96,4 @@ export function SettingsBody({
       )}
     </div>
   );
-}
+});

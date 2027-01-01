@@ -6,7 +6,8 @@ import { usePrinterTranslations } from '../i18n';
 import { ChoiceSelect } from '../shared/ChoiceSelect';
 import { deleteText } from '../shared/deleteText';
 import { formatDuration, formatGrams } from '../shared/format';
-import { PrintChecks, SlicedFor } from './PrintChecks';
+import { PrintChecks } from './PrintChecks';
+import { SlicedFor } from './SlicedFor';
 import type { PrintStart } from './usePrintStart';
 
 export function PrintSettings({

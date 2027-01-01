@@ -4,6 +4,7 @@ import { Disclosure } from '@heroui/react';
 import { profileKey, QUALITIES, type ProfileRef, type Quality } from '../../../../shared/slicer/types';
 import { usePrinterTranslations } from '../../i18n';
 import { SearchSelect } from '../../shared/SearchSelect';
+import { processOptions } from '../processOptions';
 import type { MachineOptions } from '../slicerApi';
 
 export function QualityProfiles({
@@ -21,12 +22,7 @@ export function QualityProfiles({
   const isGone = (ref: ProfileRef | undefined) =>
     !!ref && !options.processes.some(({ key }) => key === profileKey(ref));
   const [isOpen, setOpen] = useState(() => QUALITIES.some((quality) => isGone(chosen[quality])));
-  const items = options.processes.map(({ key, name, layerHeight }) => ({
-    value: key,
-    label: name,
-    hint:
-      layerHeight === null ? undefined : t('slicer.choices.layer', { height: layerHeight.toLocaleString(language) }),
-  }));
+  const items = processOptions(options.processes, language, t);
   return (
     <Disclosure isExpanded={isOpen} onExpandedChange={setOpen}>
       <Disclosure.Heading>

@@ -24,6 +24,7 @@ const SLIDER_WIDTH = 70;
 export function LayerView({
   path,
   error,
+  onRetry,
   volume,
   filaments,
   slots,
@@ -32,6 +33,7 @@ export function LayerView({
   /** Undefined while it is loaded, see `useToolpath`. */
   path: LayerPath | undefined;
   error: unknown;
+  onRetry: () => void;
   volume: BuildVolume;
   filaments: SliceStats['filaments'];
   slots: SlicerContext['slots'];
@@ -75,7 +77,11 @@ export function LayerView({
         {problem ? (
           <SceneNotice problem={problem} />
         ) : (
-          <StatusAlert status="warning" title={t('slicer.check.noPicture')} />
+          <StatusAlert status="warning" title={t('slicer.check.noPicture')}>
+            <Button size="sm" variant="secondary" onPress={onRetry}>
+              {t('slicer.setup.retry')}
+            </Button>
+          </StatusAlert>
         )}
       </div>
     );

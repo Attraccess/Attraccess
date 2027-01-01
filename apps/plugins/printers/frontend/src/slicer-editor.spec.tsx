@@ -215,6 +215,29 @@ it('prints from the slicer with the slots of the plate and stays there', async (
   expect(router.state.location.pathname).toBe('/');
 });
 
+it('says that the print was started only as long as it runs', async () => {
+  vi.mocked(fetchJob).mockResolvedValue(done);
+  const shows = (patch: object) => vi.mocked(fetchMachineView).mockResolvedValue({ ...machineView, ...patch });
+  shows({ state: 'idle' });
+  vi.mocked(startPrint).mockImplementation(async () => {
+    shows({ state: 'idle', starting: 'sending' });
+    return undefined as never;
+  });
+  const { client } = editor();
+  const read = () => act(() => client.invalidateQueries());
+  await pickTool('Print');
+  fireEvent.click(await screen.findByRole('checkbox', { name: 'The print bed is empty and clean' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Start print' }));
+  expect(await screen.findByText(/being sent/)).toBeTruthy();
+  shows({ state: 'printing' });
+  await read();
+  expect(await screen.findByText(/The print was started/)).toBeTruthy();
+  shows({ state: 'idle' });
+  await read();
+  await waitFor(() => expect(screen.queryByText(/The print was started/)).toBeNull());
+  expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Print' }).disabled).toBe(false);
+});
+
 it.each([
   [{ online: false }, /not reachable/],
   [{ state: 'printing' as const }, /busy with a print/],

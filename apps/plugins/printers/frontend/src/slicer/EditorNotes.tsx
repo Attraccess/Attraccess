@@ -1,8 +1,10 @@
 // What the editor has to say about the file on this printer, above the main action and so always in sight.
+import type { ReactNode } from 'react';
 import { Button } from '@attraccess/plugins-frontend-ui';
 import type { OutdatedReason, SlicerContext } from '../../../shared/slicer/types';
 import { usePrinterTranslations } from '../i18n';
 import { ChangedElsewhere } from './ChangedElsewhere';
+import { ModelButton } from './ModelButton';
 import { Note } from './Note';
 
 export function EditorNotes({
@@ -13,6 +15,8 @@ export function EditorNotes({
   saveError,
   onSaveAgain,
   problems,
+  onRetry,
+  onAdd,
   isNewHere,
   outdated,
   ignored,
@@ -23,6 +27,8 @@ export function EditorNotes({
   areColorsDropped,
   other,
   owner,
+  before,
+  children,
 }: {
   context: SlicerContext;
   /** The file was changed elsewhere, or what is shown cannot be saved. */
@@ -34,6 +40,10 @@ export function EditorNotes({
   onSaveAgain: () => void;
   /** What keeps the plate from being sliced. */
   problems: string[];
+  /** Loads again what could not be loaded; null when everything could. */
+  onRetry: (() => void) | null;
+  /** Adds a model to the plate; null unless it is empty. */
+  onAdd: ((file: File) => Promise<unknown>) | null;
   /** The file never stood on this printer. */
   isNewHere: boolean;
   /** Why the last slice for this printer no longer fits; null while it does. */
@@ -54,6 +64,9 @@ export function EditorNotes({
   other: { sliced: string; loaded: string } | null;
   /** Whose file it is, for a manager who looks at another person's. */
   owner: string | null;
+  /** More notes, above and below these. */
+  before?: ReactNode;
+  children?: ReactNode;
 }) {
   const { t } = usePrinterTranslations();
   const { printerName: name } = context;
@@ -61,6 +74,7 @@ export function EditorNotes({
     keys.map((key) => t(key === 'process' ? 'slicer.choices.process' : `slicer.option.${key}`)).join(', ');
   return (
     <div className="pr:flex pr:flex-col pr:gap-2 pr:empty:hidden">
+      {before}
       {isStale && <ChangedElsewhere isUnsavable={isUnsavable} onReload={onReload} />}
       {!context.available && <Note status="warning">{t('slicer.unavailable')}</Note>}
       {context.profileMissing && <Note status="warning">{t('slicer.profileMissing')}</Note>}
@@ -69,6 +83,17 @@ export function EditorNotes({
           {problem}
         </Note>
       ))}
+      {onRetry && (
+        <Button size="sm" variant="secondary" onPress={onRetry} className="pr:self-start">
+          {t('slicer.setup.retry')}
+        </Button>
+      )}
+      {onAdd && (
+        <Note status="info">
+          {t('slicer.prepare.empty')}
+          <ModelButton label={t('slicer.prepare.add')} onFile={onAdd} />
+        </Note>
+      )}
       {saveError && !isUnsavable && (
         <Note role="alert" status="danger">
           <strong className="pr:font-medium">{t('slicer.prepare.notSaved')}</strong>
@@ -100,6 +125,7 @@ export function EditorNotes({
       {other && <Note status="warning">{t('slicer.check.otherMaterial', other)}</Note>}
       {owner && <Note status="info">{t('slicer.fileOf', { name: owner })}</Note>}
       {isNewHere && <Note status="info">{t('slicer.printer.newHere')}</Note>}
+      {children}
     </div>
   );
 }

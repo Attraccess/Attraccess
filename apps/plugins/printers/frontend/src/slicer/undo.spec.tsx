@@ -82,6 +82,25 @@ it('leaves the keys to a text field that has the focus', async () => {
   expect((await toolField('Position X (mm)')).value).toBe('60');
 });
 
+it('takes the keys also while a switch has the focus', async () => {
+  await moveTo('60');
+  await waitFor(() => expect(stored()?.[0].x).toBe(60));
+  press({}, screen.getAllByRole('switch')[0]);
+  await waitFor(() => expect(stored()?.[0].x).toBe(slicerProject.objects[0].x));
+});
+
+it('counts a number that was only typed again as no step', async () => {
+  await moveTo('60');
+  await moveTo('70');
+  await pickTool('Undo');
+  await moveTo('60');
+  // What was taken back can still be done again.
+  expect(isOff('Redo')).toBe(false);
+  press();
+  await waitFor(() => expect(stored()?.[0].x).toBe(slicerProject.objects[0].x));
+  expect(isOff('Undo')).toBe(true);
+});
+
 it('brings a copy that was taken back again', async () => {
   await pickTool('Copy');
   await waitFor(() => expect(stored()).toHaveLength(2));

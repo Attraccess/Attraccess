@@ -1,11 +1,12 @@
 // What changing one of the settings does to the others. Used by ProjectEditor.
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { NOTHING_DROPPED, pinned, withNozzle, withProcess } from '../../../shared/slicer/choices';
 import type { PlateType } from '../../../shared/slicer/options';
 import type { NozzleProfiles, Quality, SliceChoices, SlicerContext, Strength } from '../../../shared/slicer/types';
 import { usePrinterTranslations } from '../i18n';
 import { errorText } from '../shared/errorText';
+import { useStable } from '../shared/useStable';
 import { profilesQuery } from './profilesQuery';
 
 export interface ChoiceActions {
@@ -43,9 +44,11 @@ export function useChoiceActions({
   const [isChangingNozzle, setChanging] = useState(false);
   /** Names of the profiles that did not go with the nozzle `on`. */
   const [letGo, setLetGo] = useState<{ on: string; names: string[] }>({ on: '', names: [] });
-  const edit = (change: (current: SliceChoices) => SliceChoices) => onChange((now) => pinned(change(now), context));
+  const edit = useStable((change: (current: SliceChoices) => SliceChoices) =>
+    onChange((now) => pinned(change(now), context)),
+  );
 
-  const nozzle = async (key: string) => {
+  const nozzle = useStable(async (key: string) => {
     setChanging(true);
     try {
       const next = await client.fetchQuery(profilesQuery(context.printerId, key));
@@ -53,7 +56,10 @@ export function useChoiceActions({
       edit((current) => {
         const changed = withNozzle(current, key, next);
         dropped = changed.dropped;
-        return changed.choices;
+        if (context.advanced) return changed.choices;
+        // Who may not choose a printing profile leaves the one that is stored alone; it does not count for them.
+        dropped = { ...dropped, process: null };
+        return { ...changed.choices, process: current.process, profileStrength: current.profileStrength };
       });
       const nameOf = (list: { key: string; name: string }[] | undefined, gone: string) =>
         list?.find((item) => item.key === gone)?.name ?? gone;
@@ -65,23 +71,22 @@ export function useChoiceActions({
     } finally {
       setChanging(false);
     }
-  };
+  });
 
-  return {
-    // Told until another nozzle is chosen, or the step is taken back.
-    letGo: letGo.on === choices.nozzle ? letGo.names : [],
-    actions: {
+  const { advanced: isAdvanced } = context;
+  // The same while nothing about them changes: the settings are not drawn again for every move of a part.
+  const actions = useMemo(
+    (): ChoiceActions => ({
       isChangingNozzle,
       nozzle: (key) => void nozzle(key),
       plate: (plate) => edit((current) => ({ ...current, plate })),
-      // Who may not choose a printing profile leaves the one that is stored alone.
-      quality: (quality) =>
-        edit((current) => ({ ...(context.advanced ? withProcess(current, null) : current), quality })),
+      // As above for the stored printing profile.
+      quality: (quality) => edit((current) => ({ ...(isAdvanced ? withProcess(current, null) : current), quality })),
       strength: (strength) =>
         edit((current) => ({
           ...current,
           strength,
-          profileStrength: context.advanced ? false : current.profileStrength,
+          profileStrength: isAdvanced ? false : current.profileStrength,
         })),
       supports: (supports) => edit((current) => ({ ...current, supports })),
       filament: (place, key) => edit((current) => ({ ...current, filaments: { ...current.filaments, [place]: key } })),
@@ -94,6 +99,9 @@ export function useChoiceActions({
           return { ...current, advanced };
         }),
       resetOptions: () => edit((current) => ({ ...current, advanced: {} })),
-    },
-  };
+    }),
+    [isChangingNozzle, isAdvanced, nozzle, edit],
+  );
+  // Told until another nozzle is chosen, or the step is taken back.
+  return { letGo: letGo.on === choices.nozzle ? letGo.names : [], actions };
 }
