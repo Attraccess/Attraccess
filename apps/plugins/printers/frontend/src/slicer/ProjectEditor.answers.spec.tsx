@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 // A request whose answer gets lost may have reached the server all the same: the editor must neither take its own change
 // for another tab's, nor replace what another tab stored.
-import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { focusManager } from '@tanstack/react-query';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { MAX_UNANSWERED_WRITES } from '../../../shared/slicer/limits';
@@ -12,6 +12,7 @@ import {
   doneJob,
   meshBytes,
   nozzleProfiles,
+  pickTool,
   plateObject,
   slicerContext,
   slicerNozzle,
@@ -389,6 +390,17 @@ describe('a slice whose answer got lost', () => {
   });
 });
 
+it('keeps the model of a deleted part on the server while the deletion can be undone', async () => {
+  vi.mocked(addModel).mockImplementation(uploaded());
+  editor();
+  await pickTool('Delete');
+  const dialog = await screen.findByRole('alertdialog');
+  fireEvent.click(within(dialog).getByRole('button', { name: 'Delete' }));
+  upload('lid.stl');
+  await waitFor(() => expect(positions()).toEqual([['lid', 150]]));
+  expect(vi.mocked(addModel).mock.lastCall?.[3].keep).toEqual(['m1']);
+});
+
 describe('a printer nothing is stored for yet', () => {
   beforeEach(() => {
     server.isNew = true;
@@ -668,6 +680,16 @@ describe('loading the file again', () => {
     await pass(800);
     expect(server.objects[0].x).toBe(90);
     expect(elsewhere()).toBeNull();
+  });
+
+  it('leaves nothing to undo that would replace the change made elsewhere', async () => {
+    await changedElsewhere();
+    loadAgain();
+    await waitFor(async () => expect(await shown()).toBe('33'));
+    expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Undo' }).disabled).toBe(true);
+    fireEvent.keyDown(window, { key: 'z', ctrlKey: true });
+    await pass(800);
+    expect(server.objects[0].x).toBe(33);
   });
 
   it('keeps the change when the file cannot be read', async () => {

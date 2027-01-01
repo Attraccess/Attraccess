@@ -89,6 +89,18 @@ describe('the printer as a device', () => {
     expect(await reasonFor('rejected', 'no space left')).toBe('no space left');
   });
 
+  it('passes on what the printer itself said, in both languages', async () => {
+    const { id, device } = await rig.addPrinter();
+    device.report({});
+    const text = { en: 'The path is wrong.', de: 'Der Pfad ist falsch.' };
+    device.result = { outcome: 'rejected', refusal: { code: '0500-4002', text, url: text } };
+    const request = { deviceId: String(id), part: 'main', action: 'pause', arguments: {} };
+    const { outcome, reason, reasonText } = await rig.provider.execute(request as never);
+    expect([outcome, reason]).toEqual(['rejected', reasonText?.en]);
+    expect(reasonText?.en).toContain(text.en);
+    expect(reasonText?.de).toContain(text.de);
+  });
+
   it('tells an observer about going offline, coming back and new errors', async () => {
     const { id, device } = await rig.addPrinter();
     device.report({});

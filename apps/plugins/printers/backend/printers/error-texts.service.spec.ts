@@ -51,6 +51,33 @@ describe('the texts of error numbers', () => {
     expect(rig.errorTexts.textOf('0500400F')?.de).toBe('de text');
     download.mockImplementation(async (language: string) => answer(language, `${language} text`));
   });
+
+  it('reach the drivers, which say them for a number', async () => {
+    await addBambu();
+    await rig.errorTexts.renew();
+    expect(rig.connections.driverContext().errorText?.('0500400F')).toEqual({ en: 'en text', de: 'de text' });
+  });
+
+  it('are known after a restart without a connection', async () => {
+    await addBambu();
+    await rig.errorTexts.renew();
+    const restarted = new PrinterRig({ share: rig }).errorTexts;
+    restarted.download = async () => Promise.reject(new Error('offline'));
+    await restarted.renew();
+    expect(restarted.textOf('0500400F')).toEqual({ en: 'en text', de: 'de text' });
+  });
+
+  it('are downloaded by one of several API instances', async () => {
+    await addBambu();
+    const other = new PrinterRig({ share: rig }).errorTexts;
+    other.download = download;
+    const both = () => Promise.all([rig.errorTexts.renew(), other.renew()]);
+    await both();
+    expect(download).toHaveBeenCalledTimes(2);
+    rig.passes((8 * DAY) / 1000);
+    await both();
+    expect(download).toHaveBeenCalledTimes(4);
+  });
 });
 
 describe('readErrorList', () => {

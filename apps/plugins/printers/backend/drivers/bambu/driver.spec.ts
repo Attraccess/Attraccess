@@ -213,6 +213,18 @@ describe('bambu driver', () => {
     ]);
   });
 
+  it('tells the nozzle that is fitted, and nothing that cannot be one', async () => {
+    await ready();
+    expect(snapshot().nozzleDiameter).toBeNull();
+    // As the H2 series says it.
+    fake.push({ device: { nozzle: { info: [{ id: 0, diameter: 0.6 }] } } });
+    await until(() => snapshot().nozzleDiameter === 0.6, '0.6 mm');
+    fake.push({ nozzle_diameter: '0.4' });
+    await until(() => snapshot().nozzleDiameter === 0.4, '0.4 mm');
+    fake.push({ nozzle_diameter: '40' });
+    await until(() => snapshot().nozzleDiameter === null, 'nothing');
+  });
+
   it('goes offline after silence', async () => {
     await ready();
     fake.mute = true;

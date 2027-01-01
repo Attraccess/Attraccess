@@ -102,6 +102,21 @@ it('selects what is tapped, and nothing after the view was turned', () => {
   expect(events.onChange).not.toHaveBeenCalled();
 });
 
+it('tells the changes of one drag as one gesture, and the next drag as another', () => {
+  const { scene, state, events, pointer } = plate();
+  scene.update({ ...state, selected: 'o1' });
+  for (const [from, ...path] of [
+    [50, 60, 70],
+    [50, 40, 30],
+  ]) {
+    pointer('pointerdown', from);
+    path.forEach((at) => pointer('pointermove', at));
+    pointer('pointerup', path[1]);
+  }
+  const [a, b, c, d] = events.onChange.mock.calls.map(([, gesture]) => gesture);
+  expect([a === b, b === c, c === d]).toEqual([true, false, true]);
+});
+
 it('turns a tapped face onto the plate', () => {
   const { events, pointer } = plate('flat');
   pointer('pointerdown', 50);

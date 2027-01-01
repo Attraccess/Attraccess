@@ -100,6 +100,14 @@ describe('a printer with several nozzles, plates and profiles', () => {
     expect(asked()).toMatchObject({ machine: { name: 'machine' }, process: { name: 'standard' } });
   });
 
+  it('slices with the filament the printer reads from the spool', async () => {
+    const spool = { slot: 254, name: 'External spool', type: 'PLA', color: '#112233', loaded: true };
+    const { id } = await slicing.createProject();
+    slicing.rig.brand.device('printer.local').report({ materials: [{ ...spool, filamentId: 'GFA01' }] });
+    await slicing.slice(id);
+    expect(asked()?.filaments).toMatchObject([{ name: 'Matte PLA @Test' }]);
+  });
+
   it('refuses what is not offered', async () => {
     const { id } = await slicing.createProject();
     await expect(choose(id, { nozzle: 'machine 0.8' })).rejects.toMatchObject({ code: 'nozzle_gone' });
