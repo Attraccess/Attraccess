@@ -3,13 +3,15 @@
     "save": "Speichern"
   },
   "username": {
-    "label": "Benutzername"
+    "label": "Benutzername",
+    "ssoManaged": "Kommt vom SSO-Anbieter und kann hier nicht geändert werden."
   },
   "messages": {
     "updated": "Benutzername aktualisiert"
   },
   "errors": {
     "updateFailed": "Aktualisierung des Benutzernamens fehlgeschlagen",
-    "oncePerDay": "Der Benutzername kann nur einmal pro Tag geändert werden"
+    "oncePerDay": "Der Benutzername kann nur einmal pro Tag geändert werden",
+    "taken": "Dieser Benutzername ist bereits vergeben"
   }
 }

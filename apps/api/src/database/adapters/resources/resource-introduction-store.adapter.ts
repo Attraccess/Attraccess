@@ -11,12 +11,14 @@ import {
   IntroductionHistoryAction,
   type IntroductionHistoryRecord,
   type IntroductionRecord,
+  type UserIntroductionRecord,
 } from '@attraccess/application-models';
 import type { ResourcePersistenceContext } from '../../../resources/resource-persistence-context';
 import type { ResourceIntroductionStore } from '../../../resources/introductions/resource-introduction-store.port';
 import { ScopedUnitOfWork, UNIT_OF_WORK } from '../../unit-of-work';
 import { managerFor } from './persistence-context';
-import { toHistoryRecord, toIntroductionRecord } from './introduction-mappers';
+import { toHistoryRecord, toIntroductionRecord, toUserIntroductionRecord } from './introduction-mappers';
+import { collectBy, readGroupMembers } from './group-members';
 import { findRelations } from '../find-options';
 
 @Injectable()
@@ -137,6 +139,36 @@ export class TypeOrmResourceIntroductionStore implements ResourceIntroductionSto
       cache: false,
     });
     return rows.map(toIntroductionRecord);
+  }
+
+  async listForUser(userId: number): Promise<UserIntroductionRecord[]> {
+    // History and group members are read apart and matched by id: TypeORM compares every row with every other one.
+    const [rows, history, members] = await Promise.all([
+      this.introductions.find({
+        where: { receiverUserId: userId },
+        relations: { resource: true, resourceGroup: true },
+        select: {
+          id: true,
+          createdAt: true,
+          resource: { id: true, name: true },
+          resourceGroup: { id: true, name: true },
+        },
+      }),
+      this.history.find({
+        where: { introduction: { receiverUserId: userId } },
+        select: { id: true, introductionId: true, action: true, comment: true, createdAt: true },
+      }),
+      readGroupMembers(this.introductions.manager),
+    ]);
+    const historyOf = collectBy(history, (item) => item.introductionId);
+    return (
+      rows
+        // A deleted resource stays in the database but is not loaded, so its introduction has no target.
+        .filter((row) => row.resource || row.resourceGroup)
+        .map((row) =>
+          toUserIntroductionRecord(row, historyOf.get(row.id) ?? [], members.get(row.resourceGroup?.id) ?? []),
+        )
+    );
   }
 
   async historyOfUser(resourceId: number, userId: number): Promise<IntroductionHistoryRecord[]> {

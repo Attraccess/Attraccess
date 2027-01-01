@@ -1,23 +1,16 @@
 {
   "details": {
-    "title": "User details",
     "externalIdentifier": "External ID: {{identifier}}"
   },
   "profile": {
-    "title": "Profile"
-  },
-  "security": {
-    "title": "Security"
-  },
-  "permissions": {
-    "title": "Roles & Permissions"
+    "title": "Profile",
+    "fields": "Name, username, email",
+    "tile": "Name, email",
+    "tileSso": "Email"
   },
   "sso": {
     "title": "SSO",
-    "notLinked": "No SSO account linked.",
-    "notLinkedHint": "Connect a provider to enable SSO for this user.",
     "notLinkedChip": "Not linked",
-    "linked": "{{count}} linked",
     "provider": "Provider",
     "userId": "SSO user ID",
     "providerDeleted": "This provider was deleted. The user cannot sign in with it.",
@@ -66,21 +59,15 @@
         "sessionsLeftOpen": "The user could not be signed out. Setting a password ends the sessions that are still open.",
         "sessionsLeftOpenSelf": "Your other sessions could not be ended. They end when you set a password."
       }
-    }
-  },
-  "effectivePermissions": {
-    "caption": "Computed from the roles assigned to this user. Change the roles to change these permissions.",
-    "title": "Effective Permissions",
-    "empty": "No permissions assigned.",
-    "loading": "Loading permissions…",
-    "uncategorized": "Other",
-    "loadError": "Could not load the permissions",
-    "notAllowed": "You need the permission “Manage User Roles” to see this."
+    },
+    "sheetTitle": "Single sign-on",
+    "providerDeletedShort": "{{{provider}}}: provider deleted",
+    "explanation": "{{{name}}} signs in with this provider, so there is no password to set here.",
+    "afterDisconnect": "After disconnecting, {{{name}}} signs in with a password and gets an email with a link to set one."
   },
   "delete": {
     "title": "Delete user",
     "description": "Deletes the user and anonymizes their personal data. This cannot be undone.",
-    "selfDisabled": "You cannot delete your own account from here.",
     "actions": {
       "open": "Delete user",
       "confirm": "Delete user",
@@ -95,7 +82,6 @@
       "description": "Deleted {{name}}."
     }
   },
-  "disabledChip": "Disabled",
   "disable": {
     "title": "Account access",
     "enabledDescription": "Disabling the user ends all of their sessions. They cannot sign in, and their API tokens and RFID cards are refused until you enable them again.",
@@ -128,7 +114,9 @@
     }
   },
   "rfidCards": {
-    "manage": "Manage RFID Cards"
+    "title": "RFID cards",
+    "none": "None",
+    "active": "{{count}} active"
   },
   "notFound": {
     "title": "User not found",
@@ -141,5 +129,52 @@
     "retry": "Retry"
   },
   "loading": "Loading user",
-  "statistics": "Statistics"
+  "statistics": "Statistics",
+  "disabledChip": "Disabled",
+  "close": "Close",
+  "edit": "Edit",
+  "open": "Open",
+  "back": "Back to users",
+  "topicLoadError": "Could not be loaded",
+  "status": {
+    "active": "Active",
+    "locked": "Locked"
+  },
+  "usernameAndId": "{{{username}}} · ID {{id}}",
+  "account": {
+    "title": "Account",
+    "disable": "Disable",
+    "enable": "Enable",
+    "delete": "Delete",
+    "disableOrDelete": "Disable or delete",
+    "enableOrDelete": "Enable or delete",
+    "ownAccount": "You cannot disable or delete your own account."
+  },
+  "password": {
+    "title": "Password",
+    "set": "Set",
+    "notSet": "Not set",
+    "sso": "Not used, signs in with SSO",
+    "setNew": "Set new",
+    "reset": "Reset",
+    "sheetTitle": "Set a new password"
+  },
+  "roles": {
+    "title": "Roles",
+    "none": "None",
+    "notAllowed": "You need the permission “Manage User Roles” to see them."
+  },
+  "twoFactor": {
+    "title": "Two-factor sign-in",
+    "tileTitle": "Two-factor",
+    "request": "Recovery request",
+    "recoveryPending": "Recovery pending",
+    "sso": "Handled by the SSO provider",
+    "ssoShort": "SSO provider",
+    "setUp": "Set up",
+    "notSetUp": "Not set up",
+    "requestShort": "Recovery request",
+    "recoveryPendingShort": "Recovery pending"
+  },
+  "topicLoadErrorTile": "Not loaded. Retry"
 }

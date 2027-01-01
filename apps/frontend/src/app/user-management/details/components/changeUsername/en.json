@@ -3,13 +3,15 @@
     "save": "Save"
   },
   "username": {
-    "label": "Username"
+    "label": "Username",
+    "ssoManaged": "Comes from SSO and cannot be changed here."
   },
   "messages": {
     "updated": "Username updated"
   },
   "errors": {
     "updateFailed": "Failed to update username",
-    "oncePerDay": "Username can only be changed once per day"
+    "oncePerDay": "Username can only be changed once per day",
+    "taken": "This username is already taken"
   }
 }

@@ -98,7 +98,10 @@ export interface UserStore {
   insertUser(user: NewUser, context?: TransactionContext): Promise<UserRecord>;
   /** Inserts the users in order; the result has the same order. Throws like {@link insertUser}. */
   insertUsers(users: NewUser[], context?: TransactionContext): Promise<UserRecord[]>;
-  /** Changes the given columns. A patch without a defined column changes nothing. See {@link recordSetupCompleted}. */
+  /**
+   * Changes the given columns. A patch without a defined column changes nothing. Throws {@link UserIdentityTakenError}
+   * when the new username is taken. See {@link recordSetupCompleted}.
+   */
   updateUser(userId: number, patch: UserPatch, context?: TransactionContext): Promise<void>;
 
   /**

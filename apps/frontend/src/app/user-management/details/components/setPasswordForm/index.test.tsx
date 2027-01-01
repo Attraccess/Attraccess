@@ -1,11 +1,12 @@
 import { act, cleanup, render, screen } from '@testing-library/react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { ApiError } from '@attraccess/react-query-client';
+import { ApiError, UseGetOneUserByIdKeyFn } from '@attraccess/react-query-client';
 import { SetPasswordForm } from './index';
 
 const state = vi.hoisted(() => ({
   apiError: vi.fn(),
-  callbacks: {} as { onError: (error: unknown) => void },
+  callbacks: {} as { onSuccess: () => void; onError: (error: unknown) => void },
 }));
 vi.mock('../../../../../components/toastProvider', () => ({
   useToastMessage: () => ({ showToast: vi.fn(), apiError: state.apiError }),
@@ -26,13 +27,20 @@ const apiError = (status: number, body: object) =>
     { url: '/users/7/password', ok: false, status, statusText: 'Refused', body },
     'Refused',
   );
+const queryClient = new QueryClient();
+const show = () =>
+  render(
+    <QueryClientProvider client={queryClient}>
+      <SetPasswordForm userId={7} />
+    </QueryClientProvider>,
+  );
 beforeEach(() => vi.clearAllMocks());
 afterEach(cleanup);
 
 it.each(['UserPermissionsExceedYourOwn', 'You cannot change the password of an SSO user'])(
   'explains the refusal %s in the language of the administrator',
   (message) => {
-    render(<SetPasswordForm userId={7} />);
+    show();
     const error = apiError(403, { message });
     act(() => state.callbacks.onError(error));
     const { tExists, baseTranslationKey } = state.apiError.mock.calls[0][0];
@@ -43,9 +51,16 @@ it.each(['UserPermissionsExceedYourOwn', 'You cannot change the password of an S
 );
 
 it('shows a broken password policy at the field instead of a message', () => {
-  render(<SetPasswordForm userId={7} />);
+  show();
   const errors = [{ code: 'PASSWORD_REUSED', params: { historySize: 3 } }];
   act(() => state.callbacks.onError(apiError(400, { policyErrors: errors })));
   expect(state.apiError).not.toHaveBeenCalled();
   expect(screen.getByRole('status')).toHaveTextContent('1');
+});
+
+it('reads the user again, as the page says whether a password is set', () => {
+  const invalidate = vi.spyOn(queryClient, 'invalidateQueries');
+  show();
+  act(() => state.callbacks.onSuccess());
+  expect(invalidate).toHaveBeenCalledWith({ queryKey: UseGetOneUserByIdKeyFn({ path: { id: 7 } }) });
 });

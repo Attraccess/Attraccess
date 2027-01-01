@@ -2,6 +2,7 @@ import type {
   IntroductionHistoryAction,
   IntroductionHistoryRecord,
   IntroductionRecord,
+  UserIntroductionRecord,
 } from '@attraccess/application-models';
 import type { ResourcePersistenceContext } from '../resource-persistence-context';
 
@@ -47,6 +48,9 @@ export interface ResourceIntroductionStore {
    * resource belongs to, with their group.
    */
   listForResource(resourceId: number, includeGroups: boolean): Promise<IntroductionRecord[]>;
+
+  /** Every introduction the user ever got, to resources and groups; those of deleted resources are left out. */
+  listForUser(userId: number): Promise<UserIntroductionRecord[]>;
 
   historyOfUser(resourceId: number, userId: number): Promise<IntroductionHistoryRecord[]>;
 

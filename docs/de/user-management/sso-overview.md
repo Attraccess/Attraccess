@@ -112,7 +112,7 @@ Für die Rollen:
 
 ## Eine Person trennen
 
-Um eine Person von Single Sign-on auf ein Passwort umzustellen, öffnen Sie sie unter **Benutzer** und klicken unter **SSO** auf **SSO trennen**. Das geht bei bestehenden und bei gelöschten Diensten. Eine SSO-Lizenz ist dafür nicht nötig.
+Um eine Person von Single Sign-on auf ein Passwort umzustellen, öffnen Sie sie unter **Benutzer** und klicken bei **SSO** auf **Trennen** (auf einem schmalen Bildschirm öffnen Sie die Kachel **SSO** und klicken auf **SSO trennen**). Das geht bei bestehenden und bei gelöschten Diensten. Eine SSO-Lizenz ist dafür nicht nötig.
 
 - Sie brauchen die Berechtigung **Benutzer bearbeiten** und alle Berechtigungen der Person.
 - Hat der Dienst ihr Rollen gegeben, wählen Sie, ob sie bleiben oder entfernt werden. Zum Entfernen gelten dieselben Bedingungen wie beim Löschen eines Dienstes.

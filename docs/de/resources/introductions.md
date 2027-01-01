@@ -73,6 +73,27 @@ Sie können Personen für eine ganze [Ressourcengruppe](resources/resource-group
 > [!NOTE]
 > Wenn Sie eine Ressource aus der Gruppe nehmen, können Personen, die nur über die Gruppe eingewiesen sind, sie nicht mehr nutzen.
 
+### Wenn jemand eine Ressource verpasst hat
+
+Eine Einweisung für eine Gruppe gilt immer für die ganze Gruppe: Sie können nicht eine Ressource für eine Person ausnehmen. Auch das Widerrufen der direkten Einweisung in diese Ressource hilft nicht, weil die Gruppen-Einweisung weiter zählt. Gehen Sie stattdessen so vor:
+
+- **Es betrifft eine Person:** Weisen Sie sie einzeln in die anderen Ressourcen ein, nicht in die Gruppe. Hat sie die Gruppe schon? Dann gewähren Sie zuerst die einzelnen Ressourcen und widerrufen danach die Gruppen-Einweisung. Ressourcen, die später in die Gruppe kommen, sind nicht dabei.
+- **Es passiert oft bei derselben Ressource:** Nehmen Sie diese Ressource aus der Gruppe und weisen Sie getrennt in sie ein. Für gefährliche Ressourcen ist das ohnehin besser.
+
+Hat die Person die Einweisung nachgeholt, weisen Sie sie in die Gruppe ein. All das geht an einer Stelle auf der [Seite der Person](#einweisungen-einer-person).
+
+## Einweisungen einer Person
+
+Öffnen Sie unter **Benutzer** eine Person. **Was darf … nutzen?** zeigt, in wie viele Ressourcen sie eingewiesen ist, und listet die [Ressourcengruppen](resources/resource-groups.md). Jede Gruppe hat einen Status: **Nachschulung fällig**, **Ganze Gruppe**, **Einige Ressourcen**, **Alle Ressourcen** (jede einzeln) oder **Keine**. Gruppen mit fälliger Nachschulung stehen oben.
+
+- Öffnen Sie eine Gruppe, um ihre Ressourcen zu sehen, mit dem Datum der Einweisung oder **Gewähren**, wo sie fehlt.
+- **Ganze Gruppe gewähren** weist die Person in die Gruppe ein. **Erneuern** gewährt eine fällige Einweisung erneut; tun Sie das nach der Nachschulung.
+- Das Menü **⋮** zeigt den Verlauf und widerruft eine Einweisung oder gewährt sie erneut.
+- **Ressource suchen** durchsucht Ressourcen und Gruppennamen und sagt, warum die Person jede nutzen darf oder nicht: direkt eingewiesen, über eine Gruppe, widerrufen, Nachschulung fällig oder als Einweiser oder Wartender.
+- **Einweisungen gewähren** weist die Person in mehrere Gruppen und Ressourcen auf einmal ein.
+
+Wer die Berechtigung **Ressourcen bearbeiten** hat, darf jede Ressource ohne Einweisung nutzen; die Seite sagt das.
+
 ## Einweisung entziehen
 
 1. Öffnen Sie auf dem Tab **Personen** das Menü **⋮** in der Zeile der Person.

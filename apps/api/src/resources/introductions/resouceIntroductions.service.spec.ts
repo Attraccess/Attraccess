@@ -40,6 +40,7 @@ describe('ResourceIntroductionsService notifications', () => {
       lastHistoryItem: jest.fn().mockResolvedValue(null),
       latestGrant: jest.fn(),
       listForResource: jest.fn().mockResolvedValue([]),
+      listForUser: jest.fn(),
       historyOfUser: jest.fn().mockResolvedValue([]),
       create: jest
         .fn()

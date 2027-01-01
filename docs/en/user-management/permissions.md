@@ -18,10 +18,10 @@ Someone with several roles may do everything that any of them allows. Changes ta
 ![Roles of a user, with a switch for each role](../../_media/app/en/users-assign-roles.webp)
 
 1. Open **Users** in the sidebar and select the person.
-2. Under **Roles & Permissions**, choose the roles.
+2. Click **Edit** next to **Roles** (on a narrow screen, the **Roles** tile) and switch the roles on or off. **What these roles allow** follows the switches before you save.
 3. Click **Save**.
 
-You need the permission **Manage User Roles**, and you can only give roles whose permissions you all have yourself. **Effective Permissions** below shows the result.
+You need the permission **Manage User Roles**, and you can only give or take away roles whose permissions you all have yourself. Your own roles are read-only: another administrator has to change them.
 
 ## Roles That Come with Attraccess
 

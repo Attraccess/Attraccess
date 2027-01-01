@@ -1,8 +1,9 @@
 import React, { HTMLAttributes, useCallback, useMemo, useState } from 'react';
 import { cn } from '@heroui/react';
+import { useQueryClient } from '@tanstack/react-query';
 import { Button, useTranslations } from '@attraccess/plugins-frontend-ui';
 import { useToastMessage } from '../../../../../components/toastProvider';
-import { type ApiError, useSetUserPassword } from '@attraccess/react-query-client';
+import { type ApiError, UseGetOneUserByIdKeyFn, useSetUserPassword } from '@attraccess/react-query-client';
 import { PasswordField } from '../../../../../components/PasswordField';
 import { PolicyError } from '@attraccess/shared';
 import { extractPolicyErrors } from '../../../../../utils/policyErrors';
@@ -29,6 +30,7 @@ export const SetPasswordForm: React.FC<SetPasswordFormProps & Omit<HTMLAttribute
     de: { ...de, apiErrors: API_ERROR_TRANSLATIONS_DE },
   });
   const { showToast, apiError: showApiError } = useToastMessage();
+  const queryClient = useQueryClient();
 
   const [password, setPassword] = useState<string>('');
   const [confirmPassword, setConfirmPassword] = useState('');
@@ -43,6 +45,8 @@ export const SetPasswordForm: React.FC<SetPasswordFormProps & Omit<HTMLAttribute
       setPassword('');
       setConfirmPassword('');
       setServerErrors([]);
+      // The page says whether a password is set.
+      void queryClient.invalidateQueries({ queryKey: UseGetOneUserByIdKeyFn({ path: { id: userId } }) });
     },
     onError: (error) => {
       const policyErrors = extractPolicyErrors(error);

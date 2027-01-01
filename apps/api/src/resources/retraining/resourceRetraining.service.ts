@@ -217,7 +217,8 @@ export class ResourceRetrainingService {
     return this.evaluate(group, trainedAt, lastUsedAt, now);
   }
 
-  protected combine(evaluations: RetrainingEvaluation[]): RetrainingEvaluation {
+  /** What several introduction paths to one resource mean together; a path with a fresh training keeps it from due. */
+  public combine(evaluations: RetrainingEvaluation[]): RetrainingEvaluation {
     const applicable = evaluations.filter((evaluation) => evaluation.applies);
     if (applicable.length === 0) {
       return { ...EMPTY_EVALUATION };
