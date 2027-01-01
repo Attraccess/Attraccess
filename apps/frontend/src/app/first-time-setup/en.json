@@ -8,5 +8,10 @@
     "license": "License",
     "admin": "Create admin user",
     "verify": "You're all set"
+  },
+  "loadFailed": {
+    "title": "The setup status could not be loaded",
+    "description": "Attraccess does not answer. Check that the server is running and your network connection works.",
+    "retry": "Try again"
   }
 }

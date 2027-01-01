@@ -1,5 +1,6 @@
 import '@testing-library/jest-dom/vitest';
 import {
+  ApiError,
   UseGetFirstTimeSetupLicenseServerKeyFn,
   UseGetFirstTimeSetupStatusKeyFn,
 } from '@attraccess/react-query-client';
@@ -21,26 +22,30 @@ interface Connection {
 }
 
 const state = vi.hoisted(() => ({
-  toast: { success: vi.fn(), error: vi.fn(), info: vi.fn(), warning: vi.fn(), apiError: vi.fn() },
   save: vi.fn(),
   saving: false,
   saveCallbacks: undefined as unknown,
+  saveError: null as Error | null,
   check: vi.fn(),
   checkCallbacks: undefined as unknown,
   connection: undefined as unknown,
   connectionFailed: false,
+  connectionError: null as Error | null,
   connectionOptions: undefined as { enabled: boolean; refetchInterval: number } | undefined,
 }));
-vi.mock('../../../../components/toastProvider', () => ({ useToastMessage: () => state.toast }));
 vi.mock('@attraccess/react-query-client', async (original) => ({
   ...(await original<typeof import('@attraccess/react-query-client')>()),
   useApplyFirstTimeSetupSettings: (_key: unknown, callbacks: unknown) => {
     state.saveCallbacks = callbacks;
-    return { mutate: state.save, isPending: state.saving };
+    return { mutate: state.save, isPending: state.saving, error: state.saveError };
   },
   useGetFirstTimeSetupLicenseServer: (_client: unknown, _key: unknown, options: typeof state.connectionOptions) => {
     state.connectionOptions = options;
-    return { data: state.connection, isFetchedAfterMount: !!state.connection || state.connectionFailed };
+    return {
+      data: state.connection,
+      error: state.connectionError,
+      isFetchedAfterMount: !!state.connection || state.connectionFailed,
+    };
   },
   useCheckFirstTimeSetupLicense: (_key: unknown, callbacks: unknown) => {
     state.checkCallbacks = callbacks;
@@ -48,8 +53,21 @@ vi.mock('@attraccess/react-query-client', async (original) => ({
   },
 }));
 
+const apiError = (status: number, message: string) =>
+  new ApiError(
+    { method: 'POST', url: '/' },
+    { url: '/', ok: false, status, statusText: '', body: { message, statusCode: status } },
+    message,
+  );
 const connected: Connection = { enabled: true, instanceId: 'inst-1', connection: 'connected-live' };
-const props = { isLicensed: false, isActive: true, url: 'https://space.example', onSuccess: vi.fn(), onSkip: vi.fn() };
+const props = {
+  isLicensed: false,
+  isActive: true,
+  url: 'https://space.example',
+  onSuccess: vi.fn(),
+  onSkip: vi.fn(),
+  onSetupClosed: vi.fn(),
+};
 let queryClient: QueryClient;
 const wrapper = ({ children }: { children: ReactNode }) => (
   <QueryClientProvider client={queryClient}>
@@ -87,7 +105,8 @@ const mail = () => decodeURIComponent(screen.getByRole('link', { name: 'Write em
 
 beforeEach(() => {
   vi.clearAllMocks();
-  Object.assign(state, { connection: undefined, connectionFailed: false, saving: false });
+  Object.assign(state, { connection: undefined, connectionFailed: false, connectionError: null });
+  Object.assign(state, { saving: false, saveError: null, saveCallbacks: undefined });
   queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
 });
 
@@ -132,16 +151,19 @@ describe('LicenseStep', () => {
   });
 
   it('stores a pasted key, and shows why an invalid one was refused', async () => {
-    render(<LicenseStep {...props} />, { wrapper });
+    const view = render(<LicenseStep {...props} />, { wrapper });
     await press('No, any other use', 'Yes, enter key');
     expect(screen.getByRole('button', { name: 'Save license' })).toBeDisabled();
     await userEvent.setup().type(screen.getByLabelText(/License key/), ' my-key ');
     await press('Save license');
 
     expect(state.save).toHaveBeenCalledWith({ body: { app: { licenseKey: 'my-key' } } });
-    const refused = new Error('LICENSE_KEY_INVALID');
+    const refused = apiError(400, 'LICENSE_KEY_INVALID');
+    state.saveError = refused;
     (state.saveCallbacks as Callbacks).onError(refused);
-    expect(state.toast.apiError).toHaveBeenCalledWith(expect.objectContaining({ error: refused }));
+    view.rerender(<LicenseStep {...props} />);
+    expect(screen.getByRole('alert')).not.toHaveTextContent('LICENSE_KEY_INVALID');
+    expect(props.onSetupClosed).not.toHaveBeenCalled();
     expect(props.onSuccess).not.toHaveBeenCalled();
     expect(screen.getByLabelText(/License key/)).toHaveValue(' my-key ');
   });
@@ -175,7 +197,7 @@ describe('LicenseStep', () => {
     expect(state.check).toHaveBeenCalled();
 
     await act(async () => void (await (state.checkCallbacks as Callbacks).onSuccess(connected)));
-    expect(state.toast.info).toHaveBeenCalledWith(expect.objectContaining({ title: 'No license yet' }));
+    announced('No license yet');
     expect(queryClient.getQueryData(UseGetFirstTimeSetupLicenseServerKeyFn())).toEqual(connected);
   });
 
@@ -184,22 +206,63 @@ describe('LicenseStep', () => {
     await openRequest(connected);
     await act(async () => void (await (state.checkCallbacks as Callbacks).onSuccess(connected)));
     expect(cachedLicense()).toBe(true);
-    expect(state.toast.info).not.toHaveBeenCalled();
+    expect(screen.queryByText('No license yet')).not.toBeInTheDocument();
   });
 
   it('tells an unreachable license server from an Attraccess that does not answer', async () => {
     const requests = await setupStatus(false);
-    await openRequest(connected);
+    const view = await openRequest(connected);
     const callbacks = state.checkCallbacks as Callbacks;
-    await act(async () => void (await callbacks.onSuccess({ ...connected, connection: 'unreachable' })));
-    expect(state.toast.warning).toHaveBeenCalledWith({ title: 'The license server cannot be reached' });
+    const unreachable = { ...connected, connection: 'unreachable' };
+    await act(async () => void (await callbacks.onSuccess(unreachable)));
+    expect(queryClient.getQueryData(UseGetFirstTimeSetupLicenseServerKeyFn())).toEqual(unreachable);
+    state.connection = unreachable;
+    view.rerender(<LicenseStep {...props} />);
+    announced('The license server cannot be reached');
+    announced('The license server did not answer');
+    expect(screen.queryByText('No license yet')).not.toBeInTheDocument();
+
+    state.connection = connected;
+    view.rerender(<LicenseStep {...props} />);
+    expect(screen.queryByText('The license server did not answer')).not.toBeInTheDocument();
 
     act(() => callbacks.onError(new Error('Bad gateway')));
-    expect(state.toast.error).toHaveBeenCalledWith(
-      expect.objectContaining({ title: 'The connection to the license server could not be checked' }),
-    );
+    announced('The connection to the license server could not be checked');
     // The check may have fetched the license whose restart cut the answer off.
     await waitFor(() => expect(requests).toHaveBeenCalledTimes(3));
+  });
+
+  const closed = apiError(403, 'First-time setup is no longer available');
+
+  it.each([
+    ['community license', ['Yes, private']],
+    ['key', ['No, any other use', 'Yes, enter key']],
+  ])('leaves the step when saving a %s shows that the setup was finished elsewhere', async (_case, buttons) => {
+    render(<LicenseStep {...props} />, { wrapper });
+    for (const name of buttons) await userEvent.setup().click(screen.getByRole('button', { name: new RegExp(name) }));
+    act(() => (state.saveCallbacks as Callbacks).onError(closed));
+    expect(props.onSetupClosed).toHaveBeenCalledOnce();
+  });
+
+  it('shows on the page why the community license could not be stored', async () => {
+    state.saveError = apiError(500, 'broken');
+    render(<LicenseStep {...props} />, { wrapper });
+    await userEvent.setup().click(screen.getByRole('button', { name: /Yes, private/ }));
+    expect(screen.getByRole('alert')).toBeInTheDocument();
+  });
+
+  it('leaves the step when reading the connection shows that the setup was finished elsewhere', async () => {
+    const view = await openRequest(connected);
+    state.connectionError = closed;
+    view.rerender(<LicenseStep {...props} />);
+    expect(props.onSetupClosed).toHaveBeenCalledOnce();
+  });
+
+  it('leaves the step when "Check again" shows that the setup was finished elsewhere', async () => {
+    await openRequest(connected);
+    act(() => (state.checkCallbacks as Callbacks).onError(closed));
+    expect(props.onSetupClosed).toHaveBeenCalledOnce();
+    expect(screen.queryByText('The connection to the license server could not be checked')).not.toBeInTheDocument();
   });
 
   it('goes back from the key form to the question it was opened from', async () => {

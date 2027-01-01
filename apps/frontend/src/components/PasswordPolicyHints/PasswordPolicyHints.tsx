@@ -2,7 +2,8 @@ import React, { useMemo } from 'react';
 import { Meter } from '@heroui/react';
 import { Check, Circle, X, AlertCircle } from 'lucide-react';
 import { useTranslations } from '@attraccess/plugins-frontend-ui';
-import { validatePassword, PolicyError, PolicyErrorCode, PublicPasswordPolicy } from '@attraccess/shared';
+import { PolicyError, PolicyErrorCode, PublicPasswordPolicy } from '@attraccess/shared';
+import { checkPasswordLocally } from './checkPasswordLocally';
 import { useZxcvbn } from './useZxcvbn';
 import en from './PasswordPolicyHints.en.json';
 import de from './PasswordPolicyHints.de.json';
@@ -24,19 +25,9 @@ interface RuleSpec {
 
 export function PasswordPolicyHints({ password, username, email, policy, serverErrors }: PasswordPolicyHintsProps) {
   const { t } = useTranslations({ en, de });
-  const sharedPolicy = useMemo(
-    () => ({
-      ...policy,
-      checkHIBP: false,
-      checkCommonPasswords: false,
-      historySize: 0,
-    }),
-    [policy],
-  );
-
   const localResult = useMemo(
-    () => validatePassword(password, sharedPolicy, { username, email }),
-    [password, sharedPolicy, username, email],
+    () => checkPasswordLocally(password, policy, { username, email }),
+    [password, policy, username, email],
   );
 
   const failingCodes = useMemo(

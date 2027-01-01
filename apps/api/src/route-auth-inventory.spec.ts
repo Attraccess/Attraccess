@@ -80,6 +80,12 @@ const REVIEWED_PUBLIC_ROUTES: Record<string, ReviewedPublicRoute> = {
     reason: 'first-time setup; refuses once setup is complete',
     credential: 'none',
   },
+  'SettingsController.sendFirstTimeSetupTestEmail': {
+    reason:
+      'first-time setup: sends a fixed message to one address to try the mail settings; refuses once an account ' +
+      'exists; one at a time, limited per hour for all callers together and per recipient (FirstTimeSetupMailService)',
+    credential: 'none',
+  },
   'LicenseServerSetupController.setupStatus': {
     reason: 'license step of the first-time setup: Instance ID and connection state; refuses once an account exists',
     credential: 'none',

@@ -2,6 +2,7 @@ import { AUDIT_RECORDER } from '../audit/recorder/audit-event';
 import { AuthenticatedRequest } from '@attraccess/plugins-backend-sdk';
 import { Test } from '@nestjs/testing';
 import { SettingsController } from './settings.controller';
+import { FirstTimeSetupMailService } from './first-time-setup-mail.service';
 import { SettingsAdministrationService } from './settings-administration.service';
 import { SettingsService } from './settings.service';
 import { METRICS_SLOW_QUERY_THRESHOLD_DEFAULT_SECONDS, METRICS_TOGGLE_DEFAULTS } from './constants';
@@ -39,6 +40,7 @@ describe('SettingsController (metrics endpoints)', () => {
       providers: [
         { provide: SettingsService, useValue: settingsService },
         SettingsAdministrationService,
+        { provide: FirstTimeSetupMailService, useValue: {} },
         {
           provide: AUDIT_RECORDER,
           useValue: { record: jest.fn().mockResolvedValue({ status: 'recorded' }) },
