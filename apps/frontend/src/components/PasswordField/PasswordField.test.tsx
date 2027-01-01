@@ -1,7 +1,6 @@
 import '@testing-library/jest-dom/vitest';
-import React, { useState } from 'react';
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
+import React from 'react';
+import { cleanup, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { PasswordField } from './PasswordField';
 
@@ -34,7 +33,6 @@ vi.mock('@attraccess/react-query-client', () => ({
 
 vi.mock('../PasswordPolicyHints', () => ({
   PasswordPolicyHints: () => <div data-testid="password-policy-hints" />,
-  generateStrongPassword: () => 'GeneratedStrong-12345!',
 }));
 
 describe('PasswordField', () => {
@@ -49,53 +47,25 @@ describe('PasswordField', () => {
 
     expect(screen.queryByTestId('password-policy-hints')).not.toBeInTheDocument();
   });
+
+  // Users took a generated password without saving it anywhere, so the form must not offer one.
+  it('does not offer to generate a password', () => {
+    render(
+      <PasswordField
+        value=""
+        onValueChange={vi.fn()}
+        showConfirmation
+        confirmationValue=""
+        onConfirmationChange={vi.fn()}
+      />,
+    );
+
+    expect(screen.getAllByRole('textbox')).toHaveLength(2);
+    expect(screen.queryByRole('button')).not.toBeInTheDocument();
+  });
 });
 
 afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
-});
-it('generates matching password and confirmation values and copies them to the clipboard', async () => {
-  const change = vi.fn();
-  const confirm = vi.fn();
-  const copy = vi.spyOn(navigator.clipboard, 'writeText').mockResolvedValue();
-  render(
-    <PasswordField
-      value=""
-      onValueChange={change}
-      showConfirmation
-      confirmationValue=""
-      onConfirmationChange={confirm}
-    />,
-  );
-  fireEvent.click(screen.getByRole('button', { name: 'generate' }));
-  await waitFor(() => expect(copy).toHaveBeenCalledWith('GeneratedStrong-12345!'));
-  expect(change).toHaveBeenCalledWith('GeneratedStrong-12345!');
-  expect(confirm).toHaveBeenCalledWith('GeneratedStrong-12345!');
-});
-it('still generates a password when clipboard copying is denied', async () => {
-  const change = vi.fn();
-  vi.spyOn(navigator.clipboard, 'writeText').mockRejectedValue(new Error('Denied'));
-  render(<PasswordField value="" onValueChange={change} />);
-  fireEvent.click(screen.getByRole('button', { name: 'generate' }));
-  await waitFor(() => expect(change).toHaveBeenCalledWith('GeneratedStrong-12345!'));
-});
-
-function Editable() {
-  const [value, setValue] = useState('');
-  return <PasswordField value={value} onValueChange={setValue} passwordLabel="New password" />;
-}
-it.each([
-  ['generatedCopied', true],
-  ['generated', false],
-])('reports "%s" next to the generate button until the password is changed', async (text, canCopy) => {
-  const copy = vi.spyOn(navigator.clipboard, 'writeText');
-  if (canCopy) copy.mockResolvedValue();
-  else copy.mockRejectedValue(new Error('Denied'));
-  render(<Editable />);
-  expect(screen.getByRole('status')).toBeEmptyDOMElement();
-  fireEvent.click(screen.getByRole('button', { name: 'generate' }));
-  await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent(new RegExp(`^${text}$`)));
-  await userEvent.type(screen.getByLabelText('New password'), 'x');
-  expect(screen.getByRole('status')).toBeEmptyDOMElement();
 });

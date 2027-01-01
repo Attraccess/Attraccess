@@ -27,9 +27,6 @@
   "passwordConfirmation": "Bestätigen Sie Ihr Passwort",
   "createAccountButton": "Konto erstellen",
   "creatingAccount": "Ihr Konto wird erstellt...",
-  "generatePassword": "Starkes Passwort generieren",
-  "passwordGenerated": "Starkes Passwort eingefügt",
-  "passwordGeneratedCopied": "Starkes Passwort in Zwischenablage kopiert und eingefügt",
   "validationError": {
     "passwordsDoNotMatch": "Die Passwörter stimmen nicht überein"
   },

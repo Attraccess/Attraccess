@@ -27,9 +27,6 @@
   "passwordConfirmation": "Confirm your password",
   "createAccountButton": "Create account",
   "creatingAccount": "Creating your account...",
-  "generatePassword": "Generate strong password",
-  "passwordGenerated": "Strong password filled in",
-  "passwordGeneratedCopied": "Strong password copied to clipboard and filled in",
   "validationError": {
     "passwordsDoNotMatch": "The passwords do not match"
   },

@@ -102,7 +102,6 @@ vi.mock('../../components/PasswordPolicyHints', () => ({
   PasswordPolicyHints: ({ serverErrors }: { serverErrors?: { code: string }[] }) => (
     <div data-testid="policy-hints">{serverErrors?.map((error) => error.code).join()}</div>
   ),
-  generateStrongPassword: () => 'GeneratedStrong-12345!',
 }));
 
 function renderForm() {
@@ -443,7 +442,7 @@ describe('RegistrationForm', () => {
       const user = userEvent.setup();
       renderForm();
       await user.type(screen.getByLabelText('Email address'), 'jane@example');
-      const button = screen.getByRole('button', { name: /generate/i });
+      const button = screen.getAllByRole('button', { name: 'Show password' })[0];
       await user.pointer({ keys: '[MouseLeft>]', target: button });
       expect(screen.getByLabelText('Email address')).not.toHaveFocus();
       expect(screen.queryByText(en.invalidEmail)).toBeNull();
