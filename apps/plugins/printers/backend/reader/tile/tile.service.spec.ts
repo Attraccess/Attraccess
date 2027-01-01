@@ -7,6 +7,7 @@ import {
 } from '@attraccess/plugins-backend-sdk';
 import { failureText, PrinterFailure } from '../../control/failure';
 import { EXTERNAL_SPOOL_SLOT, type Capability, type PrinterSnapshot } from '../../drivers/contract';
+import { ALL_CAPABILITIES } from '../../testing/fake-brand.test-utils';
 import { PrinterRig } from '../../testing/rig.test-utils';
 import { PrinterReader } from '../reader.service';
 import { sample } from './samples.test-utils';
@@ -41,7 +42,7 @@ describe('the printer tile on a reader that draws', () => {
     rig.startSession(MEMBER);
     const { materials, filament, temperatures, homed, bedAxis } = sample();
     device.report({
-      capabilities: new Set([...device.snapshot.capabilities, 'start', 'upload', 'materials', ...HANDLING]),
+      capabilities: new Set([...ALL_CAPABILITIES, ...HANDLING]),
       materials,
       filament,
       temperatures,
@@ -97,6 +98,30 @@ describe('the printer tile on a reader that draws', () => {
     screen = undefined;
     await press('main', undefined, MEMBER, { screens: { version: 2 } });
     expect(screen).toEqual(expect.objectContaining({ key: 'main' }));
+  });
+
+  it('shows a running print, pauses it and goes on', async () => {
+    const job = { id: 'job-1', fileName: 'a.3mf', filePath: null };
+    report({ state: 'printing', progress: 42, remainingSeconds: 5040, layer: 84, totalLayers: 200, job });
+    await rig.settle(id);
+    const shown = await press('main');
+    for (const part of ['a.3mf', '42 %', '1 h 24 min left, layer 84 of 200']) expect(shown).toContain(part);
+    expect([target('pause'), target('resume'), target('ask-cancel'), target('files')].map(Boolean)).toEqual([
+      true,
+      false,
+      true,
+      false,
+    ]);
+    await press('pause');
+    expect(device.commands).toEqual([{ type: 'pause' }]);
+    report({ state: 'paused' });
+    await rig.settle(id);
+    await look();
+    expect([target('pause'), target('resume')].map(Boolean)).toEqual([false, true]);
+    // Some printers say neither how far they are nor what they print.
+    report({ state: 'printing', progress: null, remainingSeconds: null, layer: null, job: null });
+    expect(await look()).toContain('Printing');
+    expect(JSON.stringify(screen)).not.toContain(' %');
   });
 
   it('loads a spool, waits until the printer shows it, and follows the change', async () => {

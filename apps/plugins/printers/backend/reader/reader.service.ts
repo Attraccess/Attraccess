@@ -197,17 +197,8 @@ export class PrinterReader implements OnModuleInit, OnModuleDestroy {
     const state = (ctx.screen?.state ?? {}) as ScreenState;
     const back = ctx.actionId === READER_UI_BACK_ACTION;
     const key = ctx.screen?.key ?? null;
-    if (drawsPages(ctx.capabilities)) {
-      const page = openPage(ctx);
-      const answer = page && (await this.tile.tap(ctx, printer, page));
-      if (answer) return answer;
-    } else {
-      const step = handlingStep(
-        { action: ctx.actionId, value: ctx.value ?? 0, key, state },
-        this.connections.snapshot(printer.id),
-      );
-      if (step) return this.handling(ctx, printer, step);
-    }
+    const answer = await this.operating(ctx, printer, state);
+    if (answer) return answer;
     const action = back ? (key === 'file' || key === 'pick' ? 'files' : 'main') : ctx.actionId;
     switch (action) {
       case 'ask-cancel':
@@ -234,21 +225,45 @@ export class PrinterReader implements OnModuleInit, OnModuleDestroy {
         return this.file(ctx, printer, { ...fileState(state), bed: action === 'bed' });
       case 'pick':
         return this.file(ctx, printer, fileState(state), ctx.value ?? 0);
-      case 'start': {
-        if (!state.bed || !state.fileId) return this.main(ctx, printer);
-        const { fileId, mapping } = state;
-        const work = this.control.start(actor, printer, {
-          fileId,
-          bedConfirmed: true,
-          ...(mapping ? { materialMapping: mapping } : {}),
-        });
-        return this.withinBudget(ctx, printer, work, 'sent', async () =>
-          drawsPages(ctx.capabilities) ? this.main(ctx, printer) : { screen: messageScreen(lang, text(lang, 'sent')) },
-        );
-      }
+      case 'start':
+        return this.start(ctx, printer, state);
       default:
         return this.main(ctx, printer);
     }
+  }
+
+  /** What a tap on the filament, heating and moving screens does; null when it is none of theirs. */
+  private async operating(
+    ctx: ReaderUiActionContext,
+    printer: PrinterRow,
+    state: ScreenState,
+  ): Promise<ReaderUiActionResult | null> {
+    if (drawsPages(ctx.capabilities)) {
+      const page = openPage(ctx);
+      return page ? this.tile.tap(ctx, printer, page) : null;
+    }
+    const step = handlingStep(
+      { action: ctx.actionId, value: ctx.value ?? 0, key: ctx.screen?.key ?? null, state },
+      this.connections.snapshot(printer.id),
+    );
+    return step ? this.handling(ctx, printer, step) : null;
+  }
+
+  private start(
+    ctx: ReaderUiActionContext,
+    printer: PrinterRow,
+    { bed, fileId, mapping }: ScreenState,
+  ): Promise<ReaderUiActionResult> {
+    if (!bed || !fileId) return this.main(ctx, printer);
+    const lang = ctx.language;
+    const work = this.control.start({ id: ctx.userId, viaReader: true }, printer, {
+      fileId,
+      bedConfirmed: true,
+      ...(mapping ? { materialMapping: mapping } : {}),
+    });
+    return this.withinBudget(ctx, printer, work, 'sent', async () =>
+      drawsPages(ctx.capabilities) ? this.main(ctx, printer) : { screen: messageScreen(lang, text(lang, 'sent')) },
+    );
   }
 
   /** Sends what the tap asks for and shows the screen after it; a refusal is told on that screen. */
