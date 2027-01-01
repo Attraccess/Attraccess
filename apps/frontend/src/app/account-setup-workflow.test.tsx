@@ -17,7 +17,7 @@ const state = vi.hoisted(() => ({
   status: { stepsCompleted: { admin: false } } as { stepsCompleted: { admin: boolean } },
   createError: null as Error | null,
   /** When the last status arrived. */
-  statusAt: () => 0,
+  statusAt: (): number => 0,
   callbacks: {} as Record<string, { onSuccess: (user: { username: string }) => void; onError: (error: Error) => void }>,
 }));
 vi.mock('../hooks/useAuth', () => ({ useLogin: () => ({ mutate: state.login }) }));
