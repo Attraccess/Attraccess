@@ -1,11 +1,4 @@
-import {
-  BadRequestException,
-  CanActivate,
-  ExecutionContext,
-  Injectable,
-  Logger,
-  ForbiddenException,
-} from '@nestjs/common';
+import { BadRequestException, CanActivate, ExecutionContext, Injectable, Logger } from '@nestjs/common';
 import { SettingsService } from '../../../../settings/settings.service';
 import { SSOOIDCStrategy, SSO_OIDC_CALLBACK_URL_REQUEST_KEY, SSO_OIDC_STATE_REQUEST_KEY } from './oidc.strategy';
 import { ModuleRef } from '@nestjs/core';
@@ -15,6 +8,7 @@ import {
   InvalidSSOProviderIdException,
   InvalidSSOProviderTypeException,
   SSOProviderNotFoundException,
+  SsoNotLicensedException,
 } from '../errors';
 import { LicenseError, LicenseModuleType, LicenseService } from '../../../../license/license.service';
 import { LicenseRefusedException } from '../../../../license/license-refused.exception';
@@ -54,7 +48,7 @@ export class SSOOIDCGuard implements CanActivate {
       this.logger.warn(`Blocking SSO request due to license: ${reason}`);
       recordSsoLoginFailure(this.metricsService, SSOProviderType.OIDC, 'guard_rejected', this.logger);
       if (error instanceof LicenseError) throw new LicenseRefusedException(error);
-      throw new ForbiddenException('SSO is not permitted by the current license');
+      throw new SsoNotLicensedException();
     }
 
     this.logger.debug(`Request URL: ${req.url}`);

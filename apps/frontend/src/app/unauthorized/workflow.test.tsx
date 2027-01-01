@@ -135,7 +135,7 @@ it('decodes an account-link token, submits its password and redirects only on su
     ),
   );
   expect(state.toastError).toHaveBeenLastCalledWith(
-    expect.objectContaining({ description: expect.stringContaining('42') }),
+    expect.objectContaining({ description: expect.stringContaining('42 seconds') }),
   );
   act(() =>
     state.callbacks?.onError(
@@ -143,7 +143,7 @@ it('decodes an account-link token, submits its password and redirects only on su
     ),
   );
   expect(state.toastError).toHaveBeenLastCalledWith(
-    expect.objectContaining({ title: 'Account temporarily locked', description: expect.stringContaining('60') }),
+    expect.objectContaining({ title: 'Account temporarily locked', description: expect.stringContaining('1 minute') }),
   );
   expect(screen.getByRole('dialog')).toBeTruthy();
   act(() => state.callbacks?.onSuccess());

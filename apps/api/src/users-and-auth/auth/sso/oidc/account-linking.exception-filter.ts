@@ -2,7 +2,7 @@ import { ExceptionFilter, Catch, ArgumentsHost, Logger, Optional } from '@nestjs
 import { Request, Response } from 'express';
 import { AccountLinkingRequiredException } from './exceptions/account-linking-required.exception';
 import { SSOLinkTokenService } from '../link-token.service';
-import { ssoCallbackRedirect } from '../sso-redirect-target';
+import { ssoCallbackRedirect, withoutSignInParams } from '../sso-redirect-target';
 import { MetricsService } from '../../../../metrics/metrics.service';
 import { recordSsoLoginFailure } from '../sso-metrics';
 import { ApprovedOriginsService } from '../../../../common/security/approved-origins.service';
@@ -48,20 +48,21 @@ export class AccountLinkingExceptionFilter implements ExceptionFilter {
     this.logger.debug('Original query: ', request.query);
 
     if (redirectTo) {
-      // Redirect to frontend with account linking data
-      const frontendUrl = new URL(redirectTo);
-      // Clear any existing parameters and set account linking parameters
-      frontendUrl.search = '';
+      // The page opened before signing in stays, query included; only the parameters of an earlier attempt go.
       const linkToken = await this.linkTokenService.issue({
         email: exception.email,
         providerId: exception.providerId,
         providerType: exception.providerType,
         ssoSubject: exception.externalId,
       });
-      frontendUrl.searchParams.set('accountLinking', 'required');
-      frontendUrl.searchParams.set('ssoLinkToken', linkToken);
       // Email is provided only for UX display and must not be trusted by the client
-      frontendUrl.searchParams.set('email', exception.email);
+      const frontendUrl = new URL(
+        withoutSignInParams(redirectTo, {
+          accountLinking: 'required',
+          ssoLinkToken: linkToken,
+          email: exception.email,
+        }),
+      );
 
       this.logger.log(`Redirecting to frontend for account linking: ${frontendUrl.origin}${frontendUrl.pathname}`);
       return response.redirect(frontendUrl.toString());

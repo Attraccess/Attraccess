@@ -1,5 +1,5 @@
 import { useTranslations } from '@attraccess/plugins-frontend-ui';
-import { Button } from '@heroui/react';
+import { buttonVariants } from '@heroui/react';
 import de from './ssoLogin.de.json';
 import en from './ssoLogin.en.json';
 import { useMemo } from 'react';
@@ -21,9 +21,18 @@ function SSOLoginButton(props: Readonly<SSOLoginButtonProps>) {
 
   const loginHref = useCallbackURL(provider.id, provider.type);
 
+  // One link that looks like a button: one Tab stop. Long names wrap, and a very long word breaks.
   return (
-    <a href={loginHref} target="_self" className="block" data-cy={`sso-login-button-${provider.name}`}>
-      <Button className="w-full">{t('loginWith', { provider: provider.name })}</Button>
+    <a
+      href={loginHref}
+      target="_self"
+      className={buttonVariants({
+        fullWidth: true,
+        className: 'h-auto min-h-10 min-w-0 whitespace-normal py-2 text-center wrap-anywhere md:min-h-9',
+      })}
+      data-cy={`sso-login-button-${provider.name}`}
+    >
+      {t('loginWith', { provider: provider.name })}
     </a>
   );
 }

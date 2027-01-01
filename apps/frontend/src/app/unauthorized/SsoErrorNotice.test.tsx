@@ -38,6 +38,17 @@ describe('SsoErrorNotice', () => {
     expect(screen.getByTestId('search')).toHaveTextContent('?keep=1');
   });
 
+  it.each([
+    ['SsoSignInCancelled', 'Sign-in not completed'],
+    ['SsoSignInUnavailable', 'Sign-in not available'],
+    ['SsoSignInFailed', 'Sign-in failed'],
+  ])('explains %s', (code, title) => {
+    show(`?ssoError=${code}`);
+
+    expect(screen.getByRole('alert')).toHaveTextContent(title);
+    expect(screen.getByTestId('search')).toBeEmptyDOMElement();
+  });
+
   it('can be dismissed', async () => {
     show('?ssoError=UserDisabledException');
 

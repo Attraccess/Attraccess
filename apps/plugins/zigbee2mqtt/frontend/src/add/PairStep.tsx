@@ -45,7 +45,8 @@ export function PairStep({ bridges, onAdded, onCancel }: Props) {
       setEndsAt(Date.now() + WINDOW_SECONDS * 1000);
     },
   });
-  const stop = useMutation({ mutationFn: () => stopPairing(bridge.id) });
+  // Also sent while leaving the page: offline, the network is still closed once the connection is back.
+  const stop = useMutation({ networkMode: 'online', mutationFn: () => stopPairing(bridge.id) });
   const pairing = useQuery({
     queryKey: ['zigbee2mqtt', 'pairing', bridge.id, since],
     queryFn: () => getPairing(bridge.id, since ?? undefined),

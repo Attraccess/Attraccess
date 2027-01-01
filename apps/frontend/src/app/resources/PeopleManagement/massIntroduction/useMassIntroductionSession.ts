@@ -101,7 +101,10 @@ export function useMassIntroductionSession(target: PeopleTarget): MassIntroducti
     // E.g. READER_FIRMWARE_UPDATE_REQUIRED or READER_BUSY: say why in the user's language.
     onError: (error) => toast.apiError({ error: error as ApiError, t, tExists, baseTranslationKey: 'api' }),
   });
-  const { mutate: cancelMutate } = useMassIntroductionCancel();
+  const { mutate: cancelMutate } = useMassIntroductionCancel(undefined, {
+    // Offline, the running QR code is still ended once the connection is back.
+    networkMode: 'online',
+  });
   // The unmount cleanup below must not re-run (and cancel early) if the mutate identity ever changes.
   const cancelMutateRef = useRef(cancelMutate);
   cancelMutateRef.current = cancelMutate;

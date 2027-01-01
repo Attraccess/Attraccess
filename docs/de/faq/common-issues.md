@@ -69,7 +69,7 @@ _Für Administratoren._ Fordern Sie zum Prüfen mit **Passwort vergessen?** auf 
 
 ## Die SSO-Anmeldung schlägt fehl
 
-_Für Administratoren._ Die Person kommt von der Firmenanmeldung zurück und ist nicht angemeldet, oder sie sieht einen Fehler.
+_Für Administratoren._ Die Person kommt von der Firmenanmeldung zurück und ist nicht angemeldet, oder sie sieht einen Fehler. Die Anmeldeseite sagt dann, dass die Anmeldung nicht abgeschlossen wurde, nicht verfügbar ist oder nicht funktioniert hat. Den Grund nennt das Serverprotokoll.
 
 | Ursache                                          | Lösung                                                                                 |
 | ------------------------------------------------ | -------------------------------------------------------------------------------------- |

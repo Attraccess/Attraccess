@@ -110,9 +110,10 @@ describe('Attraccess brand theme', () => {
   it('shares tokens across both applications while following the system appearance by default', () => {
     expect(read('apps/frontend/src/styles.css')).toContain('libs/ui/src/tokens.css');
     expect(read('apps/companion/renderer/src/styles.css')).toContain('libs/ui/src/tokens.css');
-    expect(read('apps/frontend/index.html')).toContain('<html>');
+    expect(read('apps/frontend/index.html')).toContain('<html lang="en">');
     expect(read('libs/ui/src/Providers.tsx')).toContain("defaultTheme = 'system'");
     expect(read('apps/frontend/src/main.tsx')).toContain('<Providers>');
+    expect(read('apps/frontend/src/main.tsx')).toContain('\nsyncDocumentLanguage();');
     expect(read('apps/companion/renderer/src/main.tsx')).toContain('<Providers>');
     expect(tokens).toContain('--background: #ffffff;');
   });

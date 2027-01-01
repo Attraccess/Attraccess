@@ -52,7 +52,7 @@
     },
     "PROJECT_SWITCH_UNCONFIRMED": {
       "title": "Project change not confirmed",
-      "description": "The server did not answer, so it is unknown whether the project was changed. Check the project shown for your session before trying again. Technical details: {{error}}"
+      "description": "The server did not answer, so it is unknown whether the project was changed. Check the project shown for your session before trying again."
     },
     "FLOW_EXECUTION_ERROR": {
       "title": "Project not changed",

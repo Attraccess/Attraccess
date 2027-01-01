@@ -254,6 +254,16 @@ it('shows a translated refusal inside the dialog, with the date of a pause after
   expect(alert.textContent).toContain('Paused until @2026-12-18T00:00:00Z');
 });
 
+it.each([
+  [{ status: 429, body: { message: 'TooManyAuthAttempts', retryAfterSeconds: 90 } }, 'Please wait 2 minutes before'],
+  [{ status: 400, body: { message: 'Reader is busy' } }, 'Reader is busy'],
+])('says why a recovery was refused: %o', async (error, text) => {
+  state.recoverError = error;
+  show();
+  await openModal();
+  expect(document.querySelector('[data-cy="two-factor-recovery-error"]')?.textContent).toContain(text);
+});
+
 it('lets another administrator approve or reject a pending request with a note', async () => {
   state.overview = { ...OVERVIEW, privileged: true, pendingRequest: REQUEST, canDecide: true };
   show();
