@@ -61,7 +61,7 @@ Before you put the controller into productive use, identify the physical or vend
 
 ## Controllers set up before this change
 
-A controller that was set up with an earlier version keeps its device, name, configuration, history and flows. Its card says that it needs **Set up again** for software updates and connection changes. Attraccess does not convert it and does not retry anything for it. Choose **Set up again** when it suits you (about 25 minutes). If Attraccess can no longer log in, the setup asks for the controller's password. You can also remove such a controller.
+A controller that was set up with an earlier version keeps its device, name, configuration, history and flows. Its card says that it needs **Set up again** for software updates and connection changes. Attraccess does not convert it and does not retry anything for it. Choose **Set up again** when it suits you (about 25 minutes). If Attraccess can no longer log in, reset the controller to its factory settings first: a controller that Attraccess set up usually refuses password logins over SSH. You can also remove such a controller.
 
 ## On the controller
 

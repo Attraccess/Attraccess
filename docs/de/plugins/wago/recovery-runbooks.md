@@ -20,7 +20,7 @@ wiederholen.
 2. Lassen Sie den in Attraccess konfigurierten MQTT-Servereintrag unverändert. Die Controller verbinden sich mit ihren gespeicherten Zugangsdaten wieder mit demselben Broker.
 3. Warten Sie auf Heartbeats. Die Controller behalten ihre akzeptierte Konfiguration, solange der Server ausfällt. Messwerte werden nicht gehalten: Ein unveränderter Messwert hat keinen Wert, bis der Controller ihn erneut veröffentlicht, innerhalb von etwa 30 s plus dem Abfrageintervall des Geräts ([Veröffentlichungstakt](plugins/wago/measurement-contract.md#veröffentlichungsrhythmus)).
 4. Vergleichen Sie den **Verlauf · WAGO** jedes Controllers mit dem, was auf ihm läuft. Wenden Sie nichts an, solange beides nicht abweicht.
-5. Ein Controller, dessen gespeicherter Zugang sich nicht lesen lässt: Wählen Sie **Erneut einrichten** und geben Sie das Root-Passwort des Controllers ein. Ohne dieses Passwort setzen Sie den Controller zuerst auf Werkseinstellungen zurück.
+5. Ein Controller, dessen gespeicherter Zugang sich nicht lesen lässt: SSH lehnt dort Passwörter ab. Setzen Sie den Controller daher auf Werkseinstellungen zurück und wählen Sie dann **Erneut einrichten**.
 6. Prüfen Sie auf veraltete Controller und auf [verworfene Nachrichten](plugins/wago/diagnostics.md#verworfene-nachrichten).
 
 Vorhandenes Verfahren: [Wiederherstellung der Laufzeit](plugins/wago/cc100-runtime.md#wiederherstellung).
@@ -32,7 +32,7 @@ Vorhandenes Verfahren: [Wiederherstellung der Laufzeit](plugins/wago/cc100-runti
 1. MQTT-Passwort: Öffnen Sie am Controller **Verbindung ändern** und speichern Sie mit demselben Server und derselben Adresse. Der Controller erhält ein neues Passwort und startet seine Software neu. Tun Sie das zuerst: Das offengelegte Login kann diesen Controller steuern und seine Konfiguration ersetzen ([Bedrohungsmodell](plugins/wago/threat-model.md#_2-mqtt-autorisierung)). Bei einem Controller, der **Erneut einrichten** benötigt, tun Sie stattdessen das.
 2. Prüfen Sie, ob ein Hinweis alte Logins nennt, und löschen Sie diese auf dem MQTT-Server.
 3. Enrollment-Secret: Es läuft nach 15 Minuten ab. **Einrichtung abbrechen** widerruft es sofort.
-4. SSH-Schlüssel: Wer ihn hat, hat Root-Zugriff auf diesen Controller. [Entfernen Sie den Controller](plugins/wago/cc100-runtime.md#einen-controller-entfernen), wodurch der Schlüssel von ihm gelöscht wird, und richten Sie ihn mit einem neuen wieder ein.
+4. SSH-Schlüssel: Wer ihn hat, hat Root-Zugriff auf diesen Controller. Wählen Sie **Erneut einrichten**: Das löscht den Schlüssel vom Controller und installiert einen neuen.
 5. Rotieren Sie die Administrator-Zugangsdaten des Brokers selbst. Attraccess kann das nicht.
 6. Prüfen Sie den [Audit-Verlauf](plugins/wago/audit-integration.md).
 

@@ -19,7 +19,7 @@ Six scenarios for operating the WAGO CC100 integration. They link the existing p
 2. Keep the MQTT server entry in Attraccess unchanged. Controllers reconnect to the same broker with their saved logins.
 3. Wait for heartbeats. Controllers keep their accepted configuration while the server is down. Measurements are not retained: an unchanged reading has no value until the controller publishes it again, within about 30 s plus the device's poll interval ([publication cadence](plugins/wago/measurement-contract.md#publication-cadence)).
 4. Compare the **History · WAGO** of each controller with what runs on it. Apply nothing unless they differ.
-5. A controller whose stored access cannot be read: choose **Set up again** and enter the controller's root password. Without that password, reset the controller to factory settings first.
+5. A controller whose stored access cannot be read: SSH refuses passwords there, so reset the controller to its factory settings and then choose **Set up again**.
 6. Check for stale controllers and [dropped messages](plugins/wago/diagnostics.md#dropped-messages).
 
 Existing procedure: [runtime recovery](plugins/wago/cc100-runtime.md#recovery).
@@ -31,7 +31,7 @@ Existing procedure: [runtime recovery](plugins/wago/cc100-runtime.md#recovery).
 1. MQTT password: open **Change connection** on the controller and save with the same server and address. The controller gets a new password and restarts its software. Do this first: the leaked login can command that controller and replace its configuration ([threat model](plugins/wago/threat-model.md#_2-mqtt-authorization)). For a controller that needs **Set up again**, do that instead.
 2. Check for old logins named in a notice and delete them on the MQTT server.
 3. Enrollment secret: it expires after 15 minutes. **Stop setup** revokes it at once.
-4. SSH key: whoever has it has root access to that controller. [Remove the controller](plugins/wago/cc100-runtime.md#remove-a-controller), which removes the key from it, and set it up again with a new one.
+4. SSH key: whoever has it has root access to that controller. Choose **Set up again**, which removes the key from the controller and installs a new one.
 5. Rotate the broker administrator credentials yourself. Attraccess cannot do that.
 6. Review the [audit trail](plugins/wago/audit-integration.md).
 

@@ -8,7 +8,7 @@ Attraccess creates and stores these credentials for each controller. Passwords a
 | Credential               | Used for                                             | How to replace it                                                                                                                                         |
 | ------------------------ | ---------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | MQTT login               | The controller's connection to the MQTT server       | **Change connection** in the **Controller** card and save with the same server and address: the controller gets a new password and restarts its software. |
-| SSH key                  | Attraccess's root access for updates and changes     | [Remove the controller](plugins/wago/cc100-runtime.md#remove-a-controller) and set it up again.                                                           |
+| SSH key                  | Attraccess's root access for updates and changes     | **Set up again** replaces it.                                                                                                                             |
 | Root password            | Local access to the controller; SSH does not take it | **Set up again** sets a new one. **Show root password** reveals it and records this in the [audit log](plugins/wago/audit-integration.md).                |
 | Enrollment and setup key | The [setup](plugins/wago/cc100-commissioning.md)     | Single use and short lived. **Stop setup** revokes the enrollment at once.                                                                                |
 

@@ -61,7 +61,7 @@ Bevor Sie die Steuerung produktiv nutzen, ermitteln Sie die physische oder vom H
 
 ## Vor dieser Änderung eingerichtete Steuerungen
 
-Eine mit einer früheren Version eingerichtete Steuerung behält Gerät, Name, Konfiguration, Verlauf und Flows. Ihre Karte sagt, dass sie für Software-Updates und Verbindungsänderungen **Erneut einrichten** braucht. Attraccess stellt sie nicht um und versucht nichts für sie erneut. Wählen Sie **Erneut einrichten**, wenn es passt (etwa 25 Minuten). Kann sich Attraccess nicht mehr anmelden, fragt die Einrichtung nach dem Passwort der Steuerung. Sie können eine solche Steuerung auch entfernen.
+Eine mit einer früheren Version eingerichtete Steuerung behält Gerät, Name, Konfiguration, Verlauf und Flows. Ihre Karte sagt, dass sie für Software-Updates und Verbindungsänderungen **Erneut einrichten** braucht. Attraccess stellt sie nicht um und versucht nichts für sie erneut. Wählen Sie **Erneut einrichten**, wenn es passt (etwa 25 Minuten). Kann sich Attraccess nicht mehr anmelden, setzen Sie die Steuerung zuerst auf Werkseinstellungen zurück: Eine von Attraccess eingerichtete Steuerung lehnt Passwort-Anmeldungen über SSH in der Regel ab. Sie können eine solche Steuerung auch entfernen.
 
 ## Auf der Steuerung
 
