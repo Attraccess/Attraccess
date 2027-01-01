@@ -3,7 +3,6 @@ import { MAX_CONFIGURATION_BYTES, STATUS_ERROR_BUDGET_BYTES } from '../../../sha
 /** Messages above these sizes are dropped by the transport before they are decoded. */
 export const MAX_COMMAND_BYTES = 64 * 1024;
 export const MAX_CLAIM_BYTES = 64 * 1024;
-export const MAX_ROTATION_BYTES = 64 * 1024;
 /** The editor refuses configurations above the same size, so it never publishes one the runtime drops. */
 export const MAX_DESIRED_BYTES = MAX_CONFIGURATION_BYTES;
 

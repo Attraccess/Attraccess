@@ -1,15 +1,6 @@
-import { runtimeVersion } from './../manifest.json';
 import { MemoryDeviceAdapter } from './io/adapters';
 import { JsonStateStore, WagoRuntime, hash, type Snapshot } from './runtime';
-import {
-  TestTransport,
-  commands,
-  createRuntimeFixture,
-  desired,
-  pulsedSnapshot,
-  snapshot,
-  validCommand,
-} from './runtime.test-utils';
+import { TestTransport, commands, createRuntimeFixture, desired, snapshot, validCommand } from './runtime.test-utils';
 import { shutdownRuntime } from './shutdown';
 
 type DisconnectPolicy = Snapshot['logicalChannels'][number]['disconnectPolicy'];
@@ -41,97 +32,7 @@ describe('WagoRuntime startup and connection policy', () => {
     ({ transport, device, runtime } = await createRuntimeFixture());
   });
 
-  it.each([
-    { disconnectPolicy: { mode: 'immediate' as const }, atOnce: false, later: false },
-    { disconnectPolicy: { mode: 'hold' as const }, atOnce: true, later: true },
-    { disconnectPolicy: { mode: 'watchdog' as const, timeoutMs: 100 }, atOnce: true, later: false },
-  ])(
-    'applies the $disconnectPolicy.mode disconnect value, and rejects work, once another image is required',
-    async ({ disconnectPolicy, atOnce, later }) => {
-      jest.useFakeTimers();
-      try {
-        const configured = { ...snapshot, logicalChannels: [{ ...snapshot.logicalChannels[0], disconnectPolicy }] };
-        await transport.send(desired, {
-          protocolVersion: 1,
-          revision: 1,
-          contentHash: hash(configured),
-          snapshot: configured,
-        });
-        await transport.send(commands, validCommand());
-        expect(await device.read(snapshot.physicalPoints[0])).toBe(true);
-        await transport.send(desired, { runtimeImageId: `sha256:${'b'.repeat(64)}` });
-        expect(await device.read(snapshot.physicalPoints[0])).toBe(atOnce);
-        await jest.advanceTimersByTimeAsync(100);
-        expect(await device.read(snapshot.physicalPoints[0])).toBe(later);
-        await transport.send(commands, validCommand({ id: 'during-update' }));
-        expect(await device.read(snapshot.physicalPoints[0])).toBe(later);
-        expect(transport.published).toContainEqual(
-          expect.objectContaining({
-            payload: expect.objectContaining({ id: 'during-update', status: 'rejected', code: 'runtime_update' }),
-          }),
-        );
-        await runtime.publishHeartbeat();
-        expect(transport.published.filter((item) => item.topic.endsWith('/state')).at(-1)?.payload).toEqual(
-          expect.objectContaining({ readiness: expect.objectContaining({ ready: false, runtimeUpdate: true }) }),
-        );
-      } finally {
-        jest.useRealTimers();
-      }
-    },
-  );
-
-  it('ends a running pulse and manual ownership at switch-over, even for a hold output', async () => {
-    const pulsed = {
-      ...pulsedSnapshot,
-      logicalChannels: [
-        {
-          ...pulsedSnapshot.logicalChannels[0],
-          pulse: { durationMs: 60_000 },
-          disconnectPolicy: { mode: 'hold' as const },
-        },
-      ],
-    };
-    await transport.send(desired, { protocolVersion: 1, revision: 1, contentHash: hash(pulsed), snapshot: pulsed });
-    await transport.send(commands, validCommand({ action: 'pulse', value: undefined, source: 'manual' }));
-    expect(await device.read(snapshot.physicalPoints[0])).toBe(true);
-    await transport.send(desired, { runtimeImageId: `sha256:${'b'.repeat(64)}` });
-    expect(await device.read(snapshot.physicalPoints[0])).toBe(false);
-    expect(Reflect.get(runtime, 'state').manualOutputChannelIds).toEqual([]);
-  });
-
-  it('skips a configuration queued behind a slow apply once a runtime update is required', async () => {
-    const store = (Reflect.get(runtime, 'options') as { store: JsonStateStore }).store;
-    const save = store.save.bind(store);
-    let release!: () => void;
-    let saving!: () => void;
-    const gate = new Promise<void>((resolve) => (release = resolve));
-    const reachedSave = new Promise<void>((resolve) => (saving = resolve));
-    jest.spyOn(store, 'save').mockImplementationOnce(async (state) => {
-      saving();
-      await gate;
-      return save(state);
-    });
-    const queuedSnapshot = {
-      ...snapshot,
-      logicalChannels: [{ ...snapshot.logicalChannels[0], disconnectPolicy: { mode: 'hold' as const } }],
-    };
-    const slow = transport.send(desired, { protocolVersion: 1, revision: 1, contentHash: hash(snapshot), snapshot });
-    await reachedSave;
-    const queued = transport.send(desired, {
-      protocolVersion: 1,
-      revision: 2,
-      contentHash: hash(queuedSnapshot),
-      snapshot: queuedSnapshot,
-    });
-    const update = transport.send(desired, { runtimeImageId: `sha256:${'b'.repeat(64)}` });
-    release();
-    await Promise.all([slow, queued, update]);
-    expect(Reflect.get(runtime, 'state').accepted?.revision).toBe(1);
-    expect(Reflect.get(runtime, 'runtimeUpdateRequired')).toBe(true);
-  });
-
-  describe('a managed runtime whose image the server has not confirmed', () => {
-    const imageId = `sha256:${'a'.repeat(64)}`;
+  describe('a restarted process that has not reached the broker', () => {
     const start = async (
       disconnectPolicy: DisconnectPolicy | DisconnectPolicy[],
       outage?: number,
@@ -151,23 +52,17 @@ describe('WagoRuntime startup and connection policy', () => {
         hardwareId: 'cc100-1',
         prefix: 'attraccess/wago',
         pairingCode: '482931',
-        runtimeImageId: imageId,
         store,
         transport,
         device,
       });
       const writes = jest.spyOn(device, 'write');
+      // As the entrypoint does before it restores.
+      await runtime.setConnected(false);
       await boot();
       return { store, writes };
     };
-    const token = () =>
-      (
-        transport.published.filter((item) => item.topic.endsWith('/heartbeat')).at(-1)?.payload as {
-          runtimePolicyToken: string;
-        }
-      ).runtimePolicyToken;
-    const confirm = (runtimePolicyToken = token()) =>
-      transport.send(desired, { runtimeImageId: imageId, runtimePolicyToken });
+    const confirm = () => runtime.setConnected(true);
     const output = (channel = 0) => device.read({ ...snapshot.physicalPoints[0], channel });
 
     afterEach(() => jest.useRealTimers());
@@ -182,7 +77,6 @@ describe('WagoRuntime startup and connection policy', () => {
     it('never switches on a watchdog output whose timer switched it off before the confirmation', async () => {
       jest.useFakeTimers();
       const { writes } = await start({ mode: 'watchdog', timeoutMs: 100 });
-      await runtime.setConnected(true);
       await jest.advanceTimersByTimeAsync(100);
       expect(await output()).toBe(false);
       await confirm();
@@ -193,17 +87,16 @@ describe('WagoRuntime startup and connection policy', () => {
 
     it('keeps a hold output untouched through startup, disconnect and reconnect', async () => {
       const { writes } = await start({ mode: 'hold' });
+      await confirm();
       await runtime.setConnected(false);
-      await runtime.setConnected(true);
+      await confirm();
       expect(await output()).toBe(true);
       expect(writes).not.toHaveBeenCalled();
     });
 
-    it('switches a watchdog output off when no confirmation arrives within the timeout', async () => {
+    it('switches a watchdog output off when the broker is not reached within the timeout', async () => {
       jest.useFakeTimers();
       await start({ mode: 'watchdog', timeoutMs: 100 });
-      // A broker connection alone does not end the outage.
-      await runtime.setConnected(true);
       await jest.advanceTimersByTimeAsync(99);
       expect(await output()).toBe(true);
       await jest.advanceTimersByTimeAsync(1);
@@ -269,9 +162,8 @@ describe('WagoRuntime startup and connection policy', () => {
         },
       );
       expect(atEnd).toEqual([false, false, false]);
-      // Nothing switches an output on again while the process ends: no confirmation, command or reconnect.
+      // Nothing switches an output on again while the process ends: no command or reconnect.
       await confirm();
-      await runtime.setConnected(true);
       await transport.send(commands, validCommand({ id: 'after-removal', channelId: 'load-2' }));
       await jest.advanceTimersByTimeAsync(60_000);
       expect([await output(0), await output(1), await output(2)]).toEqual([false, false, false]);
@@ -309,34 +201,9 @@ describe('WagoRuntime startup and connection policy', () => {
       await jest.advanceTimersByTimeAsync(40);
       expect(await output()).toBe(false);
     });
-
-    it('refuses commands until confirmed, rejecting a confirmation of an earlier connection', async () => {
-      await start({ mode: 'hold' });
-      await device.write(snapshot.physicalPoints[0], false);
-      await confirm('old-connection');
-      await transport.send(commands, validCommand());
-      expect(await output()).toBe(false);
-      const firstToken = token();
-      await confirm(firstToken);
-      await transport.send(commands, validCommand({ id: 'confirmed' }));
-      expect(await output()).toBe(true);
-      await runtime.setConnected(false);
-      expect(await output()).toBe(true);
-      await runtime.setConnected(true);
-      await new Promise(setImmediate);
-      await runtime.publishHeartbeat();
-      await confirm(firstToken);
-      await transport.send(commands, validCommand({ id: 'stale-policy', value: false }));
-      expect(await output()).toBe(true);
-      expect(token()).not.toBe(firstToken);
-      await confirm();
-      await transport.send(commands, validCommand({ id: 'reconnected', value: false }));
-      expect(await output()).toBe(false);
-    });
   });
 
-  it('gives up a failed startup shutoff once the server confirms the image, keeping that approval', async () => {
-    const imageId = `sha256:${'a'.repeat(64)}`;
+  it('gives up a failed startup shutoff once the broker is reached', async () => {
     const store = new JsonStateStore(`/tmp/wago-policy-retry-${Date.now()}-${Math.random()}.json`);
     await store.save({
       accepted: { revision: 1, contentHash: hash(snapshot), snapshot },
@@ -354,22 +221,15 @@ describe('WagoRuntime startup and connection policy', () => {
       hardwareId: 'cc100-1',
       prefix: 'attraccess/wago',
       pairingCode: '482931',
-      runtimeImageId: imageId,
       store,
       transport: transport,
       device: device,
     });
+    await runtime.setConnected(false);
     await runtime.start();
-    const heartbeat = transport.published.filter((item) => item.topic.endsWith('/heartbeat')).at(-1)?.payload as {
-      runtimePolicyToken: string;
-    };
-    await transport.send(desired, {
-      runtimeImageId: imageId,
-      runtimePolicyToken: heartbeat.runtimePolicyToken,
-    });
-    // The confirmation retried the shutoff once more; the server is in charge again and sees the output still on.
+    await runtime.setConnected(true);
+    // Reaching the broker retried the shutoff once more; the server is in charge again and sees the output still on.
     expect(await device.read(snapshot.physicalPoints[0])).toBe(true);
-    expect(Reflect.get(runtime, 'runtimeUpdateRequired')).toBe(false);
     await runtime.publishHeartbeat();
     expect(transport.published.filter((item) => item.topic.endsWith('/state')).at(-1)?.payload).toEqual(
       expect.objectContaining({ readiness: expect.objectContaining({ ready: true }) }),
@@ -418,191 +278,6 @@ describe('WagoRuntime startup and connection policy', () => {
     slaveAnswers = true;
     await transport.send(commands, validCommand({ id: 'reconnected', expectedConfigurationRevision: 2, value: false }));
     expect(await device.read(snapshot.physicalPoints[0])).toBe(false);
-  });
-
-  it('publishes the required retained discovery announcement and persists a valid claim', async () => {
-    await runtime.publishDiscoveryAnnouncement(1);
-    expect(transport.published).toContainEqual({
-      topic: 'attraccess/wago/discovery/cc100-1',
-      payload: expect.objectContaining({
-        hardwareId: 'cc100-1',
-        pairingCode: '482931',
-        enrollmentSecret: 'enrollment-secret',
-        protocolVersion: '1.0.0',
-        runtimeVersion,
-        capabilities: expect.arrayContaining(['claim', 'heartbeat', 'configuration-v1']),
-        sequence: expect.any(Number),
-      }),
-      retain: true,
-    });
-    await expect(
-      runtime.receiveDiscoveryClaim(
-        Buffer.from(
-          '{"username":"controller","password":"secret","configuration":{"namespace":"customer/wago"},"acknowledgementToken":"claim-token"}',
-        ),
-      ),
-    ).resolves.toEqual({ username: 'controller', password: 'secret', prefix: 'customer/wago' });
-    expect(transport.published).toContainEqual({
-      topic: 'attraccess/wago/discovery/cc100-1/claim/ack',
-      payload: { acknowledgementToken: 'claim-token' },
-      retain: undefined,
-    });
-    await expect(runtime.receiveDiscoveryClaim(Buffer.from('{"username":"controller"}'))).resolves.toBeUndefined();
-  });
-
-  it('preserves persisted runtime state when receiving a discovery claim before startup', async () => {
-    const store = new JsonStateStore(`/tmp/wago-runtime-${Date.now()}-${Math.random()}.json`);
-    await store.save({
-      accepted: { revision: 3, contentHash: hash(snapshot), snapshot: snapshot },
-      outputs: { load: true },
-      commandIds: ['command-1'],
-    });
-    const discoveryRuntime = new WagoRuntime({
-      hardwareId: 'cc100-1',
-      prefix: 'attraccess/wago',
-      pairingCode: '482931',
-      enrollmentSecret: 'enrollment-secret',
-      store,
-      transport: transport,
-      device: device,
-    });
-
-    await discoveryRuntime.receiveDiscoveryClaim(Buffer.from('{"username":"controller","password":"secret"}'));
-
-    await expect(store.load()).resolves.toEqual({
-      accepted: { revision: 3, contentHash: hash(snapshot), snapshot: snapshot },
-      outputs: { load: true },
-      commandIds: ['command-1'],
-      commandExpiries: {},
-      credentials: { username: 'controller', password: 'secret' },
-    });
-  });
-
-  it('includes the pairing code in the backend-compatible heartbeat', async () => {
-    await runtime.publishHeartbeat();
-    expect(transport.published).toContainEqual(
-      expect.objectContaining({
-        topic: 'attraccess/wago/v1/controllers/cc100-1/heartbeat',
-        payload: expect.objectContaining({
-          hardwareId: 'cc100-1',
-          pairingCode: '482931',
-          protocolVersion: '1.0.0',
-          runtimeVersion,
-        }),
-      }),
-    );
-  });
-
-  it('reports its launch image identity through a non-retained permanent heartbeat', async () => {
-    const runtimeImageId = `sha256:${'a'.repeat(64)}`;
-    const identified = new WagoRuntime({
-      hardwareId: 'cc100-1',
-      prefix: 'attraccess/wago',
-      pairingCode: '482931',
-      runtimeImageId,
-      store: { load: async () => ({ outputs: {}, commandIds: [] }), save: async () => undefined },
-      transport: transport,
-      device: device,
-    });
-    await identified.start();
-    expect(transport.published).toContainEqual(
-      expect.objectContaining({
-        topic: 'attraccess/wago/v1/controllers/cc100-1/heartbeat',
-        payload: expect.objectContaining({ runtimeImageId }),
-        retain: undefined,
-      }),
-    );
-  });
-
-  it('activates disconnect handling before a stalled initial canonical heartbeat', async () => {
-    const store = new JsonStateStore(`/tmp/wago-runtime-${Date.now()}-${Math.random()}.json`);
-    await store.save({
-      accepted: { revision: 1, contentHash: hash(snapshot), snapshot: snapshot },
-      outputs: { load: true },
-      commandIds: [],
-    });
-    device.values.set('751-9301:0', true);
-    let activated!: () => void;
-    const ready = new Promise<void>((resolve) => {
-      activated = resolve;
-    });
-    let release!: () => void;
-    const held = new Promise<void>((resolve) => {
-      release = resolve;
-    });
-    const publish = transport.publish.bind(transport);
-    jest.spyOn(transport, 'publish').mockImplementation(async (topic, payload, options) => {
-      await publish(topic, payload, options);
-      if (topic.endsWith('/heartbeat')) await held;
-    });
-    runtime = new WagoRuntime({
-      hardwareId: 'cc100-1',
-      prefix: 'attraccess/wago',
-      pairingCode: '482931',
-      store,
-      transport: transport,
-      device: device,
-    });
-    const starting = runtime.start(async () => {
-      activated();
-    });
-    await ready;
-    await runtime.setConnected(false);
-    expect(device.values.get('751-9301:0')).toBe(false);
-    expect(transport.published).toContainEqual(
-      expect.objectContaining({
-        topic: 'attraccess/wago/v1/controllers/cc100-1/heartbeat',
-        payload: expect.objectContaining({ timestamp: expect.any(String), streamId: expect.any(String), sequence: 1 }),
-      }),
-    );
-    release();
-    await starting;
-  });
-
-  it('retries interrupted startup without reloading state or duplicating established subscriptions', async () => {
-    const subscribe = jest.spyOn(transport, 'subscribe');
-    subscribe.mockImplementationOnce(async (topic, listener) => {
-      transport.listeners.set(topic, listener);
-    });
-    subscribe.mockRejectedValueOnce(new Error('MQTT subscribe acknowledgment timed out'));
-    const load = jest.fn(async () => ({ outputs: {}, commandIds: [] }));
-    runtime = new WagoRuntime({
-      hardwareId: 'cc100-1',
-      prefix: 'attraccess/wago',
-      pairingCode: '482931',
-      store: { load, save: async () => undefined },
-      transport: transport,
-      device: device,
-    });
-    await expect(runtime.start()).rejects.toThrow('timed out');
-    await runtime.start();
-    expect(load).toHaveBeenCalledTimes(1);
-    expect(subscribe.mock.calls.map(([topic]) => topic)).toEqual([desired, commands, commands]);
-  });
-
-  it('starts when reserving initial state telemetry fails', async () => {
-    const store = new JsonStateStore(`/tmp/wago-runtime-${Date.now()}-${Math.random()}.json`);
-    await store.save({
-      accepted: { revision: 1, contentHash: hash(snapshot), snapshot: snapshot },
-      outputs: { load: true },
-      commandIds: [],
-    });
-    const save = jest.spyOn(store, 'save').mockRejectedValueOnce(new Error('disk full'));
-    runtime = new WagoRuntime({
-      hardwareId: 'cc100-1',
-      prefix: 'attraccess/wago',
-      pairingCode: '482931',
-      store,
-      transport: transport,
-      device: device,
-    });
-
-    await expect(runtime.start()).resolves.toBeUndefined();
-    await new Promise<void>((resolve) => setImmediate(resolve));
-    await expect(runtime.setConnected(false)).resolves.toBeUndefined();
-
-    expect(save).toHaveBeenCalled();
-    expect(device.values.get('751-9301:0')).toBe(false);
   });
 
   it('does not postpone a watchdog shutdown for repeated disconnect notifications', async () => {

@@ -35,9 +35,8 @@ test('covers shared contracts, runtime dependencies, image construction and acti
     'apps/plugins/wago/backend/host/hardware-deployment.ts',
     'apps/plugins/wago/backend/host/host-io-guard.ts',
     'apps/plugins/wago/backend/runtime/supervisor.ts',
-    'apps/plugins/wago/backend/runtime/delivery.ts',
     'apps/plugins/wago/backend/runtime/install.ts',
-    'apps/plugins/wago/backend/runtime/update/shell.ts',
+    'apps/plugins/wago/backend/changes/device-scripts.ts',
     'apps/plugins/wago/scripts/build-owned-runtime.mjs',
     'apps/plugins/wago/scripts/package-runtime-artifact.mjs',
     'apps/plugins/wago/scripts/docker-image-identity.mjs',
@@ -362,15 +361,15 @@ test('builds the merge-base, not the base tip, when the base branch moved on', (
 test('requires a bump when a host deployment file is renamed', () =>
   withRepository(
     {
-      baseline: { 'apps/plugins/wago/backend/runtime/update/shell.ts': 'a\nb\nc\nd\ne\n' },
+      baseline: { 'apps/plugins/wago/backend/changes/device-scripts.ts': 'a\nb\nc\nd\ne\n' },
       files: {
-        'apps/plugins/wago/backend/runtime/update/shell.ts': null,
-        'apps/plugins/wago/backend/runtime/update/shell-script.ts': 'a\nb\nc\nd\ne\nf\n',
+        'apps/plugins/wago/backend/changes/device-scripts.ts': null,
+        'apps/plugins/wago/backend/changes/container-script.ts': 'a\nb\nc\nd\ne\nf\n',
       },
     },
     ({ base }) => {
       const { build, calls } = fakeBuild(new Error('must not build'), new Error('must not build'));
-      assert.throws(() => check(base, build), /increasing the version[\s\S]*backend\/runtime\/update\/shell\.ts/);
+      assert.throws(() => check(base, build), /increasing the version[\s\S]*backend\/changes\/device-scripts\.ts/);
       assert.deepEqual(calls, []);
     },
   ));

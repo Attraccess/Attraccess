@@ -8,8 +8,9 @@ import { SharedMemoryOnboardIo } from './io/shared-memory';
 import { ModbusDeviceRouter } from './modbus/routing/adapter';
 import { JsonStateStore, WagoRuntime, type DiscoveryClaim } from './runtime';
 import { MAX_CLAIM_BYTES } from './runtime/limits';
+import { ReportedMarker } from './reported-marker';
 import { RunLed } from './io/status-led';
-import { endSession, shutdownPolicy, shutdownRuntime } from './shutdown';
+import { shutdownPolicy, shutdownRuntime } from './shutdown';
 import { MqttTransport } from './transport/mqtt';
 import { backOffWhileRefused } from './transport/refusal-back-off';
 
@@ -39,6 +40,8 @@ let measurementTimer: NodeJS.Timeout | undefined;
 let inputTimer: NodeJS.Timeout | undefined;
 let disconnectRuntime: (() => Promise<void>) | undefined;
 let decommissionRuntime: (() => Promise<void>) | undefined;
+// The update script on the controller waits for this file before it discards the previous container.
+const reported = new ReportedMarker(statePath, () => client?.connected === true, logRuntimeError);
 const runLed = new RunLed();
 runLed.set('starting');
 
@@ -86,24 +89,16 @@ function connectRuntime(credentials?: DiscoveryClaim): void {
     prefix,
     pairingCode,
     enrollmentSecret,
-    runtimeImageId: process.env.WAGO_RUNTIME_IMAGE_ID,
     connectionIdentity,
     store,
     transport,
     device: adapter,
-    reconnectCredentials: async (next) => {
-      if (activeClient !== client) throw new Error('Credential handoff connection is no longer active');
-      await runtime.setConnected(false);
-      // End the old session first: `reconnect()` on a live client leaves its socket open, and the broker's takeover
-      // then reports a close after the new connection is up. A clean disconnect also discards its last will.
-      await endSession(activeClient);
-      credentials = next;
-      activeClient.options.username = next.username;
-      activeClient.options.password = next.password;
-      activeClient.reconnect();
+    onReadiness: (readiness) => {
+      const { connected, configurationAccepted, ready } = readiness;
+      runLed.set(ready ? 'ready' : !connected ? 'disconnected' : !configurationAccepted ? 'unconfigured' : 'fault');
+      reported.readiness(readiness);
     },
-    onReadiness: ({ connected, configurationAccepted, ready }) =>
-      runLed.set(ready ? 'ready' : !connected ? 'disconnected' : !configurationAccepted ? 'unconfigured' : 'fault'),
+    onHeartbeat: () => reported.heartbeatAcknowledged(),
   });
   disconnectRuntime = () => runtime.setConnected(false);
   decommissionRuntime = async () => {
@@ -116,7 +111,12 @@ function connectRuntime(credentials?: DiscoveryClaim): void {
     }
   };
   // Outputs follow their disconnect policies from process start, even while the broker is unreachable.
-  if (credentials) void handleAsync(() => runtime.restore());
+  if (credentials)
+    void handleAsync(async () => {
+      // The link counts as down until the broker has been reached.
+      await runtime.setConnected(false);
+      await runtime.restore();
+    });
   let initialized = false;
   let connected = false;
   let starting = false;
@@ -132,11 +132,7 @@ function connectRuntime(credentials?: DiscoveryClaim): void {
       pendingConnectionStates.push(state);
       return;
     }
-    void handleAsync(async () => {
-      if (state) await runtime.retryCredentialRotationSubscription();
-      await runtime.setConnected(state);
-      if (state && credentials) await runtime.acknowledgeCredentialRotation(credentials);
-    });
+    void handleAsync(() => runtime.setConnected(state));
   };
 
   const activateConnectionHandling = async (): Promise<void> => {
@@ -181,8 +177,8 @@ function connectRuntime(credentials?: DiscoveryClaim): void {
         // Also activate if subscriptions fail after commands become reachable.
         await activateConnectionHandling();
       }
-      if (connected && credentials) await runtime.acknowledgeCredentialRotation(credentials);
       started = true;
+      reported.startupCompleted();
       heartbeatTimer = setInterval(
         () => void handleAsync(() => runtime.publishHeartbeat()),
         HEARTBEAT_INTERVAL_MS,

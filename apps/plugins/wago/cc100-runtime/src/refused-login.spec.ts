@@ -1,5 +1,8 @@
 import { once } from 'node:events';
+import { existsSync, mkdtempSync, rmSync } from 'node:fs';
 import { createServer, type AddressInfo, type Server, type Socket } from 'node:net';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import type { IClientOptions, MqttClient } from 'mqtt';
 
 const mockRuntime = {
@@ -9,8 +12,6 @@ const mockRuntime = {
   publishHeartbeat: jest.fn(async () => undefined),
   publishMeasurements: jest.fn(async () => undefined),
   pollInputs: jest.fn(async () => undefined),
-  acknowledgeCredentialRotation: jest.fn(async () => undefined),
-  retryCredentialRotationSubscription: jest.fn(async () => undefined),
 };
 const mockClients: MqttClient[] = [];
 jest.mock('mqtt', () => {
@@ -42,6 +43,8 @@ describe('a controller whose login the broker refuses', () => {
   let logins: string[];
   let answer: (login: string, attempt: number) => number;
   let broker: Server;
+  let directory: string;
+  let marker: string;
 
   const turn = () => new Promise((resolve) => setImmediate(resolve));
   const until = async (check: () => boolean) => {
@@ -69,6 +72,8 @@ describe('a controller whose login the broker refuses', () => {
     jest.spyOn(process.stderr, 'write').mockReturnValue(true);
     jest.spyOn(process, 'on').mockReturnValue(process);
     logins = [];
+    directory = mkdtempSync(join(tmpdir(), 'wago-login-'));
+    marker = join(directory, 'reported');
     broker = createServer((socket) => {
       sockets.add(socket);
       socket.on('error', () => undefined).on('close', () => sockets.delete(socket));
@@ -84,6 +89,7 @@ describe('a controller whose login the broker refuses', () => {
     process.env = {
       ...originalEnv,
       WAGO_MQTT_URL: `mqtt://127.0.0.1:${(broker.address() as AddressInfo).port}`,
+      WAGO_STATE_PATH: join(directory, 'state.json'),
       WAGO_HARDWARE_PROFILE: 'cc100-751-9301-fw31-digital-v1',
       WAGO_HARDWARE_ID: 'test-device',
       WAGO_PAIRING_CODE: '123456',
@@ -100,6 +106,7 @@ describe('a controller whose login the broker refuses', () => {
     jest.useRealTimers();
     jest.restoreAllMocks();
     process.env = originalEnv;
+    rmSync(directory, { recursive: true, force: true });
   });
 
   test('keeps trying, waits longer after every refusal and works again once the broker accepts', async () => {
@@ -124,39 +131,29 @@ describe('a controller whose login the broker refuses', () => {
     await until(() => mockRuntime.setConnected.mock.lastCall?.[0] === true);
   });
 
-  test('connects with new credentials at once instead of waiting for the next attempt', async () => {
-    answer = (login) => (login.includes('new-password') ? ACCEPTED : NOT_AUTHORIZED);
+  /** What a healthy runtime reports; only the entrypoint decides whether that leaves the marker behind. */
+  const report = async () => {
+    const { WagoRuntime } = await import('./runtime');
+    const { onHeartbeat, onReadiness } = jest.mocked(WagoRuntime).mock.calls[0][0];
+    onHeartbeat?.();
+    onReadiness?.({ connected: true, configurationAccepted: true, hardwareAvailable: true, ready: true });
+    await settle();
+  };
+
+  test('leaves no marker while the login is refused, and one once startup reports in', async () => {
+    let accept = false;
+    answer = () => (accept ? ACCEPTED : NOT_AUTHORIZED);
     await import('./main');
     await until(() => logins.length === 1);
     await settle();
-    await nextLoginAfter(5_000);
-    await nextLoginAfter(10_000);
+    await report();
+    expect(existsSync(marker)).toBe(false);
 
-    const { WagoRuntime } = await import('./runtime');
-    const { reconnectCredentials } = jest.mocked(WagoRuntime).mock.calls[0][0];
-    await reconnectCredentials?.({ username: 'permanent', password: 'new-password' } as never);
-    // The clock stands still: no wait is involved.
-    await until(() => logins.length === 4 && mockRuntime.start.mock.calls.length === 1);
-
-    jest.advanceTimersByTime(5_000);
-    await settle();
-    expect(logins).toHaveLength(4);
-  });
-
-  test('starts the waits over for new credentials the broker does not know yet', async () => {
-    answer = (_login, attempt) => (attempt <= 4 ? NOT_AUTHORIZED : ACCEPTED);
-    await import('./main');
-    await until(() => logins.length === 1);
-    await settle();
-    await nextLoginAfter(5_000);
-    await nextLoginAfter(10_000);
-
-    const { WagoRuntime } = await import('./runtime');
-    const { reconnectCredentials } = jest.mocked(WagoRuntime).mock.calls[0][0];
-    await reconnectCredentials?.({ username: 'permanent', password: 'new-password' } as never);
-    await until(() => logins.length === 4);
-    await settle();
+    accept = true;
     await nextLoginAfter(5_000);
     await until(() => mockRuntime.start.mock.calls.length === 1);
+    await settle();
+    await report();
+    await until(() => existsSync(marker));
   });
 });

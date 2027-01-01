@@ -38,7 +38,6 @@ export type PulseRoute = {
 
 export type RuntimeState = {
   credentials?: { username: string; password: string; prefix?: string; credentialEpoch?: string };
-  credentialRotation?: { revision: number; token: string };
   accepted?: { revision: number; contentHash: string; snapshot: Snapshot };
   outputs: Record<string, boolean>;
   manualOutputChannelIds?: string[];
@@ -114,7 +113,7 @@ export class WriteAdmissionError extends Error {
   constructor(readonly code: 'expired' | 'outage_ended' | 'runtime_update') {
     super(
       code === 'runtime_update'
-        ? 'Runtime update required; commands resume once the server has confirmed the runtime'
+        ? 'Commands are refused until every output is in its safe state'
         : code === 'expired'
           ? 'command has expired'
           : 'disconnect outage has ended',

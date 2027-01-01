@@ -101,22 +101,6 @@ export abstract class OutputDisconnectPolicies {
   }
 
   /**
-   * A confirmed runtime update stops this process: pulses end now (their timers would not survive it), manual
-   * ownership and feedback checks end, and every output takes its disconnect value. False while a shutoff is
-   * outstanding.
-   */
-  async applySwitchOver(): Promise<boolean> {
-    this.cancelFeedbackChecks();
-    const state = this.options.getState();
-    const owned = Boolean(state.manualOutputChannelIds?.length);
-    state.manualOutputChannelIds = [];
-    const pulsesFinished = await this.finishPulses();
-    const applied = await this.applyDisconnectPolicies(false);
-    if (owned) await this.options.saveState();
-    return pulsesFinished && applied;
-  }
-
-  /**
    * The controller is being removed and no server takes it over: every output switches off now, whatever its disconnect
    * policy. Pulses, watchdogs and feedback checks end. One unreachable output does not delay the others. False while
    * an output could not be switched off.

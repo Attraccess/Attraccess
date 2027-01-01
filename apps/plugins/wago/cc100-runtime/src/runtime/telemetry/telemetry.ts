@@ -21,7 +21,7 @@ export abstract class RuntimeTelemetry extends RuntimeStatePublication {
     this.heartbeatPublication = (async () => {
       do {
         this.heartbeatRefreshRequested = false;
-        if (this.runtimeUpdateRequired || this.runtimeFailsafePending) {
+        if (this.workBlocked) {
           this.resyncMeasurements();
           await this.retryOutputPolicies();
         }
@@ -31,14 +31,10 @@ export abstract class RuntimeTelemetry extends RuntimeStatePublication {
             pairingCode: this.options.pairingCode,
             protocolVersion: '1.0.0',
             runtimeVersion,
-            ...(this.options.runtimeImageId ? { runtimeImageId: this.options.runtimeImageId } : {}),
-            runtimePolicyToken: this.runtimePolicyToken,
             ...(this.options.transport.dropCounts ? { dropCounts: this.options.transport.dropCounts() } : {}),
-            capabilities:
-              this.credentialRotationSubscribed && this.state.credentials?.credentialEpoch
-                ? CAPABILITIES
-                : CAPABILITIES.filter((value) => value !== 'credential-rotation-v1'),
+            capabilities: CAPABILITIES,
           });
+          this.options.onHeartbeat?.();
         } catch (error) {
           if (!ignoreStatePublicationFailure) throw error;
         }

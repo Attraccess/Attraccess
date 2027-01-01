@@ -17,13 +17,7 @@ const withinSilence = (ageMs: number) => ageMs >= 0 && ageMs < MAX_SILENCE_MS;
 
 export abstract class RuntimeMeasurements extends RuntimeCommandReservations {
   async publishMeasurements(): Promise<void> {
-    if (
-      this.runtimeUpdateRequired ||
-      this.runtimeFailsafePending ||
-      this.measurementsPending ||
-      this.configurationPending
-    )
-      return;
+    if (this.workBlocked || this.measurementsPending || this.configurationPending) return;
     const accepted = this.state.accepted;
     if (!accepted) return;
     const configurationKey = JSON.stringify([accepted.revision, accepted.contentHash]);
@@ -32,11 +26,7 @@ export abstract class RuntimeMeasurements extends RuntimeCommandReservations {
       this.resyncMeasurements();
     }
     this.measurementsPending = true;
-    const isCurrent = () =>
-      !this.runtimeUpdateRequired &&
-      !this.runtimeFailsafePending &&
-      accepted === this.state.accepted &&
-      !this.configurationPending;
+    const isCurrent = () => !this.workBlocked && accepted === this.state.accepted && !this.configurationPending;
     try {
       for await (const reading of acquireMeasurements(accepted.snapshot, this.options.device)) {
         for (const channel of reading.channels) {
@@ -116,7 +106,7 @@ export abstract class RuntimeMeasurements extends RuntimeCommandReservations {
 
   async pollInputs(): Promise<void> {
     // Slow I/O/MQTT must not create an unbounded interval backlog.
-    if (this.runtimeUpdateRequired || this.runtimeFailsafePending || this.polling || !this.connected) return;
+    if (this.workBlocked || this.polling || !this.connected) return;
     this.polling = true;
     try {
       void this.pollModbusOutputs().catch(() => undefined);
