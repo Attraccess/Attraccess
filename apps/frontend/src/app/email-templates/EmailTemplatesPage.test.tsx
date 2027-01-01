@@ -81,6 +81,8 @@ describe('EmailTemplatesPage', () => {
       core(EmailTemplateType.RESOURCE_USAGE_BILLING_TRANSACTION_SUMMARY),
       core(EmailTemplateType.MAINTENANCE_REQUEST_CREATED),
       core(EmailTemplateType.SSO_ACCESS_REMOVED),
+      fromPlugin('reservations', 'maintenance-affected', { en: 'Maintenance', de: 'Wartung' }),
+      fromPlugin('reservations', 'maintenance-change-request', { en: 'Maintenance change', de: 'Wartung neu' }),
     ];
     renderPage();
 
