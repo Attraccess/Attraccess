@@ -453,6 +453,7 @@ describe('LoginForm credential and authenticator steps', () => {
     await user.keyboard('{enter}');
     expect(status).toHaveTextContent(en.required.username);
     await user.type(screen.getByLabelText('Email or username'), 'ada');
+    expect(status).toBeEmptyDOMElement();
     await user.type(screen.getByLabelText('Password'), '{enter}');
     expect(status).toHaveTextContent(en.required.password);
   });

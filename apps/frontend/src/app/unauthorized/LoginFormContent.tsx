@@ -63,7 +63,7 @@ export function LoginFormContent(props: Readonly<{ onForgotPassword: () => void 
   const usernameMissing = missing.username && !identifier.trim();
   const passwordMissing = missing.password && !passwordValue;
   // A screen reader reads the text of a field that takes the focus, but not of one that already has it.
-  const [focusStayed, setFocusStayed] = useState(false);
+  const [focusStayedIn, setFocusStayedIn] = useState<'username' | 'password' | null>(null);
   // The fields are disabled while a sign-in runs, which drops the focus: a failed one puts it back.
   const refocusAfterError = useRef(false);
   useEffect(() => {
@@ -116,7 +116,7 @@ export function LoginFormContent(props: Readonly<{ onForgotPassword: () => void 
           setPasswordValue(password);
           const name = empty.username ? 'username' : 'password';
           const first = event.currentTarget.querySelector<HTMLInputElement>(`input[name="${name}"]`);
-          setFocusStayed(first === document.activeElement);
+          setFocusStayedIn(first === document.activeElement ? name : null);
           first?.focus();
           return;
         }
@@ -180,8 +180,8 @@ export function LoginFormContent(props: Readonly<{ onForgotPassword: () => void 
     <form ref={formRef} className="space-y-6" onSubmit={handleSubmit} noValidate data-cy="login-form">
       {/* Always rendered: screen readers only announce text that appears in an existing status region. */}
       <p role="status" className="sr-only">
-        {focusStayed && usernameMissing && t('required.username')}
-        {focusStayed && !usernameMissing && passwordMissing && t('required.password')}
+        {focusStayedIn === 'username' && usernameMissing && t('required.username')}
+        {focusStayedIn === 'password' && passwordMissing && t('required.password')}
       </p>
       <TextField
         value={identifier}
