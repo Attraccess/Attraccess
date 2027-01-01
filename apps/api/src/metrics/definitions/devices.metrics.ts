@@ -56,7 +56,14 @@ export function createDevicesMetrics(registry: Registry) {
     registers: [registry],
   });
 
+  const attractapModuleAvailable = new Gauge({
+    name: 'attraccess_attractap_module_available',
+    help: 'Whether the Attractap module is in the license and switched on (1) or missing (0). Without it no reader is connected, which is no fault.',
+    registers: [registry],
+  });
+
   return {
+    attractapModuleAvailable,
     readerUiOpenAlerts,
     attractapResetReportsLastHour,
     attractapResetReportReadersLastHour,

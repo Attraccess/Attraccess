@@ -380,7 +380,7 @@ groups:
             datasourceUid: attraccess-prometheus
             model:
               refId: A
-              expr: 'sum((attraccess_attractap_devices_connected{job="attraccess"} == bool 0) * (max_over_time(attraccess_attractap_devices_connected{job="attraccess"}[1h]) > bool 0)) or vector(0)'
+              expr: 'sum((attraccess_attractap_devices_connected{job="attraccess"} == bool 0) * (max_over_time(attraccess_attractap_devices_connected{job="attraccess"}[1h]) > bool 0)) unless on() (max(attraccess_attractap_module_available{job="attraccess"}) == 0) or vector(0)'
               instant: true
               range: false
               datasource:
@@ -564,7 +564,7 @@ groups:
             datasourceUid: attraccess-prometheus
             model:
               refId: A
-              expr: 'sum(last_over_time(attraccess_reader_ui_open_alerts{job="attraccess"}[2m]))'
+              expr: 'sum(last_over_time(attraccess_reader_ui_open_alerts{job="attraccess"}[2m])) unless on() (max(attraccess_attractap_module_available{job="attraccess"}) == 0) or vector(0)'
               instant: true
               range: false
               datasource:
