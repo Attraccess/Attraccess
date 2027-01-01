@@ -43,11 +43,14 @@ type UsernameInputProps = {
   label?: React.ReactNode;
   description?: React.ReactNode;
   validationMessages: UsernameValidationMessages;
+  /** An error from the server about this name, shown while the name itself is well-formed. */
+  errorMessage?: string;
 } & Omit<TextFieldProps, 'value' | 'onChange' | 'children'>;
 
 export function UsernameInput(props: UsernameInputProps) {
-  const { value, onValueChange, onChange, label, description, validationMessages, ...rest } = props;
-  const { error } = useUsernameValidation(value, validationMessages);
+  const { value, onValueChange, onChange, label, description, validationMessages, errorMessage, ...rest } = props;
+  const { error: validationError } = useUsernameValidation(value, validationMessages);
+  const error = validationError || errorMessage;
 
   const handleChange = (v: string) => {
     onChange?.(v);

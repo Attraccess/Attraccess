@@ -128,14 +128,13 @@ afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
 });
-it('shows boot and theme controls before initialization, then routes the authenticated app', () => {
+it('shows the boot screen before initialization, then routes the authenticated app', () => {
   const view = render(
     <MemoryRouter>
       <App />
     </MemoryRouter>,
   );
   expect(screen.getByText('Starting app')).toBeInTheDocument();
-  expect(screen.getByRole('button', { name: 'Theme' })).toBeInTheDocument();
   expect(screen.queryByText('Supervisor listener')).toBeNull();
   expect(screen.queryByText('Session billing listener')).toBeNull();
   view.unmount();
@@ -147,9 +146,9 @@ it('shows boot and theme controls before initialization, then routes the authent
     </MemoryRouter>,
   );
   expect(screen.getByText('Home route')).toBeInTheDocument();
+  expect(screen.getByText('Install prompts')).toBeInTheDocument();
   expect(screen.getByText('Supervisor listener')).toBeInTheDocument();
   expect(screen.getByText('Session billing listener')).toBeInTheDocument();
-  expect(screen.queryByRole('button', { name: 'Theme' })).toBeNull();
   expect(state.sync).toHaveBeenCalled();
 });
 it('renders /verify-email inside the unauthorized layout so its actions stay scrollable on small phones', () => {
@@ -167,7 +166,7 @@ it('opens "Forgot password" at the address the pages behind email links lead to'
   renderApp('/forgot-password');
   expect(screen.getByText('Forgot password page')).toBeInTheDocument();
 });
-it('allows theme switching during two-factor setup and refreshes queries only for touch devices', () => {
+it('refreshes queries during two-factor setup, and only for touch devices', () => {
   state.authenticated = true;
   state.setup = true;
   state.touch = true;
@@ -176,7 +175,6 @@ it('allows theme switching during two-factor setup and refreshes queries only fo
       <App />
     </MemoryRouter>,
   );
-  expect(screen.getByRole('button', { name: 'Theme' })).toBeInTheDocument();
   fireEvent.click(screen.getByRole('button', { name: 'Refresh gesture' }));
   expect(state.invalidate).toHaveBeenCalledWith();
   const handler = state.add.mock.calls.find(([event]) => event === 'change')?.[1];
@@ -224,14 +222,16 @@ it('waits for two-factor status and required setup before enabling the live tran
   expect(state.liveUserId).toBe(1);
 });
 
-it('offers the install action next to the theme toggle when signed out, but not in kiosk mode', () => {
+it('floats no controls over the pages and keeps the install prompts out of kiosk mode', () => {
   const view = render(
     <MemoryRouter>
       <App />
     </MemoryRouter>,
   );
-  expect(screen.getByRole('button', { name: 'Install app' })).toBeInTheDocument();
   expect(screen.getByText('Install prompts')).toBeInTheDocument();
+  // The pages carry their controls themselves (SignedOutControls), and every page here is a stub.
+  expect(screen.queryByRole('button', { name: 'Theme' })).toBeNull();
+  expect(screen.queryByRole('button', { name: 'Install app' })).toBeNull();
   view.unmount();
 
   render(
@@ -239,21 +239,7 @@ it('offers the install action next to the theme toggle when signed out, but not 
       <App />
     </MemoryRouter>,
   );
-  expect(screen.getByRole('button', { name: 'Theme' })).toBeInTheDocument();
-  expect(screen.queryByRole('button', { name: 'Install app' })).toBeNull();
   expect(screen.queryByText('Install prompts')).toBeNull();
-});
-
-it('keeps the install action out of the signed-in shell, which offers it in the user menu', () => {
-  state.initialized = true;
-  state.authenticated = true;
-  render(
-    <MemoryRouter>
-      <App />
-    </MemoryRouter>,
-  );
-  expect(screen.queryByRole('button', { name: 'Install app' })).toBeNull();
-  expect(screen.getByText('Install prompts')).toBeInTheDocument();
 });
 
 const renderApp = (path = '/') =>

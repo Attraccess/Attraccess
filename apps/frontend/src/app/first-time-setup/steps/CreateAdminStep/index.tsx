@@ -188,11 +188,12 @@ export function CreateAdminStep({ onSuccess, isOverwrite, onSetupClosed }: Creat
           validationMessages={usernameValidationMessages}
           value={username}
           onChange={setUsername}
+          autoComplete="username"
           isRequired
         />
         <TextField value={email} onChange={setEmail} isRequired>
           <Label>{t('email')}</Label>
-          <Input type="email" />
+          <Input type="email" autoComplete="email" />
           <FieldError>{t('emailInvalid')}</FieldError>
         </TextField>
         <TextField value={firstName} onChange={setFirstName} maxLength={100}>
@@ -221,7 +222,6 @@ export function CreateAdminStep({ onSuccess, isOverwrite, onSetupClosed }: Creat
           isRequired
           autoComplete="new-password"
           dataCyPrefix="create-admin"
-          showsGeneratedInline
         />
         <input type="submit" hidden />
       </Form>

@@ -1,9 +1,6 @@
-import React, { useCallback, useMemo, useState } from 'react';
-import { Button } from '@heroui/react';
-import { Wand2 } from 'lucide-react';
+import React, { useMemo } from 'react';
 import { PasswordInput, useTranslations } from '@attraccess/plugins-frontend-ui';
-import { PasswordPolicyHints, generateStrongPassword } from '../PasswordPolicyHints';
-import { useToastMessage } from '../toastProvider';
+import { PasswordPolicyHints } from '../PasswordPolicyHints';
 import { useGetPublicPasswordPolicy } from '@attraccess/react-query-client';
 import { PolicyError, PublicPasswordPolicy } from '@attraccess/shared';
 import en from './PasswordField.en.json';
@@ -28,13 +25,10 @@ interface BasePasswordFieldProps {
   policy?: PublicPasswordPolicy;
   serverErrors?: PolicyError[];
   passwordLabel?: string;
-  showGenerator?: boolean;
   isRequired?: boolean;
   autoComplete?: 'new-password' | 'current-password';
   dataCyPrefix?: string;
   hintsHidden?: boolean;
-  /** Says below the button that a password was generated, where a toast would cover other controls. */
-  showsGeneratedInline?: boolean;
 }
 
 interface PasswordFieldWithoutConfirmation {
@@ -63,21 +57,16 @@ export function PasswordField(props: PasswordFieldProps) {
     policy,
     serverErrors,
     passwordLabel,
-    showGenerator = true,
     isRequired = false,
     autoComplete = 'new-password',
     dataCyPrefix,
     hintsHidden = false,
-    showsGeneratedInline = false,
   } = props;
   const showConfirmation = props.showConfirmation === true;
   const confirmationValue = showConfirmation ? props.confirmationValue : '';
   const onConfirmationChange = showConfirmation ? props.onConfirmationChange : undefined;
   const confirmationLabel = showConfirmation ? props.confirmationLabel : undefined;
   const { t } = useTranslations({ en, de });
-  const toast = useToastMessage();
-
-  const [generatedNotice, setGeneratedNotice] = useState<{ password: string; text: string } | null>(null);
 
   const { data: fetchedPolicy } = useGetPublicPasswordPolicy({}, undefined, {
     enabled: !policy,
@@ -95,34 +84,6 @@ export function PasswordField(props: PasswordFieldProps) {
     return value !== confirmationValue;
   }, [showConfirmation, value, confirmationValue]);
 
-  const handleGenerate = useCallback(async () => {
-    const generated = generateStrongPassword({
-      length: Math.max(20, effectivePolicy.minLength + 4),
-      requireUppercase: effectivePolicy.requireUppercase,
-      requireLowercase: effectivePolicy.requireLowercase,
-      requireDigit: effectivePolicy.requireDigit,
-      requireSpecial: effectivePolicy.requireSpecial,
-    });
-    onValueChange(generated);
-    if (showConfirmation && onConfirmationChange) {
-      onConfirmationChange(generated);
-    }
-    const notify = (text: string) => {
-      if (showsGeneratedInline) setGeneratedNotice({ password: generated, text });
-      else toast.success({ title: text });
-    };
-    try {
-      if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
-        await navigator.clipboard.writeText(generated);
-        notify(t('generatedCopied'));
-      } else {
-        notify(t('generated'));
-      }
-    } catch {
-      notify(t('generated'));
-    }
-  }, [effectivePolicy, onValueChange, onConfirmationChange, showConfirmation, showsGeneratedInline, toast, t]);
-
   const cy = (suffix: string) => (dataCyPrefix ? `${dataCyPrefix}-${suffix}` : undefined);
 
   return (
@@ -136,25 +97,6 @@ export function PasswordField(props: PasswordFieldProps) {
         required={isRequired}
         data-cy={cy('password-input')}
       />
-
-      {showGenerator && (
-        <Button
-          variant="outline"
-          onPress={handleGenerate}
-          data-cy={cy('generate-password-button')}
-          type="button"
-          fullWidth
-        >
-          <Wand2 className="h-4 w-4" />
-          {t('generate')}
-        </Button>
-      )}
-
-      {showsGeneratedInline && (
-        <div role="status" className="text-sm text-muted empty:-mt-3">
-          {generatedNotice?.password === value ? generatedNotice.text : null}
-        </div>
-      )}
 
       {!hintsHidden && (
         <PasswordPolicyHints

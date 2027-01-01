@@ -10,15 +10,23 @@
     "format": "Only letters, numbers, underscores, hyphens, and dots are allowed."
   },
   "email": "Email address",
+  "invalidEmail": "Enter a valid email address.",
+  "errors": {
+    "serverUnreachable": {
+      "title": "No answer from the server",
+      "description": "Check your connection and try again. If your email address is then already in use, your account may have been created: check your inbox."
+    },
+    "mailNotConfigured": {
+      "title": "Emails cannot be sent",
+      "description": "Your account was not created, because no confirmation email can be sent. Contact an administrator."
+    }
+  },
   "firstName": "First name (optional)",
   "lastName": "Last name (optional)",
   "password": "Password",
   "passwordConfirmation": "Confirm your password",
   "createAccountButton": "Create account",
   "creatingAccount": "Creating your account...",
-  "generatePassword": "Generate strong password",
-  "passwordGenerated": "Strong password filled in",
-  "passwordGeneratedCopied": "Strong password copied to clipboard and filled in",
   "validationError": {
     "passwordsDoNotMatch": "The passwords do not match"
   },
