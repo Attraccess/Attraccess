@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { ForbiddenException, Inject, Injectable, Logger } from '@nestjs/common';
-import type { UserAccount } from '@attraccess/application-models';
+import type { UserAccount, UserRecord } from '@attraccess/application-models';
 import { UsersService } from './users.service';
 import { AuthService, type ChangePasswordOptions } from '../auth/auth.service';
 import { EmailService } from '../../email/email.service';
@@ -14,6 +14,7 @@ import { BackgroundMailRequests, stackWithoutAddress } from './background-mail-r
 import { assertMailConfigured, isMailConfigured } from './email-send-error.util';
 import { ChangePasswordDto } from './dtos/changePassword.dto';
 import { SetUserPasswordDto } from './dtos/setUserPassword.dto';
+import type { PasswordResetTokenStatus } from './dtos/checkPasswordResetToken.dto';
 import { BruteForceProtectionService } from '../rate-limiting/brute-force.service';
 import { RecoveryNoticesService } from '../auth/two-factor-recovery/recovery-notices.service';
 import { RECOVERY_CHAIN_BLOCK_MS } from '../auth/two-factor-recovery/recovery-constants';
@@ -150,30 +151,36 @@ export class UserPasswordService {
     }
   }
 
+  /** What a reset link is good for. Changes nothing and leaves the link usable. */
+  public async checkPasswordResetToken(userId: number, token: string): Promise<PasswordResetTokenStatus> {
+    await this.userOfResetToken(userId, token);
+    return (await this.resetBlockedUntil(userId)) ? 'blockedAfterTwoFactorRecovery' : 'usable';
+  }
+
+  /**
+   * The account a reset link belongs to. Every link that does not work gets the same answer, so that the answer does
+   * not tell whether an account exists or signs in through SSO.
+   */
+  private async userOfResetToken(userId: number, token: string): Promise<UserRecord> {
+    const refuse = (reason: string) => {
+      this.logger.debug(`${reason} for user ID: ${userId}`);
+      return new ForbiddenException('Invalid token');
+    };
+
+    const user = await this.usersService.findOne({ id: userId });
+    if (!user) throw refuse('No user');
+    if (user.passwordResetToken !== this.tokenHashService.hashToken(token)) throw refuse('Invalid reset token');
+    if (!user.passwordResetTokenExpiresAt || user.passwordResetTokenExpiresAt < new Date()) {
+      throw refuse('Expired reset token');
+    }
+    if (await this.usersService.isSSOUser(userId)) throw refuse('Reset token of an SSO user');
+    return user;
+  }
+
   public async changePasswordViaResetToken(userId: number, body: ChangePasswordDto): Promise<void> {
     this.logger.debug(`Changing password for user ID: ${userId}`);
 
-    const user = await this.usersService.findOne({ id: userId });
-    if (!user) {
-      this.logger.debug(`User not found with ID: ${userId}`);
-      throw new UserNotFoundException(userId);
-    }
-
-    const isSSOUser = await this.usersService.isSSOUser(userId);
-    if (isSSOUser) {
-      throw new ForbiddenException('You cannot reset the password of an SSO user');
-    }
-
-    const expected = this.tokenHashService.hashToken(body.token);
-    if (user.passwordResetToken !== expected) {
-      this.logger.debug(`Invalid token for user ID: ${userId}`);
-      throw new ForbiddenException('Invalid token');
-    }
-
-    if (!user.passwordResetTokenExpiresAt || user.passwordResetTokenExpiresAt < new Date()) {
-      this.logger.debug(`Expired reset token for user ID: ${userId}`);
-      throw new ForbiddenException('Invalid token');
-    }
+    const user = await this.userOfResetToken(userId, body.token);
 
     // Checked only after the token: before it, the answer would tell anyone which accounts were recently recovered.
     if (await this.resetBlockedUntil(userId)) {
