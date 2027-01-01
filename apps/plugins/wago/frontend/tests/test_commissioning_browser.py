@@ -117,7 +117,8 @@ class SetupDesktop(unittest.TestCase):
         self.control("own-password")
         self.control("hold")
         self.open_add_page()
-        expect(self.page.get_by_role("heading", name="Add a WAGO controller")).to_be_visible()
+        # The host's add page carries the title, so the find screen starts with its instruction.
+        expect(self.page.get_by_text("Connect it to power and to your network.")).to_be_visible()
         expect(self.button("Continue")).to_be_disabled()
         self.capture("find")
         self.choose_controller()
