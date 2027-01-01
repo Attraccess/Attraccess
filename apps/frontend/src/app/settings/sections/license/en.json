@@ -28,7 +28,7 @@
   "moduleTexts": {
     "billing": {
       "description": "Prices, balances and payments",
-      "off": "Sessions are no longer charged and no balance is checked. This includes sessions running now. They are never charged later."
+      "off": "Sessions are no longer charged and no balance is checked. This includes sessions running now. A session that ends or starts while billing is switched off is never charged later."
     },
     "maintenance": {
       "description": "Maintenance windows, schedules and requests",

@@ -168,6 +168,26 @@ describe('Billing a switched session', () => {
       // Half of 2 credits, as for a session without a switch.
       expect((await charges([before, after])).reduce((sum, charge) => sum + charge, 0)).toBe(1);
     });
+
+    it('rounds across a free part whose bill was removed because nothing was billed on it', async () => {
+      const factor = { ...FREE, billingFactor: 50 };
+      const { before, after, bill } = await twoParts('free part between items', factor, factor);
+      const last = await db.seedUsage(db.primary, before.userId, before.resourceId, {
+        ...factor,
+        startTime: at(2.7),
+        endTime: at(4),
+        previousUsageId: after.id,
+        projectSwitchCharging: CONTINUE,
+      });
+
+      await bill(before, 1);
+      await bill(after);
+      await bill(last, 1);
+
+      expect(await billing.ledger.findUsageTransaction(after.id)).toBeNull();
+      // Half of 2 credits, as for a session without a switch.
+      expect((await charges([before, after, last])).reduce((sum, charge) => sum + charge, 0)).toBe(1);
+    });
   });
 
   it.each<[string, ProjectSwitchCharging[]]>([

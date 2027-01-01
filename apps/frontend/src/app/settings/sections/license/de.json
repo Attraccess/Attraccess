@@ -28,7 +28,7 @@
   "moduleTexts": {
     "billing": {
       "description": "Preise, Guthaben und Zahlungen",
-      "off": "Nutzungen werden nicht mehr berechnet und kein Guthaben wird geprüft. Das gilt auch für laufende Nutzungen. Sie werden auch später nie berechnet."
+      "off": "Nutzungen werden nicht mehr berechnet und kein Guthaben wird geprüft. Das gilt auch für laufende Nutzungen. Nutzungen, die in dieser Zeit beginnen oder enden, werden auch später nie berechnet."
     },
     "maintenance": {
       "description": "Wartungsfenster, Wartungspläne und Wartungsanfragen",

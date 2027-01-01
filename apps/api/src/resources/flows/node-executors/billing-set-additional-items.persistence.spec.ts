@@ -16,7 +16,11 @@ const schemas = [
     name: 'ResourceUsage',
     target: ResourceUsage,
     tableName: 'resource_usage',
-    columns: { id: { type: Number, primary: true }, resourceId: { type: Number } },
+    columns: {
+      id: { type: Number, primary: true },
+      resourceId: { type: Number },
+      endTime: { type: Date, nullable: true },
+    },
   }),
   new EntitySchema<BillingTransaction>({
     name: 'BillingTransaction',
@@ -108,6 +112,16 @@ describe('Additional billing items around finalization', () => {
 
     expect(await source.getRepository(BillingTransactionItem).count()).toBe(0);
     expect(await source.getRepository(BillingTransaction).count()).toBe(1);
+  });
+
+  it('refuses an item for an ended usage without a bill: a free part loses its bill when it is settled', async () => {
+    await source.getRepository(ResourceUsage).save({ id: 2, resourceId: 1, endTime: new Date() });
+
+    await expect(
+      source.transaction((manager) =>
+        store.addToPendingBill({ usageId: 2, resourceId: 1 }, item, legacyEngineTransactionScope(manager)),
+      ),
+    ).resolves.toBe(false);
   });
 
   it('refuses an item for a usage whose bill is completed', async () => {
