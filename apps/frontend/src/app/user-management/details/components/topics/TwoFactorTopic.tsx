@@ -14,7 +14,11 @@ export function TwoFactorTopic({ userId, variant }: Readonly<{ userId: number; v
   const { t } = useTranslations({ en, de });
   const { hasPermission } = useAuth();
   const allowed = hasPermission('users.two-factor.reset');
-  const { data: overview, isError } = useGetUserTwoFactorRecovery({ path: { userId } }, undefined, {
+  const {
+    data: overview,
+    isError,
+    refetch,
+  } = useGetUserTwoFactorRecovery({ path: { userId } }, undefined, {
     enabled: allowed,
   });
   const [isOpen, setIsOpen] = useState(false);
@@ -22,7 +26,7 @@ export function TwoFactorTopic({ userId, variant }: Readonly<{ userId: number; v
 
   const hasRequest = !!overview?.pendingRequest;
   let value: string;
-  if (!overview) value = isError ? t('topicLoadError') : '…';
+  if (!overview) value = isError ? t(variant === 'tile' ? 'topicLoadErrorTile' : 'topicLoadError') : '…';
   else if (hasRequest) value = t(variant === 'tile' ? 'twoFactor.requestShort' : 'twoFactor.request');
   else if (overview.recoveryPending)
     value = t(variant === 'tile' ? 'twoFactor.recoveryPendingShort' : 'twoFactor.recoveryPending');
@@ -33,6 +37,12 @@ export function TwoFactorTopic({ userId, variant }: Readonly<{ userId: number; v
   const hasRecovery = hasRequest || !!overview?.recoveryPending;
   const hasTask = !!overview && (hasRecovery || (!overview.ssoUser && overview.totpEnabled));
 
+  let action;
+  if (hasTask) action = { label: t('open'), onPress: () => setIsOpen(true) };
+  // A waiting request must not stay out of reach.
+  else if (!overview && isError)
+    action = { label: t('loadError.retry'), onPress: () => void refetch(), isDirect: true };
+
   return (
     <>
       <TopicEntry
@@ -41,7 +51,7 @@ export function TwoFactorTopic({ userId, variant }: Readonly<{ userId: number; v
         label={t(variant === 'tile' ? 'twoFactor.tileTitle' : 'twoFactor.title')}
         value={value}
         isAttention={hasRequest}
-        action={hasTask ? { label: t('open'), onPress: () => setIsOpen(true) } : undefined}
+        action={action}
         data-cy="user-topic-two-factor"
       />
       <UserSheet isOpen={isOpen} onClose={() => setIsOpen(false)} title={t('twoFactor.title')}>

@@ -4,6 +4,7 @@ import { formatUserDisplayName } from '@attraccess/shared';
 import { Button, useTranslations } from '@attraccess/plugins-frontend-ui';
 import { GetUserSsoLinkResponse, SsoProvider, User } from '@attraccess/react-query-client';
 import { getSsoAuthenticationDetails } from '../../../../../components/userNameForm/getSsoAuthenticationDetails';
+import { getSsoProviderLabel } from '../../../../../components/userNameForm/getSsoProviderLabel';
 import { useAuth } from '../../../../../hooks/useAuth';
 import { DisconnectSso } from './DisconnectSso';
 import en from '../../en.json';
@@ -24,7 +25,9 @@ export function SsoDetails(props: Readonly<SsoDetailsProps>) {
   const { t } = useTranslations({ en, de });
   const { user: me, hasPermission } = useAuth();
   const ssoDetails = useMemo(() => getSsoAuthenticationDetails(user), [user]);
-  const name = formatUserDisplayName(user) || user.username;
+  const name = formatUserDisplayName(user);
+  const mayDisconnect = hasPermission('users.update');
+  const getsEmail = mayDisconnect && link?.emailConfigured && !user.isDisabled && me?.id !== user.id;
 
   return (
     <div className="flex flex-col gap-4" data-cy="user-details-sso-section">
@@ -55,11 +58,7 @@ export function SsoDetails(props: Readonly<SsoDetailsProps>) {
       ) : null}
       {ssoDetails.map((detail, index) => {
         const providerName = detail.providerId ? providersById.get(detail.providerId)?.name : undefined;
-        const providerLabel =
-          providerName ??
-          (detail.providerType && detail.providerId
-            ? `${detail.providerType} #${detail.providerId}`
-            : (detail.providerType ?? '-'));
+        const providerLabel = getSsoProviderLabel(detail, providersById);
         const itemKey = `${detail.providerId ?? 'unknown'}-${detail.ssoSubject ?? 'unknown'}-${
           detail.providerType ?? 'unknown'
         }`;
@@ -81,9 +80,12 @@ export function SsoDetails(props: Readonly<SsoDetailsProps>) {
         );
       })}
       {ssoDetails.length > 0 && link?.linked && !link.providerDeleted ? (
-        <p className="text-sm text-muted">{t('sso.explanation', { name })}</p>
+        <p className="text-sm text-muted">
+          {t('sso.explanation', { name })}
+          {getsEmail ? ` ${t('sso.afterDisconnect', { name })}` : null}
+        </p>
       ) : null}
-      {ssoDetails.length > 0 && link?.linked && hasPermission('users.update') ? (
+      {ssoDetails.length > 0 && link?.linked && mayDisconnect ? (
         <DisconnectSso
           userId={user.id}
           name={formatUserDisplayName(user)}

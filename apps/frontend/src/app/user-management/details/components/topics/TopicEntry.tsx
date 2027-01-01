@@ -12,7 +12,12 @@ interface TopicEntryProps {
   label: string;
   value: ReactNode;
   /** What the viewer may do. Without it the entry is read-only text. */
-  action?: { label: string; onPress: () => void };
+  action?: {
+    label: string;
+    onPress: () => void;
+    /** Acts or leaves the page at once, instead of opening a drawer. */
+    isDirect?: boolean;
+  };
   /** Something waits for an administrator. Shown by a warning icon and colour; the value says what. */
   isAttention?: boolean;
   'data-cy'?: string;
@@ -22,14 +27,16 @@ interface TopicEntryProps {
 export function TopicEntry(props: Readonly<TopicEntryProps>) {
   const { variant, icon, label, value, action, isAttention = false } = props;
   const dataCy = props['data-cy'];
-  const warning = isAttention ? <TriangleAlertIcon className="size-4 shrink-0" aria-hidden="true" /> : null;
+  const warning = isAttention ? (
+    <TriangleAlertIcon className="size-4 shrink-0 text-warning" aria-hidden="true" />
+  ) : null;
 
   if (variant === 'line') {
     return (
       <div className="flex items-center justify-between gap-3 border-b border-separator py-3" data-cy={dataCy}>
         <div className="min-w-0">
           <p className="text-sm text-muted">{label}</p>
-          <div className={cn('flex items-center gap-1.5 wrap-anywhere', isAttention && 'text-warning')}>
+          <div className={cn('flex items-center gap-1.5 wrap-anywhere', isAttention && 'font-medium')}>
             {warning}
             <span>{value}</span>
           </div>
@@ -41,7 +48,7 @@ export function TopicEntry(props: Readonly<TopicEntryProps>) {
             className="shrink-0 text-accent"
             onPress={action.onPress}
             aria-label={`${action.label}: ${label}`}
-            aria-haspopup="dialog"
+            aria-haspopup={action.isDirect ? undefined : 'dialog'}
             data-cy={dataCy ? `${dataCy}-action` : undefined}
           >
             {action.label}
@@ -58,7 +65,7 @@ export function TopicEntry(props: Readonly<TopicEntryProps>) {
       </span>
       <span className="flex min-w-0 flex-col text-left">
         <span className="font-medium wrap-anywhere">{label}</span>
-        <span className={cn('text-sm wrap-anywhere', isAttention ? 'text-warning' : 'text-muted')}>{value}</span>
+        <span className={cn('text-sm wrap-anywhere', isAttention ? 'text-foreground' : 'text-muted')}>{value}</span>
       </span>
     </>
   );
@@ -68,7 +75,13 @@ export function TopicEntry(props: Readonly<TopicEntryProps>) {
   );
 
   return action ? (
-    <Button variant="ghost" className={className} onPress={action.onPress} aria-haspopup="dialog" data-cy={dataCy}>
+    <Button
+      variant="ghost"
+      className={className}
+      onPress={action.onPress}
+      aria-haspopup={action.isDirect ? undefined : 'dialog'}
+      data-cy={dataCy}
+    >
       {content}
     </Button>
   ) : (

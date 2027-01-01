@@ -1,20 +1,16 @@
 {
   "details": {
-    "title": "Benutzerdetails",
     "externalIdentifier": "Externe ID: {{identifier}}"
   },
   "profile": {
     "title": "Profil",
     "fields": "Name, Benutzername, E‑Mail",
     "tile": "Name, E‑Mail",
-    "tileSso": "Benutzername, E‑Mail"
+    "tileSso": "E-Mail"
   },
   "sso": {
     "title": "SSO",
-    "notLinked": "Kein SSO-Konto verknüpft.",
-    "notLinkedHint": "Einen Anbieter verbinden, um SSO für diesen Benutzer zu aktivieren.",
     "notLinkedChip": "Nicht verknüpft",
-    "linked": "{{count}} verknüpft",
     "provider": "Anbieter",
     "userId": "SSO-Benutzer-ID",
     "providerDeleted": "Dieser Anbieter wurde gelöscht. Der Benutzer kann sich damit nicht anmelden.",
@@ -66,12 +62,12 @@
     },
     "sheetTitle": "Single Sign-on",
     "providerDeletedShort": "{{{provider}}}: Anbieter gelöscht",
-    "explanation": "{{{name}}} meldet sich über diesen Anbieter an, deshalb gibt es hier kein Passwort zu setzen."
+    "explanation": "{{{name}}} meldet sich über diesen Anbieter an, deshalb gibt es hier kein Passwort zu setzen.",
+    "afterDisconnect": "Nach dem Trennen meldet sich {{{name}}} mit einem Passwort an und erhält dafür eine E-Mail mit einem Link zum Festlegen."
   },
   "delete": {
     "title": "Benutzer löschen",
     "description": "Löscht den Benutzer und anonymisiert die persönlichen Daten. Dies kann nicht rückgängig gemacht werden.",
-    "selfDisabled": "Sie können Ihr eigenes Konto hier nicht löschen.",
     "actions": {
       "open": "Benutzer löschen",
       "confirm": "Benutzer löschen",
@@ -118,7 +114,6 @@
     }
   },
   "rfidCards": {
-    "manage": "RFID-Karten verwalten",
     "title": "RFID-Karten",
     "none": "Keine",
     "active": "{{count}} aktiv"
@@ -167,8 +162,7 @@
   "roles": {
     "title": "Rollen",
     "none": "Keine",
-    "notAllowed": "Um sie zu sehen, brauchen Sie die Berechtigung „Benutzerrollen verwalten“.",
-    "notAllowedShort": "Keine Berechtigung"
+    "notAllowed": "Um sie zu sehen, brauchen Sie die Berechtigung „Benutzerrollen verwalten“."
   },
   "twoFactor": {
     "title": "Zwei-Faktor-Anmeldung",
@@ -179,7 +173,8 @@
     "ssoShort": "SSO-Anbieter",
     "setUp": "Eingerichtet",
     "notSetUp": "Nicht eingerichtet",
-    "requestShort": "Antrag offen",
-    "recoveryPendingShort": "Code offen"
-  }
+    "requestShort": "Anfrage offen",
+    "recoveryPendingShort": "Einrichtung offen"
+  },
+  "topicLoadErrorTile": "Nicht geladen. Erneut versuchen"
 }

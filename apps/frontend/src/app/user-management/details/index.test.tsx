@@ -2,7 +2,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testi
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
-import { ApiError, SsoProviderType } from '@attraccess/react-query-client';
+import { ApiError, AuthenticationType, SsoProviderType } from '@attraccess/react-query-client';
 import { UserManagementDetailsPage } from './index';
 const state = vi.hoisted(() => ({
   license: { valid: true, modules: ['sso', 'attractap'] } as { valid: boolean; modules: string[] } | undefined,
@@ -22,6 +22,10 @@ const state = vi.hoisted(() => ({
   ssoLinkFailed: false,
   ssoLinkFetching: false,
   refetchSsoLink: vi.fn(),
+  recoveryFailed: false,
+  refetchRecovery: vi.fn(),
+  /** The requests the page switched off or on, by name. */
+  enabled: {} as Record<string, boolean | undefined>,
   disconnect: vi.fn(),
   loading: false,
   userLoading: false,
@@ -53,12 +57,27 @@ vi.mock('@attraccess/react-query-client', async (importOriginal) => ({
     refetch: state.refetchSsoLink,
   }),
   useDisconnectUserSso: () => ({ mutateAsync: state.disconnect, isPending: false }),
-  useListRoles: () => ({ data: state.loading ? undefined : state.roles, isLoading: state.loading }),
-  useGetUserLockout: () => ({ data: { lockedUntil: state.lockedUntil } }),
-  useGetAllCards: () => ({ data: state.cards }),
-  useGetUserTwoFactorRecovery: () => ({ data: state.recovery }),
+  useListRoles: (_o: unknown, _k: unknown, query?: { enabled?: boolean }) => {
+    state.enabled.roles = query?.enabled;
+    return { data: state.loading ? undefined : state.roles, isLoading: state.loading };
+  },
+  useGetUserLockout: (_o: unknown, _k: unknown, query?: { enabled?: boolean }) => {
+    state.enabled.lockout = query?.enabled;
+    return { data: { lockedUntil: state.lockedUntil } };
+  },
+  useGetAllCards: (_o: unknown, _k: unknown, query?: { enabled?: boolean }) => {
+    state.enabled.cards = query?.enabled;
+    return { data: state.cards };
+  },
+  useGetUserTwoFactorRecovery: (_o: unknown, _k: unknown, query?: { enabled?: boolean }) => {
+    state.enabled.recovery = query?.enabled;
+    return { data: state.recovery, isError: state.recoveryFailed, refetch: state.refetchRecovery };
+  },
   useSetUserDisabled: () => ({ mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false }),
-  useGetUserRoleAssignments: () => ({ data: state.assignments }),
+  useGetUserRoleAssignments: (_o: unknown, _k: unknown, query?: { enabled?: boolean }) => {
+    state.enabled.assignments = query?.enabled;
+    return { data: state.assignments };
+  },
   useDeleteUser: (_mutationKey: unknown, options: typeof state.options) => {
     state.options = options;
     return { mutateAsync: state.remove, isPending: false };
@@ -151,6 +170,8 @@ beforeEach(() => {
     lockedUntil: null,
     cards: [],
     recovery: undefined,
+    recoveryFailed: false,
+    enabled: {},
     roleEditor: undefined,
     roles: [],
     assignments: [],
@@ -251,6 +272,8 @@ it('names the held roles and opens the editor with the role from the link, once'
   expect(state.roleEditor?.preselectedRoleId).toBe(3);
   act(() => state.roleEditor?.onClose());
   expect(screen.queryByText('Role editor')).toBeNull();
+  // Going back to the page does not open it again.
+  expect(screen.getByRole('status').textContent).toBe('/users/7');
   expect(screen.getByText('translated User, translated Resource Manager')).toBeTruthy();
   click('user-topic-roles-action');
   expect(state.roleEditor?.preselectedRoleId).toBeUndefined();
@@ -298,6 +321,8 @@ it('offers no task to someone who may only read users, and says which permission
   expect(byCy('user-topic-account')).toBeNull();
   expect(document.querySelector('[data-cy$="-action"]')).toBeNull();
   expect(screen.queryByText('Resource access 7')).toBeNull();
+  // Nothing is asked for that the server would refuse.
+  expect(state.enabled).toEqual({ roles: false, assignments: false, lockout: false, cards: false, recovery: false });
 });
 
 it.each(['resources.access.manage', 'resources.update'])('shows the resource access with %s', (permission) => {
@@ -329,7 +354,7 @@ it('lists linked OIDC and SAML identities, tolerating missing providers and inco
       { providerId: 99, providerType: SsoProviderType.OIDC },
       { ssoSubject: 'orphan' },
       { providerId: 1 },
-      { type: 'password' },
+      { type: AuthenticationType.LOCAL_PASSWORD },
     ],
   };
   show();
@@ -654,4 +679,57 @@ it('offers no recovery task for a user without two-factor sign-in', () => {
   show();
   expect(byCy('user-topic-two-factor')).toHaveTextContent('twoFactor.notSetUp');
   expect(byCy('user-topic-two-factor-action')).toBeNull();
+});
+
+it.each([
+  ['users.update', 'account.disable', 'admin-disable-user-button', 'admin-delete-user-open-modal'],
+  ['users.delete', 'account.delete', 'admin-delete-user-open-modal', 'admin-disable-user-button'],
+])('offers only what %s allows for the account', (permission, label, offered, hidden) => {
+  state.granted = [permission];
+  show();
+  expect(byCy('user-topic-account')).toHaveTextContent(label);
+  click('user-topic-account');
+  expect(byCy(offered)).toBeTruthy();
+  expect(byCy(hidden)).toBeNull();
+});
+
+it('leaves out the roles tile without the permission, and opens no editor from the link', () => {
+  state.granted = ['users.read'];
+  const view = show('/users/7?assignRoleId=3');
+  expect(screen.queryByText('Role editor')).toBeNull();
+  expect(byCy('user-topic-roles')).toHaveTextContent('roles.notAllowed');
+  view.unmount();
+  state.wide = false;
+  show();
+  expect(byCy('user-topic-roles')).toBeNull();
+  // Read-only tiles are text, not buttons.
+  expect(byCy('user-topic-password').tagName).toBe('DIV');
+});
+
+it('says whether a password is set', () => {
+  state.user = { id: 7, username: 'Ada', authenticationDetails: [{ type: AuthenticationType.LOCAL_PASSWORD }] };
+  show();
+  expect(byCy('user-topic-password')).toHaveTextContent('password.set');
+});
+
+it.each([true, false])('can ask again for a two-factor state that did not load (wide: %s)', (wide) => {
+  state.wide = wide;
+  state.manageCards = true;
+  state.recoveryFailed = true;
+  show();
+  click(wide ? 'user-topic-two-factor-action' : 'user-topic-two-factor');
+  expect(state.refetchRecovery).toHaveBeenCalledTimes(1);
+  expect(screen.queryByText('Two-factor recovery 7')).toBeNull();
+});
+
+it('closes the SSO details when the user is disconnected', async () => {
+  linked();
+  const view = show();
+  click('user-topic-sso-details');
+  expect(screen.getByRole('dialog')).toBeTruthy();
+  state.user = { id: 7, username: 'Ada', authenticationDetails: [] };
+  state.ssoLink = { linked: false };
+  view.rerender(tree());
+  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+  expect(byCy('user-topic-sso')).toHaveTextContent('sso.notLinkedChip');
 });

@@ -41,11 +41,13 @@ export function RolePermissionsOverview({ permissions, roles, isEditable }: Read
         return (
           <Disclosure key={category} className="border-b border-separator">
             <Disclosure.Heading>
-              <Button slot="trigger" variant="ghost" fullWidth className="group h-auto justify-start gap-2 py-2">
-                <ChevronRightIcon
-                  className="size-4 shrink-0 text-muted transition-transform group-aria-expanded:rotate-90"
-                  aria-hidden="true"
-                />
+              <Button
+                slot="trigger"
+                variant="ghost"
+                fullWidth
+                className="h-auto justify-start gap-2 py-2 aria-expanded:[&>svg]:rotate-90"
+              >
+                <ChevronRightIcon className="size-4 shrink-0 text-muted transition-transform" aria-hidden="true" />
                 <span className="flex-1 text-left font-medium wrap-anywhere">{name}</span>
                 <span className="text-sm text-muted">
                   {t('allows.count', { granted: rows.filter((row) => row.by.length > 0).length, total: rows.length })}

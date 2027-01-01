@@ -14,6 +14,7 @@ import { UserNotFound } from './UserNotFound';
 import { UserLoadError } from './UserLoadError';
 import { AccountLockoutNotice } from './components/AccountLockoutNotice';
 import { DisabledNotice } from './components/DisabledNotice';
+import { useKeepFocus } from './components/useKeepFocus';
 import { UserHeader } from './components/header/UserHeader';
 import { ResourceAccessSection } from './components/introductions/ResourceAccessSection';
 import { AccountTopic } from './components/topics/AccountTopic';
@@ -46,6 +47,8 @@ export function UserDetails({ id, roleIdToAssign }: { id: number; roleIdToAssign
   // Kept through a retry, which clears `error` while it runs.
   const loadError = useLastQueryError(userError, user !== undefined, id);
   const ssoProviders = useSsoProviders();
+  // Here and not in the SSO topic, which disappears with the link on narrow screens.
+  useKeepFocus(user && isSsoLinkedUser(user));
 
   const providersById = useMemo(
     () => new Map((ssoProviders ?? []).map((provider: SsoProvider) => [provider.id, provider])),

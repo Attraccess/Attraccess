@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import {
   SsoProvider,
   useGetOneUserById,
@@ -37,14 +38,31 @@ export function RolesTopic({ userId, variant, providersById, roleIdToAssign }: R
   const assignments = useGetUserRoleAssignments({ path: { id: userId } }, undefined, { enabled: canManage });
   const [preselected, setPreselected] = useState(roleIdToAssign);
   const [isOpen, setIsOpen] = useState(roleIdToAssign !== undefined);
-  if (!user) return null;
+  const [, setSearchParams] = useSearchParams();
+  // A tile has no room to name the missing permission, and could neither show nor do anything.
+  if (!user || (variant === 'tile' && !canManage)) return null;
+
+  const close = () => {
+    setIsOpen(false);
+    if (preselected === undefined) return;
+    setPreselected(undefined);
+    // Used once: going back to this page or reloading it does not open the editor again.
+    setSearchParams(
+      (current) => {
+        const next = new URLSearchParams(current);
+        next.delete('assignRoleId');
+        return next;
+      },
+      { replace: true },
+    );
+  };
 
   const held = new Set((assignments.data ?? []).map((assignment) => assignment.roleId));
   const heldRoles = (roles.data ?? []).filter((role) => held.has(role.id));
   const others = heldRoles.filter((role) => role.key !== 'user');
 
   let value = t('roles.none');
-  if (!canManage) value = t(variant === 'tile' ? 'roles.notAllowedShort' : 'roles.notAllowed');
+  if (!canManage) value = t('roles.notAllowed');
   else if (!roles.data || !assignments.data) value = roles.isError || assignments.isError ? t('topicLoadError') : '…';
   else if (heldRoles.length > 0) {
     value =
@@ -64,15 +82,7 @@ export function RolesTopic({ userId, variant, providersById, roleIdToAssign }: R
         data-cy="user-topic-roles"
       />
       {canManage && isOpen ? (
-        <RoleEditorDrawer
-          user={user}
-          providersById={providersById}
-          preselectedRoleId={preselected}
-          onClose={() => {
-            setIsOpen(false);
-            setPreselected(undefined);
-          }}
-        />
+        <RoleEditorDrawer user={user} providersById={providersById} preselectedRoleId={preselected} onClose={close} />
       ) : null}
     </>
   );

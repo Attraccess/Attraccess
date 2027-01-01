@@ -1,20 +1,16 @@
 {
   "details": {
-    "title": "User details",
     "externalIdentifier": "External ID: {{identifier}}"
   },
   "profile": {
     "title": "Profile",
     "fields": "Name, username, email",
     "tile": "Name, email",
-    "tileSso": "Username, email"
+    "tileSso": "Email"
   },
   "sso": {
     "title": "SSO",
-    "notLinked": "No SSO account linked.",
-    "notLinkedHint": "Connect a provider to enable SSO for this user.",
     "notLinkedChip": "Not linked",
-    "linked": "{{count}} linked",
     "provider": "Provider",
     "userId": "SSO user ID",
     "providerDeleted": "This provider was deleted. The user cannot sign in with it.",
@@ -66,12 +62,12 @@
     },
     "sheetTitle": "Single sign-on",
     "providerDeletedShort": "{{{provider}}}: provider deleted",
-    "explanation": "{{{name}}} signs in with this provider, so there is no password to set here."
+    "explanation": "{{{name}}} signs in with this provider, so there is no password to set here.",
+    "afterDisconnect": "After disconnecting, {{{name}}} signs in with a password and gets an email with a link to set one."
   },
   "delete": {
     "title": "Delete user",
     "description": "Deletes the user and anonymizes their personal data. This cannot be undone.",
-    "selfDisabled": "You cannot delete your own account from here.",
     "actions": {
       "open": "Delete user",
       "confirm": "Delete user",
@@ -118,7 +114,6 @@
     }
   },
   "rfidCards": {
-    "manage": "Manage RFID Cards",
     "title": "RFID cards",
     "none": "None",
     "active": "{{count}} active"
@@ -167,8 +162,7 @@
   "roles": {
     "title": "Roles",
     "none": "None",
-    "notAllowed": "You need the permission “Manage User Roles” to see them.",
-    "notAllowedShort": "No permission"
+    "notAllowed": "You need the permission “Manage User Roles” to see them."
   },
   "twoFactor": {
     "title": "Two-factor sign-in",
@@ -181,5 +175,6 @@
     "notSetUp": "Not set up",
     "requestShort": "Recovery request",
     "recoveryPendingShort": "Recovery pending"
-  }
+  },
+  "topicLoadErrorTile": "Not loaded. Retry"
 }

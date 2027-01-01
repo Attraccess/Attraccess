@@ -4,6 +4,7 @@ import { Button, useTranslations } from '@attraccess/plugins-frontend-ui';
 import { formatUserDisplayName } from '@attraccess/shared';
 import { LinkIcon } from 'lucide-react';
 import { getSsoAuthenticationDetails } from '../../../../../components/userNameForm/getSsoAuthenticationDetails';
+import { getSsoProviderLabel } from '../../../../../components/userNameForm/getSsoProviderLabel';
 import { useAuth } from '../../../../../hooks/useAuth';
 import { DisconnectSso } from '../ssoSection/DisconnectSso';
 import { SsoDetails } from '../ssoSection/SsoDetails';
@@ -34,9 +35,7 @@ export function SsoTopic({ userId, variant, providersById }: Readonly<SsoTopicPr
   if (!user || (variant === 'tile' && !isLinked)) return null;
 
   const link = query.data;
-  const names = ssoDetails
-    .map((detail) => providersById.get(detail.providerId ?? 0)?.name ?? detail.providerType ?? '-')
-    .join(', ');
+  const names = ssoDetails.map((detail) => getSsoProviderLabel(detail, providersById)).join(', ');
   const failed = query.isError && !query.isFetching && !link;
   let value: string = isLinked ? names : t('sso.notLinkedChip');
   if (link?.providerDeleted) value = t('sso.providerDeletedShort', { provider: names });
@@ -80,6 +79,7 @@ export function SsoTopic({ userId, variant, providersById }: Readonly<SsoTopicPr
               variant="ghost"
               size="sm"
               className="shrink-0 text-accent"
+              aria-label={`${t('sso.retry')}: ${t('sso.title')}`}
               onPress={() => void query.refetch()}
               data-cy="user-topic-sso-retry"
             >
@@ -98,7 +98,8 @@ export function SsoTopic({ userId, variant, providersById }: Readonly<SsoTopicPr
           ) : null}
         </div>
       )}
-      <UserSheet isOpen={isOpen} onClose={() => setIsOpen(false)} title={t('sso.sheetTitle')}>
+      {/* Disconnecting leaves nothing to show. */}
+      <UserSheet isOpen={isOpen && isLinked} onClose={() => setIsOpen(false)} title={t('sso.sheetTitle')}>
         <SsoDetails
           user={user}
           providersById={providersById}

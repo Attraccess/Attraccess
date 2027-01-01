@@ -99,6 +99,8 @@ export function DisconnectSso({ userId, name, isSelf, isDisabledAccount, link, i
   };
 
   const label = t(isCompact ? 'sso.disconnect.confirm' : 'sso.disconnect.button');
+  // The short label says what is disconnected only by its place.
+  const ariaLabel = isCompact ? `${label}: ${t('sso.title')}` : undefined;
   const variant = isCompact ? 'ghost' : 'danger-soft';
 
   return (
@@ -109,6 +111,7 @@ export function DisconnectSso({ userId, name, isSelf, isDisabledAccount, link, i
             variant={variant}
             size={isCompact ? 'sm' : 'md'}
             className={isCompact ? 'text-accent' : undefined}
+            aria-label={ariaLabel}
             aria-describedby={blocked ? blockedId : undefined}
             fullWidth={!isCompact}
             isDisabled={blocked}
@@ -132,6 +135,7 @@ export function DisconnectSso({ userId, name, isSelf, isDisabledAccount, link, i
               size: isCompact ? 'sm' : 'md',
               fullWidth: !isCompact,
               className: isCompact ? 'text-accent' : undefined,
+              'aria-label': ariaLabel,
               'aria-describedby': blocked ? blockedId : undefined,
             }}
             confirm={{

@@ -3,6 +3,7 @@ import React from 'react';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { QueryClient } from '@tanstack/react-query';
 import { RoleEditorDrawer } from './RoleEditorDrawer';
 import { TestWrapper } from '../../../../../test-utils/wrappers';
 import type { SsoProvider, User } from '@attraccess/react-query-client';
@@ -77,9 +78,12 @@ const access = vi.hoisted(() => ({
   requests: 0,
   rolesFailures: 0,
   assignmentFailures: 0,
+  permissionFailures: 0,
+  /** Holds back the next read of the assignments. */
+  hold: undefined as Promise<void> | undefined,
 }));
 vi.mock('../../../../../hooks/useAuth', () => ({
-  useAuth: () => ({ user: { id: access.me }, hasPermission: (key: string) => !access.missing.includes(key) }),
+  useAuth: () => ({ user: { id: access.me }, hasPermissionKey: (key: string) => !access.missing.includes(key) }),
 }));
 
 // Translations are NOT mocked: the component's labels come from the real RBAC catalog
@@ -138,12 +142,20 @@ vi.mock('@attraccess/react-query-client', async () => {
         queryKey: keyFn(options),
         queryFn: async () => {
           access.requests += 1;
+          await access.hold;
           if (access.assignmentFailures-- > 0) throw new Error('Unavailable');
           return currentUserRoles;
         },
         ...query,
       }),
-    useListPermissions: () => useQuery({ queryKey: ['permissions'], queryFn: async () => access.permissions }),
+    useListPermissions: () =>
+      useQuery({
+        queryKey: ['permissions'],
+        queryFn: async () => {
+          if (access.permissionFailures-- > 0) throw new Error('Unavailable');
+          return access.permissions;
+        },
+      }),
     useAssignRoleToUser: () => ({ mutateAsync: assignRoleMock, isPending: false }),
     useRevokeRoleFromUser: () => ({ mutateAsync: revokeRoleMock, isPending: false }),
     useGetUserRoleAssignmentsKey: 'useGetUserRoleAssignmentsKey',
@@ -168,6 +180,8 @@ describe('RoleEditorDrawer', () => {
       requests: 0,
       rolesFailures: 0,
       assignmentFailures: 0,
+      permissionFailures: 0,
+      hold: undefined,
     });
   });
 
@@ -232,6 +246,77 @@ describe('RoleEditorDrawer', () => {
     }
   });
 
+  it('keeps a held role the viewer could not give, and never takes it away on save', async () => {
+    access.missing = ['resources.update'];
+    const held = ROLES[0] as { rolePermissions: unknown[] };
+    held.rolePermissions = [{ permissionKey: 'resources.update' }];
+    try {
+      render(<RoleEditorDrawer onClose={closeMock} user={{ id: 7 } as User} />, { wrapper: TestWrapper });
+      const toggle = await screen.findByLabelText('Resource Manager');
+      expect(toggle).toBeDisabled();
+      expect(toggle).toBeChecked();
+      expect(toggle).toHaveAccessibleDescription(/cannot take it away/);
+      await userEvent.click(screen.getByLabelText('Billing Manager'));
+      await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+      await waitFor(() => expect(assignRoleMock).toHaveBeenCalledTimes(1));
+      expect(revokeRoleMock).not.toHaveBeenCalled();
+    } finally {
+      held.rolePermissions = [];
+    }
+  });
+
+  it('names every role that gives a permission, and says when none does', async () => {
+    const [resourceManager, , userManager] = ROLES as unknown as { rolePermissions: unknown[] }[];
+    resourceManager.rolePermissions = [{ permissionKey: 'plugin.one' }];
+    userManager.rolePermissions = [{ permissionKey: 'plugin.one' }];
+    access.permissions = [
+      { key: 'plugin.one', label: 'Do one thing', description: '' },
+      { key: 'plugin.two', label: 'Do another', description: '' },
+    ];
+    try {
+      render(<RoleEditorDrawer onClose={closeMock} user={{ id: 7 } as User} />, { wrapper: TestWrapper });
+      await userEvent.click(await screen.findByRole('button', { name: /Other/ }));
+      const rows = [...document.querySelectorAll('[data-cy="user-role-permission"]')];
+      expect(rows).toHaveLength(2);
+      expect(rows[0]).toHaveTextContent(/Do one thing.*Resource Manager, User Manager/);
+      expect(rows[1]).toHaveTextContent(/Do another.*Not granted/);
+    } finally {
+      resourceManager.rolePermissions = [];
+      userManager.rolePermissions = [];
+    }
+  });
+
+  it('offers a retry when only the permissions cannot be loaded', async () => {
+    access.permissionFailures = 1;
+    render(<RoleEditorDrawer onClose={closeMock} user={{ id: 7 } as User} />, { wrapper: TestWrapper });
+    await userEvent.click(await screen.findByRole('button', { name: 'Retry' }));
+    expect(await screen.findByLabelText('Resource Manager')).toBeChecked();
+  });
+
+  it('stays busy until the roles are read again, then closes and refreshes what the user may use', async () => {
+    const invalidate = vi.spyOn(QueryClient.prototype, 'invalidateQueries');
+    let release: () => void = () => undefined;
+    render(<RoleEditorDrawer onClose={closeMock} user={{ id: 7 } as User} />, { wrapper: TestWrapper });
+    await userEvent.click(await screen.findByLabelText('Resource Manager'));
+    access.hold = new Promise((resolve) => (release = resolve));
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(revokeRoleMock).toHaveBeenCalledTimes(1));
+
+    // The switches still come from the old assignments here: a second save would revoke the role again.
+    await userEvent.click(screen.getByRole('button', { name: /Save/ }));
+    expect(screen.getByRole('button', { name: 'Cancel' })).toBeDisabled();
+    expect(screen.getByLabelText('Billing Manager')).toBeDisabled();
+    expect(closeMock).not.toHaveBeenCalled();
+
+    release();
+    await waitFor(() => expect(closeMock).toHaveBeenCalledTimes(1));
+    expect(revokeRoleMock).toHaveBeenCalledTimes(1);
+    expect(invalidate).toHaveBeenCalledWith({
+      queryKey: ['useUserResourceAccessGet', { path: { userId: 7 } }],
+    });
+    invalidate.mockRestore();
+  });
+
   it.each(['rolesFailures', 'assignmentFailures'] as const)(
     'offers a retry instead of the form when a load fails (%s), then shows the form',
     async (failing) => {
@@ -257,11 +342,10 @@ describe('RoleEditorDrawer', () => {
   it('keeps the form usable when the roles cannot be loaded again', async () => {
     render(<RoleEditorDrawer onClose={closeMock} user={{ id: 7 } as User} />, { wrapper: TestWrapper });
     await userEvent.click(await screen.findByLabelText('Billing Manager'));
-    // Saving asks for the assignments again.
-    access.assignmentFailures = 1;
+    // Saving asks for the assignments again, and again and again in vain.
+    access.assignmentFailures = Infinity;
     await userEvent.click(screen.getByRole('button', { name: 'Save' }));
 
-    await waitFor(() => expect(access.assignmentFailures).toBeLessThanOrEqual(0));
     await waitFor(() => expect(toastSuccessMock).toHaveBeenCalled());
     expect(screen.queryByText('Could not load the roles')).not.toBeInTheDocument();
     expect(screen.getByLabelText('Resource Manager')).toBeEnabled();
@@ -514,6 +598,7 @@ describe('RoleEditorDrawer', () => {
     expect(screen.getByLabelText('User Manager')).toBeChecked();
     expect(toastApiErrorMock).toHaveBeenCalledTimes(1);
     expect(toastSuccessMock).not.toHaveBeenCalled();
+    expect(closeMock).not.toHaveBeenCalled();
   });
 
   it('resets the switches to the server state when every change fails', async () => {

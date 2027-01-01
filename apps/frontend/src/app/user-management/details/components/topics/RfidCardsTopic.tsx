@@ -28,7 +28,7 @@ export function RfidCardsTopic({ userId, variant }: Readonly<{ userId: number; v
       icon={<CreditCardIcon />}
       label={t('rfidCards.title')}
       value={value}
-      action={{ label: t('open'), onPress: () => navigate(`/users/${userId}/rfid-cards`) }}
+      action={{ label: t('open'), onPress: () => navigate(`/users/${userId}/rfid-cards`), isDirect: true }}
       data-cy="user-topic-rfid-cards"
     />
   );

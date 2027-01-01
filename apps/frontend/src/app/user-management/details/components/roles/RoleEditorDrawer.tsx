@@ -2,7 +2,6 @@ import { useState } from 'react';
 import {
   ApiError,
   SsoProvider,
-  UseGetUserRoleAssignmentsKeyFn,
   UseUserResourceAccessGetKeyFn,
   useAssignRoleToUser,
   useGetUserRoleAssignments,
@@ -24,6 +23,7 @@ import {
 import { formatUserDisplayName } from '@attraccess/shared';
 import { useToastMessage } from '../../../../../components/toastProvider';
 import { useAuth } from '../../../../../hooks/useAuth';
+import { useSingleFlight } from '../../../../../hooks/useSingleFlight';
 import API_ERROR_TRANSLATIONS_EN from '../../../../../global-translations/api-errors.en.json';
 import API_ERROR_TRANSLATIONS_DE from '../../../../../global-translations/api-errors.de.json';
 import { combinedQuery } from '../combinedQuery';
@@ -54,7 +54,7 @@ export function RoleEditorDrawer(props: Readonly<RoleEditorDrawerProps>) {
   });
   const toast = useToastMessage();
   const queryClient = useQueryClient();
-  const { user: me, hasPermission } = useAuth();
+  const { user: me, hasPermissionKey } = useAuth();
   const isSelf = me?.id === user.id;
 
   const rolesQuery = useListRoles();
@@ -67,9 +67,11 @@ export function RoleEditorDrawer(props: Readonly<RoleEditorDrawerProps>) {
     { errorMessage: { title: t('loadError') }, resetKey: user.id },
   );
 
-  const { mutateAsync: assignRole, isPending: isAssigning } = useAssignRoleToUser();
-  const { mutateAsync: revokeRole, isPending: isRevoking } = useRevokeRoleFromUser();
-  const isSaving = isAssigning || isRevoking;
+  const { mutateAsync: assignRole } = useAssignRoleToUser();
+  const { mutateAsync: revokeRole } = useRevokeRoleFromUser();
+  const once = useSingleFlight();
+  // Until the assignments are read again: a save from the old ones would repeat what is done already.
+  const [isSaving, setIsSaving] = useState(false);
 
   // Switches the viewer moved; every other one shows what the server says.
   const [changes, setChanges] = useState<ReadonlyMap<number, boolean>>(
@@ -89,7 +91,7 @@ export function RoleEditorDrawer(props: Readonly<RoleEditorDrawerProps>) {
     if (LOCKED_ROLE_KEYS.includes(role.key)) return t(`lockedReason.${role.key}`);
     if (ssoAssignmentsByRoleId.has(role.id)) return t('lockedReason.sso');
     // The server refuses both giving and taking away a role that holds more than the viewer does.
-    if (role.rolePermissions?.some((rp) => !hasPermission(rp.permissionKey as Parameters<typeof hasPermission>[0]))) {
+    if (role.rolePermissions?.some((rp) => !hasPermissionKey(rp.permissionKey))) {
       return t(heldRoleIds.has(role.id) ? 'lockedReason.notYoursHeld' : 'lockedReason.notYours');
     }
     return undefined;
@@ -109,8 +111,9 @@ export function RoleEditorDrawer(props: Readonly<RoleEditorDrawerProps>) {
 
   const toggle = (roleId: number) => (checked: boolean) => setChanges((prev) => new Map(prev).set(roleId, checked));
 
-  const handleSave = async () => {
+  const save = async () => {
     if (!canSave) return;
+    setIsSaving(true);
     const toAssign = [...editable].filter((id) => isSelected(id) && !heldRoleIds.has(id));
     const toRevoke = [...editable].filter((id) => !isSelected(id) && heldRoleIds.has(id));
 
@@ -121,8 +124,8 @@ export function RoleEditorDrawer(props: Readonly<RoleEditorDrawerProps>) {
 
     // Always refetch so the UI reflects the true server state, even on partial failure.
     await queryClient.invalidateQueries({ queryKey: [useGetUserRoleAssignmentsKey] });
-    await queryClient.refetchQueries({ queryKey: UseGetUserRoleAssignmentsKeyFn({ path: { id: user.id } }) });
     setChanges(new Map());
+    setIsSaving(false);
     // A role can give, or take away, the use of every resource.
     void queryClient.invalidateQueries({ queryKey: UseUserResourceAccessGetKeyFn({ path: { userId: user.id } }) });
 
@@ -175,7 +178,7 @@ export function RoleEditorDrawer(props: Readonly<RoleEditorDrawerProps>) {
                 key={role.id}
                 role={role}
                 isSelected={isSelected(role.id)}
-                isDisabled={!editable.has(role.id)}
+                isDisabled={isSaving || !editable.has(role.id)}
                 lockedReason={isSelf ? undefined : lockReason(role)}
                 ssoAssignments={ssoAssignmentsByRoleId.get(role.id) ?? []}
                 providersById={providersById}
@@ -198,7 +201,7 @@ export function RoleEditorDrawer(props: Readonly<RoleEditorDrawerProps>) {
       isOpen
       isWide
       onClose={() => !isSaving && onClose()}
-      title={t('drawerTitle', { name: formatUserDisplayName(user) || user.username })}
+      title={t('drawerTitle', { name: formatUserDisplayName(user) })}
       footer={
         <>
           <Button variant="secondary" onPress={onClose} isDisabled={isSaving}>
@@ -207,7 +210,7 @@ export function RoleEditorDrawer(props: Readonly<RoleEditorDrawerProps>) {
           {isSelf || loadError || isLoading ? null : (
             <Button
               variant="primary"
-              onPress={handleSave}
+              onPress={() => once(save)}
               isPending={isSaving}
               isDisabled={!canSave}
               data-cy="user-permission-form-save-button"
