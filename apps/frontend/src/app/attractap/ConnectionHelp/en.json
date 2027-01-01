@@ -1,0 +1,243 @@
+{
+  "title": "Connection help",
+  "subtitle": "Find out why an Attractap does not connect, and what to do.",
+  "step": "Step {{step}} of 3",
+  "actions": {
+    "back": "Back",
+    "checkReader": "Next: check the Attractap",
+    "showResult": "Show result",
+    "restart": "Start again",
+    "toReaders": "Back to the Attractaps",
+    "learnMore": "Read more in the documentation",
+    "copy": "Copy result for support"
+  },
+  "copied": "Result copied",
+  "copyFailed": "The result could not be copied",
+  "site": {
+    "title": "Test this site",
+    "description": "Checks whether an Attractap can connect to this Attraccess. You do not need an Attractap for this.",
+    "run": "Start test",
+    "again": "Test again",
+    "running": "Testing the site ...",
+    "differentAddress": {
+      "title": "This page and the Application URL have different addresses",
+      "text": "You opened {{browser}}, but the Application URL in the settings is {{application}}. Attractaps need an address they can reach themselves. Check which of the two is set on your Attractap."
+    },
+    "noApplicationUrl": {
+      "title": "No Application URL is set",
+      "text": "Set it in the settings under General, then test again."
+    },
+    "serverFailed": "The server could not run its part of the test. Try again in a minute.",
+    "ok": {
+      "title": "No fault found on this site",
+      "text": "The Attractap itself may still be unable to reach the server from its own network. Check the Attractap next."
+    },
+    "untested": {
+      "title": "Parts could not be tested from here",
+      "text": "The server cannot reach its own address. That is common and no fault in itself. It does not show whether an Attractap can reach it."
+    },
+    "checks": {
+      "browser": "Browser: WebSocket connection",
+      "address": "Server: address",
+      "reachable": "Server: connection",
+      "certificate": "Server: certificate",
+      "websocket": "Server: WebSocket connection"
+    },
+    "status": {
+      "ok": "OK",
+      "failed": "Fault",
+      "not_tested": "Could not be tested from here",
+      "skipped": "Not needed"
+    },
+    "findings": {
+      "loopback": "An Attractap cannot use \"localhost\": it would look for the server on itself.",
+      "dns_failed": "The server cannot look up this name.",
+      "no_answer": "The server gets no answer at this address.",
+      "plain_http": "The address says https, but the port speaks plain http.",
+      "tls_failed": "The server at this address refuses the secure connection.",
+      "expired": "The certificate has expired.",
+      "not_yet_valid": "The certificate is not valid yet. Check the server's clock.",
+      "wrong_name": "The certificate is made out to a different name.",
+      "self_signed": "The certificate is self-signed.",
+      "incomplete_chain": "The intermediate certificate is missing. Browsers often hide this, an Attractap cannot connect.",
+      "unknown_authority": "The certificate comes from an authority that is not publicly known.",
+      "not_trusted_by_reader": "Browsers trust this certificate authority, the Attractap does not know it.",
+      "redirect_to_https": "The address says http, but the server redirects to https.",
+      "https_port": "The address says http, but the port speaks https.",
+      "server_down": "The proxy answers, but Attraccess behind it does not.",
+      "not_forwarded": "Attraccess answers, but the WebSocket connection is not forwarded.",
+      "other_server": "Something other than Attraccess answers at this address.",
+      "no_subprotocol": "The WebSocket opens, but a proxy removes the header \"Sec-WebSocket-Protocol\"."
+    }
+  },
+  "reader": {
+    "title": "Check the Attractap",
+    "how": "How do you want to check it?",
+    "methods": {
+      "connect": {
+        "title": "Connect the Attractap",
+        "text": "Over USB or Bluetooth, with Chrome or Edge. Shows the cause and can often fix it at once."
+      },
+      "signs": {
+        "title": "Say what it shows",
+        "text": "Works in every browser and without a cable."
+      }
+    },
+    "securedHint": "An Attractap with secure boot has no USB connection. Use Bluetooth (\"Help over Bluetooth\" on its error screen), or say what it shows.",
+    "loading": "Reading the Attractap ...",
+    "readFailed": "The Attractap does not answer. Unplug it for a moment and connect again.",
+    "server": "Server address",
+    "network": "Network",
+    "wifi": "Wi-Fi {{ssid}}",
+    "ethernet": "Network cable",
+    "noNetwork": "Not connected",
+    "connected": {
+      "title": "The Attractap is connected",
+      "text": "It is signed in to this Attraccess. There is nothing to fix."
+    },
+    "connectedElsewhere": {
+      "title": "The Attractap is connected to another server",
+      "text": "It is signed in to {{server}}."
+    },
+    "waiting": {
+      "title": "The Attractap reaches the server and waits for approval",
+      "text": "Approve it on the Attractaps page."
+    },
+    "trying": {
+      "title": "The Attractap is trying to connect",
+      "text": "This page follows it. The cause appears here after a few attempts."
+    },
+    "searching": {
+      "title": "The Attractap is looking for the right certificate authority",
+      "text": "This takes up to two minutes."
+    },
+    "oldFirmware": {
+      "title": "This firmware cannot name the cause",
+      "text": "Say what the Attractap shows, and update its firmware when it is connected again or over USB."
+    },
+    "otherServer": {
+      "title": "The Attractap uses a different address than this page",
+      "text": "On the Attractap: {{reader}}. This page: {{current}}.",
+      "apply": "Apply current server"
+    },
+    "applyFailed": "The address could not be saved on the Attractap. Try again."
+  },
+  "signs": {
+    "kind": "What kind of device is it?",
+    "kinds": {
+      "touch": {
+        "title": "Attractap Touch",
+        "text": "With a display"
+      },
+      "lite": {
+        "title": "Attractap Lite",
+        "text": "With a light ring, without a display"
+      },
+      "bridge": {
+        "title": "Attractap BLE Bridge",
+        "text": "Plugged into a socket or USB charger, no card reader"
+      }
+    },
+    "what": "What does it show?",
+    "items": {
+      "network": "\"No network\"",
+      "address": "\"Wrong server address?\"",
+      "unreachable": "\"Server does not answer\"",
+      "proxy-websocket": "\"Proxy setting missing\"",
+      "server-down": "\"Attraccess is not running\"",
+      "ssl-mismatch": "\"Wrong SSL setting\"",
+      "certificate": "\"Certificate not trusted\"",
+      "server-untrusted": "\"Different server\"",
+      "session-failed": "\"Secure connection fails\"",
+      "reader-module": "\"Card reader module not found\"",
+      "searching": "It stays on \"Searching for certificate\" or \"Connecting\"",
+      "dark": "Nothing: it stays dark",
+      "restarting": "It restarts again and again",
+      "blink1": "The ring blinks red once, then pauses",
+      "blink2": "The ring blinks red twice, then pauses",
+      "blink3": "The ring blinks red three times, then pauses",
+      "blink4": "The ring blinks red four times, then pauses",
+      "blink5": "The ring blinks red five times, then pauses",
+      "bridgeOffline": "It has power but stays offline"
+    }
+  },
+  "result": {
+    "title": "Result",
+    "fine": {
+      "title": "No fault found",
+      "text": "The site passes its test. If an Attractap still does not connect, check that Attractap in step 2."
+    },
+    "readerFine": {
+      "title": "Everything is fine",
+      "text": "The Attractap is connected."
+    },
+    "several": "This can have several causes. Go through them from top to bottom."
+  },
+  "causes": {
+    "network": {
+      "title": "The Attractap has no network",
+      "text": "It is not connected to a Wi-Fi or a network cable.",
+      "steps": "Check the Wi-Fi name and password on the Attractap. Upper and lower case matter.\nAttractaps use 2.4 GHz Wi-Fi. Make sure your Wi-Fi offers it.\nCheck the signal where the Attractap hangs, or the network cable."
+    },
+    "address": {
+      "title": "The server address is wrong",
+      "text": "Attraccess does not answer at the address that is set.",
+      "steps": "Compare the address on the Attractap with the one you use in the browser: name, port and SSL.\nUse a name or address that works in the Attractap's network. \"localhost\" never does.\nCorrect it in the Attractap's settings, or connect it in step 2 and choose \"Apply current server\"."
+    },
+    "unreachable": {
+      "title": "The server does not answer",
+      "text": "The Attractap has a network, but nothing answers at the server address.",
+      "steps": "Check that the server is running.\nOpen the address on a phone in the same network as the Attractap.\nGuest networks and separate networks for machines often block the way. Check the firewall and allow the server's port."
+    },
+    "proxy-websocket": {
+      "title": "The proxy does not forward WebSockets",
+      "text": "Attraccess answers, but the proxy in front of it does not let the Attractap's permanent connection through.",
+      "steps": "Turn on WebSockets in the proxy. In Nginx Proxy Manager this is the switch \"Websockets Support\".\nWith plain nginx add the lines for \"Upgrade\" and \"Connection\" from the documentation.\nReload the proxy, then test the site again."
+    },
+    "server-down": {
+      "title": "Attraccess is not running",
+      "text": "The proxy answers, but Attraccess behind it does not.",
+      "steps": "Start Attraccess, or wait until it has started. After an update this can take some minutes.\nIf it is running, check the address and port the proxy forwards to."
+    },
+    "ssl-mismatch": {
+      "title": "The SSL setting does not match",
+      "text": "The Attractap and the server disagree on whether the connection is encrypted.",
+      "steps": "If the server's address starts with https, turn \"Use SSL\" on in the Attractap's settings and use the https port, usually 443.\nIf it starts with http, turn it off and use the http port."
+    },
+    "certificate": {
+      "title": "The Attractap does not trust the certificate",
+      "text": "The server's certificate is self-signed, incomplete, expired, made out to another name or from an authority the Attractap does not know.",
+      "steps": "Use a certificate from a public authority such as Let's Encrypt.\nGive the proxy the full chain (\"fullchain.pem\"), not only the certificate itself.\nUse exactly the name the certificate is made out to."
+    },
+    "server-untrusted": {
+      "title": "The Attractap is paired with another server",
+      "text": "A different Attraccess answers than the one the Attractap was paired with.",
+      "steps": "Check that the address leads to the right Attraccess.\nIf you moved to a new installation on purpose, reset the pairing on the Attractap and pair it again."
+    },
+    "session-failed": {
+      "title": "The secure connection fails",
+      "text": "The server answers, but the Attractap cannot sign in. Often a proxy removes a header.",
+      "steps": "Make sure the proxy passes on \"Sec-WebSocket-Protocol\" unchanged.\nTurn off content filters or virus scanners for WebSockets in the proxy or firewall.\nUpdate Attraccess and the Attractap's firmware."
+    },
+    "reader-module": {
+      "title": "The card reader module does not answer",
+      "text": "The Attractap works, but it cannot read cards.",
+      "steps": "Unplug the Attractap for a moment.\nIf that does not help, check the cable between the board and the card reader module.\nIf the module stays silent, it has to be replaced."
+    },
+    "older-firmware": {
+      "title": "The firmware is too old to name the cause",
+      "text": "Older versions show \"Searching for certificate\" for many faults. Most often the proxy does not forward WebSockets.",
+      "steps": "Test the site in step 1 and fix what it finds.\nThen update the firmware over USB. Newer versions name the cause."
+    },
+    "dark": {
+      "title": "The Attractap has no power",
+      "text": "It stays dark, so it does not start.",
+      "steps": "Try another USB cable and another power supply with at least 1 A.\nConnect it to a computer. If it stays dark there too, install the firmware again.\nIf that fails, the board is probably defective."
+    },
+    "restarting": {
+      "title": "The Attractap keeps restarting",
+      "text": "Most often the power supply is too weak or the cable too thin.",
+      "steps": "Use a short USB cable and a power supply with at least 1 A.\nUpdate the firmware over USB. Older versions restart when the card reader module is missing or the server is out of reach."
+    }
+  }
+}

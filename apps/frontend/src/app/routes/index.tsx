@@ -5,6 +5,7 @@ import { Navigate } from 'react-router-dom';
 import { PluginRouteBoundary } from '../../components/pluginRouteBoundary';
 import AccountPage from '../account/index';
 import { AttractapDiagnosticsPage } from '../attractap/AttractapDiagnosticsPage/index';
+import { ConnectionHelpPage } from '../attractap/ConnectionHelp/index';
 import { AttractapList } from '../attractap/AttractapList/index';
 import { RfidCardList, UserRfidCardsPage } from '../attractap/RfidCardList/index';
 import { BalenaPage } from '../balena/index';
@@ -316,6 +317,11 @@ const coreRoutes: RouteConfig[] = [
   {
     path: '/attractap/readers',
     element: <AttractapList />,
+    authRequired: 'resources.update',
+  },
+  {
+    path: '/attractap/connection-help',
+    element: <ConnectionHelpPage />,
     authRequired: 'resources.update',
   },
   {

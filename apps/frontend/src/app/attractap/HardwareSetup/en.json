@@ -16,7 +16,7 @@
       "label": "Connect via USB"
     },
     "bluetooth": {
-      "hint": "Already flashed and not paired yet? Set it up without a cable while its Bluetooth setup is open. An Attractap Touch opens it for 10 minutes after it starts, or with the \"Bluetooth setup\" button on its screen. An Attractap Lite opens it for 10 minutes after power-up (its ring pulses blue twice). A BLE Bridge opens it when you hold its button for 3 seconds (the Bluetooth LED double-flashes; holding it for 10 seconds resets the bridge).",
+      "hint": "Already flashed and not paired yet? Set it up without a cable while its Bluetooth setup is open. An Attractap Touch opens it for 10 minutes after it starts, or with the \"Bluetooth setup\" button on its screen. An Attractap Lite opens it for 10 minutes after power-up (its ring pulses blue twice). A BLE Bridge opens it when you hold its button for 3 seconds (the Bluetooth LED double-flashes; holding it for 10 seconds resets the bridge). If the device is already paired but not connected to the server, a Touch opens it with \"Help over Bluetooth\" on its error screen, and a BLE Bridge with its button as well.",
       "button": "Set up over Bluetooth",
       "unavailable": {
         "title": "Bluetooth setup is not available in this browser",
@@ -32,7 +32,7 @@
       },
       "lost": {
         "title": "Bluetooth connection lost",
-        "description": "The device dropped the connection: it was out of range, restarted or its 10-minute setup window closed. Settings you had not saved yet are gone. If it is not paired yet, open its Bluetooth setup again (see above) and connect again."
+        "description": "The device dropped the connection: it was out of range, restarted or its 10-minute setup window closed. Settings you had not saved yet are gone. Open its Bluetooth setup again (see above) and connect again."
       },
       "closedAfterPairing": {
         "title": "Setup complete",
