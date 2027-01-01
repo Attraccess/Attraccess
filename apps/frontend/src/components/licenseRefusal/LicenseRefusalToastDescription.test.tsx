@@ -115,6 +115,14 @@ describe('license refusal message', () => {
     expect(message()).toHaveTextContent("The license's usage limit for this feature is reached");
   });
 
+  it('names a switched-off module as the settings do and does not blame the license', () => {
+    act(() => useTranslationState.getState().setLanguage('de'));
+    show(refusal(LicenseRefusalCode.ModuleDisabled, { modules: ['billing'] }), ADMIN);
+    expect(screen.getByText('In den Einstellungen ausgeschaltet')).toBeInTheDocument();
+    expect(screen.queryByText('Von der Lizenz blockiert')).toBeNull();
+    expect(message()).toHaveTextContent('Zahlungen ist in den Einstellungen ausgeschaltet');
+  });
+
   it('speaks German (Sie-form) with translated limit names', () => {
     act(() => useTranslationState.getState().setLanguage('de'));
     show(refusal(LicenseRefusalCode.UsageLimitReached, { usageLimits: ['resources', 'users'] }), ADMIN);
