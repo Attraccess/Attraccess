@@ -73,7 +73,7 @@ void ReaderWorkflow::testPluginScreens()
     };
     const auto close = [&](const char *id) { server.push("UI_SCREEN_CLOSE", closing(id, "done")); pump(300); assert(onDetails()); };
 
-    assert(server.last("READER_FIRMWARE_INFO")["data"]["payload"]["capabilities"]["ui"]["screens"]["version"] == 1);
+    assert(server.last("READER_FIRMWARE_INFO")["data"]["payload"]["capabilities"]["ui"]["screens"]["version"] == 2);
 
     // --- Every screen in both languages, with the layout check of each capture ----------------------------------
     for (const char *language : {"en", "de"}) {
