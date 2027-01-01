@@ -1,53 +1,94 @@
-import { afterEach, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { trackVisualViewportHeight } from './viewport-height';
 
+const WINDOW_HEIGHT = 700;
+const KEYBOARD_OPEN = { height: 380 };
+let now = 0;
+
+beforeEach(() => {
+  now = 0;
+  vi.spyOn(performance, 'now').mockImplementation(() => now);
+  vi.spyOn(document.documentElement, 'clientHeight', 'get').mockReturnValue(WINDOW_HEIGHT);
+});
 afterEach(() => {
+  vi.restoreAllMocks();
   vi.unstubAllGlobals();
   document.body.replaceChildren();
   document.documentElement.style.removeProperty('--vvh');
 });
 
-function open() {
-  const viewport = Object.assign(new EventTarget(), { height: 700, offsetTop: 0, scale: 1 });
+const box = (top: number, height: number) => ({ top, height }) as DOMRect;
+
+/** A page whose scroll container is 380 high, with `element` focused 600 below its top: centred at scrollTop 430. */
+function open({ element = document.createElement('input') as HTMLElement, height = 40 } = {}) {
+  const viewport = Object.assign(new EventTarget(), { height: WINDOW_HEIGHT, offsetTop: 0, scale: 1 });
   const scrollTo = vi.fn();
   vi.stubGlobal('visualViewport', viewport);
   vi.stubGlobal('scrollTo', scrollTo);
-  const field = document.body.appendChild(document.createElement('input'));
-  field.scrollIntoView = vi.fn();
-  field.focus();
   trackVisualViewportHeight();
-  return { viewport, scrollTo, field };
+
+  const scroller = document.body.appendChild(document.createElement('div'));
+  scroller.style.overflowY = 'auto';
+  Object.defineProperties(scroller, { clientHeight: { value: 380 }, scrollHeight: { value: 2000 } });
+  scroller.getBoundingClientRect = () => box(0, 380);
+  scroller.appendChild(element);
+  element.getBoundingClientRect = () => box(600 - scroller.scrollTop, height);
+  const scrollIntoView = vi.fn();
+  element.scrollIntoView = scrollIntoView;
+  element.focus();
+
+  const change = (type: 'resize' | 'scroll', values: Partial<typeof viewport>) => {
+    Object.assign(viewport, values);
+    viewport.dispatchEvent(new Event(type));
+  };
+  return { change, scrollTo, scroller, scrollIntoView };
 }
 
 it('publishes the height above the on-screen keyboard', () => {
-  const { viewport } = open();
+  const { change } = open();
   expect(document.documentElement.style.getPropertyValue('--vvh')).toContain('700px');
-  viewport.height = 380;
-  viewport.dispatchEvent(new Event('resize'));
+  change('resize', KEYBOARD_OPEN);
   expect(document.documentElement.style.getPropertyValue('--vvh')).toContain('380px');
 });
 
-it('shows the focused field when the keyboard opens over it, not when the browser bars return', () => {
-  const { viewport, field } = open();
-  viewport.height = 620;
-  viewport.dispatchEvent(new Event('resize'));
-  expect(field.scrollIntoView).not.toHaveBeenCalled();
-  viewport.height = 380;
-  viewport.dispatchEvent(new Event('resize'));
-  expect(field.scrollIntoView).toHaveBeenCalledWith({ block: 'center' });
+it('centers the focused field when the keyboard opens over it, not when the browser bars return', () => {
+  const { change, scroller, scrollIntoView } = open();
+  change('resize', { height: 620 });
+  expect(scroller.scrollTop).toBe(0);
+  change('resize', KEYBOARD_OPEN);
+  expect(scroller.scrollTop).toBe(430);
+  // It would also move the page itself, and with it the app's header out of sight.
+  expect(scrollIntoView).not.toHaveBeenCalled();
 });
 
 it('moves the page back when the keyboard shifts it, and keeps the focused field in view', () => {
-  const { viewport, scrollTo, field } = open();
-  viewport.offsetTop = 160;
-  viewport.dispatchEvent(new Event('scroll'));
+  const { change, scrollTo, scroller } = open();
+  change('scroll', { offsetTop: 160 });
   expect(scrollTo).toHaveBeenCalledWith(0, 0);
-  expect(field.scrollIntoView).toHaveBeenCalledWith({ block: 'center' });
+  expect(scroller.scrollTop).toBe(430);
+});
+
+it('does not pull visitors back to the field after they scrolled away from it', () => {
+  const { change, scroller } = open();
+  now = 5000;
+  change('scroll', { offsetTop: 160 });
+  change('resize', KEYBOARD_OPEN);
+  expect(scroller.scrollTop).toBe(0);
 });
 
 it('leaves a zoomed page where the visitor moved it', () => {
-  const { viewport, scrollTo } = open();
-  Object.assign(viewport, { offsetTop: 160, scale: 2 });
-  viewport.dispatchEvent(new Event('scroll'));
+  const { change, scrollTo, scroller } = open();
+  change('scroll', { offsetTop: 160, scale: 2 });
+  change('resize', { height: 200 });
   expect(scrollTo).not.toHaveBeenCalled();
+  expect(scroller.scrollTop).toBe(0);
+});
+
+it.each([
+  ['a control that opens no keyboard', { element: document.createElement('button') }],
+  ['a text area taller than the free area', { element: document.createElement('textarea'), height: 400 }],
+])('does not scroll for %s', (_name, options) => {
+  const { change, scroller } = open(options);
+  change('resize', KEYBOARD_OPEN);
+  expect(scroller.scrollTop).toBe(0);
 });

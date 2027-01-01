@@ -1,10 +1,21 @@
-/** A smaller loss of height is the browser showing its own bars again, not an on-screen keyboard. */
-const MIN_KEYBOARD_HEIGHT = 120;
+import { isEditable, isViewportShrunk } from './utils/onScreenKeyboard';
 
-// Centered, so the message below the field is visible too.
-function showFocusedField() {
-  const focused = document.activeElement;
-  if (focused?.matches('input, textarea, [contenteditable="true"]')) focused.scrollIntoView({ block: 'center' });
+/** How long after a field takes focus the browser may still be opening the keyboard and moving the page for it. */
+const REVEAL_MS = 1000;
+
+/**
+ * Centers the field in its scroll containers, so the message below it is visible too. Not with scrollIntoView: where
+ * they cannot scroll far enough, that moves the whole page and leaves a blank strip above the keyboard.
+ */
+function showField(field: HTMLElement) {
+  for (let parent = field.parentElement; parent && parent !== document.body; parent = parent.parentElement) {
+    if (parent.scrollHeight <= parent.clientHeight || !/auto|scroll/.test(getComputedStyle(parent).overflowY)) continue;
+    const box = field.getBoundingClientRect();
+    const area = parent.getBoundingClientRect();
+    // Centering a field taller than the free area could hide the line being typed.
+    if (box.height > area.height) return;
+    parent.scrollTop += box.top + box.height / 2 - (area.top + area.height / 2);
+  }
 }
 
 // iOS Safari never shrinks the layout viewport (100vh / 100dvh) when the on-screen
@@ -12,13 +23,23 @@ function showFocusedField() {
 // visualViewport is the only signal for the area that is actually visible.
 // Published as --vvh so the app shell can size itself against it, less the development-license banner above it
 // (styles.css sets the same default before the first sync and without visualViewport).
+/** Fits the app to the visible part of the page, and keeps the field being typed in visible when the keyboard opens. */
 export function trackVisualViewportHeight() {
   const viewport = window.visualViewport;
   if (!viewport) {
     return;
   }
 
-  let height = viewport.height;
+  let revealUntil = 0;
+  // Only right after it took focus: later on, the visitor may have scrolled away from the field on purpose.
+  const showFocusedField = () => {
+    const focused = document.activeElement;
+    if (isEditable(focused) && performance.now() < revealUntil) showField(focused);
+  };
+  document.addEventListener('focusin', () => {
+    revealUntil = performance.now() + REVEAL_MS;
+  });
+
   const sync = () =>
     document.documentElement.style.setProperty(
       '--vvh',
@@ -27,10 +48,8 @@ export function trackVisualViewportHeight() {
   sync();
   viewport.addEventListener('resize', () => {
     sync();
-    const isKeyboardOpened = viewport.scale === 1 && height - viewport.height > MIN_KEYBOARD_HEIGHT;
-    height = viewport.height;
     // The shell just lost its lower part, and the field may have been there.
-    if (isKeyboardOpened) showFocusedField();
+    if (viewport.scale === 1 && isViewportShrunk()) showFocusedField();
   });
 
   // Safari also moves the whole page up to reveal the focused field. The shell already fits above the keyboard, so that
