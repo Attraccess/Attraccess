@@ -27,7 +27,7 @@ Die Seite zeigt den Zustand des Kontos (**Aktiv**, **Gesperrt** oder **Deaktivie
 | **Entsperren** (solange gesperrt) | Das Konto nach zu vielen falschen Passwörtern [entsperren](settings/security.md#drosselung-und-kontosperre)                           | **Benutzer bearbeiten**                                                            |
 | **Was darf … nutzen?**            | [Einweisungen gewähren und widerrufen](resources/introductions.md#einweisungen-einer-person)                                          | **Ressourcen bearbeiten** zum Ansehen, **Ressourcen-Zugriff verwalten** zum Ändern |
 
-Namen von Personen mit Single Sign-on lassen sich hier nicht ändern: Sie kommen vom Anmeldedienst. Ihre eigene E-Mail-Adresse und Ihr Passwort ändern Sie auf Ihrer [Kontoseite](end-user/account.md).
+Namen und Benutzernamen von Personen mit Single Sign-on lassen sich hier nicht ändern: Sie kommen vom Anmeldedienst. Ihre eigene E-Mail-Adresse und Ihr Passwort ändern Sie auf Ihrer [Kontoseite](end-user/account.md).
 
 ## Benutzer deaktivieren
 

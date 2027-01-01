@@ -27,7 +27,7 @@ The page shows the state of the account (**Active**, **Locked** or **Disabled**)
 | **Unlock** (while locked) | [Unlock](settings/security.md#auth-rate-limiting-and-account-lockout) the account after too many wrong passwords | **Update Users**                                                  |
 | **What may … use?**       | [Grant and revoke introductions](resources/introductions.md#introductions-of-one-person)                         | **Update Resources** to see, **Manage Resource Access** to change |
 
-Names of people who use single sign-on cannot be changed here: they come from the sign-in service. Your own email address and password are changed on your [account page](end-user/account.md).
+The names and usernames of people who use single sign-on cannot be changed here: they come from the sign-in service. Your own email address and password are changed on your [account page](end-user/account.md).
 
 ## Disabling Users
 

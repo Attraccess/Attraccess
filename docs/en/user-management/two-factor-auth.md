@@ -100,8 +100,8 @@ This needs an active encrypted card. Simple cards that only send their number ar
 If the person counts as an administrator (see [above](#who-must-use-2fa)), a second one must agree:
 
 1. You click **Request approval** instead of issuing the code.
-2. Another administrator opens the page of the person within 24 hours and clicks **Approve** or **Reject**, with a short note.
-3. You open the page again within 24 hours and click **Issue recovery code**.
+2. Within 24 hours, another administrator opens the page of the person, clicks **Open** next to **Two-factor sign-in** (on a narrow screen, the **Two-factor** tile), then **Approve** or **Reject**, and writes a short note.
+3. Within another 24 hours, you open the same place and click **Issue recovery code**.
 
 ### When It Is Refused
 

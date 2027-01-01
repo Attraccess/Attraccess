@@ -100,8 +100,8 @@ Dafür ist eine aktive verschlüsselte Karte nötig. Einfache Karten, die nur ih
 Zählt die Person als Admin (siehe [oben](#wer-2fa-verwenden-muss)), muss ein zweiter Administrator zustimmen:
 
 1. Sie klicken auf **Genehmigung anfragen**, statt den Code auszustellen.
-2. Ein anderer Administrator öffnet innerhalb von 24 Stunden die Seite der Person und klickt auf **Genehmigen** oder **Ablehnen**, mit einer kurzen Notiz.
-3. Sie öffnen die Seite innerhalb von weiteren 24 Stunden erneut und klicken auf **Wiederherstellungscode ausstellen**.
+2. Ein anderer Administrator öffnet innerhalb von 24 Stunden die Seite der Person, klickt neben **Zwei-Faktor-Anmeldung** auf **Öffnen** (auf einem schmalen Bildschirm auf die Kachel **Zwei-Faktor**), dann auf **Genehmigen** oder **Ablehnen**, und schreibt eine kurze Notiz.
+3. Sie öffnen innerhalb von weiteren 24 Stunden dieselbe Stelle und klicken auf **Wiederherstellungscode ausstellen**.
 
 ### Wann es abgelehnt wird
 
