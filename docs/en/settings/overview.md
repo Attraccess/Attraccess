@@ -79,6 +79,7 @@ A module that is missing behaves as if it had never existed. This is the same wh
 | **SSO**         | Nobody can sign in with SSO. Linked people can use **Forgot password?** and sign in with a password. Disable accounts that must not get in. When SSO returns, the link applies again and the password sign-in is refused.             |
 | **Attractap**   | Readers are disconnected. Their pairing and the cards are kept, and they work again without pairing.                                                                                                                                  |
 | **SCADA**       | The live feed stops.                                                                                                                                                                                                                  |
+| **Balena**      | The Balena page with the reboot and shut down buttons disappears. The module only exists on balena devices.                                                                                                                           |
 | **Plugins**     | The plugin of the module (for example WAGO or Reservations) is unloaded with a restart of the server. Its data is kept.                                                                                                               |
 
 > [!WARNING]
