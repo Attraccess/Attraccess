@@ -158,6 +158,7 @@ namespace ui
             case NodeType::Button:
             case NodeType::Calendar:
             case NodeType::Timeline:
+            case NodeType::Canvas:
                 break; // not part of a text slot: the actions slot and screens have builders of their own
             case NodeType::Progress:
             {

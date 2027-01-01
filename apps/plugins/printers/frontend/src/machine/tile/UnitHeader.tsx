@@ -6,7 +6,7 @@ import type { SlotUnit } from '../../../../shared/filament/layout';
 import type { MachineView, MaterialChanger, MaterialSlot } from '../../api';
 import { usePrinterTranslations } from '../../i18n';
 import { ColorDot } from '../../shared/ColorDot';
-import { isReady } from './canHandle';
+import { isReady } from '../../../../shared/machine/canHandle';
 
 type Unit = SlotUnit<MaterialSlot, MaterialChanger>;
 

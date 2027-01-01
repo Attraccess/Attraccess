@@ -11,7 +11,7 @@ import { PrintControls } from '../PrintControls';
 import { PrinterNotes } from '../PrinterNotes';
 import { PrintStatus } from '../PrintStatus';
 import { SessionHint } from '../SessionHint';
-import { isChanging } from './canHandle';
+import { isChanging } from '../../../../shared/machine/canHandle';
 
 export function PrintScreen({
   resourceId,

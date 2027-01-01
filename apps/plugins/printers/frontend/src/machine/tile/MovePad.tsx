@@ -1,7 +1,7 @@
 // The round pad: an outer ring for ten millimetres, an inner one for one, and home in the middle.
 import type { KeyboardEvent } from 'react';
 import { usePrinterTranslations } from '../../i18n';
-import type { Direction } from './axes';
+import type { Direction } from '../../../../shared/machine/axes';
 
 const SIZE = 210;
 const MIDDLE = SIZE / 2;

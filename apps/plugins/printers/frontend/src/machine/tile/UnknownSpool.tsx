@@ -1,6 +1,6 @@
 import type { MachineView } from '../../api';
 import { usePrinterTranslations } from '../../i18n';
-import { isReady } from './canHandle';
+import { isReady } from '../../../../shared/machine/canHandle';
 import { OperateButton } from './OperateButton';
 import { Spool } from './Spool';
 import type { Operate } from './useOperate';

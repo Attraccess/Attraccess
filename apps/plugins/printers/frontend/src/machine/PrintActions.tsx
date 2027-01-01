@@ -9,7 +9,7 @@ import { isRunning } from '../shared/format';
 import { canSlice, fetchSlicer, slicerPath } from '../slicer/slicerApi';
 import { PrintFileDialog } from './PrintFileDialog';
 import { usePrintDialog } from './usePrintDialog';
-import { isChanging } from './tile/canHandle';
+import { isChanging } from '../../../shared/machine/canHandle';
 
 export function PrintActions({
   resourceId,

@@ -12,7 +12,7 @@ import { PrintControls } from './PrintControls';
 import { PrinterNotes } from './PrinterNotes';
 import { PrintStatus } from './PrintStatus';
 import { SessionHint } from './SessionHint';
-import { screensOf } from './tile/canHandle';
+import { screensOf } from '../../../shared/machine/canHandle';
 import { TileChip } from './tile/TileChip';
 import { screenPath } from './useTileScreen';
 import { useMachineView } from './useMachineView';

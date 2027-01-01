@@ -1,5 +1,5 @@
 import { useSearchParams } from 'react-router-dom';
-import type { TileScreen } from './tile/canHandle';
+import type { TileScreen } from '../../../shared/machine/canHandle';
 
 const PARAM = 'printerScreen';
 

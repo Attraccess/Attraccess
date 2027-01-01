@@ -128,7 +128,7 @@ describe('the printer at a reader', () => {
     rig.startSession(7);
     device.printing('a.gcode');
     await rig.settle(id);
-    reader.answerBudgetMs = 1;
+    reader.late.budgetMs = 1;
     const command = jest.spyOn(rig.control, 'command').mockImplementation(async () => {
       await new Promise((resolve) => setTimeout(resolve, 20));
     });

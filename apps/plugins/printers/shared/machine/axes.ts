@@ -1,17 +1,31 @@
 // What moves where, as a person in front of the printer sees it. On some printers the bed moves instead of the head.
-import type { Axis } from '../../../../shared/filament/limits';
-import type { MachineView } from '../../api';
+import type { Axis } from '../filament/limits';
 
 export type Direction = 'back' | 'right' | 'front' | 'left' | 'up' | 'down';
+
+type MoveLabel =
+  | 'headLeft'
+  | 'headRight'
+  | 'headBack'
+  | 'headFront'
+  | 'headUp'
+  | 'headDown'
+  | 'bedBack'
+  | 'bedFront'
+  | 'bedUp'
+  | 'bedDown'
+  | 'apart'
+  | 'closer';
 
 export interface AxisMove {
   axis: Axis;
   sign: 1 | -1;
-  /** Under `machine`: what is said about it. */
-  label: string;
+  /** The key of what is said about it. */
+  label: MoveLabel;
 }
 
-type BedAxis = MachineView['bedAxis'];
+/** The axis along which the bed moves instead of the head; null when unknown. */
+type BedAxis = 'y' | 'z' | null;
 
 export function moveTo(direction: Direction, bedAxis: BedAxis): AxisMove {
   switch (direction) {
@@ -34,7 +48,6 @@ export function moveTo(direction: Direction, bedAxis: BedAxis): AxisMove {
   }
 }
 
-/** Under `machine`: what the round pad and the buttons beside it move. */
-export const padTitle = (bedAxis: BedAxis): string => (bedAxis === 'y' ? 'headAndBed' : 'head');
-export const heightTitle = (bedAxis: BedAxis): string =>
-  bedAxis === 'z' ? 'bed' : bedAxis === 'y' ? 'head' : 'distance';
+/** The key of what the round pad and the buttons beside it move. */
+export const padTitle = (bedAxis: BedAxis) => (bedAxis === 'y' ? 'headAndBed' : 'head');
+export const heightTitle = (bedAxis: BedAxis) => (bedAxis === 'z' ? 'bed' : bedAxis === 'y' ? 'head' : 'distance');

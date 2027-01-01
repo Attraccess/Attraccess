@@ -2,7 +2,7 @@
 import { HEATERS, HEAT_PRESETS, mayHeat } from '../../../../shared/filament/limits';
 import type { MachineView } from '../../api';
 import { usePrinterTranslations } from '../../i18n';
-import { canHandle, isChanging } from './canHandle';
+import { canHandle, isChanging } from '../../../../shared/machine/canHandle';
 import { HeaterRow } from './HeaterRow';
 import { OperateButton } from './OperateButton';
 import { PushFilament } from './PushFilament';

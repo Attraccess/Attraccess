@@ -9,6 +9,7 @@
 #include <sstream>
 #include <string>
 
+#include "ui_canvas_geometry.hpp"
 #include "ui_screen_flow.hpp"
 #include "ui_screen_geometry.hpp"
 #include "ui_screen_record.hpp"
@@ -116,7 +117,7 @@ static void runFields()
           "calendar fields");
 
     // Too large as a whole, and attributes a newer server may send.
-    CHECK(ui::parseScreenOpen(doc["payload"], ui::MAX_PAYLOAD_BYTES + 1, screen) == ui::Verdict::PayloadTooLarge &&
+    CHECK(ui::parseScreenOpen(doc["payload"], ui::MAX_SCREEN_PAYLOAD_BYTES + 1, screen) == ui::Verdict::PayloadTooLarge &&
               !screen.renderable && std::strlen(screen.screenId) == 22 && screen.revision == 1,
           "an oversized screen keeps its id, so the server can be told");
     doc["payload"]["sparkle"] = true;
@@ -154,7 +155,7 @@ static void mutate(const JsonDocument &base, JsonVariant at, int &runs)
 static void runHostile()
 {
     int runs = 0;
-    for (const char *name : {"suggestions-en.json", "time-change-de.json", "calendar-today-en.json"})
+    for (const char *name : {"suggestions-en.json", "time-change-de.json", "calendar-today-en.json", "printer-heat-en.json"})
     {
         const JsonDocument fixture = load(fs::path(UI_SCREEN_FIXTURE_DIR) / name);
         JsonDocument doc;
@@ -299,11 +300,46 @@ static void runTimelineSlide()
     CHECK(!ui::slidePreview(TimelineDrag::None, hour, 720, 300).shown, "taps only: no block moves");
 }
 
+// The shapes of a drawn page, and the one under a finger.
+static void runCanvas()
+{
+    const fs::path dir = UI_SCREEN_FIXTURE_DIR;
+    const JsonDocument doc = load(dir / "printer-move-en.json");
+    CHECK(ui::parseScreenOpen(doc["payload"], 3000, screen) == ui::Verdict::Accept && screen.canvas.count > 20, "drawn page parses");
+    const ui::CanvasSpec &canvas = screen.canvas;
+    const auto hit = [&](int x, int y) -> std::string {
+        const int at = ui::shapeHit(canvas.shapes, canvas.count, x, y);
+        return at < 0 ? "-" : std::string(screen.str(canvas.shapes[at].idOffset)) + " " + std::to_string(canvas.shapes[at].value);
+    };
+    // The pad is round its middle at 126, 148: Home, a ring of 1 mm, a ring of 10 mm.
+    CHECK(hit(126, 148) == "home 0", "home in the middle: " << hit(126, 148));
+    CHECK(hit(126 + 55, 148) == "mv-right 1" && hit(126 + 100, 148) == "mv-right 10", "right, across the start of the circle");
+    CHECK(hit(126, 148 + 55) == "mv-front 1" && hit(126 - 100, 148) == "mv-left 10" && hit(126, 148 - 100) == "mv-back 10",
+          "the other directions");
+    CHECK(hit(126 + 89, 148 + 84) == "-" && hit(0, 30) == "-", "the corners beside the pad");
+    CHECK(hit(126 + 100, 148 - 40) == "mv-right 10" && hit(126 + 100, 148 + 40) == "mv-right 10", "both sides of the start");
+
+    CHECK(screen.tabs.count == 4 && screen.tabs.hasStatus && screen.tabs.hasHeaderButton, "frame of the page");
+    const int tab = ui::shapeHit(screen.tabs.shapes, screen.tabs.shapeCount, 479, 69);
+    CHECK(tab >= 0 && std::string(screen.str(screen.tabs.shapes[tab].idOffset)) == "tab-move", "the last tab reaches the edge");
+    for (int x = 0; x < ui::TabBar::WIDTH; x++)
+        CHECK(ui::shapeHit(screen.tabs.shapes, screen.tabs.shapeCount, x, 30) >= 0, "no gap between the tabs at " << x);
+
+    ui::Shape shapes[2] = {};
+    for (ui::Shape &shape : shapes) { shape.at[2] = shape.at[3] = 50; shape.tappable = true; }
+    CHECK(ui::shapeHit(shapes, 2, 10, 10) == 1, "the topmost shape is meant");
+    shapes[1].disabled = true;
+    CHECK(ui::shapeHit(shapes, 2, 10, 10) == -1, "one that is switched off lets nothing through");
+    shapes[1].tappable = false;
+    CHECK(ui::shapeHit(shapes, 2, 10, 10) == 0 && ui::shapeHit(shapes, 2, 50, 10) == -1, "a plain shape lets a tap through");
+}
+
 int main()
 {
     runFixtures();
     runFields();
     runHostile();
+    runCanvas();
     runFlow();
     runCalendarGeometry();
     runTimelineGeometry();

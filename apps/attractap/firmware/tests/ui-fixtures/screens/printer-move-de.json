@@ -1,0 +1,204 @@
+{
+  "name": "printer-move-de",
+  "kind": "screen",
+  "verdict": "accept",
+  "note": "Written by reader-pages.spec.ts of the 3D Printers plugin.",
+  "payload": {
+    "screenId": "scrAAAAAAAAAAAAAAAAAAA",
+    "revision": 1,
+    "resourceId": 1,
+    "owner": "printers",
+    "cardSessionId": "cs-1",
+    "serverNowMs": 1797340320000,
+    "back": "close",
+    "title": "H2S Workshop",
+    "body": {
+      "t": "canvas",
+      "s": [
+        {
+          "b": [0, 0, 252, 22],
+          "x": "Druckkopf",
+          "z": 2,
+          "c": 5
+        },
+        {
+          "b": [288, 0, 168, 22],
+          "x": "Bett",
+          "z": 2,
+          "c": 5
+        },
+        {
+          "a": [126, 148, 76, 122, 316, 44],
+          "f": 2,
+          "i": "mv-right",
+          "v": 10
+        },
+        {
+          "a": [126, 148, 34, 74, 317, 43],
+          "f": 3,
+          "i": "mv-right",
+          "v": 1
+        },
+        {
+          "a": [126, 148, 76, 122, 46, 134],
+          "f": 2,
+          "i": "mv-front",
+          "v": 10
+        },
+        {
+          "a": [126, 148, 34, 74, 47, 133],
+          "f": 3,
+          "i": "mv-front",
+          "v": 1
+        },
+        {
+          "a": [126, 148, 76, 122, 136, 224],
+          "f": 2,
+          "i": "mv-left",
+          "v": 10
+        },
+        {
+          "a": [126, 148, 34, 74, 137, 223],
+          "f": 3,
+          "i": "mv-left",
+          "v": 1
+        },
+        {
+          "a": [126, 148, 76, 122, 226, 314],
+          "f": 2,
+          "i": "mv-back",
+          "v": 10
+        },
+        {
+          "a": [126, 148, 34, 74, 227, 313],
+          "f": 3,
+          "i": "mv-back",
+          "v": 1
+        },
+        {
+          "b": [198, 137, 54, 22],
+          "x": "Rechts",
+          "z": 2
+        },
+        {
+          "b": [99, 236, 54, 22],
+          "x": "Vorn",
+          "z": 2
+        },
+        {
+          "b": [0, 137, 54, 22],
+          "x": "Links",
+          "z": 2
+        },
+        {
+          "b": [99, 38, 54, 22],
+          "x": "Hinten",
+          "z": 2
+        },
+        {
+          "b": [184, 60, 24, 18],
+          "x": "10",
+          "z": 2
+        },
+        {
+          "b": [154, 96, 18, 18],
+          "x": "1",
+          "z": 2
+        },
+        {
+          "b": [95, 117, 62, 62],
+          "f": 7,
+          "r": 31,
+          "c": 9,
+          "y": "home",
+          "i": "home"
+        },
+        {
+          "b": [288, 26, 168, 56],
+          "f": 2,
+          "x": "10 mm",
+          "c": 4,
+          "y": "up",
+          "i": "mv-up",
+          "v": 10
+        },
+        {
+          "b": [288, 88, 168, 56],
+          "f": 2,
+          "x": "1 mm",
+          "c": 4,
+          "y": "up",
+          "i": "mv-up",
+          "v": 1
+        },
+        {
+          "b": [288, 150, 168, 56],
+          "f": 2,
+          "x": "1 mm",
+          "c": 4,
+          "y": "down",
+          "i": "mv-down",
+          "v": 1
+        },
+        {
+          "b": [288, 212, 168, 56],
+          "f": 2,
+          "x": "10 mm",
+          "c": 4,
+          "y": "down",
+          "i": "mv-down",
+          "v": 10
+        },
+        {
+          "b": [0, 280, 456, 66],
+          "f": 2
+        },
+        {
+          "b": [12, 284, 272, 58],
+          "x": "Freigegeben. Halten Sie den Bauraum frei.",
+          "h": 1,
+          "m": 1
+        },
+        {
+          "b": [292, 287, 156, 52],
+          "f": 3,
+          "x": "Sperren",
+          "c": 4,
+          "i": "lock"
+        }
+      ]
+    },
+    "tabs": [
+      {
+        "id": "tab-print",
+        "text": "Drucken",
+        "symbol": "print"
+      },
+      {
+        "id": "tab-filament",
+        "text": "Filament",
+        "symbol": "filament"
+      },
+      {
+        "id": "tab-heat",
+        "text": "Heizen",
+        "symbol": "heat"
+      },
+      {
+        "id": "tab-move",
+        "text": "Bewegen",
+        "symbol": "move",
+        "selected": true
+      }
+    ],
+    "status": {
+      "text": "Bereit",
+      "tone": "success"
+    },
+    "headerButton": {
+      "id": "light",
+      "symbol": "light",
+      "selected": true
+    }
+  }
+}

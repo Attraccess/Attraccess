@@ -7,7 +7,7 @@ import type { MachineView, MaterialSlot } from '../../api';
 import { usePrinterTranslations } from '../../i18n';
 import { localized } from '../../shared/format';
 import { ChangeSteps } from './ChangeSteps';
-import { isReady } from './canHandle';
+import { isReady } from '../../../../shared/machine/canHandle';
 import { Nozzle } from './Nozzle';
 import { OperateButton } from './OperateButton';
 import { materialText } from './slotText';

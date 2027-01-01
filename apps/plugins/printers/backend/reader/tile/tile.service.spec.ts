@@ -1,0 +1,250 @@
+import {
+  READER_UI_BACK_ACTION,
+  type ReaderUiActionContext,
+  type ReaderUiCanvasShape,
+  type ReaderUiRefreshContext,
+  type ReaderUiScreen,
+} from '@attraccess/plugins-backend-sdk';
+import { failureText, PrinterFailure } from '../../control/failure';
+import { EXTERNAL_SPOOL_SLOT, type Capability, type PrinterSnapshot } from '../../drivers/contract';
+import { PrinterRig } from '../../testing/rig.test-utils';
+import { PrinterReader } from '../reader.service';
+import { sample } from './samples.test-utils';
+
+const MEMBER = 7;
+const DRAWS = { input: { touch: true }, screens: { version: 2 } };
+const PLAIN = { input: { touch: true }, screens: { version: 1 } };
+const HANDLING: Capability[] = [
+  'load',
+  'slot-settings',
+  'rfid',
+  'drying',
+  'filament-retry',
+  'extrude',
+  'move',
+  'nozzle-heat',
+  'bed-heat',
+];
+
+describe('the printer tile on a reader that draws', () => {
+  let rig: PrinterRig;
+  let reader: PrinterReader;
+  let device: Awaited<ReturnType<PrinterRig['addPrinter']>>['device'];
+  let id: number;
+  let screen: ReaderUiScreen | undefined;
+
+  beforeEach(async () => {
+    rig = await new PrinterRig().start();
+    ({ id, device } = await rig.addPrinter());
+    reader = new PrinterReader(rig.context, rig.store, rig.connections, rig.control, rig.files, () => rig.now);
+    screen = undefined;
+    rig.startSession(MEMBER);
+    const { materials, filament, temperatures, homed, bedAxis } = sample();
+    device.report({
+      capabilities: new Set([...device.snapshot.capabilities, 'start', 'upload', 'materials', ...HANDLING]),
+      materials,
+      filament,
+      temperatures,
+      homed,
+      bedAxis,
+    });
+  });
+  afterEach(() => rig.stop());
+
+  const contextOf = (userId = MEMBER, capabilities: object = DRAWS) => ({
+    resourceId: 1,
+    readerId: 3,
+    language: 'en',
+    userId,
+    capabilities,
+    screen: screen && { key: screen.key, state: screen.state },
+  });
+  /** A tap, answered with what the host keeps of the open screen. */
+  const press = async (actionId: string, value?: number, userId?: number, capabilities?: object): Promise<string> => {
+    const answer = await reader.action({
+      ...contextOf(userId, capabilities),
+      actionId,
+      value,
+    } as unknown as ReaderUiActionContext);
+    if (!('screen' in answer)) throw new Error('closed');
+    screen = answer.screen;
+    return JSON.stringify(screen);
+  };
+  const look = async (): Promise<string> => {
+    const next = await reader.refresh(contextOf() as unknown as ReaderUiRefreshContext);
+    if (next) screen = next;
+    return JSON.stringify(next);
+  };
+  const shapes = (): ReaderUiCanvasShape[] => (screen?.body as { shapes?: ReaderUiCanvasShape[] }).shapes ?? [];
+  /** The shape a finger can press; undefined when there is none or it is switched off. */
+  const target = (name: string, value?: number) =>
+    shapes().find(
+      (shape) =>
+        'id' in shape &&
+        shape.id === name &&
+        !shape.disabled &&
+        (value === undefined || ('value' in shape && shape.value === value)),
+    );
+  const report = (patch: Partial<PrinterSnapshot>) => device.report(patch);
+  const later = (seconds: number) => void (rig.now = new Date(rig.now.getTime() + seconds * 1000));
+
+  it('is for readers that draw; the others keep the plain screens', async () => {
+    await press('main');
+    expect([screen?.key, screen?.body.t, screen?.tabs?.length]).toEqual(['tile-print', 'canvas', 4]);
+    screen = undefined;
+    await press('main', undefined, MEMBER, PLAIN);
+    expect([screen?.key, screen?.body.t, screen?.tabs]).toEqual(['main', 'col', undefined]);
+    screen = undefined;
+    await press('main', undefined, MEMBER, { screens: { version: 2 } });
+    expect(screen).toEqual(expect.objectContaining({ key: 'main' }));
+  });
+
+  it('loads a spool, waits until the printer shows it, and follows the change', async () => {
+    await press('main');
+    await press('tab-filament');
+    expect(target('load', 1)).toBeUndefined();
+    await press('load', 3);
+    expect(device.commands).toEqual([{ type: 'load', slot: 3 }]);
+    // Nothing is offered twice while the printer has not said anything yet.
+    expect(target('load', 0)).toBeUndefined();
+    report({ filament: { ...sample().filament, operation: { step: 'loading', slot: 3 } } });
+    expect(await look()).toContain('Loading A4, PLA light blue');
+    report({ filament: sample().filament });
+    later(7);
+    await look();
+    expect(target('load', 0)).toBeDefined();
+  });
+
+  it('offers loading again when the printer does nothing', async () => {
+    await press('main');
+    await press('tab-filament');
+    await press('unload');
+    expect(await look()).toContain('sent');
+    later(7);
+    await look();
+    expect(target('unload')).toBeDefined();
+  });
+
+  it('sends what was chosen for a spool with the last button only', async () => {
+    await press('main');
+    await press('tab-filament');
+    await press('edit', 0);
+    await press('material', 1);
+    await press('color', 0xc12e1f);
+    expect(device.commands).toEqual([]);
+    await press('save');
+    expect(device.commands).toEqual([{ type: 'slot', slot: 0, material: 'PETG', color: '#c12e1f' }]);
+    expect(screen?.key).toBe('tile-filament');
+    // Nothing changed: nothing sent.
+    await press('edit', 3);
+    await press('save');
+    expect(device.commands).toHaveLength(1);
+  });
+
+  it('does not change a spool the printer knows by its tag, and reads the tag again', async () => {
+    await press('main');
+    await press('tab-filament');
+    expect(await press('edit', 1)).toContain('tag');
+    expect([target('material'), target('color')]).toEqual([undefined, undefined]);
+    await press('rfid');
+    expect(device.commands).toEqual([{ type: 'rfid', slot: 1 }]);
+  });
+
+  it('dries with the chosen temperature and time', async () => {
+    await press('main');
+    await press('tab-filament');
+    await press('dry-open', 0);
+    await press('celsius', 5);
+    await press('hours', 1);
+    await press('hours', 1);
+    await press('dry');
+    expect(device.commands).toEqual([{ type: 'dry', changer: 0, temperature: 60, hours: 10 }]);
+  });
+
+  it('adds up taps on plus that are faster than the printer', async () => {
+    await press('main');
+    await press('tab-heat');
+    await press('nozzle', 5);
+    await press('nozzle', 5);
+    await press('bed', -5);
+    expect(device.commands).toEqual([
+      { type: 'temperature', heater: 'nozzle', celsius: 250 },
+      { type: 'temperature', heater: 'nozzle', celsius: 255 },
+      { type: 'temperature', heater: 'bed', celsius: 70 },
+    ]);
+  });
+
+  it('moves nothing before somebody unlocked the page, and locks it when it is left', async () => {
+    await press('main');
+    await press('tab-move');
+    await press('mv-right', 10);
+    await press('home');
+    expect(device.commands).toEqual([]);
+    await press('unlock');
+    await press('mv-right', 10);
+    await press('mv-up', 1);
+    expect(device.commands).toEqual([
+      { type: 'move', axis: 'x', millimetres: 10 },
+      { type: 'move', axis: 'z', millimetres: -1 },
+    ]);
+    await press('tab-heat');
+    await press('tab-move');
+    await press('mv-right', 10);
+    expect(device.commands).toHaveLength(2);
+    await press('unlock');
+    report({ filament: { ...sample().filament, operation: { step: 'loading', slot: 3 } } });
+    await press('mv-right', 10);
+    expect(device.commands).toHaveLength(2);
+  });
+
+  it('tells a refusal on the page it was asked for, for a while or until it is tapped', async () => {
+    await press('main');
+    await press('tab-filament');
+    device.result = { outcome: 'refused' };
+    const refused = failureText('rejected').en;
+    expect(await press('load', 0)).toContain(refused);
+    expect(screen?.key).toBe('tile-filament');
+    expect(await look()).toContain(refused);
+    expect(await press('notice')).not.toContain(refused);
+    await press('load', 0);
+    later(11);
+    expect(await look()).not.toContain(refused);
+  });
+
+  it('tells what became of a slow command at the next look', async () => {
+    await press('main');
+    await press('tab-filament');
+    reader.late.budgetMs = 1;
+    jest.spyOn(rig.control, 'operate').mockImplementationOnce(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 20));
+      throw new PrinterFailure('rejected');
+    });
+    expect(await press('load', 0)).not.toContain(failureText('rejected').en);
+    await new Promise((resolve) => setTimeout(resolve, 40));
+    expect(await look()).toContain(failureText('rejected').en);
+  });
+
+  it('shows somebody without a session what is going on, and takes nothing', async () => {
+    rig.host.sessions = [];
+    await press('main');
+    await press('tab-filament');
+    expect(shapes().filter((shape) => 'id' in shape && shape.id && !shape.disabled)).toEqual([]);
+    expect(await press('load', 0)).toContain(failureText('no_session').en);
+    expect(device.commands).toEqual([]);
+  });
+
+  it('goes back to the spools from an edit, and refreshes only its own pages', async () => {
+    await press('main');
+    await press('tab-filament');
+    await press('edit', EXTERNAL_SPOOL_SLOT);
+    await press(READER_UI_BACK_ACTION);
+    expect(screen?.key).toBe('tile-filament');
+    await press('tab-print');
+    await press('files');
+    expect(screen?.key).toBe('files');
+    expect(await look()).toBe('null');
+    await press(READER_UI_BACK_ACTION);
+    expect(screen?.key).toBe('tile-print');
+    await rig.settle(id);
+  });
+});

@@ -3,7 +3,7 @@ import { useRef, useState } from 'react';
 import { isFilled, layoutOf } from '../../../../shared/filament/layout';
 import type { MachineView } from '../../api';
 import { usePrinterTranslations } from '../../i18n';
-import { isReady } from './canHandle';
+import { isReady } from '../../../../shared/machine/canHandle';
 import { DryView } from './DryView';
 import { LoadedBar } from './LoadedBar';
 import { ManualFilament } from './ManualFilament';

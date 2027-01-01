@@ -7,7 +7,7 @@ import { usePrinterTranslations } from '../i18n';
 import { errorText } from '../shared/errorText';
 import { RefreshNotice } from '../shared/RefreshNotice';
 import { CommandError } from './CommandError';
-import { screensOf, type TileScreen } from './tile/canHandle';
+import { screensOf, type TileScreen } from '../../../shared/machine/canHandle';
 import { FilamentScreen } from './tile/FilamentScreen';
 import { HeatScreen } from './tile/HeatScreen';
 import { MoveScreen } from './tile/MoveScreen';

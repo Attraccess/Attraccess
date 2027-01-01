@@ -2,7 +2,7 @@ import { useId } from 'react';
 import { MIN_EXTRUDE_CELSIUS } from '../../../../shared/filament/limits';
 import type { MachineView } from '../../api';
 import { usePrinterTranslations } from '../../i18n';
-import { isReady } from './canHandle';
+import { isReady } from '../../../../shared/machine/canHandle';
 import { OperateButton } from './OperateButton';
 import type { Operate } from './useOperate';
 

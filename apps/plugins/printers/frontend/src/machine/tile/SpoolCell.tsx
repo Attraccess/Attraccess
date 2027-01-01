@@ -4,7 +4,7 @@ import { PencilIcon } from 'lucide-react';
 import { isExternalSlot, isFilled, slotLabel } from '../../../../shared/filament/layout';
 import type { MachineView, MaterialSlot } from '../../api';
 import { usePrinterTranslations } from '../../i18n';
-import { isReady } from './canHandle';
+import { isReady } from '../../../../shared/machine/canHandle';
 import { OperateButton } from './OperateButton';
 import { colorText, remainingText } from './slotText';
 import { Spool } from './Spool';

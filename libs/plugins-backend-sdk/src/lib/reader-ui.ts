@@ -9,11 +9,14 @@
 
 import type { PluginTransactionScope } from './plugin-persistence';
 import type { PluginAccessPrincipal } from './plugin-resource-access';
+import type { ReaderUiWireCanvasNode } from './reader-ui-canvas';
 import type {
   ReaderUiActionContext,
   ReaderUiActionResult,
   ReaderUiButtonIcon,
   ReaderUiButtonVariant,
+  ReaderUiRefreshContext,
+  ReaderUiScreen,
   ReaderUiScreenOnlyNode,
   ReaderUiScreenTextStyle,
 } from './reader-ui-screen';
@@ -72,9 +75,10 @@ export type ReaderUiNode =
   /** `fill` (screens only) takes the free height. */
   | { t: 'spacer'; h?: number; fill?: boolean };
 
-/** Wire form of a node tree: `countdown.to` is replaced by `toMs`. */
+/** Wire form of a node tree: `countdown.to` is replaced by `toMs`, a canvas is packed. */
 export type ReaderUiWireNode =
-  | Exclude<ReaderUiNode, { t: 'countdown' | 'col' | 'row' }>
+  | Exclude<ReaderUiNode, { t: 'countdown' | 'col' | 'row' | 'canvas' }>
+  | ReaderUiWireCanvasNode
   | { t: 'col' | 'row'; c?: ReaderUiWireNode[]; gap?: number; pad?: number; fill?: boolean; tone?: ReaderUiTone }
   | { t: 'countdown'; toMs: number; tone?: ReaderUiTone };
 
@@ -293,6 +297,12 @@ export interface ReaderUiProvider {
    * reader; a timeout or an exception shows a notice and closes the screen.
    */
   onAction?(ctx: ReaderUiActionContext): ReaderUiActionResult | Promise<ReaderUiActionResult>;
+  /**
+   * The open screen as it looks now, asked for every {@link READER_UI_SCREEN_TIMING.refreshMs} on readers with
+   * `supportsReaderTabs`; null leaves it as it is. The reader hears of it only when something changed. Read-only and
+   * quick: it neither counts as a tap nor keeps the person signed in. Check the rights as in `onAction`.
+   */
+  refreshScreen?(ctx: ReaderUiRefreshContext): ReaderUiScreen | null | Promise<ReaderUiScreen | null>;
 }
 
 export type PreStartOrigin = 'web' | 'api' | 'reader' | 'supervision';

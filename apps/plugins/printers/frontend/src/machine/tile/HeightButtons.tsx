@@ -1,6 +1,6 @@
 import { Button } from '@attraccess/plugins-frontend-ui';
 import { ArrowDownIcon, ArrowUpIcon } from 'lucide-react';
-import type { Direction } from './axes';
+import type { Direction } from '../../../../shared/machine/axes';
 
 const MOVES: [Direction, number][] = [
   ['up', 10],

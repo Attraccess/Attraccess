@@ -5,7 +5,7 @@ import { DRY_CELSIUS, DRY_HOURS } from '../../../../shared/filament/limits';
 import type { MachineView, MaterialChanger } from '../../api';
 import { usePrinterTranslations } from '../../i18n';
 import { formatDuration } from '../../shared/format';
-import { isFree, isReady } from './canHandle';
+import { isFree, isReady } from '../../../../shared/machine/canHandle';
 import { OperateButton } from './OperateButton';
 import { SubviewHeader } from './SubviewHeader';
 import type { Operate } from './useOperate';

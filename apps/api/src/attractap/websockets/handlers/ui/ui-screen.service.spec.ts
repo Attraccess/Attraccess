@@ -44,10 +44,13 @@ const screen = (key: string, extra: Record<string, unknown> = {}): ReaderUiActio
   } as never,
 });
 
-async function setup(options: { answer?: (ctx: ReaderUiActionContext) => any; capabilities?: unknown } = {}) {
+async function setup(
+  options: { answer?: (ctx: ReaderUiActionContext) => any; capabilities?: unknown; refreshScreen?: jest.Mock } = {},
+) {
   const onAction = jest.fn(async (ctx: ReaderUiActionContext) => (options.answer ?? (() => screen('first')))(ctx));
   const provider = {
     onAction,
+    ...(options.refreshScreen && { refreshScreen: options.refreshScreen }),
     getSlotContributions: jest.fn(async () => [
       {
         slotId: SLOT,
@@ -396,6 +399,85 @@ describe('UiScreenService', () => {
 
   it('keeps the realistic capabilities of a touch reader', () => {
     expect(validateReaderUiCapabilities(CAPABILITIES)?.screens).toEqual({ version: 1 });
-    expect(validateReaderUiCapabilities({ ...CAPABILITIES, screens: { version: 9 } })?.screens).toEqual({ version: 1 });
+    expect(validateReaderUiCapabilities({ ...CAPABILITIES, screens: { version: 9 } })?.screens).toEqual({ version: 2 });
+  });
+
+  describe('a screen that refreshes itself', () => {
+    const TABS = [{ id: 'tab-heat', text: 'Heat', symbol: 'heat' }];
+    const withTabs = { ...CAPABILITIES, screens: { version: 2 } };
+    const page = (text: string, id = 'cool', extra: Record<string, unknown> = {}) =>
+      screen('heat', { tabs: TABS, body: { t: 'canvas', shapes: [{ box: [0, 0, 50, 50], text, id }] }, ...extra });
+    const pageOnly = (...args: Parameters<typeof page>) => (page(...args) as { screen: unknown }).screen;
+    const tick = () => jest.advanceTimersByTimeAsync(READER_UI_SCREEN_TIMING.refreshMs);
+
+    beforeEach(() => jest.useFakeTimers({ doNotFake: ['setImmediate'] }));
+    afterEach(() => jest.useRealTimers());
+
+    async function openPage(refreshScreen: jest.Mock, capabilities: unknown = withTabs) {
+      const t = await setup({ answer: () => page('20 °C'), capabilities, refreshScreen });
+      await t.reserve();
+      return t;
+    }
+    const count = (t: Awaited<ReturnType<typeof setup>>) =>
+      sentTypes(t.socket).filter((type) => type === 'UI_SCREEN_OPEN').length;
+
+    it('sends a changed page only', async () => {
+      const refreshScreen = jest.fn(async () => pageOnly('20 °C'));
+      const t = await openPage(refreshScreen);
+      await tick();
+      expect(refreshScreen).toHaveBeenCalledWith(
+        expect.objectContaining({ resourceId: 12, userId: 7, screen: { key: 'heat', state: null } }),
+      );
+      expect(count(t)).toBe(1);
+      refreshScreen.mockResolvedValue(pageOnly('30 °C'));
+      await tick();
+      expect(count(t)).toBe(2);
+      expect(t.opened()).toMatchObject({ revision: 2, body: { t: 'canvas', s: [{ x: '30 °C' }] } });
+    });
+
+    it('takes a tap made on the page before a refresh while it still offers the button', async () => {
+      const t = await openPage(jest.fn(async () => pageOnly('30 °C')));
+      const { screenId } = t.opened();
+      await tick();
+      t.onAction.mockClear();
+      await t.tap({ actionId: 'cool', screenId, revision: 1 });
+      expect(t.onAction).toHaveBeenCalledTimes(1);
+      // Answered with revision 3: taps on anything older are for a page that is gone.
+      await t.tap({ actionId: 'cool', screenId, revision: 2 });
+      expect(t.onAction).toHaveBeenCalledTimes(1);
+    });
+
+    it('answers a tap on a button that went with the refresh by showing the page again', async () => {
+      const t = await openPage(jest.fn(async () => pageOnly('30 °C', 'other')));
+      const { screenId } = t.opened();
+      await tick();
+      t.onAction.mockClear();
+      await t.tap({ actionId: 'cool', screenId, revision: 1 });
+      expect(t.onAction).not.toHaveBeenCalled();
+      expect(t.opened()).toMatchObject({ screenId, revision: 3 });
+    });
+
+    it('stops when the page closes, and keeps the page when the plugin fails', async () => {
+      const refreshScreen = jest.fn().mockRejectedValueOnce(new Error('no printer')).mockResolvedValue(null);
+      const t = await openPage(refreshScreen);
+      await tick();
+      await tick();
+      expect(refreshScreen).toHaveBeenCalledTimes(2);
+      expect(count(t)).toBe(1);
+      t.screens.handleDismissed(t.socket, { screenId: t.opened().screenId, reason: 'back' });
+      await tick();
+      expect(refreshScreen).toHaveBeenCalledTimes(2);
+    });
+
+    it('leaves readers without tabs alone', async () => {
+      const refreshScreen = jest.fn();
+      const t = await setup({ refreshScreen });
+      await t.reserve();
+      await tick();
+      expect(refreshScreen).not.toHaveBeenCalled();
+      const plain = await openPage(refreshScreen, CAPABILITIES);
+      expect(count(plain)).toBe(0);
+      expect(plain.closed()).toBeDefined();
+    });
   });
 });

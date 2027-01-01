@@ -2,7 +2,7 @@ import { Chip } from '@heroui/react';
 import type { MachineView } from '../../api';
 import { usePrinterTranslations } from '../../i18n';
 import { StateChip } from '../../shared/StateChip';
-import { isWorking } from './canHandle';
+import { isWorking } from '../../../../shared/machine/canHandle';
 
 /** The state of the printer; what goes on with its filament comes first. */
 export function TileChip({ view }: { view: MachineView }) {

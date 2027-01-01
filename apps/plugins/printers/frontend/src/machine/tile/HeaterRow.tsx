@@ -63,7 +63,6 @@ export function HeaterRow({
     }, SEND_AFTER_MS);
     return () => clearTimeout(timer);
     // `run` is new with every render and does the same.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [draft, busy, heater]);
   if (draft?.isSent && draft.celsius === target) setDraft(null);
 
