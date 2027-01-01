@@ -5,8 +5,9 @@ import { createWagoTestStorage, type WagoTestStorage } from '../../storage/testi
 import type { WagoCommissioningSessionRow, WagoControllerRow } from '../../storage';
 import { WagoService } from '../../controllers/service';
 import { WagoRuntimeArtifactsService } from '../artifacts/service';
-import { WagoCommissioningReadiness } from '../../commissioning/readiness/readiness';
+import { WagoCommissioningReadiness } from '../readiness/readiness';
 import { managedSsh } from './transport/ssh';
+import { rootLoginAccepted } from './root-login';
 import type { BuildRuntimeArtifact } from '../artifacts/build';
 
 export type ManagedRuntimeFixture = {
@@ -53,8 +54,8 @@ export async function resetTestFixture(scope: ManagedRuntimeFixture) {
     {} as unknown as WagoCommissioningReadiness,
   );
   scope.service.onApplicationBootstrap();
-  scope.rootProbe = jest.fn(async () => true);
-  scope.service.registerRootProbe(scope.rootProbe);
+  // Specs using this fixture mock './root-login'.
+  scope.rootProbe = jest.mocked(rootLoginAccepted).mockResolvedValue(true) as jest.Mock;
   jest
     .mocked(managedSsh)
     .mockImplementation(async (_access, _key, header) =>
@@ -95,7 +96,7 @@ export async function storedEnvelope(store: WagoTestStorage, sessionId = 1): Pro
   return required(await store.tables.managedAccess.get(sessionId)).encryptedCredentials;
 }
 
-/** Inserts the awaiting-verification commissioning session the enrolment tests start from. */
+/** Inserts the running setup record the enrolment tests start from. */
 export async function seedAwaitingVerificationSession(
   scope: Pick<ManagedRuntimeFixture, 'store' | 'session' | 'principal'>,
 ) {
@@ -104,7 +105,7 @@ export async function seedAwaitingVerificationSession(
     ...scope.session(),
     mqttServerId: 7,
     firmwareBaseline: '31',
-    state: 'awaiting_verification',
+    state: 'running',
     initiatingPrincipal: JSON.stringify(scope.principal),
     deliveryToken: 'a'.repeat(32),
     dockerProvisionToken: 'a'.repeat(32),

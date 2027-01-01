@@ -3,12 +3,10 @@ import { Accordion } from '@heroui/react';
 import type { RuntimeUpdateStatus } from '../api/client';
 import { useWagoTranslations } from '../i18n';
 
-export type RuntimeRecoveryAction = 'password' | 'retry' | 'restore' | 'runtime';
+export type RuntimeRecoveryAction = 'password' | 'retry' | 'runtime';
 
 interface RuntimeRecoveryControlsProps {
   status: RuntimeUpdateStatus;
-  /** Set for an enrolled controller; recovery then also offers retrying the runtime update. */
-  controllerId: number | null;
   /** The revealed root recovery password, if any. */
   password: string | null;
   /** A recovery action is running; RuntimeUpdateDetails owns it so it survives a status-query error. */
@@ -20,7 +18,6 @@ interface RuntimeRecoveryControlsProps {
 
 export function RuntimeRecoveryControls({
   status,
-  controllerId,
   password,
   pending,
   onAction,
@@ -44,8 +41,7 @@ export function RuntimeRecoveryControls({
                 {t('runtimeManagement.retryAccess')}
               </Button>
             )}
-            {controllerId &&
-              status.management === 'managed' &&
+            {status.management === 'managed' &&
               status.update &&
               (['failed', 'blocked', 'recovery_required'].includes(status.update.phase) ||
                 !!status.update.cleanupRetryAt) && (
@@ -88,22 +84,6 @@ export function RuntimeRecoveryControls({
               <code className="wg:break-all" aria-label={t('runtimeManagement.passwordLabel')}>
                 {password}
               </code>
-            )}
-            {/* Removing a registered controller restores bootstrap SSH itself; only unfinished setups need this. */}
-            {controllerId === null && (
-              <>
-                <p className="wg:text-sm wg:text-muted">{t('runtimeManagement.restoreDescription')}</p>
-                <Button
-                  fullWidth
-                  className="wg:h-auto wg:min-h-8 wg:whitespace-normal wg:py-2"
-                  size="sm"
-                  variant="secondary"
-                  isDisabled={pending || !status.sessionId}
-                  onPress={() => onAction('restore')}
-                >
-                  {t('runtimeManagement.restore')}
-                </Button>
-              </>
             )}
           </Accordion.Body>
         </Accordion.Panel>

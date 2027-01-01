@@ -2,18 +2,13 @@ import { ConflictException } from '@nestjs/common';
 
 import { type PluginAuditPrincipal } from '@attraccess/plugins-backend-sdk';
 
-import { WagoCommissioningSession } from '../../commissioning/sessions/session.entity';
-
 import { WagoController } from '../../controllers/entity';
 
-import { commissioningVerification } from '../../commissioning/sessions/verification';
-
-import { ManagementSetupReason, LiveHeartbeat } from './contracts';
+import { LiveHeartbeat } from './contracts';
 
 import { RuntimeUpdateError, type RuntimeUpdateRecord } from '../update/coordinator';
 
 import { isSwitchingOver, requiredRuntimeImage } from '../update/switch-over';
-import { staleAfterMs } from '../../controllers/presence';
 
 import { WagoManagedRuntimeAccess } from './access';
 
@@ -46,50 +41,20 @@ export abstract class WagoManagedRuntimeReconciliation extends WagoManagedRuntim
       throw new ConflictException('Durable audit is required for managed SSH recovery and transitions');
   }
 
-  protected async finishSession(id: number) {
-    await this.sessions.update(
-      { id },
-      {
-        deliveryToken: null,
-        dockerProvisionToken: null,
-        dockerProvisionState: null,
-        state: 'completed',
-        progressStep: 'Controller enrolled',
-        progressDetail: 'Permanent runtime verified; encrypted managed SSH credentials retained for automatic updates.',
-        failureReason: null,
-      },
-    );
-  }
-
-  protected async enrolmentWaitReason(
-    controller: WagoController,
-    session: WagoCommissioningSession | null,
-  ): Promise<ManagementSetupReason | null> {
-    if (
-      !controller.mqttServerId ||
-      !session ||
-      !['awaiting_verification', 'completed'].includes(session.state) ||
-      session.hardwareId !== controller.hardwareId ||
-      session.mqttServerId !== controller.mqttServerId
-    )
-      return 'session';
-    if (!this.rootProbe) return 'server_setup';
-    const proof = this.heartbeats.get(controller.id);
-    const staleAfter = staleAfterMs(controller.capabilities);
-    if (!proof || Date.now() - proof.receivedAt > staleAfter) return 'connection';
-    const state = this.readiness.observe(
-      controller.mqttServerId,
-      controller.hardwareId,
-      (await this.wago.getSettings()).operationalPrefix,
-    );
-    if (!state || state.streamId !== proof.streamId || Date.now() - state.timestamp > staleAfter)
-      return 'runtime_state';
-    const verification = await commissioningVerification(this.context, session, state);
-    if (!verification.permanentConnection) return 'connection';
-    if (!verification.enrollmentRevoked) return 'enrollment_credentials';
-    if (!verification.configurationApplied) return 'configuration';
-    if (!state.ready || verification.hardwareReadiness !== 'ready') return 'readiness';
-    return null;
+  /**
+   * Whether this server manages the controller: its newest access is secured and still matches it. Updates and command
+   * confirmation only run for such a controller; a setup finishes securing it.
+   */
+  protected async isManaged(controller: WagoController): Promise<boolean> {
+    const access = await this.latestAccess(controller.id);
+    if (access?.state !== 'managed') return false;
+    try {
+      if (this.credentials(access).hardwareId === controller.hardwareId) return true;
+    } catch {
+      /* An unreadable envelope needs recovery, like one of another controller. */
+    }
+    await this.setActiveState(access.sessionId, 'recovery_required');
+    return false;
   }
 
   protected async scan() {
@@ -107,7 +72,7 @@ export abstract class WagoManagedRuntimeReconciliation extends WagoManagedRuntim
             try {
               await this.assertNetworkSettled(controller.id);
               if (this.heartbeats.has(controller.id)) await this.refreshRuntimePolicy(controller.id);
-              if (!(await this.completeEnrolment(controller))) return;
+              if (!(await this.isManaged(controller))) return;
               this.verifyingControllers.add(controller.id);
               const heartbeat = this.heartbeats.get(controller.id);
               await this.coordinator.reconcile(controller.id, false, heartbeat?.imageId, heartbeat?.runtimeVersion);
@@ -132,7 +97,7 @@ export abstract class WagoManagedRuntimeReconciliation extends WagoManagedRuntim
     const heartbeat = await this.refreshRuntimePolicy(id);
     if (!heartbeat) return;
     const controller = await this.controllers.findOne({ where: { id, trustState: 'claimed' } });
-    if (controller && (await this.completeEnrolment(controller)))
+    if (controller && (await this.isManaged(controller)))
       await this.coordinator.reconcile(id, true, heartbeat.imageId, heartbeat.runtimeVersion);
   }
 
@@ -141,9 +106,8 @@ export abstract class WagoManagedRuntimeReconciliation extends WagoManagedRuntim
     const heartbeat = this.heartbeats.get(id);
     if (!heartbeat || this.destroyed) return;
     const access = await this.latestAccess(id);
-    // Verified enrollment needs a ready runtime before management can be hardened.
-    // Confirm its running image during bootstrap; the server still blocks commands
-    // until management is complete.
+    // A setup still securing this controller needs a ready runtime. Confirm its running image, but keep
+    // commands blocked until management is complete.
     const enrolling = access?.state === 'verified' || access?.state === 'recovery_required';
     const saves = this.switchOverSaves.get(id);
     const row = await this.updates.get(id);

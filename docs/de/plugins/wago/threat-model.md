@@ -20,13 +20,13 @@ Codeverweise nennen eine Datei und ein Symbol, damit sie Zeilenverschiebungen ü
 
 ## Akteure und Vertrauensgrenzen
 
-| Grenze                         | Vertrauenswürdige Seite                                                            | Weniger vertrauenswürdige Seite                       |
-| ------------------------------ | ---------------------------------------------------------------------------------- | ----------------------------------------------------- |
-| B1 Browser zur API             | Attraccess-Sitzung mit Plugin-Berechtigungen                                       | Jeder Netzwerk-Client                                 |
-| B2 API zum Broker              | Attraccess-Host und der darin konfigurierte MQTT-Servereintrag                     | Der Broker und alles, was darauf veröffentlichen kann |
-| B3 Broker zum Controller       | Broker-Konto pro Controller mit einer Topic-Richtlinie                             | Die Controller-Laufzeit und alles in deren LAN        |
-| B4 Host zum Plugin             | Plugin-Code innerhalb seiner deklarierten Berechtigungen                           | Andere Plugins                                        |
-| B5 API zum Controller über SSH | Vom Betreiber bereitgestellter SSH-Schlüssel, nur für verwaltete Updates verwendet | Das Host-Betriebssystem des Controllers               |
+| Grenze                         | Vertrauenswürdige Seite                                                                           | Weniger vertrauenswürdige Seite                       |
+| ------------------------------ | ------------------------------------------------------------------------------------------------- | ----------------------------------------------------- |
+| B1 Browser zur API             | Attraccess-Sitzung mit Plugin-Berechtigungen                                                      | Jeder Netzwerk-Client                                 |
+| B2 API zum Broker              | Attraccess-Host und der darin konfigurierte MQTT-Servereintrag                                    | Der Broker und alles, was darauf veröffentlichen kann |
+| B3 Broker zum Controller       | Broker-Konto pro Controller mit einer Topic-Richtlinie                                            | Die Controller-Laufzeit und alles in deren LAN        |
+| B4 Host zum Plugin             | Plugin-Code innerhalb seiner deklarierten Berechtigungen                                          | Andere Plugins                                        |
+| B5 API zum Controller über SSH | Anmeldung der Einrichtung, danach verwalteter SSH-Schlüssel, nur für verwaltete Updates verwendet | Das Host-Betriebssystem des Controllers               |
 
 Nachrichten vom Controller (B3) sind **nicht vertrauenswürdige Eingaben**, auch nach der Authentifizierung: Ein
 Zugangsdaten-Leck oder ein Laufzeitfehler darf die Serverressourcen nicht erschöpfen können.
@@ -46,10 +46,10 @@ Beanspruchung überschreibt rotierte Zugangsdaten; eine überdimensionierte Ank�
 
 **Aktuelle Schutzmaßnahmen**
 
-- Der Betreiber muss einen Verifizierer vorlegen, der zum gespeicherten Hash des Kopplungscodes oder zum Fingerabdruck passt und in konstanter Zeit verglichen wird (`backend/controllers/service.ts` `matchesVerifier`, `backend/controllers/model.ts` `safeEqual`).
+- Nur die Einrichtung beansprucht einen Controller; keine API-Route nimmt einen Kopplungscode an. Die Einrichtung erzeugt für jeden Versuch einen zufälligen 256-Bit-Code und übergibt ihn der Laufzeit über die gepinnte SSH-Verbindung (`backend/setup/attempt.ts`). Er muss zum gespeicherten Hash des Kopplungscodes passen und wird in konstanter Zeit verglichen (`backend/controllers/service.ts` `matchesVerifier`, `backend/controllers/model.ts` `safeEqual`).
 - Registrierungsgeheimnisse werden als Hashes gespeichert, an Server und `hardwareId` gebunden, laufen ab und sind nur einmal verwendbar (`backend/controllers/service.ts` `validEnrollment`, `isActiveEnrollment`).
 - Das Erkennungskonto ist auf die eigenen Erkennungs-Topics des Controllers beschränkt (`backend/controllers/enrollment.ts` `topicPolicy`).
-- Die Beanspruchung trägt ein Bestätigungs-Token, das der Server in konstanter Zeit vergleicht (`backend/controllers/model.ts` `isClaimAcknowledgement`); manuelle Beanspruchungen können innerhalb von 60 Sekunden ablaufen (`claim-expiry-v1`, `cc100-runtime/src/runtime/identity/discovery.ts`).
+- Die Beanspruchung trägt ein Bestätigungs-Token, das der Server in konstanter Zeit vergleicht (`backend/controllers/model.ts` `isClaimAcknowledgement`).
 - Eine beanspruchte Registrierung hat eine `credentialEpoch`; eine Beanspruchung ohne oder mit abweichender Epoche kann rotierte Zugangsdaten nicht überschreiben (`cc100-runtime/src/runtime/identity/discovery.ts` `receiveDiscoveryClaim`).
 - Ankündigungen und Beanspruchungsbestätigungen werden vor dem Parsen auf Größe und Tiefe geprüft (`backend/protocol/index.ts` `parseControllerJson`).
 
@@ -60,7 +60,6 @@ Beanspruchung überschreibt rotierte Zugangsdaten; eine überdimensionierte Ank�
 | Ankündigungen wurden in beliebiger Größe geparst.                                                                                                                                                  | hier behoben                                |
 | Das Beanspruchungs-Topic auf dem Controller akzeptierte vor dem Dekodieren unbegrenzte Payloads.                                                                                                   | hier behoben (Verwerfen ab 64 KiB, gezählt) |
 | Erkennung und Beanspruchung laufen über den Transport, den der in Attraccess konfigurierte MQTT-Servereintrag verwendet; ohne TLS läuft das Beanspruchungs-Passwort unverschlüsselt durch das LAN. | für ATT-1057 gemeldet                       |
-| Kopplungscodes sind kurz; es gibt keine serverseitige Sperre nach Fehlversuchen.                                                                                                                   | für ATT-1057 gemeldet                       |
 
 ## 2. MQTT-Autorisierung
 
@@ -202,28 +201,42 @@ anderes Plugin liest WAGO-Geheimnisse; ein Plugin sendet mehr, als es deklariert
 
 ## 7. Inbetriebnahme über SSH
 
-**Schutzgüter:** die SSH-Host-Identität des Controllers, die für die Installation eingegebene temporäre
-SSH-Anmeldung, der bei der Inbetriebnahme erstellte verwaltete SSH-Zugang.
+**Schutzgüter:** die SSH-Host-Identität der Steuerung, die von der Einrichtung verwendete Anmeldung, der temporäre
+Schlüssel und der bei der Einrichtung erstellte verwaltete SSH-Zugang.
 
 **Vertrauensgrenzen:** B1, B5.
 
-**Bedrohungen:** Ein Gerät im LAN gibt sich während der Inbetriebnahme oder eines späteren verwalteten Updates als
-Controller aus; ein schwacher oder öffentlich bekannter Hostschlüssel erlaubt einem Angreifer im Pfad, die Sitzung
+**Bedrohungen:** Ein Gerät im LAN gibt sich während der Einrichtung oder eines späteren verwalteten Updates als
+Steuerung aus; ein schwacher oder öffentlich bekannter Hostschlüssel erlaubt einem Angreifer im Pfad, die Sitzung
 mitzulesen oder zu verändern; ein Downgrade auf einen schwachen Hostschlüssel-Algorithmus; rohe SSH-Ausgaben geben
 Zugangsdaten oder interne Details an Browser oder Protokolle preis.
 
+**Akzeptiertes Risiko: Die Einrichtung hat keine Identitätsprüfung.** Jemand im Netzwerk könnte sich während der
+Einrichtung als Steuerung ausgeben und die Anmeldedaten erhalten, die Attraccess ihr sendet: die Werksanmeldung oder das
+eingegebene Passwort und die für die Steuerung erzeugten MQTT-Zugangsdaten. Attraccess erkennt eine WAGO-Steuerung an
+ihrer Webseite und sendet eine Anmeldung nur an ein Gerät, das es erkannt hat und das ausgewählt wurde. Das verhindert
+Versehen, aber keinen gezielten Betrüger. Richten Sie Steuerungen in einem Netzwerk ein, dem Sie vertrauen.
+
 **Aktuelle Schutzmaßnahmen**
 
-- Der Scan akzeptiert einen Hostschlüssel in dieser Reihenfolge: Ed25519, dann ECDSA (nistp256, nistp384, nistp521), dann RSA mit mindestens 2048 Bit. RSA wird nur mit Signaturen `rsa-sha2-512` oder `rsa-sha2-256` verwendet, nie mit SHA-1 `ssh-rsa`. DSS wird nie verwendet (`backend/host/ssh-host-keys.ts` `PINNABLE_HOST_KEY_TYPES`, `backend/commissioning/delivery/host-identity.ts` `scanHostKey`). CC100 FW28 (dropbear 2022.83) bietet nur RSA 4096 und ECDSA nistp521 an; FW30, FW31 und FW32 bieten zusätzlich Ed25519.
-- Ein Schlüssel wird über seinen SHA-256-Fingerabdruck gepinnt. Jede spätere Verbindung schreibt nur diesen Schlüssel in `known_hosts`, beschränkt `HostKeyAlgorithms` auf den Algorithmus dieses Schlüssels und verwendet `StrictHostKeyChecking=yes` (`backend/commissioning/delivery/host-identity.ts` `pinnedHostKey`, `backend/commissioning/delivery/transport.ts`, `backend/runtime/managed/transport/ssh.ts`). Ein geänderter Schlüssel stoppt den Vorgang. Bestehende Ed25519-Pins funktionieren weiter.
-- Der zur Bestätigung angezeigte Fingerabdruck nennt seinen Schlüsseltyp, zum Beispiel `ECDSA SHA256:…`.
-- Das Firmware-Image von WAGO enthält öffentliche Platzhalter-Hostschlüssel (cc100-firmware-sdk `ptxproj/projectroot/etc/dropbear/`). Die Schlüssel sind in FW31 und FW32 gleich. Auf FW32 ersetzt `/usr/sbin/setup_ssh_keys` sie beim Booten, aber nicht beim ersten Booten nach einem Firmware-Update: Das nächste Booten ersetzt Ed25519 und ECDSA, das darauf folgende RSA. FW31 hat kein solches Skript und ersetzt sie nie. Attraccess erkennt diese Schlüssel am Fingerabdruck (`backend/commissioning/delivery/host-identity.ts` `WAGO_PLACEHOLDER_HOST_KEYS`) und lässt nie einen davon gepinnt. Es pinnt einen echten Schlüssel, der daneben angeboten wird, wie auf FW32 zwischen den beiden Neustarts. Ein Controller, dessen akzeptable Schlüssel alle Platzhalter sind, erhält eine vorläufige Hardware-ID und lässt nur die Bestätigung über ein isoliertes Servicenetz zu, keinen vertrauenswürdigen Fingerabdruck. Direkt nach der Identitätsprüfung der Übertragung, vor Vorbereitung, Laufzeitübertragung, Registrierungs-Zugangsdaten oder verwaltetem Zugang, erzeugt Attraccess über diese Sitzung mit `dropbearkey` neue Schlüssel und ersetzt dabei nur Platzhalter-Schlüsseldateien. Dann startet es Dropbear (oder den Controller) neu, wartet, bis der Controller den neuen Schlüssel und keinen Platzhalter mehr anbietet, und pinnt ihn (`backend/commissioning/delivery/host-key-replacement.ts`). Der neue Schlüssel wird über die Platzhalter-Sitzung gelesen und gepinnt, sobald er geschrieben ist; er trägt daher das Vertrauen beim ersten Kontakt dieser Sitzung. Ein angebotener Schlüssel, der weder Platzhalter ist noch in dieser Sitzung aufgeführt wurde, beendet die Übertragung. Das erkennt ein zweites Gerät unter der Adresse, nicht einen Angreifer, der die ganze Sitzung beantwortet hat. Bis der Schlüssel ersetzt ist, werden die übrigen Controller-Aktionen (Prüfen, Aktivieren, Wiederherstellen) abgelehnt, und die Controller-Sperre richtet sich nach der Adresse, weil all diese Controller denselben Platzhalter-Fingerabdruck haben. Spätere Verbindungen vertrauen nur dem gepinnten Schlüssel und seinem Algorithmus.
-- Rohe Ausgaben von `ssh` und `ssh-keyscan` werden nie angezeigt, protokolliert oder zurückgegeben; Fehler werden auf feste Meldungen abgebildet (siehe [Fehlermeldungen](plugins/wago/cc100-commissioning.md#fehlermeldungen)).
-- Modell und Firmware des Controllers werden nach der Anmeldung und vor jeder Änderung geprüft; ein unbekanntes Modell oder eine nicht unterstützte Firmware wird abgelehnt.
-
-**Lücken**
-
-| Lücke                                                                                                                                                                                                                                     | Markierung                                                                                                                                                                                                                                                             |
-| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Ohne vertrauenswürdigen Fingerabdruck vertraut **Diese Steuerung verwenden** dem ersten gesehenen Schlüssel.                                                                                                                              | akzeptiertes Risiko (nur in einem isolierten Servicenetz erlaubt, siehe [Inbetriebnahme](plugins/wago/cc100-commissioning.md))                                                                                                                                         |
-| Der CC100 zeigt seinen Hostschlüssel-Fingerabdruck nicht an. Auf einem Controller, der nur die öffentlichen Platzhalter-Schlüssel von WAGO anbietet, wird die Anmeldung, die sie ersetzt, gesendet, bevor ein echter Schlüssel existiert. | akzeptiertes Risiko (Herstellergrenze; Vertrauen beim ersten Schlüssel in einem isolierten Servicenetz, ersetzt bevor Geheimnisse von Attraccess oder die Laufzeit übertragen werden, siehe [Inbetriebnahme](plugins/wago/cc100-commissioning.md#werks-hostschlüssel)) |
+- Der Server kontaktiert nur private IPv4-Adressen. Die Suche sendet einfache Web-Anfragen und keine Anmeldedaten.
+- Der Scan akzeptiert einen Hostschlüssel in dieser Reihenfolge: Ed25519, dann ECDSA (nistp256, nistp384, nistp521),
+  dann RSA mit mindestens 2048 Bit. RSA wird nur mit Signaturen `rsa-sha2-512` oder `rsa-sha2-256` verwendet, nie mit
+  SHA-1 `ssh-rsa`. DSS wird nie verwendet (`backend/ssh/host-identity.ts`). CC100 FW28 (dropbear 2022.83) bietet nur
+  RSA 4096 und ECDSA nistp521 an; FW30, FW31 und FW32 bieten zusätzlich Ed25519.
+- Der erste gesehene Schlüssel wird über seinen SHA-256-Fingerabdruck gepinnt. Jede spätere Verbindung schreibt nur
+  diesen Schlüssel in `known_hosts`, beschränkt `HostKeyAlgorithms` auf dessen Algorithmus und verwendet
+  `StrictHostKeyChecking=yes` (`backend/ssh/`, `backend/runtime/managed/transport/ssh.ts`). Ein geänderter Schlüssel
+  stoppt den Vorgang.
+- Das Firmware-Image von WAGO enthält öffentliche Platzhalter-Hostschlüssel, gleich in FW31 und FW32. Attraccess erkennt
+  sie am Fingerabdruck (`backend/ssh/host-identity.ts` `WAGO_PLACEHOLDER_HOST_KEYS`) und lässt nie einen davon gepinnt:
+  Die Einrichtung erzeugt neue Schlüssel auf der Steuerung und pinnt einen davon
+  (`backend/ssh/host-key-replacement.ts`), bevor sie Laufzeit, Registrierungs-Zugangsdaten oder den verwalteten Zugang
+  überträgt.
+- Ein eingegebenes Passwort wird für genau eine Einrichtung verwendet und nie gespeichert, protokolliert oder auditiert.
+  Ein temporärer, über die Plugin-Secrets verschlüsselter Schlüssel von Attraccess ersetzt es und wird am Ende entfernt.
+- Rohe Ausgaben von `ssh` und `ssh-keyscan` werden nie angezeigt, protokolliert oder zurückgegeben; ein Fehler wird als
+  fester Fehlercode, Schritt und Exit-Code gemeldet (siehe
+  [Fehlermeldungen](plugins/wago/cc100-commissioning.md#fehlermeldungen)).
+- Modell und Firmware der Steuerung werden nach der Anmeldung und vor jeder Änderung geprüft; ein unbekanntes Modell oder
+  eine nicht unterstützte Firmware wird abgelehnt.

@@ -36,8 +36,8 @@ startet einmal neu, und ihre Ausgänge folgen währenddessen ihren Richtlinien b
 Verbindungsverlust. Spätere Rotationen laufen über MQTT. Für diese erste Rotation muss die Steuerung online sein; solange sie offline ist, fordert die Rotation Sie auf, es erneut zu versuchen, sobald sie online ist. Ohne verwalteten Zugang schlägt die Rotation mit der Aufforderung fehl, die Steuerung zu entfernen und erneut in Betrieb zu nehmen; bricht das Entfernen ab, weil der verwaltete Zugang fehlt, verwenden Sie **Löschen erzwingen** (der CC100 muss dann eventuell auf Werkseinstellungen zurückgesetzt werden).
 Auch beim Neuverbinden während einer Rotation über MQTT greifen die Richtlinien bei Verbindungsverlust. Eine Laufzeitumgebung vor 0.3.14 beachtet sie nicht: Sie schaltet bei jedem Neustart und Neuverbinden alle Ausgänge aus, auch `hold`-Ausgänge.
 Ein Claim mit derselben Epoche kann bereits rotierte Zugangsdaten nicht durch ein altes Passwort ersetzen.
-Besitzer manueller Claims können zusätzlich `claim-expiry-v1` nutzen: `expiresAt` muss ein
-kanonischer ISO-Zeitstempel in der Zukunft sein, höchstens 60 Sekunden entfernt.
+Eine Laufzeitumgebung mit `claim-expiry-v1` nimmt auch ein Claim mit `expiresAt` an, einem kanonischen ISO-Zeitstempel
+in der Zukunft, höchstens 60 Sekunden entfernt. Die Einrichtung sendet ihn nicht.
 
 ## Wiederherstellung
 

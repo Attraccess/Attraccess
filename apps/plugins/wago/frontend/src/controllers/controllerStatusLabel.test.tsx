@@ -1,18 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import type { CommissioningSession, RuntimeUpdateStatus, WagoController } from '../api/client';
+import type { RuntimeUpdateStatus, WagoController } from '../api/client';
 import { controllerStatusLabel, runtimeUpdatePending, type ControllerStatusInput } from './controllerStatusLabel';
 
 const controller = { id: 1, hardwareId: 'cc100', trustState: 'claimed', connectivity: 'online' } as WagoController;
 const managed = { management: 'managed', sessionId: 7, update: null } as unknown as RuntimeUpdateStatus;
-const verified = { unavailable: false, enrollmentComplete: true, runtimeVerified: true };
 const input = (patch: Partial<ControllerStatusInput> = {}): ControllerStatusInput => ({
   controller,
-  session: null,
   status: managed,
   unavailable: false,
-  enrollmentExpired: false,
-  checkingEnrollment: false,
-  verification: verified,
+  setupUnfinished: false,
   ...patch,
 });
 const status = (patch: Partial<RuntimeUpdateStatus>) => ({ ...managed, ...patch }) as RuntimeUpdateStatus;
@@ -24,15 +20,10 @@ describe('controllerStatusLabel', () => {
       key: 'connectivity.untrusted',
       color: 'warning',
     });
-    expect(controllerStatusLabel(input({ controller: untrusted, session: { id: 7 } as CommissioningSession }))).toEqual(
-      { key: 'controllers.enrolling', color: 'warning' },
-    );
-    expect(controllerStatusLabel(input({ controller: untrusted, enrollmentExpired: true }))).toEqual({
-      key: 'controllers.attention',
+    expect(controllerStatusLabel(input({ controller: untrusted, setupUnfinished: true }))).toEqual({
+      key: 'controllers.enrolling',
       color: 'warning',
     });
-    // An enrolled controller no longer depends on the enrollment of its setup.
-    expect(controllerStatusLabel(input({ enrollmentExpired: true })).key).toBe('connectivity.online');
   });
 
   it.each(['stale', 'runtime_check'] as const)('keeps %s ahead of a pending software update', (connectivity) => {
@@ -69,10 +60,11 @@ describe('controllerStatusLabel', () => {
     });
   });
 
-  it('says when the runtime status or the enrollment check cannot be read', () => {
-    const unavailable = { key: 'controllers.unavailable', color: 'warning' };
-    expect(controllerStatusLabel(input({ unavailable: true }))).toEqual(unavailable);
-    expect(controllerStatusLabel(input({ verification: { ...verified, unavailable: true } }))).toEqual(unavailable);
+  it('says when the runtime status cannot be read', () => {
+    expect(controllerStatusLabel(input({ unavailable: true }))).toEqual({
+      key: 'controllers.unavailable',
+      color: 'warning',
+    });
   });
 
   it.each([
@@ -88,22 +80,11 @@ describe('controllerStatusLabel', () => {
     expect(controllerStatusLabel(input(patch))).toEqual({ key: 'controllers.attention', color: 'warning' });
   });
 
-  it('keeps the setup pending until managed access and the enrollment check are done', () => {
+  it('keeps the setup pending until it is finished and the access is managed', () => {
     const pending = { key: 'controllers.setupPending', color: 'warning' };
     expect(controllerStatusLabel(input({ status: status({ management: 'pending' }) }))).toEqual(pending);
     expect(controllerStatusLabel(input({ status: status({ management: 'verified' }) }))).toEqual(pending);
-    expect(
-      controllerStatusLabel(input({ checkingEnrollment: true, verification: { ...verified, runtimeVerified: false } })),
-    ).toEqual(pending);
-    expect(
-      controllerStatusLabel(
-        input({ checkingEnrollment: true, verification: { ...verified, enrollmentComplete: false } }),
-      ),
-    ).toEqual(pending);
-    expect(controllerStatusLabel(input({ checkingEnrollment: true }))).toEqual({
-      key: 'connectivity.online',
-      color: 'success',
-    });
+    expect(controllerStatusLabel(input({ setupUnfinished: true }))).toEqual(pending);
     expect(controllerStatusLabel(input({ status: undefined }))).toEqual({
       key: 'connectivity.online',
       color: 'success',

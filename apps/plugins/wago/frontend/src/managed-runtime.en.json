@@ -4,16 +4,14 @@
   "storageAction": "Ask an administrator to review storage on this filesystem, then retry. Preserve controller data and the previous runtime needed for recovery.",
   "previousRuntimeRunning": "The previous runtime stays in service. While it is connected, outputs, commands and flows work normally.",
   "recoveryPending": "Recovery is still pending, so do not assume the outputs are off. If the previous runtime is running, it works normally. If the new one is still running, commands are refused and each output follows its disconnect setting. Check the controller and the update status before retrying.",
-  "recoveryTitle": "Recovery tools",
-  "loading": "Loading runtime update status…",
   "unavailable": "Update status unavailable",
   "unavailableDescription": "Check access to Attraccess. Update status will refresh automatically when the connection is restored.",
   "reenrol": "Re-enrollment required",
-  "reenrolDescription": "This controller has no verified managed SSH identity, so Attraccess cannot clean it up: Remove stops; use Force delete instead. Commission the CC100 again to set up automatic updates; reset it to factory settings first if needed. Commissioning wipes applications, data and configuration on the CC100.",
+  "reenrolDescription": "This controller has no verified managed SSH identity, so Attraccess cannot clean it up: Remove stops; use Force delete instead. Set the CC100 up again to get automatic updates; reset it to factory settings first if needed. Setting it up erases applications, data and configuration on the CC100.",
   "automatic": "Automatic runtime updates",
   "retired": "Automatic management retired",
   "attention": "Managed SSH needs attention",
-  "retiredDescription": "This enrollment was retired. Its encrypted recovery credential remains available to resource managers.",
+  "retiredDescription": "Attraccess no longer manages this controller. It keeps the stored access only to set the controller up again.",
   "automaticDescription": "The server installs its runtime version automatically when the CC100 runs a different one; another build of the same version is not installed. The installed runtime keeps working while an update is prepared and transferred, and after a blocked or failed update. Only during the switch-over are commands refused: running pulses end and each output follows its disconnect setting. Outputs switched off this way are not switched back on automatically.",
   "managementLabel": "Secure update access:",
   "updateLabel": "Update:",
@@ -26,7 +24,6 @@
   "cleanup": "Runtime accepted; cleanup needs a retry after {{date}}.",
   "retryAccess": "Retry update access setup",
   "retryRuntime": "Retry runtime update",
-  "physical": "Physical qualification on firmware 31 and 32: unverified.",
   "administratorRecovery": "Recovery tools",
   "recoveryDescription": "Tools for failed updates or lost update access. Root SSH login is disabled after secure update access is set up. Showing the recovery password does not enable root SSH login.",
   "hidePassword": "Hide recovery password",
@@ -34,11 +31,7 @@
   "revealPasswordTitle": "Reveal the root password?",
   "revealPasswordMessage": "It gives full control of this CC100. Showing it is recorded in the audit log. Make sure nobody else can see your screen.",
   "passwordLabel": "Root recovery password",
-  "restoreDescription": "Restoring the previous SSH access settings stops automatic updates. Enroll the controller again to enable automatic updates. This action is recorded in the audit log.",
-  "restore": "Restore previous SSH access (audited)",
   "actionFailed": "Action failed. Check the Update Resources permission, audit availability and controller access.",
-  "recoveryAvailable": "Recovery available",
-  "sessionDetails": "Session details",
   "states": {
     "pending": "Setting up",
     "verified": "Key verified",
@@ -88,10 +81,10 @@
     "lock_tools": "The installed SSH management scripts use a lock option unsupported by this CC100 firmware. An administrator must repair the scripts through the controller console or restore root SSH access before automatic setup can continue."
   },
   "stateDescriptions": {
-    "pending": "Managed SSH enrollment has not finished. Resume commissioning to provision and verify the update credentials.",
-    "verified": "The update access key is verified. The server automatically secures SSH access once the controller is connected, its configuration is applied and runtime readiness is confirmed. No manual continuation is required.",
+    "pending": "The setup of this controller has not finished. Select \"Try again\" above.",
+    "verified": "The update access key is verified, but SSH access is not secured yet. Finish the setup of this controller.",
     "recovery_required": "Saved management credentials are unreadable, or SSH enrollment/cutover could not be verified. Open Recovery tools and retry managed access; until then the server sends no commands to this controller and does not update it.",
-    "retiring": "Managed access is being undone and automatic updates are off. If removing this controller stopped, retry the removal; Force delete is offered after a failure. For an unfinished setup, restore the previous SSH access under Recovery tools."
+    "retiring": "Managed access is being undone and automatic updates are off. If removing this controller stopped, retry the removal; Force delete is offered after a failure."
   },
   "unknownVersion": "Unknown version",
   "versionChange": "Runtime {{before}} → {{after}}",
@@ -105,22 +98,6 @@
     "accepting": "Confirming the update…",
     "recovering": "Restoring the previous runtime…"
   },
-  "setupTitle": "Setting up secure update access",
-  "setup": {
-    "connection": "Waiting for a fresh connection from the CC100 using its permanent MQTT credentials. Check controller power, network access and its MQTT connection. Setup resumes automatically when it connects.",
-    "runtime_state": "The CC100 is connected, but the server has no fresh runtime status for this connection. Check the runtime diagnostics and MQTT connection. Setup resumes automatically when status is received.",
-    "enrollment_credentials": "Waiting for the temporary MQTT enrollment credentials to be revoked. The server handles this automatically. Open Setup progress for commissioning details if this persists.",
-    "configuration": "The CC100 has not confirmed an applied configuration. Open the Configuration tab, review and publish the inputs and outputs configuration, and resolve any rejection shown there. SSH setup resumes automatically after the controller confirms it.",
-    "readiness": "The CC100 has not passed its runtime readiness checks. Open the Configuration tab to inspect diagnostics and resolve the reported configuration or I/O faults. SSH setup resumes automatically when the checks pass.",
-    "session": "The saved commissioning session is missing or does not match this controller. An administrator must check the enrollment records; SSH setup cannot finish automatically in this state.",
-    "server_setup": "The server SSH verification service is unavailable. Ask an administrator to check WAGO plugin startup and server logs. This service must be restored before SSH setup can finish.",
-    "scheduled": "All runtime prerequisites are confirmed. The server will complete SSH setup automatically on its next check; keep the CC100 connected.",
-    "ssh_cutover": "Securing SSH access for automatic updates…",
-    "reboot": "Rebooting the CC100 and checking secure update access…",
-    "confirmation": "Confirming secure update access…",
-    "unknown": "Automatic SSH setup is waiting for an unrecognized prerequisite. Ask an administrator to inspect the commissioning details and server logs.",
-    "preparation": "Checking the installed runtime and waiting for controller operations before securing update access…"
-  },
   "progressShort": {
     "waiting": "Update queued",
     "preparing": "Preparing update",
@@ -130,10 +107,5 @@
     "accepting": "Completing update",
     "recovering": "Restoring previous version"
   },
-  "setupShort": {
-    "running": "Finishing SSH setup",
-    "configuration": "Configuration needed",
-    "waiting": "Waiting for setup checks"
-  },
-  "lastSetupFailure": "Last setup failure"
+  "setupTitle": "Setting up secure update access"
 }

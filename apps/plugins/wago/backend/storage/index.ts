@@ -5,6 +5,7 @@ import {
   wagoBaselineTables,
   wagoControllerSequenceField,
   wagoLeaseDeadlineField,
+  wagoSetupFields,
   wagoTables,
   wagoVariantFields,
 } from './tables';
@@ -12,7 +13,8 @@ import {
 /**
  * The WAGO plugin's storage: baseline version 1 is the table layout the nineteen 1.x TypeORM migrations produced, so
  * installed databases are adopted in place (see `adoption.legacyMigrations`). Version 2 turns the lease deadlines into
- * timestamps, version 3 widens the controller sequence, version 4 records each controller's CC100 variant.
+ * timestamps, version 3 widens the controller sequence, version 4 records each controller's CC100 variant,
+ * version 5 adds the columns of the repeatable setup attempt.
  */
 export const wagoStorage = definePluginStorage({
   tables: wagoTables,
@@ -52,6 +54,15 @@ export const wagoStorage = definePluginStorage({
         step.addColumn('commissioningSessions', 'controllerModel', wagoVariantFields.sessionModel),
         step.addColumn('commissioningSessions', 'hostKeyType', wagoVariantFields.sessionHostKeyType),
       ],
+    },
+    {
+      // Setups became one repeatable attempt. Rows of the old state machine keep their data; the plugin turns the
+      // unfinished ones into failed setups when it starts (see `setup/upgrade.ts`).
+      version: 5,
+      name: 'setup-attempts',
+      steps: Object.entries(wagoSetupFields).map(([name, definition]) =>
+        step.addColumn('commissioningSessions', name, definition),
+      ),
     },
   ],
   adoption: { legacyMigrations: WAGO_LEGACY_MIGRATIONS, namespace: 'wago' },

@@ -22,41 +22,22 @@ import {
   WagoSaveDraftDto,
   WagoValidateDraftDto,
 } from '../configuration/dto';
-import {
-  WagoCommissioningAttemptDto,
-  WagoConfirmHostKeyDto,
-  WagoCreateSessionDto,
-  WagoManagementActionDto,
-  WagoPlatformActionDto,
-} from '../commissioning/dto';
-import { WagoClaimDto, WagoSettingsDto } from './dto';
+import { WagoSettingsDto } from './dto';
 import { WagoAudit, wagoAuditPrincipal, type WagoAuditDetails } from '../audit/index';
 import { type WagoRemovalOptions } from './model';
 import { parseManualRevocationBody } from './removal';
-import { commissioningPrincipal } from '../commissioning/audit';
-import { WagoCommissioningService } from '../commissioning/service';
+import { WagoDeviceLock } from './device-lock';
 import { WagoCredentialRotationService } from '../credentials/service';
 import { WagoNetworkChangeService } from '../network/service';
 import { WagoService } from './service';
 import { WAGO_PERMISSION } from '../permissions';
-
-export function validateCommissioningAttempt(body: WagoCommissioningAttemptDto, intent: 'installation' | 'recovery') {
-  if (body?.confirmInstall !== true) throw new BadRequestException(`Explicit ${intent} consent is required`);
-  if (!body.temporarySsh?.username?.trim() || !body.temporarySsh.password) {
-    throw new BadRequestException('Temporary SSH username and password are required');
-  }
-  return {
-    confirmInstall: true as const,
-    temporarySsh: { username: body.temporarySsh.username, password: body.temporarySsh.password },
-  };
-}
 
 @Auth(WAGO_PERMISSION)
 @Controller('wago')
 export class WagoControllerApi {
   public constructor(
     @Inject(WagoService) protected readonly wago: WagoService,
-    @Inject(WagoCommissioningService) protected readonly commissioning: WagoCommissioningService,
+    @Inject(WagoDeviceLock) protected readonly lock: WagoDeviceLock,
     @Inject(WagoCredentialRotationService) protected readonly credentialRotation: WagoCredentialRotationService,
     @Inject(Symbol.for('attraccess.plugin.context')) context?: PluginContext,
     @Inject(WagoNetworkChangeService) protected readonly network?: WagoNetworkChangeService,
@@ -226,7 +207,7 @@ export class WagoControllerApi {
     let cleanupFailure: { error: unknown } | undefined;
     await this.audit.run(wagoAuditPrincipal(request), id, action, details, async () => {
       try {
-        await this.commissioning.removeControllerSafely(
+        await this.lock.remove(
           id,
           async (assertOwned, removalOptions) => {
             const hardwareId = await this.wago.remove(id, assertOwned, removalOptions);
@@ -274,189 +255,20 @@ export class WagoControllerApi {
       });
     }
     const settings = await this.wago.getSettings();
-    return this.commissioning.operateControllerSafely(
-      id,
-      (_assertOwned, guard) =>
-        this.credentialRotation.rotate(
-          id,
-          settings.operationalPrefix,
-          wagoAuditPrincipal(request),
-          guard,
-          body.retry === true,
-        ),
-      true,
+    return this.lock.operate(id, (guard) =>
+      this.credentialRotation.rotate(
+        id,
+        settings.operationalPrefix,
+        wagoAuditPrincipal(request),
+        guard,
+        body.retry === true,
+      ),
     );
   }
 
   @Get('controllers/:id/credentials/rotation')
   credentialRotationStatus(@Param('id', ParseIntPipe) id: number) {
     return this.credentialRotation.status(id);
-  }
-
-  @Post('controllers/:id/credentials/manual/complete')
-  @NotAnMcpTool('Credential flow: PLC credentials and commissioning')
-  completeManualCredentials(
-    @Param('id', ParseIntPipe) id: number,
-    @Body() body: { name?: string; verifier?: string; username?: string; password?: string },
-    @Req() request: AuthenticatedRequest,
-  ) {
-    const principal = wagoAuditPrincipal(request);
-    if (
-      !body ||
-      Object.keys(body).some((key) => !['name', 'verifier', 'username', 'password'].includes(key)) ||
-      typeof body.name !== 'string' ||
-      !body.name ||
-      typeof body.verifier !== 'string' ||
-      !body.verifier ||
-      typeof body.username !== 'string' ||
-      !body.username ||
-      typeof body.password !== 'string' ||
-      !body.password
-    )
-      throw new BadRequestException('Controller name, physical verifier and provisioned credentials are required');
-    const input = { name: body.name, verifier: body.verifier, username: body.username, password: body.password };
-    return this.commissioning.operateControllerSafely(id, (assertOwned) =>
-      this.wago.completeManualCredentials(id, input, principal, assertOwned),
-    );
-  }
-
-  @Post('controllers/:id/claim')
-  @NotAnMcpTool('Credential flow: delivers broker credentials to the PLC')
-  claim(@Param('id', ParseIntPipe) id: number, @Body() body: WagoClaimDto, @Req() request: AuthenticatedRequest) {
-    return this.audit.run(wagoAuditPrincipal(request), id, 'claim', {}, () =>
-      this.wago.claim(id, body.name ?? '', body.verifier ?? '', body.mqttServerId),
-    );
-  }
-
-  @Post('commissioning/sessions/:id/enrollment/restart')
-  @NotAnMcpTool('Credential flow: PLC credentials and commissioning')
-  restartEnrollment(
-    @Param('id', ParseIntPipe) id: number,
-    @Body() body: WagoCommissioningAttemptDto,
-    @Req() request: AuthenticatedRequest,
-  ) {
-    return this.commissioning.restartEnrollment(
-      id,
-      validateCommissioningAttempt(body, 'installation'),
-      commissioningPrincipal(request),
-    );
-  }
-
-  @Delete('commissioning/sessions/:id')
-  async removeCommissioningSession(@Param('id', ParseIntPipe) id: number) {
-    await this.commissioning.remove(id);
-  }
-
-  @Post('commissioning/sessions/:id/revoke')
-  revokeCommissioningSession(@Param('id', ParseIntPipe) id: number) {
-    return this.commissioning.revoke(id);
-  }
-
-  @Post('commissioning/sessions/:id/management/:action')
-  @NotAnMcpTool('Credential flow: PLC credentials and commissioning')
-  manageSecurity(
-    @Param('id', ParseIntPipe) id: number,
-    @Param('action') action: string,
-    @Body() body: WagoManagementActionDto,
-    @Req() request: AuthenticatedRequest,
-  ) {
-    if (!['inspect', 'review', 'apply', 'recover'].includes(action))
-      throw new BadRequestException('Unknown management action');
-    return this.commissioning.manageSecurity(
-      id,
-      action as Parameters<WagoCommissioningService['manageSecurity']>[1],
-      body,
-      commissioningPrincipal(request),
-    );
-  }
-
-  @Post('commissioning/sessions/:id/platform/:action')
-  @NotAnMcpTool('Credential flow: PLC credentials and commissioning')
-  platformAction(
-    @Param('id', ParseIntPipe) id: number,
-    @Param('action') action: string,
-    @Body() body: WagoPlatformActionDto,
-    @Req() request: AuthenticatedRequest,
-  ) {
-    if (!['inspect', 'activate', 'recover'].includes(action)) throw new BadRequestException('Unknown platform action');
-    return this.commissioning.platform(
-      id,
-      action as Parameters<WagoCommissioningService['platform']>[1],
-      body,
-      commissioningPrincipal(request),
-    );
-  }
-
-  @Get('commissioning/sessions/:id/management')
-  managementStatus(@Param('id', ParseIntPipe) id: number) {
-    return this.commissioning.managementStatus(id);
-  }
-
-  @Get('commissioning/sessions/:id/verification')
-  commissioningVerification(@Param('id', ParseIntPipe) id: number) {
-    return this.commissioning.verification(id);
-  }
-
-  @Post('commissioning/sessions/:id/recover')
-  @NotAnMcpTool('Credential flow: PLC credentials and commissioning')
-  recoverCommissioningSession(
-    @Param('id', ParseIntPipe) id: number,
-    @Body() body: WagoCommissioningAttemptDto,
-    @Req() request: AuthenticatedRequest,
-  ) {
-    return this.commissioning.recover(
-      id,
-      validateCommissioningAttempt(body, 'recovery'),
-      commissioningPrincipal(request),
-    );
-  }
-
-  @Post('commissioning/sessions/:id/deliver')
-  @NotAnMcpTool('Credential flow: PLC credentials and commissioning')
-  deliverCommissioningSession(
-    @Param('id', ParseIntPipe) id: number,
-    @Body() body: WagoCommissioningAttemptDto,
-    @Req() request?: AuthenticatedRequest,
-  ) {
-    return this.commissioning.deliver(
-      id,
-      validateCommissioningAttempt(body, 'installation'),
-      commissioningPrincipal(request),
-    );
-  }
-
-  @Post('commissioning/sessions/:id/confirm-host-key')
-  @NotAnMcpTool('Credential flow: PLC credentials and commissioning')
-  confirmCommissioningHostKey(@Param('id', ParseIntPipe) id: number, @Body() body: WagoConfirmHostKeyDto) {
-    return this.commissioning.confirmHostKey(
-      id,
-      body.hostKeyFingerprint,
-      body.trustMethod,
-      body.physicalIdentityConfirmed,
-    );
-  }
-
-  @Post('commissioning/sessions')
-  @NotAnMcpTool('Credential flow: PLC credentials and commissioning')
-  createCommissioningSession(@Body() body: WagoCreateSessionDto, @Req() request?: AuthenticatedRequest) {
-    return this.commissioning.create(
-      {
-        mqttServerId: body.mqttServerId,
-        targetHost: body.targetHost ?? '',
-        name: body.name,
-      },
-      commissioningPrincipal(request),
-    );
-  }
-
-  @Get('commissioning/sessions')
-  commissioningSessions(@Query('limit') limit?: string, @Query('offset') offset?: string) {
-    return this.commissioning.list(Number(limit), Number(offset));
-  }
-
-  @Get('commissioning/support')
-  commissioningSupport() {
-    return this.commissioning.support();
   }
 
   @Post('settings')

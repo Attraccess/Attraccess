@@ -23,7 +23,8 @@ im Browser in Betrieb, benennen seine Ein- und Ausgänge, lesen Modbus-Zähler u
   [Plugins installieren](plugins/installing-plugins.md#lizenz-fehlt).
 - Attraccess 2.1.0-beta.0 oder neuer und das Plugin `wago`, installiert wie unter
   [Plugins installieren](plugins/installing-plugins.md) beschrieben. Es benötigt die Berechtigungen `PLUGIN_STORAGE`,
-  `ACCESS_MQTT_SERVERS`, `TRIGGER_FLOWS`, `MANAGE_SECRETS` und `PUBLISH_SCADA_DATA`.
+  `ACCESS_MQTT_SERVERS`, `TRIGGER_FLOWS`, `MANAGE_SECRETS`, `PUBLISH_SCADA_DATA`, `SEND_NOTIFICATIONS` (teilt der Person,
+  die eine Einrichtung gestartet hat, deren Ausgang mit) und `READ_USERS` (liest die Sprache dieser Person).
 - Das Upgrade einer 1.x-Installation (SQLite) übernimmt die Daten des Plugins nicht: Das Plugin startet auf
   PostgreSQL leer und muss neu eingerichtet werden (siehe
   [Umzug von SQLite auf PostgreSQL](installation/updating.md#umzug-von-sqlite-auf-postgresql)).
@@ -39,7 +40,7 @@ im Browser in Betrieb, benennen seine Ein- und Ausgänge, lesen Modbus-Zähler u
 - WAGO hat keinen Eintrag in der Seitenleiste. Ein Controller ist ein Gerät wie jedes andere, mit der üblichen
   [Geräteseite](devices/overview.md#die-seite-eines-geräts) unter `/devices/wago/<id>`. **Geräte** → **Alle Geräte** mit dem
   Filter **Herkunft** = **WAGO** listet die Controller (die alte Adresse `/wago` öffnet sie). **Gerät hinzufügen** →
-  **WAGO-CC100-Controller** nimmt einen Controller in Betrieb oder registriert ihn.
+  **WAGO-Steuerung** richtet einen Controller ein.
 - Die Geräteseite hat die Tabs **Übersicht** (Live-Werte, Testaktionen), **Einstellungen** (**Allgemein**, die Karte
   **Controller** mit Details, Software, Netzwerk und Entfernen), **Flows**, **Konfiguration · WAGO** (die Frontplatte: Eingänge,
   Ausgänge und Modbus-Geräte) und **Verlauf · WAGO** (Revisionen, Ablehnungen, Zurücksetzen). Der Standard-MQTT-Server für neue

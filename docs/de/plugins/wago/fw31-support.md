@@ -9,9 +9,8 @@ Jede CC100-Variante, die Attraccess in Betrieb nimmt (`751-9301`, `751-9401`, `7
 [unterstützte Controller-Varianten](plugins/wago/cc100-commissioning.md#unterstützte-controller-varianten)),
 muss die Firmware **04.09.01(31)** oder **04.10.06(32)** ausführen. Dieselbe Regel gilt für alle
 Varianten, nicht eine je Variante. Beide Firmwares liefern dieselbe `/etc/os-release` aus; nur
-`/etc/REVISIONS` unterscheidet sie. Die Bereitstellung lehnt jede andere Firmware ab und nennt
-die gefundene und die akzeptierten Versionen; aktualisieren Sie den Controller, starten Sie ihn neu
-und beginnen Sie eine neue Inbetriebnahmesitzung. Die Servereinstellung `WAGO_CC100_FIRMWARE_BASELINE`
+`/etc/REVISIONS` unterscheidet sie. Die Einrichtung lehnt jede andere Firmware ab, bevor sie etwas
+ändert; aktualisieren Sie den Controller, starten Sie ihn neu und versuchen Sie es erneut. Die Servereinstellung `WAGO_CC100_FIRMWARE_BASELINE`
 bleibt `31`: Sie nennt die älteste akzeptierte Firmware-Generation, und Firmware 32 wird darunter
 akzeptiert.
 
@@ -37,11 +36,11 @@ fehlende Register und unabhängige Ausgangsschreiber schlagen weiterhin geschlos
 [Plattformvertrag](plugins/wago/commissioning-platform.md) und die
 [Anleitung für Betreiber](plugins/wago/cc100-commissioning.md).
 
-Die Bereinigung gleicht die fehlgeschlagene Installation und ihre Zugangsdaten ab; sie macht die
-destruktive Übernahme nicht rückgängig und aktiviert CODESYS nicht wieder. Integritätsjournale, gepinntes
-SSH, prüfsummengeprüfte Offline-Artefakte, TLS-Registrierung, frische Zugangsdaten/Zustimmung bei
-Wiederholung und die Wiederherstellung des Verwaltungszugangs bleiben erforderlich. Die vollständige
-Härtung der Verwaltung ist davon getrennt; eine erfolgreiche Installation stellt sie nicht her.
+**Erneut versuchen** und **Einrichtung abbrechen** entfernen die fehlgeschlagene Installation und ihre Zugangsdaten; sie
+machen die destruktive Übernahme nicht rückgängig und aktivieren CODESYS nicht wieder. Integritätsjournale, gepinntes SSH,
+prüfsummengeprüfte Offline-Artefakte, TLS-Registrierung und neue einmalige MQTT-Zugangsdaten für jeden Versuch bleiben
+erforderlich. Als letzten Schritt beendet die Einrichtung die SSH-Anmeldung mit Passwort und lässt nur ihren verwalteten
+Zugang übrig.
 
 Die folgenden Abschnitte bleiben als Entscheidungshistorie erhalten. Sie sind keine
 Anweisungen für den aktuellen Betreiber-Ablauf. Prüfungen der Quellkompatibilität bleiben erforderlich;
@@ -62,12 +61,9 @@ Die spätere Korrektur der Spezifikation löst außerdem die zwischenzeitliche A
 nach jedem Supervisor-Fehler aufzurufen. Ein gewöhnlicher Neustart nur des Daemons erlaubt einen
 geprüften Start nur, solange die Aktivierung vorhanden bleibt. Die Eindämmung entfernt diese Aktivierung;
 der Hook-Aufruf `start` endet derzeit mit `0`, ohne neu zu starten, und ein Neustart hebt die Sperre
-nicht auf. Aktuelle geführte Sitzungen behalten die mit Token versehene
-[Bereinigungs-/Neuinbetriebnahmeroute des
-Assistenten](plugins/wago/cc100-commissioning.md#wiederherstellung-nach-dauerhaft-gesperrter-eindämmung):
-Bereinigung, dann eine noch nicht registrierte Installation erneut versuchen oder die bestehende
-Registrierung entfernen und neu in Betrieb nehmen. Nur die Installation stellt die Aktivierung wieder
-her; es gibt weder eine manuelle Marker-Erstellung noch einen UI-/API-Vorgang zum erneuten Aktivieren.
+nicht auf. Zur Wiederherstellung [entfernen Sie die Steuerung und richten sie neu
+ein](plugins/wago/cc100-commissioning.md#wiederherstellung-nach-dauerhaft-gesperrter-eindämmung); nur eine Installation
+stellt die Aktivierung wieder her, und es gibt weder eine manuelle Marker-Erstellung noch ein erneutes Aktivieren.
 Fehlender Wiederherstellungsbesitz oder eine nicht verifizierte Bereinigung bleibt ein Hindernis.
 
 Der Host-Schutz lehnt Kollisionen von Konten/Gruppen mit UID/GID 10001, fremde Prozesse
@@ -90,7 +86,7 @@ Container-Rechte, exakte Mounts digitaler Register und Prüfungen auf konkurrier
 Sowohl ein laufender CODESYS-Prozess als auch sein gespeicherter Boot-Link `S98_runtime` blockieren
 die Installation, ohne SPS-Daten zu verändern.
 
-Die Verwaltungsoberfläche unterstützt additive Schlüssel für ein vorhandenes Nicht-Root-OpenSSH-Konto
+Die Verwaltungsoberfläche früherer Releases unterstützte additive Schlüssel für ein vorhandenes Nicht-Root-OpenSSH-Konto
 oder einen **Dropbear-2025.88**-Peer (Firmware 31) bzw. **Dropbear-2025.89**-Peer (Firmware 32), der auf derselben erfolgreich authentifizierten,
 gepinnten SSH-Verbindung identifiziert wurde. Der Identifikationsdatensatz von OpenSSH wird im Speicher geparst
 und verworfen; fehlende, doppelte oder widersprüchliche Datensätze bleiben unbekannt. Der Zugriff auf die ausführbare Datei von Root-Prozessen

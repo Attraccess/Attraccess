@@ -1,18 +1,12 @@
 import { PluginContext } from '@attraccess/plugins-backend-sdk';
 import { BuildRuntimeArtifact } from '../artifacts/build';
-import { WagoCommissioningReadiness } from '../../commissioning/readiness/readiness';
+import { WagoCommissioningReadiness } from '../readiness/readiness';
+import { revisionRow } from '../../rows.test-utils';
 import type { WagoCommissioningSessionRow } from '../../storage';
 import type { WagoTestStorage } from '../../storage/testing';
-import { commissioningVerification } from '../../commissioning/sessions/verification';
 import { WagoDeviceOperations } from '../device-operations';
 import { WagoManagedRuntimeService } from './service';
-import {
-  required,
-  resetTestFixture,
-  seedAwaitingVerificationSession,
-  seedClaimedController,
-  storedEnvelope,
-} from './setup.test-fixture';
+import { required, resetTestFixture, seedClaimedController, storedEnvelope } from './setup.test-fixture';
 import { managedSsh } from './transport/ssh';
 import { WagoRuntimeArtifactsService } from '../artifacts/service';
 import { WagoService } from '../../controllers/service';
@@ -44,11 +38,15 @@ jest.mock('../../controllers/service', () => ({ WagoService: class {} }));
 
 jest.mock('../artifacts/service', () => ({ WagoRuntimeArtifactsService: class {} }));
 
-jest.mock('../../commissioning/readiness/readiness', () => ({ WagoCommissioningReadiness: class {} }));
+jest.mock('../readiness/readiness', () => ({ WagoCommissioningReadiness: class {} }));
 
 jest.mock('./transport/ssh', () => ({ ...jest.requireActual('./transport/ssh'), managedSsh: jest.fn() }));
 
-jest.mock('../../commissioning/sessions/verification', () => ({ commissioningVerification: jest.fn() }));
+jest.mock('./root-login', () => ({
+  rootLoginAccepted: jest.fn(),
+  rootLoginOpen: jest.fn(async () => false),
+  runAsRoot: jest.fn(),
+}));
 
 describe('managed enrolment and durable credential lifecycle', () => {
   let store: WagoTestStorage;
@@ -72,6 +70,9 @@ describe('managed enrolment and durable credential lifecycle', () => {
       hostKeyFingerprint: `SHA256:${'a'.repeat(43)}`,
       hardwareId: `cc100-${id}`,
     }) as WagoCommissioningSessionRow;
+
+  /** The public status of the setup's access, before it is bound to a controller too. */
+  const accessStatus = async () => service['publicStatus'](await service['loadSession'](1));
 
   beforeEach(async () => {
     await resetTestFixture(scope);
@@ -234,6 +235,74 @@ describe('managed enrolment and durable credential lifecycle', () => {
     });
   });
 
+  it('counts a controller as live once a newer heartbeat and a matching connected state arrived', async () => {
+    await store.tables.controllers.insert({
+      id: 1,
+      hardwareId: 'cc100-1',
+      mqttServerId: 2,
+      trustState: 'claimed',
+      pairingCodeHash: 'fixture',
+      protocolVersion: '1.0.0',
+      runtimeVersion: '1.0.0',
+      capabilities: '[]',
+      lastSeenAt: new Date().toISOString(),
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+    });
+    const state = { streamId: 'boot-1', connected: true, hardwareAvailable: true };
+    const observe = jest.fn().mockReturnValue(state);
+    Object.assign(service['wago'], { getSettings: async () => ({ operationalPrefix: 'attraccess/wago' }) });
+    Object.assign(service['readiness'], { observe });
+
+    await expect(service.live(1, 0)).resolves.toBe(false);
+    service['heartbeats'].set(1, { imageId: artifact.imageId, streamId: 'boot-1', receivedAt: 100 } as never);
+    await expect(service.live(1, 100)).resolves.toBe(false);
+    await expect(service.live(1, 50)).resolves.toBe(true);
+    expect(observe).toHaveBeenCalledWith(2, 'cc100-1', 'attraccess/wago');
+    observe.mockReturnValue({ ...state, streamId: 'boot-0' });
+    await expect(service.live(1, 50)).resolves.toBe(false);
+  });
+
+  it('verifies a controller without a configuration once it is connected with working hardware', async () => {
+    await store.tables.controllers.insert({
+      id: 1,
+      hardwareId: 'cc100-1',
+      mqttServerId: 2,
+      trustState: 'claimed',
+      pairingCodeHash: 'fixture',
+      protocolVersion: '1.0.0',
+      runtimeVersion: '1.0.0',
+      capabilities: '[]',
+      lastSeenAt: new Date().toISOString(),
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+    });
+    const state = {
+      streamId: 'boot-1',
+      connected: true,
+      hardwareAvailable: true,
+      configurationAccepted: false,
+      ready: false,
+      timestamp: Date.now(),
+    };
+    Object.assign(service['wago'], { getSettings: async () => ({ operationalPrefix: 'attraccess/wago' }) });
+    Object.assign(service['readiness'], { observe: () => state });
+    service['heartbeats'].set(1, {
+      imageId: artifact.imageId,
+      streamId: 'boot-1',
+      timestamp: Date.now(),
+      receivedAt: Date.now(),
+    } as never);
+    const verify = () =>
+      service['coordinator']['host'].verify(1, null, artifact.imageId, Date.now() - 1_000, AbortSignal.timeout(50));
+
+    await expect(verify()).resolves.toMatchObject({ ready: true });
+
+    // Once a configuration was applied, the controller has to report that it runs it.
+    await store.tables.configurationRevisions.insert(revisionRow({ controllerId: 1, revision: 1, state: 'applied' }));
+    await expect(verify()).rejects.toThrow();
+  });
+
   describe('the image a running controller is told to run', () => {
     const running = `sha256:${'1'.repeat(64)}`;
     const next = `sha256:${'2'.repeat(64)}`;
@@ -369,10 +438,12 @@ describe('managed enrolment and durable credential lifecycle', () => {
     expect(first.recoveryPassword).not.toEqual(second.recoveryPassword);
     expect(rootProbe).toHaveBeenCalledWith(session().targetHost, session().hostKeyFingerprint, first.recoveryPassword);
     // The public status never carries the stored envelope.
-    expect(JSON.stringify(await service.sessionStatus(1))).not.toContain(await storedEnvelope(store, 1));
+    expect(JSON.stringify(await accessStatus())).not.toContain(await storedEnvelope(store, 1));
     expect(await service.recoverPassword(1, principal)).toEqual({ password: first.recoveryPassword });
     expect(await service.status(100)).toEqual({
       sessionId: null,
+      address: null,
+      firmware: null,
       management: 'reenrol_required',
       keyFingerprint: null,
       update: null,
@@ -413,7 +484,7 @@ describe('managed enrolment and durable credential lifecycle', () => {
       return `OK ${header.split(' ')[1]}\n`;
     });
     await expect(service.enrol(session(), async () => 'OK\n', new AbortController().signal)).rejects.toThrow(
-      'Managed SSH setup failed (commit)',
+      'Managed SSH setup failed',
     );
     const before = await storedEnvelope(store);
     jest
@@ -429,7 +500,7 @@ describe('managed enrolment and durable credential lifecycle', () => {
     jest.mocked(managedSsh).mockRejectedValue(new Error('transport output with fixture secret'));
     const execute = jest.fn(async (_script: string) => 'OK\n');
     await expect(service.enrol(session(), execute, new AbortController().signal)).rejects.toThrow(
-      'Managed SSH setup failed (proof)',
+      'Managed SSH setup failed',
     );
     expect(required(await store.tables.managedAccess.get(1))).toMatchObject({
       state: 'recovery_required',
@@ -452,18 +523,6 @@ describe('managed enrolment and durable credential lifecycle', () => {
     expect(result).not.toHaveProperty('privateKey');
   });
 
-  it('selects encrypted recovery access only after proving the pinned root login', async () => {
-    await service.enrol(session(), async () => 'OK\n', new AbortController().signal);
-    const credentials = JSON.parse(decrypt(await storedEnvelope(store)));
-    expect(await service.commissioningRecoveryPassword(session())).toBe(credentials.recoveryPassword);
-    rootProbe.mockResolvedValue(false);
-    expect(await service.commissioningRecoveryPassword(session())).toBeNull();
-    expect(await service.sessionStatus(1)).not.toHaveProperty('password');
-    await expect(
-      service.commissioningRecoveryPassword(Object.assign(session(), { targetHost: '10.77.0.8' })),
-    ).rejects.toThrow('identity changed');
-  });
-
   it('rejects encrypted envelopes copied to another controller/session', async () => {
     await service.enrol(session(), async () => 'OK\n', new AbortController().signal);
     await store.tables.managedAccess.update({ sessionId: 1 }, { fingerprint: `SHA256:${'b'.repeat(43)}` });
@@ -483,7 +542,6 @@ describe('managed enrolment and durable credential lifecycle', () => {
     const status = await service.status(1);
     expect(status.management).toBe('recovery_required');
     expect(JSON.stringify(status)).not.toContain('corrupt-secret-envelope');
-    service.registerRootExecutor(jest.fn());
     await expect(
       service.decommission(1, {
         assertOwned: async () => undefined,
@@ -491,21 +549,6 @@ describe('managed enrolment and durable credential lifecycle', () => {
         deadline: 0,
       }),
     ).rejects.toThrow('reading the stored recovery credentials');
-  });
-
-  it('retains retirement intent and recovery secrets until remote key removal is independently verified', async () => {
-    await service.enrol(session(), async () => 'OK\n', new AbortController().signal);
-    await store.tables.managedAccess.update({ sessionId: 1 }, { controllerId: 1, state: 'managed' });
-    const probe = jest.fn(async () => false);
-    service.registerRetirementProbe(probe);
-    await expect(service.restoreAccess(1, principal)).rejects.toThrow('retirement is unverified');
-    expect((await service.sessionStatus(1)).management).toBe('retiring');
-    await expect(service.retryAccess(1)).rejects.toThrow('cannot be retried');
-    // A restarted request can observe the removal, even after losing its SSH reply.
-    probe.mockResolvedValue(true);
-    await service.restoreAccess(1, principal);
-    expect((await service.sessionStatus(1)).management).toBe('retired');
-    expect(await service.recoverPassword(1, principal)).toEqual({ password: expect.any(String) });
   });
 
   it('shares device ownership across processes and fences expired owners without releasing a successor', async () => {
@@ -531,7 +574,7 @@ describe('managed enrolment and durable credential lifecycle', () => {
     jest.mocked(managedSsh).mockClear();
     await expect(service.retryAccess(1)).rejects.toThrow('cannot be retried');
     expect(jest.mocked(managedSsh)).not.toHaveBeenCalled();
-    expect((await service.sessionStatus(1)).management).toBe('retiring');
+    expect((await accessStatus()).management).toBe('retiring');
     expect(await store.tables.deviceOperations.get(session().hostKeyFingerprint)).toMatchObject({ owner: null });
   });
 
@@ -547,58 +590,9 @@ describe('managed enrolment and durable credential lifecycle', () => {
     jest.mocked(managedSsh).mockClear();
     await expect(service.retryRuntime(1)).rejects.toThrow('management_required');
     expect(jest.mocked(managedSsh)).not.toHaveBeenCalled();
-    expect((await service.sessionStatus(1)).management).toBe('retiring');
+    expect((await accessStatus()).management).toBe('retiring');
     expect(await store.tables.deviceOperations.get(session().hostKeyFingerprint)).toMatchObject({ owner: null });
   });
-
-  it.each(['connection', 'runtime_state', 'enrollment_credentials', 'configuration', 'readiness'] as const)(
-    'explains the %s prerequisite holding up automatic SSH completion without touching SSH',
-    async (reason) => {
-      const current = await seedClaimedController(store);
-      await seedAwaitingVerificationSession({ store, session, principal });
-      await service.enrol(session(), async () => 'OK\n', new AbortController().signal);
-      await store.tables.managedAccess.update({ sessionId: 1 }, { controllerId: 1, state: 'verified' });
-      if (reason !== 'connection')
-        service['heartbeats'].set(1, {
-          imageId: artifact.imageId,
-          streamId: 'boot-new',
-          timestamp: Date.now(),
-          receivedAt: Date.now(),
-        });
-      service['readiness'].observe = jest.fn(() =>
-        reason === 'runtime_state'
-          ? undefined
-          : {
-              timestamp: Date.now(),
-              streamId: 'boot-new',
-              sequence: 1,
-              revision: 1,
-              contentHash: 'a'.repeat(64),
-              connected: true,
-              configurationAccepted: reason !== 'configuration',
-              hardwareAvailable: reason !== 'readiness',
-              ready: reason !== 'configuration' && reason !== 'readiness',
-            },
-      );
-      jest.mocked(commissioningVerification).mockResolvedValue({
-        controllerId: 1,
-        permanentConnection: true,
-        enrollmentRevoked: reason !== 'enrollment_credentials',
-        configurationApplied: reason !== 'configuration',
-        hardwareReadiness: reason === 'readiness' ? 'not_ready' : 'ready',
-        managementHardening: 'unverified',
-        physicalQualification: 'required',
-        ready: false,
-      });
-      jest.mocked(managedSsh).mockClear();
-      expect(await service['completeEnrolment'](current)).toBe(false);
-      expect(await service.status(1)).toMatchObject({
-        management: 'verified',
-        managementSetup: { state: 'waiting', reason },
-      });
-      expect(jest.mocked(managedSsh)).not.toHaveBeenCalled();
-    },
-  );
 
   describe('managed access retry', () => {
     const headers = () => jest.mocked(managedSsh).mock.calls.map(([, , header]) => header.split(' ')[0]);
@@ -622,7 +616,7 @@ describe('managed enrolment and durable credential lifecycle', () => {
       answer({ 'access-status': 'committed\n' });
       await service.retryAccess(1);
       expect(headers()).toEqual(['proof', 'access-status', 'access-policy']);
-      expect((await service.sessionStatus(1)).management).toBe('managed');
+      expect((await accessStatus()).management).toBe('managed');
       expect(rootProbe).not.toHaveBeenCalled();
       expect(await leaseOwner()).toBeNull();
     });
@@ -630,20 +624,20 @@ describe('managed enrolment and durable credential lifecycle', () => {
     it('keeps recovery state when a committed receipt cannot prove the hardened policy', async () => {
       answer({ 'access-status': 'committed\n', 'access-policy': 'FAILED\n' });
       await expect(service.retryAccess(1)).rejects.toThrow('Managed SSH policy is unverified');
-      expect((await service.sessionStatus(1)).management).toBe('recovery_required');
+      expect((await accessStatus()).management).toBe('recovery_required');
       expect(await leaseOwner()).toBeNull();
     });
 
-    it('recommits the managed key through the proven root login while the receipt is open', async () => {
+    it('asks for a new setup while password login is open', async () => {
       answer({ 'access-status': 'open\n' });
-      await service.retryAccess(1);
+      await expect(service.retryAccess(1)).rejects.toThrow('set it up again');
       expect(rootProbe).toHaveBeenCalledWith(
         session().targetHost,
         session().hostKeyFingerprint,
         JSON.parse(decrypt(await storedEnvelope(store))).recoveryPassword,
       );
-      expect(headers()).toEqual(['proof', 'access-status', 'access-key-commit', 'proof']);
-      expect((await service.sessionStatus(1)).management).toBe('verified');
+      expect(headers()).toEqual(['proof', 'access-status']);
+      expect((await accessStatus()).management).toBe('recovery_required');
       expect(await leaseOwner()).toBeNull();
     });
 
@@ -655,7 +649,7 @@ describe('managed enrolment and durable credential lifecycle', () => {
       rootProbe.mockResolvedValue(rootLogin);
       await expect(service.retryAccess(1)).rejects.toThrow('Wait for the SSH-policy watchdog');
       expect(headers()).toEqual(['proof', 'access-status']);
-      expect((await service.sessionStatus(1)).management).toBe('recovery_required');
+      expect((await accessStatus()).management).toBe('recovery_required');
       expect(await leaseOwner()).toBeNull();
     });
 
@@ -683,7 +677,7 @@ describe('managed enrolment and durable credential lifecycle', () => {
       });
       await expect(service.retryAccess(1)).rejects.toThrow('pending MQTT/address change');
       expect(managedSsh).not.toHaveBeenCalled();
-      expect((await service.sessionStatus(1)).management).toBe('recovery_required');
+      expect((await accessStatus()).management).toBe('recovery_required');
       expect(await leaseOwner()).toBeNull();
     });
   });

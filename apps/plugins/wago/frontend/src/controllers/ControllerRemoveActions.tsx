@@ -24,7 +24,7 @@ export function ControllerRemoveActions({ controller, onRemoved }: ControllerRem
   const name = controller.name ?? controller.hardwareId;
   const claimed = controller.trustState === 'claimed';
   // Without managed SSH access (the same lookup the cleanup uses) removing cannot clean up the device.
-  const runtimeStatus = useRuntimeStatus(claimed ? { controller } : null).data;
+  const runtimeStatus = useRuntimeStatus(claimed ? controller : null).data;
   const unmanaged = claimed && runtimeStatus?.management === 'reenrol_required';
   const removeMutation = useRemoveControllerMutation();
   const manual = useManualRevocationRemoval(controller.id);

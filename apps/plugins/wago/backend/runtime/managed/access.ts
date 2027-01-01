@@ -1,6 +1,6 @@
 import { WagoManagedAccess } from './access.entity';
 
-import { randomBytes, createHash, randomUUID } from 'node:crypto';
+import { randomBytes, createHash } from 'node:crypto';
 
 import { RuntimeUpdateError } from '../update/coordinator';
 
@@ -8,19 +8,15 @@ import { managedSsh } from './transport/ssh';
 
 import { Credentials } from './contracts';
 
-import { ConflictException, NotFoundException } from '@nestjs/common';
+import { ConflictException } from '@nestjs/common';
 
-import { restoreManagementKey } from '../../management/key';
+import { restoreManagementKey } from './key';
 
 import { MANAGED_HELPER_PROTOCOL, installerPublicKey, signInstaller } from './provisioning/installer';
 
 import { managedHostHelper } from './provisioning/helper';
 
 import { type BuildRuntimeArtifact } from '../artifacts/build';
-
-import { type PluginAuditPrincipal } from '@attraccess/plugins-backend-sdk';
-
-import { WagoCommissioningSession } from '../../commissioning/sessions/session.entity';
 
 import { WagoManagedRuntimeEnrollment } from './enrollment';
 
@@ -35,6 +31,7 @@ import {
 } from '../decommission';
 
 import { decommissionFailure, noManagedAccessFailure } from '../decommission-failure';
+import { rootLoginAccepted, runAsRoot } from './root-login';
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -164,12 +161,10 @@ export abstract class WagoManagedRuntimeAccess extends WagoManagedRuntimeEnrollm
         await this.setActiveState(sessionId, 'managed');
       } else if (
         status === 'open\n' &&
-        this.rootProbe &&
-        (await this.rootProbe(access.host, access.fingerprint, this.credentials(access).recoveryPassword))
+        (await rootLoginAccepted(access.host, access.fingerprint, this.credentials(access).recoveryPassword))
       ) {
-        await this.setActiveState(sessionId, 'verified');
-        await this.connection(access, `access-key-commit ${access.token}`, operation.signal);
-        await this.prove(access, operation.signal);
+        // Securing it again takes a restart, which only a setup does.
+        throw new ConflictException('Password login is open on this controller. Remove it and set it up again');
       } else throw new ConflictException('Wait for the SSH-policy watchdog to restore access before retrying');
     } finally {
       clearTimeout(timer);
@@ -179,53 +174,6 @@ export abstract class WagoManagedRuntimeAccess extends WagoManagedRuntimeEnrollm
     this.wake();
   }
 
-  async restoreAccess(sessionId: number, principal: PluginAuditPrincipal): Promise<void> {
-    const access = await this.loadSession(sessionId);
-    if (!access || !this.rootProbe || !this.retirementProbe)
-      throw new NotFoundException('Managed recovery access not found');
-    if (access.controllerId) await this.assertUpdateSettled(access.controllerId);
-    const owner = randomBytes(16).toString('hex');
-    if (!(await this.operations.acquire(access.fingerprint, owner, Date.now(), Date.now() + 60_000)))
-      throw new ConflictException('Controller is busy');
-    const operation = new AbortController();
-    const timer = setTimeout(() => operation.abort(), 50_000).unref();
-    const operationId = randomUUID();
-    let attempted = false;
-    try {
-      if (access.controllerId) await this.assertUpdateSettled(access.controllerId);
-      await this.securityAudit(sessionId, 'security_recover', principal, operationId, 'attempted');
-      attempted = true;
-      // Retire automatic access durably before restoring bootstrap policy. A
-      // restarted reconciler must not immediately harden it again during recovery.
-      await this.access.update({ sessionId }, { state: 'retiring' });
-      const password = this.credentials(access).recoveryPassword;
-      // An interrupted key removal may have succeeded. Verify its durable remote
-      // result through restored pinned root access before trying the old key again.
-      if (!(await this.retirementProbe(access.host, access.fingerprint, password))) {
-        await this.connection(access, `access-restore ${access.token}`, operation.signal);
-        if ((await this.awaitRootLogin(access, [password], operation.signal, 30_000)) === null)
-          throw new ConflictException('Bootstrap SSH restoration is unverified; retry administrator recovery');
-        await this.operations.assertOwned(access.fingerprint, owner);
-        await this.connection(access, `access-retire ${access.token}`, operation.signal).catch(() => undefined);
-      }
-      if (!(await this.retirementProbe(access.host, access.fingerprint, password)))
-        throw new ConflictException('Managed key retirement is unverified; retry administrator recovery');
-      await this.operations.assertOwned(access.fingerprint, owner);
-      await this.access.update({ sessionId }, { state: 'retired' });
-      await this.securityAudit(sessionId, 'security_recover', principal, operationId, 'succeeded');
-    } catch (error) {
-      if (attempted)
-        await this.securityAudit(sessionId, 'security_recover', principal, operationId, 'failed').catch(
-          () => undefined,
-        );
-      throw error;
-    } finally {
-      clearTimeout(timer);
-      operation.abort();
-      await this.operations.release(access.fingerprint, owner);
-    }
-  }
-
   /**
    * Undoes the commissioning on the device: runtime, managed SSH and root password (see ../decommission). The caller
    * holds the controller's operation lock. Every step can run again, so a failed removal is simply retried.
@@ -233,8 +181,6 @@ export abstract class WagoManagedRuntimeAccess extends WagoManagedRuntimeEnrollm
   async decommission(controllerId: number, guard: CommissioningOperationGuard): Promise<void> {
     const access = await this.latestAccess(controllerId);
     if (!access) throw noManagedAccessFailure();
-    if (!this.rootProbe || !this.rootExecutor)
-      throw decommissionFailure('looking up the managed SSH access of this controller');
     let recoveryPassword: string;
     try {
       recoveryPassword = this.credentials(access).recoveryPassword;
@@ -251,7 +197,7 @@ export abstract class WagoManagedRuntimeAccess extends WagoManagedRuntimeEnrollm
     }
     const run = async (step: string, script: string, login = password) => {
       await guard.assertOwned();
-      const output = await this.rootExecutor!(access.host, access.fingerprint, login, script).catch(() => '');
+      const output = await runAsRoot(access.host, access.fingerprint, login, script).catch(() => '');
       // Bootstrap SSH is back, so an earlier step or attempt may already have changed the CC100.
       if (output !== 'OK\n') throw decommissionFailure(step, true);
     };
@@ -263,19 +209,29 @@ export abstract class WagoManagedRuntimeAccess extends WagoManagedRuntimeEnrollm
 
   /**
    * Returns the root password that bootstrap SSH accepts, or null. A hardened controller first restores that policy
-   * through the managed key; one that an earlier attempt already cleaned up accepts a password right away.
+   * through the managed key; one that an earlier attempt already cleaned up accepts a password right away. `host` is
+   * where the controller is now, when its address changed.
    */
-  private async restoreBootstrapLogin(
+  async restoreBootstrapLogin(
     access: WagoManagedAccess,
     recoveryPassword: string,
     guard: CommissioningOperationGuard,
+    host = access.host,
   ): Promise<string | null> {
-    const restoring = await this.connection(access, `access-restore ${access.token}`, guard.signal).then(
+    // Whatever becomes of the request, this access is no longer known to be the only way in.
+    await this.access.update({ sessionId: access.sessionId, state: 'managed' }, { state: 'recovery_required' });
+    const restoring = await this.connection(
+      access,
+      `access-restore ${access.token}`,
+      guard.signal,
+      undefined,
+      host,
+    ).then(
       () => true,
       () => false,
     );
     return this.awaitRootLogin(
-      access,
+      { host, fingerprint: access.fingerprint },
       [recoveryPassword, WAGO_STOCK_ROOT_PASSWORD],
       guard.signal,
       restoring ? 30_000 : 0,
@@ -288,7 +244,7 @@ export abstract class WagoManagedRuntimeAccess extends WagoManagedRuntimeEnrollm
    * or null. Without a wait it probes once, for a controller whose bootstrap SSH is already back.
    */
   private async awaitRootLogin(
-    access: WagoManagedAccess,
+    access: Pick<WagoManagedAccess, 'host' | 'fingerprint'>,
     candidates: string[],
     signal: AbortSignal,
     wait: number,
@@ -300,7 +256,7 @@ export abstract class WagoManagedRuntimeAccess extends WagoManagedRuntimeEnrollm
     while (!signal.aborted) {
       await assertOwned();
       for (const candidate of candidates)
-        if (await this.rootProbe!(access.host, access.fingerprint, candidate)) return candidate;
+        if (await rootLoginAccepted(access.host, access.fingerprint, candidate)) return candidate;
       if (Date.now() >= deadline) break;
       await sleep(1000);
     }
@@ -333,28 +289,5 @@ export abstract class WagoManagedRuntimeAccess extends WagoManagedRuntimeEnrollm
     } catch {
       throw decommissionFailure('updating the SSH restore helper');
     }
-  }
-
-  /** Used only inside an audited commissioning recovery and its device lock.
-   * A failed FW31 preflight may leave the factory password unchanged, so prove
-   * the encrypted recovery login before selecting it. Never disclose it to UI.
-   */
-  async commissioningRecoveryPassword(session: WagoCommissioningSession): Promise<string | null> {
-    const access = await this.loadSession(session.id);
-    if (!access || !this.rootProbe || !['pending', 'verified', 'recovery_required'].includes(access.state)) return null;
-    const credentials = this.credentials(access);
-    if (
-      access.host !== session.targetHost ||
-      access.fingerprint !== session.hostKeyFingerprint ||
-      credentials.hardwareId !== session.hardwareId
-    )
-      throw new ConflictException('Managed recovery identity changed; check the saved controller identity.');
-    return (await this.rootProbe(access.host, access.fingerprint, credentials.recoveryPassword))
-      ? credentials.recoveryPassword
-      : null;
-  }
-
-  async hasAccess(sessionId: number): Promise<boolean> {
-    return !!(await this.access.get(sessionId));
   }
 }

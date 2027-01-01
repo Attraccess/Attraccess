@@ -5,8 +5,9 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-li
 import type { ReactNode } from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { CommissioningSession, WagoController } from '../api/client';
-import { controller, createQueryClient, resetWagoApi, session, wagoApi as api } from './wagoController.test-fixture';
+import type { SetupView } from '../../../shared/setup';
+import type { WagoController } from '../api/client';
+import { controller, createQueryClient, resetWagoApi, wagoApi as api } from './wagoController.test-fixture';
 import { WagoControllerSection } from './WagoControllerSection';
 
 const navigate = vi.hoisted(() => vi.fn());
@@ -18,23 +19,6 @@ vi.mock('react-router-dom', async (importOriginal) => ({
   useNavigate: () => navigate,
 }));
 vi.mock('../diagnostics/diagnostics', () => ({ useWagoDiagnostics: () => ({ data: undefined }) }));
-vi.mock('../commissioning/CommissioningModal', () => ({
-  CommissioningModal: ({
-    isOpen,
-    session,
-    onConfigure,
-  }: {
-    isOpen: boolean;
-    session: CommissioningSession | null;
-    onConfigure: (id: number) => void;
-  }) =>
-    isOpen ? (
-      <div role="region" aria-label="Commissioning">
-        <p>Commissioning {session?.state}</p>
-        <button onClick={() => onConfigure(1)}>Finish commissioning</button>
-      </div>
-    ) : null,
-}));
 
 let client: QueryClient;
 beforeEach(() => {
@@ -59,9 +43,9 @@ function Providers({ children }: { children: ReactNode }) {
 }
 
 /** The Settings card of the controller, as the device page renders it. */
-async function mount(row: WagoController = controller, sessions: CommissioningSession[] = [session]) {
+async function mount(row: WagoController = controller, setups: SetupView[] = []) {
   api.listControllers.mockResolvedValue([row]);
-  api.listCommissioningSessions.mockResolvedValue(sessions);
+  api.listSetups.mockResolvedValue(setups);
   const view = render(
     <Providers>
       <WagoControllerSection deviceId={String(row.id)} />
@@ -205,7 +189,6 @@ describe('removal', () => {
   it('uses natural German labels for enrollment and removal', async () => {
     useTranslationState.setState({ language: 'de' });
     api.listControllers.mockResolvedValue([controller]);
-    api.listCommissioningSessions.mockResolvedValue([session]);
     render(
       <Providers>
         <WagoControllerSection deviceId="1" />

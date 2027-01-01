@@ -2,6 +2,9 @@ import { PluginStorageUniqueViolation } from '@attraccess/plugins-backend-sdk';
 import type { WagoStorage } from '../storage';
 import { leaseEnd } from '../storage/lease';
 
+/** The lease of a setup. The host key of a controller changes during it, so the address names the lease. */
+export const setupLock = (address: string) => `setup:${address}`;
+
 /**
  * Lease table shared by commissioning, managed SSH and runtime updates, keyed by pinned device identity. Every state
  * transition is a compare-and-set `update`, so two replicas never both own a device.
@@ -27,6 +30,10 @@ export class WagoDeviceOperations {
       { owner, leaseUntil: new Date(until) },
     );
     return claimed === 1;
+  }
+  /** Extends a held lease; false when another owner took it over. */
+  async renew(fingerprint: string, owner: string, until: number): Promise<boolean> {
+    return (await this.table.update({ fingerprint, owner }, { leaseUntil: new Date(until) })) === 1;
   }
   async assertOwned(fingerprint: string, owner: string, now = Date.now()): Promise<void> {
     const row = await this.table.findOne({ where: { fingerprint, owner } });

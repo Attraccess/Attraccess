@@ -1,8 +1,7 @@
 import { wagoRuntimeSupervisorLaunchShell } from '../runtime/supervisor';
 import { boundedReceiver } from '../runtime/update/shell';
 import { wagoShellFilesystemGuard } from '../host/shell/filesystem';
-
-export const quote = (value: string) => `'${value.replaceAll("'", "'\\''")}'`;
+import { shellQuote } from '../ssh/quote';
 
 /** Fixed program run using Node from the installed image, never supplied by an SSH
  * client. The temporary container has no hardware or network access. Only this
@@ -121,7 +120,7 @@ export function networkChangeShell(action: 'apply' | 'ack' | 'release', testRoot
   return `(
 set -eu
 umask 077
-root=${quote(testRoot)}
+root=${shellQuote(testRoot)}
 config="$root/etc/attraccess-wago"
 data="$root/var/lib/attraccess-wago"
 tx="$root/var/lib/attraccess-wago-network-transaction"
@@ -183,7 +182,7 @@ docker() { timeout -k 5 45 docker --host unix:///var/run/docker.sock "$@"; }
 if test ! -e "$tx" && test ! -L "$tx"; then
   stage=$(mktemp -d "$root/var/lib/attraccess-wago-network-stage.XXXXXX")
   trap 'rm -rf "$stage"' EXIT
-  timeout -k 5 30 sh -c ${quote(boundedReceiver)} sh "$stage/payload" "$((bytes + 1))" "$wago_stat_mode" || fail 'MQTT payload transfer failed'
+  timeout -k 5 30 sh -c ${shellQuote(boundedReceiver)} sh "$stage/payload" "$((bytes + 1))" "$wago_stat_mode" || fail 'MQTT payload transfer failed'
   test "$(stat -c '%s' "$stage/payload")" = "$bytes" || fail 'MQTT payload size mismatch'
   printf '%s  %s\\n' "$digest" "$stage/payload" | sha256sum -c - >/dev/null || fail 'MQTT payload checksum mismatch'
   docker inspect attraccess-wago > "$stage/container.json"
@@ -195,7 +194,7 @@ else
   # Consume and verify retries, never silently ignore changed credentials.
   stage=$(mktemp "$config/.network-retry.XXXXXX")
   trap 'rm -f "$stage"' EXIT
-  timeout -k 5 30 sh -c ${quote(boundedReceiver)} sh "$stage" "$((bytes + 1))" "$wago_stat_mode" || fail 'MQTT payload transfer failed'
+  timeout -k 5 30 sh -c ${shellQuote(boundedReceiver)} sh "$stage" "$((bytes + 1))" "$wago_stat_mode" || fail 'MQTT payload transfer failed'
   test "$(stat -c '%s' "$stage")" = "$bytes" || fail 'MQTT payload size mismatch'
   printf '%s  %s\\n' "$digest" "$stage" | sha256sum -c - >/dev/null || fail 'MQTT payload checksum mismatch'
   rm -f "$stage"; trap - EXIT

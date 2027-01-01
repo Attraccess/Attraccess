@@ -15,27 +15,20 @@ it('gives every body its DTO class, except those whose own parser refuses unknow
   expect(bodyClasses(plugin.controllers)).toEqual({
     'WagoControllerApi.acknowledgeRejection': 'WagoRejectionAcknowledgementDto',
     'WagoControllerApi.applyPreset': 'WagoApplyPresetDto',
-    'WagoControllerApi.claim': 'WagoClaimDto',
-    'WagoControllerApi.completeManualCredentials': null,
-    'WagoControllerApi.confirmCommissioningHostKey': 'WagoConfirmHostKeyDto',
     'WagoControllerApi.confirmManualRevocation': null,
-    'WagoControllerApi.createCommissioningSession': 'WagoCreateSessionDto',
-    'WagoControllerApi.deliverCommissioningSession': 'WagoCommissioningAttemptDto',
-    'WagoControllerApi.manageSecurity': 'WagoManagementActionDto',
     'WagoControllerApi.manualCommand': null,
-    'WagoControllerApi.platformAction': 'WagoPlatformActionDto',
     'WagoControllerApi.previewPreset': 'WagoPreviewPresetDto',
     'WagoControllerApi.publishDraft': 'WagoPublishDto',
-    'WagoControllerApi.recoverCommissioningSession': 'WagoCommissioningAttemptDto',
-    'WagoControllerApi.restartEnrollment': 'WagoCommissioningAttemptDto',
     'WagoControllerApi.rollback': 'WagoRollbackDto',
     'WagoControllerApi.rotateCredentials': null,
     'WagoControllerApi.saveDraft': 'WagoSaveDraftDto',
     'WagoControllerApi.setSettings': 'WagoSettingsDto',
     'WagoControllerApi.validateDraft': 'WagoValidateDraftDto',
+    'WagoSetupController.blink': 'WagoSetupLoginDto',
+    'WagoSetupController.check': 'WagoSetupLoginDto',
+    'WagoSetupController.start': 'WagoSetupStartDto',
     'WagoUpdatesController.changeNetwork': null,
     'WagoUpdatesController.recovery': null,
-    'WagoUpdatesController.restore': null,
   });
 });
 
@@ -58,7 +51,7 @@ it('passes the content of a draft on unchanged', async () => {
 
 it.each([
   ['controllers/1/configuration/draft', { snapshot: 'text' }, 'snapshot must be an object'],
-  ['controllers/1/claim', { name: 'Saw', verifier: 1 }, 'verifier must be a string'],
+  ['setup', { address: '192.168.1.10' }, 'name must be a string'],
   ['settings', { defaultMqttServerId: '2' }, 'defaultMqttServerId must be an integer number'],
 ])('refuses a wrong body of %s', async (path, body, message) => {
   const response = await post(path, body).expect(400);
@@ -69,9 +62,7 @@ it.each([
 // A DTO class would have the host drop the unknown key before the handler can refuse it.
 it.each([
   ['controllers/1/credentials/rotate', { confirm: true }],
-  ['controllers/1/credentials/manual/complete', { name: 'Saw', verifier: 'v', username: 'u', password: 'p' }],
-  ['commissioning/sessions/1/root-recovery', { confirm: true }],
-  ['commissioning/sessions/1/managed-access/restore', { confirm: true }],
+  ['setup/1/root-recovery', { confirm: true }],
 ])('refuses an unknown key in the body of %s', async (path, body) => {
   await post(path, { ...body, extra: 1 }).expect(400);
   expect(plugin.service).not.toHaveBeenCalled();

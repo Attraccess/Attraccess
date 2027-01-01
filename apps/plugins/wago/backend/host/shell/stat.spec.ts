@@ -3,14 +3,12 @@ import { chmodSync, linkSync, mkdtempSync, readFileSync, rmSync, statSync, symli
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fw31ShellFixture } from '../../fixtures/fw31-shell-fixture';
-import { wagoDockerProvisionRecoveryScript, wagoHardwareDeploymentReportScript } from '../hardware-deployment';
-import { wagoCommissioningPreparationScript } from '../commissioning-preparation';
+import { wagoHardwareDeploymentPreflightScript } from '../hardware-deployment';
+import { prepareScript } from '../../setup/prepare-script';
+import { CC100_DIGITAL_PROFILE_ID } from '../../../shared/hardware-profile';
 import { wagoHostIoGuardShell } from '../host-io-guard';
-import {
-  runtimeBundleInstallScript,
-  runtimeBundleRecoveryAcknowledgementScript,
-  runtimeBundleRecoveryScript,
-} from '../../runtime/install';
+import { runtimeBundleDeliveryScript } from '../../runtime/delivery';
+import { runtimeRemovalScript } from '../../runtime/decommission';
 import { wagoRuntimeSupervisorAcknowledgeShell, wagoRuntimeSupervisorLaunchShell } from '../../runtime/supervisor';
 import { wagoShellFilesystemGuard } from './filesystem';
 import { wagoShellStat } from './stat';
@@ -350,7 +348,7 @@ it.each(['native', 'terse'] as const)(
   },
 );
 
-it('carries terse-only metadata through inspection, preparation, install, persisted boot and recovery', () => {
+it('carries terse-only metadata through the gate, preparation, install, persisted boot and recovery', () => {
   const fixture = fw31ShellFixture('terse');
   const token = 'a'.repeat(32);
   const image = 'example.invalid/runtime@sha256:' + 'a'.repeat(64);
@@ -360,27 +358,14 @@ it('carries terse-only metadata through inspection, preparation, install, persis
     return result.stdout;
   };
   try {
-    expect(succeeds(wagoHardwareDeploymentReportScript(fixture.root))).toContain('platform=supported');
-    succeeds(wagoCommissioningPreparationScript(token, fixture.root));
+    succeeds(wagoHardwareDeploymentPreflightScript(fixture.root));
+    succeeds(prepareScript(CC100_DIGITAL_PROFILE_ID, fixture.root));
     fixture.file('etc/attraccess-wago/delivery/token', token + '\n');
-    fixture.file('etc/attraccess-wago/runtime.env.next', 'NEW=enrollment');
-    fixture.file('bundle/image-reference', image + '\n');
-    fixture.file('bundle/image.tar', 'fixture image bytes');
-    expect(
-      spawnSync('/usr/bin/tar', [
-        '-cf',
-        join(fixture.root, 'tmp/attraccess-wago-runtime.tar'),
-        '-C',
-        join(fixture.root, 'bundle'),
-        'image-reference',
-        'image.tar',
-      ]).status,
-    ).toBe(0);
-    succeeds(runtimeBundleInstallScript(image, fixture.root));
+    fixture.file('etc/attraccess-wago/delivery/phase', 'staged\n');
+    fixture.file('etc/attraccess-wago/delivery/loaded-image', 'sha256:fixture\n');
+    succeeds(runtimeBundleDeliveryScript(image, 'NEW=enrollment', undefined, token, fixture.root));
     expect(succeeds(`${quote(join(fixture.root, 'etc/rc.d/S99_zz_attraccess_wago'))} cycle`)).toBe('running\n');
-    succeeds(runtimeBundleRecoveryScript(fixture.root));
-    succeeds(runtimeBundleRecoveryAcknowledgementScript(fixture.root, token));
-    succeeds(wagoDockerProvisionRecoveryScript(token, fixture.root));
+    succeeds(runtimeRemovalScript(fixture.root));
   } finally {
     fixture.dispose();
   }
