@@ -116,11 +116,11 @@ export function PasswordPolicyHints({ password, username, email, policy, serverE
             data-satisfied={!isEmpty && rule.satisfied}
           >
             {isEmpty ? (
-              <Circle className="h-4 w-4 text-foreground-400" aria-hidden />
+              <Circle className="h-4 w-4 shrink-0 text-foreground-400" aria-hidden />
             ) : rule.satisfied ? (
-              <Check className="h-4 w-4 text-green-600" aria-hidden />
+              <Check className="h-4 w-4 shrink-0 text-green-600" aria-hidden />
             ) : (
-              <X className="h-4 w-4 text-red-500" aria-hidden />
+              <X className="h-4 w-4 shrink-0 text-red-500" aria-hidden />
             )}
             <span className={!isEmpty && rule.satisfied ? 'text-foreground' : 'text-foreground-500'}>{rule.label}</span>
           </li>
@@ -150,7 +150,7 @@ export function PasswordPolicyHints({ password, username, email, policy, serverE
           <ul className="space-y-1 text-sm text-danger" data-cy="password-policy-server-errors">
             {serverErrors.map((err, idx) => (
               <li key={`${err.code}-${idx}`} className="flex items-center gap-2">
-                <AlertCircle className="h-4 w-4" aria-hidden />
+                <AlertCircle className="h-4 w-4 shrink-0" aria-hidden />
                 <span>{t(`serverErrors.${err.code}` as const, err.params as Record<string, string | number>)}</span>
               </li>
             ))}
