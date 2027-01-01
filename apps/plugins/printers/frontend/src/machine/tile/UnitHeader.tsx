@@ -5,7 +5,6 @@ import { DropletIcon } from 'lucide-react';
 import type { SlotUnit } from '../../../../shared/filament/layout';
 import type { MachineView, MaterialChanger, MaterialSlot } from '../../api';
 import { usePrinterTranslations } from '../../i18n';
-import { ColorDot } from '../../shared/ColorDot';
 import { isReady } from '../../../../shared/machine/canHandle';
 
 type Unit = SlotUnit<MaterialSlot, MaterialChanger>;
@@ -29,7 +28,7 @@ export function UnitHeader({
   const drying = changer?.drying;
   const mayDry = drying && view.rights.control && view.controllable && view.capabilities.includes('drying');
   return (
-    <div className="pr:flex pr:min-h-9 pr:items-center pr:gap-2 pr:px-1 pr:text-[13px]">
+    <div className="pr:flex pr:min-h-9 pr:flex-wrap pr:items-center pr:gap-x-2 pr:gap-y-1 pr:px-1 pr:text-[13px]">
       {units.length > 1 ? (
         <ToggleButtonGroup
           size="sm"
@@ -38,17 +37,21 @@ export function UnitHeader({
           disallowEmptySelection
           selectedKeys={[unit.key]}
           onSelectionChange={(keys) => onSwitch(String([...keys][0]))}
-          className="pr:min-w-0 pr:overflow-x-auto"
+          className="pr:max-w-full pr:overflow-x-auto"
           data-cy="printers-units"
         >
           {units.map((item) => {
             const active = item.slots.find((slot) => slot.active);
             return (
-              <ToggleButton key={item.key} id={item.key} className="pr:px-2 pr:whitespace-nowrap">
+              <ToggleButton key={item.key} id={item.key} className="pr:relative pr:px-2 pr:whitespace-nowrap">
                 {item.label}
                 {active && (
                   <>
-                    <ColorDot color={active.color} />
+                    <span
+                      aria-hidden
+                      className="pr:absolute pr:top-0.5 pr:right-0.5 pr:size-2.5 pr:rounded-full pr:border pr:border-surface pr:bg-muted"
+                      style={{ backgroundColor: active.color ?? undefined }}
+                    />
                     <span className="pr:sr-only">{t('filament.loaded')}</span>
                   </>
                 )}
@@ -65,7 +68,7 @@ export function UnitHeader({
           className="pr:flex pr:shrink-0 pr:items-center pr:gap-1 pr:text-muted pr:tabular-nums"
           title={t('filament.humidity', { value: humidity })}
         >
-          <DropletIcon className="pr:size-4" aria-hidden />
+          <DropletIcon className={units.length > 1 ? 'pr:hidden pr:size-4 pr:@lg:block' : 'pr:size-4'} aria-hidden />
           <span className="pr:sr-only">{t('filament.humidity', { value: humidity })}</span>
           <span aria-hidden>{Math.round(humidity)} %</span>
         </span>
@@ -74,7 +77,7 @@ export function UnitHeader({
         <Button
           size="sm"
           variant={drying.active ? 'primary' : 'secondary'}
-          className="pr:shrink-0 pr:px-2.5"
+          className="pr:ml-auto pr:shrink-0 pr:px-2 pr:@lg:px-2.5"
           // Drying can be stopped whatever the printer does.
           isDisabled={!drying.active && !isReady(view)}
           onPress={onDry}
