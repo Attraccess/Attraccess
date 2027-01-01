@@ -16,7 +16,7 @@ sequenceDiagram
   participant P as Person
   participant A as Attraccess
   participant S as Sign-in service
-  P->>A: Clicks "Login with ..."
+  P->>A: Clicks "Sign in with ..."
   A->>S: Sends the person there
   P->>S: Signs in as usual
   S->>A: Confirms name, email and groups

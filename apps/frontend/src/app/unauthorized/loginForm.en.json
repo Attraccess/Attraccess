@@ -1,18 +1,14 @@
 {
   "title": "Welcome back, maker!",
-  "subtitle": "Sign in to book machines.",
   "noAccount": "Don't have an account?",
   "signUpButton": "Create an account",
   "username": "Email or username",
   "password": "Password",
   "twoFactorCode": "Authenticator code",
-  "rememberMe": "Keep me signed in",
   "forgotPassword": "Forgot password?",
   "signInButton": "Sign in",
-  "signingIn": "Signing in...",
   "twoFactorInstruction": "Enter the six-digit code from your authenticator app to finish signing in.",
   "verifyCode": "Verify code",
-  "changeCredentials": "Change email, username or password",
   "recoveryCode": "Recovery code",
   "useRecoveryCode": "Use a recovery code instead",
   "useAuthenticatorCode": "Use the authenticator code instead",
@@ -20,5 +16,16 @@
   "required": {
     "username": "Enter your email or username.",
     "password": "Enter your password."
+  },
+  "twoFactorTitle": "Enter your code",
+  "signingInAs": "Signing in as",
+  "backToSignIn": "Back to sign in",
+  "emailNotVerified": {
+    "description": "Open the activation link we sent you, or request a new one.",
+    "toAccountAddress": "It goes to the address of your account."
+  },
+  "signupClosed": {
+    "title": "You cannot create an account here yourself",
+    "description": "Ask the staff of your workshop for an account."
   }
 }

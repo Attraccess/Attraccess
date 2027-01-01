@@ -11,6 +11,11 @@ import { useLogin } from '../../hooks/useAuth';
 import { toApiErrorNotice } from './apiErrorNotice';
 import { LoginErrorAlert } from './LoginErrorAlert';
 import { isRecoveryCodeComplete, RecoveryCodeField } from './RecoveryCodeField';
+import { LoginFormHeader } from './LoginFormHeader';
+import { SignedOutLink } from './SignedOutLink';
+import { FORGOT_PASSWORD_PATH, useReturnPath } from './returnPath';
+import { useSignInMemory } from './signInMemory';
+import type { LoginFormProps } from './loginForm';
 import en from './loginForm.en.json';
 import de from './loginForm.de.json';
 
@@ -19,18 +24,16 @@ function getLoginErrorMessage(error: unknown): string | undefined {
   return typeof body?.message === 'string' ? body.message : undefined;
 }
 
-/** For buttons with long labels: on narrow screens the label wraps instead of widening the page. */
-const wrappingButton = 'h-auto min-h-10 max-w-full whitespace-normal py-2 md:min-h-9';
-
-export function LoginFormContent(props: Readonly<{ onForgotPassword: () => void }>) {
-  const { onForgotPassword } = props;
+export function LoginFormContent(props: Readonly<LoginFormProps>) {
+  const { onForgotPassword, notices, alternatives, signup } = props;
+  const returnTo = useReturnPath();
   const { t, tExists } = useTranslations({
     en: { ...en, api: API_ERROR_TRANSLATIONS_EN },
     de: { ...de, api: API_ERROR_TRANSLATIONS_DE },
   });
 
   const { mutate: login, isPending, error, reset } = useLogin();
-  const [identifier, setIdentifier] = useState('');
+  const { identifier, setIdentifier } = useSignInMemory();
   const [passwordValue, setPasswordValue] = useState('');
   const [challengeCredentials, setChallengeCredentials] = useState<{ username: string; password: string } | null>(null);
   // What the last attempt sent: the error card proves the account with these even after the fields are edited.
@@ -58,6 +61,13 @@ export function LoginFormContent(props: Readonly<{ onForgotPassword: () => void 
     autoSubmitCode.current = false;
     formRef.current?.requestSubmit();
   }, [twoFactorCode]);
+  // "Back to sign in" leaves the two-factor step: the fields are hidden until the next render.
+  const focusIdentifier = useRef(false);
+  useEffect(() => {
+    if (challengeCredentials || !focusIdentifier.current) return;
+    focusIdentifier.current = false;
+    formRef.current?.querySelector<HTMLInputElement>('input[name="username"]')?.focus();
+  }, [challengeCredentials]);
   // Which fields were empty at the last submit; a text goes away as soon as its field is filled.
   const [missing, setMissing] = useState({ username: false, password: false });
   const usernameMissing = missing.username && !identifier.trim();
@@ -93,7 +103,7 @@ export function LoginFormContent(props: Readonly<{ onForgotPassword: () => void 
     setRecoveryCode('');
     setUseRecoveryCode(false);
     reset();
-    formRef.current?.querySelector<HTMLInputElement>('input[name="username"]')?.focus();
+    focusIdentifier.current = true;
   }, [isPending, reset]);
 
   const handleSubmit: React.FormEventHandler<HTMLFormElement> = useCallback(
@@ -170,76 +180,145 @@ export function LoginFormContent(props: Readonly<{ onForgotPassword: () => void 
         },
       );
     },
-    [login, isPending, challengeCredentials, twoFactorCode, recoveryCode, useRecoveryCode, codeIsComplete],
+    [
+      login,
+      isPending,
+      challengeCredentials,
+      twoFactorCode,
+      recoveryCode,
+      useRecoveryCode,
+      codeIsComplete,
+      setIdentifier,
+    ],
   );
 
   const arrowRight = <ArrowRight className="group-hover:translate-x-1 transition-transform" />;
 
+  const isEmailLogin = isValidEmail((submitted?.username ?? identifier).trim());
+
   return (
-    // noValidate: empty fields get a text in the app's language instead of the browser's own bubble.
-    <form ref={formRef} className="space-y-6" onSubmit={handleSubmit} noValidate data-cy="login-form">
-      {/* Always rendered: screen readers only announce text that appears in an existing status region. */}
-      <p role="status" className="sr-only">
-        {focusStayedIn === 'username' && usernameMissing && t('required.username')}
-        {focusStayedIn === 'password' && passwordMissing && t('required.password')}
-      </p>
-      <TextField
-        value={identifier}
-        onChange={setIdentifier}
-        isDisabled={isPending}
-        isReadOnly={!!challengeCredentials}
-        isInvalid={usernameMissing}
-        validationBehavior="aria"
-      >
-        <Label>{t('username')}</Label>
-        <Input
-          id="username"
-          name="username"
-          type="text"
-          required
-          autoComplete="username"
-          data-cy="login-form-username-input"
-        />
-        {usernameMissing && <FieldError>{t('required.username')}</FieldError>}
-      </TextField>
-      <PasswordInput
-        id="password"
-        name="password"
-        label={t('password')}
-        value={passwordValue}
-        onChange={setPasswordValue}
-        required
-        isDisabled={isPending}
-        isReadOnly={!!challengeCredentials}
-        isInvalid={passwordMissing}
-        validationBehavior="aria"
-        errorMessage={passwordMissing ? t('required.password') : undefined}
-        data-cy="login-form-password-input"
-        autoComplete="current-password"
-      />
-      {challengeCredentials && (
-        // A fieldset is as wide as its widest child unless told otherwise, which made 320px screens scroll sideways.
-        <fieldset aria-label={t(useRecoveryCode ? 'recoveryCode' : 'twoFactorCode')} className="min-w-0 space-y-2">
-          {useRecoveryCode ? (
-            <RecoveryCodeField value={recoveryCode} onChange={setRecoveryCode} isDisabled={isPending} />
-          ) : (
-            <>
-              <p>{t('twoFactorInstruction')}</p>
-              <OneTimeCodeInput
-                label={t('twoFactorCode')}
-                name="twoFactorCode"
-                value={twoFactorCode}
-                onChange={changeTwoFactorCode}
+    <div className="space-y-6" data-cy="sign-in">
+      <LoginFormHeader signingInAs={challengeCredentials?.username} />
+      {/* Kept mounted in the two-factor step: a dismissible notice must not lose its state. */}
+      <div className="space-y-6 empty:hidden" hidden={!!challengeCredentials}>
+        {notices}
+      </div>
+      {/* noValidate: empty fields get a text in the app's language instead of the browser's own bubble. */}
+      <form ref={formRef} className="space-y-6" onSubmit={handleSubmit} noValidate data-cy="login-form">
+        {/* Always rendered: screen readers only announce text that appears in an existing status region. */}
+        <p role="status" className="sr-only">
+          {focusStayedIn === 'username' && usernameMissing && t('required.username')}
+          {focusStayedIn === 'password' && passwordMissing && t('required.password')}
+        </p>
+        {errorNotice && (
+          <LoginErrorAlert
+            key={attempt}
+            title={errorNotice.title}
+            description={
+              isEmailNotVerified
+                ? [t('emailNotVerified.description'), !isEmailLogin && t('emailNotVerified.toAccountAddress')]
+                    .filter(Boolean)
+                    .join(' ')
+                : errorNotice.description
+            }
+            isEmailNotVerified={isEmailNotVerified}
+            identifier={submitted?.username ?? identifier}
+            password={submitted?.password ?? passwordValue}
+            // The old address no longer signs in, so an email identifier follows the change.
+            onEmailChanged={(newEmail) => {
+              const follow = (current: string) => (isValidEmail(current.trim()) ? newEmail : current);
+              setIdentifier(follow);
+              setSubmitted((current) => current && { ...current, username: follow(current.username) });
+            }}
+          />
+        )}
+        {/* Hidden, not removed, in the two-factor step: password managers save what the form holds. */}
+        <div className="space-y-6" hidden={!!challengeCredentials}>
+          <TextField
+            value={identifier}
+            onChange={setIdentifier}
+            isDisabled={isPending}
+            isReadOnly={!!challengeCredentials}
+            isInvalid={usernameMissing}
+            validationBehavior="aria"
+          >
+            <Label>{t('username')}</Label>
+            <Input
+              id="username"
+              name="username"
+              type="text"
+              required
+              autoComplete="username"
+              data-cy="login-form-username-input"
+            />
+            {usernameMissing && <FieldError>{t('required.username')}</FieldError>}
+          </TextField>
+          <PasswordInput
+            id="password"
+            name="password"
+            label={t('password')}
+            value={passwordValue}
+            onChange={setPasswordValue}
+            required
+            isDisabled={isPending}
+            isReadOnly={!!challengeCredentials}
+            isInvalid={passwordMissing}
+            validationBehavior="aria"
+            errorMessage={passwordMissing ? t('required.password') : undefined}
+            data-cy="login-form-password-input"
+            autoComplete="current-password"
+          />
+          <div className="flex justify-end">
+            {onForgotPassword ? (
+              <SignedOutLink
+                onPress={onForgotPassword}
                 isDisabled={isPending}
-                autoFocus
-                data-cy="login-form-two-factor-input"
-              />
-            </>
-          )}
-          <div className="flex flex-wrap gap-2">
-            <Button
-              variant="secondary"
-              className={wrappingButton}
+                data-cy="login-form-forgot-password-button"
+              >
+                {t('forgotPassword')}
+              </SignedOutLink>
+            ) : (
+              <SignedOutLink to={FORGOT_PASSWORD_PATH} state={{ returnTo }} data-cy="login-form-forgot-password-button">
+                {t('forgotPassword')}
+              </SignedOutLink>
+            )}
+          </div>
+        </div>
+        {challengeCredentials && (
+          // A fieldset is as wide as its widest child unless told otherwise, which made 320px screens scroll sideways.
+          <fieldset aria-label={t(useRecoveryCode ? 'recoveryCode' : 'twoFactorCode')} className="min-w-0 space-y-2">
+            {useRecoveryCode ? (
+              <RecoveryCodeField value={recoveryCode} onChange={setRecoveryCode} isDisabled={isPending} />
+            ) : (
+              <>
+                <p>{t('twoFactorInstruction')}</p>
+                <OneTimeCodeInput
+                  label={t('twoFactorCode')}
+                  name="twoFactorCode"
+                  value={twoFactorCode}
+                  onChange={changeTwoFactorCode}
+                  isDisabled={isPending}
+                  autoFocus
+                  data-cy="login-form-two-factor-input"
+                />
+              </>
+            )}
+          </fieldset>
+        )}
+        <Button
+          variant="primary"
+          type="submit"
+          className="w-full"
+          isPending={isPending}
+          isDisabled={isPending || (!!challengeCredentials && !codeIsComplete)}
+          data-cy="login-form-sign-in-button"
+        >
+          {challengeCredentials ? t('verifyCode') : t('signInButton')}
+          {arrowRight}
+        </Button>
+        {challengeCredentials && (
+          <div className="flex flex-col items-center gap-3 text-center">
+            <SignedOutLink
               onPress={() => {
                 setUseRecoveryCode((current) => !current);
                 reset();
@@ -248,50 +327,17 @@ export function LoginFormContent(props: Readonly<{ onForgotPassword: () => void 
               data-cy="login-form-toggle-recovery-code-button"
             >
               {t(useRecoveryCode ? 'useAuthenticatorCode' : 'useRecoveryCode')}
-            </Button>
-            <Button variant="secondary" className={wrappingButton} onPress={changeCredentials} isDisabled={isPending}>
-              {t('changeCredentials')}
-            </Button>
+            </SignedOutLink>
+            <SignedOutLink onPress={changeCredentials} isDisabled={isPending} data-cy="login-form-back-button">
+              {t('backToSignIn')}
+            </SignedOutLink>
           </div>
-        </fieldset>
-      )}
-      {errorNotice && (
-        <LoginErrorAlert
-          key={attempt}
-          title={errorNotice.title}
-          description={errorNotice.description}
-          isEmailNotVerified={isEmailNotVerified}
-          identifier={submitted?.username ?? identifier}
-          password={submitted?.password ?? passwordValue}
-          // The old address no longer signs in, so an email identifier follows the change.
-          onEmailChanged={(newEmail) => {
-            const follow = (current: string) => (isValidEmail(current.trim()) ? newEmail : current);
-            setIdentifier(follow);
-            setSubmitted((current) => current && { ...current, username: follow(current.username) });
-          }}
-        />
-      )}
-      <div className="flex items-center justify-between">
-        <Button
-          variant="secondary"
-          onPress={onForgotPassword}
-          isDisabled={isPending}
-          data-cy="login-form-forgot-password-button"
-        >
-          {t('forgotPassword')}
-        </Button>
+        )}
+      </form>
+      <div className="space-y-6 empty:hidden" hidden={!!challengeCredentials}>
+        {alternatives}
+        {signup}
       </div>
-      <Button
-        variant="primary"
-        type="submit"
-        className="w-full"
-        isPending={isPending}
-        isDisabled={isPending || (!!challengeCredentials && !codeIsComplete)}
-        data-cy="login-form-sign-in-button"
-      >
-        {challengeCredentials ? t('verifyCode') : t('signInButton')}
-        {arrowRight}
-      </Button>
-    </form>
+    </div>
   );
 }

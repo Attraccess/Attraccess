@@ -1,6 +1,5 @@
 {
   "title": "Ready to create?",
-  "subtitle": "Create an account to book time on our 3D printers, laser cutters, and other machines.",
   "hasAccount": "Already have an account?",
   "signInButton": "Sign in",
   "username": "Username",
@@ -30,5 +29,11 @@
   "validationError": {
     "passwordsDoNotMatch": "The passwords do not match"
   },
-  "passwordConfirmationError": "The passwords do not match"
+  "passwordConfirmationError": "The passwords do not match",
+  "loadError": {
+    "title": "The registration page could not be loaded",
+    "description": "Check your connection and try again.",
+    "retry": "Try again",
+    "back": "Back to sign in"
+  }
 }

@@ -1,80 +1,53 @@
-import React, { useState } from 'react';
-import { Alert, AlertContent, AlertDescription, AlertTitle, Input, Label, TextField } from '@heroui/react';
+import { Alert, AlertContent, AlertDescription, AlertTitle } from '@heroui/react';
 import { Button, useTranslations } from '@attraccess/plugins-frontend-ui';
-import { useResendVerificationEmail } from '@attraccess/react-query-client';
+import { useResendVerificationEmail, useResendVerificationEmailByCredentials } from '@attraccess/react-query-client';
 import API_ERROR_TRANSLATIONS_DE from '../../global-translations/api-errors.de.json';
 import API_ERROR_TRANSLATIONS_EN from '../../global-translations/api-errors.en.json';
-import { isValidEmail } from '../../utils/email';
+import { useState } from 'react';
 import { ApiErrorNotice, toApiErrorNotice } from './apiErrorNotice';
 import en from './resendVerificationAction.en.json';
 import de from './resendVerificationAction.de.json';
 
 interface ResendVerificationActionProps {
-  email: string;
-  /** When set, the address is typed into a field (login); otherwise the known address gets the mail in one click. */
-  onEmailChange?: (email: string) => void;
+  /** The known address of the account. */
+  email?: string;
+  /** Used when the address is not known: they prove the account, and the mail goes to its stored address. */
+  credentials?: { identifier: string; password: string };
+  labelKey: 'button' | 'confirmationButton';
 }
 
-export function ResendVerificationAction({ email, onEmailChange }: Readonly<ResendVerificationActionProps>) {
+/** One click sends the activation link again. */
+export function ResendVerificationAction({ email, credentials, labelKey }: Readonly<ResendVerificationActionProps>) {
   const { t, tExists } = useTranslations({
     en: { ...en, api: API_ERROR_TRANSLATIONS_EN },
     de: { ...de, api: API_ERROR_TRANSLATIONS_DE },
   });
-  const [requestedFor, setRequestedFor] = useState('');
-  // The address can be edited while the request runs: its answer must not show next to another one.
-  const [sentTo, setSentTo] = useState<string | null>(null);
+  const [isSent, setIsSent] = useState(false);
   const [error, setError] = useState<ApiErrorNotice | null>(null);
-  const hasField = onEmailChange !== undefined;
-  const trimmed = email.trim();
 
-  const canSend = isValidEmail(trimmed);
-  const resend = useResendVerificationEmail(undefined, {
+  const callbacks = {
     onSuccess: () => {
       setError(null);
-      setSentTo(requestedFor);
+      setIsSent(true);
     },
-    onError: (mutationError) => {
-      setSentTo(null);
+    onError: (mutationError: unknown) => {
+      setIsSent(false);
       setError(toApiErrorNotice(mutationError, t, tExists));
     },
-  });
+  };
+  const byEmail = useResendVerificationEmail(undefined, callbacks);
+  const byCredentials = useResendVerificationEmailByCredentials(undefined, callbacks);
+  const isPending = byEmail.isPending || byCredentials.isPending;
 
   const send = () => {
-    if (!canSend || resend.isPending) return;
-    setRequestedFor(trimmed);
-    setSentTo(null);
-    resend.mutate({ body: { email: trimmed } });
+    if (isPending) return;
+    setIsSent(false);
+    if (email) byEmail.mutate({ body: { email } });
+    else if (credentials) byCredentials.mutate({ body: credentials });
   };
 
   return (
     <div className="w-full space-y-2" data-testid="resend-verification-section">
-      {hasField && (
-        <>
-          <p className="text-sm">{t('prompt')}</p>
-          <TextField
-            value={email}
-            onChange={(value) => {
-              onEmailChange(value);
-              setError(null);
-              setSentTo(null);
-            }}
-          >
-            <Label>{t('emailLabel')}</Label>
-            <Input
-              type="email"
-              autoComplete="email"
-              data-testid="resend-email-input"
-              onKeyDown={(event) => {
-                // Inside the login form Enter would sign in again instead of sending the mail.
-                if (event.key !== 'Enter') return;
-                event.preventDefault();
-                // The answer comes fast: a held key would request one mail after the other.
-                if (!event.repeat) send();
-              }}
-            />
-          </TextField>
-        </>
-      )}
       {error && (
         <Alert status="danger" role="alert" data-testid="resend-error-alert">
           <AlertContent>
@@ -83,13 +56,13 @@ export function ResendVerificationAction({ email, onEmailChange }: Readonly<Rese
           </AlertContent>
         </Alert>
       )}
-      {sentTo === trimmed && (
+      {isSent && (
         <Alert status="success" role="status" data-testid="resend-success-alert">
           <AlertContent>
             {/* Inside the red login error its title color would win. */}
             <AlertTitle className="text-success-soft-foreground">{t('successTitle')}</AlertTitle>
             <AlertDescription>
-              {hasField ? t('successMessage') : t('successMessageKnownAddress', { email: sentTo })}
+              {email ? t('successMessageKnownAddress', { email }) : t('successMessageAccountAddress')}
             </AlertDescription>
           </AlertContent>
         </Alert>
@@ -98,11 +71,11 @@ export function ResendVerificationAction({ email, onEmailChange }: Readonly<Rese
         variant="secondary"
         className="w-full"
         onPress={send}
-        isPending={resend.isPending}
-        isDisabled={!canSend || resend.isPending}
+        isPending={isPending}
+        isDisabled={isPending}
         data-testid="resend-verification-button"
       >
-        {hasField ? t('button') : t('confirmationButton')}
+        {t(labelKey)}
       </Button>
     </div>
   );

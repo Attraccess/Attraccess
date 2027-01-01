@@ -44,7 +44,7 @@ For Authentik you can copy the **Authentik redirect URI regex** instead and turn
 ### 4. Test
 
 1. Sign out, or open a private browser window.
-2. Click **Login with ...** on the sign-in page.
+2. Click **Sign in with ...** on the sign-in page.
 3. Sign in at your service. You come back to Attraccess signed in.
 
 Next, [give roles through groups](user-management/sso-overview.md#permission-mapping).

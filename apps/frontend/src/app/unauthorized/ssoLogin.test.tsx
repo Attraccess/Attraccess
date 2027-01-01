@@ -10,7 +10,6 @@ vi.mock('@attraccess/react-query-client', () => ({
   SsoProviderType: { OIDC: 'OIDC', SAML: 'SAML' },
   useGetAllSsoProviders: () => ({ data: [{ id: 3, name: 'University', type: 'OIDC' }], isLoading: false }),
 }));
-vi.mock('./ssoLinkingRequiredModal', () => ({ SSOLinkingRequiredModal: () => null }));
 
 describe('SSOLogin', () => {
   it('offers each provider as one link, which leaves an earlier error out of the page to return to', () => {
@@ -21,7 +20,7 @@ describe('SSOLogin', () => {
       </MemoryRouter>,
     );
 
-    const link = screen.getByRole('link', { name: 'Login with University' });
+    const link = screen.getByRole('link', { name: 'Sign in with University' });
     expect(link.querySelector('button')).toBeNull();
     expect(screen.queryByRole('button')).toBeNull();
     const returnTo = new URL(link.getAttribute('href') as string).searchParams.get('redirectTo');

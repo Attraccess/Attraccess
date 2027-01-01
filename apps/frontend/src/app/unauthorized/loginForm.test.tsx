@@ -5,13 +5,15 @@ import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { useTranslationState } from '@attraccess/plugins-frontend-ui';
 import { LoginForm } from './loginForm';
+import { SignupOffer } from './SignupOffer';
+import { useSignInMemory } from './signInMemory';
 import { TestWrapper } from '../../test-utils/wrappers';
 import en from './loginForm.en.json';
 import de from './loginForm.de.json';
-import resendEn from './resendVerificationAction.en.json';
 
 const loginMock = vi.fn();
 const resendMutateMock = vi.fn();
+const resendByCredentialsMock = vi.fn();
 const changeMutateMock = vi.fn();
 let changeOnSuccess: (() => void) | undefined;
 const locale = vi.hoisted(() => ({ current: 'en' }));
@@ -77,6 +79,7 @@ vi.mock('@attraccess/react-query-client', async () => {
       changeOnSuccess = options?.onSuccess;
       return { mutate: changeMutateMock, isPending: false };
     },
+    useResendVerificationEmailByCredentials: () => ({ mutate: resendByCredentialsMock, isPending: false }),
     useResendVerificationEmail: (
       _mutationKey: unknown,
       options: { onSuccess?: () => void; onError?: (error: unknown) => void },
@@ -101,19 +104,30 @@ vi.mock('../../utils/apiError', () => ({
   },
 }));
 
-const onNeedsAccountMock = vi.fn();
-const onForgotPasswordMock = vi.fn();
-
 function renderLogin() {
-  return render(<LoginForm onNeedsAccount={onNeedsAccountMock} onForgotPassword={onForgotPasswordMock} />, {
-    wrapper: TestWrapper,
-  });
+  return render(<LoginForm signup={<SignupOffer />} />, { wrapper: TestWrapper });
+}
+
+/** A sign-in the server refuses because the address is not confirmed, with what was typed. */
+async function signInUnverified(identifier: string) {
+  const user = userEvent.setup();
+  renderLogin();
+  await user.type(screen.getByLabelText(labels.en.username), identifier);
+  await user.type(screen.getByLabelText(labels.en.password), 'secret-password');
+  loginMock.mockRejectedValue(
+    Object.assign(new Error('Forbidden'), { body: { message: 'UserEmailNotVerifiedException' } }),
+  );
+  await user.click(screen.getByRole('button', { name: 'Sign in' }));
+  await screen.findByTestId('resend-verification-button');
+  return user;
 }
 
 describe('LoginForm – resend verification email', () => {
   beforeEach(() => {
     loginMock.mockReset();
     resendMutateMock.mockReset();
+    resendByCredentialsMock.mockReset();
+    useSignInMemory.setState({ identifier: '' });
     changeMutateMock.mockReset();
     loginError = null;
     resendOnSuccess = undefined;
@@ -137,8 +151,8 @@ describe('LoginForm – resend verification email', () => {
   it('uses descriptive navigation and action labels', () => {
     renderLogin();
 
-    expect(screen.getByRole('button', { name: 'Create an account' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Forgot password?' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Create an account' })).toHaveAttribute('href', '/register');
+    expect(screen.getByRole('link', { name: 'Forgot password?' })).toHaveAttribute('href', '/forgot-password');
     expect(screen.getByRole('button', { name: 'Sign in' })).toBeInTheDocument();
   });
 
@@ -173,9 +187,9 @@ describe('LoginForm – resend verification email', () => {
 
     expect(screen.getByLabelText('Email or username')).toBeVisible();
     expect(screen.getByLabelText('Password')).toBeVisible();
-    expect(screen.getByRole('button', { name: 'Forgot password?' })).toBeVisible();
+    expect(screen.getByRole('link', { name: 'Forgot password?' })).toBeVisible();
     expect(screen.getByRole('button', { name: 'Sign in' })).toBeVisible();
-    expect(screen.queryByRole('button', { name: 'Create an account' }) !== null).toBe(offersSignup);
+    expect(screen.queryByRole('link', { name: 'Create an account' }) !== null).toBe(offersSignup);
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(en.title);
     signup.state = 'loaded';
   });
@@ -207,25 +221,12 @@ describe('LoginForm – resend verification email', () => {
     renderLogin();
 
     expect(screen.getByText(labels.de.noAccount)).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Konto erstellen' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Konto erstellen' })).toBeInTheDocument();
     expect(screen.getByLabelText(labels.de.username)).toBeInTheDocument();
     expect(screen.getByLabelText(labels.de.password)).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Passwort vergessen?' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Passwort vergessen?' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Anmelden' })).toBeInTheDocument();
-    expect(screen.getByLabelText('E-Mail-Adresse')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Verifizierungs-E-Mail erneut senden' })).toBeInTheDocument();
-  });
-
-  it('shows resend section when UserEmailNotVerifiedException occurs', () => {
-    const apiError = new Error('Forbidden') as Error & { body: Record<string, unknown> };
-    apiError.body = { message: 'UserEmailNotVerifiedException' };
-    loginError = apiError;
-
-    renderLogin();
-
-    expect(screen.getByText(resendEn.prompt)).toBeInTheDocument();
-    expect(screen.getByTestId('resend-email-input')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Resend verification email' })).toBeInTheDocument();
   });
 
   it('does not show resend section for other login errors', () => {
@@ -254,106 +255,42 @@ describe('LoginForm – resend verification email', () => {
     expect(screen.getByText(message)).toBeInTheDocument();
   });
 
-  it('calls resend mutation with entered email', async () => {
-    const user = userEvent.setup();
-    const apiError = new Error('Forbidden') as Error & { body: Record<string, unknown> };
-    apiError.body = { message: 'UserEmailNotVerifiedException' };
-    loginError = apiError;
+  it('sends the mail to the address someone signed in with, in one click and without a field', async () => {
+    const user = await signInUnverified('jane@example.org');
 
-    renderLogin();
+    expect(screen.getByRole('alert')).not.toHaveTextContent(en.emailNotVerified.toAccountAddress);
+    await user.click(screen.getByRole('button', { name: 'Resend verification email' }));
 
-    const input = screen.getByLabelText(resendEn.emailLabel);
-    await user.type(input, 'test@example.com');
-    await user.click(screen.getByTestId('resend-verification-button'));
-
-    expect(resendMutateMock).toHaveBeenCalledWith({ body: { email: 'test@example.com' } });
+    expect(resendMutateMock).toHaveBeenCalledWith({ body: { email: 'jane@example.org' } });
+    expect(resendByCredentialsMock).not.toHaveBeenCalled();
   });
 
-  it('resend button is disabled when email is empty', () => {
-    const apiError = new Error('Forbidden') as Error & { body: Record<string, unknown> };
-    apiError.body = { message: 'UserEmailNotVerifiedException' };
-    loginError = apiError;
+  it('proves a username with the submitted password, and neither asks for nor shows an address', async () => {
+    const user = await signInUnverified('jane');
+    await user.clear(screen.getByLabelText(labels.en.password));
 
-    renderLogin();
+    expect(screen.getByRole('alert')).toHaveTextContent(en.emailNotVerified.toAccountAddress);
+    expect(screen.queryByLabelText('Email address')).toBeNull();
+    await user.click(screen.getByRole('button', { name: 'Resend verification email' }));
 
-    expect(screen.getByTestId('resend-verification-button')).toBeDisabled();
-  });
-
-  it('resend button is disabled when email format is invalid', async () => {
-    const user = userEvent.setup();
-    const apiError = new Error('Forbidden') as Error & { body: Record<string, unknown> };
-    apiError.body = { message: 'UserEmailNotVerifiedException' };
-    loginError = apiError;
-
-    renderLogin();
-
-    const input = screen.getByLabelText(resendEn.emailLabel);
-    await user.type(input, 'not-an-email');
-
-    expect(screen.getByTestId('resend-verification-button')).toBeDisabled();
-  });
-
-  it('trims surrounding whitespace before submitting the resend request', async () => {
-    const user = userEvent.setup();
-    const apiError = new Error('Forbidden') as Error & { body: Record<string, unknown> };
-    apiError.body = { message: 'UserEmailNotVerifiedException' };
-    loginError = apiError;
-
-    renderLogin();
-
-    const input = screen.getByLabelText(resendEn.emailLabel);
-    await user.type(input, '  test@example.com  ');
-    await user.click(screen.getByTestId('resend-verification-button'));
-
-    expect(resendMutateMock).toHaveBeenCalledWith({ body: { email: 'test@example.com' } });
-  });
-
-  it('renders the resend error alert when the mutation fails', async () => {
-    const user = userEvent.setup();
-    const apiError = new Error('Forbidden') as Error & { body: Record<string, unknown> };
-    apiError.body = { message: 'UserEmailNotVerifiedException' };
-    loginError = apiError;
-
-    renderLogin();
-
-    const input = screen.getByLabelText(resendEn.emailLabel);
-    await user.type(input, 'test@example.com');
-    await user.click(screen.getByTestId('resend-verification-button'));
-
-    const mutationError = new Error('boom') as Error & { body: Record<string, unknown> };
-    mutationError.body = { message: 'GenericException' };
-    act(() => resendOnError?.(mutationError));
-
-    await waitFor(() => {
-      expect(screen.getByTestId('resend-error-alert')).toBeInTheDocument();
+    expect(resendByCredentialsMock).toHaveBeenCalledWith({
+      body: { identifier: 'jane', password: 'secret-password' },
     });
+    expect(resendMutateMock).not.toHaveBeenCalled();
   });
 
-  it('shows a status notice inside the error card after resend succeeds', async () => {
-    const user = userEvent.setup();
-    const apiError = new Error('Forbidden') as Error & { body: Record<string, unknown> };
-    apiError.body = { message: 'UserEmailNotVerifiedException' };
-    loginError = apiError;
-
-    renderLogin();
-
-    const input = screen.getByLabelText(resendEn.emailLabel);
-    await user.type(input, 'test@example.com');
-    await user.click(screen.getByTestId('resend-verification-button'));
+  it('shows a status notice inside the error card after resend succeeds, and a failure as an alert', async () => {
+    const user = await signInUnverified('jane@example.org');
+    await user.click(screen.getByRole('button', { name: 'Resend verification email' }));
     act(() => resendOnSuccess?.());
 
-    await waitFor(() => {
-      expect(screen.getAllByRole('status').at(-1)).toHaveTextContent(resendEn.successTitle);
-    });
     expect(document.querySelector('[data-cy="login-form-error-alert"]')).toContainElement(
       screen.getByTestId('resend-success-alert'),
     );
+    act(() => resendOnError?.(apiFailure('GenericException')));
 
-    await user.type(input, 'x');
     expect(screen.queryByTestId('resend-success-alert')).toBeNull();
-    // A late answer belongs to the address that was sent, not to the edited one.
-    act(() => resendOnSuccess?.());
-    expect(screen.queryByTestId('resend-success-alert')).toBeNull();
+    expect(screen.getByTestId('resend-error-alert')).toBeInTheDocument();
   });
 
   it('still shows login form elements alongside the resend section', () => {
@@ -380,6 +317,7 @@ async function submitCredentials(user: ReturnType<typeof userEvent.setup>) {
 }
 
 describe('LoginForm credential and authenticator steps', () => {
+  beforeEach(() => useSignInMemory.setState({ identifier: '' }));
   beforeEach(() => {
     signup.enabled = true;
     signup.state = 'loaded';
@@ -570,7 +508,7 @@ describe('LoginForm credential and authenticator steps', () => {
     const user = userEvent.setup();
     renderLogin();
     await submitCredentials(user);
-    await user.click(screen.getByRole('button', { name: 'Use a recovery code instead' }));
+    await user.click(screen.getByRole('link', { name: 'Use a recovery code instead' }));
     expect(screen.queryByRole('textbox', { name: 'Authenticator code' })).not.toBeInTheDocument();
     expect(screen.getByText(/XXXXX-XXXXX/, { selector: '[data-slot="description"]' })).toBeInTheDocument();
     const field = screen.getByRole('textbox', { name: 'Recovery code' });
@@ -597,7 +535,7 @@ describe('LoginForm credential and authenticator steps', () => {
     const user = userEvent.setup();
     renderLogin();
     await submitCredentials(user);
-    await user.click(screen.getByRole('button', { name: 'Use a recovery code instead' }));
+    await user.click(screen.getByRole('link', { name: 'Use a recovery code instead' }));
     await user.type(screen.getByRole('textbox', { name: 'Recovery code' }), 'abcde-fghjk');
     await user.click(screen.getByRole('button', { name: 'Verify code' }));
 
@@ -610,8 +548,8 @@ describe('LoginForm credential and authenticator steps', () => {
     const user = userEvent.setup();
     renderLogin();
     await submitCredentials(user);
-    await user.click(screen.getByRole('button', { name: 'Use a recovery code instead' }));
-    await user.click(screen.getByRole('button', { name: 'Use the authenticator code instead' }));
+    await user.click(screen.getByRole('link', { name: 'Use a recovery code instead' }));
+    await user.click(screen.getByRole('link', { name: 'Use the authenticator code instead' }));
     expect(screen.getByRole('textbox', { name: 'Authenticator code' })).toBeInTheDocument();
     expect(screen.queryByRole('textbox', { name: 'Recovery code' })).not.toBeInTheDocument();
   });
@@ -673,6 +611,24 @@ describe('LoginForm credential and authenticator steps', () => {
     },
   );
 
+  it('shows only the code entry and a way back in the two-factor step', async () => {
+    loginMock.mockRejectedValueOnce(apiFailure('TwoFactorRequired'));
+    const user = userEvent.setup();
+    render(<LoginForm alternatives={<p>other ways</p>} signup={<SignupOffer />} />, { wrapper: TestWrapper });
+    await submitCredentials(user);
+
+    await screen.findByRole('textbox', { name: 'Authenticator code' });
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Enter your code');
+    expect(screen.getByText('alice@example.com')).toBeVisible();
+    expect(screen.getByLabelText('Email or username')).not.toBeVisible();
+    expect(screen.getByLabelText('Password')).not.toBeVisible();
+    expect(screen.getByText('other ways')).not.toBeVisible();
+    expect(screen.queryByRole('link', { name: 'Forgot password?' })).toBeNull();
+    expect(screen.queryByRole('link', { name: 'Create an account' })).toBeNull();
+    // The fields stay in the form for password managers.
+    expect(screen.getByLabelText('Password')).toHaveValue(' password ');
+  });
+
   it('clears the previous code and error when credentials change', async () => {
     loginMock
       .mockRejectedValueOnce(apiFailure('TwoFactorRequired'))
@@ -684,7 +640,7 @@ describe('LoginForm credential and authenticator steps', () => {
     await user.paste('012345');
     await waitFor(() => expect(loginMock).toHaveBeenCalledTimes(2));
     expect(await screen.findByText('Server Error')).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: 'Change email, username or password' }));
+    await user.click(screen.getByRole('link', { name: 'Back to sign in' }));
     expect(screen.queryByLabelText('Authenticator code')).not.toBeInTheDocument();
     const identifier = screen.getByLabelText('Email or username');
     expect(identifier).toHaveFocus();
@@ -778,7 +734,7 @@ describe('LoginForm credential and authenticator steps', () => {
     fireEvent.submit(container.querySelector('form') as HTMLFormElement);
     fireEvent.submit(container.querySelector('form') as HTMLFormElement);
     await waitFor(() => expect(loginMock).toHaveBeenCalledTimes(2));
-    expect(screen.getByRole('button', { name: 'Change email, username or password' })).toBeDisabled();
+    expect(screen.getByRole('link', { name: 'Back to sign in' })).toHaveAttribute('aria-disabled', 'true');
     expect(screen.getByLabelText('Password')).toBeDisabled();
     await act(async () => finish?.());
   });
@@ -797,13 +753,14 @@ describe('LoginForm credential and authenticator steps', () => {
       const card = message.closest('[data-cy="login-form-error-alert"]') as HTMLElement;
       const signIn = screen.getByRole('button', { name: 'Sign in' });
       expect(message).toHaveTextContent('Email not verified');
-      expect(message).toHaveTextContent('request a new one below');
+      expect(message).toHaveTextContent(en.emailNotVerified.description);
       expect(card.compareDocumentPosition(signIn) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+      // Notices sit between the heading and the fields.
       expect(
-        screen.getByLabelText(labels.en.password).compareDocumentPosition(card) & Node.DOCUMENT_POSITION_FOLLOWING,
+        card.compareDocumentPosition(screen.getByLabelText(labels.en.password)) & Node.DOCUMENT_POSITION_FOLLOWING,
       ).toBeTruthy();
       expect(card).toContainElement(screen.getByTestId('resend-verification-section'));
-      expect(card).toContainElement(screen.getByRole('button', { name: 'Change email address' }));
+      expect(card).toContainElement(screen.getByRole('link', { name: 'Change email address' }));
       // One live region: the actions and their own notices sit outside the announced message.
       expect(message).not.toContainElement(screen.getByTestId('resend-verification-section'));
     });
@@ -817,19 +774,6 @@ describe('LoginForm credential and authenticator steps', () => {
       expect(screen.getByRole('alert').closest('[data-cy="login-form-error-alert"]')).toBeInTheDocument();
     });
 
-    it('prefills the resend field when the user signed in with an email address', async () => {
-      const user = userEvent.setup();
-      renderLogin();
-      await user.type(screen.getByLabelText(labels.en.username), 'jane@example.org');
-      await user.type(screen.getByLabelText(labels.en.password), 'secret-password');
-      loginMock.mockRejectedValue(
-        Object.assign(new Error('Forbidden'), { body: { message: 'UserEmailNotVerifiedException' } }),
-      );
-      await user.click(screen.getByRole('button', { name: 'Sign in' }));
-
-      await waitFor(() => expect(screen.getByTestId('resend-email-input')).toHaveValue('jane@example.org'));
-    });
-
     it('changes the address with the submitted credentials', async () => {
       const user = userEvent.setup();
       renderLogin();
@@ -840,7 +784,7 @@ describe('LoginForm credential and authenticator steps', () => {
       );
       await user.click(screen.getByRole('button', { name: 'Sign in' }));
 
-      await user.click(await screen.findByRole('button', { name: 'Change email address' }));
+      await user.click(await screen.findByRole('link', { name: 'Change email address' }));
       await user.type(screen.getByLabelText('New email address'), 'new@example.org');
       await user.click(screen.getByRole('button', { name: 'Send activation link' }));
 
@@ -849,7 +793,7 @@ describe('LoginForm credential and authenticator steps', () => {
       });
       act(() => changeOnSuccess?.());
       expect(screen.getAllByRole('status').at(-1)).toHaveTextContent('new@example.org');
-      expect(screen.getByRole('button', { name: 'Change email address' })).toHaveFocus();
+      expect(screen.getByRole('link', { name: 'Change email address' })).toHaveFocus();
       expect(window.sessionStorage.length).toBe(0);
       // Nothing of the credentials is stored, only whether sign-up is offered.
       expect(window.localStorage.length).toBe(1);
@@ -868,23 +812,13 @@ describe('LoginForm credential and authenticator steps', () => {
       await user.clear(await screen.findByLabelText(labels.en.password));
       await user.type(screen.getByLabelText(labels.en.password), 'sec');
 
-      await user.click(screen.getByRole('button', { name: 'Change email address' }));
+      await user.click(screen.getByRole('link', { name: 'Change email address' }));
       await user.type(screen.getByLabelText('New email address'), 'new@example.org');
       await user.click(screen.getByRole('button', { name: 'Send activation link' }));
 
       expect(changeMutateMock).toHaveBeenCalledWith({
         body: { identifier: 'jane', password: 'secret-password', newEmail: 'new@example.org' },
       });
-    });
-
-    it('resends with Enter in the email field instead of signing in again', async () => {
-      const user = userEvent.setup();
-      unverified();
-      renderLogin();
-      await user.type(screen.getByTestId('resend-email-input'), 'jane@example.org{Enter}');
-
-      expect(resendMutateMock).toHaveBeenCalledWith({ body: { email: 'jane@example.org' } });
-      expect(loginMock).not.toHaveBeenCalled();
     });
 
     it.each([
@@ -902,13 +836,14 @@ describe('LoginForm credential and authenticator steps', () => {
         );
         await user.click(screen.getByRole('button', { name: 'Sign in' }));
 
-        await user.click(await screen.findByRole('button', { name: 'Change email address' }));
+        await user.click(await screen.findByRole('link', { name: 'Change email address' }));
         await user.type(screen.getByLabelText('New email address'), 'new@example.org');
         await user.click(screen.getByRole('button', { name: 'Send activation link' }));
         act(() => changeOnSuccess?.());
 
         expect(screen.getByLabelText(labels.en.username)).toHaveValue(expected);
-        expect(screen.getByTestId('resend-email-input')).toHaveValue('new@example.org');
+        await user.click(screen.getByRole('button', { name: 'Resend verification email' }));
+        expect(resendMutateMock).toHaveBeenLastCalledWith({ body: { email: 'new@example.org' } });
       },
     );
   });

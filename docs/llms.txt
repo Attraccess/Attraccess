@@ -9,7 +9,7 @@ The documentation pages are plain Markdown files. English pages live under https
 
 ## English: Using Attraccess
 - [Overview](https://docs.attraccess.com/en/end-user/overview.md): Starting page for everybody who uses machines with Attraccess: the way from your account to your first session, and where to find help.
-- [Logging In](https://docs.attraccess.com/en/end-user/login.md): How to sign in with a password, passkey, company account or authenticator code, create an account and reset a forgotten password.
+- [Signing In](https://docs.attraccess.com/en/end-user/login.md): How to sign in with a password, passkey, company account or authenticator code, create an account and reset a forgotten password.
 - [My Account](https://docs.attraccess.com/en/end-user/account.md): How to change your name, email, password and date format, set up two-factor authentication and passkeys, manage your RFID cards and delete your account.
 - [Using Resources](https://docs.attraccess.com/en/end-user/using-resources.md): How to find a machine, get introduced, start, extend and end a session, use it under supervision, pay, open doors and report a problem.
 - [Messages & Notifications](https://docs.attraccess.com/en/end-user/messages.md): How to write to introducers and other users, find your notifications, and choose which ones reach you by email, push or in the app.

@@ -1,18 +1,53 @@
-import { memo, useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { RegistrationForm } from './registrationForm';
+import { memo, useEffect } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
+import { Alert, AlertContent, AlertDescription, AlertTitle } from '@heroui/react';
+import { useTranslations } from '@attraccess/plugins-frontend-ui';
+import { useGetFirstTimeSetupStatus } from '@attraccess/react-query-client';
 import { LoginForm } from './loginForm';
 import { UnauthorizedLayout } from './unauthorized-layout/layout';
-import { SSOLogin } from './ssoLogin';
-import { PasskeyLogin } from './passkeyLogin';
+import { AlternativeSignIn } from './AlternativeSignIn';
+import { RegisterView } from './RegisterView';
+import { SignupOffer } from './SignupOffer';
 import { SsoErrorNotice } from './SsoErrorNotice';
+import { SSOLinkingRequiredModal } from './ssoLinkingRequiredModal';
 import { PasswordResetForm } from './password-reset/passwordResetForm';
-import { useGetFirstTimeSetupStatus } from '@attraccess/react-query-client';
+import en from './loginForm.en.json';
+import de from './loginForm.de.json';
 
-export const Unauthorized = memo(function UnauthorizedComponent() {
-  const [formToShow, setFormToShow] = useState<'login' | 'register' | 'forgotPassword'>('login');
+function SignInView() {
+  const { t } = useTranslations({ en, de });
+  const { state } = useLocation();
+  // Set by the registration page when registration is off. A reload starts a new document, so it does not come back.
+  const isSignupClosed = (state as { signupClosed?: number } | null)?.signupClosed === performance.timeOrigin;
+
+  return (
+    <LoginForm
+      notices={
+        <>
+          {isSignupClosed && (
+            <Alert status="accent" role="status" data-cy="signup-closed-notice">
+              <AlertContent>
+                <AlertTitle>{t('signupClosed.title')}</AlertTitle>
+                <AlertDescription>{t('signupClosed.description')}</AlertDescription>
+              </AlertContent>
+            </Alert>
+          )}
+          <SsoErrorNotice />
+        </>
+      }
+      alternatives={<AlternativeSignIn withPasskey />}
+      signup={<SignupOffer />}
+    />
+  );
+}
+
+export interface UnauthorizedProps {
+  view?: 'login' | 'register' | 'forgotPassword';
+}
+
+export const Unauthorized = memo(function UnauthorizedComponent({ view = 'login' }: UnauthorizedProps) {
   const navigate = useNavigate();
-
+  const { search } = useLocation();
   const { data: setupStatus, isLoading: isCheckingSetup } = useGetFirstTimeSetupStatus();
 
   useEffect(() => {
@@ -23,18 +58,11 @@ export const Unauthorized = memo(function UnauthorizedComponent() {
 
   return (
     <UnauthorizedLayout>
-      {/* Only beside the sign-in form: switching to another form drops the notice. */}
-      {formToShow === 'login' && <SsoErrorNotice />}
-      {formToShow === 'login' && (
-        <LoginForm
-          onNeedsAccount={() => setFormToShow('register')}
-          onForgotPassword={() => setFormToShow('forgotPassword')}
-        />
-      )}
-      {formToShow === 'register' && <RegistrationForm onHasAccount={() => setFormToShow('login')} />}
-      {formToShow === 'forgotPassword' && <PasswordResetForm onGoBack={() => setFormToShow('login')} />}
-      {formToShow === 'login' && <PasskeyLogin />}
-      <SSOLogin />
+      {view === 'login' && <SignInView />}
+      {view === 'register' && <RegisterView />}
+      {view === 'forgotPassword' && <PasswordResetForm />}
+      {/* Not part of the SSO buttons: SSO can come back to any address, also where none are shown. */}
+      {new URLSearchParams(search).get('accountLinking') === 'required' && <SSOLinkingRequiredModal show />}
     </UnauthorizedLayout>
   );
 });

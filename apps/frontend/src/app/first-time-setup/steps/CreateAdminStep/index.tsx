@@ -33,7 +33,7 @@ export type CreateAdminStepProps = {
 };
 
 export function CreateAdminStep({ onSuccess, isOverwrite, onSetupClosed }: CreateAdminStepProps) {
-  const { t } = useTranslations({ en, de });
+  const { t, language } = useTranslations({ en, de });
   const queryClient = useQueryClient();
   const formRef = useRef<HTMLFormElement>(null);
 
@@ -161,6 +161,7 @@ export function CreateAdminStep({ onSuccess, isOverwrite, onSetupClosed }: Creat
         email: trimmedEmail,
         password,
         strategy: AuthenticationType.LOCAL_PASSWORD,
+        locale: language,
         ...(firstName.trim() ? { firstName: firstName.trim() } : {}),
         ...(lastName.trim() ? { lastName: lastName.trim() } : {}),
         ...(hasAdmin ? { overwriteFirstTimeAdmin: true } : {}),

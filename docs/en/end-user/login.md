@@ -1,8 +1,8 @@
-# Logging In
+# Signing In
 
 <!-- llms-description: How to sign in with a password, passkey, company account or authenticator code, create an account and reset a forgotten password. -->
 
-Open the address of your workshop's Attraccess in your browser. Which ways to sign in you see depends on what your workshop offers.
+Open the address of your workshop's Attraccess in your browser. Which ways to sign in you see depends on what your workshop offers. To read the page in another language, select **EN** or **DE** at the top right.
 
 | The sign-in page                                                                                                                                             | The code from your authenticator app                                                             |
 | ------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------ |
@@ -17,7 +17,7 @@ Open the address of your workshop's Attraccess in your browser. Which ways to si
 
 **With your company or university account**
 
-1. Select **Login with …**
+1. Select **Sign in with …**
 2. Sign in on the page of your organization. Then you are back in Attraccess
 
 If Attraccess says that an account with your email address already exists, enter its password once and select **Link account**.
@@ -28,7 +28,7 @@ Select **Sign in with a passkey** and confirm with your fingerprint, your face o
 
 ## Enter the two-factor code
 
-If you use two-factor authentication, Attraccess asks for a code after your password.
+If you use two-factor authentication, Attraccess asks for a code after your password. **Back to sign in** takes you back to the first step.
 
 1. Open the authenticator app on your phone
 2. Enter the six digits it shows. You are signed in as soon as the last digit is right
@@ -53,19 +53,21 @@ Every code works once. Attraccess then sends you an email that says how many are
 
 **Without an invitation:**
 
-1. Select **Create an account**
+1. Select **Create an account** below the **Sign in** button
 2. Fill in the fields and select **Create account**
 3. Open the email from Attraccess and select the link in it
 4. Sign in
 
+The registration page has its own address, the address of your Attraccess followed by `/register`. You can share it or save it as a bookmark. If your company or university account is offered there, it creates your account too.
+
 If there is no **Create an account**, your workshop creates the accounts itself. Ask your workshop staff.
 
-**No email?** Look in your spam folder or select **Resend email**. If you mistyped your address, select **Change email address**: you get a new link, and the old one stops working.
+**No email?** Look in your spam folder or select **Resend email**. If you try to sign in before you confirmed your address, select **Resend verification email**. If you mistyped your address, select **Change email address**: you get a new link, and the old one stops working.
 
 ## Forgot your password
 
 1. Select **Forgot password?**
-2. Enter your email address and select **Send password reset link**
+2. Enter your email address and select **Send password reset link**. If you already typed it on the sign-in page, it is filled in
 3. Open the link in the email. It works for 24 hours
 4. Choose a new password
 

@@ -8,7 +8,7 @@ export function KioskLogin() {
 
   return (
     <div className="w-full max-w-md mx-auto space-y-6">
-      {view === 'login' && <LoginForm onNeedsAccount={null} onForgotPassword={() => setView('forgot')} />}
+      {view === 'login' && <LoginForm onForgotPassword={() => setView('forgot')} />}
       {view === 'forgot' && <PasswordResetForm onGoBack={() => setView('login')} />}
     </div>
   );

@@ -47,7 +47,7 @@ In der **Rollenspalte** steht der Schlüssel einer Rolle, zum Beispiel `resource
 
 ![Registrierungsformular auf der Anmeldeseite](../../_media/app/de/users-register.webp)
 
-1. Die Person öffnet die Anmeldeseite und klickt auf **Konto erstellen**.
+1. Die Person öffnet die Anmeldeseite und klickt auf **Konto erstellen**. Sie können ihr auch direkt die Seite zur Registrierung schicken: die Adresse von Attraccess, gefolgt von `/register`.
 2. Sie füllt das Formular aus und klickt auf **Konto erstellen**.
 3. Sie klickt auf den Link in der Bestätigungs-E-Mail. Vorher ist keine Anmeldung möglich.
 

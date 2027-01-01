@@ -47,7 +47,7 @@ The **role column** holds the key of a role, for example `resource-manager` (see
 
 ![Registration form on the sign-in page](../../_media/app/en/users-register.webp)
 
-1. The person opens the sign-in page and clicks **Create an account**.
+1. The person opens the sign-in page and clicks **Create an account**. You can also send them the registration page directly: the address of your Attraccess followed by `/register`.
 2. They fill in the form and click **Create account**.
 3. They click the link in the confirmation email. Until then they cannot sign in.
 

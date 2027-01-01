@@ -1,18 +1,14 @@
 {
   "title": "Willkommen zurück, Maker!",
-  "subtitle": "Melden Sie sich an, um Maschinen zu buchen.",
   "noAccount": "Noch kein Konto?",
   "signUpButton": "Konto erstellen",
   "username": "E-Mail oder Benutzername",
   "password": "Passwort",
   "twoFactorCode": "Authenticator-Code",
-  "rememberMe": "Angemeldet bleiben",
   "forgotPassword": "Passwort vergessen?",
   "signInButton": "Anmelden",
-  "signingIn": "Anmelden...",
   "twoFactorInstruction": "Geben Sie den sechsstelligen Code aus Ihrer Authenticator-App ein, um die Anmeldung abzuschließen.",
   "verifyCode": "Code bestätigen",
-  "changeCredentials": "E-Mail, Benutzername oder Passwort ändern",
   "recoveryCode": "Wiederherstellungscode",
   "useRecoveryCode": "Wiederherstellungscode verwenden",
   "useAuthenticatorCode": "Authenticator-Code verwenden",
@@ -20,5 +16,16 @@
   "required": {
     "username": "Geben Sie Ihre E-Mail oder Ihren Benutzernamen ein.",
     "password": "Geben Sie Ihr Passwort ein."
+  },
+  "twoFactorTitle": "Code eingeben",
+  "signingInAs": "Anmeldung als",
+  "backToSignIn": "Zurück zur Anmeldung",
+  "emailNotVerified": {
+    "description": "Öffnen Sie den Aktivierungslink, den wir Ihnen geschickt haben, oder fordern Sie einen neuen an.",
+    "toAccountAddress": "Er geht an die Adresse Ihres Kontos."
+  },
+  "signupClosed": {
+    "title": "Sie können hier kein eigenes Konto erstellen",
+    "description": "Bitten Sie das Team Ihrer Werkstatt um ein Konto."
   }
 }

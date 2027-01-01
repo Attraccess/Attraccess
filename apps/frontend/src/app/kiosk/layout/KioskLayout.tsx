@@ -8,6 +8,7 @@ import { useAutoLogoff } from '../hooks/useAutoLogoff';
 import { KioskScreensaver } from '../KioskScreensaver';
 import { useAuth } from '../../../hooks/useAuth';
 import { ThemeToggle } from '../../../components/themeToggle';
+import { LanguageSwitch } from '../../../components/LanguageSwitch';
 import de from './de.json';
 import en from './en.json';
 
@@ -94,7 +95,8 @@ export function KioskLayout({ children }: PropsWithChildren) {
             <ThemeToggle />
           </div>
         ) : (
-          <div className="flex justify-end px-3 pb-3 pt-[calc(0.75rem+var(--page-top-inset))]">
+          <div className="flex justify-end gap-1 px-3 pb-3 pt-[calc(0.75rem+var(--page-top-inset))]">
+            <LanguageSwitch />
             <ThemeToggle />
           </div>
         )}

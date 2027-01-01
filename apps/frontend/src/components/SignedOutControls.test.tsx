@@ -7,6 +7,7 @@ import { SignedOutControls } from './SignedOutControls';
 const auth = vi.hoisted(() => ({ isAuthenticated: false, needsTwoFactorSetup: false }));
 vi.mock('../hooks/useAuth', () => ({ useAuth: () => auth }));
 vi.mock('./themeToggle', () => ({ ThemeToggle: () => <button>Theme</button> }));
+vi.mock('./LanguageSwitch', () => ({ LanguageSwitch: () => <button>Language</button> }));
 vi.mock('../pwa-install', () => ({ InstallAppButton: () => <button>Install app</button> }));
 
 function open(path = '/') {
@@ -26,6 +27,7 @@ afterEach(cleanup);
 it('offers the install action next to the theme toggle when signed out', () => {
   open();
   expect(screen.getByRole('button', { name: 'Theme' })).toBeInTheDocument();
+  expect(screen.getAllByRole('button', { name: 'Language' })).toHaveLength(1);
   expect(screen.getByRole('button', { name: 'Install app' })).toBeInTheDocument();
 });
 it('keeps the install action out of kiosk mode', () => {
