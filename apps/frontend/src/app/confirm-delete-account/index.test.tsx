@@ -28,6 +28,7 @@ vi.mock('@attraccess/plugins-frontend-ui', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@attraccess/plugins-frontend-ui')>()),
   useTranslations: () => ({
     t,
+    language: 'en',
     tMessage: (message: { key: string; data?: Parameters<typeof t>[1] }) => t(message.key, message.data),
     tExists: (key: string, options?: { succeedIfKeyIsObject?: boolean }) =>
       state.existing.includes(key) ||
