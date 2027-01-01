@@ -47,7 +47,6 @@ inline constexpr Entry introductionsCatalog[] = {
     {Message::PictureLoading, "Bild wird geladen", "Loading picture"},
     {Message::PictureOf, "Bild: {0}", "Picture: {0}"},
     {Message::PictureWithoutDescription, "Bild", "Picture"},
-    {Message::TapToSeeOnThePhone, "Antippen: auf dem Handy ansehen", "Tap to see it on your phone"},
     {Message::SignOutTapToKeepReading, "Abmeldung in {0} s. Zum Weiterlesen tippen.", "Signing out in {0} s. Tap to keep reading."},
     // Introducing somebody by card.
     {Message::GrantIntroduction, "Einweisung geben", "Give introduction"},

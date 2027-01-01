@@ -138,10 +138,8 @@ Solange die automatischen Updates insgesamt ausgeschaltet sind, installiert dies
 
 Fehlt das Modul, zeigt das Plugin den Status **Lizenz fehlt** und was es braucht, zum Beispiel „Benötigt das Lizenzmodul: wago“. Es ist installiert, tut aber nichts: keine Menüeinträge, keine Seiten, keine Flow-Bausteine.
 
-1. Öffnen Sie **Einstellungen → Allgemein → Lizenzschlüssel**.
-2. Fügen Sie einen Schlüssel hinzu, der das Modul enthält. Attraccess startet von selbst neu und lädt das Plugin.
+Möchten Sie eines davon nutzen, wenden Sie sich bitte an uns: [contact@attraccess.com](mailto:contact@attraccess.com). Sobald Ihre Lizenz das Modul enthält, startet Attraccess von selbst neu und lädt das Plugin.
 
-- Auch das Entfernen eines Schlüssels startet Attraccess neu, wenn ein Plugin ihn braucht.
 - Läuft eine Lizenz ab, arbeitet das Plugin bis zum nächsten Start weiter.
 - Bleibt der Status trotz gültiger Lizenz, konnte sie beim Start nicht geprüft werden: Starten Sie Attraccess neu.
 

@@ -175,12 +175,12 @@ Updates und Downgrades müssen auch die Anforderungen installierter abhängiger 
 ## Lizenzanforderungen
 
 Ein Plugin kann eine Attraccess-Lizenz voraussetzen. Der Host erzwingt die Anforderung mit derselben Lizenzlogik wie bei
-Kernfunktionen (gültiger Schlüssel, optional mit benannten Modulen). Ein Plugin baut also keine eigene Lizenzprüfung.
+Kernfunktionen (gültige Lizenz, optional mit benannten Modulen). Ein Plugin baut also keine eigene Lizenzprüfung.
 
 Ein Plugin ohne eigene Lizenzbedingungen steht unter der Kernlizenz (siehe `LICENSE.md` im Repository), einschließlich
 der [kostenlosen Nutzung](getting-started/overview.md#lizenzierung) durch Privatpersonen und kleine, nachweislich gemeinnützige Organisationen. Ein Plugin mit eigener kommerzieller
 Lizenz fällt nicht unter diese Erlaubnis: Es bringt eine eigene `LICENSE.md` mit und deklariert sein bezahltes Modul wie
-unten beschrieben. Der Schlüssel für gemeinnützige Nutzung schaltet nur die Kernmodule frei und **nie ein
+unten beschrieben. Die kostenlose Lizenz deckt nur die Kernmodule ab und **nie ein
 Plugin-Modul**.
 
 ### Anforderung deklarieren
@@ -192,18 +192,17 @@ der `package.json` unter `attraccess` (daraus baut der Host das Manifest):
 { "license": { "required": true, "modules": ["wago"] } }
 ```
 
-| Feld       | Typ        | Bedeutung                                                                                                                                         |
-| ---------- | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `modules`  | `string[]` | Lizenzmodule, ohne die das Plugin gar nicht geladen werden darf. Eine nicht leere Liste impliziert `required`.                                    |
-| `required` | `boolean`  | Das Plugin braucht eine gültige Attraccess-Lizenz (der Schlüssel für gemeinnützige Nutzung zählt), aber kein bestimmtes Modul. Standard: `false`. |
+| Feld       | Typ        | Bedeutung                                                                                                                |
+| ---------- | ---------- | ------------------------------------------------------------------------------------------------------------------------ |
+| `modules`  | `string[]` | Lizenzmodule, ohne die das Plugin gar nicht geladen werden darf. Eine nicht leere Liste impliziert `required`.           |
+| `required` | `boolean`  | Das Plugin braucht eine gültige Attraccess-Lizenz (die kostenlose zählt), aber kein bestimmtes Modul. Standard: `false`. |
 
 Alles, was hier steht, ist eine harte Anforderung. Der Host prüft die Lizenz **einmal beim Start**, bevor er ein Plugin
 lädt. Ist die Anforderung nicht erfüllt, wird das Plugin gar nicht geladen: kein Backend, keine Migrationen, keine
 Flow-Knoten, Audit-Domänen, Reader-UI, Hooks oder Frontend. In **Einstellungen → Plugins** steht es als **Lizenz fehlt**,
-mit den fehlenden Modulen. Lässt sich die Lizenz nicht ermitteln (kein Schlüssel, ein Schlüssel, der sich nicht prüfen
-lässt, nicht lesbare Einstellungen), gilt ein geschütztes Plugin als nicht lizenziert. Eine Neuinstallation hat keinen
-Schlüssel, bis ein Administrator ihn in den Einstellungen einträgt; ihre geschützten Plugins laden nach dem nächsten
-Neustart. Ein Plugin mit einer erforderlichen Abhängigkeit von einem nicht lizenzierten Plugin wird ebenfalls nicht
+mit den fehlenden Modulen. Lässt sich die Lizenz nicht ermitteln (keine Lizenz, eine, die sich nicht prüfen
+lässt, nicht lesbare Einstellungen), gilt ein geschütztes Plugin als nicht lizenziert. Eine Neuinstallation hat noch keine
+Lizenz; ihre geschützten Plugins laden erst, wenn sie eine hat und neu gestartet ist. Ein Plugin mit einer erforderlichen Abhängigkeit von einem nicht lizenzierten Plugin wird ebenfalls nicht
 geladen; es zeigt den üblichen Abhängigkeitsfehler.
 
 Das Nichtladen aus Lizenzgründen ist kein Fehler: Das Plugin wird nicht unter Quarantäne gestellt und lädt nach dem
@@ -214,12 +213,9 @@ Plugin-Lizenzunterstützung sind, ignorieren den Block. Setzen Sie bei npm-Plugi
 die ihn durchsetzt; der Host prüft diesen Bereich bei der Installation. Das `attraccessVersion` eines ZIP-Plugins wird
 nicht mit der Host-Version verglichen, ein alter Host lädt ein ZIP-Plugin daher ohne die Sperre.
 
-Die Lizenz ergibt sich aus allen gespeicherten Lizenzschlüsseln zusammen. Fügt eine Administratorin oder ein
-Administrator einen Schlüssel hinzu oder entfernt einen, prüft der Host die Plugins erneut. Er startet genau dann
-automatisch neu, wenn sich dadurch ändert, ob mindestens ein geschütztes Plugin geladen wird. Ein ungültiger,
-abgelaufener oder nicht prüfbarer Schlüssel wird nicht hinzugefügt, und solange Schlüssel gespeichert sind und keiner
-davon gültig ist, gibt es keinen Neustart, weil der Host dann nicht starten würde. Es gibt keine periodische Prüfung:
-Eine abgelaufene Lizenz fällt beim nächsten Start auf.
+Ändert sich die Lizenz, prüft der Host die Plugins erneut. Er startet genau dann automatisch neu, wenn sich dadurch
+ändert, ob mindestens ein geschütztes Plugin geladen wird. Es gibt keine periodische Prüfung: Eine abgelaufene Lizenz
+fällt beim nächsten Start auf.
 
 ### Zur Laufzeit entscheiden
 
@@ -234,8 +230,8 @@ im Manifest. Es fragt den Host und entscheidet selbst. Der Host sperrt Routen od
 | `license.hasModule(module)`     | `true` nur, wenn die Lizenz gültig ist und das Modul enthält. `false`, wenn sie sich nicht ermitteln lässt.                                |
 | `license.verify(requirements?)` | Läuft durch, wenn die Lizenz gültig ist und `{ modules?, usageLimits? }` erfüllt, sonst wirft sie einen `PluginLicenseError` mit `reason`. |
 
-Jeder Aufruf prüft die Lizenz neu (eine lokale Signaturprüfung, keine Netzwerkanfrage), ein Plugin sieht einen
-geänderten Schlüssel also ohne Neustart. Eine ungültige Lizenz meldet keine Module und keine Nutzungsgrenzen. Prüfen Sie
+Jeder Aufruf prüft die Lizenz neu (lokal, ohne Netzwerkanfrage), ein Plugin sieht eine
+geänderte Lizenz also ohne Neustart. Eine ungültige Lizenz meldet keine Module und keine Nutzungsgrenzen. Prüfen Sie
 in häufig durchlaufenem Code, etwa pro Nachricht oder pro Reader-Ereignis, einmal pro Vorgang statt pro Element.
 
 ```ts

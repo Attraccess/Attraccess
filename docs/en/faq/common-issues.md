@@ -84,12 +84,12 @@ More in [OIDC Setup](user-management/sso-oidc.md) and [SAML Setup](user-manageme
 
 _For administrators._
 
-| Cause                                   | Solution                                                                               |
-| --------------------------------------- | -------------------------------------------------------------------------------------- |
-| No access to the storage folder         | The `storage/` folder or Docker volume must be readable and writable                   |
-| Disk is full                            | Make room for the database and the storage volume                                      |
-| Database is damaged                     | Restore a [backup](installation/backup-restore.md)                                     |
-| All license keys are expired or invalid | Attraccess then refuses to start. See [License server](installation/license-server.md) |
+| Cause                           | Solution                                                                                                     |
+| ------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| No access to the storage folder | The `storage/` folder or Docker volume must be readable and writable                                         |
+| Disk is full                    | Make room for the database and the storage volume                                                            |
+| Database is damaged             | Restore a [backup](installation/backup-restore.md)                                                           |
+| The license has expired         | Attraccess then refuses to start. Please contact us: [contact@attraccess.com](mailto:contact@attraccess.com) |
 
 ## See also
 

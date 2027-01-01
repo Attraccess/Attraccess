@@ -114,13 +114,6 @@ void ReaderWorkflow::testThumbnailTaps()
     lv_obj_t *const list = lv_obj_get_parent(rowOf("Maschine 1"));
     lv_obj_update_layout(list);
     assert(lv_obj_get_scroll_bottom(list) > 40);
-    const auto swipe = [&](lv_obj_t *object, int dy) {
-        const lv_area_t area = areaOf(object);
-        const int16_t x = (area.x1 + area.x2) / 2, y = (area.y1 + area.y2) / 2;
-        for (int step = 0; step <= 8; ++step) { display.touch = {x, static_cast<int16_t>(y + dy * step / 8), true}; pump(40); }
-        display.touch.pressed = false;
-        pump();
-    };
     opened.clear();
     int32_t scrolled = lv_obj_get_scroll_y(list);
     swipe(thumbOf("Maschine 1"), -120);

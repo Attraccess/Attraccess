@@ -138,10 +138,8 @@ While automatic updates are off for all plugins, this setting installs nothing.
 
 If the module is missing, the plugin shows the status **License missing** and what it needs, for example "Requires license module: wago". It is installed but does nothing: no menu entries, no pages, no flow steps.
 
-1. Open **Settings → General → License keys**.
-2. Add a key that includes the module. Attraccess restarts by itself and loads the plugin.
+To use one of them, please contact us: [contact@attraccess.com](mailto:contact@attraccess.com). Once your licence includes the module, Attraccess restarts by itself and loads the plugin.
 
-- Removing a key also restarts Attraccess if a plugin needs it.
 - If a licence expires, the plugin runs until the next start.
 - If the status stays although the licence is valid, it could not be checked at the start: restart Attraccess.
 
