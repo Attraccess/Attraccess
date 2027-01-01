@@ -1,20 +1,17 @@
 import { useTranslationState } from '@attraccess/plugins-frontend-ui';
-import { QueryClientProvider, type QueryClient } from '@tanstack/react-query';
-import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
-import type { ReactNode } from 'react';
-import { MemoryRouter } from 'react-router-dom';
+import type { QueryClient } from '@tanstack/react-query';
+import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { SetupView } from '../../../shared/setup';
-import type { WagoController } from '../api/client';
 import {
   controller,
   createQueryClient,
+  management,
   resetWagoApi,
-  revealPassword,
   setup,
+  software,
   wagoApi as api,
 } from './wagoController.test-fixture';
-import { WagoControllerSection } from './WagoControllerSection';
+import { mountCard } from './controllerCard.test-fixture';
 
 const navigate = vi.hoisted(() => vi.fn());
 const useDevicesGetFlows = vi.hoisted(() => vi.fn());
@@ -40,419 +37,108 @@ afterEach(() => {
   vi.clearAllMocks();
 });
 
-function Providers({ children }: { children: ReactNode }) {
-  return (
-    <QueryClientProvider client={client}>
-      <MemoryRouter>{children}</MemoryRouter>
-    </QueryClientProvider>
-  );
-}
-
-/** The Settings card of the controller, as the device page renders it. */
-async function mount(row: WagoController = controller, setups: SetupView[] = []) {
-  api.listControllers.mockResolvedValue([row]);
-  api.listSetups.mockResolvedValue(setups);
-  const view = render(
-    <Providers>
-      <WagoControllerSection deviceId={String(row.id)} />
-    </Providers>,
-  );
-  await screen.findByRole('button', { name: 'Remove' });
-  return view;
-}
-
-const refreshRuntimeStatus = () => client.invalidateQueries({ queryKey: ['wago', 'runtime-update', 1] });
-
 describe('the controller card', () => {
-  it('waits for the controller list and says when the controller is gone or the list failed', async () => {
-    api.listControllers.mockReturnValue(new Promise(() => undefined));
-    const { unmount } = render(
-      <Providers>
-        <WagoControllerSection deviceId="1" />
-      </Providers>,
-    );
-    expect(screen.queryByRole('button', { name: 'Remove' })).toBeNull();
-    unmount();
-    client.clear();
-    api.listControllers.mockResolvedValue([{ ...controller, id: 2 }]);
-    const missing = render(
-      <Providers>
-        <WagoControllerSection deviceId="1" />
-      </Providers>,
-    );
-    expect(await screen.findByText('This controller is no longer available.')).toBeTruthy();
-    missing.unmount();
-    client.clear();
-    api.listControllers.mockRejectedValue(new Error('Controller list unavailable'));
-    render(
-      <Providers>
-        <WagoControllerSection deviceId="1" />
-      </Providers>,
-    );
-    expect(await screen.findByText('Controller list unavailable')).toBeTruthy();
+  it('shows status, model with firmware, software and connection', async () => {
+    await mountCard(client);
+    expect(screen.getByText('Online')).toBeTruthy();
+    expect(await screen.findByText('WAGO CC100 751-9301, firmware 31')).toBeTruthy();
+    expect(screen.getByText('0.4.7, up to date')).toBeTruthy();
+    expect(await screen.findByText('192.168.178.128 via “Workshop MQTT”')).toBeTruthy();
+    for (const name of ['Change connection', 'Set up again', 'Show root password', 'Remove'])
+      expect(screen.getByRole('button', { name })).toBeTruthy();
   });
 
-  it('shows the controller as set up and keeps the runtime information', async () => {
-    await mount();
-    expect(await screen.findByText('Online')).toBeTruthy();
-    expect(screen.queryByText('The setup of this controller is not finished')).toBeNull();
-    expect(screen.getByText('Enrolled')).toBeTruthy();
-    expect(screen.getByText('fixture')).toBeTruthy();
-  });
-
-  it('shows the address and the system firmware when they are known', async () => {
-    await mount();
-    await waitFor(() => expect(api.getRuntimeUpdateStatus).toHaveBeenCalled());
-    expect(screen.queryByText('IP address')).toBeNull();
-    expect(screen.queryByText('WAGO firmware baseline')).toBeNull();
-    api.getRuntimeUpdateStatus.mockResolvedValue({
-      management: 'managed',
-      sessionId: 7,
-      address: '192.168.1.20',
-      firmware: '32',
-      update: null,
-      physicalQualification: 'unverified',
+  it('shows an update in progress with both versions and a progress bar', async () => {
+    api.getControllerManagement.mockResolvedValue({
+      ...management,
+      software: { ...software, state: 'updating', running: '0.4.6', from: '0.4.6', to: '0.4.7' },
     });
-    await act(refreshRuntimeStatus);
-    expect((await screen.findByText('IP address')).nextSibling?.textContent).toBe('192.168.1.20');
-    expect(screen.getByText('WAGO firmware baseline').nextSibling?.textContent).toBe('32');
+    await mountCard(client);
+    expect(await screen.findByText('Updating 0.4.6 → 0.4.7')).toBeTruthy();
+    expect(screen.getByRole('progressbar')).toBeTruthy();
+    expect(screen.getByText(/keeps working until the new version starts/)).toBeTruthy();
   });
 
-  it('leads back to a failed setup of the controller to try it again', async () => {
-    api.getRuntimeUpdateStatus.mockResolvedValue({ management: 'managed', sessionId: 7, update: null });
-    await mount(controller, [setup]);
+  const failed = (restored: boolean) => ({
+    ...management,
+    software: {
+      ...software,
+      state: 'failed' as const,
+      running: '0.4.6',
+      from: '0.4.6',
+      to: '0.4.7',
+      failure: { reason: 'start-failed' as const, restored, details: 'exit 1', at: '2027-01-01T12:00:00.000Z' },
+    },
+  });
+
+  it('says that the old version runs again only when confirmed, and offers to try again', async () => {
+    api.getControllerManagement.mockResolvedValue(failed(true));
+    await mountCard(client);
+    expect(
+      await screen.findByText(/did not start\. Version 0\.4\.6 is running again and the controller works\./),
+    ).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Details for support' })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    await waitFor(() => expect(api.retryControllerSoftware).toHaveBeenCalledWith(1));
+  });
+
+  it('does not claim a running version when the controller did not confirm it', async () => {
+    api.getControllerManagement.mockResolvedValue(failed(false));
+    await mountCard(client);
+    expect(await screen.findByText(/It is not confirmed which version is running/)).toBeTruthy();
+    expect(screen.queryByText(/is running again/)).toBeNull();
+  });
+
+  it('shows a controller set up before as needing to be set up again, still removable', async () => {
+    api.getControllerManagement.mockResolvedValue({ ...management, access: 'setup-required' });
+    await mountCard(client);
+    expect(await screen.findByText(/has to be set up again before/)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Change connection' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Remove' })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Set up again' }));
+    expect(navigate).toHaveBeenCalledWith('/devices/new/wago?again=1&name=Fixture&address=192.168.178.128');
+  });
+
+  it('leads back to an unfinished setup instead of starting another', async () => {
+    await mountCard(client, controller, [setup]);
     expect(await screen.findByText('The setup of this controller is not finished')).toBeTruthy();
-    expect(screen.getByText('Setup pending')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Set up again' })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
     expect(navigate).toHaveBeenCalledWith('/devices/new/wago?setup=7');
   });
 
-  it('opens a running setup and ignores the setup of another controller', async () => {
-    await mount(controller, [{ ...setup, state: 'running' }]);
-    fireEvent.click(await screen.findByRole('button', { name: 'Show setup' }));
-    expect(navigate).toHaveBeenCalledWith('/devices/new/wago?setup=7');
-    cleanup();
-    client.clear();
-    await mount(controller, [{ ...setup, controllerId: 2 }]);
-    expect(screen.queryByText('The setup of this controller is not finished')).toBeNull();
-  });
-
-  it('explains the destructive re-enrollment required for legacy controllers', async () => {
-    await mount();
-    await screen.findByText('Online');
-    expect(await screen.findByText('Re-enrollment required')).toBeTruthy();
-    expect(screen.getByText(/erases applications, data and configuration/)).toBeTruthy();
-    expect(screen.queryByRole('button', { name: 'Runtime updates' })).toBeNull();
-  });
-
-  it('does not ask users to resume commissioning when verified management finishes automatically', async () => {
-    api.getRuntimeUpdateStatus.mockResolvedValue({ management: 'verified', sessionId: 7, update: null });
-    await mount();
-    await screen.findByText(/update access key is verified/i);
-    expect(screen.queryByText(/Resume commissioning/i)).toBeNull();
-    expect(screen.getByText(/Finish the setup of this controller/)).toBeTruthy();
-    expect(screen.queryByText(/needs attention/)).toBeNull();
-  });
-
-  it('shows the specific runtime blocker when reconciliation has no update record', async () => {
-    api.getRuntimeUpdateStatus.mockResolvedValue({
-      management: 'managed',
-      sessionId: 7,
-      update: null,
-      blocker: 'runtime_assets',
-    });
-    await mount();
-    expect(await screen.findByText(/missing or invalid CC100 runtime assets/)).toBeTruthy();
-  });
-
-  it('shows a warning about an incompatible runtime in the selected language', async () => {
-    await mount({ ...controller, compatibilityError: 'Controller is busy' });
-    expect(await screen.findByText('Controller is busy')).toBeTruthy();
-    act(() => useTranslationState.getState().setLanguage('de'));
-    expect(screen.queryByText('Controller is busy')).toBeNull();
-  });
-});
-
-describe('runtime updates', () => {
-  it('shows automatic update progress and before/after versions through completion', async () => {
-    const status = {
-      management: 'managed',
-      sessionId: 7,
-      runtimeUpdateRequired: true,
-      runtime: {
-        runningVersion: '0.1.0',
-        runningImageId: 'sha256:aaaaaaaa',
-        desiredVersion: '0.2.0',
-        desiredImageId: 'sha256:bbbbbbbb',
-      },
-      update: {
-        phase: 'staging',
-        previousRuntimeVersion: '0.1.0',
-        desiredRuntimeVersion: '0.2.0',
-        previousImageId: 'sha256:aaaaaaaa',
-        desiredImageId: 'sha256:bbbbbbbb',
-        retryAt: 0,
-      },
-    };
-    api.getRuntimeUpdateStatus.mockResolvedValue(status);
-    await mount();
-    expect(await screen.findByLabelText('Runtime v0.1.0 → v0.2.0')).toBeTruthy();
-    expect(screen.getByText('Software update')).toBeTruthy();
-    expect(screen.getAllByRole('progressbar').length).toBeGreaterThan(0);
-    act(() => useTranslationState.getState().setLanguage('de'));
-    expect(screen.getByText('Software-Update')).toBeTruthy();
-    act(() => useTranslationState.getState().setLanguage('en'));
-    api.getRuntimeUpdateStatus.mockResolvedValue({
-      ...status,
-      runtimeUpdateRequired: false,
-      runtime: { ...status.runtime, runningVersion: '0.2.0', runningImageId: 'sha256:bbbbbbbb' },
-      update: { ...status.update, phase: 'current' },
-    });
-    await refreshRuntimeStatus();
-    expect(await screen.findByText('Runtime updated')).toBeTruthy();
-    expect(screen.getByLabelText('Runtime v0.1.0 → v0.2.0')).toBeTruthy();
-    expect(screen.queryByRole('progressbar')).toBeNull();
-    // A newer server release replaces the completed transition before the next update is persisted.
-    api.getRuntimeUpdateStatus.mockResolvedValue({
-      ...status,
-      runtimeUpdateRequired: false,
-      runtime: {
-        ...status.runtime,
-        runningVersion: '0.2.0',
-        runningImageId: 'sha256:bbbbbbbb',
-        desiredVersion: '0.3.0',
-        desiredImageId: 'sha256:cccccccc',
-      },
-      update: { ...status.update, phase: 'current' },
-    });
-    await refreshRuntimeStatus();
-    expect(await screen.findByLabelText('Runtime v0.2.0 → v0.3.0')).toBeTruthy();
-    expect(screen.queryByText('Runtime updated')).toBeNull();
-    api.getRuntimeUpdateStatus.mockRejectedValue(new Error('Connection lost'));
-    await refreshRuntimeStatus();
-    expect(await screen.findAllByText('Status unavailable')).not.toHaveLength(0);
-    expect(screen.queryByText('Runtime updated')).toBeNull();
-    expect(screen.queryByRole('progressbar')).toBeNull();
-  });
-
-  it('distinguishes builds sharing a version and shows failures without an active progress bar', async () => {
-    api.getRuntimeUpdateStatus.mockResolvedValue({
-      management: 'managed',
-      sessionId: 7,
-      runtimeUpdateRequired: true,
-      update: {
-        phase: 'failed',
-        previousRuntimeVersion: '0.1.0',
-        desiredRuntimeVersion: '0.1.0',
-        previousImageId: 'sha256:aaaaaaaa1234',
-        desiredImageId: 'sha256:bbbbbbbb1234',
-        failure: 'storage',
-        storageDiagnostics: [{ path: '/var/lib', requiredKiB: 180396, availableKiB: 179724 }],
-        retryAt: 0,
+  it('shows a failed connection change and lists MQTT logins to delete by hand', async () => {
+    api.getControllerManagement.mockResolvedValue({
+      ...management,
+      connection: {
+        state: 'failed',
+        failure: { mqttServerName: 'New MQTT', restored: true },
+        leftoverLogins: [{ server: 'Old MQTT', username: 'wago-controller-fixture' }],
       },
     });
-    await mount();
-    expect(await screen.findByLabelText('Runtime v0.1.0 (aaaaaaaa) → v0.1.0 (bbbbbbbb)')).toBeTruthy();
-    expect(await screen.findByText(/insufficient free space/)).toBeTruthy();
+    await mountCard(client);
     expect(
-      await screen.findByText('/var/lib needs 176.2 MiB; 175.5 MiB is available. At least 0.7 MiB more is needed.'),
+      await screen.findByText(/could not reach “New MQTT”\. It is connected to “Workshop MQTT” again/),
     ).toBeTruthy();
-    expect(await screen.findByText(/The previous runtime stays in service/)).toBeTruthy();
-    expect(screen.queryByRole('progressbar')).toBeNull();
-    expect(screen.queryByRole('button', { name: 'Retry runtime update' })).toBeNull();
+    expect(screen.getByText('“wago-controller-fixture” on “Old MQTT”')).toBeTruthy();
   });
 
-  it('shows an understandable fallback for future unknown update failures', async () => {
-    api.getRuntimeUpdateStatus.mockResolvedValue({
-      management: 'managed',
-      sessionId: 7,
-      update: { phase: 'failed', failure: 'future-error', desiredImageId: 'sha256:desired', retryAt: 0 },
-    });
-    await mount();
-    expect(await screen.findByText(/An unrecognized update failure occurred/)).toBeTruthy();
-    expect(screen.queryByText(/runtimeManagement.failures.future-error/)).toBeNull();
+  it('shows the root password only after asking, and hides it again', async () => {
+    api.getRootPassword.mockResolvedValue({ password: 'fixture-secret' });
+    await mountCard(client);
+    fireEvent.click(screen.getByRole('button', { name: 'Show root password' }));
+    const confirm = await screen.findByRole('alertdialog', { name: 'Show the root password?' });
+    expect(api.getRootPassword).not.toHaveBeenCalled();
+    fireEvent.click(within(confirm).getByRole('button', { name: 'Show root password' }));
+    expect(await screen.findByText('fixture-secret')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Hide root password' }));
+    expect(screen.queryByText('fixture-secret')).toBeNull();
   });
 
-  it('translates runtime retries and recovery in place when the host language changes', async () => {
-    api.getRuntimeUpdateStatus.mockResolvedValue({
-      management: 'managed',
-      sessionId: 7,
-      update: { phase: 'failed', desiredImageId: 'sha256:desired', failure: 'readiness', retryAt: 0 },
-    });
-    await mount();
-    await screen.findByText(/Last failure: readiness/);
+  it('speaks German', async () => {
+    await mountCard(client);
     act(() => useTranslationState.getState().setLanguage('de'));
-    expect(screen.getByText(/Letzter Fehler: Betriebsbereitschaft/)).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: 'Wiederherstellungsoptionen' }));
-    expect(screen.getByRole('button', { name: 'Software-Update erneut versuchen' })).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Root-Passwort anzeigen (protokolliert)' })).toBeTruthy();
-    expect(api.getRootRecoveryPassword).not.toHaveBeenCalled();
-  });
-
-  it('withholds the runtime verified label while an enrolled controller requires an update', async () => {
-    api.getRuntimeUpdateStatus.mockResolvedValue({
-      management: 'managed',
-      sessionId: 7,
-      runtimeUpdateRequired: true,
-      update: null,
-    });
-    await mount({ ...controller, connectivity: 'runtime_update' });
-    expect(await screen.findAllByText('Software update')).not.toHaveLength(0);
-    expect(screen.queryByText('Online')).toBeNull();
-  });
-
-  it('shows startup software verification without announcing or queuing an update', async () => {
-    api.getRuntimeUpdateStatus.mockResolvedValue({
-      management: 'managed',
-      sessionId: 7,
-      runtimeUpdateRequired: true,
-      runtime: { runningVersion: '0.1.0', runningImageId: null, desiredVersion: '0.1.0', desiredImageId: 'sha256:d' },
-      update: null,
-    });
-    await mount({ ...controller, connectivity: 'runtime_check' });
-    await waitFor(() => expect(api.getRuntimeUpdateStatus).toHaveBeenCalled());
-    await waitFor(() => expect(client.isFetching()).toBe(0));
-    expect(screen.getAllByText('Checking software').length).toBeGreaterThan(0);
-    expect(screen.queryByText('Software update')).toBeNull();
-    expect(screen.queryByRole('progressbar', { name: 'Update queued' })).toBeNull();
-  });
-
-  it('keeps an offline controller visibly not responding while runtime verification is pending', async () => {
-    api.getRuntimeUpdateStatus.mockResolvedValue({
-      management: 'managed',
-      sessionId: 7,
-      runtimeUpdateRequired: true,
-      update: null,
-    });
-    await mount({ ...controller, connectivity: 'stale' });
-    await waitFor(() => expect(client.isFetching()).toBe(0));
-    expect(screen.getByText('Not responding')).toBeTruthy();
-    expect(screen.queryByText('Software update')).toBeNull();
-    expect(screen.queryByRole('progressbar', { name: 'Update queued' })).toBeNull();
-  });
-
-  it('keeps an offline update failure visible without replacing connectivity with the image mismatch', async () => {
-    api.getRuntimeUpdateStatus.mockResolvedValue({
-      management: 'managed',
-      sessionId: 7,
-      runtimeUpdateRequired: true,
-      runtime: {
-        runningVersion: '0.1.0',
-        runningImageId: 'sha256:previous',
-        desiredVersion: '0.2.0',
-        desiredImageId: 'sha256:desired',
-      },
-      update: { phase: 'blocked', desiredImageId: 'sha256:desired', failure: 'offline' },
-    });
-    await mount({ ...controller, connectivity: 'stale' });
-    await waitFor(() => expect(client.isFetching()).toBe(0));
-    expect(screen.getByText('Not responding')).toBeTruthy();
-    expect(screen.queryByText('Software update')).toBeNull();
-    expect(screen.queryByRole('progressbar')).toBeNull();
-  });
-
-  it.each(['failed', 'blocked', 'recovery_required'])(
-    'offers a runtime retry for a managed controller in %s without retrying enrollment',
-    async (phase) => {
-      api.getRuntimeUpdateStatus.mockResolvedValue({
-        management: 'managed',
-        sessionId: 7,
-        update: { phase, desiredImageId: 'sha256:desired', failure: 'readiness', retryAt: 0 },
-      });
-      await mount();
-      fireEvent.click(await screen.findByRole('button', { name: 'Recovery tools' }));
-      fireEvent.click(screen.getByRole('button', { name: 'Retry runtime update' }));
-      expect(api.retryRuntimeUpdate).toHaveBeenCalledWith(1);
-      expect(api.retryManagedAccess).not.toHaveBeenCalled();
-    },
-  );
-
-  it('offers managed access retry for an enrollment requiring recovery', async () => {
-    api.getRuntimeUpdateStatus.mockResolvedValue({ management: 'recovery_required', sessionId: 7, update: null });
-    await mount();
-    fireEvent.click(await screen.findByRole('button', { name: 'Recovery tools' }));
-    const retry = screen.getByRole('button', { name: 'Retry update access setup' });
-    expect((retry as HTMLButtonElement).disabled).toBe(false);
-    fireEvent.click(retry);
-    expect(api.retryManagedAccess).toHaveBeenCalledWith(7);
-    expect(api.retryRuntimeUpdate).not.toHaveBeenCalled();
+    expect(await screen.findByText('0.4.7, aktuell')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Verbindung ändern' })).toBeTruthy();
   });
 });
-
-describe('recovery secrets', () => {
-  it('shows durable update failure and requests recovery secrets only on the explicit audited action', async () => {
-    api.getRuntimeUpdateStatus.mockResolvedValue({
-      management: 'managed',
-      sessionId: 7,
-      update: { phase: 'failed', desiredImageId: 'sha256:desired', failure: 'readiness', retryAt: 0 },
-      physicalQualification: 'unverified',
-    });
-    api.getRootRecoveryPassword.mockResolvedValue({ password: 'fixture-recovery-secret' });
-    await mount();
-    await screen.findByText('Online');
-    expect(await screen.findByText(/Last failure: readiness/)).toBeTruthy();
-    expect(api.getRootRecoveryPassword).not.toHaveBeenCalled();
-    fireEvent.click(screen.getByRole('button', { name: 'Recovery tools' }));
-    await revealPassword();
-    expect(await screen.findByText('fixture-recovery-secret')).toBeTruthy();
-    expect(api.getRootRecoveryPassword).toHaveBeenCalledWith(7);
-    fireEvent.click(screen.getByRole('button', { name: 'Hide recovery password' }));
-    expect(screen.queryByText('fixture-recovery-secret')).toBeNull();
-  });
-
-  it('does not display a late recovery-secret response after the recovery section closes', async () => {
-    api.getRuntimeUpdateStatus.mockResolvedValue({
-      management: 'managed',
-      sessionId: 7,
-      update: null,
-      physicalQualification: 'unverified',
-    });
-    let finish!: (value: { password: string }) => void;
-    api.getRootRecoveryPassword.mockReturnValue(
-      new Promise((resolve) => {
-        finish = resolve;
-      }),
-    );
-    await mount();
-    fireEvent.click(await screen.findByRole('button', { name: 'Recovery tools' }));
-    await revealPassword();
-    fireEvent.click(screen.getByRole('button', { name: 'Recovery tools' }));
-    finish({ password: 'late-secret' });
-    fireEvent.click(screen.getByRole('button', { name: 'Recovery tools' }));
-    expect(await screen.findByRole('button', { name: 'Reveal root password (audited)' })).toBeTruthy();
-    expect(screen.queryByText('late-secret')).toBeNull();
-  });
-
-  it('discards a recovery password response when the card is left', async () => {
-    api.getRuntimeUpdateStatus.mockResolvedValue({ management: 'managed', sessionId: 7, update: null });
-    let finish!: (value: { password: string }) => void;
-    api.getRootRecoveryPassword.mockReturnValue(
-      new Promise((resolve) => {
-        finish = resolve;
-      }),
-    );
-    const view = await mount();
-    fireEvent.click(await screen.findByRole('button', { name: 'Recovery tools' }));
-    await revealPassword();
-    view.unmount();
-    finish({ password: 'late-card-secret' });
-    await mount();
-    fireEvent.click(await screen.findByRole('button', { name: 'Recovery tools' }));
-    expect(screen.queryByText('late-card-secret')).toBeNull();
-    expect(api.getRootRecoveryPassword).toHaveBeenCalledTimes(1);
-  });
-});
-
-it.each([
-  ['751-9403', 'en', 'Controller model', 'WAGO CC100 751-9403'],
-  [null, 'en', 'Controller model', 'WAGO CC100 751-9301'],
-  ['751-9402', 'de', 'Steuerungsmodell', 'WAGO CC100 751-9402'],
-] as const)(
-  'shows the detected model %s in the controller details (%s)',
-  async (controllerModel, language, label, value) => {
-    await mount({ ...controller, controllerModel });
-    act(() => useTranslationState.getState().setLanguage(language));
-    const term = await screen.findByText(label);
-    expect(term.nextElementSibling?.textContent).toBe(value);
-  },
-);

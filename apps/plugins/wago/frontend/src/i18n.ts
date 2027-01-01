@@ -1,5 +1,3 @@
-import managedRuntimeEn from './managed-runtime.en.json';
-import managedRuntimeDe from './managed-runtime.de.json';
 import { useTranslations } from '@attraccess/plugins-frontend-ui';
 import en from './en.json';
 import de from './de.json';
@@ -20,8 +18,8 @@ import fieldsDe from './fields.de.json';
 import serverMessagesDe from './server-messages.de.json';
 import panelEn from './panel.en.json';
 import panelDe from './panel.de.json';
-import networkChangeEn from './network-change.en.json';
-import networkChangeDe from './network-change.de.json';
+import managementEn from './management.en.json';
+import managementDe from './management.de.json';
 import deviceUiEn from './device-ui.en.json';
 import deviceUiDe from './device-ui.de.json';
 
@@ -113,7 +111,6 @@ export const wagoTranslations = {
   en: {
     ...serverMessagesEn,
     ...en,
-    runtimeManagement: managedRuntimeEn,
     setup: setupEn,
     revisions: revisionsEn,
     diagnostics: diagnosticsEn,
@@ -122,13 +119,12 @@ export const wagoTranslations = {
     presets: presetsEn,
     fields: fieldsEn,
     panel: panelEn,
-    networkChange: networkChangeEn,
+    management: managementEn,
     deviceUi: deviceUiEn,
   },
   de: {
     ...serverMessagesDe,
     ...de,
-    runtimeManagement: managedRuntimeDe,
     setup: setupDe,
     revisions: revisionsDe,
     diagnostics: diagnosticsDe,
@@ -137,7 +133,7 @@ export const wagoTranslations = {
     presets: presetsDe,
     fields: fieldsDe,
     panel: panelDe,
-    networkChange: networkChangeDe,
+    management: managementDe,
     deviceUi: deviceUiDe,
   },
 };

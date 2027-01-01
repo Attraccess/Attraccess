@@ -1,18 +1,12 @@
 {
   "controllers": {
-    "heartbeat": "Zuletzt gesehen",
-    "never": "Noch nicht verbunden",
     "enrolling": "Wird eingerichtet",
-    "unavailable": "Status nicht verfügbar",
     "status": "Status",
-    "registration": "Registrierung",
     "setupPending": "Einrichtung ausstehend",
     "attention": "Prüfung erforderlich",
-    "hardwareId": "Geräte-ID",
     "controllerModel": "Steuerungsmodell",
     "controllerModelValue": "WAGO CC100 {{model}}",
-    "address": "IP-Adresse",
-    "systemFirmware": "WAGO-Firmware-Basisversion"
+    "controllerModelFirmware": "WAGO CC100 {{model}}, Firmware {{firmware}}"
   },
   "trust": {
     "claimed": "Registriert",
@@ -24,8 +18,6 @@
     "offline": "Offline",
     "stale": "Keine Rückmeldung",
     "unknown": "Status unbekannt",
-    "runtime_check": "Software wird geprüft",
-    "runtime_update": "Software-Update",
     "disconnected": "Getrennt"
   },
   "settings": {
@@ -39,28 +31,17 @@
   "remove": {
     "title": "Steuerung entfernen",
     "question": "{{name}} aus Attraccess entfernen?",
-    "description": "Attraccess räumt zuerst den CC100 auf. Alle Ausgänge werden ausgeschaltet. Laufzeitumgebung, Image, Zugangsdaten und verwalteter SSH-Zugang werden entfernt, und der SSH-Werkszustand mit dem Standard-Root-Passwort wird wiederhergestellt. IP-Adresse und Docker bleiben unverändert; CODESYS wird nicht wieder aktiviert. Dann werden Broker-Zugang, Registrierung und Konfigurationsrevisionen gelöscht. Danach kann sich jeder im Netz mit dem Werkspasswort anmelden; ändern Sie es oder halten Sie den CC100 in einem geschützten Netz. Notieren Sie vorher die Konfiguration; sie kann nicht wiederhergestellt werden. Der CC100 muss erreichbar sein, und der Vorgang kann mehrere Minuten dauern. Schlägt ein Schritt fehl, bleibt die Registrierung erhalten und Sie können es erneut versuchen oder das Löschen erzwingen. Der CC100 kann dann bereits teilweise aufgeräumt sein und nicht mehr arbeiten.",
-    "unmanagedDescription": "Attraccess hat keinen verwalteten SSH-Zugang zu diesem CC100, kann ihn daher nicht aufräumen: Das Entfernen bricht mit einem Fehler ab, und die Registrierung bleibt erhalten. Verwenden Sie „Löschen erzwingen“, um die Registrierung zu löschen, ohne das Gerät anzufassen.",
+    "description": "Attraccess bereinigt zuerst den CC100. Alle Ausgänge werden ausgeschaltet. Attraccess entfernt die Runtime, ihr Image und ihre Zugangsdaten sowie den eigenen SSH-Schlüssel und stellt SSH im Werkszustand mit dem Standard-Root-Passwort wieder her. IP-Adresse und Docker bleiben unverändert; CODESYS wird nicht wieder aktiviert. Danach werden die MQTT-Anmeldung, die Registrierung und ihre Konfigurationsversionen gelöscht. Anschließend kann sich jeder im Netzwerk mit dem Werkspasswort anmelden; ändern Sie es oder betreiben Sie den CC100 in einem geschützten Netzwerk. Notieren Sie vorher die Konfiguration; sie lässt sich nicht wiederherstellen. Der CC100 muss erreichbar sein, und der Vorgang kann einige Minuten dauern. Schlägt ein Schritt fehl, bleibt die Registrierung erhalten, und Sie können es erneut versuchen oder das Löschen erzwingen. Der CC100 kann dann schon teilweise bereinigt sein und nicht mehr funktionieren.",
     "error": "Steuerung konnte nicht entfernt werden.",
     "keep": "Steuerung behalten",
     "unclaimedDescription": "Dies entfernt die Registrierung einer Steuerung, die nie übernommen wurde. Am CC100 wird nichts geändert.",
     "force": "Löschen erzwingen",
     "forceTitle": "Löschen, ohne den CC100 aufzuräumen?",
-    "forceDescription": "Dies löscht {{name}} aus Attraccess, ohne den CC100 anzufassen. Auf dem Gerät können Laufzeitumgebung, verwalteter SSH-Zugang und das geänderte Root-Passwort noch vorhanden sein, sodass es vor einer erneuten Inbetriebnahme eventuell auf Werkseinstellungen zurückgesetzt werden muss. Die Konfigurationsrevisionen werden gelöscht. Attraccess behält den gespeicherten Zugang nur, um diesen CC100 erneut einzurichten; das Root-Passwort lässt sich nicht mehr anzeigen.",
-    "manualTitle": "MQTT-Zugangsdaten von Hand widerrufen",
-    "manualWarning": "Attraccess kann die MQTT-Zugangsdaten dieser Steuerung nicht automatisch widerrufen. Entfernen oder deaktivieren Sie, bevor Sie fortfahren, jeden der folgenden MQTT-Benutzer und seine ACLs auf dem Broker:",
-    "manualCredential": "MQTT-Benutzer „{{username}}“ im Vhost „{{vhost}}“ auf {{server}}",
-    "manualConfirm": "Ich habe die Zugangsdaten widerrufen",
-    "manualRequired": "Bestätigen Sie zuerst, dass Sie die Zugangsdaten widerrufen haben."
+    "forceDescription": "Damit wird {{name}} aus Attraccess gelöscht, ohne den CC100 zu verändern. Auf dem Gerät können Runtime, SSH-Schlüssel von Attraccess und das geänderte Root-Passwort zurückbleiben, sodass vor dem erneuten Einrichten ein Zurücksetzen auf Werkseinstellungen nötig sein kann. Die Konfigurationsversionen werden gelöscht.",
+    "leftoverTitle": "Diese MQTT-Anmeldungen von Hand löschen"
   },
   "configuration": {
-    "invalidController": "Ungültige Steuerung.",
-    "empty": "Keine Konfigurationsänderungen.",
-    "before": "Vorher:",
-    "after": "Nachher:",
-    "metadata": "Namen und Vorlagen",
-    "nameFor": "Name für {{name}}",
-    "presetApplication": "Anwendung einer Vorlage"
+    "invalidController": "Ungültige Steuerung."
   },
   "common": {
     "cancel": "Abbrechen",

@@ -1,8 +1,10 @@
-import { FLOW_NODE_PREVIEW_QUERY_KEY, PluginApiError } from '@attraccess/plugins-frontend-sdk';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import type { ControllerRemovalInfo } from './client';
 import {
-  acknowledgeConfigurationRejection,
+  changeControllerConnection,
+  getControllerManagement,
+  retryControllerSoftware,
+  type ConnectionChange,
+  type ControllerManagement,
   discoverControllers,
   getDraft,
   getSettings,
@@ -11,12 +13,9 @@ import {
   listControllers,
   listMqttServers,
   listSetups,
-  previewConfigurationRevision,
   removeController,
-  getControllerRemoval,
-  confirmManualRevocation,
+  restoreConfigurationRevision,
   retrySetup,
-  rollbackConfiguration,
   setSettings,
   stopSetup,
 } from './client';
@@ -28,10 +27,12 @@ export const queryKeys = {
   mqttServers: ['mqtt', 'servers'] as const,
   draft: (controllerId: number) => ['wago', 'configuration-draft', controllerId] as const,
   revisions: (controllerId: number) => ['wago', 'configuration-revisions', controllerId] as const,
+  /** The front panel's unapplied changes, kept across tab switches. */
+  workingCopy: (controllerId: number) => ['wago', 'front-panel-working-copy', controllerId] as const,
   setups: ['wago', 'setups'] as const,
   setup: (id: number) => ['wago', 'setup', id] as const,
   discovery: (range: string) => ['wago', 'discovery', range] as const,
-  controllerRemoval: (controllerId: number) => ['wago', 'controller-removal', controllerId] as const,
+  management: (controllerId: number) => ['wago', 'management', controllerId] as const,
 };
 
 export function useSettingsQuery() {
@@ -52,57 +53,6 @@ export function useUpdateSettingsMutation() {
   });
 }
 
-export function useConfigurationActions(controllerId: number) {
-  const client = useQueryClient();
-  const refresh = async () => {
-    await Promise.all([
-      client.invalidateQueries({ queryKey: queryKeys.revisions(controllerId) }),
-      client.invalidateQueries({ queryKey: queryKeys.draft(controllerId) }),
-      client.invalidateQueries({ queryKey: FLOW_NODE_PREVIEW_QUERY_KEY }),
-    ]);
-  };
-  const preview = useMutation({
-    mutationFn: (revision: number) => previewConfigurationRevision(controllerId, revision),
-  });
-  const acknowledgeRejection = useMutation({
-    mutationFn: ({
-      revision,
-      contentHash,
-      reportedAt,
-    }: {
-      revision: number;
-      contentHash: string;
-      reportedAt: string;
-    }) => acknowledgeConfigurationRejection(controllerId, revision, contentHash, reportedAt),
-    onSuccess: refresh,
-  });
-  const rollback = useMutation({
-    mutationFn: ({
-      revision,
-      force,
-      sourceHash,
-      currentHash,
-      draftHash,
-    }: {
-      revision: number;
-      force: boolean;
-      sourceHash: string;
-      currentHash: string | null;
-      draftHash: string;
-    }) => rollbackConfiguration(controllerId, revision, force, sourceHash, currentHash, draftHash),
-    onSettled: refresh,
-  });
-  return { preview, acknowledgeRejection, rollback };
-}
-
-export function useConfigurationRevisionPreviewQuery(controllerId: number, revision: number, enabled: boolean) {
-  return useQuery({
-    queryKey: [...queryKeys.revisions(controllerId), 'preview', revision],
-    queryFn: () => previewConfigurationRevision(controllerId, revision),
-    enabled,
-  });
-}
-
 export function useConfigurationRevisionsQuery(controllerId: number, offset: number) {
   useWagoLiveQuery(
     [...queryKeys.revisions(controllerId), offset],
@@ -112,6 +62,20 @@ export function useConfigurationRevisionsQuery(controllerId: number, offset: num
   return useQuery({
     queryKey: [...queryKeys.revisions(controllerId), offset],
     queryFn: () => listConfigurationRevisions(controllerId, offset),
+  });
+}
+
+/** Loads an earlier version as the unapplied changes of the front panel. */
+export function useRestoreRevisionMutation(controllerId: number) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (revision: number) => restoreConfigurationRevision(controllerId, revision),
+    onSuccess: async (draft) => {
+      // A refetch that started before the restore would bring the older draft back.
+      await client.cancelQueries({ queryKey: queryKeys.draft(controllerId) });
+      client.setQueryData(queryKeys.draft(controllerId), draft);
+      client.removeQueries({ queryKey: queryKeys.workingCopy(controllerId), exact: true });
+    },
   });
 }
 
@@ -138,44 +102,46 @@ export function useMqttServersQuery() {
   });
 }
 
-/**
- * What removing the controller needs done by hand on its broker. The removal dialogs fetch it when they open; the
- * drawer only reads it (`enabled: false`), because the check may probe the broker. A 4xx is not retried.
- */
-export function useControllerRemovalQuery(controllerId: number | null, { enabled = true }: { enabled?: boolean } = {}) {
+const isBusy = (management: ControllerManagement | undefined) =>
+  management?.software.state === 'updating' || management?.connection.state === 'changing';
+
+/** Software, connection and access of a claimed controller; polled faster while one of them changes. */
+export function useManagementQuery(controllerId: number, enabled: boolean) {
   return useQuery({
-    queryKey: queryKeys.controllerRemoval(controllerId ?? 0),
-    queryFn: () => getControllerRemoval(controllerId ?? 0),
-    enabled: enabled && controllerId !== null,
-    // Each fetch may probe the broker; the dialog fetches when it opens and after a refused removal.
-    refetchOnWindowFocus: false,
-    retry: (failureCount, error) =>
-      !(error instanceof PluginApiError && error.status >= 400 && error.status < 500) && failureCount < 3,
+    queryKey: queryKeys.management(controllerId),
+    queryFn: () => getControllerManagement(controllerId),
+    enabled,
+    refetchInterval: (query) => (isBusy(query.state.data) ? 3_000 : 15_000),
   });
 }
 
-function useRemovalMutation<Variables extends { id: number }>(mutationFn: (variables: Variables) => Promise<void>) {
-  const queryClient = useQueryClient();
+export function useRetrySoftwareMutation(controllerId: number) {
+  const client = useQueryClient();
   return useMutation({
-    mutationFn,
-    onSuccess: async (_result, { id }) => {
-      await queryClient.invalidateQueries({ queryKey: queryKeys.controllers });
-      await queryClient.invalidateQueries({ queryKey: queryKeys.setups });
-      // The controller is gone: drop its removal info instead of refetching a 404.
-      queryClient.removeQueries({ queryKey: queryKeys.controllerRemoval(id) });
-    },
+    mutationFn: () => retryControllerSoftware(controllerId),
+    onSettled: () => client.invalidateQueries({ queryKey: queryKeys.management(controllerId) }),
+  });
+}
+
+export function useChangeConnectionMutation(controllerId: number) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (change: ConnectionChange) => changeControllerConnection(controllerId, change),
+    onSettled: () => client.invalidateQueries({ queryKey: queryKeys.management(controllerId) }),
   });
 }
 
 export function useRemoveControllerMutation() {
-  return useRemovalMutation(({ id, force }: { id: number; force?: boolean }) => removeController(id, force));
-}
-
-export function useConfirmManualRevocationMutation() {
-  return useRemovalMutation(
-    ({ id, force, credentials }: { id: number; force: boolean; credentials: ControllerRemovalInfo['credentials'] }) =>
-      confirmManualRevocation(id, force, credentials),
-  );
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, force }: { id: number; force?: boolean }) => removeController(id, force),
+    onSuccess: async (_result, { id }) => {
+      // The controller is gone: drop its status instead of refetching a 404.
+      queryClient.removeQueries({ queryKey: queryKeys.management(id) });
+      await queryClient.invalidateQueries({ queryKey: queryKeys.controllers });
+      await queryClient.invalidateQueries({ queryKey: queryKeys.setups });
+    },
+  });
 }
 
 /** Searches the server's networks once; `again` runs it anew. */

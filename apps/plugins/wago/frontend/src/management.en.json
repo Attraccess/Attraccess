@@ -1,0 +1,61 @@
+{
+  "software": {
+    "label": "Software",
+    "upToDate": "{{version}}, up to date",
+    "updating": "Updating {{from}} → {{to}}",
+    "updatingHint": "The controller keeps working until the new version starts. Then it is unavailable for a few minutes.",
+    "unknown": "Unknown",
+    "failed": "{{version}}, update failed"
+  },
+  "failure": {
+    "title": "Update failed",
+    "tryAgain": "Try again",
+    "details": "Details for support",
+    "reasons": {
+      "prepare": "The update could not be prepared.",
+      "start-failed": "The new version did not start.",
+      "not-reported": "The new version did not report back.",
+      "interrupted": "The update was interrupted.",
+      "unconfirmed": "The controller could not be reached after the switch began."
+    },
+    "restored": "Version {{version}} is running again and the controller works.",
+    "restoredUnknownVersion": "The previous version is running again and the controller works.",
+    "notRestored": "It is not confirmed which version is running. Check the controller.",
+    "time": "Time",
+    "versions": "Update",
+    "reason": "Reason"
+  },
+  "connection": {
+    "label": "Connection",
+    "via": "{{address}} via “{{server}}”",
+    "unknown": "Unknown",
+    "changing": "Changing the connection…",
+    "change": "Change connection",
+    "address": "IP address",
+    "server": "MQTT server",
+    "restartNote": "The controller restarts its software and is unavailable for a few minutes.",
+    "save": "Save",
+    "failedTitle": "Connection not changed",
+    "restored": "The controller could not reach “{{target}}”. It is connected to “{{current}}” again.",
+    "notRestored": "The controller could not reach “{{target}}”. It is not confirmed which MQTT server it uses now. Check the controller."
+  },
+  "leftover": {
+    "title": "MQTT logins to delete by hand",
+    "item": "“{{username}}” on “{{server}}”",
+    "hint": "Each login still works on the MQTT server until you delete it."
+  },
+  "setupRequired": {
+    "title": "Set up again",
+    "description": "This controller has to be set up again before Attraccess can update it or change its connection. Its name, configuration and flows are kept."
+  },
+  "setUpAgain": "Set up again",
+  "password": {
+    "show": "Show root password",
+    "title": "Show the root password?",
+    "message": "This is recorded in the audit log.",
+    "label": "Root password",
+    "hide": "Hide root password",
+    "failed": "The root password could not be shown."
+  },
+  "unavailable": "Software and connection status unavailable"
+}
