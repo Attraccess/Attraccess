@@ -14,6 +14,7 @@ interface SavedViewsListProps {
   isChanged: boolean;
   canSeeOthers: boolean;
   hideNames: boolean;
+  knownResources?: { resourceId: number; resourceName: string }[];
   onOpen: (view: StatisticsViewDto) => void;
   onSaveAsNew: () => void;
   /** Undefined where the open view cannot take the filters shown. */
@@ -30,8 +31,7 @@ export function SavedViewsList(props: Readonly<SavedViewsListProps>) {
   const { views, openViewId, isChanged } = props;
   const summaryOf = useViewSummary(
     (views ?? []).map((view) => view.filters),
-    props.canSeeOthers,
-    props.hideNames,
+    props,
   );
   const openView = views?.find((view) => view.id === openViewId);
 
@@ -49,7 +49,7 @@ export function SavedViewsList(props: Readonly<SavedViewsListProps>) {
     }
     if (views.length === 0) return <p className="text-sm text-muted">{t('views.empty')}</p>;
     return (
-      <ul className="flex max-h-[50vh] flex-col gap-1 overflow-y-auto">
+      <ul className="flex max-h-[50vh] min-h-12 flex-col gap-1 overflow-y-auto">
         {views.map((view) => (
           <li key={view.id} className="flex items-center gap-1" data-cy="statistics-view">
             <Button
@@ -102,7 +102,7 @@ export function SavedViewsList(props: Readonly<SavedViewsListProps>) {
   };
 
   return (
-    <div className="flex min-w-0 flex-col gap-2" data-cy="statistics-views-list">
+    <div className="flex min-h-0 min-w-0 flex-col gap-2" data-cy="statistics-views-list">
       {renderViews()}
       <div className="flex flex-col gap-1 border-t border-border pt-2">
         {openView && isChanged && props.onSaveChanges && (

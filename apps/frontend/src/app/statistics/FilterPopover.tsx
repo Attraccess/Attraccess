@@ -34,7 +34,7 @@ export function FilterPopover(props: Readonly<FilterPopoverProps>) {
         {props.children}
         <ChevronDownIcon className="size-4 shrink-0" aria-hidden />
       </Button>
-      <Popover.Content placement="bottom start" className="max-w-[calc(100vw-2rem)]">
+      <Popover.Content placement="bottom start" className="max-w-[calc(100vw-2rem)] overflow-y-auto">
         <Popover.Dialog aria-label={props.label}>{props.panel}</Popover.Dialog>
       </Popover.Content>
     </Popover>

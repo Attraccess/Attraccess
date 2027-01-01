@@ -1,4 +1,4 @@
-import { useDebouncedQuery } from '@attraccess/plugins-frontend-ui';
+import { useDebouncedQuery, useUrlBackedValue } from '@attraccess/plugins-frontend-ui';
 import { useRef, useState } from 'react';
 
 /** The part of an infinite query a picker needs. */
@@ -27,9 +27,14 @@ export function usePickerSearch(selectedIds: number[], onChange: SelectionChange
   const lastPicked = useRef<string>(undefined);
   const typed = search.trim();
   const debounced = useDebouncedQuery(typed);
+  // The URL changes a moment after a pick. The next pick has to start from the selection that includes it.
+  const [joined, , showSelection] = useUrlBackedValue(selectedIds.join(), () => undefined);
+  const shownIds = joined ? joined.split(',').map(Number) : [];
 
   return {
     isOpen,
+    /** The selection as the picker shows it. */
+    selectedIds: shownIds,
     /** What to ask the server for. */
     query: debounced || undefined,
     /** The props of `SearchableMultiSelect` for this search and the list it found. */
@@ -44,7 +49,8 @@ export function usePickerSearch(selectedIds: number[], onChange: SelectionChange
         if (!open) setSearch('');
       },
       onChange: (ids: number[]) => {
-        onChange(ids, lastPicked.current === selectedIds.join());
+        onChange(ids, lastPicked.current === joined);
+        showSelection(ids.join());
         lastPicked.current = isOpen ? ids.join() : undefined;
       },
       isLoading: list.isLoading,

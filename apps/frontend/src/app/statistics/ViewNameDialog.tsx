@@ -59,7 +59,8 @@ export function ViewNameDialog({ title, initialName, onSave, onClose, children }
       <ModalHeader>
         <ModalHeading>{title}</ModalHeading>
       </ModalHeader>
-      <Form onSubmit={save} className="flex flex-col gap-4" data-cy="statistics-view-dialog">
+      {/* Without a box of its own, so the modal spaces header, body and footer. */}
+      <Form onSubmit={save} className="contents" data-cy="statistics-view-dialog">
         <ModalBody className="flex flex-col gap-3">
           <TextField
             autoFocus

@@ -29,7 +29,7 @@ export function ResourceFilter({
 }: Readonly<ResourceFilterProps>) {
   const { t } = useTranslations({ de, en });
   const triggerRef = useRef<HTMLDivElement>(null);
-  const { isOpen, query, pickerProps } = usePickerSearch(resourceIds, onChange);
+  const { isOpen, query, pickerProps, selectedIds } = usePickerSearch(resourceIds, onChange);
   const names = useSelectionNames({ userIds: [], resourceIds, knownResources, hideNames: false });
 
   const list = useGetAllResourcesInfinite({ query: { limit: PAGE_SIZE, search: query, groupId } }, undefined, {
@@ -51,7 +51,7 @@ export function ResourceFilter({
       emptyText={t('resourceFilter.all')}
       summary={names.resourceSummary(resourceIds)}
       isCompact={isCompact}
-      selected={resourceIds.map((id) => ({
+      selected={selectedIds.map((id) => ({
         id,
         label: options.find((option) => option.id === id)?.label ?? names.resourceName(id),
       }))}

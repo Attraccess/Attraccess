@@ -25,7 +25,7 @@ import { useBarLayout } from './useBarLayout';
 import { useStartView } from './useStartView';
 import { useStatisticsViews } from './useStatisticsViews';
 import { ViewNotices } from './ViewNotices';
-import { filtersOf, sameFilters, STANDARD_FILTERS, viewIdOf, withFilters } from './viewFilters';
+import { filtersOf, sameFilters, STANDARD_FILTERS, viewIdOf, withFilters, withPeriod } from './viewFilters';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import de from './de.json';
 import en from './en.json';
@@ -119,7 +119,7 @@ export function StatisticsPage() {
       </DashboardPinTargetContext.Provider>
       {/* A chosen row, and some of the controls, disappear with the selection they make. */}
       <FocusAfterClose
-        key={[userIds, filters.resourceIds, hideNames, filters.isInvalid].join('|')}
+        key={[userIds, filters.resourceIds, hideNames, filters.isInvalid, isStandard].join('|')}
         target={() => filtersRef.current}
       />
       <FilterBar
@@ -152,6 +152,7 @@ export function StatisticsPage() {
             isSaveDisabled={filters.isInvalid}
             canSeeOthers={canSeeOthers}
             hideNames={hideNames}
+            knownResources={data?.resources}
           />
         }
       />
@@ -180,8 +181,12 @@ export function StatisticsPage() {
           isFiltered={filters.isFiltered}
           hasOneResource={filters.resourceIds.length === 1}
           hasChosenResources={filters.hasChosenResources}
-          userHref={canSeeOthers && !hideNames ? (id) => selectionHref(filters.searchParams, 'users', id) : undefined}
-          resourceHref={(id) => selectionHref(filters.searchParams, 'resources', id)}
+          userHref={
+            canSeeOthers && !hideNames
+              ? (id) => selectionHref(withPeriod(filters.searchParams), 'users', id)
+              : undefined
+          }
+          resourceHref={(id) => selectionHref(withPeriod(filters.searchParams), 'resources', id)}
         />
       )}
     </div>

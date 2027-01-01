@@ -46,19 +46,26 @@ export function useSelectionNames({ userIds, resourceIds, knownResources, hideNa
   const personName = (id: number) => peopleNames.get(id) ?? unnamed(people, id, 'people.unknown');
   const resourceName = (id: number) => resourceNames.get(id) ?? unnamed(resources, id, 'resourceFilter.unknown');
 
-  const summarize = (ids: number[], nameOf: (id: number) => string) =>
-    ids.length <= NAMED_IN_SUMMARY ? ids.map(nameOf).join(', ') : t('selectedCount', { count: ids.length });
+  const summarize = (ids: number[], nameOf: (id: number) => string, countKey = 'selectedCount') =>
+    ids.length <= NAMED_IN_SUMMARY ? ids.map(nameOf).join(', ') : t(countKey, { count: ids.length });
+  const peopleText = (ids: number[], countKey?: string) => {
+    if (ids.length === 0) return t('people.everyone');
+    return hideNames ? t(countKey ?? 'selectedCount', { count: ids.length }) : summarize(ids, personName, countKey);
+  };
+  const resourceText = (ids: number[], countKey?: string) =>
+    ids.length === 0 ? t('resourceFilter.all') : summarize(ids, resourceName, countKey);
 
   return {
     personName,
     resourceName,
     /** The selected resources as the resource list has them, with their groups. */
     resources,
-    peopleSummary: (ids: number[]) => {
-      if (ids.length === 0) return t('people.everyone');
-      return hideNames ? t('selectedCount', { count: ids.length }) : summarize(ids, personName);
-    },
-    resourceSummary: (ids: number[]) => (ids.length === 0 ? t('resourceFilter.all') : summarize(ids, resourceName)),
+    /** What a button of the filter says: it names the filter, so a count needs no noun. */
+    peopleSummary: (ids: number[]) => peopleText(ids),
+    resourceSummary: (ids: number[]) => resourceText(ids),
+    /** The same in a line that holds several filters, where a count has to say what it counts. */
+    peopleLine: (ids: number[]) => peopleText(ids, 'selectedPeople'),
+    resourceLine: (ids: number[]) => resourceText(ids, 'selectedResources'),
     /** An entry that was looked up and is not there: it no longer exists, or the viewer may not see it. */
     isUnknownPerson: (id: number) => people.isSuccess && !peopleNames.has(id),
     isUnknownResource: (id: number) => resources.isSuccess && !resourceNames.has(id),

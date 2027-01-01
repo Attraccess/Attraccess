@@ -8,7 +8,6 @@ interface WideFilterBarProps {
   periodText: string;
   periodLabel: string;
   isPeriodSet: boolean;
-  isCustomPeriod: boolean;
   periodPanel: ReactNode;
   /** The buttons of the people and resource filters. */
   peopleFilter: ReactNode;
@@ -29,16 +28,15 @@ export function WideFilterBar(props: Readonly<WideFilterBarProps>) {
   const moreText = moreCount > 0 ? t('moreCount', { count: moreCount }) : t('more');
 
   return (
-    <div className="flex min-w-0 items-center gap-2" data-cy="statistics-filter-bar">
+    <div className="flex min-w-0 items-center gap-1.5" data-cy="statistics-filter-bar">
       <FilterPopover
         label={props.periodLabel}
         isSet={props.isPeriodSet}
-        // A custom range shows its days.
-        isRigid={props.isCustomPeriod}
+        isRigid
         panel={props.periodPanel}
         data-cy="statistics-period-button"
       >
-        <span className="truncate">{props.periodText}</span>
+        <span className="whitespace-nowrap">{props.periodText}</span>
       </FilterPopover>
       {props.peopleFilter}
       {props.resourceFilter}
@@ -53,7 +51,8 @@ export function WideFilterBar(props: Readonly<WideFilterBarProps>) {
         {props.hiddenNamesMark}
       </FilterPopover>
       {props.reset}
-      <div className="ml-auto flex min-w-0 shrink-0">{props.savedViews}</div>
+      {/* Gets the room the filters leave, and shows an icon where that is too little for a name. */}
+      <div className="@container flex min-w-9 flex-1 justify-end">{props.savedViews}</div>
     </div>
   );
 }

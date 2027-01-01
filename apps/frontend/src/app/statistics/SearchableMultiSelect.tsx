@@ -1,4 +1,14 @@
-import { Autocomplete, cn, Label, ListBox, ListBoxLoadMoreItem, SearchField, Spinner, useFilter } from '@heroui/react';
+import {
+  Autocomplete,
+  buttonVariants,
+  cn,
+  Label,
+  ListBox,
+  ListBoxLoadMoreItem,
+  SearchField,
+  Spinner,
+  useFilter,
+} from '@heroui/react';
 import { Button, useTranslations } from '@attraccess/plugins-frontend-ui';
 import { ReactNode, RefObject, useCallback } from 'react';
 import { MAX_SELECTION } from './filterParams';
@@ -44,6 +54,19 @@ interface SearchableMultiSelectProps {
   'data-cy': string;
 }
 
+/**
+ * Makes the field of a picker look like the other buttons of the filter bar: the button classes give the shape and
+ * colours, and the utilities win over what the field sets for itself when hovered or focused.
+ */
+const compactTriggerClass = (isSet: boolean) =>
+  cn(
+    buttonVariants({ variant: isSet ? 'secondary' : 'outline' }),
+    'w-full max-w-48 min-w-0 min-h-0 justify-start rounded-3xl border-border ps-3 pe-7 font-medium text-(--button-fg) shadow-none',
+    '[&_.autocomplete__indicator]:text-current',
+    'bg-(--button-bg) hover:bg-(--button-bg-hover) data-[focus-visible=true]:bg-(--button-bg) data-[hovered=true]:bg-(--button-bg-hover)',
+    isSet && 'border-0 font-semibold ring-1 ring-accent',
+  );
+
 /** A searchable multi select whose results are searched on the server and load more as they are scrolled. */
 export function SearchableMultiSelect(props: Readonly<SearchableMultiSelectProps>) {
   const { label, selected, options, search, isSearchPending } = props;
@@ -87,12 +110,13 @@ export function SearchableMultiSelect(props: Readonly<SearchableMultiSelectProps
       <Label className={props.isCompact ? 'sr-only' : undefined}>{label}</Label>
       <Autocomplete.Trigger
         ref={props.triggerRef}
-        className={cn(
-          props.isCompact && 'max-w-48',
-          props.isCompact && selected.length > 0 && 'font-semibold ring-1 ring-accent',
-        )}
+        className={props.isCompact ? compactTriggerClass(selected.length > 0) : undefined}
       >
-        <Autocomplete.Value className="truncate">{() => summary}</Autocomplete.Value>
+        <Autocomplete.Value
+          className={cn('min-w-0 truncate', props.isCompact && 'data-[placeholder=true]:text-current')}
+        >
+          {() => summary}
+        </Autocomplete.Value>
         <Autocomplete.Indicator />
       </Autocomplete.Trigger>
       {/* A button of the filter bar is narrower than what its list shows. */}

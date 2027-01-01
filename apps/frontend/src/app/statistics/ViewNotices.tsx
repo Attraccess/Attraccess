@@ -32,8 +32,12 @@ export function ViewNotices(props: Readonly<ViewNoticesProps>) {
 
   const hasUnknown =
     userIds.some(names.isUnknownPerson) ||
-    resourceIds.some(names.isUnknownResource) ||
-    (!!openView && groupId === openView.filters.groupId && !!groups && !groups.some(({ id }) => id === groupId));
+    // The figures may name a resource the viewer cannot list, so nothing is unknown before they are there.
+    (!!props.knownResources && resourceIds.some(names.isUnknownResource)) ||
+    (groupId !== undefined &&
+      groupId === openView?.filters.groupId &&
+      !!groups &&
+      !groups.some(({ id }) => id === groupId));
   const onlyOwn = !canSeeOthers && !!openView && openView.filters.userIds.length > 0;
 
   return (

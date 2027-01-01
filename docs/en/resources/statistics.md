@@ -8,7 +8,7 @@ Every member sees their own figures. With the permission [**Export Resource Repo
 
 ## Filtering
 
-The filters are one line of buttons below the title. Each button shows what is set, and a set filter is highlighted. **Reset** returns to the standard: the last 12 months, everyone, all resources, all groups and all sessions. **Resource group**, **Session length** and **Hide names** are under **More**. On a phone, the time range has its own button and the other filters are under **Filters**.
+The filters are one line of buttons below the title. Each button shows what is set, and a set filter is highlighted. **Reset** returns to the standard: the last 12 months, everyone, all resources, all groups and all sessions. **Resource group**, **Session length** and **Hide names** are under **More**. On a phone or in a narrow window, the time range has its own button and the other filters are under **Filters**.
 
 | Filter             | Effect                                                                                 |
 | ------------------ | -------------------------------------------------------------------------------------- |
@@ -28,7 +28,7 @@ For the longest 3D prints, choose the group of your printers under **Resource gr
 
 Save the filters you look at often under **Saved views** with **Save as new view…**. A view keeps the time range, people, resources, resource group and session length, but not **Hide names**. A time range such as **Last month** moves along: it always means the month before the day you open the view. A custom time range keeps its dates. You can save up to 50 views, and only you see them.
 
-The button shows the name of the open view. If you change a filter, the view counts as changed, and **Save changes** stores the new filters in it. The **⋮** menu of a view renames or deletes it.
+The button shows the name of the open view; where there is no room for it, only its icon is highlighted. If you change a filter, the view counts as changed, and **Save changes** stores the new filters in it. The **⋮** menu of a view renames or deletes it.
 
 - **Start view:** choose **Use as start view** to open **Statistics** with this view, for example from the sidebar. A link that already names filters shows those filters, and **Reset** shows the standard.
 - **Dashboard:** while a view is open, the **star** at the top pins the view to your [dashboard](end-user/dashboard.md) instead of the whole page.
@@ -37,7 +37,7 @@ The button shows the name of the open view. If you change a filter, the view cou
 
 ## Sharing a selection
 
-The address of the page contains all filters. Send it to somebody, and they see the same selection as far as their permissions allow.
+Once you have changed a filter, the address of the page contains all of them. Send it to somebody, and they see the same selection as far as their permissions allow.
 
 ## What you see
 
@@ -75,7 +75,7 @@ While names are hidden, the people filter only shows how many are selected, and 
 
 ## On the dashboard
 
-Two widgets show the hours and sessions of today and this year. At the large size they also list the most used resources. Add them on the dashboard under **Resources**.
+Two widgets show the hours of today and this year, from the medium size on also the sessions. At the large size they also list the most used resources. Add them on the dashboard under **Resources**.
 
 - **My usage**: your own figures, for every member.
 - **Total usage**: the figures of all members without names, only with the permission **Export Resource Reports**.

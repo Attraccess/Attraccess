@@ -113,8 +113,8 @@ export function FilterBar(props: Readonly<FilterBarProps>) {
   const setCount = moreCount + ((people?.userIds.length ?? 0) > 0 ? 1 : 0) + (resourceIds.length > 0 ? 1 : 0);
   const groupName = groups?.find((group) => group.id === groupId)?.name ?? t('group.unknown', { id: groupId });
   const summary = [
-    people && people.userIds.length > 0 && names.peopleSummary(people.userIds),
-    resourceIds.length > 0 && names.resourceSummary(resourceIds),
+    people && people.userIds.length > 0 && names.peopleLine(people.userIds),
+    resourceIds.length > 0 && names.resourceLine(resourceIds),
     groupId !== undefined && groupName,
     maxHours !== undefined && t('maxHours.short', { hours: maxHours }),
   ]

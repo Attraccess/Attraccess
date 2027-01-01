@@ -1,6 +1,6 @@
 import { Button, StandardDrawer, useTranslations } from '@attraccess/plugins-frontend-ui';
 import { cn, DrawerBody, DrawerFooter, DrawerHeader, DrawerHeading } from '@heroui/react';
-import { CalendarIcon, ChevronDownIcon, SlidersHorizontalIcon } from 'lucide-react';
+import { ChevronDownIcon, SlidersHorizontalIcon } from 'lucide-react';
 import { ReactNode, useState } from 'react';
 import de from './de.json';
 import en from './en.json';
@@ -29,6 +29,8 @@ export function NarrowFilterBar(props: Readonly<NarrowFilterBarProps>) {
   const { t } = useTranslations({ de, en });
   const { setCount, summary } = props;
   const [sheet, setSheet] = useState<'period' | 'filters' | null>(null);
+  // The days of a custom range, and a mark for hidden names, need all the room there is.
+  const hasFiltersIcon = !props.isCustomPeriod && !props.hiddenNamesMark;
 
   return (
     <>
@@ -40,10 +42,9 @@ export function NarrowFilterBar(props: Readonly<NarrowFilterBarProps>) {
           onPress={() => setSheet('period')}
           data-cy="statistics-period-button"
         >
-          {/* The days of a custom range need all the room there is. */}
-          {!props.isCustomPeriod && <CalendarIcon className="size-4 shrink-0" aria-hidden />}
           <span className="truncate">{props.periodText}</span>
-          {!props.isCustomPeriod && <ChevronDownIcon className="size-4 shrink-0" aria-hidden />}
+          {/* The smallest phones have no room for it beside the name of the range. */}
+          {!props.isCustomPeriod && <ChevronDownIcon className="size-4 shrink-0 max-[370px]:hidden" aria-hidden />}
         </Button>
         <Button
           variant={setCount > 0 ? 'secondary' : 'outline'}
@@ -51,7 +52,7 @@ export function NarrowFilterBar(props: Readonly<NarrowFilterBarProps>) {
           onPress={() => setSheet('filters')}
           data-cy="statistics-filters-button"
         >
-          <SlidersHorizontalIcon className="size-4" aria-hidden />
+          {hasFiltersIcon && <SlidersHorizontalIcon className="size-4" aria-hidden />}
           {setCount > 0 ? t('filtersCount', { count: setCount }) : t('filters')}
           {props.hiddenNamesMark}
         </Button>

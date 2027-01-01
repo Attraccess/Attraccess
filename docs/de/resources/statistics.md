@@ -8,7 +8,7 @@ Jedes Mitglied sieht die eigenen Zahlen. Mit der Berechtigung [**Ressourcen-Beri
 
 ## Filtern
 
-Die Filter sind eine Zeile von Schaltflächen unter der Überschrift. Jede Schaltfläche zeigt, was eingestellt ist, und ein gesetzter Filter ist hervorgehoben. **Zurücksetzen** führt zum Standard: die letzten 12 Monate, alle Personen, alle Ressourcen, alle Gruppen und alle Sitzungen. **Ressourcengruppe**, **Sitzungsdauer** und **Namen ausblenden** finden Sie unter **Mehr**. Auf dem Smartphone hat der Zeitraum eine eigene Schaltfläche, die übrigen Filter stehen unter **Filter**.
+Die Filter sind eine Zeile von Schaltflächen unter der Überschrift. Jede Schaltfläche zeigt, was eingestellt ist, und ein gesetzter Filter ist hervorgehoben. **Zurücksetzen** führt zum Standard: die letzten 12 Monate, alle Personen, alle Ressourcen, alle Gruppen und alle Sitzungen. **Ressourcengruppe**, **Sitzungsdauer** und **Namen ausblenden** finden Sie unter **Mehr**. Auf dem Smartphone oder in einem schmalen Fenster hat der Zeitraum eine eigene Schaltfläche, die übrigen Filter stehen unter **Filter**.
 
 | Filter               | Wirkung                                                                                     |
 | -------------------- | ------------------------------------------------------------------------------------------- |
@@ -28,7 +28,7 @@ Für die längsten 3D-Drucke wählen Sie unter **Ressourcengruppe** die Gruppe I
 
 Filter, die Sie häufig nutzen, speichern Sie unter **Gespeicherte Ansichten** mit **Als neue Ansicht speichern…**. Eine Ansicht behält Zeitraum, Personen, Ressourcen, Ressourcengruppe und Sitzungsdauer, aber nicht **Namen ausblenden**. Ein Zeitraum wie **Letzter Monat** wandert mit: Er meint immer den Monat vor dem Tag, an dem Sie die Ansicht öffnen. Ein benutzerdefinierter Zeitraum behält seine Daten. Sie können bis zu 50 Ansichten speichern, und nur Sie sehen sie.
 
-Die Schaltfläche zeigt den Namen der geöffneten Ansicht. Ändern Sie einen Filter, gilt die Ansicht als geändert, und **Änderungen speichern** übernimmt die neuen Filter. Im Menü **⋮** einer Ansicht benennen Sie sie um oder löschen sie.
+Die Schaltfläche zeigt den Namen der geöffneten Ansicht; ist dafür kein Platz, ist nur ihr Symbol hervorgehoben. Ändern Sie einen Filter, gilt die Ansicht als geändert, und **Änderungen speichern** übernimmt die neuen Filter. Im Menü **⋮** einer Ansicht benennen Sie sie um oder löschen sie.
 
 - **Startansicht:** Mit **Als Startansicht verwenden** öffnet sich **Statistik** mit dieser Ansicht, zum Beispiel aus der Seitenleiste. Ein Link, der schon Filter enthält, zeigt diese Filter, und **Zurücksetzen** zeigt den Standard.
 - **Dashboard:** Solange eine Ansicht geöffnet ist, heftet der **Stern** oben die Ansicht an Ihr [Dashboard](end-user/dashboard.md) an, nicht die ganze Seite.
@@ -37,7 +37,7 @@ Die Schaltfläche zeigt den Namen der geöffneten Ansicht. Ändern Sie einen Fil
 
 ## Eine Auswahl weitergeben
 
-Die Adresse der Seite enthält alle Filter. Senden Sie sie weiter, und die andere Person sieht dieselbe Auswahl, soweit ihre Berechtigungen das zulassen.
+Sobald Sie einen Filter geändert haben, enthält die Adresse der Seite alle Filter. Senden Sie sie weiter, und die andere Person sieht dieselbe Auswahl, soweit ihre Berechtigungen das zulassen.
 
 ## Was Sie sehen
 
@@ -75,7 +75,7 @@ Solange Namen ausgeblendet sind, zeigt der Personenfilter nur, wie viele ausgew�
 
 ## Auf dem Dashboard
 
-Zwei Widgets zeigen die Stunden und Sitzungen von heute und diesem Jahr. In der großen Größe nennen sie auch die meistgenutzten Ressourcen. Sie fügen sie auf dem Dashboard unter **Ressourcen** hinzu.
+Zwei Widgets zeigen die Stunden von heute und diesem Jahr, ab der mittleren Größe auch die Sitzungen. In der großen Größe nennen sie auch die meistgenutzten Ressourcen. Sie fügen sie auf dem Dashboard unter **Ressourcen** hinzu.
 
 - **Meine Nutzung**: die eigenen Zahlen, für jedes Mitglied.
 - **Gesamtnutzung**: die Zahlen aller Mitglieder ohne Namen, nur mit der Berechtigung **Ressourcen-Berichte exportieren**.

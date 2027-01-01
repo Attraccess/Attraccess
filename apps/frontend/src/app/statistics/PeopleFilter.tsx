@@ -26,7 +26,7 @@ interface PeopleFilterProps {
 export function PeopleFilter({ userIds, onChange, ownId, hideNames, isCompact }: Readonly<PeopleFilterProps>) {
   const { t } = useTranslations({ de, en });
   const triggerRef = useRef<HTMLDivElement>(null);
-  const { isOpen, query, pickerProps } = usePickerSearch(userIds, onChange);
+  const { isOpen, query, pickerProps, selectedIds } = usePickerSearch(userIds, onChange);
   const names = useSelectionNames({ userIds, resourceIds: [], hideNames });
 
   const list = useFindManyInfinite({ query: { limit: PAGE_SIZE, search: query } }, undefined, {
@@ -88,7 +88,7 @@ export function PeopleFilter({ userIds, onChange, ownId, hideNames, isCompact }:
         emptyText={t('people.everyone')}
         summary={names.peopleSummary(userIds)}
         isCompact={isCompact}
-        selected={userIds.map((id) => ({
+        selected={selectedIds.map((id) => ({
           id,
           label: options.find((option) => option.id === id)?.label ?? names.personName(id),
         }))}

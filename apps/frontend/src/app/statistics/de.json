@@ -138,6 +138,10 @@
     "one": "{{count}} Person",
     "many": "{{count}} Personen"
   },
+  "selectedResources": {
+    "one": "{{count}} Ressource",
+    "many": "{{count}} Ressourcen"
+  },
   "namesHidden": "Namen sind ausgeblendet",
   "reset": "Zurücksetzen",
   "done": "Fertig",

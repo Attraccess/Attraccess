@@ -1,10 +1,11 @@
 import '@testing-library/jest-dom/vitest';
-import { cleanup, screen, waitFor } from '@testing-library/react';
+import { cleanup, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { ApiError } from '@attraccess/react-query-client';
 import {
   renderPage,
+  figures,
   byCy,
   goBack,
   lastQuery,
@@ -238,7 +239,7 @@ it('shows no view name on the button, and counts people in summaries, while name
   expect(viewsButton()).toHaveAccessibleName('Saved views');
   expect(viewsButton()).not.toHaveTextContent('Ada');
   await openViews();
-  expect(byCy('statistics-views-list')).toHaveTextContent('2 selected');
+  expect(byCy('statistics-views-list')).toHaveTextContent('2 people');
 });
 
 it('moves a relative range along with the day the view is opened, and keeps fixed dates', () => {
@@ -262,4 +263,57 @@ it('moves a relative range along with the day the view is opened, and keeps fixe
   } finally {
     vi.useRealTimers();
   }
+});
+
+it('says in a summary what it counts, as a line holds several filters', async () => {
+  state.views = [savedView(2, 'Many', { userIds: [7, 8, 9], resourceIds: [4, 5, 6] })];
+  renderPage('/statistics?period=last12m');
+  await openViews();
+
+  expect(byCy('statistics-views-list')).toHaveTextContent('3 people · 3 resources');
+});
+
+it('names a resource that only the figures know, in the summary as well', async () => {
+  state.permissions = [];
+  state.data = { ...figures, resources: [{ ...figures.resources[0], resourceId: 77, resourceName: 'Hidden mill' }] };
+  state.views = [savedView(2, 'Mill', { resourceIds: [77] })];
+  renderPage('/statistics?period=lastMonth&resources=77&view=2');
+  await openViews();
+
+  expect(byCy('statistics-views-list')).toHaveTextContent('Hidden mill');
+  expect(byCy('statistics-view-unknown')).toBeNull();
+});
+
+it('does not call a resource unknown before the figures that may name it are there', () => {
+  state.data = undefined;
+  state.views = [savedView(2, 'Mill', { resourceIds: [77] })];
+  renderPage('/statistics?period=lastMonth&resources=77&view=2');
+
+  expect(byCy('statistics-view-unknown')).toBeNull();
+});
+
+it('moves the focus to the filters when Reset disappears with only the time range set', async () => {
+  renderPage('/statistics?period=thisYear');
+  await userEvent.click(byCy('statistics-reset') as HTMLElement);
+
+  await waitFor(() => expect(screen.getByRole('group', { name: 'Filters' })).toHaveFocus());
+});
+
+it('names the period in the address after a row was selected on the bare page', async () => {
+  renderPage();
+  await userEvent.click(within(byCy('statistics-members') as HTMLElement).getByRole('row', { name: /Ada/ }));
+
+  expect(url).toBe('/statistics?period=last12m&users=7');
+});
+
+it('closes the question about a view that was already deleted elsewhere', async () => {
+  state.views = [savedView(2, 'Laser')];
+  state.deleteView.mockRejectedValue(new ApiError({ method: 'DELETE', url: '' }, { status: 404 } as never, ''));
+  renderPage('/statistics?period=lastMonth&view=2');
+  await openViews();
+  await userEvent.click(screen.getByRole('button', { name: /Laser/, expanded: false }));
+  await userEvent.click(screen.getByRole('menuitem', { name: 'Delete' }));
+  await userEvent.click(byCy('statistics-view-delete-confirm') as HTMLElement);
+
+  await waitFor(() => expect(url).toBe('/statistics?period=lastMonth'));
 });

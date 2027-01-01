@@ -1,5 +1,6 @@
 import { Button, StandardDrawer, StatusDialog, useTranslations } from '@attraccess/plugins-frontend-ui';
 import {
+  ApiError,
   StatisticsViewDto,
   StatisticsViewFiltersDto,
   useCreateStatisticsView,
@@ -33,6 +34,8 @@ interface SavedViewsProps {
   isSaveDisabled: boolean;
   canSeeOthers: boolean;
   hideNames: boolean;
+  /** Names from the figures, for resources the viewer may not list. */
+  knownResources?: { resourceId: number; resourceName: string }[];
 }
 
 type Dialog = { kind: 'new' } | { kind: 'rename' | 'delete'; view: StatisticsViewDto };
@@ -40,7 +43,7 @@ type Dialog = { kind: 'new' } | { kind: 'rename' | 'delete'; view: StatisticsVie
 /** The button for the saved views: it opens them, and saves, renames and deletes them. */
 export function SavedViews(props: Readonly<SavedViewsProps>) {
   const { t } = useTranslations({ de, en });
-  const { layout, views, openView, isChanged, current, canSeeOthers, hideNames } = props;
+  const { layout, views, openView, isChanged, current, canSeeOthers, hideNames, knownResources } = props;
   const [isOpen, setIsOpen] = useState(false);
   const [dialog, setDialog] = useState<Dialog>();
   const [, setSearchParams] = useSearchParams();
@@ -52,7 +55,11 @@ export function SavedViews(props: Readonly<SavedViewsProps>) {
   const createView = useCreateStatisticsView();
   const updateView = useUpdateStatisticsView();
   const deleteView = useDeleteStatisticsView();
-  const summaryOf = useViewSummary(dialog?.kind === 'new' ? [current] : [], canSeeOthers, hideNames);
+  const summaryOf = useViewSummary(dialog?.kind === 'new' ? [current] : [], {
+    canSeeOthers,
+    hideNames,
+    knownResources,
+  });
 
   /** Names and start view also show on the dashboard tiles. */
   const reload = () =>
@@ -118,7 +125,10 @@ export function SavedViews(props: Readonly<SavedViewsProps>) {
     });
   const remove = (view: StatisticsViewDto) =>
     once(async () => {
-      await deleteView.mutateAsync({ path: { id: view.id } });
+      await deleteView.mutateAsync({ path: { id: view.id } }).catch((error: unknown) => {
+        // Deleted elsewhere: it is gone, as asked.
+        if (!(error instanceof ApiError) || error.status !== 404) throw error;
+      });
       await reload();
       if (view.id === openView?.id) setViewParam(undefined);
       closeDialog();
@@ -133,20 +143,24 @@ export function SavedViews(props: Readonly<SavedViewsProps>) {
     <Button
       ref={triggerRef}
       variant={openView ? 'secondary' : 'outline'}
-      className={cn(openView && 'font-semibold ring-1 ring-accent')}
+      className={cn(
+        openView && 'font-semibold ring-1 ring-accent',
+        !isIconOnly && 'max-w-full min-w-0 @max-[8rem]:w-9 @max-[8rem]:min-w-9 @max-[8rem]:px-0 [&>span]:min-w-0',
+      )}
       isIconOnly={isIconOnly}
       aria-label={label}
       onPress={isNarrow ? () => setIsOpen(true) : undefined}
       data-cy="statistics-views-button"
     >
-      {isIconOnly ? (
-        <BookmarkIcon className="size-4" fill={openView ? 'currentColor' : 'none'} aria-hidden />
-      ) : (
+      <BookmarkIcon
+        className={cn('size-4 shrink-0', !isIconOnly && 'hidden @max-[8rem]:block')}
+        fill={openView ? 'currentColor' : 'none'}
+        aria-hidden
+      />
+      {!isIconOnly && (
         <>
-          <span className={cn('truncate', layout === 'tight' ? 'max-w-24' : 'max-w-48')}>
-            {shownName ?? t('views.title')}
-          </span>
-          <ChevronDownIcon className="size-4 shrink-0" aria-hidden />
+          <span className="max-w-48 truncate @max-[8rem]:hidden">{shownName ?? t('views.title')}</span>
+          <ChevronDownIcon className="size-4 shrink-0 @max-[8rem]:hidden" aria-hidden />
         </>
       )}
     </Button>
@@ -161,9 +175,12 @@ export function SavedViews(props: Readonly<SavedViewsProps>) {
       isChanged={isChanged}
       canSeeOthers={canSeeOthers}
       hideNames={hideNames}
+      knownResources={knownResources}
       onOpen={(view) => {
         setIsOpen(false);
-        setSearchParams((params) => withFilters(params, view.filters, view.id));
+        // Opening what is already shown is no new step in the history.
+        const isShown = view.id === openView?.id && !isChanged;
+        setSearchParams((params) => withFilters(params, view.filters, view.id), { replace: isShown });
       }}
       onSaveAsNew={() => show({ kind: 'new' })}
       onSaveChanges={maySaveChanges && !props.isSaveDisabled ? () => void saveChanges(openView) : undefined}
@@ -189,8 +206,11 @@ export function SavedViews(props: Readonly<SavedViewsProps>) {
       ) : (
         <Popover isOpen={isOpen} onOpenChange={setIsOpen}>
           {trigger}
-          <Popover.Content placement="bottom end" className="w-80 max-w-[calc(100vw-2rem)]">
-            <Popover.Dialog aria-label={t('views.title')}>{list}</Popover.Dialog>
+          <Popover.Content placement="bottom end" className="flex w-80 max-w-[calc(100vw-2rem)] flex-col">
+            {/* Only the list of views scrolls, so that saving stays reachable in a short window. */}
+            <Popover.Dialog aria-label={t('views.title')} className="flex min-h-0 flex-col">
+              {list}
+            </Popover.Dialog>
           </Popover.Content>
         </Popover>
       )}

@@ -14,7 +14,15 @@ const namedIds = (lists: number[][]) => [...new Set(lists.filter((ids) => ids.le
  * One line about the filters of a saved view, for the menu and the save dialog. Without the permission to see others,
  * and while names are hidden, people are not named.
  */
-export function useViewSummary(filtersList: StatisticsViewFiltersDto[], canSeeOthers: boolean, hideNames: boolean) {
+export function useViewSummary(
+  filtersList: StatisticsViewFiltersDto[],
+  options: {
+    canSeeOthers: boolean;
+    hideNames: boolean;
+    knownResources?: { resourceId: number; resourceName: string }[];
+  },
+) {
+  const { canSeeOthers, hideNames, knownResources } = options;
   const { t } = useTranslations({ de, en });
   const periodText = usePeriodText();
   const groups = useResourceGroupsGetMany().data;
@@ -22,18 +30,19 @@ export function useViewSummary(filtersList: StatisticsViewFiltersDto[], canSeeOt
     userIds: canSeeOthers ? namedIds(filtersList.map((filters) => filters.userIds)) : [],
     resourceIds: namedIds(filtersList.map((filters) => filters.resourceIds)),
     hideNames: hideNames || !canSeeOthers,
+    knownResources,
   });
 
   return (filters: StatisticsViewFiltersDto) => {
     const { groupId, maxSessionHours, userIds, resourceIds } = filters;
     let people: string | false = false;
-    if (canSeeOthers) people = names.peopleSummary(userIds);
+    if (canSeeOthers) people = names.peopleLine(userIds);
     else if (userIds.length > 0) people = t('selectedPeople', { count: userIds.length });
     const group = groupId && (groups?.find(({ id }) => id === groupId)?.name ?? t('group.unknown', { id: groupId }));
     return [
       periodText(filters.period, filters.start, filters.end),
       people,
-      resourceIds.length > 0 && names.resourceSummary(resourceIds),
+      resourceIds.length > 0 && names.resourceLine(resourceIds),
       group,
       maxSessionHours && t('maxHours.short', { hours: maxSessionHours }),
     ]
