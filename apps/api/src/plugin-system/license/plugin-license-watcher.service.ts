@@ -8,7 +8,7 @@ import { PluginService } from '../plugin.service';
 import type { PluginLicenseSnapshot } from './plugin-license';
 
 /**
- * Plugin load decisions are made once at startup. After the stored license keys changed, this restarts the API exactly when
+ * Plugin load decisions are made once at startup. After the stored license keys or the module switches changed, this restarts the API exactly when
  * that would change the decision of at least one license-gated plugin. The change event also comes from the license
  * server sync (managed keys), from `LicenseExpiryService`, which fires it when a stored key expires while the API runs,
  * and from `LicenseKeyChangeRelay` when another API node stored keys.

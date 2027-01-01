@@ -3,7 +3,9 @@ import { EventEmitter2 } from '@nestjs/event-emitter';
 import { auditSubjectKeyId } from '../audit/policies/administration';
 import { AUDIT_RECORDER, AuditActor, AuditRecorder } from '../audit/recorder/audit-event';
 import { LICENSE_KEY_CHANGED_EVENT } from '../settings/constants';
+import { PluginService } from '../plugin-system/plugin.service';
 import { SettingsService } from '../settings/settings.service';
+import type { LicenseDataDto } from './dtos/license.dto';
 import { LicenseModuleDto } from './dtos/license-module.dto';
 import { LicenseService } from './license.service';
 
@@ -11,6 +13,16 @@ const SETTING_KEY = 'app.disabledLicenseModules';
 
 /** The recorded state of a switch, as the audit log's before/after snapshot. */
 const switchSnapshot = (enabled: boolean) => JSON.stringify({ moduleSwitch: enabled ? 'on' : 'off' });
+
+/** Whether switching `module` changes which plugins load; the same question `PluginLicenseWatcher` asks afterwards. */
+function restartsServer({ valid, modules, disabledModules = [] }: LicenseDataDto, module: string): boolean {
+  const without = (list: string[]) => list.filter((other) => other !== module);
+  return PluginService.licenseDecisionChanges(
+    modules.includes(module)
+      ? { valid, modules: without(modules), disabledModules: [...disabledModules, module] }
+      : { valid, modules: [...modules, module], disabledModules: without(disabledModules) },
+  );
+}
 
 /** The module switches: which of the modules the license grants are in use. */
 @Injectable()
@@ -24,11 +36,15 @@ export class LicenseModulesService {
 
   /** One entry per module the license grants. */
   async list(): Promise<LicenseModuleDto[]> {
-    const { modules, disabledModules = [] } = await this.licenseService.getLicenseData();
-    return [
-      ...modules.map((module) => ({ module, enabled: true })),
-      ...disabledModules.map((module) => ({ module, enabled: false })),
-    ].sort((a, b) => a.module.localeCompare(b.module));
+    const license = await this.licenseService.getLicenseData();
+    const entry = (enabled: boolean) => (module: string) => ({
+      module,
+      enabled,
+      restartsServer: restartsServer(license, module),
+    });
+    return [...license.modules.map(entry(true)), ...(license.disabledModules ?? []).map(entry(false))].sort((a, b) =>
+      a.module.localeCompare(b.module),
+    );
   }
 
   async setEnabled(module: string, enabled: boolean, actor: AuditActor): Promise<LicenseModuleDto[]> {

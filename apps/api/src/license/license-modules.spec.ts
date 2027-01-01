@@ -9,6 +9,8 @@ import { LicenseRefusalCode } from '@attraccess/application-models';
 import { AuthenticatedRequest, DualAuthGuard, EffectivePermissionsGuard } from '@attraccess/plugins-backend-sdk';
 import { projectAdministrationAuditEvent } from '../audit/policies/administration';
 import { AUDIT_RECORDER } from '../audit/recorder/audit-event';
+import type { LoadedPluginManifest } from '../plugin-system/plugin.manifest';
+import { PluginService } from '../plugin-system/plugin.service';
 import { LICENSE_KEY_CHANGED_EVENT } from '../settings/constants';
 import { SettingsService } from '../settings/settings.service';
 import { UpdateLicenseModuleDto } from './dtos/license-module.dto';
@@ -80,6 +82,7 @@ describe('license module switches', () => {
     await expect(controller.setEnabled('billing', { enabled: false }, req)).resolves.toContainEqual({
       module: 'billing',
       enabled: false,
+      restartsServer: false,
     });
     await expect(licenses.getLicenseData()).resolves.toMatchObject({
       valid: true,
@@ -152,6 +155,53 @@ describe('license module switches', () => {
     keys = [];
     await expect(controller.list()).resolves.toEqual([]);
     keys = [NON_PROFIT_LICENSE_KEY];
-    await expect(controller.list()).resolves.toContainEqual({ module: 'sso', enabled: false });
+    await expect(controller.list()).resolves.toContainEqual({
+      module: 'sso',
+      enabled: false,
+      restartsServer: false,
+    });
+  });
+
+  describe('restartsServer', () => {
+    const plugin = (name: string, modules: string[]) =>
+      ({ name, pluginDirectory: name, license: { required: true, modules } }) as unknown as LoadedPluginManifest;
+    const restarting = async () => (await controller.list()).filter((m) => m.restartsServer).map((m) => m.module);
+    /** What the running server decided its plugins with at its start. */
+    const startServer = async () => PluginService.setLicenseSnapshot(await licenses.getLicenseData());
+
+    afterEach(() => {
+      jest.restoreAllMocks();
+      PluginService.configure({ PLUGIN_DIR: '/nonexistent', RESTART_BY_EXIT: true });
+    });
+
+    it('is set only for the module a plugin needs, and is the answer the restart itself follows', async () => {
+      jest.spyOn(PluginService, 'getPlugins').mockReturnValue([plugin('door', ['sso'])]);
+      await startServer();
+      expect(await restarting()).toEqual(['sso']);
+
+      await controller.setEnabled('billing', { enabled: false }, req);
+      expect(PluginService.licenseDecisionChanges(await licenses.getLicenseData())).toBe(false);
+      await controller.setEnabled('sso', { enabled: false }, req);
+      expect(PluginService.licenseDecisionChanges(await licenses.getLicenseData())).toBe(true);
+      // The restarted server runs without the plugin: switching its module on loads it again.
+      await startServer();
+      expect(await restarting()).toEqual(['sso']);
+    });
+
+    it('is not set for a module that alone does not decide about the plugin', async () => {
+      jest.spyOn(PluginService, 'getPlugins').mockReturnValue([plugin('door', ['sso', 'wago'])]);
+      await startServer();
+      // 'wago' is not granted, so the plugin stays unloaded whatever happens to 'sso'.
+      expect(await restarting()).toEqual([]);
+    });
+
+    it('is not set for a quarantined plugin or while plugins are disabled', async () => {
+      jest.spyOn(PluginService, 'getPlugins').mockReturnValue([plugin('door', ['sso'])]);
+      expect(await restarting()).toEqual([]);
+
+      await startServer();
+      jest.spyOn(PluginService, 'isPluginQuarantined').mockReturnValue(true);
+      expect(await restarting()).toEqual([]);
+    });
   });
 });

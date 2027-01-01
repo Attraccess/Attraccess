@@ -8,6 +8,9 @@ export class LicenseModuleDto {
 
   @ApiProperty({ description: 'Whether the module is switched on' })
   enabled!: boolean;
+
+  @ApiProperty({ description: 'Whether switching the module loads or unloads a plugin, which restarts the server' })
+  restartsServer!: boolean;
 }
 
 export class UpdateLicenseModuleDto {

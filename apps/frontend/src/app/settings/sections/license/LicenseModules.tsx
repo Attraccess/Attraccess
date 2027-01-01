@@ -31,8 +31,8 @@ export function LicenseModules() {
           </div>
         )}
         {modules?.length === 0 && <p className="text-sm text-muted">{t('modules.empty')}</p>}
-        {modules?.map(({ module, enabled }) => (
-          <LicenseModuleSwitch key={module} module={module} isEnabled={enabled} />
+        {modules?.map(({ module, enabled, restartsServer }) => (
+          <LicenseModuleSwitch key={module} module={module} isEnabled={enabled} restartsServer={restartsServer} />
         ))}
       </div>
     </SettingsRow>

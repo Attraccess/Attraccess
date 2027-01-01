@@ -1,4 +1,4 @@
-import { Auth, AuthenticatedRequest } from '@attraccess/plugins-backend-sdk';
+import { Auth, AuthenticatedRequest, NotAnMcpTool } from '@attraccess/plugins-backend-sdk';
 import { Body, Controller, Get, Param, Put, Req } from '@nestjs/common';
 import { ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { auditActorOf } from '../audit/recorder/audit-event';
@@ -20,6 +20,7 @@ export class LicenseModulesController {
 
   @Put(':module')
   @Auth('system.settings.manage')
+  @NotAnMcpTool('License administration: changes what everyone can use and may restart the API process')
   @ApiOperation({ summary: 'Switch a licensed module on or off', operationId: 'setLicenseModuleEnabled' })
   @ApiResponse({ status: 200, description: 'The modules after the change.', type: [LicenseModuleDto] })
   @ApiResponse({ status: 404, description: 'The license does not grant this module.' })

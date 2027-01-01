@@ -5,6 +5,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { listLicenseModules, setLicenseModuleEnabled } from '@attraccess/react-query-client';
+import { waitForServerRestart } from '../../../../utils/serverRestart';
 import { LicenseModules } from './LicenseModules';
 
 // The real hooks against faked requests, so the switch follows the stored value.
@@ -18,14 +19,22 @@ vi.mock('@attraccess/react-query-client', async () => {
     useListLicenseModules: () => useQuery({ queryKey: ['license-modules'], queryFn: () => listLicenseModules() }),
     useSetLicenseModuleEnabled: () => useMutation({ mutationFn: (request) => setLicenseModuleEnabled(request) }),
     UseListLicenseModulesKeyFn: () => ['license-modules'],
-    useGetPlugins: () => ({ data: [{ name: 'wago', license: { modules: ['wago'] } }] }),
-    useGetPluginSystemStatus: () => ({ refetch: vi.fn(async () => ({ data: undefined })) }),
+    useGetPluginSystemStatus: () => ({ refetch: async () => ({ data: server.status }) }),
   };
 });
-const { toast } = vi.hoisted(() => ({ toast: { success: vi.fn(), error: vi.fn() } }));
+const { toast, server, reloadPage } = vi.hoisted(() => ({
+  toast: { success: vi.fn(), error: vi.fn() },
+  server: { status: undefined as { instanceId: string } | undefined },
+  reloadPage: vi.fn(),
+}));
+vi.mock('../../../../utils/reloadPage', () => ({ reloadPage }));
+vi.mock('../../../../utils/serverRestart', async (importOriginal) => {
+  const original = await importOriginal<typeof import('../../../../utils/serverRestart')>();
+  return { ...original, waitForServerRestart: vi.fn(original.waitForServerRestart) };
+});
 vi.mock('../../../../components/toastProvider', () => ({ useToastMessage: () => toast }));
 
-let stored: Array<{ module: string; enabled: boolean }>;
+let stored: Array<{ module: string; enabled: boolean; restartsServer: boolean }>;
 
 function renderModules() {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -44,10 +53,12 @@ const confirmButton = () => document.querySelector('[data-cy="license-module-con
 describe('LicenseModules', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    server.status = undefined;
     stored = [
-      { module: 'billing', enabled: true },
-      { module: 'maintenance', enabled: false },
-      { module: 'wago', enabled: false },
+      { module: 'billing', enabled: true, restartsServer: false },
+      { module: 'maintenance', enabled: false, restartsServer: false },
+      { module: 'wago', enabled: false, restartsServer: true },
+      { module: 'reservations', enabled: true, restartsServer: false },
     ];
     vi.mocked(listLicenseModules).mockImplementation(async () => stored.map((entry) => ({ ...entry })) as never);
     vi.mocked(setLicenseModuleEnabled).mockImplementation((async ({
@@ -69,7 +80,7 @@ describe('LicenseModules', () => {
 
     await userEvent.click(await switchOf(/Billing/));
     expect(screen.getByRole('alertdialog', { name: 'Switch off Billing?' })).toHaveTextContent(
-      'Sessions in this time are never charged later.',
+      'They are never charged later.',
     );
     expect(setLicenseModuleEnabled).not.toHaveBeenCalled();
 
@@ -113,7 +124,65 @@ describe('LicenseModules', () => {
     expect(setLicenseModuleEnabled).not.toHaveBeenCalled();
   });
 
+  it.each([
+    [true, 'The plugin is unloaded and the server restarts.'],
+    [false, 'No running plugin uses this module, so nothing restarts.'],
+  ])('says what switching off a plugin module does when it restarts the server: %s', async (restartsServer, text) => {
+    stored = [{ module: 'reservations', enabled: true, restartsServer }];
+    renderModules();
+
+    await userEvent.click(await switchOf(/Reservations/));
+
+    expect(screen.getByRole('alertdialog', { name: 'Switch off Reservations?' })).toHaveTextContent(text);
+  });
+
+  it('switches on a plugin module without asking when no server restarts', async () => {
+    stored = [{ module: 'wago', enabled: false, restartsServer: false }];
+    renderModules();
+
+    await userEvent.click(await switchOf(/WAGO/));
+
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+    await waitFor(() =>
+      expect(toast.success).toHaveBeenCalledWith({ title: 'WAGO switched on', description: undefined }),
+    );
+    expect(waitForServerRestart).not.toHaveBeenCalled();
+  });
+
+  it('reloads the page once the restarted server answers', async () => {
+    server.status = { instanceId: 'before' };
+    renderModules();
+
+    await userEvent.click(await switchOf(/WAGO/));
+    await userEvent.click(confirmButton());
+    await waitFor(() => expect(waitForServerRestart).toHaveBeenCalledWith('before', expect.any(Function)));
+    expect(reloadPage).not.toHaveBeenCalled();
+
+    server.status = { instanceId: 'after' };
+    await waitFor(() => expect(reloadPage).toHaveBeenCalledTimes(1));
+    expect(toast.error).not.toHaveBeenCalled();
+  });
+
+  it('reports a server that does not come back in time', async () => {
+    server.status = { instanceId: 'before' };
+    vi.mocked(waitForServerRestart).mockRejectedValueOnce(new Error('timed out'));
+    renderModules();
+
+    await userEvent.click(await switchOf(/WAGO/));
+    await userEvent.click(confirmButton());
+
+    await waitFor(() =>
+      expect(toast.error).toHaveBeenCalledWith({
+        title: 'The server did not come back in time',
+        description: 'Reload the page in a moment.',
+      }),
+    );
+    expect(reloadPage).not.toHaveBeenCalled();
+  });
+
   it('says that the server restarts when the module has a plugin', async () => {
+    server.status = { instanceId: 'before' };
+    vi.mocked(waitForServerRestart).mockResolvedValueOnce(undefined as never);
     renderModules();
 
     await userEvent.click(await switchOf(/WAGO/));
@@ -123,6 +192,20 @@ describe('LicenseModules', () => {
       expect(toast.success).toHaveBeenCalledWith({
         title: 'WAGO switched on',
         description: 'The server is restarting. This page reloads when it is back.',
+      }),
+    );
+  });
+
+  it('asks to reload the page when it cannot tell the restarted server from the old one', async () => {
+    renderModules();
+
+    await userEvent.click(await switchOf(/WAGO/));
+    await userEvent.click(confirmButton());
+
+    await waitFor(() =>
+      expect(toast.success).toHaveBeenCalledWith({
+        title: 'WAGO switched on',
+        description: 'The server is restarting. Reload the page in a moment.',
       }),
     );
   });

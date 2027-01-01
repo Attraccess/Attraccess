@@ -8,8 +8,8 @@ import {
 } from '@attraccess/react-query-client';
 
 /**
- * Used by LicenseKeys, AddLicenseKeyForm and the LicenseServer card (on a new key list): refetch everything that
- * depends on the stored license keys (the modules they grant included).
+ * Used by LicenseKeys, AddLicenseKeyForm, the LicenseServer card (on a new key list) and GeneralSection (on a new
+ * application URL): refetch everything that depends on the stored license keys (the modules they grant included).
  */
 export function useRefreshLicenseQueries() {
   const queryClient = useQueryClient();

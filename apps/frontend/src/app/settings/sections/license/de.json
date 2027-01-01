@@ -12,9 +12,12 @@
     "switchedOn": "{{module}} eingeschaltet",
     "switchedOff": "{{module}} ausgeschaltet",
     "restartingDescription": "Der Server startet neu. Die Seite lädt neu, sobald er wieder da ist.",
+    "restartingReloadYourself": "Der Server startet neu. Laden Sie die Seite in einem Moment neu.",
     "restartFailed": "Der Server ist nicht rechtzeitig zurückgekommen",
     "restartFailedDescription": "Laden Sie die Seite in einem Moment neu.",
-    "restartOnEnable": "Das Plugin wird geladen und der Server startet neu. {{module}} ist für alle kurz nicht erreichbar.",
+    "restartOnEnable": "Das Plugin wird geladen und der Server startet neu. Attraccess ist für alle kurz nicht erreichbar.",
+    "restartOnDisable": "Das Plugin wird entladen und der Server startet neu. Attraccess ist für alle kurz nicht erreichbar. Die Daten des Plugins bleiben erhalten.",
+    "noRestartOnDisable": "Kein laufendes Plugin nutzt dieses Modul, deshalb startet nichts neu.",
     "confirm": {
       "off": "Ausschalten",
       "on": "Einschalten",
@@ -25,7 +28,7 @@
   "moduleTexts": {
     "billing": {
       "description": "Preise, Guthaben und Zahlungen",
-      "off": "Nutzungen werden nicht mehr berechnet und kein Guthaben wird geprüft. Nutzungen aus dieser Zeit werden auch später nie berechnet."
+      "off": "Nutzungen werden nicht mehr berechnet und kein Guthaben wird geprüft. Das gilt auch für laufende Nutzungen. Sie werden auch später nie berechnet."
     },
     "maintenance": {
       "description": "Wartungsfenster, Wartungspläne und Wartungsanfragen",
@@ -36,8 +39,8 @@
       "off": "Die SSO-Anmeldung wird beendet. Verknüpfte Personen können sich per E-Mail ein Passwort setzen. Deaktivieren Sie Konten, die keinen Zugang haben dürfen."
     },
     "attractap": {
-      "description": "RFID-Lesegeräte und Karten",
-      "off": "Attractap-Lesegeräte werden getrennt."
+      "description": "Attractaps (RFID-Terminals) und Karten",
+      "off": "Alle Attractaps werden getrennt. Kopplung und Karten bleiben erhalten."
     },
     "scada": {
       "description": "Live-Feed für SCADA-Systeme",
@@ -48,16 +51,13 @@
       "off": "Die Balena-Seite verschwindet."
     },
     "plugin": {
-      "description": "Wird von einem Plugin bereitgestellt",
-      "off": "Ist das zugehörige Plugin installiert, wird es entladen und der Server startet neu. Seine Daten bleiben erhalten."
+      "description": "Wird von einem Plugin bereitgestellt"
     },
     "wago": {
-      "description": "WAGO-Steuerungen",
-      "off": "Ist das Plugin installiert, wird es entladen und der Server startet neu. Seine Daten bleiben erhalten."
+      "description": "WAGO-Steuerungen"
     },
     "reservations": {
-      "description": "Ressourcen im Voraus reservieren",
-      "off": "Ist das Plugin installiert, wird es entladen und der Server startet neu. Seine Daten bleiben erhalten."
+      "description": "Ressourcen im Voraus reservieren"
     }
   }
 }

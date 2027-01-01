@@ -34,7 +34,7 @@ import { isPluginRestartRequired } from './runtime/restart-required';
 import { frontendAssetRoot } from './runtime/frontend-snapshots';
 import { isPluginRemoved } from './runtime/removed-plugins';
 
-import { AuthenticatedRequest, Auth, NotAnMcpTool } from '@attraccess/plugins-backend-sdk';
+import { AuthenticatedRequest, Auth, AuthAny, NotAnMcpTool } from '@attraccess/plugins-backend-sdk';
 
 import { randomUUID } from 'crypto';
 
@@ -357,7 +357,8 @@ export class PluginController {
   }
 
   @Get('status')
-  @Auth('system.plugins.manage')
+  // Also for Settings > License: switching a plugin's module restarts the server, and the page waits for the new one.
+  @AuthAny('system.plugins.manage', 'system.settings.manage')
   @ApiOperation({ summary: 'Get plugin system status', operationId: 'getPluginSystemStatus' })
   @ApiResponse({ status: 200, type: PluginSystemStatusDto })
   getPluginSystemStatus(): PluginSystemStatusDto {

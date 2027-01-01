@@ -12,9 +12,12 @@
     "switchedOn": "{{module}} switched on",
     "switchedOff": "{{module}} switched off",
     "restartingDescription": "The server is restarting. This page reloads when it is back.",
+    "restartingReloadYourself": "The server is restarting. Reload the page in a moment.",
     "restartFailed": "The server did not come back in time",
     "restartFailedDescription": "Reload the page in a moment.",
-    "restartOnEnable": "The plugin is loaded and the server restarts. {{module}} is briefly unavailable to everyone.",
+    "restartOnEnable": "The plugin is loaded and the server restarts. Attraccess is unavailable to everyone for a moment.",
+    "restartOnDisable": "The plugin is unloaded and the server restarts. Attraccess is unavailable to everyone for a moment. The plugin's data is kept.",
+    "noRestartOnDisable": "No running plugin uses this module, so nothing restarts.",
     "confirm": {
       "off": "Switch off",
       "on": "Switch on",
@@ -25,7 +28,7 @@
   "moduleTexts": {
     "billing": {
       "description": "Prices, balances and payments",
-      "off": "Sessions are no longer charged and no balance is checked. Sessions in this time are never charged later."
+      "off": "Sessions are no longer charged and no balance is checked. This includes sessions running now. They are never charged later."
     },
     "maintenance": {
       "description": "Maintenance windows, schedules and requests",
@@ -36,8 +39,8 @@
       "off": "SSO sign-in stops. Linked people can set a password by email. Disable accounts that must not get in."
     },
     "attractap": {
-      "description": "RFID readers and cards",
-      "off": "Attractap readers disconnect."
+      "description": "Attractaps (RFID terminals) and cards",
+      "off": "All Attractaps disconnect. Their pairing and the cards are kept."
     },
     "scada": {
       "description": "Live feed for SCADA systems",
@@ -48,16 +51,13 @@
       "off": "The Balena page disappears."
     },
     "plugin": {
-      "description": "Provided by a plugin",
-      "off": "If its plugin is installed, it is unloaded and the server restarts. Its data is kept."
+      "description": "Provided by a plugin"
     },
     "wago": {
-      "description": "WAGO controllers",
-      "off": "If the plugin is installed, it is unloaded and the server restarts. Its data is kept."
+      "description": "WAGO controllers"
     },
     "reservations": {
-      "description": "Reserving resources in advance",
-      "off": "If the plugin is installed, it is unloaded and the server restarts. Its data is kept."
+      "description": "Reserving resources in advance"
     }
   }
 }
