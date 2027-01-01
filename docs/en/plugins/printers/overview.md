@@ -146,7 +146,7 @@ Open **Filament**. Every spool is drawn where it is in the printer, with its mat
 - The **pencil** at a spool sets its material and colour, so that Attraccess suggests the right slot for a file. If a Bambu printer knows a spool by its tag, it sets both by itself and they cannot be changed. **Read tag again** makes an AMS read the tag once more.
 - With several material changers, choose one at the top. A dot marks the one in use.
 - **Dry** is offered for the AMS 2 Pro and AMS HT. Temperature and hours are suggested for the material. While it dries, no filament can be loaded or pushed and the axes do not move; **Stop drying** always works.
-- If the printer stops because of a filament problem, the bar says what to do, for example to push the filament into the print head. A Bambu printer without an AMS always asks for your hands like this. Do it and press **Try again**, or **Done, continue** if you are asked whether filament has come out. **Cancel** ends the change and switches the nozzle off. Klipper and OctoPrint printers go on with **Resume**.
+- If the printer stops because of a filament problem, the bar says what to do, for example to push the filament into the print head. A Bambu printer without an AMS always asks for your hands like this. Do it and press **Try again**, or **Done, continue** if you are asked whether filament has come out. **Cancel** ends the change and switches the nozzle off. If the bar says so, answer on the screen of the printer instead. Klipper and OctoPrint printers go on with **Resume**.
 
 Printers that cannot load by themselves show how to do it by hand with **Heat**. Printers with two nozzles show their spools, but load and unload on their own screen.
 
@@ -168,11 +168,11 @@ Filament that is loaded, purged or extruded outside of a print is not counted an
 
 1. Look whether the build space is clear and press **Yes, unlock movement**.
 2. Press the house in the middle to home the printer.
-3. Press a part of the pad: the inner ring moves 1 mm, the outer one 10 mm. The buttons beside it change the distance between nozzle and bed. They name what moves and where to as you see it from the front of the printer.
+3. Press a part of the pad: the inner ring moves 1 mm, the outer one 10 mm. The buttons beside it change the distance between nozzle and bed. They name what moves and where to as you see it from the front of the printer. If Attraccess does not know whether the bed or the head moves, up means further apart.
 
 Movement locks itself again when the printer starts something else or you leave the screen. **Lock** does it at once.
 
-Filament, movement and heating work while the printer is ready, or after a print has finished, failed or been cancelled. While a print is **paused**, everything works except moving the axes and drying. While the printer prints, none of it works.
+Filament, movement and heating work while the printer is ready, or after a print has finished, failed or been cancelled. While a print is **paused**, everything works except moving the axes and drying. A paused print can go on once the change of filament is done. While the printer prints, only **Stop drying** works.
 
 ### Slice a model
 

@@ -146,7 +146,7 @@ Eine geslicte Datei ist für ein Druckermodell gemacht und lässt sich nicht fü
 - Der **Stift** an einer Spule setzt ihr Material und ihre Farbe, damit Attraccess zu einer Datei den richtigen Platz vorschlägt. Erkennt ein Bambu-Drucker eine Spule an ihrem Chip, setzt er beides selbst, und es lässt sich nicht ändern. **Chip neu lesen** lässt ein AMS den Chip noch einmal lesen.
 - Bei mehreren Materialwechslern wählen Sie oben einen aus. Ein Punkt markiert den, der benutzt wird.
 - **Trocknen** gibt es für AMS 2 Pro und AMS HT. Temperatur und Stunden sind passend zum Material vorgeschlagen. Während des Trocknens lässt sich kein Filament laden oder schieben, und die Achsen bewegen sich nicht; **Trocknen beenden** geht immer.
-- Hält der Drucker wegen eines Problems mit dem Filament an, sagt die Leiste, was zu tun ist, zum Beispiel das Filament in den Druckkopf zu schieben. Ein Bambu-Drucker ohne AMS bittet immer so um Ihre Mithilfe. Klicken Sie danach auf **Erneut versuchen**, oder auf **Erledigt, weiter**, wenn gefragt wird, ob Filament ausgetreten ist. **Abbrechen** beendet den Wechsel und schaltet die Düse aus. Klipper- und OctoPrint-Drucker machen mit **Fortsetzen** weiter.
+- Hält der Drucker wegen eines Problems mit dem Filament an, sagt die Leiste, was zu tun ist, zum Beispiel das Filament in den Druckkopf zu schieben. Ein Bambu-Drucker ohne AMS bittet immer so um Ihre Mithilfe. Klicken Sie danach auf **Erneut versuchen**, oder auf **Erledigt, weiter**, wenn gefragt wird, ob Filament ausgetreten ist. **Abbrechen** beendet den Wechsel und schaltet die Düse aus. Steht es so in der Leiste, antworten Sie stattdessen am Bildschirm des Druckers. Klipper- und OctoPrint-Drucker machen mit **Fortsetzen** weiter.
 
 Drucker, die nicht selbst laden können, zeigen, wie es mit **Heizen** von Hand geht. Drucker mit zwei Düsen zeigen ihre Spulen, geladen und entladen wird aber an ihrem eigenen Bildschirm.
 
@@ -168,11 +168,11 @@ Filament, das außerhalb eines Drucks geladen, gespült oder extrudiert wird, wi
 
 1. Sehen Sie nach, ob der Bauraum frei ist, und klicken Sie auf **Ja, Bewegung freigeben**.
 2. Klicken Sie auf das Haus in der Mitte, um die Grundstellung anzufahren.
-3. Klicken Sie auf einen Teil des runden Feldes: Der innere Ring bewegt um 1 mm, der äußere um 10 mm. Die Schaltflächen daneben ändern den Abstand zwischen Düse und Bett. Sie nennen, was sich wohin bewegt, wie Sie es von vorn am Drucker sehen.
+3. Klicken Sie auf einen Teil des runden Feldes: Der innere Ring bewegt um 1 mm, der äußere um 10 mm. Die Schaltflächen daneben ändern den Abstand zwischen Düse und Bett. Sie nennen, was sich wohin bewegt, wie Sie es von vorn am Drucker sehen. Weiß Attraccess nicht, ob sich Bett oder Kopf bewegt, heißt hoch: weiter auseinander.
 
 Die Bewegung sperrt sich wieder, wenn der Drucker etwas anderes beginnt oder Sie die Ansicht verlassen. **Sperren** tut es sofort.
 
-Filament, Bewegen und Heizen gehen, solange der Drucker bereit ist oder nachdem ein Druck fertig, fehlgeschlagen oder abgebrochen ist. Ist ein Druck **pausiert**, geht alles außer Achsen bewegen und Trocknen. Während der Drucker druckt, geht nichts davon.
+Filament, Bewegen und Heizen gehen, solange der Drucker bereit ist oder nachdem ein Druck fertig, fehlgeschlagen oder abgebrochen ist. Ist ein Druck **pausiert**, geht alles außer Achsen bewegen und Trocknen. Ein pausierter Druck kann weitergehen, sobald der Filamentwechsel fertig ist. Während der Drucker druckt, geht nur **Trocknen beenden**.
 
 ### Ein Modell slicen
 
