@@ -206,14 +206,11 @@ it('has an English and German catalog entry for every literal WAGO translation k
 {
   it.each([
     'The controller configuration changed. Reload the page and try again.',
-    'The controller runtime is being checked or replaced; try again when the controller is online again.',
-    'The controller must be online to rotate its credentials. Try again when it is online.',
     'Another controller operation is active. Retry after it finishes.',
-    'Finish the pending MQTT/address change before another controller operation.',
-    'MQTT/address change is incomplete. Check its status and retry the saved operation.',
-    'Controller is busy',
-    'Controller is busy; retry after its current operation finishes',
-    'This controller was set up by an older Attraccess version and has no automatic SSH access, so its credentials cannot be rotated. Remove it (use Force delete if removal stops) and commission it again.',
+    'Another operation is running on this controller. Try again when it finishes.',
+    'Set the controller up again first.',
+    'MQTT server 7 not found',
+    'Removal stopped while connecting to the controller. The controller is still registered. Retry the removal, or use Force delete (the CC100 may then need a factory reset).',
   ])('translates the refusal: %s', (message) => {
     const { result } = renderHook(() => useWagoTranslations());
     act(() => useTranslationState.getState().setLanguage('de'));
