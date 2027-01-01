@@ -12,9 +12,25 @@ import {
   Max,
   MaxLength,
   Min,
+  Matches,
   ValidateIf,
 } from 'class-validator';
+import { COLOR_PATTERN, FILAMENTS } from '../../shared/filament/filaments';
+import {
+  AXES,
+  DRY_CELSIUS,
+  DRY_CELSIUS_HT,
+  DRY_HOURS,
+  EXTRUDE_LENGTHS,
+  HEATERS,
+  HEAT_LIMITS,
+  MOVE_STEPS,
+  type Axis,
+  type Heater,
+} from '../../shared/filament/limits';
 import type { ControlAction, StartRequest } from '../control/control.service';
+import { PrinterFailure } from '../control/failure';
+import type { Operation } from '../control/operations';
 import { MAX_FILAMENTS } from '../files/limits';
 import type { PrinterInput, PrinterSettingsInput } from '../printers/admin.service';
 import { NO_SESSION_ACTIONS } from '../storage';
@@ -187,6 +203,117 @@ export class PrinterCommandDto {
   @Omittable()
   @IsBoolean()
   on?: boolean;
+}
+
+const OPERATIONS: readonly Operation['type'][] = [
+  'load',
+  'unload',
+  'slot',
+  'rfid',
+  'dry',
+  'dry-stop',
+  'retry',
+  'done',
+  'abort',
+  'extrude',
+  'home',
+  'move',
+  'temperature',
+];
+const DISTANCES = [...new Set([...MOVE_STEPS, ...EXTRUDE_LENGTHS])].flatMap((step) => [step, -step]);
+const MATERIAL_NAMES = FILAMENTS.map(({ name }) => name);
+
+/** One command for filament, movement or temperature. Which fields belong to it depends on `action`. */
+export class PrinterOperationDto {
+  @ApiProperty({ type: String, enum: OPERATIONS })
+  @IsIn(OPERATIONS)
+  action!: Operation['type'];
+
+  @ApiPropertyOptional({ type: Number, description: '`load` (left out on a printer without slots), `slot`, `rfid`' })
+  @Omittable()
+  @IsInt()
+  @Min(0)
+  @Max(MAX_SLOT)
+  slot?: number;
+
+  @ApiPropertyOptional({ type: String, enum: MATERIAL_NAMES, description: '`slot`' })
+  @Omittable()
+  @IsIn(MATERIAL_NAMES)
+  material?: string;
+
+  @ApiPropertyOptional({ type: String, description: '`slot`: `#rrggbb` in lower case' })
+  @Omittable()
+  @IsString()
+  @Matches(COLOR_PATTERN)
+  color?: string;
+
+  @ApiPropertyOptional({ type: Number, description: '`dry`, `dry-stop`: the material changer' })
+  @Omittable()
+  @IsInt()
+  @Min(0)
+  @Max(MAX_SLOT)
+  changer?: number;
+
+  @ApiPropertyOptional({ type: Number, description: '`dry`' })
+  @Omittable()
+  @IsInt()
+  @Min(DRY_HOURS.min)
+  @Max(DRY_HOURS.max)
+  hours?: number;
+
+  @ApiPropertyOptional({ type: String, enum: AXES, description: '`move`' })
+  @Omittable()
+  @IsIn(AXES)
+  axis?: Axis;
+
+  @ApiPropertyOptional({
+    type: Number,
+    enum: DISTANCES,
+    description: '`move`: +Z takes nozzle and bed apart, at most 10 mm along Z; `extrude`: negative pulls back',
+  })
+  @Omittable()
+  @IsIn(DISTANCES)
+  millimetres?: number;
+
+  @ApiPropertyOptional({ type: String, enum: HEATERS, description: '`temperature`' })
+  @Omittable()
+  @IsIn(HEATERS)
+  heater?: Heater;
+
+  @ApiPropertyOptional({ type: Number, description: '`temperature` (0: off) and `dry`' })
+  @Omittable()
+  @IsInt()
+  @Min(0)
+  @Max(Math.max(HEAT_LIMITS.nozzle.max, HEAT_LIMITS.bed.max, DRY_CELSIUS.max, DRY_CELSIUS_HT))
+  celsius?: number;
+}
+
+/** The command in the body; throws when a field of it is missing. */
+export function operationOf(body: PrinterOperationDto): Operation {
+  const need = <T>(value: T | undefined): T => {
+    if (value === undefined) throw new PrinterFailure('operation_invalid');
+    return value;
+  };
+  switch (body.action) {
+    case 'load':
+      return { type: 'load', slot: body.slot ?? null };
+    case 'slot':
+      return { type: 'slot', slot: need(body.slot), material: need(body.material), color: need(body.color) };
+    case 'rfid':
+      return { type: 'rfid', slot: need(body.slot) };
+    case 'dry':
+      return { type: 'dry', changer: need(body.changer), temperature: need(body.celsius), hours: need(body.hours) };
+    case 'dry-stop':
+      return { type: 'dry-stop', changer: need(body.changer) };
+    case 'extrude':
+      return { type: 'extrude', millimetres: need(body.millimetres) };
+    case 'move':
+      return { type: 'move', axis: need(body.axis), millimetres: need(body.millimetres) };
+    case 'temperature':
+      return { type: 'temperature', heater: need(body.heater), celsius: need(body.celsius) };
+    default:
+      return { type: body.action };
+  }
 }
 
 export class StartPrintDto implements StartRequest {

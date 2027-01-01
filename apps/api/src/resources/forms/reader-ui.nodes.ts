@@ -11,6 +11,7 @@ import {
   type ReaderUiWireNode,
 } from '@attraccess/plugins-backend-sdk';
 import { ID_RE, Reject, checkEnum, checkInt, checkText, compact } from './reader-ui.checks';
+import { canvasNode } from './reader-ui.canvas';
 import { calendarNode, timelineNode } from './reader-ui.screen-components';
 
 /** Where a tree is shown: buttons need the actions slot or a screen, and some looks exist on screens only. */
@@ -136,6 +137,11 @@ const NODE_BUILDERS: Record<string, NodeBuilder> = {
   spacer: buildSpacer,
   calendar: screenOnly(calendarNode),
   timeline: screenOnly(timelineNode),
+  // The whole body, never a part of one.
+  canvas: (n, tone, depth, state) => {
+    if (onScreen(state) && depth > 1) throw new Reject('invalid-shape');
+    return screenOnly(canvasNode)(n, tone, depth, state);
+  },
 };
 
 function walk(raw: unknown, depth: number, state: WalkState): ReaderUiWireNode {

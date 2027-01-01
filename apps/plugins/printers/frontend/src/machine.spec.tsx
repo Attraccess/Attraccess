@@ -38,13 +38,15 @@ it('shows the running print and pauses it', async () => {
   vi.mocked(sendCommand).mockResolvedValue(null);
   mount(<PrinterPanel resourceId={1} />);
   expect(await screen.findByText('bracket.gcode')).toBeTruthy();
-  expect(screen.getByRole('heading', { name: '3D printer' })).toBeTruthy();
-  expect(screen.getByText(/62 % · layer 101 of 164/)).toBeTruthy();
-  expect(screen.getByText(/Nozzle 220 °C · Bed 60 °C · about 21 g so far/)).toBeTruthy();
+  expect(screen.getByRole('heading', { name: 'Ender' })).toBeTruthy();
+  expect(screen.getByText('62 %')).toBeTruthy();
+  expect(screen.getByText(/[Ll]ayer 101 of 164/)).toBeTruthy();
+  expect(screen.getByText('220° nozzle, 60° bed')).toBeTruthy();
+  expect(screen.getByText('about 21 g so far')).toBeTruthy();
   expect(screen.getByRole('link', { name: 'What does this mean?' })).toBeTruthy();
   fireEvent.click(screen.getByRole('button', { name: 'Pause' }));
   await waitFor(() => expect(sendCommand).toHaveBeenCalledWith(3, 'pause', undefined));
-  fireEvent.click(screen.getByRole('button', { name: 'Light on' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Light' }));
   await waitFor(() => expect(sendCommand).toHaveBeenCalledWith(3, 'light', true));
 });
 
@@ -61,7 +63,7 @@ it('says why a command failed', async () => {
   vi.mocked(sendCommand).mockRejectedValue(
     new PrintersApiError('no', 409, 'busy', undefined, { en: 'The printer is busy.' }),
   );
-  mount(<PrinterPanel resourceId={1} compact />);
+  mount(<SessionPrinterCard resourceId={1} />);
   fireEvent.click(await screen.findByRole('button', { name: 'Resume' }));
   expect(await screen.findByText('The printer is busy.')).toBeTruthy();
 });
@@ -168,7 +170,7 @@ it('shows nothing live of a printer that does not answer', async () => {
   expect(await screen.findByText('The printer does not answer, so its current state is not known.')).toBeTruthy();
   expect(screen.getByText('Not reachable')).toBeTruthy();
   expect(screen.queryByText('bracket.gcode')).toBeNull();
-  expect(screen.queryByText(/62 %|Nozzle|so far|Loaded:/)).toBeNull();
+  expect(screen.queryByText(/62 %|nozzle|so far|Loaded/)).toBeNull();
   expect(screen.queryByRole('progressbar')).toBeNull();
   expect(screen.getByText('The certificate has changed')).toBeTruthy();
 });
@@ -180,6 +182,19 @@ it('leaves the session card out on the page of the machine, which shows the full
   cleanup();
   mount(<SessionPrinterCard resourceId={1} />);
   expect(await screen.findByText('bracket.gcode')).toBeTruthy();
+  expect(screen.queryByRole('tab')).toBeNull();
+});
+
+it('leads from the session card to the screens of the machine page', async () => {
+  vi.mocked(fetchMachineView).mockResolvedValue({
+    ...machineView,
+    capabilities: [...machineView.capabilities, 'move'],
+    materials: [],
+  });
+  const { router } = mount(<SessionPrinterCard resourceId={1} />);
+  fireEvent.click(await screen.findByRole('button', { name: 'More controls' }));
+  await waitFor(() => expect(router.state.location.pathname).toBe('/resources/1'));
+  expect(router.state.location.search).toBe('?printerScreen=move');
 });
 
 it('gives the date with a time that is not today', async () => {
@@ -210,17 +225,17 @@ it('offers the own files whenever nothing can be started, whatever the printer d
 });
 
 it('says why a person with a session has no controls', async () => {
-  vi.mocked(fetchMachineView).mockResolvedValue({ ...machineView, rights: member });
+  vi.mocked(fetchMachineView).mockResolvedValue({ ...machineView, state: 'idle', rights: member });
   mount(<PrinterPanel resourceId={1} />);
   expect(await screen.findByText(/You can only watch this printer/)).toBeTruthy();
   cleanup();
-  vi.mocked(fetchMachineView).mockResolvedValue({
-    ...machineView,
-    rights: { ...member, start: true, upload: true },
-  });
-  mount(<PrinterPanel resourceId={1} />);
-  expect(await screen.findByText('You cannot pause or cancel this print.')).toBeTruthy();
-  cleanup();
+  // During the print of somebody else, whatever the person may do otherwise.
+  for (const rights of [member, { ...member, start: true, upload: true }]) {
+    vi.mocked(fetchMachineView).mockResolvedValue({ ...machineView, rights });
+    mount(<PrinterPanel resourceId={1} />);
+    expect(await screen.findByText('You cannot pause or cancel this print.')).toBeTruthy();
+    cleanup();
+  }
   vi.mocked(fetchMachineView).mockResolvedValue({ ...machineView, controllable: false, rights: member });
   mount(<PrinterPanel resourceId={1} />);
   expect(await screen.findByText('This printer only reports its status.')).toBeTruthy();

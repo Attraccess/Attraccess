@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import type { TExists, TFunction } from '@attraccess/plugins-frontend-ui';
 import type { ApiError } from '@attraccess/react-query-client';
 import { getTranslationKeyForApiError } from '../../../../../utils/apiError';
+import { formatRetryWait, getRetryAfterSeconds } from '../../../../../utils/retryAfterSeconds';
 
 export interface RecoveryErrorNotice {
   title: string;
@@ -23,7 +24,7 @@ export function recoveryErrorNotice(
   tExists: TExists,
   formatDateTime: (date: string) => ReactNode,
 ): RecoveryErrorNotice {
-  const { key: apiKey } = getTranslationKeyForApiError({
+  const { key: apiKey, errorMessage } = getTranslationKeyForApiError({
     error: error as ApiError,
     t,
     tExists,
@@ -32,7 +33,10 @@ export function recoveryErrorNotice(
   });
   const key = ADMIN_CONTEXT_KEYS[apiKey] ?? apiKey;
   const blockedUntil = ((error as ApiError).body as { blockedUntil?: unknown } | undefined)?.blockedUntil;
-  const description = t(key + '.description');
+  const description = t(key + '.description', {
+    error: errorMessage,
+    wait: formatRetryWait(getRetryAfterSeconds(error as ApiError)),
+  });
   return {
     title: t(key + '.title'),
     description:

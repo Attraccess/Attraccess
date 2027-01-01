@@ -1,14 +1,14 @@
 # 3D Printers
 
-<!-- llms-description: Connect Bambu Lab, Prusa, OctoPrint and Klipper printers: live progress, pause and cancel, own files, print history, material billing, flows and the reader. -->
+<!-- llms-description: Connect Bambu Lab, Prusa, OctoPrint and Klipper printers: live progress, pause and cancel, filament and heating, own files, print history, material billing, flows and the reader. -->
 
-With the **3D Printers** plugin members see their print on the page of the resource and at the reader, pause or cancel it and start their own sliced files. Managers get the history of all prints, the material they used and messages when something goes wrong. Everything stays in your local network: no vendor cloud is used.
+With the **3D Printers** plugin members see their print on the page of the resource and at the reader, pause or cancel it, change the filament, move and heat the printer and start their own sliced files. Managers get the history of all prints, the material they used and messages when something goes wrong. Everything stays in your local network: no vendor cloud is used.
 
 ```mermaid
 flowchart LR
   accTitle: Attraccess reads the printer and passes commands of allowed people on to it
   member[Member<br/>web or reader] --> attraccess[Attraccess]
-  attraccess -->|"start, pause, cancel"| printer[3D printer]
+  attraccess -->|"start, pause, cancel,<br/>filament, move, heat"| printer[3D printer]
   printer -->|"state, progress,<br/>temperatures"| attraccess
 ```
 
@@ -16,7 +16,7 @@ flowchart LR
 > Only available when the **3D Printers** plugin is installed, see [Installing Plugins](plugins/installing-plugins.md). Adding and configuring printers needs the permission **Manage 3D printers** (`printers.manage`); resource managers and administrators have it.
 
 > [!WARNING]
-> A remote start moves a real machine. Somebody has to check that the print bed is empty and clean. Attraccess is **not a safety function**: it does not replace supervision or fire protection.
+> A remote start moves a real machine, and so do the buttons for filament, movement and heating. Somebody has to be at the printer and check that nothing is in the way and that the print bed is empty and clean. **Attraccess does not switch heaters off by itself**, not even when the session ends. Attraccess is **not a safety function**: it does not replace supervision or fire protection.
 
 ## Add a printer
 
@@ -54,7 +54,7 @@ Switch on PrusaLink on the printer. Enter the address, the user name (usually `m
 
 ### OctoPrint
 
-Enter the address of OctoPrint. Press **Ask OctoPrint for a key** and confirm the request in OctoPrint, or paste an API key from its settings.
+Enter the address of OctoPrint. Press **Ask OctoPrint for a key** and confirm the request in OctoPrint, or paste an API key from its settings. Moving, extruding and heating need a key whose user has the permission **Control** in OctoPrint.
 
 ### Klipper (Moonraker)
 
@@ -62,44 +62,56 @@ Enter the address of the Klipper computer. The port is 7125 unless you changed i
 
 ## What each brand can do
 
-| Feature                  | Bambu Lab                      | PrusaLink           | OctoPrint        | Klipper                                  |
-| ------------------------ | ------------------------------ | ------------------- | ---------------- | ---------------------------------------- |
-| Pause, resume, cancel    | Yes, in Developer Mode         | Yes                 | Yes              | Yes                                      |
-| Upload and start files   | `.gcode.3mf`, `.3mf`, `.gcode` | `.bgcode`, `.gcode` | `.gcode`, `.gco` | `.gcode`                                 |
-| Camera (still pictures)  | A1 and P1 series               | If it has one       | If set up        | If set up                                |
-| Light                    | Yes                            | No                  | No               | A power device or output pin named light |
-| Choose materials (slots) | With an AMS                    | No                  | No               | No                                       |
-| Layers                   | Yes                            | No                  | No               | If the slicer writes them                |
+| Feature                           | Bambu Lab                                          | PrusaLink           | OctoPrint        | Klipper                                                                            |
+| --------------------------------- | -------------------------------------------------- | ------------------- | ---------------- | ---------------------------------------------------------------------------------- |
+| Pause, resume, cancel             | Yes, in Developer Mode                             | Yes                 | Yes              | Yes                                                                                |
+| Upload and start files            | `.gcode.3mf`, `.3mf`, `.gcode`                     | `.bgcode`, `.gcode` | `.gcode`, `.gco` | `.gcode`                                                                           |
+| Camera (still pictures)           | A1 and P1 series                                   | If it has one       | If set up        | If set up                                                                          |
+| Light                             | Yes                                                | No                  | No               | A power device or output pin named light                                           |
+| Choose materials (slots)          | With an AMS                                        | No                  | No               | With Happy Hare or AFC                                                             |
+| Show the loaded slots             | AMS, AMS lite, AMS 2 Pro, AMS HT, external spool   | No                  | No               | Gates of Happy Hare, lanes of AFC                                                  |
+| Load and unload filament          | Yes, not with two nozzles                          | No                  | No               | With Happy Hare or AFC, else with the macros `LOAD_FILAMENT` and `UNLOAD_FILAMENT` |
+| Set material and colour of a slot | Yes, not for spools the printer knows by their tag | No                  | No               | With Happy Hare or AFC                                                             |
+| Read a spool again                | Slots of an AMS                                    | No                  | No               | No                                                                                 |
+| Dry filament                      | AMS 2 Pro and AMS HT                               | No                  | No               | No                                                                                 |
+| Extrude and retract               | Yes, not with two nozzles                          | No                  | Yes              | Yes                                                                                |
+| Home and move the axes            | Yes                                                | No                  | Yes              | Yes                                                                                |
+| Temperature of the nozzle         | Yes, not with two nozzles                          | No                  | Yes, active tool | Yes                                                                                |
+| Temperature of the bed            | Yes                                                | No                  | Yes              | Yes                                                                                |
+| Layers                            | Yes                                                | No                  | No               | If the slicer writes them                                                          |
 
-Buttons a printer cannot do are not shown.
+Buttons a printer cannot do are not shown. The Bambu printers with two nozzles are the H2D, H2D Pro, H2C and X2D: use their own screen for what the table leaves out.
 
 ## Put a printer on a resource
 
 Each printer belongs to at most one [resource](resources/creating-resources.md). Press **Choose resource** under **Settings** → **Printer settings** of the printer, or choose the printer in the settings of the resource under **3D printer**.
 
-| Setting                                                        | Meaning                                                                       | Default    |
-| -------------------------------------------------------------- | ----------------------------------------------------------------------------- | ---------- |
-| **Members may pause, resume and cancel**                       | With a running session                                                        | On         |
-| **Members may upload and start files**                         | Start needs a running session                                                 | On         |
-| **Members see the camera**                                     | With a running session                                                        | On         |
-| **A print without a session**                                  | **Do nothing**, **Tell the managers** or **Pause the print**, after 5 minutes | Do nothing |
-| **Block the resource while the printer has a serious error**   | The resource needs attention until the printer recovers                       | On         |
-| **Also block the resource while the printer is not reachable** | The same when the printer does not answer                                     | Off        |
+| Setting                                                        | Meaning                                                                                   | Default    |
+| -------------------------------------------------------------- | ----------------------------------------------------------------------------------------- | ---------- |
+| **Members may control the printer**                            | Pause, resume, cancel, light, filament, movement and temperatures, with a running session | On         |
+| **Members may upload and start files**                         | Start needs a running session                                                             | On         |
+| **Members see the camera**                                     | With a running session                                                                    | On         |
+| **A print without a session**                                  | **Do nothing**, **Tell the managers** or **Pause the print**, after 5 minutes             | Do nothing |
+| **Block the resource while the printer has a serious error**   | The resource needs attention until the printer recovers                                   | On         |
+| **Also block the resource while the printer is not reachable** | The same when the printer does not answer                                                 | Off        |
+
+> [!NOTE]
+> **Members may control the printer** was called **Members may pause, resume and cancel** before. Where it is on, members can now also change filament, move and heat the printer. Switch it off if you do not want that; they then cannot pause or cancel either.
 
 **Leave the last setting off when a session on the resource switches the printer's power.** Members cannot start a blocked resource, so the printer would stay switched off. The checkbox **Mark the resource unhealthy while a device is unreachable or faulted** of [simple mode](flows/simple-mode.md#watch-the-health-of-the-devices) has the same effect when the printer is one of the devices there.
 
 The block for a serious error is lifted when nobody has a session on the resource and the printer has not been reachable for a minute, for example because its power was switched off. If the error is still there when the printer comes back, the resource is blocked again. Whoever gets messages about the state of the resource is told that it has recovered when the block is lifted.
 
-A cancelled or simply failed print does not block the resource. OctoPrint and Klipper run on their own computer: when that answers but the printer is switched off, the printer counts as not reachable, not as an error.
+A cancelled or simply failed print does not block the resource, and neither does a change of filament that waits for an answer. OctoPrint and Klipper run on their own computer: when that answers but the printer is switched off, the printer counts as not reachable, not as an error.
 
 ## Use the printer
 
-Open the resource. The card **3D printer** shows the state, progress, time left, temperatures, the camera and the material used so far.
+Open the resource. The card **3D printer** lies below the one for your session. At the top it names the printer, its state and the temperatures, and switches the light. Below are up to four screens: **Print**, **Filament**, **Heat** and **Move**. You see only what your printer and your rights allow. **Print** shows the progress, the time left, the material used so far and the camera.
 
 ![The card 3D printer on the page of a resource while a print is running](../../../_media/app/en/printers-machine.webp)
 
 - Without a running session you see only the state, the progress and the time left.
-- With a session you can pause, resume and cancel, if the printer settings allow it.
+- With a session you can pause, resume and cancel, change the filament, move and heat, if the printer settings allow it.
 - Managers, that is people with **Manage 3D printers** or who maintain the resource, can do everything without a session except start a print: to **start** one, they need a running session like everybody else.
 
 ### Print your own file
@@ -108,7 +120,7 @@ A printer prints sliced files: from your own slicer, or made in Attraccess from 
 
 1. Press **Print a file**. **Ready for** the printer lists your files that fit it, with print time and material as far as the file says.
 2. Choose one, or press **Upload file**.
-3. With several material slots, choose the slot for each colour of the file.
+3. With several material slots, choose the slot for each colour of the file. On a Klipper printer Attraccess tells Happy Hare or AFC your choice before the print starts; it takes effect when the G-code of the file selects its tools (`T0`, `T1`), as files sliced for a changer do.
 4. Check the print bed and tick **The print bed is empty and clean**. For a file sliced in Attraccess the text also names the build plate that has to be on it. If the printer says that it has another nozzle than the file was sliced for, a warning appears.
 5. Press **Start print**.
 
@@ -123,6 +135,44 @@ A warning appears when the print takes longer than your session lasts before it 
 People who may start the resource can also upload and look at their files **without** a session, under **My files**, for example at home, and [slice models](#slice-a-model). This includes people who may start it only with a supervisor. Starting a print needs a session. Members see only their own files. Whoever maintains the resource also sees what others keep for its printer; deleting such a file there leaves it on the other printers.
 
 A sliced file is made for one printer model and cannot be converted for another, and it is offered only on the printers it was sliced for. Uploaded from the page of a resource, it belongs to that printer. Uploaded on the page **3D printing**, it is given to the only printer that can print it; if several can, Attraccess asks for which printers it was sliced. The printer named in the file is preselected there, and printers that cannot print it are greyed out with the reason. You can change the printers later on the page **3D printing**, with **Printers** in the menu of the file. To print on a different printer, upload the 3D model and slice it.
+
+### Change the filament
+
+Open **Filament**. Every spool is drawn where it is in the printer, with its material, its colour and, if the printer reports it, how much is left. Slots are called as on the printer: **A1** to **A4** for the first AMS, **B1** to **B4** for the second, **Ext** for the external spool. A line leads from each filled slot to the bar below, and the one in use has the colour of its filament. The bar is always about the filament that is loaded now.
+
+![The screen Filament with four spools, lines from the spools and the loaded filament in the bar below](../../../_media/app/en/printers-filament.webp)
+
+- **Load** under a spool and **Unload** in the bar heat the nozzle, move the filament and clean the nozzle. That takes minutes. The bar shows the steps; you can leave the page meanwhile.
+- The **pencil** at a spool sets its material and colour, so that Attraccess suggests the right slot for a file. If a Bambu printer knows a spool by its tag, it sets both by itself and they cannot be changed. **Read tag again** makes an AMS read the tag once more.
+- With several material changers, choose one at the top. A dot marks the one in use.
+- **Dry** is offered for the AMS 2 Pro and AMS HT. Temperature and hours are suggested for the material. While it dries, no filament can be loaded or pushed and the axes do not move; **Stop drying** always works.
+- If the printer stops because of a filament problem, the bar says what to do, for example to push the filament into the print head. A Bambu printer without an AMS always asks for your hands like this. Do it and press **Try again**, or **Done, continue** if you are asked whether filament has come out. **Cancel** ends the change and switches the nozzle off. If the bar says so, answer on the screen of the printer instead. Klipper and OctoPrint printers go on with **Resume**.
+
+Printers that cannot load by themselves show how to do it by hand with **Heat**. Printers with two nozzles show their spools, but load and unload on their own screen.
+
+Filament that is loaded, purged or extruded outside of a print is not counted and not billed.
+
+### Heat and push filament
+
+![The screen Heat with the temperatures of nozzle and bed and the buttons to push filament](../../../_media/app/en/printers-heat.webp)
+
+> [!WARNING]
+> Only heat and move a printer you stand next to. The heaters **stay on until somebody switches them off**, also when your session ends. Press **Off** before you leave.
+
+- **Temperatures:** choose a material, change the degrees with **-** and **+** or type them. During a change of filament the printer sets them itself. The nozzle takes 150 to 300 °C and the bed 30 to 110 °C, or less if the printer allows less. A number outside of that is not sent.
+- **Push filament:** push 10 or 50 mm of filament forward or pull it back. The nozzle has to be at least 170 °C hot.
+
+### Move the axes
+
+![The screen Move with the round pad for the print head and the buttons for the bed](../../../_media/app/en/printers-move.webp)
+
+1. Look whether the build space is clear and press **Yes, unlock movement**.
+2. Press the house in the middle to home the printer.
+3. Press a part of the pad: the inner ring moves 1 mm, the outer one 10 mm. The buttons beside it change the distance between nozzle and bed. They name what moves and where to as you see it from the front of the printer. If Attraccess does not know whether the bed or the head moves, up means further apart.
+
+Movement locks itself again when the printer starts something else or you leave the screen. **Lock** does it at once.
+
+Filament, movement and heating work while the printer is ready, or after a print has finished, failed or been cancelled. While a print is **paused**, everything works except moving the axes and drying. A paused print can go on once the change of filament is done. While the printer prints, only **Stop drying** works.
 
 ### Slice a model
 
@@ -168,7 +218,17 @@ You can keep up to 100 files: models and uploaded sliced files, results do not c
 
 Readers show the progress and the time left of a print on the resource. While a session is running, the reader shows who is using the resource instead. Nothing the plugin shows to a signed-out person names a file or a person.
 
-Touch readers with [plugin screens](plugins/plugin-readers.md) have the tile **3D printer**: state, progress and temperatures, **Pause**, **Resume**, **Cancel print** with a second question, the light, and **Print my file** for your files that are ready for that printer. If the file has several plates, or Attraccess cannot tell which material slot fits, start the file in the web app. Attractap Lite shows nothing extra.
+Touch readers have the tile **3D printer**. It opens the same four screens as the web app, kept up to date by themselves:
+
+| **Print**                                                                                                    | **Filament**                                                                                               |
+| ------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------- |
+| ![A running print with progress, time left and two buttons](../../../_media/attractap/en/printer-print.webp) | ![Four spools with lines to the loaded filament below](../../../_media/attractap/en/printer-filament.webp) |
+
+- **Print:** the progress, **Pause**, **Resume** and **Cancel print** with a second question, and **Choose a file** for your files that are ready for that printer. If Attraccess cannot tell which material slot fits, the reader asks for the slot of each colour. If the file has several plates, start it in the web app.
+- **Filament:** **Load**, **Unload**, drying and the answers when the printer needs help. Tap a spool to change its material and colour.
+- **Heat** and **Move** work as in the web app; the lamp at the top switches the light.
+
+The reader has no camera picture. Managers need a running session here too. Attractap Lite shows nothing extra.
 
 ## History and messages
 
@@ -278,7 +338,9 @@ With this, [billing per operating minute](billing/configuration.md) counts only 
 ## Limits
 
 - Slicing needs the [slicer](plugins/printers/slicer.md) and does not replace a desktop slicer: no painting of colours or supports, no STEP files, one plate per model.
-- No print queue, no spool stock, no firmware updates, no moving axes or setting temperatures.
+- No print queue, no spool stock, no firmware updates, no fans, print speed or calibration, no G-code of your own.
+- Temperatures cannot be changed while the printer prints.
+- Files sliced in Attraccess for a Klipper printer have one colour, also with Happy Hare or AFC. Slice files with several colours in your own slicer.
 - No live video. Printers whose camera only delivers video (Bambu X1, P2 and H2) show no picture.
 - No Bambu Cloud and no Prusa Connect.
 - PrusaLink is asked every few seconds. A print that ends between two questions counts as finished from 99 %, otherwise as cancelled. When the connection was lost in between, for example after a power cut, the end is unknown.

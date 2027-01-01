@@ -102,6 +102,8 @@
         "^production",
         "{workspaceRoot}/jest.preset.js",
         "{workspaceRoot}/apps/api/src/devices/**/*",
+        "{workspaceRoot}/apps/api/src/resources/forms/**/*",
+        "{workspaceRoot}/apps/attractap/firmware/tests/ui-fixtures/screens/printer-*.json",
         "{workspaceRoot}/libs/plugins-backend-sdk/src/**/*",
         {
           "externalDependencies": ["jest"]

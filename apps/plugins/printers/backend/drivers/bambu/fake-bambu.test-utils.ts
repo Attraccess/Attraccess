@@ -3,6 +3,7 @@ import type { TLSSocket } from 'node:tls';
 import type { PrinterState } from '../contract';
 import type { FakeJob, FakePrinter } from '../testing/fake-printer';
 import { cameraFrame, cameraLogin } from './camera';
+import { heads, type Setup, SETUPS } from './fake-ams.test-utils';
 import { FakeFtps } from './fake-ftps.test-utils';
 import { FakeMqtt, type FakeRequest } from './fake-mqtt.test-utils';
 import { createFakeCertificate, type FakeCertificate, FakeListener } from './fake-net.test-utils';
@@ -14,6 +15,8 @@ export interface FakeBambuOptions {
   serial?: string;
   /** `print.fun`; left out as on older firmware. */
   fun?: string;
+  /** The material system; without it an empty holder of older firmware. */
+  setup?: Setup;
 }
 
 type Print = Record<string, unknown>;
@@ -58,6 +61,9 @@ export class FakeBambu implements FakePrinter {
       lights_report: [{ node: 'chamber_light', mode: 'off' }],
       ams: { ams: [], ams_exist_bits: '0', tray_exist_bits: '0' },
       vt_tray: { id: '254', tray_type: 'PLA', tray_color: 'FFFFFFFF' },
+      home_flag: 0,
+      ams_status: 0,
+      ...(options.setup ? structuredClone(SETUPS[options.setup]) : {}),
       ...(options.fun === undefined ? {} : { fun: options.fun }),
     };
     this.mqtt = new FakeMqtt(
@@ -190,8 +196,63 @@ export class FakeBambu implements FakePrinter {
     if (command === 'ledctrl') {
       this.push({ lights_report: [{ node: 'chamber_light', mode: body['led_mode'] }] });
     }
+    this.handling(body);
     if (command === 'project_file') this.print({ fileName: body['subtask_name'] as string });
     if (command === 'gcode_file') this.print({ fileName: (body['param'] as string).split('/').pop() as string });
+  }
+
+  /** Filament and movement: a change of filament only begins, `endChange` ends it. */
+  private handling(body: Record<string, unknown>): void {
+    const command = body['command'];
+    if (command === 'ams_change_filament') this.push({ ams_status: 0x0102 });
+    if (command === 'back_to_center' || (command === 'gcode_line' && body['param'] === 'G28\n'))
+      this.push({ home_flag: 7 });
+    if (command === 'ams_filament_setting') this.setTray(body);
+    if (command === 'gcode_line') {
+      const heat = /^M(104|140) S(\d+)\n$/.exec(String(body['param']));
+      if (heat) this.push({ [heat[1] === '104' ? 'nozzle_target_temper' : 'bed_target_temper']: Number(heat[2]) });
+    }
+    if (command === 'set_bed_temp') this.push({ bed_target_temper: body['temp'] });
+    if (command === 'ams_control') this.push({ print_error: 0, ams_status: 0x0105 });
+    if (command === 'ams_filament_drying') {
+      const on = body['mode'] === 1;
+      this.changeUnit(Number(body['ams_id']), (unit) => ({
+        ...unit,
+        info: String(unit['info']).replace(/.(.)$/, `${on ? 2 : 0}$1`),
+        dry_time: on ? Number(body['duration']) * 60 : 0,
+      }));
+    }
+  }
+
+  /** The filament of this slot is in the print head now; null: nothing is. */
+  endChange(slot: number | null): void {
+    const ams = this.print_['ams'] as Print;
+    const packed =
+      slot === null ? 65535 : slot === 254 ? 0xff00 : slot >= 128 ? slot << 8 : ((slot >> 2) << 8) | (slot & 3);
+    this.push({
+      ams_status: 0,
+      hw_switch_state: slot === null ? 0 : 1,
+      ams: { ...ams, tray_now: String(slot ?? 255), tray_tar: String(slot ?? 255) },
+      ...(this.print_['device'] ? { device: heads(packed) } : {}),
+    });
+  }
+
+  changeUnit(id: number, change: (unit: Print) => Print): void {
+    const ams = this.print_['ams'] as Print & { ams: Print[] };
+    this.push({ ams: { ...ams, ams: ams.ams.map((unit) => (unit['id'] === String(id) ? change(unit) : unit)) } });
+  }
+
+  private setTray(body: Record<string, unknown>): void {
+    const change = (tray: Print): Print => ({ ...tray, tray_type: body['tray_type'], tray_color: body['tray_color'] });
+    if (body['ams_id'] === 255) {
+      if (this.print_['vir_slot']) this.push({ vir_slot: (this.print_['vir_slot'] as Print[]).map(change) });
+      else this.push({ vt_tray: change(this.print_['vt_tray'] as Print) });
+      return;
+    }
+    this.changeUnit(Number(body['ams_id']), (unit) => ({
+      ...unit,
+      tray: (unit['tray'] as Print[]).map((tray) => (tray['id'] === String(body['slot_id']) ? change(tray) : tray)),
+    }));
   }
 
   private serveCamera(socket: TLSSocket): void {

@@ -1,61 +1,49 @@
-import { LogInIcon } from 'lucide-react';
-import {
-  Accordion,
-  AccordionItem,
-  AccordionHeading,
-  AccordionTrigger,
-  AccordionPanel,
-  AccordionBody,
-  Skeleton,
-} from '@heroui/react';
-import { useTranslations } from '@attraccess/plugins-frontend-ui';
+import { useEffect, useState } from 'react';
 import { useIsLocalSignupEnabled } from '@attraccess/react-query-client';
 import { LoginFormHeader } from './LoginFormHeader';
 import { LoginFormContent } from './LoginFormContent';
-import en from './loginForm.en.json';
-import de from './loginForm.de.json';
 
 export interface LoginFormProps {
   onNeedsAccount: (() => void) | null;
   onForgotPassword: () => void;
 }
 
+/** The last answer to "is self-registration on" in this browser. Storage can be unavailable. */
+const SIGNUP_KEY = 'attraccess.localSignup';
+
+function wasSignupOff(): boolean {
+  try {
+    return window.localStorage.getItem(SIGNUP_KEY) === 'off';
+  } catch {
+    return false;
+  }
+}
+
 export function LoginForm(props: LoginFormProps) {
-  const { data: isLocalSignupEnabled, isLoading } = useIsLocalSignupEnabled();
+  // Only "Create an account" depends on the setting: the form never waits for it.
+  const { data: localSignup } = useIsLocalSignupEnabled();
+  const [wasOff] = useState(wasSignupOff);
 
-  const { t } = useTranslations({ en, de });
+  useEffect(() => {
+    if (!localSignup) return;
+    try {
+      window.localStorage.setItem(SIGNUP_KEY, localSignup.value ? 'on' : 'off');
+    } catch {
+      // Remembering is a convenience only.
+    }
+  }, [localSignup]);
 
-  if (isLoading) {
-    return <Skeleton className="w-full h-10" />;
-  }
-
-  if (isLocalSignupEnabled?.value) {
-    return (
-      <>
-        <LoginFormHeader {...props} isLocalSignupEnabled={isLocalSignupEnabled.value} />
-        <LoginFormContent {...props} />
-      </>
-    );
-  }
+  // Until the answer is known the offer keeps its room, so the form does not move when it arrives. A browser that last
+  // saw self-registration off keeps none, so such an instance does not show a hole above the form.
+  const keepsSignupRoom = localSignup ? localSignup.value : !wasOff;
 
   return (
     <>
-      <LoginFormHeader {...props} isLocalSignupEnabled={isLocalSignupEnabled?.value ?? false} />
-      <Accordion variant="default" className="w-full">
-        <AccordionItem className="bg-default-100">
-          <AccordionHeading>
-            <AccordionTrigger>
-              <LogInIcon className="mr-2" />
-              {t('accordion.title')}
-            </AccordionTrigger>
-          </AccordionHeading>
-          <AccordionPanel>
-            <AccordionBody>
-              <LoginFormContent {...props} />
-            </AccordionBody>
-          </AccordionPanel>
-        </AccordionItem>
-      </Accordion>
+      <LoginFormHeader
+        onNeedsAccount={keepsSignupRoom ? props.onNeedsAccount : null}
+        isLocalSignupEnabled={!!localSignup?.value}
+      />
+      <LoginFormContent {...props} />
     </>
   );
 }

@@ -1,0 +1,58 @@
+{
+  "name": "err-canvas-no-place",
+  "kind": "screen",
+  "verdict": "reject:invalid-shape",
+  "note": "a shape without a place",
+  "payload": {
+    "screenId": "scrAAAAAAAAAAAAAAAAAAA",
+    "revision": 1,
+    "resourceId": 1,
+    "owner": "printers",
+    "cardSessionId": "cs-1",
+    "serverNowMs": 1797340320000,
+    "back": "close",
+    "title": "H2S Workshop",
+    "body": {
+      "t": "canvas",
+      "s": [
+        {
+          "x": "Go",
+          "f": 2,
+          "i": "go"
+        }
+      ]
+    },
+    "tabs": [
+      {
+        "id": "tab-print",
+        "text": "Print",
+        "symbol": "print"
+      },
+      {
+        "id": "tab-filament",
+        "text": "Filament",
+        "symbol": "filament"
+      },
+      {
+        "id": "tab-heat",
+        "text": "Heat",
+        "symbol": "heat",
+        "selected": true
+      },
+      {
+        "id": "tab-move",
+        "text": "Move",
+        "symbol": "move"
+      }
+    ],
+    "status": {
+      "text": "Ready",
+      "tone": "success"
+    },
+    "headerButton": {
+      "id": "light",
+      "symbol": "light",
+      "selected": true
+    }
+  }
+}

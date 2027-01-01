@@ -48,7 +48,9 @@
       "ACCESS_MQTT_SERVERS",
       "TRIGGER_FLOWS",
       "MANAGE_SECRETS",
-      "PUBLISH_SCADA_DATA"
+      "PUBLISH_SCADA_DATA",
+      "SEND_NOTIFICATIONS",
+      "READ_USERS"
     ],
     "sdk": {
       "backend": "^2.1.0-beta.0",

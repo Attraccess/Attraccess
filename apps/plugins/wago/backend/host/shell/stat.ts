@@ -1,9 +1,13 @@
 /** GNU metadata formats used by our guards, with the FW31 BusyBox terse ABI only. */
 export function wagoShellStat(): string {
   return String.raw`
+# The firmware's sh is bash 5.2. Its read takes a whole stream and succeeds only when it meets a NUL, which takes half
+# the processes of the portable capture below.
+wago_modern_bash() { case "${'$'}{BASH_VERSION:-}" in 5.[1-9]*|[6-9].*) ;; *) return 1 ;; esac; }
 # Private shell state: probe -> native|terse, or invalid on any probe failure.
-# Reset at every emission: inherited environment values are never evidence.
-wago_stat_mode=probe
+# Probed once per shell process, half a second on the CC100: the evidence names the process that probed, so values
+# inherited from another one are never evidence.
+if test "${'$'}{wago_stat_process:-}" != "$$"; then wago_stat_mode=probe; wago_stat_invalid=$(printf '\001'); fi
 stat() (
   export LC_ALL=C
   case "$wago_stat_mode" in probe|native|terse) ;; *) exit 1 ;; esac
@@ -15,13 +19,20 @@ stat() (
   case "$WAGO_STAT_PATH" in ''|*'
 '*) exit 1 ;; -*) WAGO_STAT_PATH="./$WAGO_STAT_PATH" ;; esac
   test "${'$'}{#WAGO_STAT_PATH}" -le 4096 || exit 1
-  wago_stat_invalid=$(printf '\001')
+  # A process costs the CC100 about 20 ms and the gates read dozens of files, so only the observation itself starts any.
   # Bound captured bytes and retain the producer status even without pipefail.
   # Mark failures too; the outer dot preserves newlines at the byte limit so
   # truncated output cannot impersonate a complete successful capture.
   wago_stat_capture() {
-    wago_stat_output=$( (if command stat "$@" 2>/dev/null; then printf '\nWAGO_STAT_OK'; else printf '\nWAGO_STAT_FAILED'; fi) | dd bs=1 count=8193 2>/dev/null | tr '\000' '\001' && printf '.') || return 1
-    wago_stat_output=${'$'}{wago_stat_output%.}
+    if wago_modern_bash; then
+      # The read has to happen in this shell, not in one of its own.
+      shopt -s lastpipe
+      wago_stat_output=
+      if { if command stat "$@" 2>/dev/null; then printf '\nWAGO_STAT_OK'; else printf '\nWAGO_STAT_FAILED'; fi; } | IFS= read -r -d '' wago_stat_output; then return 1; fi
+    else
+      wago_stat_output=$( (if command stat "$@" 2>/dev/null; then printf '\nWAGO_STAT_OK'; else printf '\nWAGO_STAT_FAILED'; fi) | tr '\000' '\001' && printf '.') || return 1
+      wago_stat_output=${'$'}{wago_stat_output%.}
+    fi
     test "${'$'}{#wago_stat_output}" -le 8192 || return 1
     case "$wago_stat_output" in *"$wago_stat_invalid"*) return 1 ;; esac
     case "$wago_stat_output" in *'
@@ -29,6 +40,40 @@ WAGO_STAT_OK') wago_stat_output=${'$'}{wago_stat_output%'
 WAGO_STAT_OK'} ;; *) return 1 ;; esac
     case "$wago_stat_output" in *'
 ') ;; *) return 1 ;; esac
+  }
+  # Parses a terse record with shell builtins only. 2: a number the shell may not represent exactly, left to awk below.
+  wago_stat_terse() {
+    case "$wago_stat_output" in "$WAGO_STAT_PATH "*) ;; *) return 1 ;; esac
+    wago_stat_rest=${'$'}{wago_stat_output#"$WAGO_STAT_PATH "}
+    wago_stat_rest=${'$'}{wago_stat_rest%'
+'}
+    case "$wago_stat_rest" in *[!0-9a-f\ -]*|' '*|*' '|*'  '*) return 1 ;; esac
+    set -f
+    set -- $wago_stat_rest
+    test "$#" = 14 || return 1
+    for wago_stat_value in "$1" "$2" "$4" "$5" "$7" "$8" "${'$'}{11#-}" "${'$'}{12#-}" "${'$'}{13#-}" "${'$'}{14}"; do
+      case "$wago_stat_value" in ''|*[!0-9]*|0?*) return 1 ;; esac
+      test "${'$'}{#wago_stat_value}" -le 18 || return 2
+    done
+    # Anonymous Linux inodes can have permissions without file-type bits.
+    # Callers still enforce directory/regular-file types with test -d/-f.
+    case "$3" in ''|*[!0-9a-f]*|?????*|[!12468ac]???) return 1 ;; esac
+    for wago_stat_value in "$6" "$9" "${'$'}{10}"; do
+      case "$wago_stat_value" in ''|*[!0-9a-f]*) return 1 ;; esac
+      test "${'$'}{#wago_stat_value}" -le 15 || return 2
+    done
+    if test "$WAGO_STAT_MODE" = probe; then echo terse; return 0; fi
+    case "$WAGO_STAT_FORMAT" in
+      '%s') echo "$1" ;;
+      '%u') echo "$4" ;;
+      '%u:%a') printf '%s:%o\n' "$4" "$((0x$3 % 4096))" ;;
+      '%u:%a:%h') printf '%s:%o:%s\n' "$4" "$((0x$3 % 4096))" "$8" ;;
+      '%u:%g') echo "$4:$5" ;;
+      '%u:%g:%a') printf '%s:%s:%o\n' "$4" "$5" "$((0x$3 % 4096))" ;;
+      '%u:%g:%a:%h') printf '%s:%s:%o:%s\n' "$4" "$5" "$((0x$3 % 4096))" "$8" ;;
+      '%d:%i') echo "$((0x$6)):$7" ;;
+      *) return 1 ;;
+    esac
   }
   # Prefer the native observation. Only the positively identified no-format
   # BusyBox build below may fall back; native tool file errors remain failures.
@@ -63,6 +108,8 @@ WAGO_STAT_OK'} ;; *) exit 1 ;; esac
       END { exit (version!=1 || usage!=1) }' || exit 1
   fi
   wago_stat_capture "$terse" "$WAGO_STAT_PATH" || exit 1
+  wago_stat_parsed=0; wago_stat_terse || wago_stat_parsed=$?
+  test "$wago_stat_parsed" = 2 || exit "$wago_stat_parsed"
   printf '%s' "$wago_stat_output" | awk '
     function decimal(s) {
       return s ~ /^(0|[1-9][0-9]*)$/ && length(s)<=20 &&
@@ -119,6 +166,9 @@ WAGO_STAT_OK'} ;; *) exit 1 ;; esac
 )
 # Probe an existing root, not a requested file whose native error could be
 # mistaken for an unsupported option. Function arguments leave caller "$@" intact.
-wago_stat_mode=$(stat -c '%u:%g:%a' "${'$'}{root:-/}") || wago_stat_mode=invalid
+if test "$wago_stat_mode" = probe; then
+  wago_stat_mode=$(stat -c '%u:%g:%a' "${'$'}{root:-/}") || wago_stat_mode=invalid
+  wago_stat_process=$$
+fi
 `;
 }

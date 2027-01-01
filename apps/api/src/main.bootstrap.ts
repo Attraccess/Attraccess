@@ -18,10 +18,8 @@ import { SettingsService } from './settings/settings.service';
 import { createWsAdapter } from './common/text-frame-ws-adapter';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import session from 'express-session';
+import { createGlobalExceptionFilter } from './exceptions/global-exception-filter';
 import cookieParser from 'cookie-parser';
-import { PersistenceErrorFilter } from './exceptions/persistence-error.filter';
-import { PersistenceReadOnlyFilter } from './exceptions/persistence-read-only.filter';
-import { ValkeyUnavailableFilter } from './exceptions/valkey-unavailable.filter';
 import { trustsProxy } from './device-enrollment/client-address';
 import { cookieSigningSecret, loadMainSecret } from './main-secret/main-secret';
 import { serverSettings } from './settings/server-settings';
@@ -113,9 +111,7 @@ export function configureBootstrapHttp(app: NestExpressApplication) {
   // forge its own address. A function, because the setting can change while the server runs.
   app.set('trust proxy', (address: string, hop: number) => trustsProxy(serverSettings().trustProxy, address, hop));
 
-  app.useGlobalFilters(
-    new ValkeyUnavailableFilter(new PersistenceErrorFilter(new PersistenceReadOnlyFilter(app.get(HttpAdapterHost)))),
-  );
+  app.useGlobalFilters(createGlobalExceptionFilter(app.get(HttpAdapterHost)));
 
   app.use(cookieParser());
 

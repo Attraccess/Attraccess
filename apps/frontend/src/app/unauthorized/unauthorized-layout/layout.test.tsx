@@ -23,6 +23,8 @@ describe('UnauthorizedLayout', () => {
   it('renders its children', () => {
     renderLayout();
     expect(screen.getByTestId('form-content')).toBeInTheDocument();
+    // The page's own title is its only heading; the slogan is none.
+    expect(screen.queryByRole('heading')).toBeNull();
   });
 
   it('keeps the outer container scrollable at a dynamic viewport height', () => {

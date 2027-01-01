@@ -168,7 +168,7 @@ int main()
     const size_t start = poolFree();
     size_t lowest = start;
     for (const char *name : {"calendar-six-weeks-de", "time-change-de", "time-taken-de", "suggestions-de", "months-de",
-                             "booking-de", "limit-de", "result-de"})
+                             "booking-de", "limit-de", "result-de", "printer-filament-two-de", "printer-filament-help-de"})
         std::printf("INFO: %-22s %6zu B of the LVGL pool\n", name, openAndClose(name, lowest));
     const size_t settled = poolFree();
     for (int round = 0; round < ROUNDS; round++)
@@ -178,6 +178,7 @@ int main()
     }
     if (poolFree() + 512 < settled) fail("opening and closing leaks: " + std::to_string(settled) + " -> " + std::to_string(poolFree()));
     replaceInPlace({"suggestions-de", "time-de", "calendar-today-de", "months-de", "result-de"});
+    replaceInPlace({"printer-filament-two-de", "printer-filament-help-de", "printer-edit-de", "printer-move-de"});
     slideWithoutGrowth();
     refuseWhenFull();
     if (lv_mem_test() != LV_RESULT_OK) fail("LVGL memory pool integrity");

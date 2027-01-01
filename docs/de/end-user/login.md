@@ -15,8 +15,6 @@
 1. Geben Sie Ihre E-Mail-Adresse oder Ihren Benutzernamen und Ihr Passwort ein
 2. Wählen Sie **Anmelden**
 
-Sehen Sie die Felder nicht, wählen Sie zuerst **Anmelden mit E-Mail oder Benutzername und Passwort**.
-
 **Mit Ihrem Firmen- oder Hochschulkonto**
 
 1. Wählen Sie **Anmelden mit …**

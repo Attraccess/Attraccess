@@ -1,3 +1,4 @@
+import { ConflictException } from '@nestjs/common';
 import type { WagoEnrollment } from './enrollment.entity';
 import { controller, createWagoServiceFixture } from '../wago-service.test-fixture';
 import { WagoService } from './service';
@@ -38,6 +39,48 @@ describe('WagoService enrollment and claim lifecycle', () => {
   const withBrokerConfig = (context: Fixture['context']) => {
     (context as unknown as { getMqttServerConfig: jest.Mock }).getMqttServerConfig = jest.fn().mockResolvedValue({});
   };
+
+  it('never replaces a credential an earlier claim left, and retires it with the registration', async () => {
+    const candidate = { ...controller(), fingerprint: 'fingerprint', credentialMqttServerId: 2 };
+    const { service, context, tables } = await createService([candidate], [enrollmentRow()]);
+    const provision = jest.fn().mockResolvedValue({ username: 'wago-controller-cc100-01', password: 'secret' });
+    const revoke = jest.fn();
+    withBrokerConfig(context);
+    (context.getMqttCredentialProvisioning as jest.Mock).mockReturnValue({ provision, revoke });
+    const claim = () => service.claim(candidate.id, 'Controller', 'fingerprint');
+
+    await expect(claim()).rejects.toThrow(ConflictException);
+    expect(provision).not.toHaveBeenCalled();
+
+    revoke.mockResolvedValue(undefined);
+    await service.releaseRegistration(candidate.id);
+    expect(await tables.mqttCredentialRetirements.count({})).toBe(0);
+    await claim();
+    expect(revoke.mock.invocationCallOrder.at(-1)).toBeLessThan(provision.mock.invocationCallOrder[0]);
+    expect((await tables.controllers.get(candidate.id))?.trustState).toBe('claimed');
+  });
+
+  it('keeps the login of an unreachable MQTT server for later when a registration is released', async () => {
+    const claimed = { ...controller(), trustState: 'claimed' as const, mqttServerId: 2, credentialMqttServerId: 2 };
+    const { service, context, tables } = await createService([claimed]);
+    withBrokerConfig(context);
+    const revoke = jest.fn().mockRejectedValue(new Error('broker unavailable'));
+    (context.getMqttCredentialProvisioning as jest.Mock).mockReturnValue({ revoke });
+
+    await expect(service.releaseRegistration(claimed.id)).resolves.toBe(false);
+    expect(revoke).toHaveBeenCalledWith(expect.objectContaining({ mqttServerId: 2, vhost: '/' }));
+    expect(await tables.mqttCredentialRetirements.find({})).toMatchObject([{ controllerId: 1, mqttServerId: 2 }]);
+    expect(await tables.controllers.get(claimed.id)).toMatchObject({
+      trustState: 'untrusted',
+      name: claimed.name,
+      credentialMqttServerId: null,
+      credentialEpoch: null,
+    });
+
+    revoke.mockResolvedValue(undefined);
+    await expect(service.releaseRegistration(claimed.id)).resolves.toBe(true);
+    expect(await tables.mqttCredentialRetirements.count({})).toBe(0);
+  });
 
   it('revokes a claimed controller before deleting its local records', async () => {
     const claimed = { ...controller(), trustState: 'claimed' as const, enrollmentId: null };
@@ -264,43 +307,6 @@ describe('WagoService enrollment and claim lifecycle', () => {
     });
   });
 
-  it('returns administrator supplied manual credentials when automatic provisioning is unavailable', async () => {
-    const { service, context, test } = await createService([], [], 2);
-    (context as unknown as { getMqttServerConfig: jest.Mock }).getMqttServerConfig = jest
-      .fn()
-      .mockResolvedValue({ host: 'mqtt.example.test', port: 8883, useTls: true });
-    (context.getMqttCredentialProvisioning as jest.Mock).mockReturnValue({
-      provision: jest.fn().mockImplementation(({ username }) => ({
-        instructions: [`Create a scoped broker user named ${username} manually.`],
-      })),
-    });
-
-    const enrollment = await service.createEnrollment('cc100-01', undefined, {
-      username: 'manual-$&',
-      password: 'secret',
-    });
-
-    expect(enrollment).toMatchObject({ username: 'manual-$&', password: 'secret' });
-    expect(enrollment.manualInstructions).toEqual(['Create a scoped broker user named manual-$& manually.']);
-    expect(test.rows('enrollments')[0]).toMatchObject({ id: enrollment.id, identity: 'manual-$&' });
-    service.onModuleDestroy();
-  });
-
-  it('discards a manual enrollment recovery record when credentials are not supplied', async () => {
-    const { service, context, test } = await createService([], [], 2);
-    (context as unknown as { getMqttServerConfig: jest.Mock }).getMqttServerConfig = jest
-      .fn()
-      .mockResolvedValue({ host: 'mqtt.example.test', port: 8883, useTls: true });
-    (context.getMqttCredentialProvisioning as jest.Mock).mockReturnValue({
-      provision: jest.fn().mockResolvedValue({ instructions: ['Create the scoped broker user manually.'] }),
-    });
-
-    await expect(service.createEnrollment('cc100-01')).rejects.toThrow('Manual discovery credentials are required');
-
-    expect(test.rows('enrollments')).toEqual([]);
-    expect(service['enrollmentExpiryTimers'].size).toBe(0);
-  });
-
   it.each(['cc100/+1', 'cc100/#1'])('rejects MQTT wildcard characters in hardware IDs', async (hardwareId) => {
     const { service } = await createService();
 
@@ -324,7 +330,7 @@ describe('WagoService enrollment and claim lifecycle', () => {
       .mockResolvedValue({ host: 'mqtt.example.test', port: 8883, useTls: true });
     (context.getMqttCredentialProvisioning as jest.Mock).mockReturnValue({ provision });
 
-    await expect(service.createEnrollment('cc100-01', undefined, undefined, assertOwned)).rejects.toThrow('lease lost');
+    await expect(service.createEnrollment('cc100-01', undefined, assertOwned)).rejects.toThrow('lease lost');
 
     expect(stored).toEqual([
       [expect.objectContaining({ hardwareId: 'cc100-01', identity: expect.stringMatching(/^wago-enrollment-/) })],

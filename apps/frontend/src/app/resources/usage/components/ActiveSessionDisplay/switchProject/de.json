@@ -52,7 +52,7 @@
     },
     "PROJECT_SWITCH_UNCONFIRMED": {
       "title": "Projektwechsel nicht bestätigt",
-      "description": "Der Server hat nicht geantwortet, daher ist unklar, ob das Projekt gewechselt wurde. Prüfen Sie das bei Ihrer Sitzung angezeigte Projekt, bevor Sie es erneut versuchen. Technische Details: {{error}}"
+      "description": "Der Server hat nicht geantwortet, daher ist unklar, ob das Projekt gewechselt wurde. Prüfen Sie das bei Ihrer Sitzung angezeigte Projekt, bevor Sie es erneut versuchen."
     },
     "FLOW_EXECUTION_ERROR": {
       "title": "Projekt nicht gewechselt",

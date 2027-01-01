@@ -1,10 +1,12 @@
-import { TExists, TFunction } from '@attraccess/plugins-frontend-ui';
+import { TExists, TFunction, useTranslationState } from '@attraccess/plugins-frontend-ui';
 import { ApiError } from '@attraccess/react-query-client';
 import {
   isLicenseRefusalCode,
   LicenseRefusalCode,
   NETWORK_RESTRICTED_ERROR_CODE,
 } from '@attraccess/application-models';
+import API_ERROR_TRANSLATIONS_DE from '../global-translations/api-errors.de.json';
+import API_ERROR_TRANSLATIONS_EN from '../global-translations/api-errors.en.json';
 
 export interface Props {
   error: ApiError | Error;
@@ -14,9 +16,44 @@ export interface Props {
   fallbackKey?: string;
 }
 
-/** The server's error message (NestJS `body.message`), falling back to the transport error message. */
-export function getApiErrorMessage(error: ApiError | Error): string {
+const API_ERRORS = { de: API_ERROR_TRANSLATIONS_DE, en: API_ERROR_TRANSLATIONS_EN };
+
+/** How Chrome, Safari and Firefox word a `fetch` that got no answer. Any other TypeError is a programming error. */
+const NETWORK_FAILURE =
+  /^(failed to fetch|network error$|load failed|networkerror when attempting to fetch resource|the network connection was lost|the internet connection appears to be offline|could not connect to the server|a server with the specified hostname could not be found)\b/i;
+
+/** Status phrases that say nothing: what the API, a proxy or the client answers without a message of its own. */
+const DEFAULT_SERVER_PHRASE =
+  /^(internal server error|not implemented|bad gateway|service unavailable|gateway time-?out|request failed with status \d+)$/i;
+
+/** Fallback keys that name no particular action. */
+const GENERAL_FALLBACKS = new Set(['generic', 'unexpectedError']);
+
+function rawErrorMessage(error: ApiError | Error): string {
   return String(((error as ApiError).body as { message?: string | string[] } | undefined)?.message ?? error.message);
+}
+
+/** Whether a request got no answer at all, as opposed to a refusal or a programming error. */
+export function isNetworkFailure(error: unknown): boolean {
+  const { name, message } = (error ?? {}) as Partial<Error>;
+  return name === 'TypeError' && NETWORK_FAILURE.test(message ?? '');
+}
+
+/** Which translated `api-errors` entry stands in for a failure that brings no message worth showing. */
+function transportFailureKey(error: ApiError | Error): 'NetworkError' | 'ServerError' | undefined {
+  if (isNetworkFailure(error)) return 'NetworkError';
+  if ((error as ApiError).status >= 500 && DEFAULT_SERVER_PHRASE.test(rawErrorMessage(error))) return 'ServerError';
+  return undefined;
+}
+
+/**
+ * The server's error message (NestJS `body.message`), falling back to the transport error message. A request that got
+ * no answer, or a server error without a message of its own, gives a sentence in the app's language instead.
+ */
+export function getApiErrorMessage(error: ApiError | Error): string {
+  const failure = transportFailureKey(error);
+  if (failure) return API_ERRORS[useTranslationState.getState().language][failure].description;
+  return rawErrorMessage(error);
 }
 
 /**
@@ -84,6 +121,12 @@ export function getTranslationKeyForApiError(props: Props) {
   const code = getApiErrorCode(props.error);
   if (code && props.tExists(props.baseTranslationKey + '.' + code, { succeedIfKeyIsObject: true })) {
     return { key: props.baseTranslationKey + '.' + code, errorMessage };
+  }
+
+  // A caller with a fallback of its own says what became of the action, which the general text cannot.
+  const failure = GENERAL_FALLBACKS.has(props.fallbackKey ?? 'generic') ? transportFailureKey(props.error) : undefined;
+  if (failure && props.tExists(props.baseTranslationKey + '.' + failure, { succeedIfKeyIsObject: true })) {
+    return { key: props.baseTranslationKey + '.' + failure, errorMessage };
   }
 
   // Initialization wraps setup errors; retain their actionable configuration guidance.

@@ -13,22 +13,39 @@ export interface BambuModel {
   start: 'small' | 'x1' | 'h2';
   /** Two nozzles, each with a spool holder of its own. */
   dualNozzle?: boolean;
+  /** The axis along which the bed moves; null for a model that is not known. */
+  bedAxis: 'y' | 'z' | null;
+  /** Dries filament only when its firmware says so (bit 5 of `print.fun2`). */
+  dryingFlag: boolean;
+  /** °C, from the data sheet, where it is below what may be asked of any printer; the firmware seldom tells. */
+  maxBed: number | null;
 }
 
-const small = (name: string): BambuModel => ({ name, camera: true, chamberSensor: false, start: 'small' });
+const small = (name: string, bedAxis: 'y' | 'z', maxBed = 100): BambuModel => ({
+  name,
+  camera: true,
+  chamberSensor: false,
+  start: 'small',
+  bedAxis,
+  dryingFlag: true,
+  maxBed,
+});
 const enclosed = (name: string, start: BambuModel['start'], dualNozzle = false): BambuModel => ({
   name,
   camera: false,
   chamberSensor: true,
   start,
   dualNozzle,
+  bedAxis: 'z',
+  dryingFlag: false,
+  maxBed: null,
 });
 
 const BY_SERIAL_PREFIX: Record<string, BambuModel> = {
-  '030': small('A1 mini'),
-  '039': small('A1'),
-  '01S': small('P1P'),
-  '01P': small('P1S'),
+  '030': small('A1 mini', 'y', 80),
+  '039': small('A1', 'y'),
+  '01S': small('P1P', 'z'),
+  '01P': small('P1S', 'z'),
   '00M': enclosed('X1 Carbon', 'x1'),
   '00W': enclosed('X1', 'x1'),
   '03W': enclosed('X1E', 'x1'),
@@ -55,7 +72,15 @@ const ANNOUNCED: Record<string, string> = {
 };
 
 /** An unknown printer is probably newer than this list: started like an H2, without a camera and a chamber value. */
-const UNKNOWN: BambuModel = { name: '', camera: false, chamberSensor: false, start: 'h2' };
+const UNKNOWN: BambuModel = {
+  name: '',
+  camera: false,
+  chamberSensor: false,
+  start: 'h2',
+  bedAxis: null,
+  dryingFlag: false,
+  maxBed: null,
+};
 
 export const modelOfSerial = (serial: string): BambuModel =>
   BY_SERIAL_PREFIX[serial.slice(0, 3).toUpperCase()] ?? UNKNOWN;

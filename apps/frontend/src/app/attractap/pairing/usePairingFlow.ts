@@ -152,7 +152,11 @@ function useCancelAndClose(
   onClose: () => void,
   refresh: () => unknown,
 ) {
-  const cancelPairing = useCancelPairing(undefined, { onSettled: () => void refresh() });
+  const cancelPairing = useCancelPairing(undefined, {
+    // Offline, the request is still ended once the connection is back; the dialog is gone and cannot say it failed.
+    networkMode: 'online',
+    onSettled: () => void refresh(),
+  });
   return () => {
     if (current && isPairingRunning(current.state) && !approving())
       cancelPairing.mutate({ path: { pairingId: current.id } });

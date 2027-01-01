@@ -2,7 +2,7 @@ import * as processes from 'node:child_process';
 import { mkdtemp, readFile, readdir, rm, writeFile, access as fileAccess } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
-import { generateManagementKey } from '../../../management/key';
+import { generateManagementKey } from '../key';
 import { WagoManagedAccess } from '../access.entity';
 import { managedSsh, managedSshFailure, managedSshStorageDiagnostics } from './ssh';
 

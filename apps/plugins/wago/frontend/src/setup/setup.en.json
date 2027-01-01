@@ -1,0 +1,281 @@
+{
+  "find": {
+    "intro": "Connect it to power and to your network.",
+    "looking": "We are looking for it.",
+    "searching": "Searching your network…",
+    "cards": "Controllers found",
+    "found": {
+      "one": "1 controller found",
+      "many": "{{count}} controllers found"
+    },
+    "controller": "WAGO controller",
+    "new": "New · {{address}}",
+    "registered": "Already set up: {{name}}",
+    "notListed": "Not listed?",
+    "address": "Address of the controller",
+    "addressHint": "For example 192.168.1.42",
+    "addressError": "Enter an address in your own network, like 192.168.1.42.",
+    "range": "Network range",
+    "rangeHint": "We could not work out which network to search. For example 192.168.1.0/24.",
+    "rangeError": "Enter a private range like 192.168.1.0/24, at most /22.",
+    "search": "Search",
+    "continue": "Continue",
+    "cancel": "Cancel",
+    "failed": "The search did not work."
+  },
+  "none": {
+    "title": "No controller found yet",
+    "power": "Is the SYS light on? If not, check the power.",
+    "cable": "Is the network cable in X1 or X2?",
+    "network": "Is it in the same network as Attraccess?",
+    "boot": "A controller needs up to two minutes to start.",
+    "enterAddress": "Enter address",
+    "again": "Search again"
+  },
+  "list": {
+    "title": "Unfinished setups",
+    "running": "Running",
+    "failed": "Failed",
+    "open": "Open",
+    "openFor": "Open the setup of {{name}}"
+  },
+  "checking": "Checking the controller…",
+  "password": {
+    "title": "This controller has its own password",
+    "text": "The factory password does not work. Enter the one that was set on the controller. If you do not know it, reset the controller to factory settings.",
+    "username": "User name",
+    "password": "Password",
+    "note": "We use it only for this setup and do not save it.",
+    "wrong": "This password does not work either.",
+    "back": "Back",
+    "continue": "Continue"
+  },
+  "confirm": {
+    "title": "Set up this controller?",
+    "model": "WAGO CC100 {{model}}",
+    "ready": "Ready for setup",
+    "blink": "Make its light blink",
+    "blinkPending": "Look at the controller: its RUN light blinks for about ten seconds.",
+    "blinking": "The RUN light has blinked. Select the button again to repeat it.",
+    "noBlink": "The light of this controller cannot blink. You can continue.",
+    "name": "Name",
+    "warningTitle": "The controller will be erased",
+    "warning": "Its current program stops for good. Switch off the equipment connected to it first.",
+    "back": "Back",
+    "start": "Erase and set up"
+  },
+  "running": {
+    "title": "Setting up \"{{name}}\"",
+    "progress": "Progress of the setup",
+    "minutes": "About {{count}} minutes left",
+    "almost": "Almost done",
+    "steps": {
+      "check": "Controller checked",
+      "prepare": "Preparing the controller",
+      "install": "Installing the software",
+      "connect": "Connecting to Attraccess"
+    },
+    "done": "Done",
+    "current": "In progress",
+    "leave": "You can leave this page. We notify you when it is done. Keep the controller switched on.",
+    "stop": "Stop setup",
+    "stopping": "Stopping the setup…",
+    "stopTitle": "Stop setting up this controller?",
+    "stopUnchanged": "Nothing has been changed on the controller yet.",
+    "stopErased": "Attraccess removes what it installed. You can still log in to the controller, with its factory password or the password it had. Its previous program does not come back.",
+    "keep": "Back"
+  },
+  "stopped": {
+    "title": "Setup stopped",
+    "unchanged": "Nothing was changed on the controller.",
+    "erased": "Attraccess removed what it installed. You can log in to the controller with its factory password or the password it had. Its previous program does not come back.",
+    "leftovers": "The controller could not be cleaned up, so software may be left on it. The next setup removes it. If you cannot log in to the controller any more, reset it to factory settings.",
+    "again": "Add a controller"
+  },
+  "finished": {
+    "title": "\"{{name}}\" is ready",
+    "text": "Next, tell Attraccess what is connected to it, for example a door lock or a lamp.",
+    "later": "Later",
+    "connections": "Set up connections"
+  },
+  "notFound": {
+    "title": "This setup does not exist any more.",
+    "again": "Add a controller"
+  },
+  "loadFailed": "The setup could not be loaded.",
+  "requestFailed": "That did not work. Please try again.",
+  "failure": {
+    "halted": "Setup stopped halfway",
+    "unchanged": "Nothing was changed on the controller.",
+    "leftovers": "Leftovers of this attempt are removed for you.",
+    "retry": "Try again",
+    "back": "Back to the search",
+    "mqttSettings": "Open MQTT settings",
+    "wagoSettings": "Open WAGO settings",
+    "password": "Enter password",
+    "details": "Details for support",
+    "copy": "Copy",
+    "copied": "Copied",
+    "step": "Step",
+    "checkStep": "Controller check",
+    "reason": "Reason",
+    "exitCode": "Exit code",
+    "controller": "Controller",
+    "firmware": "{{model}}, firmware {{firmware}}",
+    "unknown": "not read",
+    "address": "Address",
+    "time": "Time",
+    "codes": {
+      "controller-unreachable": {
+        "title": "The controller cannot be reached",
+        "what": "Attraccess got no answer from the controller.",
+        "fix": "Check its power and network cable, wait two minutes, then try again."
+      },
+      "not-a-wago-controller": {
+        "title": "This is not a WAGO controller",
+        "what": "The device at this address does not answer like a WAGO controller. No password was sent to it.",
+        "fix": "Check the address and search again."
+      },
+      "unsupported-model": {
+        "title": "This model is not supported",
+        "what": "Attraccess sets up the CC100 models 751-9301, 751-9401, 751-9402 and 751-9403.",
+        "fix": "Use one of these models."
+      },
+      "unsupported-firmware": {
+        "title": "This firmware is not supported",
+        "what": "The controller needs WAGO firmware 31 or 32.",
+        "fix": "Install a supported firmware on the controller, then try again."
+      },
+      "password-refused": {
+        "title": "The password does not work",
+        "what": "The controller refused the login.",
+        "fix": "Enter the password that is set on the controller, or reset it to factory settings."
+      },
+      "already-set-up": {
+        "title": "This controller is already set up",
+        "what": "Attraccess already manages the controller at this address.",
+        "fix": "If its address has changed, enter the new address in the settings of the controller. To set it up again, remove it from Attraccess first."
+      },
+      "controller-changed": {
+        "title": "Another controller answers at this address",
+        "what": "The controller at this address is not the one this setup was started for, or it was reset.",
+        "fix": "Search again and select the controller you want to set up."
+      },
+      "login-rights": {
+        "title": "This user may not set up the controller",
+        "what": "The login works, but the user has no administrator rights.",
+        "fix": "Use the user root, or a user that may use sudo."
+      },
+      "controller-tools": {
+        "title": "The controller is missing something",
+        "what": "Programs the setup needs are not available on this controller.",
+        "fix": "Reset the controller to factory settings, then try again."
+      },
+      "not-enough-storage": {
+        "title": "Not enough storage on the controller",
+        "what": "The controller has too little free space for the software.",
+        "fix": "Free space on the controller or reset it to factory settings, then try again."
+      },
+      "sd-card": {
+        "title": "The controller starts from an SD card",
+        "what": "The software cannot be installed on a controller that starts from an SD card.",
+        "fix": "Switch the controller off, remove the SD card, switch it on again and wait two minutes, then try again."
+      },
+      "mqtt-not-chosen": {
+        "title": "No MQTT server is chosen",
+        "what": "Attraccess does not know which MQTT server the controller should use.",
+        "fix": "Choose a default MQTT server in the WAGO settings, or ask your administrator to do it, then try again."
+      },
+      "mqtt-invalid": {
+        "title": "The MQTT server settings are not complete",
+        "what": "Attraccess cannot use the settings or the certificate of the MQTT server.",
+        "fix": "Correct the MQTT server settings, then try again."
+      },
+      "mqtt-no-provisioner": {
+        "title": "Attraccess cannot create a login on the MQTT server",
+        "what": "Attraccess cannot create an MQTT login for a controller on this server.",
+        "fix": "Check that the MQTT server is running and that credential management is set up for it, then try again."
+      },
+      "mqtt-localhost": {
+        "title": "The controller cannot reach the MQTT server",
+        "what": "The address of the MQTT server, such as \"localhost\", only works on the Attraccess server itself.",
+        "fix": "Enter the address of the MQTT server in your network, then try again."
+      },
+      "mqtt-unresolvable": {
+        "title": "The controller cannot reach the MQTT server",
+        "what": "The name of the MQTT server cannot be found in your network.",
+        "fix": "Enter a name or address that works in your network, then try again."
+      },
+      "mqtt-unreachable": {
+        "title": "The controller cannot reach the MQTT server",
+        "what": "The controller could not open a connection to the MQTT server.",
+        "fix": "Check the address, port and firewall, then try again."
+      },
+      "mqtt-certificate": {
+        "title": "The controller does not trust the MQTT server",
+        "what": "The certificate of the MQTT server does not match its settings.",
+        "fix": "Correct the certificate in the MQTT server settings, then try again."
+      },
+      "runtime-missing": {
+        "title": "The controller software is missing",
+        "what": "This Attraccess server has no controller software that fits this model.",
+        "fix": "Ask your administrator to update or reinstall the WAGO plugin, then try again."
+      },
+      "codesys-stop-failed": {
+        "title": "The current program could not be stopped",
+        "what": "The program on the controller keeps running.",
+        "fix": "Switch the controller off and on again, wait two minutes, then try again."
+      },
+      "docker-start-timeout": {
+        "title": "The controller could not be prepared",
+        "what": "A service on the controller did not start.",
+        "fix": "Switch the controller off and on again, wait two minutes, then try again."
+      },
+      "host-key-replacement": {
+        "title": "The controller could not be prepared",
+        "what": "Its factory security keys could not be replaced.",
+        "fix": "Switch the controller off and on again, wait two minutes, then try again."
+      },
+      "clock": {
+        "title": "The clock of the controller is wrong",
+        "what": "The time of the controller differs too much from the time of the server.",
+        "fix": "Set the time on the controller and on the server, then try again."
+      },
+      "transfer-failed": {
+        "title": "The software could not be transferred",
+        "what": "Copying the software to the controller did not work.",
+        "fix": "Check the network connection, then try again."
+      },
+      "service-not-started": {
+        "title": "The software did not start",
+        "what": "The software was installed but does not run.",
+        "fix": "Switch the controller off and on again, wait two minutes, then try again."
+      },
+      "connect-timeout": {
+        "title": "The controller did not connect",
+        "what": "The software is installed, but the controller did not report to Attraccess in time.",
+        "fix": "Check that the controller can reach the MQTT server, then try again."
+      },
+      "secure-access-failed": {
+        "title": "The controller could not be secured",
+        "what": "The secured access could not be confirmed. The controller keeps its previous access.",
+        "fix": "Keep the controller switched on and try again."
+      },
+      "controller-busy": {
+        "title": "The controller is busy",
+        "what": "Another setup or action is running on this controller.",
+        "fix": "Wait until it is done, then try again."
+      },
+      "interrupted-by-update": {
+        "title": "Setup was interrupted by an update",
+        "what": "Attraccess was updated while this setup was not finished.",
+        "fix": "Try again."
+      },
+      "step-failed": {
+        "title": "Something went wrong",
+        "what": "A step of the setup did not work.",
+        "fix": "Try again. If it keeps happening, send the details below to support."
+      }
+    }
+  }
+}

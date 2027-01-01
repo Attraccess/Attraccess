@@ -33,7 +33,7 @@ export function revisionRow(
   } as never;
 }
 
-/** A commissioning session row with every required column filled; `overrides` win. */
+/** A setup record row with every required column filled; `overrides` win. */
 export function sessionRow(overrides: Record<string, unknown> = {}): InsertOf<'commissioningSessions'> {
   return {
     hardwareId: 'cc100-fixture',
@@ -41,7 +41,7 @@ export function sessionRow(overrides: Record<string, unknown> = {}): InsertOf<'c
     targetHost: '10.0.0.5',
     hostKeyFingerprint: 'SHA256:fixture',
     firmwareBaseline: '31',
-    state: 'awaiting_delivery',
+    state: 'running',
     auditLog: '[]',
     createdAt: NOW,
     updatedAt: NOW,

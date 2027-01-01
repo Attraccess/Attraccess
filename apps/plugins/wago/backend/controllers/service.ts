@@ -48,8 +48,6 @@ import { runtimePolicyFields } from './runtime-policy-fields';
 
 import { WagoSubscriptions } from './subscriptions';
 
-export { WagoCredentialOperationUncertainError } from './model';
-
 @Injectable()
 export class WagoService extends WagoSubscriptions implements OnApplicationBootstrap, OnModuleDestroy {
   constructor(@Inject(PLUGIN_CONTEXT) context: PluginContext) {
@@ -106,11 +104,6 @@ export class WagoService extends WagoSubscriptions implements OnApplicationBoots
       release();
       if (this.claimConfigurationLock === lock) this.claimConfigurationLock = Promise.resolve();
     }
-  }
-
-  /** Whether a claim, also a manual one, or a removal of this controller is running in this process. */
-  isClaimLocked(id: number): boolean {
-    return this.claimLocks.has(id);
   }
 
   protected async withClaimLock<T>(id: number, operation: () => Promise<T>): Promise<T> {
@@ -375,47 +368,20 @@ export class WagoService extends WagoSubscriptions implements OnApplicationBoots
       credentialDelivered?: boolean;
     },
     acknowledgementToken: string,
-    manual?: { acknowledged: () => void; assertOwned: () => Promise<void> },
   ): Promise<void> {
     const topic = `${discoveryTopic(prepared.controller.hardwareId)}/claim/ack`;
     const subscription = await this.subscribeMqtt(prepared.mqttServerId, topic, async (message) => {
       if (!isClaimAcknowledgement(message.payload, acknowledgementToken)) return;
-      if (
-        manual &&
-        !(await manual.assertOwned().then(
-          () => true,
-          () => false,
-        ))
-      )
-        return;
       prepared.credentialDelivered = true;
       this.clearClaimAcknowledgement(prepared.enrollment.id);
       try {
-        await this.revokeEnrollment(prepared.enrollment, manual?.assertOwned);
+        await this.revokeEnrollment(prepared.enrollment);
       } catch (error) {
         this.context.logger.warn(
           `Could not revoke acknowledged WAGO enrollment ${prepared.enrollment.id}: ${String(error)}`,
         );
       }
-      if (
-        manual &&
-        (await manual.assertOwned().then(
-          () => true,
-          () => false,
-        ))
-      )
-        manual.acknowledged();
     });
-    if (
-      manual &&
-      !(await manual.assertOwned().then(
-        () => true,
-        () => false,
-      ))
-    ) {
-      subscription.unsubscribe();
-      return;
-    }
     this.claimAcknowledgementSubscriptions.set(prepared.enrollment.id, subscription);
   }
 }

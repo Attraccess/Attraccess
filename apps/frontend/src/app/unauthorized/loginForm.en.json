@@ -10,14 +10,15 @@
   "forgotPassword": "Forgot password?",
   "signInButton": "Sign in",
   "signingIn": "Signing in...",
-  "accordion": {
-    "title": "Sign in with email or username and password"
-  },
   "twoFactorInstruction": "Enter the six-digit code from your authenticator app to finish signing in.",
   "verifyCode": "Verify code",
   "changeCredentials": "Change email, username or password",
   "recoveryCode": "Recovery code",
   "useRecoveryCode": "Use a recovery code instead",
   "useAuthenticatorCode": "Use the authenticator code instead",
-  "recoveryCodeHelp": "Recovery codes look like XXXXX-XXXXX. Each code works once."
+  "recoveryCodeHelp": "Recovery codes look like XXXXX-XXXXX. Each code works once.",
+  "required": {
+    "username": "Enter your email or username.",
+    "password": "Enter your password."
+  }
 }

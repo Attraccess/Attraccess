@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { onlineManager } from '@tanstack/react-query';
 import { ApiError, UseGetCurrentKeyFn } from '@attraccess/react-query-client';
 import { DEFAULT_RETRIES, queryClient } from './queryClient';
 
@@ -68,5 +69,22 @@ describe('queryClient after a 401 (ATT-1549)', () => {
       .catch(() => undefined);
     await refuse(UseGetCurrentKeyFn() as unknown as string[]);
     expect(recheck).not.toHaveBeenCalled();
+  });
+});
+
+describe('queryClient offline', () => {
+  afterEach(() => {
+    onlineManager.setOnline(true);
+    queryClient.clear();
+  });
+
+  it('runs an action at once and lets it fail, instead of holding it until the connection returns', async () => {
+    onlineManager.setOnline(false);
+    const send = vi.fn(async () => Promise.reject(new TypeError('Failed to fetch')));
+
+    await expect(
+      queryClient.getMutationCache().build(queryClient, { mutationFn: send }).execute(undefined),
+    ).rejects.toThrow('Failed to fetch');
+    expect(send).toHaveBeenCalledTimes(1);
   });
 });

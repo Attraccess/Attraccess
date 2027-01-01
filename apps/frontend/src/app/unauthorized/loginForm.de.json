@@ -10,14 +10,15 @@
   "forgotPassword": "Passwort vergessen?",
   "signInButton": "Anmelden",
   "signingIn": "Anmelden...",
-  "accordion": {
-    "title": "Anmelden mit E-Mail oder Benutzername und Passwort"
-  },
   "twoFactorInstruction": "Geben Sie den sechsstelligen Code aus Ihrer Authenticator-App ein, um die Anmeldung abzuschließen.",
   "verifyCode": "Code bestätigen",
   "changeCredentials": "E-Mail, Benutzername oder Passwort ändern",
   "recoveryCode": "Wiederherstellungscode",
   "useRecoveryCode": "Wiederherstellungscode verwenden",
   "useAuthenticatorCode": "Authenticator-Code verwenden",
-  "recoveryCodeHelp": "Wiederherstellungscodes sehen so aus: XXXXX-XXXXX. Jeder Code funktioniert nur einmal."
+  "recoveryCodeHelp": "Wiederherstellungscodes sehen so aus: XXXXX-XXXXX. Jeder Code funktioniert nur einmal.",
+  "required": {
+    "username": "Geben Sie Ihre E-Mail oder Ihren Benutzernamen ein.",
+    "password": "Geben Sie Ihr Passwort ein."
+  }
 }

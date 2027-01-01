@@ -403,7 +403,7 @@ describe('single invitations', () => {
     email.sendUserInvitationEmail.mockRejectedValue(new Error('SMTP configuration not set'));
     users.deleteUnacceptedInvitations.mockRejectedValue(new Error('database gone'));
     await expect(service.inviteUser({ username: 'alex', email: 'alex@example.com' })).rejects.toThrow(
-      'SMTP is not configured',
+      'MailNotConfiguredException',
     );
   });
 });

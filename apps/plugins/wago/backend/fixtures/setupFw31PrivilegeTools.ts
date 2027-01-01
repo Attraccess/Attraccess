@@ -124,7 +124,7 @@ if(process.env.FAULT==='supervisor-lock-held'){
 if(process.argv[3]==='8'&&fs.existsSync(root+'/supervisor-fixture-live'))process.exit(1);
 if(process.env.FAULT==='lock-handoff'){
  const path=root+'/flock-calls',calls=fs.existsSync(path)?Number(fs.readFileSync(path,'utf8')):0;
- fs.writeFileSync(path,String(calls+1));process.exit(calls===1?1:0);
+ fs.writeFileSync(path,String(calls+1));process.exit(calls>=1?1:0);
 }
 process.exit(process.env.FAULT==='locked'?1:0);`,
   );

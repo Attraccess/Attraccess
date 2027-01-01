@@ -5,24 +5,6 @@
 import { ApiPropertyOptional } from '@nestjs/swagger';
 import { IsInt, IsOptional, IsString, Min, ValidateIf } from 'class-validator';
 
-export class WagoClaimDto {
-  @ApiPropertyOptional({ type: String })
-  @IsOptional()
-  @IsString()
-  name?: string;
-
-  @ApiPropertyOptional({ type: String })
-  @IsOptional()
-  @IsString()
-  verifier?: string;
-
-  @ApiPropertyOptional({ type: Number })
-  @IsOptional()
-  @IsInt()
-  @Min(1)
-  mqttServerId?: number;
-}
-
 export class WagoSettingsDto {
   @ApiPropertyOptional({ type: Number, nullable: true, description: 'Null removes the default' })
   @IsOptional()

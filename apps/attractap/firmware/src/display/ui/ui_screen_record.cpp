@@ -1,4 +1,5 @@
 #include "ui_screen_record.hpp"
+#include "ui_canvas_parse.hpp"
 #include "ui_json.hpp"
 #include "ui_record_parse.hpp"
 #include "ui_step_parse.hpp"
@@ -202,7 +203,8 @@ namespace ui
             const char *t = cstr(field(o, "t"));
             const bool text = !strcmp(t, "text"), badge = !strcmp(t, "badge"), button = !strcmp(t, "button");
             const bool calendar = !strcmp(t, "calendar"), timeline = !strcmp(t, "timeline");
-            if (!text && !badge && !button && !calendar && !timeline)
+            const bool canvas = !strcmp(t, "canvas");
+            if (!text && !badge && !button && !calendar && !timeline && !canvas)
             {
                 const Verdict v = parse::fillSlotNode(rec, false, o, node);
                 if (v != Verdict::Accept) return v;
@@ -216,6 +218,12 @@ namespace ui
             node.parent = NO_PARENT;
             if (calendar) return fillCalendar(screen, o, node);
             if (timeline) return fillTimeline(screen, o, node);
+            if (canvas)
+            {
+                node.type = NodeType::Canvas;
+                // It is the whole body, never a part of one.
+                return rec.nodeCount ? Verdict::InvalidShape : parse::fillCanvas(rec, o, screen.canvas);
+            }
             if (button) return parse::fillButton(rec, o, node, false);
             if (!parse::toneOf(field(o, "tone"), node.tone, err)) return err;
             if (text) return fillText(rec, o, node);
@@ -255,7 +263,14 @@ namespace ui
             JsonVariantConst body = field(payload, "body");
             if (!body.is<JsonObjectConst>()) return Verdict::InvalidShape;
             const Verdict v = parse::flattenWith(rec, body.as<JsonObjectConst>(), fillScreenNode, &out);
-            return v == Verdict::Accept ? parseActions(payload, out) : v;
+            if (v != Verdict::Accept) return v;
+            const Verdict tabs = parse::fillTabs(rec, payload, out.tabs);
+            if (tabs != Verdict::Accept) return tabs;
+            const Verdict actions = parseActions(payload, out);
+            // The tabs take the place of the actions, and a canvas is measured for a screen with tabs.
+            if (actions == Verdict::Accept && (out.tabs.count ? out.actionCount > 0 : out.canvas.count > 0))
+                return Verdict::InvalidShape;
+            return actions;
         }
     }
 
@@ -318,7 +333,7 @@ namespace ui
         memcpy(out.screenId, screenId, SCREEN_ID_CHARS);
         if (!field(payload, "revision").is<uint32_t>()) return Verdict::InvalidShape;
         out.revision = field(payload, "revision").as<uint32_t>();
-        if (payloadBytes > MAX_PAYLOAD_BYTES) return Verdict::PayloadTooLarge;
+        if (payloadBytes > MAX_SCREEN_PAYLOAD_BYTES) return Verdict::PayloadTooLarge;
 
         const char *owner = cstr(field(payload, "owner"), nullptr);
         const char *back = cstr(field(payload, "back"), "close");

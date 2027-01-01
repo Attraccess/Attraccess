@@ -1,4 +1,4 @@
-import { INestApplication } from '@nestjs/common';
+import { INestApplication, Logger } from '@nestjs/common';
 import { createServer, IncomingMessage, request as httpRequest, Server, ServerResponse } from 'node:http';
 import { createServer as createHttpsServer, Server as HttpsServer } from 'node:https';
 import type { AddressInfo } from 'node:net';
@@ -178,6 +178,16 @@ describe('SAML sign-in from a real browser', () => {
     const user = await db.getRepository(User).findOne({ where: { email } });
     return user ? db.getRepository(Session).count({ where: { userId: user.id } }) : 0;
   };
+  /** A refused answer goes back to the application with a code, and nothing the identity provider wrote. */
+  const expectFailedSignIn = (
+    response: { status: () => number; headers: () => Record<string, string> },
+    code = 'SsoSignInFailed',
+  ) => {
+    expect(response.status()).toBe(302);
+    const location = new URL(response.headers().location);
+    expect(location.origin).toBe(appUrl);
+    expect([...location.searchParams]).toEqual([['ssoError', code]]);
+  };
   const callbackAnswers = () => answers.filter((a) => a.method === 'POST' && a.url === callbackPath());
 
   /** Starts a sign-in in a browser the way the login button does. */
@@ -237,7 +247,7 @@ describe('SAML sign-in from a real browser', () => {
 
     const response = await autoSubmitFrom(siblingUrl, forged);
 
-    expect(response.status()).toBe(401);
+    expectFailedSignIn(response);
     expect(await authCookie()).toBeUndefined();
     expect(await db.getRepository(User).count({ where: { email: attacker.email } })).toBe(0);
   });
@@ -251,7 +261,7 @@ describe('SAML sign-in from a real browser', () => {
 
     const response = await autoSubmitFrom(siblingUrl, issued[0]);
 
-    expect(response.status()).toBe(401);
+    expectFailedSignIn(response);
     expect(await authCookie()).toBe(sessionCookie);
     expect(await sessionsOf(user.email)).toBe(1);
   });
@@ -269,13 +279,14 @@ describe('SAML sign-in from a real browser', () => {
 
     // Worst case: the attacker even knows the victim's RelayState handle, so the cookie checks pass and node-saml
     // itself must refuse an assertion that answers another request.
+    const warned = jest.spyOn(Logger.prototype, 'warn').mockClear();
     const response = await autoSubmitFrom(siblingUrl, {
       SAMLResponse: attackerAnswer.SAMLResponse,
       RelayState: victimAnswer.RelayState,
     });
 
-    expect(response.status()).toBe(401);
-    expect(await response.text()).toContain('The SAML response was rejected');
+    expectFailedSignIn(response);
+    expect(warned).toHaveBeenCalledWith(expect.stringContaining('Rejected SAML response'));
     expect(await authCookie()).toBeUndefined();
     expect(await db.getRepository(User).count({ where: { email: attacker.email } })).toBe(0);
   });
@@ -293,11 +304,43 @@ describe('SAML sign-in from a real browser', () => {
     const sessionCookie = await authCookie();
 
     await context.addCookies([kept as NonNullable<typeof kept>]);
+    const warned = jest.spyOn(Logger.prototype, 'warn').mockClear();
     const replay = await autoSubmitFrom(siblingUrl, issued[0]);
 
-    expect(replay.status()).toBe(401);
-    expect(await replay.text()).toContain('The SAML response was rejected');
+    expectFailedSignIn(replay);
+    expect(warned).toHaveBeenCalledWith(expect.stringContaining('Rejected SAML response'));
     expect(await authCookie()).toBe(sessionCookie);
     expect(await sessionsOf(user.email)).toBe(1);
+  });
+
+  it('(f) returns to the opened page and says "cancelled" when the identity provider denies the sign-in', async () => {
+    idpPostsBack = false;
+    await startSignIn(context, { nameID: 'denied', email: 'denied@example.invalid' });
+    const status = 'urn:oasis:names:tc:SAML:2.0:status';
+    const denied =
+      '<samlp:Response xmlns:samlp="urn:oasis:names:tc:SAML:2.0:protocol"><samlp:Status>' +
+      `<samlp:StatusCode Value="${status}:Responder"><samlp:StatusCode Value="${status}:RequestDenied"/>` +
+      '</samlp:StatusCode></samlp:Status></samlp:Response>';
+
+    const response = await autoSubmitFrom(siblingUrl, {
+      SAMLResponse: Buffer.from(denied).toString('base64'),
+      RelayState: issued[0].RelayState,
+    });
+
+    expectFailedSignIn(response, 'SsoSignInCancelled');
+    expect(response.headers().location).toContain(`${LANDING}`);
+    expect(await authCookie()).toBeUndefined();
+  });
+
+  it('(g) says "not available" when the provider is deleted while the sign-in is pending', async () => {
+    idpPostsBack = false;
+    await startSignIn(context, { nameID: 'gone', email: 'gone@example.invalid' });
+    await db.getRepository(SSOProvider).delete(providerId);
+
+    const response = await autoSubmitFrom(siblingUrl, issued[0]);
+
+    expectFailedSignIn(response, 'SsoSignInUnavailable');
+    expect(response.headers().location).toContain(`${LANDING}`);
+    expect(await authCookie()).toBeUndefined();
   });
 });

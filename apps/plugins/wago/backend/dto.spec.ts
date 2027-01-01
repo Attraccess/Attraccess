@@ -1,12 +1,5 @@
 import { BadRequestException, ValidationPipe, type Type } from '@nestjs/common';
 import {
-  WagoCommissioningAttemptDto,
-  WagoConfirmHostKeyDto,
-  WagoCreateSessionDto,
-  WagoManagementActionDto,
-  WagoPlatformActionDto,
-} from './commissioning/dto';
-import {
   WagoApplyPresetDto,
   WagoPreviewPresetDto,
   WagoPublishDto,
@@ -15,23 +8,22 @@ import {
   WagoSaveDraftDto,
   WagoValidateDraftDto,
 } from './configuration/dto';
-import { WagoClaimDto, WagoSettingsDto } from './controllers/dto';
+import { WagoSettingsDto } from './controllers/dto';
+import { WagoSetupLoginDto, WagoSetupStartDto } from './setup/dto';
 
 // Without implicit conversion: the built bundle carries no property types, so the host's pipe converts nothing.
 const pipe = new ValidationPipe({ whitelist: true, transform: true });
 const check = (metatype: Type<object>, value: unknown) => pipe.transform(value, { type: 'body', metatype });
 
-const session = { mqttServerId: 1, name: 'Saw', targetHost: '192.168.1.10' };
+const login = { address: '192.168.1.10' };
+const setup = { ...login, name: 'Saw' };
 const draft = { snapshot: '{}', presetProvenance: null, updatedAt: '2026-01-01T00:00:00Z' };
 
 const rollback = { force: false, sourceHash: 'a', currentHash: 'b', draftHash: 'c' };
 const preset = { application: {}, selectedPaths: [], previewedDraftHash: 'a' };
-const ssh = { username: 'root', password: ' p ' };
 
 describe('WAGO request bodies', () => {
   it.each<[string, Type<object>, unknown]>([
-    ['a numeric controller name', WagoClaimDto, { name: 1 }],
-    ['a server id as text', WagoClaimDto, { mqttServerId: '1' }],
     ['a null operational prefix', WagoSettingsDto, { operationalPrefix: null }],
     ['a default server as text', WagoSettingsDto, { defaultMqttServerId: '2' }],
     ['a rejection without its hash', WagoRejectionAcknowledgementDto, { reportedAt: '2026-01-01T00:00:00Z' }],
@@ -54,26 +46,14 @@ describe('WAGO request bodies', () => {
     ['a preview without an application', WagoPreviewPresetDto, {}],
     ['an apply without an application', WagoApplyPresetDto, {}],
     ['selected paths as text', WagoApplyPresetDto, { ...preset, selectedPaths: 'a' }],
-    ['consent as text', WagoCommissioningAttemptDto, { confirmInstall: 'true' }],
-    ['a numeric SSH password', WagoCommissioningAttemptDto, { temporarySsh: { username: 'root', password: 1 } }],
-    ['SSH credentials as text', WagoCommissioningAttemptDto, { temporarySsh: 'root:wago' }],
-    ['an unknown management mode', WagoManagementActionDto, { mode: 'open' }],
-    ['an unknown exception', WagoManagementActionDto, { exceptions: ['all'] }],
-    ['management consent as text', WagoManagementActionDto, { confirm: 'true' }],
-    ['a numeric review token', WagoManagementActionDto, { reviewToken: 1 }],
-    ['Docker approval as text', WagoPlatformActionDto, { reviewedDockerActivation: 'yes' }],
-    ['a missing fingerprint', WagoConfirmHostKeyDto, {}],
-    ['an empty fingerprint', WagoConfirmHostKeyDto, { hostKeyFingerprint: '' }],
-    [
-      'an identity confirmation as text',
-      WagoConfirmHostKeyDto,
-      { hostKeyFingerprint: 'SHA256:x', physicalIdentityConfirmed: 'true' },
-    ],
-    ['an unknown trust method', WagoConfirmHostKeyDto, { hostKeyFingerprint: 'SHA256:x', trustMethod: 'none' }],
-    ['a session without a server', WagoCreateSessionDto, { ...session, mqttServerId: undefined }],
-    ['a session without a name', WagoCreateSessionDto, { ...session, name: undefined }],
-    ['a numeric session name', WagoCreateSessionDto, { ...session, name: 7 }],
-    ['a numeric target host', WagoCreateSessionDto, { ...session, targetHost: 7 }],
+    ['a setup without an address', WagoSetupLoginDto, {}],
+    ['an address longer than an IPv4 address', WagoSetupLoginDto, { address: '192.168.100.100.1' }],
+    ['a user name with a shell character', WagoSetupLoginDto, { ...login, username: 'root;reboot' }],
+    ['a password spanning two lines', WagoSetupLoginDto, { ...login, password: 'a\nb' }],
+    ['a numeric password', WagoSetupLoginDto, { ...login, password: 1 }],
+    ['a server id as text', WagoSetupLoginDto, { ...login, mqttServerId: '1' }],
+    ['a start without a name', WagoSetupStartDto, login],
+    ['a blank name', WagoSetupStartDto, { ...login, name: '  ' }],
   ])('refuses %s', async (_name, metatype, value) => {
     await expect(check(metatype, value)).rejects.toThrow(BadRequestException);
   });
@@ -83,29 +63,14 @@ describe('WAGO request bodies', () => {
     ['a rollback with nothing published', WagoRollbackDto, { ...rollback, currentHash: null }],
     ['a rejection', WagoRejectionAcknowledgementDto, { contentHash: 'a', reportedAt: '2026-01-01T00:00:00Z' }],
     ['a preset applied to the saved draft', WagoApplyPresetDto, preset],
-    ['an installation', WagoCommissioningAttemptDto, { confirmInstall: true, temporarySsh: ssh }],
-    [
-      'a management review',
-      WagoManagementActionDto,
-      { mode: 'baseline', exceptions: ['wbm_exposed'], temporarySsh: ssh },
-    ],
-    ['a management change', WagoManagementActionDto, { reviewToken: 't', confirm: true, temporarySsh: ssh }],
-    ['a Docker activation', WagoPlatformActionDto, { reviewedDockerActivation: true, temporarySsh: ssh }],
-    [
-      'an isolated first connection',
-      WagoConfirmHostKeyDto,
-      {
-        hostKeyFingerprint: 'SHA256:x',
-        trustMethod: 'isolated_service_connection',
-        physicalIdentityConfirmed: true,
-      },
-    ],
+    ['a check with the factory login', WagoSetupLoginDto, login],
+    ['a check with an own login', WagoSetupLoginDto, { ...login, username: 'root', password: ' p ', mqttServerId: 2 }],
+    ['a start', WagoSetupStartDto, setup],
     ['publishing without a body', WagoPublishDto, undefined],
     ['validating the stored draft', WagoValidateDraftDto, undefined],
     ['a first draft', WagoSaveDraftDto, { snapshot: {}, expectedDraft: null }],
     ['a draft saved without comparison', WagoSaveDraftDto, { snapshot: {} }],
     ['an expected draft', WagoSaveDraftDto, { snapshot: {}, expectedDraft: draft }],
-    ['a session', WagoCreateSessionDto, session],
   ])('accepts %s', async (_name, metatype, value) => {
     await expect(check(metatype, value)).resolves.toEqual(value ?? {});
   });

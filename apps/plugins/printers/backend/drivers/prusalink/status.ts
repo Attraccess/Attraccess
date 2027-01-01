@@ -1,6 +1,7 @@
 // Turns what `/api/v1/status` and `/api/v1/job` say into a snapshot, remembering how the last job ended.
 import {
   isActive,
+  NO_HANDLING,
   sameText,
   type Capability,
   type PrinterFault,
@@ -138,6 +139,7 @@ export function toSnapshot(previous: PrinterSnapshot, input: StatusInput): Print
     temperatures: temperaturesOf(status),
     light: null,
     materials: [],
+    ...NO_HANDLING,
     measuredGrams: null,
     faults: faults(raw, status),
     controllable: true,

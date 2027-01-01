@@ -45,7 +45,7 @@ export function PrintChecks({
           value={String(slotOf(filament.index) ?? '')}
           options={slots.map((slot) => ({
             value: String(slot.slot),
-            label: [slotName(slot.name, t), slot.type].filter(Boolean).join(' · '),
+            label: [slotName(slot, t), slot.type].filter(Boolean).join(' · '),
             color: slot.color,
           }))}
           onChange={(value) => onMap(filament.index, Number(value))}

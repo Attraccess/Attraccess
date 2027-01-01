@@ -4,7 +4,7 @@ import type { MaterialSlot } from '../drivers/contract';
 import { actor } from '../testing/rig.test-utils';
 import { request, SETUP, SlicingRig } from '../testing/slicing-rig.test-utils';
 import type { FakePrinterDevice } from '../testing/fake-brand.test-utils';
-import type { JobResult } from './slice.service';
+import { slotsOf, type JobResult } from './slice.service';
 
 const slot = (number: number, color: string, type = 'PLA', loaded = true): MaterialSlot => ({
   slot: number,
@@ -181,5 +181,11 @@ describe('slicing for a printer with a material changer', () => {
     await expect(notice()).resolves.toContain('one material at a time');
     load(slot(0, '#ffffff'));
     await expect(context()).resolves.toMatchObject({ noMaterials: false, slots: [{ slot: 0 }] });
+  });
+
+  it('slices for another brand as before, whatever its changer holds', () => {
+    const materials = [slot(0, '#ffffff'), slot(1, '#ff0000')];
+    expect(slotsOf({ driver: 'moonraker' }, materials)).toEqual({ slots: [], spool: null });
+    expect(slotsOf({ driver: 'bambu' }, materials).slots).toHaveLength(2);
   });
 });

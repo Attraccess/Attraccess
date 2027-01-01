@@ -2,22 +2,16 @@
   "providerName": "WAGO",
   "settingsTitle": "WAGO",
   "add": {
-    "name": "WAGO CC100 controller",
-    "description": "Claim and commission a controller",
-    "keywords": "CC100, PLC, Modbus, controller",
-    "commission": "Commission a new controller",
-    "commissionHint": "Installs the Attraccess runtime on a CC100 and enrolls it.",
-    "pendingTitle": "Setups in progress and waiting controllers",
-    "pendingHint": "Continue a setup or enroll a controller that reported itself over MQTT.",
-    "pendingEmpty": "No setups in progress and no controllers waiting for enrollment.",
-    "loadError": "The waiting controllers and setups could not be loaded",
-    "refreshError": "The list could not be refreshed and may be out of date.",
-    "retry": "Try again",
-    "cancel": "Cancel"
+    "name": "WAGO controller",
+    "description": "Set up a WAGO CC100",
+    "keywords": "CC100, PLC, Modbus, controller"
   },
   "section": {
     "controller": "Controller",
-    "notFound": "This controller is no longer available."
+    "notFound": "This controller is no longer available.",
+    "setupUnfinished": "The setup of this controller is not finished",
+    "retrySetup": "Try again",
+    "openSetup": "Show setup"
   },
   "tabs": {
     "configuration": "Configuration",

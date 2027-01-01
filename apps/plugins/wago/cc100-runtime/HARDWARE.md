@@ -58,7 +58,7 @@ permissions, stop PLC software, or mount hardware itself.
   daemon-only restart, the supervisor or checked hook can resume only while
   enablement remains present. Containment removes that enablement; hook `start`
   then exits `0` without starting anything, and reboot does not clear the latch.
-  Resolve the cause and use the [wizard cleanup/recommissioning route](../../../../docs/en/plugins/wago/cc100-commissioning.md#recover-after-latched-containment).
+  Resolve the cause and use the [remove-and-set-up-again route](../../../../docs/en/plugins/wago/cc100-commissioning.md#recover-after-latched-containment).
   Only installation recreates enablement. Do not recreate its marker manually or
   start the container directly with Docker. This corrects the earlier hook-only
   recovery instruction and supersedes the intermediate restart policy
@@ -131,8 +131,9 @@ supports. Both images also ship WAGO's placeholder Dropbear host keys (ECDSA
 `SHA256:JCfoAJTi…`, RSA 1039 `SHA256:Tq3usuUI…`, Ed25519 `SHA256:K1WQBPX6…`). FW32's
 `/usr/sbin/setup_ssh_keys` replaces them on a regular boot, but not on the first one after a
 firmware update. FW31 has no such script and never replaces them (a 751-9402 on FW31 kept all
-three over several reboots). Commissioning replaces them itself with `dropbearkey` before it
-changes anything else (`backend/commissioning/delivery/host-key-replacement.ts`).
+three over several reboots). The setup replaces them itself with `dropbearkey`, after it has
+removed what an earlier setup left and before it prepares the controller
+(`backend/ssh/host-key-replacement.ts`).
 
 The two images differ in parts commissioning checks. FW31 ships Dropbear 2025.88 and FW32
 Dropbear 2025.89; managed access accepts both. WAGO's parameter provider `/usr/sbin/pp_codesys3`

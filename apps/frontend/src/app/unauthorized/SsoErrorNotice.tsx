@@ -6,11 +6,11 @@ import { useOneTimeSearchParam } from '../../hooks/useOneTimeSearchParam';
 import de from './ssoLogin.de.json';
 import en from './ssoLogin.en.json';
 
-/** The `ssoError` values the API sends back after a refused SSO sign-in; anything else in the URL is ignored. */
-const SSO_ERRORS = new Set(['UserDisabledException']);
+/** The `ssoError` values the API sends back after a failed SSO sign-in; anything else in the URL is ignored. */
+const SSO_ERRORS = new Set(['UserDisabledException', 'SsoSignInCancelled', 'SsoSignInUnavailable', 'SsoSignInFailed']);
 
 /**
- * The sign-in page after a refused SSO sign-in: shows the translated reason from the `ssoError` query parameter,
+ * The sign-in page after a failed SSO sign-in: shows the translated reason from the `ssoError` query parameter,
  * then removes the parameter so a reload or a shared link does not show it again. The user can dismiss it.
  */
 export function SsoErrorNotice() {

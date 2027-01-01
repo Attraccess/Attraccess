@@ -3,7 +3,7 @@ import type { PluginDeviceUi } from '@attraccess/plugins-frontend-sdk';
 import { wagoTranslations } from '../i18n';
 import { ControllerHistory } from '../front-panel/ControllerHistory';
 import { WagoLogoIcon } from '../shared/WagoLogoIcon';
-import { WagoAddController } from './WagoAddController';
+import { SetupPage } from '../setup/SetupPage';
 import { WagoConfigurationTab } from './WagoConfigurationTab';
 import { WagoControllerSection } from './WagoControllerSection';
 
@@ -24,7 +24,7 @@ export function getWagoDeviceUi(): PluginDeviceUi {
         description: text.add.description,
         icon: <WagoLogoIcon size={20} />,
         keywords: text.add.keywords.split(', '),
-        render: ({ onAdded, onCancel }) => <WagoAddController onAdded={onAdded} onCancel={onCancel} />,
+        render: ({ onAdded, onCancel }) => <SetupPage onAdded={onAdded} onCancel={onCancel} />,
       },
     ],
     sections: [

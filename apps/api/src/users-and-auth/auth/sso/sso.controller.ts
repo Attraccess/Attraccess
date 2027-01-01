@@ -42,6 +42,7 @@ import { extractProvisioningToken, optionalProviderId, parseProviderId } from '.
 import { withoutSignInParams } from './sso-redirect-target';
 import { CreateSessionResponse } from '../auth.types';
 import { AccountLinkingExceptionFilter } from './oidc/account-linking.exception-filter';
+import { SsoSignInFailureFilter } from './sso-sign-in-failure.exception-filter';
 import { SsoIdentityCheckExceptionFilter } from '../identity-check/sso-identity-check.exception-filter';
 import { pendingSsoIdentityCheck } from '../identity-check/sso-identity-check-request';
 import { SsoConfirmationService } from '../identity-check/sso-confirmation.service';
@@ -404,6 +405,7 @@ export class SSOController {
   })
   @ApiQuery(PURPOSE_QUERY)
   @UseGuards(SSOOIDCGuard, SSOOIDCPassportGuard)
+  @UseFilters(SsoSignInFailureFilter)
   async loginWithOidc(): Promise<HttpStatus.OK> {
     return HttpStatus.OK;
   }
@@ -437,7 +439,8 @@ export class SSOController {
     required: true,
   })
   @UseGuards(SSOOIDCGuard, SSOOIDCPassportGuard)
-  @UseFilters(AccountLinkingExceptionFilter, SsoIdentityCheckExceptionFilter)
+  // The last filter that matches wins, so the catch-all comes first.
+  @UseFilters(SsoSignInFailureFilter, AccountLinkingExceptionFilter, SsoIdentityCheckExceptionFilter)
   async oidcLoginCallback(
     @Req() request: AuthenticatedRequest,
     @Query('redirectTo') redirectToQuery: string | undefined,
@@ -473,6 +476,7 @@ export class SSOController {
   })
   @ApiQuery(PURPOSE_QUERY)
   @UseGuards(SSOSamlGuard, SSOSamlPassportGuard)
+  @UseFilters(SsoSignInFailureFilter)
   async loginWithSaml(): Promise<HttpStatus.OK> {
     return HttpStatus.OK;
   }
@@ -491,7 +495,8 @@ export class SSOController {
     description: 'The ID of the SSO provider',
   })
   @UseGuards(SSOSamlGuard, SSOSamlPassportGuard)
-  @UseFilters(AccountLinkingExceptionFilter, SsoIdentityCheckExceptionFilter)
+  // The last filter that matches wins, so the catch-all comes first.
+  @UseFilters(SsoSignInFailureFilter, AccountLinkingExceptionFilter, SsoIdentityCheckExceptionFilter)
   async samlLoginCallback(
     @Req() request: AuthenticatedRequest,
     @Res({ passthrough: true }) response: Response,

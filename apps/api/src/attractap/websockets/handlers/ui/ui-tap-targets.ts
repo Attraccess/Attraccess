@@ -1,4 +1,4 @@
-import type { ReaderUiButtonNode, ReaderUiWireNode } from '@attraccess/plugins-backend-sdk';
+import type { ReaderUiButtonNode, ReaderUiTabs, ReaderUiWireNode } from '@attraccess/plugins-backend-sdk';
 
 /** Something on the reader that can be tapped, and the values it can send. Taps on anything else are refused. */
 export type UiTapTarget =
@@ -19,11 +19,17 @@ export function tapTargets(trees: (ReaderUiWireNode | ReaderUiButtonNode)[]): Ui
         return [{ kind: 'days', id: node.id, days: node.days }];
       case 'timeline':
         return [{ kind: 'minutes', id: node.id, span: node.spanMinutes }];
+      case 'canvas':
+        return node.s.flatMap(({ i: id, v: value, d }) => (id && !d ? [{ kind: 'button' as const, id, value }] : []));
       default:
         return [];
     }
   });
 }
+
+/** What can be tapped around the body of a screen with tabs. */
+export const frameTargets = ({ tabs = [], headerButton }: Partial<ReaderUiTabs>): UiTapTarget[] =>
+  [...tabs, ...(headerButton ? [headerButton] : [])].map(({ id }) => ({ kind: 'button', id }));
 
 export function allowsTap(targets: UiTapTarget[], id: string, value: number | undefined): boolean {
   return targets.some((target) => {

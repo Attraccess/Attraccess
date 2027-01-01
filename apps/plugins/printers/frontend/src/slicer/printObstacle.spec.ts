@@ -5,6 +5,7 @@ import { printObstacle } from './printObstacle';
 
 const idle: MachineView = { ...machineView, state: 'idle' };
 const rights = (patch: Partial<MachineView['rights']>) => ({ ...idle, rights: { ...idle.rights, ...patch } });
+const filament = (patch: Partial<MachineView['filament']>) => ({ ...idle, filament: { ...idle.filament, ...patch } });
 
 describe('what stands in the way of a print', () => {
   it.each<[string | null, MachineView | null | undefined]>([
@@ -18,6 +19,10 @@ describe('what stands in the way of a print', () => {
     ['busy', { ...idle, starting: 'sending' }],
     ['unconfirmed', { ...idle, starting: 'unconfirmed' }],
     ['fault', { ...idle, state: 'error' }],
+    ['filament', filament({ operation: { step: 'loading', slot: 1 } })],
+    ['filamentHelp', filament({ problem: { code: 'waiting', text: null, answers: ['retry', 'abort'] } })],
+    // Nothing waits for an answer: the print may start.
+    [null, filament({ problem: { code: 'failed', text: null, answers: [] } })],
     ['notAllowed', rights({ start: false })],
     // The dialog starts the session that is missing.
     [null, rights({ start: false, hasSession: false })],

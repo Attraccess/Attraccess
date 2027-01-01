@@ -1,5 +1,6 @@
 import { createPublicKey, createSign, generateKeyPairSync } from 'node:crypto';
 import { wagoShellFilesystemGuard } from '../../../host/shell/filesystem';
+import { shellQuote } from '../../../ssh/quote';
 
 export const MANAGED_HELPER_PROTOCOL = 'attraccess-wago-management-v1';
 
@@ -33,7 +34,6 @@ export function signInstaller(privateKey: string, token: string, source: string)
  * outstanding runtime/cutover transaction. Interrupted publication is retryable.
  */
 export function managedInstallerPublishScript(testRoot = ''): string {
-  const quote = (value: string) => `'${value.replaceAll("'", "'\\''")}'`;
   return `
 test "$reference$previous" = '' || exit 1
 case "$digest" in ''|*[!a-f0-9]*) exit 1 ;; esac
@@ -43,7 +43,7 @@ test "\${#bytes}" -le 7 && test "$bytes" -gt 0 && test "$bytes" -le 2097152 || e
 case "$image" in ''|*[!A-Za-z0-9+/=]*) exit 1 ;; esac
 test "\${#image}" = 512 || exit 1
 ${wagoShellFilesystemGuard({ waitForLock: true })}
-base=${quote(testRoot + '/etc/attraccess-wago-management')}
+base=${shellQuote(testRoot + '/etc/attraccess-wago-management')}
 test -d "$base" && test ! -L "$base" && test "$(stat -c '%u:%g:%a' "$base")" = 0:0:700 || exit 1
 test "$(cat "$base/token")" = "$token" || exit 1
 test -f "$base/installer-public.pem" && test ! -L "$base/installer-public.pem" && test "$(stat -c '%u:%g:%a:%h' "$base/installer-public.pem")" = 0:0:600:1 || exit 1

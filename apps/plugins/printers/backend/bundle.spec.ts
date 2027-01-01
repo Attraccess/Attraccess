@@ -13,6 +13,7 @@ beforeEach(() => plugin.service.mockReset());
 it('gives every body its DTO class', () => {
   expect(bodyClasses(plugin.controllers)).toEqual({
     'PrinterMachineController.command': 'PrinterCommandDto',
+    'PrinterMachineController.operate': 'PrinterOperationDto',
     'PrinterMachineController.start': 'StartPrintDto',
     'PrintersController.add': 'PrinterInputDto',
     'PrintersController.authorizePoll': 'AuthorizePollDto',

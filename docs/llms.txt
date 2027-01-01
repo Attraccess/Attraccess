@@ -129,7 +129,7 @@ The documentation pages are plain Markdown files. English pages live under https
 
 ## English: WAGO
 - [Overview](https://docs.attraccess.com/en/plugins/wago/overview.md): The WAGO plugin connects WAGO CC100 controllers over MQTT to switch outputs, read inputs and Modbus meters and trigger flows; overview and prerequisites.
-- [Guided WAGO CC100 Commissioning](https://docs.attraccess.com/en/plugins/wago/cc100-commissioning.md): Guide to commission a WAGO CC100 controller in an on-premises, air-gapped installation, including MQTT claim and recovery.
+- [Guided WAGO CC100 Commissioning](https://docs.attraccess.com/en/plugins/wago/cc100-commissioning.md): How to set up a WAGO CC100 controller in Attraccess: find it on the network, confirm, wait, and what to do when the setup fails.
 - [WAGO CC100 Docker Runtime](https://docs.attraccess.com/en/plugins/wago/cc100-runtime.md): Configure the WAGO CC100 Docker runtime: terminals and live controls, MQTT server or SSH address changes, and deployment paths.
 - [WAGO Production Support](https://docs.attraccess.com/en/plugins/wago/production-support.md): States WAGO CC100 compatibility, broker settings, enforced limits, runbooks and what is not promised.
 - [WAGO Recovery Runbooks](https://docs.attraccess.com/en/plugins/wago/recovery-runbooks.md): Six runbooks for operating the WAGO CC100 integration, such as credential compromise, broker outage and controller replacement.
@@ -147,7 +147,7 @@ The documentation pages are plain Markdown files. English pages live under https
 - [Adding, Sharing and Removing Devices](https://docs.attraccess.com/en/plugins/matter/commissioning.md): Step by step: add a Matter device with its setup code over the network or Bluetooth, share it with another app such as Apple Home, or remove it.
 - [Backup and Restore](https://docs.attraccess.com/en/plugins/matter/backup-restore.md): Your normal Attraccess backup already contains Matter. Which key you need to restore it, and what to do with devices after restoring an older backup.
 - [Permissions](https://docs.attraccess.com/en/plugins/matter/permissions.md): Which permission lets people see, add, manage and switch Matter devices, which roles have them, and why Update Resources also opens doors.
-- [Overview](https://docs.attraccess.com/en/plugins/printers/overview.md): Connect Bambu Lab, Prusa, OctoPrint and Klipper printers: live progress, pause and cancel, own files, print history, material billing, flows and the reader.
+- [Overview](https://docs.attraccess.com/en/plugins/printers/overview.md): Connect Bambu Lab, Prusa, OctoPrint and Klipper printers: live progress, pause and cancel, filament and heating, own files, print history, material billing, flows and the reader.
 - [Set Up the Slicer](https://docs.attraccess.com/en/plugins/printers/slicer.md): Add the optional OrcaSlicer sidecar so members can slice models for the workshop's 3D printers in Attraccess, on Docker Compose, Coolify or another computer.
 
 ## English: Plugins
@@ -330,7 +330,7 @@ The documentation pages are plain Markdown files. English pages live under https
 
 ## Deutsch: WAGO
 - [Überblick](https://docs.attraccess.com/de/plugins/wago/overview.md): Das Plugin WAGO verbindet WAGO-CC100-Controller über MQTT, um Ausgänge zu schalten, Eingänge und Modbus-Zähler zu lesen und Flows auszulösen; Überblick und Voraussetzungen.
-- [Geführte WAGO-CC100-Inbetriebnahme](https://docs.attraccess.com/de/plugins/wago/cc100-commissioning.md): Anleitung zur Inbetriebnahme eines WAGO-CC100-Controllers in einer lokalen, vom Internet getrennten Installation, einschließlich MQTT-Claim und Wiederherstellung.
+- [Geführte WAGO-CC100-Inbetriebnahme](https://docs.attraccess.com/de/plugins/wago/cc100-commissioning.md): So richten Sie eine WAGO-CC100-Steuerung in Attraccess ein: im Netzwerk finden, bestätigen, warten und was bei einem Fehlschlag zu tun ist.
 - [WAGO-CC100-Docker-Laufzeit](https://docs.attraccess.com/de/plugins/wago/cc100-runtime.md): WAGO-CC100-Docker-Laufzeitumgebung konfigurieren: Klemmen und Live-Steuerung, Wechsel von MQTT-Server oder SSH-Adresse sowie Bereitstellungswege.
 - [WAGO-Produktivbetrieb und Kompatibilität](https://docs.attraccess.com/de/plugins/wago/production-support.md): Nennt die WAGO-CC100-Kompatibilität, Broker-Einstellungen, erzwungene Grenzen, Runbooks und was nicht zugesagt wird.
 - [WAGO-Wiederherstellungs-Runbooks](https://docs.attraccess.com/de/plugins/wago/recovery-runbooks.md): Sechs Runbooks für den Betrieb der WAGO-CC100-Integration, etwa bei Zugangsdaten-Kompromittierung, Broker-Ausfall und Controller-Austausch.
@@ -348,7 +348,7 @@ The documentation pages are plain Markdown files. English pages live under https
 - [Geräte hinzufügen, teilen und entfernen](https://docs.attraccess.com/de/plugins/matter/commissioning.md): Schritt für Schritt: ein Matter-Gerät mit seinem Code über Netzwerk oder Bluetooth hinzufügen, mit Apps wie Apple Home teilen oder entfernen.
 - [Backup und Wiederherstellung](https://docs.attraccess.com/de/plugins/matter/backup-restore.md): Ihr normales Attraccess-Backup enthält Matter schon. Welchen Schlüssel Sie zum Wiederherstellen brauchen und was nach einem älteren Backup mit den Geräten zu tun ist.
 - [Berechtigungen](https://docs.attraccess.com/de/plugins/matter/permissions.md): Welche Berechtigung zum Ansehen, Hinzufügen, Verwalten und Schalten von Matter-Geräten nötig ist, welche Rollen sie haben und warum Ressourcen bearbeiten auch Türen öffnet.
-- [Überblick](https://docs.attraccess.com/de/plugins/printers/overview.md): Bambu-Lab-, Prusa-, OctoPrint- und Klipper-Drucker anbinden: Fortschritt, Pausieren und Abbrechen, eigene Dateien, Druckverlauf, Materialabrechnung, Flows und Lesegerät.
+- [Überblick](https://docs.attraccess.com/de/plugins/printers/overview.md): Bambu-Lab-, Prusa-, OctoPrint- und Klipper-Drucker anbinden: Fortschritt, Pausieren und Abbrechen, Filament und Heizen, eigene Dateien, Druckverlauf, Materialabrechnung, Flows und Lesegerät.
 - [Den Slicer einrichten](https://docs.attraccess.com/de/plugins/printers/slicer.md): Den optionalen OrcaSlicer-Sidecar ergänzen, damit Mitglieder Modelle für die 3D-Drucker der Werkstatt in Attraccess slicen, mit Docker Compose, Coolify oder auf einem anderen Rechner.
 
 ## Deutsch: Plugins

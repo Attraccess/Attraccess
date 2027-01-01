@@ -165,6 +165,11 @@ done
   );
 
   executable(
+    'bin/realpath',
+    `if(process.env.FAULT==='readlink-failed')process.exit(1);const fs=require('node:fs');for(const p of process.argv.slice(2))console.log(fs.realpathSync(p));`,
+  );
+
+  executable(
     'bin/stat',
     `
 const fs=require('node:fs'),root=process.env.FIXTURE_ROOT,args=process.argv.slice(2),p=args.at(-1);
