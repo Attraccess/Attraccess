@@ -4,7 +4,8 @@
 
 // Texts of the full-screen error that says why the reader does not connect (ATT-2064): per cause a title and what to
 // do next. They follow the session failure texts in the Message enum, in this order, and close it. A title must fit
-// one line of 20 px; a hint eight lines of 16 px beside the QR code, each sentence on a line of its own (the display tests check both languages).
+// one line of 20 px; a hint eight lines of 16 px beside the QR code, each sentence on a line of its own
+// (the display tests check both languages).
 namespace FirmwareI18n {
 inline constexpr Entry connectionHelpCatalog[] = {
     {Message::HelpNetworkTitle, "Kein Netzwerk", "No network"},

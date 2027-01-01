@@ -23,7 +23,7 @@ void testInit(Renderer &renderer)
     const uint8_t ip[] = {192, 0, 2, 42};
     std::memcpy(&Fixtures::network.wifi_ip.addr, ip, sizeof(ip));
     Fixtures::websocket = {false, "reader.example", 443, true, State::WS_CONNECTING,
-                          "Example CA", 1, 3, 0, false, 5};
+                          "Example CA", 1, 3, 0, false, true, 5};
     Fixtures::nowMs += 1000;
     init.loop();
     auto *wifi = requireObject(screen.root, &lv_label_class, "WLAN  192.0.2.42");
