@@ -9,6 +9,10 @@ beforeAll(async () => {
 afterAll(() => plugin?.app.close());
 beforeEach(() => plugin.service.mockReset());
 
+it('boots without Nest warning about missing decorator metadata', () => {
+  expect(plugin.warnings).toEqual([]);
+});
+
 const put = (path: string, body: object) => request(plugin.app.getHttpServer()).put(`/rabbitmq/${path}`).send(body);
 
 it('gives every body its DTO class', () => {

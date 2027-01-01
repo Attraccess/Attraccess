@@ -9,6 +9,10 @@ beforeAll(async () => {
 afterAll(() => plugin?.app.close());
 beforeEach(() => plugin.service.mockReset());
 
+it('boots without Nest warning about missing decorator metadata', () => {
+  expect(plugin.warnings).toEqual([]);
+});
+
 const post = (path: string, body: object) => request(plugin.app.getHttpServer()).post(`/wago/${path}`).send(body);
 
 it('gives every body its DTO class, except those whose own parser refuses unknown keys', () => {

@@ -80,7 +80,9 @@ for (const tsconfig of [false, true]) {
   describe(`bundle built ${tsconfig ? 'with' : 'without'} --tsconfig`, () => {
     let directory;
     let app;
+    let controller;
     let url;
+    const warnings = [];
 
     before(async () => {
       directory = await fixture(FILES);
@@ -91,9 +93,12 @@ for (const tsconfig of [false, true]) {
       const { Module, ValidationPipe } = require('@nestjs/common');
       const { NestFactory } = require('@nestjs/core');
       const { FixtureController } = require(join(directory, 'dist', 'index.js'));
+      controller = FixtureController;
       class FixtureModule {}
       Module({ controllers: [FixtureController] })(FixtureModule);
-      app = await NestFactory.create(FixtureModule, { logger: false });
+      app = await NestFactory.create(FixtureModule, {
+        logger: { log() {}, error() {}, debug() {}, verbose() {}, warn: (message) => warnings.push(String(message)) },
+      });
       app.useGlobalPipes(new ValidationPipe(PIPE_OPTIONS));
       await app.listen(0, '127.0.0.1');
       url = await app.getUrl();
@@ -130,6 +135,14 @@ for (const tsconfig of [false, true]) {
         assert.equal((await post(path, { flag: true, name: 123 })).status, 400);
       });
     }
+
+    test('leaves Nest nothing to warn about, also for handlers with primitive parameters only', async () => {
+      assert.deepEqual(warnings, []);
+      // A handler of nothing but @Query() primitives, which Nest would warn about without any `design:paramtypes`.
+      const types = Reflect.getMetadata('design:paramtypes', controller.prototype, 'query');
+      assert.equal(types.length, 2);
+      assert.deepEqual(Object.keys(types), []);
+    });
 
     test('leaves a body typed as an interface alone', async () => {
       assert.deepEqual(await post('interface', { anything: '1' }), { status: 200, body: { anything: '1' } });
@@ -207,7 +220,8 @@ export class FixtureController {
     const imports = `import { FlagDto } from './dto';\nimport type { ParsedUrlQuery } from 'node:querystring';`;
     const parameters =
       '@Body() body: ParsedUrlQuery, @Body("key") key: keyof FlagDto, @Body("flag") flag: FlagDto["flag"]';
-    assert.doesNotMatch(await build(parameters, { imports }), /design:paramtypes/);
+    // The handler still gets its (empty) `design:paramtypes`, but no class in it.
+    assert.doesNotMatch(await build(parameters, { imports }), /enumerable: true, get: \(\) =>/);
   });
 
   test('looks a DTO class up through the paths of --tsconfig', async () => {

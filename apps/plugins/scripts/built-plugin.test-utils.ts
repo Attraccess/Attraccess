@@ -57,6 +57,8 @@ export interface BuiltPluginApp {
   controllers: Type<object>[];
   /** Stands in for all services of the plugin: called with the method name, then the arguments. */
   service: jest.Mock;
+  /** What Nest warned about while booting, such as a handler it has no parameter types of. */
+  warnings: string[];
 }
 
 /** The routes of a built plugin behind the validation of the host, without its access checks and with mocked services. */
@@ -89,10 +91,18 @@ export async function bootBuiltPlugin(entry: string, tsconfig?: string): Promise
     request.user = { id: 7 };
     next();
   });
+  const warnings: string[] = [];
+  app.useLogger({
+    log: jest.fn(),
+    error: jest.fn(),
+    debug: jest.fn(),
+    verbose: jest.fn(),
+    warn: (message: unknown) => warnings.push(String(message)),
+  });
   // The options of apps/api/src/main.bootstrap.ts; dto-metadata.test.mjs fails when those change.
   app.useGlobalPipes(
     new ValidationPipe({ whitelist: true, transform: true, transformOptions: { enableImplicitConversion: true } }),
   );
   await app.init();
-  return { app, controllers, service };
+  return { app, controllers, service, warnings };
 }
