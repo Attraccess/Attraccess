@@ -259,12 +259,21 @@ describe('UserPasswordService two-factor recovery rules (ATT-1471)', () => {
       expect(mailLimits.forget).toHaveBeenCalledWith('passwordReset', 'sam@example.test');
     });
 
-    it('records it even when the password-changed email fails afterwards', async () => {
-      authService.changePassword.mockRejectedValue(new Error('SMTP down'));
+    it('records it even when changing the password fails afterwards', async () => {
+      authService.changePassword.mockRejectedValue(new Error('database down'));
 
-      await expect(service.changePasswordViaResetToken(7, body)).rejects.toThrow('SMTP down');
+      await expect(service.changePasswordViaResetToken(7, body)).rejects.toThrow('database down');
 
       expect(recoveryStore.markPasswordResetByEmail).toHaveBeenCalledWith(7, expect.any(Date));
+      expect(authService.notifyPasswordChanged).not.toHaveBeenCalled();
+    });
+
+    it('answers without waiting for the password-changed email', async () => {
+      authService.notifyPasswordChanged.mockReturnValue(new Promise(() => undefined));
+
+      await expect(service.changePasswordViaResetToken(7, body)).resolves.toBeUndefined();
+
+      expect(authService.notifyPasswordChanged).toHaveBeenCalledWith(expect.objectContaining({ id: 7 }));
     });
 
     it('records nothing when the token is wrong or already spent', async () => {

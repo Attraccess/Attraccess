@@ -189,8 +189,7 @@ export class UserPasswordService {
 
     await this.assertPolicyAllows(user, body.password);
 
-    // Consume the token before changing the password: a notification email goes out afterwards, and a failed send must
-    // not leave the link usable again.
+    // Consume the token before changing the password, so that a failure on the way never leaves the link usable again.
     // The consumption is a single conditional write, so exactly one of any number of concurrent requests with the
     // same token gets to change the password.
     if (!(await this.usersService.consumePasswordResetToken(userId, user.passwordResetToken))) {
@@ -198,11 +197,14 @@ export class UserPasswordService {
       throw new ForbiddenException('Invalid token');
     }
 
-    // Recorded before the password changes: a notification email goes out afterwards and a failed send must not leave a
-    // reset by email unrecorded, which would let an administrator recovery follow it without the 7-day wait.
+    // Recorded before the password changes: a failure afterwards must not leave a reset by email unrecorded, which would
+    // let an administrator recovery follow it without the 7-day wait.
     await this.recoveryStore.markPasswordResetByEmail(userId, new Date());
     this.mailLimits.forget('passwordReset', user.email);
-    await this.replaceAndNotify(user, body.password);
+    await this.replacePassword(user, body.password);
+    // Not awaited: the link is used up by now, so an answer that fails with the mail server would send the visitor on
+    // to a dead link although the new password works.
+    this.notifyOwnPasswordChanged(user);
   }
 
   /**
@@ -221,7 +223,8 @@ export class UserPasswordService {
     // recovery of this user needs the method in person. Recorded before the change: an email goes out afterwards,
     // and a failed send must not leave the password changed but unrecorded.
     await this.recoveryStore.markPasswordSetByAdmin(id, new Date());
-    await this.replaceAndNotify(user, body.password, onReplaced);
+    await this.replacePassword(user, body.password, onReplaced);
+    await this.authService.notifyPasswordChanged(user);
 
     this.logger.debug(`Password successfully updated for user ID: ${id}`);
   }
@@ -249,11 +252,10 @@ export class UserPasswordService {
    * password would otherwise open a session after the others have ended. A sign-in opens its session just after it
    * released the lock; hashing the new password inside the lock leaves it the time to do so before the sessions end.
    */
-  private async replaceAndNotify(user: UserAccount, password: string, onReplaced?: () => Promise<void>): Promise<void> {
+  private async replacePassword(user: UserAccount, password: string, onReplaced?: () => Promise<void>): Promise<void> {
     await this.bruteForce.runAccountAttempt(user.id, () =>
       this.authService.changePassword(user, password, { onReplaced }),
     );
-    await this.authService.notifyPasswordChanged(user);
   }
 
   private async assertPolicyAllows(user: UserAccount, password: string): Promise<void> {
