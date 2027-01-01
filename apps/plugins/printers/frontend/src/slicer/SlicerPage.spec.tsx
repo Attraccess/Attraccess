@@ -7,7 +7,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import type { ProjectView } from '../../../shared/slicer/types';
 import { PrintersApiError } from '../api';
 import { OVERVIEW_KEY } from '../machine/ListRowStatus';
-import { meshBytes, slicerContext, slicerProject } from '../slicer.test-utils';
+import { meshBytes, nozzleProfiles, slicerContext, slicerProject, toolField, stubLayout } from '../slicer.test-utils';
 import { mount } from '../test-utils';
 import { projectKey, standingsKey } from './projectCache';
 import {
@@ -16,6 +16,7 @@ import {
   fetchJob,
   fetchLibrary,
   fetchMesh,
+  fetchProfiles,
   fetchOverview,
   fetchSlicer,
   fetchStandings,
@@ -31,6 +32,7 @@ vi.mock('./slicerApi', async (original) => ({
   fetchJob: vi.fn(),
   fetchLibrary: vi.fn(),
   fetchMesh: vi.fn(),
+  fetchProfiles: vi.fn(),
   fetchOverview: vi.fn(),
   fetchSlicer: vi.fn(),
   fetchStandings: vi.fn(),
@@ -61,6 +63,7 @@ const head = {
   id: 5,
   name: 'bracket',
   isOwn: true,
+  owner: null,
   meshes: slicerProject.meshes,
   objects: slicerProject.objects,
   printerId: 3,
@@ -68,7 +71,9 @@ const head = {
 
 beforeEach(() => {
   vi.resetAllMocks();
+  stubLayout();
   vi.mocked(fetchMesh).mockImplementation(async () => meshBytes(20, 20));
+  vi.mocked(fetchProfiles).mockResolvedValue(nozzleProfiles);
   vi.mocked(fetchJob).mockResolvedValue(null);
   vi.mocked(fetchHead).mockResolvedValue(head);
   vi.mocked(fetchStandings).mockResolvedValue([printer, other]);
@@ -99,7 +104,7 @@ const open = (url = '/printer-slicer/5') =>
     </Routes>,
     url,
   );
-const position = () => screen.findByRole('textbox', { name: 'Position X (mm)' }) as Promise<HTMLInputElement>;
+const position = () => toolField('Position X (mm)');
 const moveTo = async (value: string) => {
   const input = await position();
   fireEvent.change(input, { target: { value } });
@@ -124,6 +129,20 @@ it.each(['4000', 'abc'])('puts an address right that names a printer it cannot s
   const { router } = open(`/printer-slicer/5?printer=${named}`);
   await position();
   await waitFor(() => expect(router.state.location.search).toBe('?printer=3'));
+  // Only a printer that could be meant is missed.
+  expect(!!screen.queryByText(/The printer you asked for is not offered/)).toBe(named === '4000');
+});
+
+it('has a way back also where there is no file', async () => {
+  open('/printer-slicer/abc?printer=3');
+  expect(await screen.findByText(/This page does not exist/)).toBeTruthy();
+  expect(document.querySelector('a[href="/printer-slicer?printer=3"], button[aria-label]')).toBeTruthy();
+});
+
+it('says whose file a manager looks at', async () => {
+  vi.mocked(fetchHead).mockResolvedValue({ ...head, isOwn: false, owner: 'mia' });
+  open();
+  expect(await screen.findByText('This file belongs to mia.')).toBeTruthy();
 });
 
 it('asks for the printer when nothing says which', async () => {

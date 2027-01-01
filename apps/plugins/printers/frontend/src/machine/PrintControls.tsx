@@ -2,15 +2,16 @@
 import { useState } from 'react';
 import { Button, ConfirmableButton, StatusDialog } from '@attraccess/plugins-frontend-ui';
 import { LightbulbIcon, PauseIcon, PlayIcon, SquareIcon } from 'lucide-react';
-import { sendCommand, type MachineView } from '../api';
+import { PrintersApiError, sendCommand, type MachineView } from '../api';
 import { usePrinterTranslations } from '../i18n';
 import { errorText } from '../shared/errorText';
 import { isRunning } from '../shared/format';
+import { HelpLink } from '../shared/HelpLink';
 
 export function PrintControls({ view, onDone }: { view: MachineView; onDone: () => unknown }) {
   const { t, language } = usePrinterTranslations();
   const [busy, setBusy] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<unknown>(null);
   const { rights, capabilities } = view;
   const usable = view.online && view.controllable;
 
@@ -20,7 +21,7 @@ export function PrintControls({ view, onDone }: { view: MachineView; onDone: () 
       await sendCommand(view.printerId, action, on);
       await onDone();
     } catch (failure) {
-      setError(errorText(failure, language));
+      setError(failure);
     } finally {
       setBusy(null);
     }
@@ -83,7 +84,12 @@ export function PrintControls({ view, onDone }: { view: MachineView; onDone: () 
         status="error"
         title={t('card.commandFailed')}
       >
-        {error}
+        {error !== null && errorText(error, language)}
+        {error instanceof PrintersApiError && error.help && (
+          <p>
+            <HelpLink url={error.help} />
+          </p>
+        )}
       </StatusDialog>
     </>
   );

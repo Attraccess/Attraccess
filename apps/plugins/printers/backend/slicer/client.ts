@@ -3,6 +3,7 @@ import { Inject, Injectable } from '@nestjs/common';
 import {
   encodeSliceRequest,
   isCompatibleContract,
+  OPTION_KEYS_PARAM,
   SLICER_PATHS,
   SLICER_TLS,
   slicerCaCertificate,
@@ -23,6 +24,7 @@ import { request as httpsRequest } from 'node:https';
 import { pipeline } from 'node:stream/promises';
 import { rootCertificates, type TLSSocket } from 'node:tls';
 import { MAX_RESULT_BYTES } from './limits';
+import { READ_KEYS } from './offered';
 import { SlicerSettings, type SlicerConnection } from './settings.service';
 
 export type SlicerProblem =
@@ -177,8 +179,10 @@ export class SlicerClient {
     return this.ask(SLICER_PATHS.profiles);
   }
 
+  /** The profiles for a printer profile, with the values the plugin reads. */
   options(vendor: string, machine: string): Promise<MachineOptions> {
-    return this.ask(`${SLICER_PATHS.options}?${new URLSearchParams({ vendor, machine })}`);
+    const query = { vendor, machine, [OPTION_KEYS_PARAM]: READ_KEYS.join(',') };
+    return this.ask(`${SLICER_PATHS.options}?${new URLSearchParams(query)}`);
   }
 
   resolve(

@@ -3,7 +3,7 @@
 import type { PrinterRights } from '../control/access.service';
 import { driverById } from '../drivers/registry';
 import { CERTIFICATE_CHANGED_FAULT, currentFaults, type PrinterSnapshot } from '../drivers/contract';
-import { isStarting } from '../control/starting';
+import { startState } from '../control/starting';
 import type { PrinterRow, PrintRow } from '../storage';
 
 export function machineView(
@@ -21,7 +21,8 @@ export function machineView(
     name: printer.name,
     online: snapshot.online,
     state: snapshot.state,
-    starting: isStarting(printer, now),
+    /** A start is under way: the file is being sent, or the printer never answered. */
+    starting: startState(printer, now),
     progress: live ? snapshot.progress : null,
     remainingSeconds: live ? snapshot.remainingSeconds : null,
     rights,
@@ -36,6 +37,8 @@ export function machineView(
     temperatures: seen && live ? snapshot.temperatures : null,
     light: rights.control && live ? snapshot.light : null,
     materials: seen ? snapshot.materials : [],
+    /** Diameter of the nozzle the printer says it has. */
+    nozzleDiameter: snapshot.nozzleDiameter ?? null,
     usedGrams: seen && live && open && open.usedMg !== null ? open.usedMg / 1000 : null,
     estimated: open ? !open.measured : false,
     faults: seen ? currentFaults(snapshot).map(({ severity, text, url }) => ({ severity, text, url })) : [],

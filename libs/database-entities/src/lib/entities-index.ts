@@ -56,6 +56,7 @@ export { NotificationPreference } from './entities/notification-preference.entit
 export { UserNotification } from './entities/user-notification.entity';
 export { OperationalAlert } from './entities/operational-alert.entity';
 export { DashboardPin } from './entities/dashboard-pin.entity';
+export { StatisticsSavedView } from './entities/statistics-saved-view.entity';
 export { Passkey, PasskeyChallenge } from './entities/passkey.entity';
 export { PasswordHistory } from './entities/password-history.entity';
 export {
@@ -198,6 +199,7 @@ import { NotificationPreference } from './entities/notification-preference.entit
 import { UserNotification } from './entities/user-notification.entity';
 import { OperationalAlert } from './entities/operational-alert.entity';
 import { DashboardPin } from './entities/dashboard-pin.entity';
+import { StatisticsSavedView } from './entities/statistics-saved-view.entity';
 import { Passkey, PasskeyChallenge } from './entities/passkey.entity';
 import { PasswordHistory } from './entities/password-history.entity';
 import {
@@ -330,6 +332,7 @@ export const entities = {
   UserNotification,
   OperationalAlert,
   DashboardPin,
+  StatisticsSavedView,
   PushSubscription,
   Passkey,
   PasskeyChallenge,

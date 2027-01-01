@@ -51,7 +51,12 @@ vi.mock('@attraccess/react-query-client', () => ({
 }));
 const useAllRoutesMock = vi.hoisted(() => vi.fn());
 vi.mock('./routes', () => ({ useAllRoutes: useAllRoutesMock }));
-vi.mock('./layout/layout', () => ({ Layout: ({ children }: PropsWithChildren) => <main>{children}</main> }));
+vi.mock('./plugins/sessionStart/HostSessionStart', () => ({ HostSessionStart: () => null }));
+vi.mock('./layout/layout', () => ({
+  Layout: ({ children, isFullHeight }: PropsWithChildren<{ isFullHeight?: boolean }>) => (
+    <main data-full-height={String(!!isFullHeight)}>{children}</main>
+  ),
+}));
 vi.mock('../components/toastProvider', () => ({ ToastProvider: ({ children }: PropsWithChildren) => children }));
 vi.mock('../components/attraccessUserActionsBridge', () => ({
   AttraccessUserActionsBridge: ({ children }: PropsWithChildren) => children,
@@ -304,6 +309,22 @@ it('shows the development-license banner above every page, signed in or not, whi
   renderApp();
   expect(screen.getByText('Home route')).toBeInTheDocument();
   expect(banner()).toBeInTheDocument();
+});
+
+it.each([
+  ['/editor/7', 'Editor', 'true'],
+  ['/editor', 'List', 'false'],
+])('gives only the page that asks for it the full height: %s', (path, page, isFullHeight) => {
+  useAllRoutesMock.mockReturnValue([
+    { path: '/editor', element: <p>List</p>, authRequired: true },
+    { path: '/editor/:id', element: <p>Editor</p>, authRequired: true, fullHeight: true },
+  ]);
+  state.initialized = true;
+  state.status = 'authenticated';
+  state.authenticated = true;
+  renderApp(path);
+
+  expect(screen.getByText(page).closest('main')).toHaveAttribute('data-full-height', isFullHeight);
 });
 
 it('puts bare pages in a scroll box of the visible height, so the banner cannot push their bottom out of reach', () => {

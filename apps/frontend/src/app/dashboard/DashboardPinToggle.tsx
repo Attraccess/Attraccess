@@ -3,7 +3,7 @@ import { useLocation } from 'react-router-dom';
 import { ToggleButton } from '@heroui/react';
 import { StarIcon } from 'lucide-react';
 import { useTranslations } from '@attraccess/plugins-frontend-ui';
-import { DashboardPinOperationKind } from '@attraccess/react-query-client';
+import { DashboardPinItemType, DashboardPinOperationKind } from '@attraccess/react-query-client';
 import { useToastMessage } from '../../components/toastProvider';
 import { DashboardPinItem, pagePin, pinKey, useDashboardPins, useUpdateDashboardPins } from './pins';
 import { usePinnablePages } from './pinnablePagesContext';
@@ -21,6 +21,9 @@ export function DashboardPinToggle({ item }: Readonly<{ item: DashboardPinItem }
   const { data: pins } = useDashboardPins();
   const { mutate, isPending } = useUpdateDashboardPins();
   const isPinned = !!pins?.some((pin) => pinKey(pin) === pinKey(item));
+  const isView = item.itemType === DashboardPinItemType.STATISTICS_VIEW;
+  const addLabel = isView ? t('pin.addView') : t('pin.add');
+  const removeLabel = isView ? t('pin.removeView') : t('pin.remove');
 
   return (
     <ToggleButton
@@ -29,7 +32,7 @@ export function DashboardPinToggle({ item }: Readonly<{ item: DashboardPinItem }
       variant="ghost"
       isSelected={isPinned}
       isDisabled={!pins}
-      aria-label={isPinned ? t('pin.remove') : t('pin.add')}
+      aria-label={isPinned ? removeLabel : addLabel}
       data-cy="dashboard-pin-toggle"
       onChange={(pin) => {
         if (isPending) return;

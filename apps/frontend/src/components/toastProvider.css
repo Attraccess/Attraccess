@@ -1,7 +1,7 @@
 /*
  * Moves sonner's bottom-right list to the top centre. Changing the Toaster's `position` instead would make sonner
  * rebuild every toast, which breaks stacked heights and can leave toasts paused for good. ToastProvider sets
- * `.toaster-top` while a drawer or modal is open.
+ * `.toaster-top` while a drawer or modal is open, and on pages that fill the window.
  *
  * Every rule must out-specify sonner's: sonner injects its <style> after this stylesheet in production builds, so a tie
  * works in dev but loses in production. Vitest does not load this stylesheet.

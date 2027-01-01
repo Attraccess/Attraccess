@@ -3,7 +3,7 @@
 import { deriveCaCertificate, deriveTlsIdentity, type DerivedTlsBrand } from '@attraccess/sidecar-transport';
 
 /** Raise the major number for a change one side cannot follow. */
-export const SLICER_CONTRACT_VERSION = '1.0';
+export const SLICER_CONTRACT_VERSION = '1.1';
 export const SLICER_DEFAULT_PORT = 8582;
 
 export const SLICER_PATHS = {
@@ -14,6 +14,9 @@ export const SLICER_PATHS = {
   resolve: '/profiles/resolve',
   slice: '/slice',
 } as const;
+
+/** Query parameter of `options` (since 1.1): comma-separated profile keys whose values each profile comes with. */
+export const OPTION_KEYS_PARAM = 'keys';
 
 /** Response header of a slice: URI-encoded JSON array of the slicer's warnings. */
 export const WARNINGS_HEADER = 'x-slicer-warnings';

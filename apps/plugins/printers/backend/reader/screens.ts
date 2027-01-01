@@ -1,10 +1,11 @@
 // The screens of the reader tile. They show what `onAction` decided; nothing here checks rights.
 import type { ReaderUiButtonNode, ReaderUiNode, ReaderUiScreen } from '@attraccess/plugins-backend-sdk';
 import type { PrinterRights } from '../control/access.service';
+import type { startState } from '../control/starting';
 import { isActive, type PrinterSnapshot } from '../drivers/contract';
 import { platesOf } from '../files/plates-of';
 import type { FileRow, PrinterRow } from '../storage';
-import { duration, stateText, text, type Lang } from './texts';
+import { duration, LINE_LENGTH, stateText, text, type Lang } from './texts';
 
 export const FILES_PER_PAGE = 4;
 
@@ -20,7 +21,7 @@ const shortName = (name: string) => (name.length <= 48 ? name : `${name.slice(0,
 
 const line = (value: string, style?: 'small' | 'large' | 'title'): ReaderUiNode => ({
   t: 'text',
-  text: value.slice(0, 160),
+  text: value.slice(0, LINE_LENGTH),
   ...(style ? { style } : {}),
 });
 
@@ -67,14 +68,14 @@ export function mainScreen(
   printer: Pick<PrinterRow, 'name'>,
   snapshot: PrinterSnapshot,
   rights: PrinterRights,
-  { notice, starting }: { notice: string | null; starting: boolean },
+  { notice, starting }: { notice: string | null; starting: ReturnType<typeof startState> },
 ): ReaderUiScreen {
   const { state, online, progress, remainingSeconds } = snapshot;
   const busy = online && isActive(state);
-  const sending = starting && !busy;
+  const sending = !!starting && !busy;
   const nodes: ReaderUiNode[] = [line(stateText(lang, state, online), 'large')];
   if (notice) nodes.push(line(notice));
-  if (sending) nodes.push(line(text(lang, 'sending')));
+  if (sending) nodes.push(line(text(lang, starting === 'unconfirmed' ? 'unconfirmed' : 'sending')));
   if (busy && progress !== null) nodes.push(...progressNodes(lang, progress, remainingSeconds));
   // As on the web: without a session a member sees the state, the progress and the time left.
   if (online && (rights.manager || rights.hasSession)) nodes.push(...temperatureLine(lang, snapshot.temperatures));

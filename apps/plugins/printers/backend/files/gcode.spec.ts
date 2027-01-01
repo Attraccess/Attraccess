@@ -13,6 +13,9 @@ describe('the summary of a G-code file', () => {
   it('reads what PrusaSlicer writes, with several filaments', () => {
     const text = [
       '; printer_model = MK4S',
+      '; nozzle_diameter = 0.4,0.4',
+      // Every printer gets one named by OrcaSlicer; this one has no plates to choose from.
+      '; curr_bed_type = Cool Plate',
       '; filament used [g] = 12.5, 3.25',
       '; filament_type = PLA;PETG',
       '; filament_colour = #ff0000;#00FF0080',
@@ -29,6 +32,8 @@ describe('the summary of a G-code file', () => {
             { index: 0, type: 'PLA', color: '#ff0000', grams: 12.5 },
             { index: 1, type: 'PETG', color: '#00FF00', grams: 3.25 },
           ],
+          nozzle: 0.4,
+          plateType: null,
           preview: null,
         },
       ],

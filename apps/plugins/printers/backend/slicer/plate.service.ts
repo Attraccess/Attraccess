@@ -4,15 +4,16 @@ import { Inject, Injectable } from '@nestjs/common';
 import type { PluginTransactionScope } from '@attraccess/plugins-backend-sdk';
 import { around, freeSpots, onBed, placesOnBed } from '../../shared/slicer/geometry';
 import { printerContent, splitChoices, spotOf } from '../../shared/slicer/revision';
-import type {
-  BuildVolume,
-  CommonObject,
-  MeshInfo,
-  PlateObject,
-  PlateSpot,
-  SliceChoices,
-  Vec3,
-  WriteIds,
+import {
+  SINGLE_MATERIAL,
+  type BuildVolume,
+  type CommonObject,
+  type MeshInfo,
+  type PlateObject,
+  type PlateSpot,
+  type SliceChoices,
+  type Vec3,
+  type WriteIds,
 } from '../../shared/slicer/types';
 import { PRINTERS_CLOCK, type Clock } from '../constants';
 import { suggestedMapping } from '../control/materials';
@@ -20,7 +21,7 @@ import { platesOf } from '../files/plates-of';
 import { PrinterConnections } from '../printers/connections.service';
 import { PrinterStore } from '../printers/store';
 import type { FileRow, PrinterRow, SlicePlateRow, SliceProjectRow } from '../storage';
-import { joinChoices, placed, spotsOf, type Spots } from './plates';
+import { joinChoices, placed, printerChoicesOf, spotsOf, type Spots } from './plates';
 import { SliceProjects } from './projects.service';
 import { FileReadiness, Lookup } from './readiness.service';
 
@@ -75,25 +76,36 @@ export class SlicePlates {
   ): Promise<SlicePlateRow | null> {
     const file = await this.readiness.servedFor(project.id, printer, new Lookup(scope));
     const plate = file && plates.find((item) => item.printerId === file.printerId);
-    return plate ? { ...plate, spots: this.withSlotsOf(printer, file, spotsOf(plate)) } : null;
+    if (!plate) return null;
+    const slotOf = this.slotsFor(printer, file);
+    const choices = printerChoicesOf(plate);
+    const filaments = Object.entries(choices.filaments).flatMap(([place, key]): [string, string][] => {
+      if (place === SINGLE_MATERIAL) return [[place, key]];
+      const slot = slotOf(Number(place));
+      return slot === null ? [] : [[String(slot), key]];
+    });
+    return {
+      ...plate,
+      choices: { ...choices, filaments: Object.fromEntries(filaments) },
+      spots: Object.fromEntries(
+        Object.entries(spotsOf(plate)).map(([id, spot]) => [
+          id,
+          { ...spot, slot: slotOf(spot.slot), paintSlots: spot.paintSlots.map(slotOf) },
+        ]),
+      ),
+    };
   }
 
-  /** The places with the slots of this printer that hold what the result is printed with; else they are matched anew. */
-  private withSlotsOf(printer: PrinterRow, file: FileRow, spots: Spots): Spots {
+  /** The slot of this printer that holds what the result prints from a slot of its own; null: it is matched anew. */
+  private slotsFor(printer: PrinterRow, file: FileRow): (slot: number | null) => number | null {
     const made = (file.slotMapping ?? []) as number[];
     const { materials } = this.connections.snapshot(printer.id);
     const here = suggestedMapping(made, platesOf(file)[0]?.filaments ?? [], materials) ?? [];
-    const slotOf = (slot: number | null) => {
+    return (slot) => {
       const found = slot === null ? undefined : here[made.indexOf(slot)];
       // Negative: the result does not print with it.
       return found === undefined || found < 0 ? null : found;
     };
-    return Object.fromEntries(
-      Object.entries(spots).map(([id, spot]) => [
-        id,
-        { ...spot, slot: slotOf(spot.slot), paintSlots: spot.paintSlots.map(slotOf) },
-      ]),
-    );
   }
 
   /** The extents of objects along x, y and z as they stand. */
@@ -202,7 +214,7 @@ export class SlicePlates {
     choices: SliceChoices | null,
     write?: { id: string; differs?: boolean },
   ): Promise<void> {
-    const { material, printer } = splitChoices(choices ?? current.choices);
+    const { own, printer } = splitChoices(choices ?? current.choices);
     const isMarked =
       !!write?.differs ||
       current.isNew ||
@@ -213,7 +225,7 @@ export class SlicePlates {
         projectId,
         printerId,
         spots: Object.fromEntries((objects ?? current.objects).map((object) => [object.id, spotOf(object)])),
-        material,
+        choices: own,
         advanced: printer,
         writeId: write && isMarked ? write.id : current.writes.printer,
         usedAt: this.clock(),

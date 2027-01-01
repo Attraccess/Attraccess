@@ -405,8 +405,7 @@ export class PrintRecorder implements OnModuleInit, OnApplicationBootstrap, OnMo
     if (!fault || row.userId === null) return;
     watched.unexplained = null;
     const message = messageOf(printer, row);
-    const reason = { en: fault.text, de: fault.text };
-    await this.notifier.problem(row.userId, { ...message, key: `${message.key}-paused-${row.pauses}` }, reason);
+    await this.notifier.problem(row.userId, { ...message, key: `${message.key}-paused-${row.pauses}` }, fault.text);
   }
 
   private async close(
@@ -461,10 +460,11 @@ export class PrintRecorder implements OnModuleInit, OnApplicationBootstrap, OnMo
     const fault =
       snapshot.faults.find((item) => item.severity === 'serious') ??
       snapshot.faults.find((item) => item.severity === 'warning');
-    await this.notifier.problem(row.userId, messageOf(printer, row), {
-      en: fault?.text ?? 'the print failed',
-      de: fault?.text ?? 'der Druck ist fehlgeschlagen',
-    });
+    await this.notifier.problem(
+      row.userId,
+      messageOf(printer, row),
+      fault?.text ?? { en: 'the print failed', de: 'der Druck ist fehlgeschlagen' },
+    );
   }
 
   private async printerOf(resourceId: number): Promise<PrinterRow | null> {

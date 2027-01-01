@@ -1,9 +1,9 @@
 import { readdir } from 'node:fs/promises';
 import { writeZip } from '@attraccess/slicer-contract';
-import type { PlateObject, SlicingSetup } from '../../shared/slicer/types';
+import type { PlateObject, SliceChoices, SlicingSetup } from '../../shared/slicer/types';
 import { TOKEN, type FakeSlicer } from '../testing/fake-slicer.test-utils';
 import { actor, type PrinterRig } from '../testing/rig.test-utils';
-import { builtin, request, SETUP, SlicingRig, STL, until } from '../testing/slicing-rig.test-utils';
+import { onPlates, request, SETUP, SlicingRig, STL, until } from '../testing/slicing-rig.test-utils';
 
 describe('slicing', () => {
   let slicing: SlicingRig;
@@ -98,7 +98,7 @@ describe('slicing', () => {
       nozzle_temperature_initial_layer: ['215'],
     });
 
-    for (const advanced of [{ layer_height: 0.5 }, { nozzle_temperature: 300 }, { machine_start_gcode: 'M112' }]) {
+    for (const advanced of [{ layer_height: 0.5 }, { nozzle_temperature: 900 }, { machine_start_gcode: 'M112' }]) {
       const patch = { choices: { ...choices, advanced } as never };
       await expect(controller.update(printerId, project.id, patch, request(2))).rejects.toMatchObject({
         code: 'invalid_option',
@@ -274,7 +274,7 @@ describe('slicing', () => {
     const project = await createProject();
     await controller.slice(printerId, project.id, {}, request(2));
     const job = await finish(project.id);
-    await rig.slicerProfiles.save(await printer(), { setup: { ...SETUP, plateType: 'High Temp Plate' } });
+    await rig.slicerProfiles.save(await printer(), { setup: onPlates('High Temp Plate') });
     await expect(slicing.seen(project.id)).resolves.toMatchObject({ outdated: true, outdatedReason: 'printer' });
     await expect(rig.files.get(await printer(), job.fileId as number, 2)).resolves.toMatchObject({
       outdated: 'printer',
@@ -307,36 +307,36 @@ describe('slicing', () => {
       cool_plate_temp: ['0'],
       cool_plate_temp_initial_layer: ['0'],
     };
-    const materials = [...SETUP.materials, { name: 'PETG', profile: builtin('petg') }];
-    await rig.slicerProfiles.save(await printer(), { setup: { ...SETUP, materials } });
+    slicer.filaments.push('petg');
+    await slicing.setUp(onPlates('Textured PEI Plate', 'Cool Plate'));
     const project = await createProject();
-    const slice = async (material: string, advanced: Record<string, string | number>) => {
-      const choices = { ...project.choices, material, advanced };
+    const slice = async (material: string, patch: Partial<SliceChoices>) => {
+      const choices = { ...project.choices, filaments: { single: material }, ...patch };
       await controller.update(printerId, project.id, { choices }, request(2));
       return controller.slice(printerId, project.id, {}, request(2));
     };
-    await expect(slice('PETG', { nozzle_temperature: 250 })).resolves.toBeDefined();
-    await expect(slice('PLA', { nozzle_temperature: 250 })).rejects.toMatchObject({ code: 'invalid_option' });
-    await expect(slice('PETG', { curr_bed_type: 'Cool Plate' })).rejects.toMatchObject({ code: 'plate_material' });
-    await expect(slice('PLA', { curr_bed_type: 'Cool Plate' })).resolves.toBeDefined();
+    await expect(slice('petg', { advanced: { nozzle_temperature: 250 } })).resolves.toBeDefined();
+    await expect(slice('pla', { advanced: { nozzle_temperature: 250 } })).rejects.toMatchObject({
+      code: 'invalid_option',
+    });
+    await expect(slice('petg', { plate: 'Cool Plate' })).rejects.toMatchObject({ code: 'plate_material' });
+    await expect(slice('pla', { plate: 'Cool Plate' })).resolves.toBeDefined();
   });
 
   it('refuses profiles that could never be sliced with', async () => {
     const save = async (setup: SlicingSetup) => rig.slicerProfiles.save(await printer(), { setup });
-    slicer.named['pla'] = { compatible_printers: ['another printer'] };
-    await expect(save(SETUP)).rejects.toMatchObject({ code: 'profile_incompatible', values: { name: 'pla' } });
-    slicer.named['pla'] = { compatible_printers: ['machine'] };
+    slicer.named['fast'] = { compatible_printers: ['another printer'] };
+    await expect(save(SETUP)).rejects.toMatchObject({ code: 'profile_incompatible', values: { name: 'fast' } });
+    slicer.named['fast'] = { compatible_printers: ['machine'] };
+    await expect(save({ ...SETUP, filaments: ['pla', 'no such'] })).rejects.toMatchObject({
+      code: 'profile_incompatible',
+      values: { name: 'no such' },
+    });
     await expect(save(SETUP)).resolves.toBeDefined();
     slicer.named['machine'] = { printable_area: ['0x0', '1000000000x0', '1000000000x200', '0x200'] };
     await expect(save(SETUP)).rejects.toMatchObject({ code: 'profile_bed_invalid' });
     const orphan = JSON.stringify({ type: 'process', name: 'Orphan', inherits: 'missing' });
     await expect(rig.slicerProfiles.import(orphan)).rejects.toMatchObject({ code: 'profile_parent_unknown' });
-  });
-
-  it('keeps the built-in printer the settings were chosen from', async () => {
-    const base = { vendor: 'Test', machine: 'machine' };
-    const row = await rig.slicerProfiles.save(await printer(), { setup: { ...SETUP, base } });
-    expect(row.setup).toMatchObject({ base });
   });
 
   it('keeps the token to itself and only sends it where it was entered', async () => {

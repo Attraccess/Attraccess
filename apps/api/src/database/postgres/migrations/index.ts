@@ -60,6 +60,7 @@ import { CompanionIpad1799000000000 } from './1799000000000-companion-ipad';
 import { MqttDeviceKeptBeside1799100000000 } from './1799100000000-mqtt-device-kept-beside';
 import { DeviceDesiredStates1799200000000 } from './1799200000000-device-desired-states';
 import { CompanionPinAudit1799300000000 } from './1799300000000-companion-pin-audit';
+import { StatisticsSavedViews1799400000000 } from './1799400000000-statistics-saved-views';
 
 /** The released PostgreSQL migration track, in order. Later schema changes are appended here as new migrations. */
 export const postgresMigrations = [
@@ -125,4 +126,5 @@ export const postgresMigrations = [
   MqttDeviceKeptBeside1799100000000,
   DeviceDesiredStates1799200000000,
   CompanionPinAudit1799300000000,
+  StatisticsSavedViews1799400000000,
 ];

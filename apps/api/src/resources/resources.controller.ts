@@ -117,6 +117,7 @@ export class ResourcesController {
       limit: query.limit,
       search: query.search,
       groupId: query.groupId,
+      ids: query.ids,
       onlyInUseByUserId: query.onlyInUseByMe ? req.user.id : undefined,
       onlyWithPermissionForUserId,
       permittedForUserId,

@@ -32,9 +32,10 @@ function setup(initial: StoredDashboardPin[]) {
     replacePins: jest.fn(async (_userId, next) => {
       pins = next;
     }),
-    deleteResourcePins: jest.fn(async (_userId, ids) => {
-      pins = pins.filter((pin) => !(pin.itemType === 'resource' && ids.includes(pin.itemId)));
+    deletePins: jest.fn(async (_userId, itemType, ids) => {
+      pins = pins.filter((pin) => !(pin.itemType === itemType && ids.includes(pin.itemId)));
     }),
+    viewNames: jest.fn(async () => new Map<number, string>()),
     resourceNames: jest.fn(
       async (ids) => new Map(ids.filter((id) => id in RESOURCES).map((id) => [id, RESOURCES[id]])),
     ),

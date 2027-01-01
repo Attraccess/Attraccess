@@ -2,7 +2,8 @@
 import type { AuthenticatedUser } from '@attraccess/plugins-backend-sdk';
 import type { SlicerContext } from '../../shared/slicer/types';
 import { actor } from '../testing/rig.test-utils';
-import { builtin, request, SETUP, SlicingRig, STL } from '../testing/slicing-rig.test-utils';
+import { importedKey } from '../../shared/slicer/types';
+import { builtin, onPlates, request, SETUP, SlicingRig, STL } from '../testing/slicing-rig.test-utils';
 
 const user = (id: number) => actor(id) as AuthenticatedUser;
 
@@ -35,7 +36,7 @@ describe('the slicer page', () => {
   };
 
   it('keeps one result per printer, and calls only the changed printer outdated', async () => {
-    const other = await second({ ...SETUP, plateType: 'High Temp Plate' });
+    const other = await second(onPlates('High Temp Plate'));
     const file = await slicing.createProject();
     await slice(file.id, first);
     await slice(file.id, other);
@@ -80,7 +81,7 @@ describe('the slicer page', () => {
     const pla = await slicing.rig.slicerProfiles.import(
       JSON.stringify({ type: 'filament', name: 'Our PLA', filament_type: ['PLA'] }),
     );
-    await slicing.setUp({ ...SETUP, materials: [{ name: 'PLA', profile: { source: 'imported', id: pla.id } }] });
+    await slicing.setUp({ ...SETUP, filaments: [importedKey(pla.id)] });
     await slicing.rig.slicerProfiles.removeImported(pla.id);
     await expect(slicing.createProject()).rejects.toMatchObject({ code: 'profile_unknown' });
   });
@@ -107,7 +108,7 @@ describe('the slicer page', () => {
   });
 
   it('does not offer a result on a printer that is not the same', async () => {
-    const other = await second({ ...SETUP, plateType: 'High Temp Plate' });
+    const other = await second(onPlates('High Temp Plate'));
     const file = await slicing.createProject();
     await slice(file.id, first);
     const result = await slicing.result(file.id, first);
@@ -173,7 +174,7 @@ describe('the slicer page', () => {
   });
 
   it('keeps models when a printer is deleted, with what was sliced for the others', async () => {
-    const other = await second({ ...SETUP, plateType: 'High Temp Plate' });
+    const other = await second(onPlates('High Temp Plate'));
     const file = await slicing.createProject();
     await slice(file.id, first);
     await slice(file.id, other);
@@ -183,7 +184,7 @@ describe('the slicer page', () => {
   });
 
   it('deletes a file with everything sliced from it, and records it for each printer it was ready on', async () => {
-    const other = await second({ ...SETUP, plateType: 'High Temp Plate' });
+    const other = await second(onPlates('High Temp Plate'));
     const file = await slicing.createProject();
     await slice(file.id, first);
     await slice(file.id, other);
@@ -217,7 +218,7 @@ describe('the slicer page', () => {
     const chosen = async (fileId: number) => (await slicing.controller.api.head(fileId, request(2))).printerId;
     const { id } = await slicing.controller.api.create('a.stl', undefined, request(2, STL));
     await expect(chosen(id)).resolves.toBe(first);
-    const other = await second({ ...SETUP, plateType: 'High Temp Plate' });
+    const other = await second(onPlates('High Temp Plate'));
     await expect(chosen(id)).resolves.toBeNull();
     slicing.rig.passes(1);
     const used = await slicing.controller.create(other, 'b.stl', request(2, STL));
@@ -232,12 +233,12 @@ describe('the slicer page', () => {
 
   it('puts the objects on a new printer where they stood on the one used last, not changed last', async () => {
     const file = await slicing.createProject();
-    const other = await second({ ...SETUP, plateType: 'High Temp Plate' });
+    const other = await second(onPlates('High Temp Plate'));
     slicing.rig.host.resources.add(3);
     slicing.rig.host.starters.set(3, new Set([2]));
     const third = (await slicing.rig.addPrinter('third.local', 3)).id;
     await slicing.rig.slicerProfiles.save((await slicing.rig.store.get(third)) as never, {
-      setup: { ...SETUP, plateType: 'Cool Plate' },
+      setup: onPlates('Cool Plate'),
     });
     const place = async (printerId: number, x: number) => {
       slicing.rig.passes(1);
@@ -253,7 +254,11 @@ describe('the slicer page', () => {
   });
 
   it('names the printers of a sliced file by their profile, and refuses none over it', async () => {
-    const other = await second({ ...SETUP, machine: builtin('Prusa MK4S') });
+    const other = await second({
+      ...SETUP,
+      nozzles: [{ ...SETUP.nozzles[0], machine: builtin('Prusa MK4S') }],
+      nozzle: 'Prusa MK4S',
+    });
     const view = await slicing.controller.api.upload('gear.gcode', request(2, GCODE));
     expect(view.candidates).toEqual([
       expect.objectContaining({ printerId: first, refusal: null, named: false }),

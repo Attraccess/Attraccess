@@ -214,6 +214,17 @@ describe('DashboardPage', () => {
   });
 });
 
+it('links the tile of a saved view, by its name, to the statistics with that view', async () => {
+  const statistics = { path: '/statistics', title: 'Statistics', icon: null, galleryGroup: 'other' };
+  state.pinnable = { ...state.pinnable, pages: [statistics] };
+  getPins().mockResolvedValue(
+    sdkResult([{ itemType: DashboardPinItemType.STATISTICS_VIEW, itemId: '4', viewName: 'Laser' }]),
+  );
+  renderAt('/dashboard', <DashboardPage />);
+
+  expect(await screen.findByRole('link', { name: 'Laser' })).toHaveAttribute('href', '/statistics?view=4');
+});
+
 it('tells the user when a pinned resource cannot be loaded', async () => {
   getPins().mockResolvedValue(
     sdkResult([{ itemType: DashboardPinItemType.RESOURCE, itemId: '5', resourceName: 'Lathe' }]),
@@ -226,10 +237,10 @@ it('tells the user when a pinned resource cannot be loaded', async () => {
 });
 
 describe('DashboardPinToggle', () => {
-  function renderToggle() {
+  function renderToggle(item = page('/projects')) {
     return render(
       <QueryClientProvider client={client}>
-        <DashboardPinToggle item={page('/projects')} />
+        <DashboardPinToggle item={item} />
       </QueryClientProvider>,
     );
   }
@@ -268,6 +279,20 @@ describe('DashboardPinToggle', () => {
     expect(update).toHaveBeenLastCalledWith(
       expect.objectContaining({ body: { kind: 'remove', item: page('/projects') } }),
     );
+  });
+
+  it('says that it pins the open view of the statistics', async () => {
+    const view = { itemType: DashboardPinItemType.STATISTICS_VIEW, itemId: '4' } as DashboardPinDto;
+    getPins().mockResolvedValue(sdkResult([]));
+    const update = updatePins().mockResolvedValue(sdkResult([view]));
+    renderToggle(view);
+
+    const toggle = await screen.findByRole('button', { name: 'Pin this view to the dashboard' });
+    await waitFor(() => expect(toggle).toBeEnabled());
+    await userEvent.click(toggle);
+
+    expect(await screen.findByRole('button', { name: 'Unpin this view from the dashboard' })).toBeInTheDocument();
+    expect(update).toHaveBeenCalledWith(expect.objectContaining({ body: { kind: 'add', item: view } }));
   });
 
   it('tells the user when the pin could not be saved', async () => {

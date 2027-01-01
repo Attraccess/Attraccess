@@ -1,4 +1,7 @@
 // What is believed of an uploaded file: anybody who may upload chooses its content.
+import { PLATE_TYPES, type PlateType } from '../../shared/slicer/options';
+import { asNumber } from '../drivers/shared/values';
+
 export const MAX_FILAMENTS = 64;
 export const MAX_PLATES = 64;
 /** Longest line, tag or name that is looked at; no value of interest is longer. */
@@ -22,6 +25,12 @@ export const modelName = (value: string | null): string | null => value?.slice(0
 export const materialType = (value: string | null): string | null => value?.trim().slice(0, MAX_TYPE_LENGTH) || null;
 export const hexColor = (value: string | null): string | null =>
   value && /^#[0-9a-f]{6}/i.test(value) ? value.slice(0, 7) : null;
+/** The diameter all nozzles share. */
+export function nozzleDiameter(values: readonly (string | null | undefined)[]): number | null {
+  const [diameter, ...others] = new Set(values.map((value) => asNumber(value)));
+  return others.length === 0 ? within(diameter ?? null, 3) : null;
+}
+export const plateType = (value: unknown): PlateType | null => PLATE_TYPES.find((type) => type === value) ?? null;
 /** The position of a filament, starting at 0. */
 export const isFilamentIndex = (value: unknown): value is number =>
   Number.isInteger(value) && (value as number) >= 0 && (value as number) < MAX_FILAMENTS;

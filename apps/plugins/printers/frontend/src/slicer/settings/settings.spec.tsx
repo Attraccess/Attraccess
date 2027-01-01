@@ -16,11 +16,12 @@ import {
   importProfile,
   saveSlicerSettings,
   saveSlicing,
+  type MachineOptions,
   type MachineProfile,
   type SlicerSettingsView,
   type SlicingView,
 } from '../slicerApi';
-import { draftOf, setupOf } from './setupDraft';
+import { draftOf, proposed, setupOf } from './setupDraft';
 import { SlicerAdminSettings } from './SlicerAdminSettings';
 import { SlicingSettings } from './SlicingSettings';
 
@@ -44,14 +45,28 @@ const machine: MachineProfile = {
   model: 'Bambu Lab A1 mini',
   nozzle: 0.4,
   defaultProcess: 'Standard',
-  defaultFilaments: ['PLA @BBL'],
+  defaultFilaments: ['PLA'],
 };
 const builtin = (name: string) => ({ source: 'builtin' as const, vendor: 'BBL', name });
+const nozzleOf = (name: string): SlicingSetup['nozzles'][number] => ({
+  machine: builtin(name),
+  processes: { fine: builtin('Fine'), standard: builtin('Standard'), fast: builtin('Draft') },
+});
+const wide: MachineProfile = { ...machine, name: 'Bambu Lab A1 mini 0.6 nozzle', nozzle: 0.6 };
 const stored: SlicingSetup = {
-  machine: builtin(machine.name),
-  plateType: 'Textured PEI Plate',
-  materials: [{ name: 'PLA', profile: builtin('PLA @BBL') }],
-  processes: { fine: builtin('Standard'), standard: builtin('Standard'), fast: builtin('Standard') },
+  nozzles: [nozzleOf(machine.name)],
+  nozzle: machine.name,
+  plates: ['Textured PEI Plate'],
+  plate: 'Textured PEI Plate',
+  filaments: ['PLA'],
+};
+const process = (name: string, layerHeight: number) => ({ key: name, name, ref: builtin(name), layerHeight });
+const options: MachineOptions = {
+  diameter: 0.4,
+  standardProcess: 'Standard',
+  usualFilaments: ['PLA'],
+  processes: [process('Extra fine', 0.08), process('Fine', 0.12), process('Standard', 0.2), process('Draft', 0.28)],
+  filaments: ['ABS', 'PETG', 'PLA'].map((name) => ({ key: name, name, type: name })),
 };
 const view = (setup: SlicingSetup | null): SlicingView => ({ membersMaySlice: true, membersAdvanced: true, setup });
 const settings: SlicerSettingsView = {
@@ -69,11 +84,8 @@ beforeEach(() => {
   vi.resetAllMocks();
   vi.mocked(fetchSlicerStatus).mockResolvedValue({ state: 'connected', orcaslicer: '2.5.4' });
   vi.mocked(fetchImportedProfiles).mockResolvedValue([]);
-  vi.mocked(fetchMachineProfiles).mockResolvedValue([machine]);
-  vi.mocked(fetchMachineOptions).mockResolvedValue({
-    processes: [{ name: 'Standard', layerHeight: 0.2 }],
-    filaments: ['ABS @BBL', 'PETG @BBL', 'PLA @BBL'].map((name) => ({ name, type: null })),
-  });
+  vi.mocked(fetchMachineProfiles).mockResolvedValue([machine, wide]);
+  vi.mocked(fetchMachineOptions).mockResolvedValue(options);
   vi.mocked(fetchSlicing).mockResolvedValue(view(stored));
   vi.mocked(fetchSlicerSettings).mockResolvedValue(settings);
 });
@@ -86,38 +98,87 @@ const saveButton = () => screen.getByRole('button', { name: 'Save' }) as HTMLBut
 const type = (label: string, value: string) =>
   fireEvent.change(screen.getByLabelText(label, { selector: 'input' }), { target: { value } });
 
-it('keeps vendor and model of a setup with an own printer profile', () => {
-  const base = { vendor: 'BBL', machine: machine.name };
-  const own: SlicingSetup = { ...stored, machine: { source: 'imported', id: 4 }, base };
-  const draft = draftOf(own, null);
-  expect(draft).toMatchObject({ ...base, importedMachine: 4 });
-  expect(setupOf(draft)).toEqual(own);
+it('keeps a setup as it is, with an own printer profile among the nozzles', () => {
+  const own = { ...nozzleOf(''), machine: { source: 'imported' as const, id: 4 } };
+  const setup: SlicingSetup = { ...stored, nozzles: [...stored.nozzles, own], nozzle: 'imported:4' };
+  const draft = draftOf(setup, [machine, wide], null);
+  expect(draft).toMatchObject({ vendor: 'BBL', model: 'Bambu Lab A1 mini', nozzle: 'imported:4' });
+  expect(setupOf(draft)).toEqual(setup);
 });
 
-it('leaves a deselected material deselected and stores nothing until one is chosen', async () => {
+it('proposes the qualities of every nozzle from its own profiles, and offers every filament', () => {
+  const other = { ...options, diameter: 0.6, standardProcess: 'Wide', processes: [process('Wide', 0.3)] };
+  const draft = { ...draftOf(null, [], machine), machines: [builtin(machine.name), builtin(wide.name)] };
+  const known = new Map([[machine.name, options]]);
+  // Until all are read nothing can be stored.
+  expect(setupOf(proposed(draft, known))).toBeNull();
+  expect(setupOf(proposed(draft, known.set(wide.name, other)))).toEqual({
+    ...stored,
+    nozzles: [
+      stored.nozzles[0],
+      {
+        machine: builtin(wide.name),
+        processes: { fine: builtin('Wide'), standard: builtin('Wide'), fast: builtin('Wide') },
+      },
+    ],
+    filaments: null,
+  });
+  expect(setupOf(draftOf(null, [], null))).toBeNull();
+});
+
+it('says that a printer with two nozzles cannot be sliced for, instead of a form that cannot be saved', async () => {
+  vi.mocked(fetchSlicing).mockResolvedValue({ ...view(null), hasTwoNozzles: true });
   mount(<SlicingSettings printerId={3} />);
-  fireEvent.click(await screen.findByRole('option', { name: 'PLA @BBL' }));
+  expect(await screen.findByText(/Printers with two nozzles cannot be sliced for yet/)).toBeTruthy();
+  expect(screen.queryByRole('button', { name: 'Save' })).toBeNull();
+});
+
+it('offers several nozzles and plates, with a usual one of each', async () => {
+  vi.mocked(fetchSlicing).mockResolvedValue({ ...view(null), suggestion: machine });
+  vi.mocked(saveSlicing).mockResolvedValue(view(stored));
+  mount(<SlicingSettings printerId={3} />);
+  fireEvent.click(await screen.findByRole('option', { name: /0\.6 mm/ }));
+  fireEvent.click(card('Cool Plate'));
+  await waitFor(() => expect(saveButton().disabled).toBe(false));
+  fireEvent.click(saveButton());
+  await waitFor(() => expect(saveSlicing).toHaveBeenCalled());
+  expect(vi.mocked(saveSlicing).mock.calls[0][1].setup).toMatchObject({
+    nozzles: [{ machine: builtin(machine.name) }, { machine: builtin(wide.name) }],
+    nozzle: machine.name,
+    plates: expect.arrayContaining(['Textured PEI Plate', 'Cool Plate']),
+    plate: 'Textured PEI Plate',
+    filaments: null,
+  });
+});
+
+it('leaves a deselected filament deselected and stores nothing until one is chosen', async () => {
+  mount(<SlicingSettings printerId={3} />);
+  fireEvent.click(await screen.findByRole('option', { name: 'PLA' }));
   expect(await screen.findByText(/Something is missing/)).toBeTruthy();
-  expect(card('PLA @BBL').getAttribute('aria-selected')).toBe('false');
+  expect(card('PLA').getAttribute('aria-selected')).toBe('false');
   expect(saveButton().disabled).toBe(true);
 });
 
-it('lists chosen materials first and keeps those a search hides', async () => {
+it('lists chosen filaments first and keeps those a search hides', async () => {
   vi.mocked(saveSlicing).mockResolvedValue(view(stored));
   mount(<SlicingSettings printerId={3} />);
-  await screen.findByRole('option', { name: 'ABS @BBL' });
-  expect(cards()).toEqual(['PLA @BBL', 'ABS @BBL', 'PETG @BBL']);
+  await screen.findByRole('option', { name: 'ABS' });
+  expect(cards().filter((name) => options.filaments.some((item) => item.name === name))).toEqual([
+    'PLA',
+    'ABS',
+    'PETG',
+  ]);
 
-  fireEvent.change(screen.getByRole('searchbox', { name: 'Search materials' }), { target: { value: 'petg' } });
-  expect(cards()).toEqual(['PETG @BBL']);
-  fireEvent.click(card('PETG @BBL'));
+  fireEvent.change(screen.getByRole('searchbox', { name: 'Search filaments' }), { target: { value: 'petg' } });
+  expect(screen.queryByRole('option', { name: 'ABS' })).toBeNull();
+  fireEvent.click(card('PETG'));
   fireEvent.click(saveButton());
   await waitFor(() => expect(saveSlicing).toHaveBeenCalled());
-  expect(vi.mocked(saveSlicing).mock.calls[0][1].setup?.materials.map((item) => item.name)).toEqual(['PLA', 'PETG']);
+  expect(vi.mocked(saveSlicing).mock.calls[0][1].setup?.filaments).toEqual(['PLA', 'PETG']);
 
   // "Saved" goes away with the next change.
   expect(await screen.findByText('Saved')).toBeTruthy();
-  fireEvent.click(card('PETG @BBL'));
+  fireEvent.click(card('PETG'));
   expect(screen.queryByText('Saved')).toBeNull();
 });
 
@@ -131,12 +192,10 @@ it('saves a member switch at once, without the profiles', async () => {
 });
 
 it('says at once that a chosen imported profile is gone', async () => {
-  vi.mocked(fetchSlicing).mockResolvedValue(
-    view({ ...stored, materials: [{ name: 'Own PLA', profile: { source: 'imported', id: 6 } }] }),
-  );
+  vi.mocked(fetchSlicing).mockResolvedValue(view({ ...stored, filaments: ['imported:6'] }));
   mount(<SlicingSettings printerId={3} />);
-  expect(await screen.findByRole('option', { name: 'Own PLA: not available any more' })).toBeTruthy();
-  expect(screen.getByText(/A chosen imported profile is not available/)).toBeTruthy();
+  expect(await screen.findByRole('option', { name: /not available any more/i })).toBeTruthy();
+  expect(screen.getByText(/A chosen profile is not available/)).toBeTruthy();
   expect(saveButton().disabled).toBe(true);
 });
 
@@ -275,7 +334,7 @@ it('keeps the slicing settings in sight when the slicer cannot be checked', asyn
   mount(<SlicingSettings printerId={3} />);
   expect(await screen.findByText('Server is busy.')).toBeTruthy();
   fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
-  expect(await screen.findByRole('option', { name: 'PLA @BBL' })).toBeTruthy();
+  expect(await screen.findByRole('option', { name: 'PLA' })).toBeTruthy();
   expect(screen.queryByText('Server is busy.')).toBeNull();
 });
 

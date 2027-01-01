@@ -23,7 +23,10 @@ const INPUT_STATUS = {
 export function toHttpException(error: unknown): unknown {
   if (error instanceof PrinterFailure) {
     const text = failureText(error.code, error.values);
-    return new HttpException({ message: text.en, code: error.code, text }, failureStatus(error.code));
+    return new HttpException(
+      { message: text.en, code: error.code, text, ...(error.help ? { help: error.help } : {}) },
+      failureStatus(error.code),
+    );
   }
   if (error instanceof PrinterInputError)
     return new HttpException(

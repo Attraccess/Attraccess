@@ -2,6 +2,10 @@ import type { ReactNode } from 'react';
 import { Description, Label, ListBox, Select } from '@heroui/react';
 import { ColorDot } from './ColorDot';
 
+/** A field with its name on the left; what is said about it goes below both. */
+export const FIELD_ROW =
+  'pr:grid pr:grid-cols-[minmax(0,1fr)_8.5rem] pr:items-center pr:gap-x-3 pr:[&>[slot=description]]:col-span-2 pr:[&>[slot=errorMessage]]:col-span-2';
+
 export function ChoiceSelect({
   label,
   value,
@@ -11,6 +15,7 @@ export function ChoiceSelect({
   isDisabled,
   dataCy,
   variant,
+  isRow,
 }: {
   label: ReactNode;
   value: string;
@@ -20,6 +25,8 @@ export function ChoiceSelect({
   isDisabled?: boolean;
   dataCy?: string;
   variant?: 'primary' | 'secondary';
+  /** The name stands beside the field, not above it. */
+  isRow?: boolean;
 }) {
   return (
     <Select
@@ -29,6 +36,7 @@ export function ChoiceSelect({
       selectedKey={value}
       onSelectionChange={(key) => onChange(String(key))}
       data-cy={dataCy}
+      className={isRow ? FIELD_ROW : undefined}
     >
       <Label>{label}</Label>
       <Select.Trigger>

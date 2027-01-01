@@ -13,14 +13,14 @@ import {
   arrangeOnBed,
 } from '../../shared/slicer/geometry';
 import { autoSlot, slotPicker } from '../../shared/slicer/colors';
-import { shownDefaults, singleMaterial } from '../../shared/slicer/materials';
+import { shownDefaults } from '../../shared/slicer/materials';
 import { readZipEntries } from '../files/zip';
 import { decodePaint, encodePaint, mapStates } from './mesh/paint';
 import { deserializeMesh, serializeMesh } from './mesh/mesh';
 import { parseModel } from './mesh/parse';
 import { tags } from './mesh/xml';
 import { writePlate } from './plate-3mf';
-import { materialProfileOf } from './profiles.service';
+import { materialProfileOf } from './profile-values';
 import { warningTexts } from './warnings';
 import { DEFAULT_CHOICES, type Placement } from '../../shared/slicer/types';
 
@@ -307,22 +307,12 @@ it('shows the values a slice really gets: of the strength, the supports and the 
     textured_plate_temp: ['65'],
     textured_plate_temp_initial_layer: ['65'],
   });
-  const process = { wall_loops: '3', sparse_infill_density: '40', curr_bed_type: 'Textured PEI Plate' };
-  expect(shownDefaults(process, DEFAULT_CHOICES, material)).toMatchObject({
+  const process = { wall_loops: '3', sparse_infill_density: '40' };
+  expect(shownDefaults(process, DEFAULT_CHOICES, material, 'Textured PEI Plate')).toMatchObject({
     wall_loops: '2',
     sparse_infill_density: '15',
     support_type: 'tree(auto)',
     nozzle_temperature: '220',
     bed_temperature: '65',
   });
-});
-
-it('prints in the chosen material while it is offered, else in that of the spool', () => {
-  const offered = ['PLA', 'PETG'].map((name) => ({ name, type: name }));
-  const spool = { type: 'PETG' };
-  expect(singleMaterial(spool, 'PLA', offered)).toBe('PLA');
-  expect(singleMaterial(spool, null, offered)).toBe('PETG');
-  // Renamed or removed by a manager since it was chosen.
-  expect(singleMaterial(spool, 'PETG old', offered)).toBe('PETG');
-  expect(singleMaterial(null, 'PETG old', offered)).toBe('PLA');
 });

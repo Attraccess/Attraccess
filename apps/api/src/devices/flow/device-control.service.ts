@@ -120,6 +120,7 @@ export class DeviceControlService {
       action,
       outcome,
       reason: worst.reason,
+      ...(worst.reasonText ? { reasonText: worst.reasonText } : {}),
       data: worst.data,
       ...(results.length > 1 ? { parts: results } : {}),
     };
@@ -195,6 +196,7 @@ export class DeviceControlService {
       return {
         outcome: judgedOutcome(action, answer.outcome),
         reason: answer.reason ?? null,
+        ...(answer.reasonText ? { reasonText: answer.reasonText } : {}),
         data: answer.data ?? null,
       };
     } catch (error) {

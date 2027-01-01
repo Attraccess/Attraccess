@@ -17,11 +17,19 @@ export interface DashboardPinStore {
   /** Stores the list in the given order, replacing the user's current one. */
   replacePins(userId: number, pins: StoredDashboardPin[], scope: TransactionScope): Promise<void>;
 
-  /** Deletes the user's pins of these resources. */
-  deleteResourcePins(userId: number, resourceIds: string[], scope: TransactionScope): Promise<void>;
+  /** Deletes the user's pins of these items, such as resources that no longer exist. */
+  deletePins(
+    userId: number,
+    itemType: StoredDashboardPin['itemType'],
+    itemIds: string[],
+    scope: TransactionScope,
+  ): Promise<void>;
 
   /** The names of those of the resources that still exist (not deleted), by resource id. */
   resourceNames(resourceIds: number[]): Promise<Map<number, string>>;
 
   resourceExists(resourceId: number): Promise<boolean>;
+
+  /** The names of those of the ids that are saved statistics views of this user, by view id. */
+  viewNames(userId: number, viewIds: number[]): Promise<Map<number, string>>;
 }

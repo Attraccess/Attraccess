@@ -97,5 +97,5 @@ it('names the unit with the setting, before the note that it was changed', () =>
   const option = SLICE_OPTIONS.find((item) => item.key === 'nozzle_temperature');
   if (!option) throw new Error('No nozzle temperature');
   mount(<OptionInput option={option} profileValue="220" value={230} onChange={vi.fn()} />);
-  expect(screen.getByText(/^Nozzle temperature \(°C\) · Changed · \d+–\d+$/)).toBeTruthy();
+  expect(screen.getByRole('textbox', { name: /^Nozzle temperature \(°C\)\s*Changed\s*\d+–\d+$/ })).toBeTruthy();
 });

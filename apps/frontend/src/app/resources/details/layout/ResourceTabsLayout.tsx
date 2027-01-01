@@ -13,6 +13,7 @@ import {
   Users,
   WrenchIcon,
   RotateCwIcon,
+  ChartColumnIcon,
 } from 'lucide-react';
 import { memo, ReactNode, JSX, useRef, useState } from 'react';
 import { ResourceQrCode } from '../qrcode/index';
@@ -180,6 +181,14 @@ function ResourceTabsLayoutInner({ resourceId, children }: { resourceId: number;
 
   const overflowActions: PageAction[] = [
     pinAction,
+    {
+      key: 'statistics',
+      label: t('actions.statistics'),
+      icon: <ChartColumnIcon className="w-4 h-4" />,
+      isHidden: !hasPermission('resources.reports.export'),
+      onPress: () => navigate(`/statistics?resources=${resourceId}`),
+      dataCy: 'resource-statistics-button',
+    },
     {
       key: 'qr',
       label: t('actions.qrCode'),

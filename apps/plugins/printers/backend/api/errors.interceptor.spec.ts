@@ -1,6 +1,7 @@
 import { HttpException, NotFoundException, type ExecutionContext } from '@nestjs/common';
 import { lastValueFrom, of, throwError } from 'rxjs';
 import { PrinterFailure } from '../control/failure';
+import { refusalFailure } from '../control/refusal';
 import { PrinterError } from '../drivers/contract';
 import { connectionError, PrinterInputError } from '../printers/input-error';
 import { PrinterErrorsInterceptor } from './errors.interceptor';
@@ -27,6 +28,12 @@ describe('refusals as HTTP answers', () => {
         de: 'Die Datei ist zu groß. Erlaubt sind höchstens 20 MB.',
       },
     });
+  });
+
+  it('names the page of the maker that explains a refusal', async () => {
+    const help = { en: 'https://wiki.example/en', de: 'https://wiki.example/de' };
+    const failure = refusalFailure({ outcome: 'rejected', refusal: { code: '0500-4003', text: null, url: help } });
+    await expect(body(failure)).resolves.toMatchObject({ help });
   });
 
   it.each([

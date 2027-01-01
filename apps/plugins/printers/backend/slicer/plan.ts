@@ -1,23 +1,30 @@
 // From a project and a printer's settings to what the sidecar is asked: the plate, the profiles and the changed
 // settings. Everything that can be refused without slicing is refused here.
 import type { ProfileSelection, ProfileValues } from '@attraccess/slicer-contract';
-import { colorUses, printedColor, slotPicker } from '../../shared/slicer/colors';
+import { mergesColors, mixesSpools, slotPicker } from '../../shared/slicer/colors';
 import { around, placementIssue, towerPosition, type Rect } from '../../shared/slicer/geometry';
-import { HIGH_TEMPERATURE, isOffered, materialFor, nozzleLimit, singleMaterial } from '../../shared/slicer/materials';
+import {
+  filamentOf,
+  isOffered,
+  keepsProfileStrength,
+  mixesTemperatures,
+  nozzleLimit,
+  singleFilament,
+} from '../../shared/slicer/materials';
 import { invalidOption, SLICE_OPTIONS, type PlateType, type SliceOption } from '../../shared/slicer/options';
 import {
+  SINGLE_MATERIAL,
   STRENGTH_SETTINGS,
   type FilamentSlot,
   type MeshInfo,
   type PlateObject,
   type SliceChoices,
-  type SlicingSetup,
   type Vec3,
 } from '../../shared/slicer/types';
 import { PrinterFailure } from '../control/failure';
-import { mixesSpools } from '../control/materials';
 import type { StoredEntry } from './heavy/tasks';
-import type { MachineCache } from './profiles.service';
+import { filamentGone, type ListedFilament, type ListedProcess } from './offered';
+import type { NozzleOffer } from './profiles.service';
 
 export interface PlanInput {
   objects: PlateObject[];
@@ -26,8 +33,10 @@ export interface PlanInput {
   /** Extents of each object as it stands. */
   extents: readonly Vec3[];
   choices: SliceChoices;
-  setup: SlicingSetup;
-  machine: MachineCache;
+  /** The nozzle, with the filaments that go with it. */
+  offer: NozzleOffer;
+  plate: PlateType;
+  process: ListedProcess;
   /** Loaded slots of a material changer; empty without one. */
   slots: FilamentSlot[];
   /** The loaded spool of a printer without a changer, when it says what that is. */
@@ -39,7 +48,7 @@ export interface PlannedFilament {
   slot: number | null;
   type: string | null;
   color: string | null;
-  material: string;
+  profile: ListedFilament;
 }
 
 export interface Plan {
@@ -78,12 +87,12 @@ export function advancedOverrides(values: Record<string, string | number>, targe
 
 type MeshOf = (object: PlateObject) => MeshInfo;
 
-function footprintsOf({ objects, extents, machine }: PlanInput): Rect[] {
+function footprintsOf({ objects, extents, offer }: PlanInput): Rect[] {
   return objects.map((object, index) => {
     const [width, depth, height] = extents[index];
     const rect = around([object.x, object.y], [width, depth]);
     const bounds = { min: [rect.minX, rect.minY, 0] as Vec3, max: [rect.maxX, rect.maxY, height] as Vec3 };
-    const issue = placementIssue(bounds, machine.volume);
+    const issue = placementIssue(bounds, offer.cache.volume);
     if (issue) throw new PrinterFailure(issue, { name: object.name });
     return rect;
   });
@@ -104,13 +113,24 @@ const entryOf = (object: PlateObject, extruder: number, paintExtruders: number[]
   paintExtruders,
 });
 
-const materialsOf = ({ setup, machine }: PlanInput) =>
-  setup.materials.map(({ name }) => ({ name, type: machine.materialTypes[name] ?? null }));
+/** A chosen filament must still be offered; what is only proposed follows what there is. */
+function requireOffered({ filaments }: NozzleOffer, chosen: string | undefined): void {
+  if (chosen !== undefined && !filaments.some(({ key }) => key === chosen)) throw filamentGone(chosen);
+}
+
+const offerOf = ({ offer }: PlanInput) => ({
+  filaments: offer.filaments,
+  usualFilaments: offer.cache.usualFilaments,
+});
 
 /** Everything in the one material the printer has loaded. */
 function inOneMaterial(input: PlanInput, meshOf: MeshOf): Coloured {
-  const { objects, choices, machine, spool } = input;
-  const material = singleMaterial(spool, choices.material, materialsOf(input));
+  const { objects, choices, spool } = input;
+  const chosen = choices.filaments[SINGLE_MATERIAL];
+  requireOffered(input.offer, chosen);
+  const profile = singleFilament(spool, chosen, offerOf(input));
+  if (!profile && spool?.type) throw new PrinterFailure('spool_not_offered', { material: spool.type });
+  if (!profile) throw new PrinterFailure('profile_unknown');
   const own = new Set(objects.map((object) => meshOf(object).color).filter(Boolean));
   return {
     entries: objects.map((object) =>
@@ -123,9 +143,9 @@ function inOneMaterial(input: PlanInput, meshOf: MeshOf): Coloured {
     filaments: [
       {
         slot: null,
-        type: machine.materialTypes[material] ?? null,
+        type: profile.type,
         color: spool?.color ?? meshOf(objects[0]).color,
-        material,
+        profile,
       },
     ],
     colorsReduced: own.size > 1 || objects.some((object) => meshOf(object).paintColors.length > 0),
@@ -135,13 +155,13 @@ function inOneMaterial(input: PlanInput, meshOf: MeshOf): Coloured {
 
 /** Each colour in a slot of the material changer. */
 function inSlots(input: PlanInput, meshOf: MeshOf): Coloured {
-  const { objects, choices, machine, slots, meshes } = input;
-  const materials = materialsOf(input);
+  const { objects, choices, slots, meshes } = input;
+  const { filaments: offered } = input.offer;
   const pick = slotPicker(
     objects,
     (id) => meshes.get(id),
     slots,
-    (slot) => isOffered(slot.type, materials),
+    (slot) => isOffered(slot, offered),
   );
   const chosenSlots: number[] = [];
   const extruderFor = (chosen: number | null, color: string | null): number => {
@@ -160,58 +180,59 @@ function inSlots(input: PlanInput, meshOf: MeshOf): Coloured {
   });
   if (mixesSpools(chosenSlots)) throw new PrinterFailure('mixed_spools');
 
-  /** The colours of the file each printed colour stands for. */
-  const printed = new Map<string, Set<string>>();
-  for (const { chosen, color } of colorUses(objects, (id) => meshes.get(id))) {
-    const slot = slots.find((item) => item.slot === pick(chosen, color));
-    if (!slot || !color) continue;
-    printed.set(printedColor(slot), (printed.get(printedColor(slot)) ?? new Set()).add(color.toLowerCase()));
-  }
   const filaments = chosenSlots.map((number) => {
     const slot = slots.find((item) => item.slot === number) as FilamentSlot;
     // Sliced as another material it would print too hot or too cold.
-    if (slot.type && !isOffered(slot.type, materials))
+    if (slot.type && !isOffered(slot, offered))
       throw new PrinterFailure('material_not_offered', { material: slot.type });
-    const material = materialFor(slot.type, choices.material, materials);
-    return { slot: number, type: slot.type ?? machine.materialTypes[material], color: slot.color, material };
+    requireOffered(input.offer, choices.filaments[String(number)]);
+    const profile = filamentOf(slot, choices, offerOf(input));
+    if (!profile) throw new PrinterFailure('profile_unknown');
+    return { slot: number, type: slot.type ?? profile.type, color: slot.color, profile };
   });
   return {
     entries,
     filaments,
     colorsReduced: false,
-    colorsMerged: [...printed.values()].some((colors) => colors.size > 1),
+    colorsMerged: mergesColors(objects, (id) => meshes.get(id), slots, pick),
   };
 }
 
 /** Refuses materials, temperatures and plates that do not go together. */
-function requireSuitable({ choices, setup, machine }: PlanInput, filaments: readonly PlannedFilament[]): void {
-  if (new Set(filaments.map((filament) => HIGH_TEMPERATURE.test(filament.type ?? ''))).size > 1)
-    throw new PrinterFailure('mixed_materials');
-  const profiles = filaments.map((filament) => machine.filaments?.[filament.material]);
+function requireSuitable({ choices, plate, offer }: PlanInput, filaments: readonly PlannedFilament[]): void {
+  if (mixesTemperatures(filaments.map((filament) => filament.type))) throw new PrinterFailure('mixed_materials');
+  const profiles = filaments.map((filament) => filament.profile);
   // A changed temperature goes into every filament, so it has to suit each of them.
   const refused = invalidOption(choices.advanced, {
-    ...machine.limits,
-    maxNozzleTemperature: nozzleLimit(profiles) ?? machine.limits.maxNozzleTemperature,
+    ...offer.cache.limits,
+    maxNozzleTemperature: nozzleLimit(profiles),
   });
   if (refused) throw new PrinterFailure('invalid_option', { key: refused });
   // A profile says 0 for a plate the material does not go on: the printer would print on a cold bed.
-  const plateType = (choices.advanced['curr_bed_type'] ?? setup.plateType) as PlateType;
-  if (profiles.some((profile) => profile?.bed[plateType] === 0)) throw new PrinterFailure('plate_material');
+  if (profiles.some((profile) => profile.bed[plate] === 0)) throw new PrinterFailure('plate_material');
 }
 
-function processOverridesOf({ choices, setup, machine }: PlanInput, footprints: Rect[], colors: number): ProfileValues {
+function processOverridesOf(
+  { choices, plate, offer, process }: PlanInput,
+  footprints: Rect[],
+  colors: number,
+): ProfileValues {
   const strength = STRENGTH_SETTINGS[choices.strength];
   const overrides: ProfileValues = {
-    wall_loops: String(strength.wall_loops),
-    sparse_infill_density: `${strength.sparse_infill_density}%`,
+    ...(keepsProfileStrength(choices)
+      ? {}
+      : {
+          wall_loops: String(strength.wall_loops),
+          sparse_infill_density: `${strength.sparse_infill_density}%`,
+        }),
     enable_support: choices.supports ? '1' : '0',
     ...(choices.supports ? { support_type: 'tree(auto)' } : {}),
-    curr_bed_type: setup.plateType,
+    curr_bed_type: plate,
     enable_prime_tower: colors > 1 ? '1' : '0',
     ...advancedOverrides(choices.advanced, 'process'),
   };
   if (colors < 2) return overrides;
-  const at = towerPosition(footprints, machine.volume, [machine.towerWidth, machine.towerWidth]);
+  const at = towerPosition(footprints, offer.cache.volume, [process.towerWidth, process.towerWidth]);
   if (!at) throw new PrinterFailure('tower_no_room');
   return { ...overrides, wipe_tower_x: [String(at[0])], wipe_tower_y: [String(at[1])] };
 }

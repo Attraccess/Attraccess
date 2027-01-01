@@ -59,6 +59,7 @@
   - [Wartung](resources/maintenance.md)
   - [Nutzungsverfolgung](resources/usage-tracking.md)
   - [CSV-Export](resources/csv-export.md)
+  - [Statistik](resources/statistics.md)
 
 - **Formulare**
   - [Überblick](forms/overview.md)

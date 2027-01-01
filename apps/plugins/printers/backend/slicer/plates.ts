@@ -1,13 +1,15 @@
 // A file as it stands on one printer: what is common to all printers joined with what that printer keeps of its own,
 // and taken apart again when it is saved.
 import { applicableOptions, type PrinterLimits } from '../../shared/slicer/options';
-import type {
-  CommonChoices,
-  CommonObject,
-  PlateObject,
-  PlateSpot,
-  SliceChoices,
-  Vec3,
+import {
+  DEFAULT_CHOICES,
+  type CommonChoices,
+  type CommonObject,
+  type PlateObject,
+  type PlateSpot,
+  type PrinterChoices,
+  type SliceChoices,
+  type Vec3,
 } from '../../shared/slicer/types';
 import type { SlicePlateRow, SliceProjectRow } from '../storage';
 import { hashOf } from './fingerprint';
@@ -16,14 +18,21 @@ export type Spots = Record<string, PlateSpot>;
 
 export const spotsOf = (plate: Pick<SlicePlateRow, 'spots'> | null | undefined): Spots => (plate?.spots ?? {}) as Spots;
 
+/** The nozzle, plate and profiles chosen for the printer; without any, all as usual. */
+export function printerChoicesOf(plate: Pick<SlicePlateRow, 'choices'> | null | undefined): PrinterChoices {
+  const { nozzle, plate: buildPlate, process, profileStrength, filaments } = DEFAULT_CHOICES;
+  const usual = { nozzle, plate: buildPlate, process, profileStrength, filaments };
+  return { ...usual, ...((plate?.choices ?? {}) as Partial<PrinterChoices>) };
+}
+
 export function joinChoices(
   project: Pick<SliceProjectRow, 'choices'>,
-  plate: Pick<SlicePlateRow, 'material' | 'advanced'> | null | undefined,
+  plate: Pick<SlicePlateRow, 'choices' | 'advanced'> | null | undefined,
 ): SliceChoices {
   const common = project.choices as CommonChoices;
   return {
     ...common,
-    material: plate?.material ?? null,
+    ...printerChoicesOf(plate),
     advanced: { ...common.advanced, ...((plate?.advanced ?? {}) as SliceChoices['advanced']) },
   };
 }
@@ -50,7 +59,7 @@ export function placed(
  */
 export function inputOf(
   project: Pick<SliceProjectRow, 'objects' | 'choices'>,
-  plate: Pick<SlicePlateRow, 'spots' | 'material' | 'advanced'> | null | undefined,
+  plate: Pick<SlicePlateRow, 'spots' | 'choices' | 'advanced'> | null | undefined,
   limits: PrinterLimits,
 ): string {
   const spots = spotsOf(plate);

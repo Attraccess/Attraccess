@@ -5,17 +5,21 @@ import { PlusIcon } from 'lucide-react';
 import { usePrinterTranslations } from '../i18n';
 import { errorText } from '../shared/errorText';
 import { MODEL_ENDINGS } from './slicerApi';
+import { ToolButton } from './ToolButton';
 
 export function ModelButton({
   label,
   variant = 'secondary',
   accept = MODEL_ENDINGS,
+  isTool = false,
   onFile,
 }: {
   label: string;
   variant?: 'primary' | 'secondary';
   /** File name endings offered. */
   accept?: string[];
+  /** One of the tools over the plate: only its picture shows. */
+  isTool?: boolean;
   onFile: (file: File) => Promise<unknown>;
 }) {
   const { t, language } = usePrinterTranslations();
@@ -48,9 +52,18 @@ export function ModelButton({
           event.target.value = '';
         }}
       />
-      <Button variant={variant} onPress={() => input.current?.click()} isPending={busy}>
-        <PlusIcon className="pr:size-4" /> {label}
-      </Button>
+      {isTool ? (
+        <ToolButton
+          label={label}
+          icon={<PlusIcon className="pr:size-4.5" />}
+          onPress={() => input.current?.click()}
+          isPending={busy}
+        />
+      ) : (
+        <Button variant={variant} onPress={() => input.current?.click()} isPending={busy}>
+          <PlusIcon className="pr:size-4" /> {label}
+        </Button>
+      )}
       <StatusDialog
         isOpen={error !== null}
         onClose={() => setError(null)}

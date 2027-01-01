@@ -121,9 +121,10 @@ describe('control device node', () => {
 
   it('asks several parts side by side and counts the worst', async () => {
     const open: (() => void)[] = [];
+    const reasonText = { en: 'jammed', de: 'klemmt' };
     fake.answer = async ({ part }) => {
       await new Promise<void>((resolve) => open.push(resolve));
-      return part === 'main' ? { outcome: 'confirmed' } : { outcome: 'rejected', reason: 'jammed' };
+      return part === 'main' ? { outcome: 'confirmed' } : { outcome: 'rejected', reason: 'jammed', reasonText };
     };
     const failure = failureOf({ action: 'on', parts: ['main', 'input:0'] });
     await eventually(() => expect(open).toHaveLength(2));
@@ -133,9 +134,10 @@ describe('control device node', () => {
         part: null,
         outcome: 'rejected',
         reason: 'jammed',
+        reasonText,
         parts: [
           { part: 'main', outcome: 'confirmed' },
-          { part: 'input:0', outcome: 'rejected' },
+          { part: 'input:0', outcome: 'rejected', reasonText },
         ],
       },
     });

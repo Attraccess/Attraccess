@@ -1,8 +1,10 @@
 import {
   encodeSliceRequest,
+  OPTION_KEYS_PARAM,
   SLICER_PATHS,
   slicerCaCertificate,
   WARNINGS_HEADER,
+  type MachineOptions,
   type SliceHeader,
 } from '@attraccess/slicer-contract';
 import { existsSync, readFileSync } from 'node:fs';
@@ -86,7 +88,7 @@ describe('slicer sidecar', () => {
       expect((await bodyOf(response)).code).toBe('unauthorized');
     }
     expect((await post(request())).status).toBe(200);
-    expect(await (await get(SLICER_PATHS.version)).json()).toMatchObject({ orcaslicer: '2.5.4', contract: '1.0' });
+    expect(await (await get(SLICER_PATHS.version)).json()).toMatchObject({ orcaslicer: '2.5.4', contract: '1.1' });
   });
 
   it('offers single-nozzle printers with their processes and filaments', async () => {
@@ -105,10 +107,16 @@ describe('slicer sidecar', () => {
     expect(options).toEqual({
       processes: [{ name: 'Standard @Mini', layerHeight: 0.2 }],
       filaments: [
-        { name: 'Generic PETG @System', type: 'PETG' },
-        { name: 'PLA @Mini', type: 'PLA' },
+        { name: 'Generic PETG @Mini', type: 'PETG', filamentId: 'GFG99' },
+        { name: 'PLA @Mini', type: 'PLA', filamentId: null },
       ],
     });
+    const keys = `${OPTION_KEYS_PARAM}=wall_loops,filament_type,no_such_key`;
+    const valued = (await (
+      await get(`${SLICER_PATHS.options}?vendor=BBL&machine=Mini%200.4%20nozzle&${keys}`)
+    ).json()) as MachineOptions;
+    expect(valued.processes[0].values).toEqual({ wall_loops: '2' });
+    expect(valued.filaments[1].values).toEqual({ filament_type: ['PLA'] });
     expect((await get(`${SLICER_PATHS.options}?vendor=..&machine=x`)).status).toBe(422);
   });
 
