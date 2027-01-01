@@ -55,7 +55,7 @@ export function RolePermissionsOverview({ permissions, roles, isEditable }: Read
               </Button>
             </Disclosure.Heading>
             <Disclosure.Content>
-              <ul className="flex flex-col gap-2 pb-3 pl-3">
+              <ul className="flex flex-col gap-2 px-4 pt-1 pb-3">
                 {rows.map(({ permission, by }) => (
                   <li key={permission.key} className="flex items-start gap-2 text-sm" data-cy="user-role-permission">
                     {by.length > 0 ? (

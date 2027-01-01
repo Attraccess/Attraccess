@@ -123,7 +123,7 @@ export function GroupRow(props: Readonly<GroupRowProps>) {
                   {t(`status.${row.status}`)}
                 </Chip>
                 <span
-                  className="hidden h-1.5 w-24 overflow-hidden rounded-full bg-surface-tertiary @2xl:block"
+                  className="hidden h-1.5 w-24 overflow-hidden rounded-full bg-border @2xl:block"
                   aria-hidden="true"
                 >
                   <span
