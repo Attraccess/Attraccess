@@ -3,6 +3,7 @@ import { useTranslations, useUrlQuery } from '@attraccess/plugins-frontend-ui';
 import { useQueryClient } from '@tanstack/react-query';
 import { useGetCurrentKey, useGetFirstTimeSetupStatusKey, useVerifyEmail } from '@attraccess/react-query-client';
 import { Loading } from '../loading';
+import { useAuth } from '../../hooks/useAuth';
 import { DeadLinkNotice } from '../unauthorized/link-page/DeadLinkNotice';
 import { LinkPageHeading } from '../unauthorized/link-page/LinkPageHeading';
 import { LinkPageProblem } from '../unauthorized/link-page/LinkPageProblem';
@@ -17,6 +18,7 @@ export function VerifyEmail() {
   const [error, setError] = useState<Error | null>(null);
   const [isSuccess, setIsSuccess] = useState(false);
   const { t } = useTranslations({ en, de });
+  const { isAuthenticated } = useAuth();
 
   const token = useMemo(() => query.get('token'), [query]);
   const email = useMemo(() => query.get('email'), [query]);
@@ -25,6 +27,8 @@ export function VerifyEmail() {
   const didSendRequest = useRef(false);
 
   const verifyEmail = useVerifyEmail(undefined, {
+    // Offline it has to fail and say so, not spin until the browser is online again.
+    networkMode: 'always',
     onSuccess: () => {
       // Confirming the first administrator completes the setup. Reset, not just invalidate: the sign-in page redirects
       // to the setup on the cached answer, also while a newer one is still on its way.
@@ -63,7 +67,7 @@ export function VerifyEmail() {
     return (
       <div className="flex flex-col gap-4" data-cy="verify-email-success-card">
         <LinkPageHeading>{t('success.title')}</LinkPageHeading>
-        <p>{t('success.message')}</p>
+        <p>{t(isAuthenticated ? 'success.messageSignedIn' : 'success.message')}</p>
         <SignInButton data-cy="verify-email-success-login-button" />
       </div>
     );
@@ -71,7 +75,7 @@ export function VerifyEmail() {
 
   if (!token || !email || isDeadLinkError(error)) {
     return (
-      <DeadLinkNotice advice={t('deadLink.advice')}>
+      <DeadLinkNotice advice={t(isAuthenticated ? 'deadLink.adviceSignedIn' : 'deadLink.advice')}>
         <ResendVerificationLinkForm initialEmail={email ?? ''} />
       </DeadLinkNotice>
     );

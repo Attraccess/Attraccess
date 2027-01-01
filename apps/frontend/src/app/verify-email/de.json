@@ -2,15 +2,17 @@
   "title": "E-Mail-Adresse bestätigen",
   "success": {
     "title": "E-Mail-Adresse bestätigt",
-    "message": "Ihre E-Mail-Adresse wurde bestätigt. Sie können sich jetzt in Ihrem Konto anmelden."
+    "message": "Ihre E-Mail-Adresse wurde bestätigt. Sie können sich jetzt in Ihrem Konto anmelden.",
+    "messageSignedIn": "Ihre E-Mail-Adresse wurde bestätigt."
   },
   "deadLink": {
-    "advice": "Wenn Sie Ihre E-Mail-Adresse schon bestätigt haben, können Sie sich einfach anmelden. Andernfalls senden Sie sich einen neuen Link."
+    "advice": "Wenn Sie Ihre E-Mail-Adresse schon bestätigt haben, können Sie sich einfach anmelden. Andernfalls senden Sie sich einen neuen Link.",
+    "adviceSignedIn": "Sie sind angemeldet. Wenn der Link zu einer Adresse gehört, die noch nicht bestätigt ist, senden Sie einen neuen."
   },
   "resend": {
     "emailLabel": "E-Mail-Adresse",
     "button": "Neuen Link senden",
     "successTitle": "Link angefordert",
-    "successMessage": "Wenn ein Konto mit dieser E-Mail-Adresse existiert und noch nicht verifiziert ist, ist ein neuer Verifizierungslink unterwegs. Bitte überprüfen Sie Ihren Posteingang. Bitte warten Sie nach mehreren Anfragen eine Weile und verwenden Sie den neuesten Link, den Sie erhalten haben."
+    "successMessage": "Wenn ein Konto mit dieser E-Mail-Adresse existiert und noch nicht bestätigt ist, ist ein neuer Bestätigungslink unterwegs. Bitte überprüfen Sie Ihren Posteingang. Bitte warten Sie nach mehreren Anfragen eine Weile und verwenden Sie den neuesten Link, den Sie erhalten haben."
   }
 }

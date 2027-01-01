@@ -1,8 +1,8 @@
 import '@testing-library/jest-dom/vitest';
 import { useTranslationState } from '@attraccess/plugins-frontend-ui';
-import { cleanup, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { useMutation } from '@tanstack/react-query';
+import { QueryClient, useMutation, useQueryClient } from '@tanstack/react-query';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Route } from 'react-router-dom';
 import { ResetPassword } from './resetPassword';
@@ -25,13 +25,27 @@ vi.mock('@attraccess/react-query-client', async (original) => ({
 const NEW_PASSWORD = 'Correct-Hummingbird-9!plate';
 const DEAD = 'This link no longer works';
 
+let queryClient: QueryClient;
+function QueryClientProbe() {
+  queryClient = useQueryClient();
+  return null;
+}
+
 function open(search = 'userId=7&token=secret') {
   return render(
     <TestWrapper
       initialRoute={`/reset-password?${search}`}
       routes={
         <>
-          <Route path="/reset-password" element={<ResetPassword />} />
+          <Route
+            path="/reset-password"
+            element={
+              <>
+                <ResetPassword />
+                <QueryClientProbe />
+              </>
+            }
+          />
           <Route path="/forgot-password" element={<p>forgot password page</p>} />
           <Route path="/" element={<p>sign-in page</p>} />
         </>
@@ -136,6 +150,17 @@ describe('ResetPassword', () => {
     expect(screen.getByText('sign-in page')).toBeInTheDocument();
   });
 
+  it('does not ask about the used-up link again when the ended session drops the answers', async () => {
+    open();
+    await submit();
+    await waitFor(() => expect(heading()).toEqual([en.success.title]));
+    expect(screen.getByRole('heading', { level: 1 })).toHaveFocus();
+
+    await act(() => queryClient.resetQueries());
+
+    expect(api.check).toHaveBeenCalledTimes(1);
+  });
+
   it('sends nothing while the two passwords differ', async () => {
     open();
     await submit(`${NEW_PASSWORD}x`);
@@ -161,6 +186,20 @@ describe('ResetPassword', () => {
 
     expect(await screen.findByRole('alert')).toHaveTextContent('server could not be reached');
     expect(screen.getByLabelText(en.inputs.password, { selector: 'input' })).toHaveValue(NEW_PASSWORD);
+  });
+
+  it('scrolls the failure into view, also where the browser answers that with a promise', async () => {
+    const scrollIntoView = vi.fn(() => Promise.resolve());
+    HTMLElement.prototype.scrollIntoView = scrollIntoView;
+    api.change.mockRejectedValue(new TypeError('Failed to fetch'));
+    open();
+    await submit();
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('server could not be reached');
+    expect(scrollIntoView).toHaveBeenCalledWith({ block: 'nearest' });
+    // A returned promise would crash here, when React runs it as the clean-up.
+    cleanup();
+    delete (HTMLElement.prototype as Partial<HTMLElement>).scrollIntoView;
   });
 
   it('speaks German', async () => {

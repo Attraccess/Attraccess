@@ -34,7 +34,7 @@ afterEach(() => {
 it('shows the form under its own heading and leads back to sign-in', async () => {
   open();
 
-  expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Password Reset');
+  expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Password reset');
   await userEvent.setup().click(screen.getByRole('button', { name: 'Back to sign in' }));
   expect(screen.getByText('start page')).toBeInTheDocument();
 });

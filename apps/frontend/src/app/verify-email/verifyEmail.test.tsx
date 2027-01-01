@@ -4,7 +4,7 @@ import { useTranslationState } from '@attraccess/plugins-frontend-ui';
 import { cleanup, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
-import { QueryClient, QueryClientProvider, useMutation, useQuery } from '@tanstack/react-query';
+import { onlineManager, QueryClient, QueryClientProvider, useMutation, useQuery } from '@tanstack/react-query';
 import { Providers } from '@attraccess/ui';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { VerifyEmail } from './index';
@@ -12,13 +12,13 @@ import { refusal } from '../../test-utils/linkPage';
 import en from './en.json';
 import de from './de.json';
 
-const api = vi.hoisted(() => ({ verify: vi.fn(), resend: vi.fn() }));
+const api = vi.hoisted(() => ({ verify: vi.fn(), resend: vi.fn(), signedIn: false }));
 
-vi.mock('../../hooks/useAuth', () => ({ useAuth: () => ({ isAuthenticated: false }) }));
+vi.mock('../../hooks/useAuth', () => ({ useAuth: () => ({ isAuthenticated: api.signedIn }) }));
 vi.mock('@attraccess/react-query-client', async (original) => ({
   ...(await original<typeof import('@attraccess/react-query-client')>()),
   useVerifyEmail: (_key: unknown, options: object) => useMutation({ mutationFn: api.verify, ...options }),
-  useResendVerificationEmail: () => useMutation({ mutationFn: api.resend }),
+  useResendVerificationEmail: (_key: unknown, options: object) => useMutation({ mutationFn: api.resend, ...options }),
 }));
 
 const DEAD = 'This link no longer works';
@@ -58,10 +58,12 @@ const heading = () => screen.getAllByRole('heading', { level: 1 }).map((h1) => h
 beforeEach(() => {
   api.verify.mockReset().mockResolvedValue({ message: 'ok' });
   api.resend.mockReset().mockResolvedValue({ message: 'OK' });
+  api.signedIn = false;
 });
 
 afterEach(() => {
   useTranslationState.getState().setLanguage('en');
+  onlineManager.setOnline(true);
   cleanup();
 });
 
@@ -134,6 +136,51 @@ describe('VerifyEmail', () => {
     await userEvent.setup().click(screen.getByRole('button', { name: 'Try again' }));
     expect(await screen.findByText(en.success.message)).toBeInTheDocument();
     expect(api.verify).toHaveBeenCalledTimes(2);
+  });
+
+  it('sends the new link on Enter, once, and moves the focus to the answer', async () => {
+    open('');
+    const user = userEvent.setup();
+
+    await user.type(screen.getByLabelText(en.resend.emailLabel), 'alex@example.test{Enter}{Enter}');
+
+    const answer = await screen.findByRole('status');
+    expect(api.resend).toHaveBeenCalledTimes(1);
+    expect(answer.parentElement).toHaveFocus();
+  });
+
+  it('does not blame the server for an address it refuses', async () => {
+    api.resend.mockRejectedValue(refusal(400, 'email must be an email'));
+    open('');
+
+    await userEvent.setup().type(screen.getByLabelText(en.resend.emailLabel), 'a@b.c{Enter}');
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(/was not accepted/);
+    expect(screen.getByRole('alert')).not.toHaveTextContent(/could not be reached/);
+  });
+
+  it('names no waiting time when a 429 comes without one', async () => {
+    api.verify.mockRejectedValue(refusal(429, 'Too Many Requests'));
+    open();
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Please wait a while before trying again.');
+  });
+
+  it('tries while offline instead of spinning until the browser is back', async () => {
+    onlineManager.setOnline(false);
+    api.verify.mockRejectedValue(new TypeError('Failed to fetch'));
+    open();
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(/server could not be reached/);
+    expect(screen.getByRole('heading', { level: 1 })).toHaveFocus();
+  });
+
+  it('does not tell a signed-in visitor to sign in', async () => {
+    api.signedIn = true;
+    open();
+
+    expect(await screen.findByText(en.success.messageSignedIn)).toBeInTheDocument();
+    expect(screen.queryByText(en.success.message)).not.toBeInTheDocument();
   });
 
   it('speaks German', async () => {

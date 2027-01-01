@@ -11,10 +11,10 @@ import { refusal } from '../../test-utils/linkPage';
 import en from './en.json';
 import de from './de.json';
 
-const api = vi.hoisted(() => ({ check: vi.fn(), accept: vi.fn(), login: vi.fn() }));
+const api = vi.hoisted(() => ({ check: vi.fn(), accept: vi.fn(), login: vi.fn(), signedIn: false }));
 
 vi.mock('../../hooks/useAuth', () => ({
-  useAuth: () => ({ isAuthenticated: false }),
+  useAuth: () => ({ isAuthenticated: api.signedIn }),
   useLogin: () => ({ mutate: api.login }),
 }));
 vi.mock('@attraccess/react-query-client', async (original) => ({
@@ -56,6 +56,7 @@ beforeEach(() => {
   api.check.mockReset().mockResolvedValue({ data: account });
   api.accept.mockReset().mockResolvedValue({ username: 'alex' });
   api.login.mockReset();
+  api.signedIn = false;
 });
 
 afterEach(() => {
@@ -98,6 +99,15 @@ describe('AcceptInvitation', () => {
 
     await userEvent.setup().click(screen.getByRole('button', { name: en.deadLink.forgotPassword }));
     expect(screen.getByText('forgot password page')).toBeInTheDocument();
+  });
+
+  it('does not point a signed-in visitor at a button that is not there', async () => {
+    api.signedIn = true;
+    open('');
+
+    expect(screen.getByText(en.deadLink.adviceSignedIn)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Open Attraccess' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: en.deadLink.forgotPassword })).not.toBeInTheDocument();
   });
 
   it('replaces the form when the link is refused on submitting', async () => {

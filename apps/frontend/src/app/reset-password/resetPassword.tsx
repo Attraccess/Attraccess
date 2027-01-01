@@ -44,20 +44,9 @@ export function ResetPassword() {
   }, [query]);
   const link = token && userId ? { token, userId } : null;
 
-  const check = useLinkCheck(
-    ['password-reset', String(userId), String(token)],
-    link &&
-      (async () => {
-        const { data } = await checkPasswordResetToken({
-          path: { userId: link.userId },
-          body: { token: link.token },
-          throwOnError: true,
-        });
-        return data;
-      }),
-  );
-
   const change = useChangePasswordViaResetToken(undefined, {
+    // Offline it has to fail and say so, not wait and send itself later.
+    networkMode: 'always',
     onSuccess: () => {
       // The change ends every session of the account.
       queryClient.invalidateQueries({ queryKey: [useGetCurrentKey] });
@@ -74,6 +63,21 @@ export function ResetPassword() {
       isSending.current = false;
     },
   });
+
+  const check = useLinkCheck(
+    ['password-reset', String(userId), String(token)],
+    // Not after the change: it ends the session, which drops the answer, and the link is used up by then.
+    link && !change.isSuccess
+      ? async () => {
+          const { data } = await checkPasswordResetToken({
+            path: { userId: link.userId },
+            body: { token: link.token },
+            throwOnError: true,
+          });
+          return data;
+        }
+      : null,
+  );
 
   const submit = () => {
     if (!link || isSending.current || password !== confirmPassword) return;

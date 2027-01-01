@@ -48,6 +48,8 @@ export function AcceptInvitation() {
   );
 
   const accept = useAcceptInvitation(undefined, {
+    // Offline it has to fail and say so, not wait and send itself later.
+    networkMode: 'always',
     onSuccess: (user) => {
       toast.success({
         title: t('success.title'),
@@ -87,7 +89,7 @@ export function AcceptInvitation() {
   if (!link || diedWhileOpen || isDeadLinkError(check.error)) {
     return (
       <DeadLinkNotice
-        advice={t('deadLink.advice')}
+        advice={t(isAuthenticated ? 'deadLink.adviceSignedIn' : 'deadLink.advice')}
         secondaryAction={isAuthenticated ? undefined : { label: t('deadLink.forgotPassword'), to: '/forgot-password' }}
       />
     );
@@ -137,7 +139,7 @@ export function AcceptInvitation() {
 
         {submitError && <LinkProblemAlert error={submitError} />}
 
-        <Button variant="primary" isPending={accept.isPending} type="submit">
+        <Button variant="primary" className="w-full mt-2" isPending={accept.isPending} type="submit">
           {t('actions.acceptInvitation')}
         </Button>
       </Form>

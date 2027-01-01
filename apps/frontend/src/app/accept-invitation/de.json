@@ -21,6 +21,7 @@
   },
   "deadLink": {
     "advice": "Wenn Sie schon ein Passwort gewählt haben, melden Sie sich an. Andernfalls nutzen Sie „Passwort vergessen?“. Wenn bei der Anmeldung danach „E-Mail nicht verifiziert“ erscheint, fordern Sie dort einen neuen Link an. Wurde der Link abgeschnitten, öffnen Sie ihn erneut aus der E-Mail oder bitten Sie um eine neue Einladung.",
+    "adviceSignedIn": "Sie sind angemeldet. War diese Einladung für ein anderes Konto gedacht, melden Sie sich ab und nutzen Sie „Passwort vergessen?“, oder bitten Sie um eine neue Einladung.",
     "forgotPassword": "Passwort vergessen?"
   }
 }
