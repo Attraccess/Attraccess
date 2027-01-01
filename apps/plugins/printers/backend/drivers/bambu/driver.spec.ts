@@ -77,6 +77,28 @@ describe('bambu driver', () => {
     expect(snapshot().remainingSeconds).toBeNull();
   });
 
+  it('calls a cancelled print cancelled although an old serious message still stands', async () => {
+    const old = { attr: 0x0c00_0100, code: 0x0002_001b };
+    await ready();
+    fake.push({ hms: [old] });
+    fake.print({ fileName: 'a.gcode' });
+    await until(() => snapshot().state === 'printing', 'printing');
+    fake.push({ gcode_state: 'FAILED', print_error: 0 });
+    await until(() => snapshot().state === 'cancelled' || snapshot().state === 'failed', 'ended');
+    expect(snapshot().state).toBe('cancelled');
+  });
+
+  it('calls a print failed when a serious message came up while it ran', async () => {
+    await ready();
+    fake.print({ fileName: 'a.gcode' });
+    await until(() => snapshot().state === 'printing', 'printing');
+    fake.push({ gcode_state: 'FAILED', print_error: 0, hms: [{ attr: 0x0300_0100, code: 0x0001_0001 }] });
+    await until(() => snapshot().state === 'cancelled' || snapshot().state === 'failed', 'ended');
+    fake.push({ mc_percent: 1 });
+    await until(() => snapshot().progress === 1, 'next report');
+    expect(snapshot().state).toBe('failed');
+  });
+
   it('keeps a finished job until the next one', async () => {
     await ready();
     fake.print({ fileName: 'a.gcode' });
@@ -126,7 +148,7 @@ describe('bambu driver', () => {
   it('tells a refused and an unanswered command apart', async () => {
     const opened = await ready();
     fake.answer = { result: 'fail', reason: 'busy' };
-    expect(await opened.execute({ type: 'pause' })).toEqual({ outcome: 'rejected', reason: 'busy' });
+    expect(await opened.execute({ type: 'pause' })).toEqual({ outcome: 'rejected' });
     fake.answer = null;
     expect((await opened.execute({ type: 'pause' })).outcome).toBe('unconfirmed');
     expect(fake.requests.filter((item) => item.body['command'] === 'pause')).toHaveLength(2);
@@ -189,6 +211,18 @@ describe('bambu driver', () => {
       { slot: 1, name: 'Slot 2', type: null, color: null, loaded: false },
       { slot: 254, name: 'External spool', type: 'PLA', color: '#ffffff', loaded: true },
     ]);
+  });
+
+  it('tells the nozzle that is fitted, and nothing that cannot be one', async () => {
+    await ready();
+    expect(snapshot().nozzleDiameter).toBeNull();
+    // As the H2 series says it.
+    fake.push({ device: { nozzle: { info: [{ id: 0, diameter: 0.6 }] } } });
+    await until(() => snapshot().nozzleDiameter === 0.6, '0.6 mm');
+    fake.push({ nozzle_diameter: '0.4' });
+    await until(() => snapshot().nozzleDiameter === 0.4, '0.4 mm');
+    fake.push({ nozzle_diameter: '40' });
+    await until(() => snapshot().nozzleDiameter === null, 'nothing');
   });
 
   it('goes offline after silence', async () => {

@@ -14,7 +14,7 @@ import { driverById } from '../drivers/registry';
 import { MANAGE_PRINTERS } from '../permissions';
 import { PrinterStore } from '../printers/store';
 import { atomically } from '../slicer/atomically';
-import { FileReadiness, Lookup, type Offered, type Whose } from '../slicer/readiness.service';
+import { FileReadiness, Lookup, markOf, type Made, type Offered, type Whose } from '../slicer/readiness.service';
 import type { FileRow, PrinterRow } from '../storage';
 import { platesOf, type StoredPlate } from './plates-of';
 import { requireRoom } from './quota';
@@ -37,6 +37,7 @@ export interface Result {
   slotMapping: number[] | null;
   input: string;
   setup: string;
+  made: Made;
 }
 
 /** The printers there are, for asking about many files where else they are offered. */
@@ -111,7 +112,7 @@ export class PrinterFiles {
         if (sizeBytes === 0) throw new PrinterFailure('file_empty');
         return await this.keep(temporary, sizeBytes, name, {
           printerIds,
-          row: { printerId: home.id, userId, projectId: null, input: null, setup: null, slotMapping: null },
+          row: { printerId: home.id, userId, projectId: null, input: null, setup: null, made: null, slotMapping: null },
           room: (scope) => requireRoom(this.store, userId, { bytes: sizeBytes, items: 1 }, { scope }),
         });
       } finally {
@@ -178,7 +179,7 @@ export class PrinterFiles {
       then,
     }: {
       printerIds: readonly number[];
-      row: Pick<FileRow, 'printerId' | 'userId' | 'projectId' | 'input' | 'setup' | 'slotMapping'>;
+      row: Pick<FileRow, 'printerId' | 'userId' | 'projectId' | 'input' | 'setup' | 'made' | 'slotMapping'>;
       preview?: Buffer;
       /** Refuses what there is no room for, in the transaction that stores it. */
       room: (scope: PluginTransactionScope) => Promise<void>;
@@ -263,7 +264,7 @@ export class PrinterFiles {
       file.projectId !== null &&
       file.printerId !== printer.id &&
       (whose === null || file.userId === (typeof whose === 'number' ? whose : whose.maintainer)) &&
-      (await this.readiness.setupOf(printer)).hash === file.setup;
+      (await this.readiness.makes(markOf(file), printer));
     throw new PrinterFailure(lapsed ? 'file_outdated' : 'file_missing');
   }
 
@@ -273,7 +274,7 @@ export class PrinterFiles {
    * another matter: there it may be the wrong one.
    */
   async stillFits(printer: PrinterRow, file: FileRow): Promise<boolean> {
-    if (file.projectId !== null) return (await this.readiness.setupOf(printer)).hash === file.setup;
+    if (file.projectId !== null) return this.readiness.makes(markOf(file), printer);
     // The links first: a file that is deleted in between was still offered here, or is found to be gone.
     if ((await this.printersOf(file.id)).includes(printer.id)) return true;
     return (await this.store.tables.files.get(file.id)) === null;

@@ -1,6 +1,8 @@
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter, useNavigate } from 'react-router-dom';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { usePtrStore } from '../../stores/ptr.store';
+import { useToastPlacementStore } from '../../stores/toastPlacement.store';
 import { Layout } from './layout';
 const state = vi.hoisted(() => ({
   authenticated: true,
@@ -120,6 +122,25 @@ it('keeps the mobile bars out of the unauthenticated layout below md', () => {
   expect(screen.getByText('Page contents')).toBeTruthy();
   expect(screen.queryByText('Mobile app bar')).toBeNull();
   expect(screen.queryByText('Mobile navigation')).toBeNull();
+});
+it('leaves a page of full height its own scrolling, and pulling it down does not reload it', () => {
+  const page = (isFullHeight: boolean) => (
+    <MemoryRouter>
+      <Layout isFullHeight={isFullHeight}>
+        <p>Editor</p>
+      </Layout>
+    </MemoryRouter>
+  );
+  const { rerender } = render(page(true));
+  expect(screen.getByRole('main')).toHaveClass('overflow-hidden');
+  expect(screen.getByRole('main')).not.toHaveClass('p-4');
+  expect(usePtrStore.getState().pullToRefreshIsEnabled).toBe(false);
+  // Its buttons are where toasts would lie.
+  expect(useToastPlacementStore.getState().isBottomTaken).toBe(true);
+  rerender(page(false));
+  expect(screen.getByRole('main')).toHaveClass('overflow-auto', 'p-4');
+  expect(usePtrStore.getState().pullToRefreshIsEnabled).toBe(true);
+  expect(useToastPlacementStore.getState().isBottomTaken).toBe(false);
 });
 it('persists the desktop sidebar collapse', () => {
   const view = open();

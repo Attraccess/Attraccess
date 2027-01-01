@@ -1,7 +1,7 @@
 import type { DeviceObserver } from '@attraccess/plugins-backend-sdk';
 import { PrinterRig } from '../testing/rig.test-utils';
 import { readingOf } from './readings';
-import { offlineSnapshot } from '../drivers/contract';
+import { sameText, offlineSnapshot } from '../drivers/contract';
 import { reachable } from '../testing/fake-brand.test-utils';
 
 const observer = () => ({
@@ -77,10 +77,28 @@ describe('the printer as a device', () => {
     };
     for (const code of ['developer_mode_required', 'busy', 'no_job', 'auth_failed', 'status_409'])
       expect(await reasonFor('refused', code)).toMatch(/^[A-Z].* .*[.]$/);
+    // In both languages for the Devices page.
+    device.result = { outcome: 'refused', reason: 'busy' };
+    const request = { deviceId: String(id), part: 'main', action: 'pause', arguments: {} };
+    const { reason, reasonText } = await rig.provider.execute(request as never);
+    expect(reasonText?.en).toBe(reason);
+    expect(reasonText?.de).toMatch(/Drucker/);
     expect(await reasonFor('refused', 'not_supported')).toBe('unsupported_feature');
     expect(await reasonFor('unreachable', 'closed')).toBe('device_unreachable');
     expect(await reasonFor('rejected', 'rejected')).toBeNull();
     expect(await reasonFor('rejected', 'no space left')).toBe('no space left');
+  });
+
+  it('passes on what the printer itself said, in both languages', async () => {
+    const { id, device } = await rig.addPrinter();
+    device.report({});
+    const text = { en: 'The path is wrong.', de: 'Der Pfad ist falsch.' };
+    device.result = { outcome: 'rejected', refusal: { code: '0500-4002', text, url: text } };
+    const request = { deviceId: String(id), part: 'main', action: 'pause', arguments: {} };
+    const { outcome, reason, reasonText } = await rig.provider.execute(request as never);
+    expect([outcome, reason]).toEqual(['rejected', reasonText?.en]);
+    expect(reasonText?.en).toContain(text.en);
+    expect(reasonText?.de).toContain(text.de);
   });
 
   it('tells an observer about going offline, coming back and new errors', async () => {
@@ -92,7 +110,7 @@ describe('the printer as a device', () => {
     await flush();
     expect(seen.snapshot).toHaveBeenCalledTimes(1);
 
-    const fault = { code: 'f1', severity: 'serious' as const, text: 'Jam' };
+    const fault = { code: 'f1', severity: 'serious' as const, text: sameText('Jam') };
     device.report({ faults: [fault], state: 'error' });
     await flush();
     expect(seen.device).toHaveBeenCalled();
@@ -131,7 +149,7 @@ describe('the printer as a device', () => {
       job: { id: null, fileName: 'a.gcode', filePath: null },
       temperatures: { nozzle: 200, nozzleTarget: null, bed: 60, bedTarget: null, chamber: 30 },
       light: false,
-      faults: [{ code: 'x', severity: 'warning', text: 'Low' }],
+      faults: [{ code: 'x', severity: 'warning', text: sameText('Low') }],
     });
     const read = (key: string) => readingOf(key, snapshot, counters, now);
     for (const key of [

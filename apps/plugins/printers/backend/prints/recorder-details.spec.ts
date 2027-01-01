@@ -1,3 +1,4 @@
+import { sameText } from '../drivers/contract';
 import { SESSION_GRACE_MS } from '../constants';
 import type { PrinterSnapshot } from '../drivers/contract';
 import { PrinterRig } from '../testing/rig.test-utils';
@@ -102,7 +103,7 @@ describe('details of print records', () => {
   });
 
   it('tells of a pause only when the printer had a reason', async () => {
-    const old = { code: 'old', severity: 'warning' as const, text: 'Clean the rods' };
+    const old = { code: 'old', severity: 'warning' as const, text: sameText('Clean the rods') };
     await says({ faults: [old] });
     rig.startSession(7);
     rig.passes(600);
@@ -111,9 +112,12 @@ describe('details of print records', () => {
     // Somebody paused it; the reminder has stood for long.
     expect(bodies()).toEqual([]);
     await says({ state: 'printing' });
-    await says({ state: 'paused', faults: [old, { code: 'new', severity: 'warning', text: 'Out of filament' }] }, 60);
+    await says(
+      { state: 'paused', faults: [old, { code: 'new', severity: 'warning', text: sameText('Out of filament') }] },
+      60,
+    );
     expect(bodies()).toEqual([expect.stringContaining('Out of filament')]);
-    await says({ state: 'failed', faults: [{ code: 'end', severity: 'warning', text: 'Gave up' }] });
+    await says({ state: 'failed', faults: [{ code: 'end', severity: 'warning', text: sameText('Gave up') }] });
     expect(bodies()).toHaveLength(2);
     // The second message must not replace the first one.
     const keys = rig.dispatch.mock.calls.map(([request]) => (request as { dedupeKey: string }).dedupeKey);
@@ -178,7 +182,7 @@ describe('details of print records', () => {
     rig.passes(600);
     await starts('part.gcode');
     await says({ state: 'paused' }, 60);
-    const fault = (code: string) => ({ code, severity: 'serious' as const, text: `Fault ${code}` });
+    const fault = (code: string) => ({ code, severity: 'serious' as const, text: sameText(`Fault ${code}`) });
     await says({ faults: [fault('a')] }, 1);
     await says({ faults: [fault('a'), fault('b')] }, 1);
     expect(bodies()).toEqual([expect.stringContaining('Fault a')]);

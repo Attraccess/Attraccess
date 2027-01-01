@@ -2,25 +2,52 @@
 // print on the web and at a reader, and the slicer pages all ask here.
 import { Inject, Injectable } from '@nestjs/common';
 import type { PluginTransactionScope } from '@attraccess/plugins-backend-sdk';
-import { NO_LIMITS, type PrinterLimits } from '../../shared/slicer/options';
-import type { OutdatedReason, SlicingSetup } from '../../shared/slicer/types';
+import { NO_LIMITS, type PlateType, type PrinterLimits } from '../../shared/slicer/options';
+import { profileKey, type OutdatedReason, type Quality, type SlicingSetup } from '../../shared/slicer/types';
 import { driverById } from '../drivers/registry';
 import { PrinterStore } from '../printers/store';
 import type { FileRow, PrinterRow, SlicePlateRow, SliceProjectRow } from '../storage';
 import { hashOf } from './fingerprint';
-import { inputOf } from './plates';
+import { inputOf, printerChoicesOf } from './plates';
 import type { MachineCache } from './profiles.service';
 
 export interface PrinterSetup {
-  /** Stands for the printer's profiles and the kind of file it takes; null: it cannot slice. `setup` with no hash:
-   * one of its profiles is gone. */
-  hash: string | null;
-  limits: PrinterLimits;
+  /**
+   * Stands, by the key of each offered nozzle, for its printer profile and the kind of file the printer takes. A
+   * result is made for one of them.
+   */
+  hashes: Record<string, string>;
+  /** Without what a removed profile was needed for; null: the printer cannot slice. */
   setup: SlicingSetup | null;
+  /** A profile it slices with was removed. */
+  profileMissing: boolean;
   machine: MachineCache | null;
   membersMaySlice: boolean;
   membersAdvanced: boolean;
 }
+
+/** What a result was sliced with, by the keys its printer offers it under. */
+export interface Made {
+  nozzle: string;
+  plate: PlateType;
+  process: string;
+  /** The quality the process stands for; null: it was chosen itself. */
+  quality: Quality | null;
+  filaments: string[];
+}
+
+/** What tells whether a slice still is what would be made now. `made`: null while it is not finished. */
+export interface SliceMark {
+  input: string | null;
+  setup: string | null;
+  made: Made | null;
+}
+
+export const markOf = (file: Pick<FileRow, 'input' | 'setup' | 'made'>): SliceMark => ({
+  input: file.input,
+  setup: file.setup,
+  made: (file.made ?? null) as Made | null,
+});
 
 /** A file as one printer offers it. */
 export interface Offered {
@@ -37,11 +64,18 @@ export type Whose = number | null | { maintainer: number };
 
 const BATCH = 200;
 
-/** The imported profiles a setup is made of. They never change, but a manager can remove one. */
-export const importedIds = (setup: SlicingSetup): number[] =>
-  [setup.machine, ...setup.materials.map((item) => item.profile), ...Object.values(setup.processes)].flatMap((ref) =>
-    ref.source === 'imported' ? [ref.id] : [],
-  );
+const importedId = (key: string): number | null => {
+  const id = /^imported:(\d+)$/.exec(key)?.[1];
+  return id === undefined ? null : Number(id);
+};
+
+/** The nozzle that is sliced for, or the usual one when the chosen one is not offered. */
+export const nozzleOf = (setup: SlicingSetup, chosen: string | null): string =>
+  setup.nozzles.some(({ machine }) => profileKey(machine) === chosen) ? (chosen as string) : setup.nozzle;
+
+/** The limits of the nozzle that is meant. */
+export const limitsOn = ({ setup, machine }: PrinterSetup, nozzle: string | null): PrinterLimits =>
+  (setup && machine?.[nozzleOf(setup, nozzle)]?.limits) || NO_LIMITS;
 
 const ownerIn = (whose: number | { maintainer: number }): number =>
   typeof whose === 'number' ? whose : whose.maintainer;
@@ -57,6 +91,8 @@ export class Lookup {
   readonly setups = new Map<number, Promise<PrinterSetup>>();
   readonly projects = new Map<number, Promise<SliceProjectRow | null>>();
   readonly plates = new Map<number, Promise<SlicePlateRow[]>>();
+  /** Which imported profiles exist. They never change, but a manager can remove one. */
+  readonly imported = new Map<number, Promise<boolean>>();
 
   constructor(scope?: PluginTransactionScope) {
     this.options = { scope };
@@ -77,23 +113,77 @@ export class FileReadiness {
     return known;
   }
 
-  private async readSetup(printer: PrinterRow, { options }: Lookup): Promise<PrinterSetup> {
-    const row = await this.tables.printerSlicing.get(printer.id, options);
+  private async readSetup(printer: PrinterRow, lookup: Lookup): Promise<PrinterSetup> {
+    const row = await this.tables.printerSlicing.get(printer.id, lookup.options);
     const setup = (row?.setup ?? null) as SlicingSetup | null;
     const machine = (row?.machine ?? null) as MachineCache | null;
     const members = {
       membersMaySlice: row?.membersMaySlice !== false,
       membersAdvanced: row?.membersAdvanced !== false,
     };
-    if (!setup || !machine || !driverById(printer.driver))
-      return { ...members, hash: null, limits: NO_LIMITS, setup: null, machine: null };
-    const used = importedIds(setup);
-    const rows = used.length ? await this.tables.slicerProfiles.find({ where: { id: { in: used } } }, options) : [];
-    const existing = new Set(rows.map((item) => item.id));
-    const removed = used.filter((id) => !existing.has(id));
-    // Without one of its profiles the printer cannot slice, and no result is what it would make now.
-    const hash = removed.length ? null : hashOf({ setup, machine, removed, output: outputOf(printer) });
-    return { ...members, hash, limits: machine.limits ?? NO_LIMITS, setup, machine };
+    const none = { ...members, hashes: {}, setup: null, machine: null };
+    if (!setup || !machine || !driverById(printer.driver)) return { ...none, profileMissing: false };
+    // Without one of its profiles a nozzle cannot be sliced for, and no result is what it would make now.
+    const isThere = async (keys: readonly string[]) =>
+      (await Promise.all(keys.map((key) => this.exists(key, lookup)))).every(Boolean);
+    const nozzles: SlicingSetup['nozzles'] = [];
+    for (const nozzle of setup.nozzles)
+      if (await isThere([nozzle.machine, ...Object.values(nozzle.processes)].map(profileKey))) nozzles.push(nozzle);
+    const filaments: string[] = [];
+    for (const key of setup.filaments ?? []) if (await this.exists(key, lookup)) filaments.push(key);
+    const profileMissing = nozzles.length < setup.nozzles.length || filaments.length < (setup.filaments?.length ?? 0);
+    if (nozzles.length === 0 || (setup.filaments && filaments.length === 0)) return { ...none, profileMissing };
+    const keys = nozzles.map((nozzle) => profileKey(nozzle.machine));
+    return {
+      ...members,
+      hashes: Object.fromEntries(
+        nozzles.map((nozzle, index) => [keys[index], hashOf({ machine: nozzle.machine, output: outputOf(printer) })]),
+      ),
+      setup: {
+        ...setup,
+        nozzles,
+        nozzle: keys.includes(setup.nozzle) ? setup.nozzle : keys[0],
+        filaments: setup.filaments && filaments,
+      },
+      machine,
+      profileMissing,
+    };
+  }
+
+  /** Whether the profile of this key is still there; those of OrcaSlicer always are. */
+  private exists(key: string, { imported, options }: Lookup): Promise<boolean> {
+    const id = importedId(key);
+    if (id === null) return Promise.resolve(true);
+    let known = imported.get(id);
+    if (!known)
+      imported.set(id, (known = this.tables.slicerProfiles.count({ id }, options).then((count) => count > 0)));
+    return known;
+  }
+
+  /** Whether the printer offers everything a slice was made with, and would still make it that way. */
+  async makes({ setup: hash, made }: SliceMark, printer: PrinterRow, lookup = new Lookup()): Promise<boolean> {
+    const { hashes, setup } = await this.setupOf(printer, lookup);
+    if (!setup || hash === null || !Object.values(hashes).includes(hash)) return false;
+    if (!made) return true;
+    const nozzle = setup.nozzles.find(({ machine }) => profileKey(machine) === made.nozzle);
+    if (!nozzle || hashes[made.nozzle] !== hash || !setup.plates.includes(made.plate)) return false;
+    if (made.quality && profileKey(nozzle.processes[made.quality]) !== made.process) return false;
+    if (setup.filaments && !made.filaments.every((key) => setup.filaments?.includes(key))) return false;
+    for (const key of [made.process, ...made.filaments]) if (!(await this.exists(key, lookup))) return false;
+    return true;
+  }
+
+  /** What changed since a slice of the file was made for this printer; null: nothing that matters. */
+  async changedSince(
+    mark: SliceMark,
+    project: SliceProjectRow,
+    printer: PrinterRow,
+    lookup = new Lookup(),
+  ): Promise<OutdatedReason | null> {
+    if (!(await this.makes(mark, printer, lookup))) return 'printer';
+    const plate = (await this.plates(project.id, lookup)).find((item) => item.printerId === printer.id);
+    const limits = limitsOn(await this.setupOf(printer, lookup), printerChoicesOf(plate).nozzle);
+    return mark.input === inputOf(project, plate, limits) ? null : 'model';
   }
 
   project(id: number, lookup = new Lookup()): Promise<SliceProjectRow | null> {
@@ -133,20 +223,17 @@ export class FileReadiness {
   async outdated(file: FileRow, printer: PrinterRow, lookup = new Lookup()): Promise<OutdatedReason | null> {
     const project = await this.project(file.projectId as number, lookup);
     if (!project) return 'model';
-    const { hash, limits } = await this.setupOf(printer, lookup);
-    if (file.setup !== hash) return 'printer';
-    const plate = (await this.plates(project.id, lookup)).find((item) => item.printerId === printer.id);
-    return file.input === inputOf(project, plate, limits) ? null : 'model';
+    return this.changedSince(markOf(file), project, printer, lookup);
   }
 
   /**
-   * Whether a result of another printer counts for this one: the file was never set up here, both printers slice with
-   * the same setup and the result still is what its own printer would make now.
+   * Whether a result of another printer counts for this one: the file was never set up here, this printer
+   * offers all it was made with and the result still is what its own printer would make now.
    */
   async servesAs(file: FileRow, printer: PrinterRow, lookup = new Lookup()): Promise<boolean> {
     if (file.projectId === null || file.printerId === printer.id) return false;
     if ((await this.plates(file.projectId, lookup)).some((item) => item.printerId === printer.id)) return false;
-    if ((await this.setupOf(printer, lookup)).hash !== file.setup) return false;
+    if (!(await this.makes(markOf(file), printer, lookup))) return false;
     const own = await this.printer(file.printerId, lookup);
     return !!own && (await this.outdated(file, own, lookup)) === null;
   }
@@ -187,10 +274,10 @@ export class FileReadiness {
     const offered: Offered[] = [];
     for (const file of found.values())
       offered.push({ file, outdated: file.projectId === null ? null : await this.outdated(file, printer, lookup) });
-    const { hash } = await this.setupOf(printer, lookup);
-    if (hash) {
+    const hashes = Object.values((await this.setupOf(printer, lookup)).hashes);
+    if (hashes.length > 0) {
       const alike = await this.tables.files.find({
-        where: { setup: hash, ...(whose === null ? {} : { userId: ownerIn(whose) }) },
+        where: { setup: { in: hashes }, ...(whose === null ? {} : { userId: ownerIn(whose) }) },
         orderBy: [{ field: 'id', direction: 'desc' }],
         limit: 500,
       });

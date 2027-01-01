@@ -6,7 +6,6 @@ import { fetchMachineView, PrintersApiError, uploadFile } from './api';
 import { UploadButton } from './shared/UploadButton';
 import { ProjectEditor } from './slicer/ProjectEditor';
 import { SlicerAdminSettings } from './slicer/settings/SlicerAdminSettings';
-import { draftOf, materialName, proposed, setupOf } from './slicer/settings/setupDraft';
 import { SlicingSettings } from './slicer/settings/SlicingSettings';
 import {
   createFile,
@@ -15,6 +14,7 @@ import {
   fetchMachineOptions,
   fetchMachineProfiles,
   fetchMesh,
+  fetchProfiles,
   fetchSlicer,
   fetchSlicerSettings,
   fetchSlicerStatus,
@@ -26,7 +26,15 @@ import {
   type MachineOptions,
   type MachineProfile,
 } from './slicer/slicerApi';
-import { doneJob, meshBytes, slicerContext as context, slicerProject as project } from './slicer.test-utils';
+import {
+  doneJob,
+  meshBytes,
+  nozzleProfiles,
+  slicerContext as context,
+  slicerProject as project,
+  toolField,
+  stubLayout,
+} from './slicer.test-utils';
 import { machineView, mount } from './test-utils';
 
 vi.mock('./api', async (original) => ({
@@ -42,6 +50,7 @@ vi.mock('./slicer/slicerApi', async (original) => ({
   fetchMachineOptions: vi.fn(),
   fetchMachineProfiles: vi.fn(),
   fetchMesh: vi.fn(),
+  fetchProfiles: vi.fn(),
   fetchSlicer: vi.fn(),
   fetchSlicerSettings: vi.fn(),
   fetchSlicerStatus: vi.fn(),
@@ -61,21 +70,28 @@ const machine: MachineProfile = {
   defaultFilaments: ['Bambu PLA Basic @BBL A1M'],
 };
 
+const processes = ['0.12mm Fine @BBL A1M', '0.20mm Standard @BBL A1M', '0.28mm Draft @BBL A1M'].map((name) => ({
+  key: name,
+  name,
+  ref: { source: 'builtin' as const, vendor: 'BBL', name },
+  layerHeight: Number(name.slice(0, 4)),
+}));
 const options: MachineOptions = {
-  processes: [
-    { name: '0.12mm Fine @BBL A1M', layerHeight: 0.12 },
-    { name: '0.20mm Standard @BBL A1M', layerHeight: 0.2 },
-    { name: '0.28mm Draft @BBL A1M', layerHeight: 0.28 },
-  ],
-  filaments: [{ name: 'Bambu PLA Basic @BBL A1M', type: 'PLA' }],
+  diameter: 0.4,
+  standardProcess: '0.20mm Standard @BBL A1M',
+  usualFilaments: ['Bambu PLA Basic'],
+  processes,
+  filaments: [{ key: 'Bambu PLA Basic', name: 'Bambu PLA Basic', type: 'PLA' }],
 };
 
 beforeEach(() => {
   vi.resetAllMocks();
+  stubLayout();
   vi.mocked(fetchSlicer).mockResolvedValue(context);
   vi.mocked(fetchMachineView).mockResolvedValue(machineView);
   vi.mocked(fetchImportedProfiles).mockResolvedValue([]);
   vi.mocked(fetchJob).mockResolvedValue(null);
+  vi.mocked(fetchProfiles).mockResolvedValue(nozzleProfiles);
 });
 afterEach(cleanup);
 
@@ -150,24 +166,6 @@ it('offers no model upload while a profile of the printer is removed', async () 
   expect(fileInput().accept).toBe('.gcode');
 });
 
-it('proposes materials and qualities from the printer profile', () => {
-  const draft = proposed(draftOf(null, machine), machine, options);
-  expect(setupOf(draft)).toEqual({
-    machine: { source: 'builtin', vendor: 'BBL', name: machine.name },
-    plateType: 'Textured PEI Plate',
-    materials: [
-      { name: 'Bambu PLA Basic', profile: { source: 'builtin', vendor: 'BBL', name: 'Bambu PLA Basic @BBL A1M' } },
-    ],
-    processes: {
-      fine: { source: 'builtin', vendor: 'BBL', name: '0.12mm Fine @BBL A1M' },
-      standard: { source: 'builtin', vendor: 'BBL', name: '0.20mm Standard @BBL A1M' },
-      fast: { source: 'builtin', vendor: 'BBL', name: '0.28mm Draft @BBL A1M' },
-    },
-  });
-  expect(materialName('Generic PETG @System')).toBe('Generic PETG');
-  expect(setupOf(draftOf(null, null))).toBeNull();
-});
-
 it('saves the slicing settings of a printer', async () => {
   vi.mocked(fetchSlicerStatus).mockResolvedValue({ state: 'connected', orcaslicer: '2.5.4' });
   vi.mocked(fetchSlicing).mockResolvedValue({
@@ -180,12 +178,17 @@ it('saves the slicing settings of a printer', async () => {
   vi.mocked(fetchMachineOptions).mockResolvedValue(options);
   vi.mocked(saveSlicing).mockResolvedValue({ membersMaySlice: true, membersAdvanced: true, setup: null });
   mount(<SlicingSettings printerId={3} />);
-  await screen.findByText('Offered materials');
-  fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+  // Nothing has to be chosen: everything that fits is offered.
+  const save = await screen.findByRole<HTMLButtonElement>('button', { name: 'Save' });
+  await waitFor(() => expect(save.disabled).toBe(false));
+  fireEvent.click(save);
   await waitFor(() =>
     // The switches save by themselves, so this sends the profiles only.
     expect(saveSlicing).toHaveBeenCalledWith(3, {
-      setup: expect.objectContaining({ machine: { source: 'builtin', vendor: 'BBL', name: machine.name } }),
+      setup: expect.objectContaining({
+        nozzles: [expect.objectContaining({ machine: { source: 'builtin', vendor: 'BBL', name: machine.name } })],
+        filaments: null,
+      }),
     }),
   );
 });
@@ -203,13 +206,22 @@ it('saves the plate before it queues a slice', async () => {
   let saved: () => void = () => undefined;
   vi.mocked(saveFile).mockReturnValue(new Promise((resolve) => (saved = () => resolve(project))));
   vi.mocked(sliceFile).mockReturnValue(new Promise(() => undefined));
-  mount(<ProjectEditor project={project} context={context} isOwn isNewHere={false} onPrinter={vi.fn()} />);
+  mount(
+    <ProjectEditor
+      project={project}
+      context={context}
+      isOwn
+      isNewHere={false}
+      backTo="/printer-slicer"
+      onPrinter={vi.fn()}
+    />,
+  );
   // The numbers are the way to place an object without the 3D view.
   expect(screen.getByText(/cannot show 3D/)).toBeTruthy();
-  const x = await screen.findByRole('textbox', { name: 'Position X (mm)' });
+  const x = await toolField('Position X (mm)');
   fireEvent.change(x, { target: { value: '55.5' } });
   fireEvent.blur(x);
-  fireEvent.click(screen.getByRole('button', { name: /^Slice for/ }));
+  fireEvent.click(screen.getByRole('button', { name: 'Slice' }));
   await waitFor(() => expect(saveFile).toHaveBeenCalledTimes(1));
   expect(vi.mocked(saveFile).mock.calls[0][2].objects?.[0].x).toBe(55.5);
   expect(sliceFile).not.toHaveBeenCalled();
@@ -225,7 +237,16 @@ it('says why the last slice failed', async () => {
     error: { en: 'Try again.', de: 'Bitte erneut.' },
     stats: null,
   });
-  mount(<ProjectEditor project={project} context={context} isOwn isNewHere={false} onPrinter={vi.fn()} />);
+  mount(
+    <ProjectEditor
+      project={project}
+      context={context}
+      isOwn
+      isNewHere={false}
+      backTo="/printer-slicer"
+      onPrinter={vi.fn()}
+    />,
+  );
   expect(await screen.findByText('Try again.')).toBeTruthy();
 });
 

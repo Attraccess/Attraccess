@@ -2,7 +2,7 @@
 import { writeZip } from '@attraccess/slicer-contract';
 import type { MaterialSlot } from '../drivers/contract';
 import { actor } from '../testing/rig.test-utils';
-import { builtin, request, SETUP, SlicingRig } from '../testing/slicing-rig.test-utils';
+import { request, SETUP, SlicingRig } from '../testing/slicing-rig.test-utils';
 import type { FakePrinterDevice } from '../testing/fake-brand.test-utils';
 import type { JobResult } from './slice.service';
 
@@ -113,7 +113,7 @@ describe('slicing for a printer with a material changer', () => {
         // A quarter of the filament went into the tower.
         wasteGrams: 2,
         filaments: [
-          { slot: 2, color: '#ffffff', grams: 5, material: 'PLA' },
+          { slot: 2, color: '#ffffff', grams: 5, material: 'pla' },
           { slot: 5, color: '#0000ff', grams: 2 },
           { slot: 0, color: '#ff0000', grams: 1 },
         ],
@@ -161,8 +161,9 @@ describe('slicing for a printer with a material changer', () => {
     const slice = () => slicing.controller.slice(printerId, project.id, {}, request(2));
     await expect(slice()).rejects.toMatchObject({ code: 'material_not_offered', values: { material: 'PETG' } });
 
+    slicing.slicer.filaments.push('petg');
     slicing.slicer.named['petg'] = { filament_type: ['PETG'] };
-    await slicing.setUp({ ...SETUP, materials: [...SETUP.materials, { name: 'PETG', profile: builtin('petg') }] });
+    await slicing.setUp(SETUP);
     await expect(slice()).resolves.toBeDefined();
   });
 

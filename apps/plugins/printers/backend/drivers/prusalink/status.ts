@@ -1,6 +1,7 @@
 // Turns what `/api/v1/status` and `/api/v1/job` say into a snapshot, remembering how the last job ended.
 import {
   isActive,
+  sameText,
   type Capability,
   type PrinterFault,
   type PrinterJob,
@@ -42,9 +43,25 @@ function faults(state: string, status: ApiStatus): PrinterFault[] {
   const printer = status.printer?.status_printer;
   const message = printer?.ok === false ? asText(printer.message) : null;
   if (state === 'ERROR')
-    return [{ code: 'printer_error', severity: 'serious', text: message ?? 'The printer reports an error.' }];
+    return [
+      {
+        code: 'printer_error',
+        severity: 'serious',
+        text: message
+          ? sameText(message)
+          : { en: 'The printer reports an error.', de: 'Der Drucker meldet einen Fehler.' },
+      },
+    ];
   if (state === 'ATTENTION')
-    return [{ code: 'attention', severity: 'warning', text: message ?? 'The printer needs attention.' }];
+    return [
+      {
+        code: 'attention',
+        severity: 'warning',
+        text: message
+          ? sameText(message)
+          : { en: 'The printer needs attention.', de: 'Der Drucker braucht Aufmerksamkeit.' },
+      },
+    ];
   return [];
 }
 

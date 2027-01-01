@@ -40,7 +40,7 @@ describe('the routes of a project', () => {
     );
     // The routes of the slicer page that are not about one file on one printer are covered in library.spec.ts.
     const page = ['overview', 'list', 'create', 'head', 'printers', 'upload', 'sliced', 'setPrinters', 'removeSliced'];
-    expect(handlers.sort()).toEqual([...Object.keys(routes), 'context', ...page].sort());
+    expect(handlers.sort()).toEqual([...Object.keys(routes), 'context', 'profiles', ...page].sort());
   });
 
   /** What is common to all printers: the owner and managers of the printers. */

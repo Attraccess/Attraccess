@@ -24,6 +24,9 @@ export interface LayerPath {
   lines: Float32Array;
   feature: Uint8Array;
   tool: Uint8Array;
+  /** How wide and how high a segment was laid, in hundredths of a mm. */
+  width: Uint8Array;
+  height: Uint8Array;
   /** The print has more lines than are kept: the picture stops before its end. */
   truncated: boolean;
 }
@@ -37,12 +40,21 @@ export function readLayerPath(data: ArrayBuffer): LayerPath {
     truncated?: boolean;
   };
   const at = 4 + length;
+  /** The bytes of the nth list after the lines; a file of an older version may lack the last ones. */
+  const bytes = (list: number, usual: number): Uint8Array => {
+    const from = at + header.segments * (16 + list);
+    return from + header.segments <= data.byteLength
+      ? new Uint8Array(data, from, header.segments)
+      : new Uint8Array(header.segments).fill(usual);
+  };
   return {
     layers: header.layers,
     features: header.features,
     lines: new Float32Array(data, at, header.segments * 4),
-    feature: new Uint8Array(data, at + header.segments * 16, header.segments),
-    tool: new Uint8Array(data, at + header.segments * 17, header.segments),
+    feature: bytes(0, 0),
+    tool: bytes(1, 0),
+    width: bytes(2, 45),
+    height: bytes(3, 20),
     truncated: !!header.truncated,
   };
 }

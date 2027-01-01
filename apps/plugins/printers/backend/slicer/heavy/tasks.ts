@@ -11,7 +11,8 @@ import { deserializeMesh, serializeMesh, sizeOf } from '../mesh/mesh';
 import { parseModel } from '../mesh/parse';
 import type { ModelLimits, SourceMesh } from '../mesh/types';
 import { writePlate, type PlateEntry } from '../plate-3mf';
-import { readToolpath, reduced, serializeToolpath } from '../toolpath';
+import { readToolpath, serializeToolpath } from '../toolpath';
+import { reduced } from '../toolpath-reduce';
 
 /** The part of the plate a mesh file and its place stand for. */
 export type StoredEntry = Omit<PlateEntry, 'mesh'> & { meshId: string };

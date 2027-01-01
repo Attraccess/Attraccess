@@ -4,6 +4,7 @@ import type {
   DeviceHealthState,
   DeviceReading,
   DeviceStateRef,
+  DeviceText,
   DeviceValue,
 } from '@attraccess/plugins-backend-sdk';
 import type { Observation } from './condition';
@@ -37,12 +38,16 @@ export type PartResult = {
   part: string;
   outcome: DeviceActionOutcome;
   reason: string | null;
+  /** The reason in both languages, when the provider gave a sentence. */
+  reasonText?: DeviceText;
   data: unknown;
 };
 export type ControlResult = DeviceResult & {
   action: string;
   outcome: DeviceActionOutcome;
   reason: string | null;
+  /** The reason in both languages, when the provider gave a sentence. */
+  reasonText?: DeviceText;
   data: unknown;
   parts?: PartResult[];
 };

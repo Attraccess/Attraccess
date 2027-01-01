@@ -2,8 +2,8 @@
 import { useState } from 'react';
 import { SearchField } from '@heroui/react';
 import { SelectableCardList } from '@attraccess/plugins-frontend-ui';
-import { MAX_MATERIALS } from '../../../../shared/slicer/limits';
 import { usePrinterTranslations } from '../../i18n';
+import { matches } from '../../shared/matches';
 
 export function MaterialPicker({
   choices,
@@ -19,9 +19,8 @@ export function MaterialPicker({
   /** The selection the order follows, kept from the first click on: cards must not move under the pointer. */
   const [ordered, setOrdered] = useState<Set<string> | null>(null);
   const first = ordered ?? selected;
-  const wanted = search.trim().toLowerCase();
   const shown = choices
-    .filter((choice) => choice.label.toLowerCase().includes(wanted))
+    .filter((choice) => matches(choice.label, search))
     .sort((a, b) => Number(first.has(b.id)) - Number(first.has(a.id)));
 
   return (
@@ -65,9 +64,6 @@ export function MaterialPicker({
           }}
           maxHeight="20rem"
         />
-      )}
-      {selected.size >= MAX_MATERIALS && (
-        <p className="pr:text-sm pr:text-muted">{t('slicer.setup.materialsFull', { max: MAX_MATERIALS })}</p>
       )}
     </div>
   );

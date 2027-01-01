@@ -423,6 +423,8 @@ export interface DeviceActionResult {
   outcome: DeviceActionOutcome;
   /** A short stable code or a sentence that says why it did not work. */
   reason?: string | null;
+  /** The same in both languages, for a sentence. The device page then shows it in the language of the person. */
+  reasonText?: DeviceText;
   /** What the device answered. */
   data?: unknown;
 }
