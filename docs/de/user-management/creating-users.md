@@ -9,7 +9,7 @@ flowchart TD
   accTitle: Vier Wege zu einem Konto
   A["Sie laden eine Person ein"] --> K["Konto mit der Rolle Benutzer"]
   B["Sie importieren eine CSV-Liste"] --> K
-  C["Person registriert sich auf der Anmeldeseite"] --> K
+  C["Person registriert sich auf der Registrierungsseite"] --> K
   D["Person meldet sich per SSO an"] --> K
   K --> R["Sie geben bei Bedarf weitere Rollen"]
 ```
@@ -45,7 +45,7 @@ In der **Rollenspalte** steht der Schlüssel einer Rolle, zum Beispiel `resource
 
 ## Personen registrieren sich selbst
 
-![Registrierungsformular auf der Anmeldeseite](../../_media/app/de/users-register.webp)
+![Registrierungsformular auf der Registrierungsseite](../../_media/app/de/users-register.webp)
 
 1. Die Person öffnet die Anmeldeseite und klickt auf **Konto erstellen**. Sie können ihr auch direkt die Seite zur Registrierung schicken: die Adresse von Attraccess, gefolgt von `/register`.
 2. Sie füllt das Formular aus und klickt auf **Konto erstellen**.

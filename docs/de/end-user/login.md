@@ -2,7 +2,7 @@
 
 <!-- llms-description: Wie Sie sich mit Passwort, Passkey, Firmenkonto oder Authenticator-Code anmelden, ein Konto erstellen und ein vergessenes Passwort zurücksetzen. -->
 
-Öffnen Sie die Adresse von Attraccess in Ihrem Browser; Sie erhalten sie von Ihrer Werkstatt. Welche Möglichkeiten zur Anmeldung Sie sehen, hängt davon ab, was Ihre Werkstatt anbietet. Um die Seite in einer anderen Sprache zu lesen, wählen Sie oben rechts **EN** oder **DE**.
+Öffnen Sie die Adresse von Attraccess in Ihrem Browser; Sie erhalten sie von Ihrer Werkstatt. Welche Möglichkeiten zur Anmeldung Sie sehen, hängt davon ab, was Ihre Werkstatt anbietet. Um die Seite in einer anderen Sprache zu lesen, wählen Sie oben rechts die Schaltfläche mit der Weltkugel (sie zeigt **EN** oder **DE**) und dann **English** oder **Deutsch**.
 
 | Die Anmeldeseite                                                                                                                                                                      | Der Code aus Ihrer Authenticator-App                                                                        |
 | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |

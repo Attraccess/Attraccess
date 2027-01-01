@@ -9,7 +9,7 @@ flowchart TD
   accTitle: Four ways to get an account
   A["You invite one person"] --> K["Account with the role User"]
   B["You import a CSV list"] --> K
-  C["Person registers on the sign-in page"] --> K
+  C["Person registers on the registration page"] --> K
   D["Person signs in with SSO"] --> K
   K --> R["You add more roles if needed"]
 ```
@@ -45,7 +45,7 @@ The **role column** holds the key of a role, for example `resource-manager` (see
 
 ## Let People Register Themselves
 
-![Registration form on the sign-in page](../../_media/app/en/users-register.webp)
+![Registration form on the registration page](../../_media/app/en/users-register.webp)
 
 1. The person opens the sign-in page and clicks **Create an account**. You can also send them the registration page directly: the address of your Attraccess followed by `/register`.
 2. They fill in the form and click **Create account**.

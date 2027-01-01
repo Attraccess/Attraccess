@@ -2,11 +2,11 @@
 
 <!-- llms-description: How to sign in with a password, passkey, company account or authenticator code, create an account and reset a forgotten password. -->
 
-Open the address of your workshop's Attraccess in your browser. Which ways to sign in you see depends on what your workshop offers. To read the page in another language, select **EN** or **DE** at the top right.
+Open the address of your workshop's Attraccess in your browser. Which ways to sign in you see depends on what your workshop offers. To read the page in another language, select the globe button at the top right (it shows **EN** or **DE**) and choose **English** or **Deutsch**.
 
-| The sign-in page                                                                                                                                             | The code from your authenticator app                                                             |
-| ------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------ |
-| ![Sign-in page with fields for email or username and password, a passkey button and a button for the company login](../../_media/app/en/end-user-login.webp) | ![Second step with a field for the six-digit code](../../_media/app/en/end-user-login-code.webp) |
+| The sign-in page                                                                                                                                               | The code from your authenticator app                                                             |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| ![Sign-in page with fields for email or username and password, a passkey button and a button for the company sign-in](../../_media/app/en/end-user-login.webp) | ![Second step with a field for the six-digit code](../../_media/app/en/end-user-login-code.webp) |
 
 ## Sign in
 
@@ -74,7 +74,7 @@ If there is no **Create an account**, your workshop creates the accounts itself.
 If the page says **This link no longer works**, the link was already used, has expired, was replaced by a newer one or is incomplete. Select **Request a new link** and use the newest email.
 
 > [!NOTE]
-> **No email?** Look in your spam folder. After several requests in a row no more emails are sent for a while, so use the newest link you have. If you sign in with your company account, you get no email: change your password there. If your workshop removes the company login, you get an email with a link to set a password. Otherwise ask an administrator.
+> **No email?** Look in your spam folder. After several requests in a row no more emails are sent for a while, so use the newest link you have. If you sign in with your company account, you get no email: change your password there. If your workshop removes the company sign-in, you get an email with a link to set a password. Otherwise ask an administrator.
 
 ## See also
 
