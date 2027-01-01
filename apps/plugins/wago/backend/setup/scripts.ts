@@ -116,6 +116,9 @@ sync
 `;
 }
 
+/** The reset prints this when it gave the SSH service its own policy back, which restarts it. */
+export const SSH_RESTARTS = 'SSH_RESTARTS';
+
 /**
  * Brings a controller to the known state whatever an earlier attempt, another server or an older Attraccess left: no
  * managed account, no runtime, no journals. Runs as root over an open login, which it keeps.
@@ -154,7 +157,8 @@ ${runtimeRemovalScript()}
 if test -e "$base/dropbear.reload"; then
   rm -rf "$base"
   sync
-${hostKeyReloadScript()}  exit 0
+${hostKeyReloadScript()}  printf '${SSH_RESTARTS}\\n'
+  exit 0
 fi
 rm -rf "$base"
 sync

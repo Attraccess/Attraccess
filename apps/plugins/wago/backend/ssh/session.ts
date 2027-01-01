@@ -2,9 +2,10 @@ import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { shellQuote } from './quote';
-import { runtimeBundleStreamReceiver } from './stream-receiver';
+import { runtimeBundleStreamReceiver, scriptReceiver } from './stream-receiver';
 import { pinnedHostKey } from './host-identity';
 import { run } from './run';
+import { forgetVerifiedKey, rememberVerifiedKey, verifiedKey } from './verified-keys';
 import { classifySshStderr, WagoSshError } from './ssh-errors';
 
 export type SshAuth = { password: string } | { privateKey: string };
@@ -75,7 +76,11 @@ export async function runScript(target: SshTarget, script: string, options: Scri
   options.signal?.throwIfAborted();
   const directory = await mkdtemp(join(tmpdir(), 'attraccess-cc100-'));
   try {
-    const pinned = await pinnedHostKey(target.host, target.fingerprint);
+    let pinned = verifiedKey(target.host, target.fingerprint);
+    if (!pinned) {
+      pinned = await pinnedHostKey(target.host, target.fingerprint);
+      rememberVerifiedKey(target.host, target.fingerprint, pinned);
+    }
     const knownHosts = join(directory, 'known_hosts');
     await writeFile(knownHosts, pinned.knownHosts, { mode: 0o600 });
     const args = [...OPTIONS, '-o', `HostKeyAlgorithms=${pinned.algorithms}`, '-o', `UserKnownHostsFile=${knownHosts}`];
@@ -97,7 +102,7 @@ export async function runScript(target: SshTarget, script: string, options: Scri
       args.push(...KEY_OPTIONS, '-i', identity);
     }
     const sudo = target.user !== 'root';
-    const command = `${sudo ? "sudo -S -p '' " : ''}sh -c ${shellQuote(runtimeBundleStreamReceiver)}`;
+    const command = `${sudo ? "sudo -S -p '' " : ''}sh -c ${shellQuote(options.file ? runtimeBundleStreamReceiver : scriptReceiver(Buffer.byteLength(script)))}`;
     const result = await run('ssh', [...args, `${target.user}@${target.host}`, command], {
       timeoutMs: options.timeoutMs,
       signal: options.signal,
@@ -110,7 +115,10 @@ export async function runScript(target: SshTarget, script: string, options: Scri
     if (result.stopped === 'missing') throw new WagoSshError('tools-missing');
     if (result.code === 0) return result.stdout;
     const failure = classifySshStderr(result.stderr, result.code);
-    if (failure) throw new WagoSshError(failure);
+    if (failure) {
+      forgetVerifiedKey(target.host, target.fingerprint);
+      throw new WagoSshError(failure);
+    }
     throw new ControllerCommandError(result.code, `${result.stdout}\n${result.stderr}`, result.stopped === 'timeout');
   } finally {
     await rm(directory, { recursive: true, force: true });

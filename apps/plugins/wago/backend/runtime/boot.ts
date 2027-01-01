@@ -1,4 +1,4 @@
-import { type Cc100HardwareProfile } from '../../shared/hardware-profile';
+import { type Cc100HardwareProfile, CC100_MODBUS_PROFILE_ID } from '../../shared/hardware-profile';
 import { wagoCc100IdentityCheck } from '../host/firmware-identity';
 import { checks } from '../host/hardware-deployment';
 import { hardwareOwnership } from '../host/hardware-deployment';
@@ -6,7 +6,12 @@ import { rootValue } from '../host/hardware-deployment';
 import { runtimeContainment } from '../host/hardware-deployment';
 import { wagoHardwareDeploymentPreflightScript } from '../host/hardware-deployment';
 import { WAGO_HARDWARE_PROFILE } from '../host/hardware-deployment';
-import { wagoRuntimeSupervisorAcknowledgeShell, wagoRuntimeSupervisorLaunchShell } from './supervisor';
+import {
+  wagoRuntimeSupervisorAcknowledgeShell,
+  wagoRuntimeSupervisorLaunchShell,
+  wagoRuntimeSupervisorRestShell,
+} from './supervisor';
+import { wagoSerialDeploymentPreflight } from '../host/serial-deployment';
 import { wagoShellFilesystemGuard } from '../host/shell/filesystem';
 export function wagoRuntimeBootScript(testRoot = '', profile: Cc100HardwareProfile = WAGO_HARDWARE_PROFILE): string {
   return `#!/bin/sh
@@ -54,6 +59,7 @@ case "$action" in
     supervisor_owner=1
     test -f "$hook" && test ! -L "$hook" && test "$(stat -c '%u:%g:%a:%h' "$hook")" = 0:0:700:1 || fail 'Unsafe runtime boot hook'
     retries=0
+    ${wagoRuntimeSupervisorRestShell()}
     record_failure() {
       report=$(mktemp "$config/supervisor-report.XXXXXX")
       { date -u '+%Y-%m-%dT%H:%M:%SZ'; printf 'exit=%s action=%s\\n' "$status" "$cycle"; dd if="$gate_error" bs=1 count=4096 2>/dev/null; } > "$report"
@@ -95,6 +101,7 @@ case "$action" in
         continue
       fi
       sleep 2
+      rest_while_running
     done
     exit 0 ;;
   start|stop)
@@ -151,6 +158,19 @@ until docker info >/dev/null 2>&1; do
   attempt=$((attempt + 1)); test "$attempt" -lt 15 || fail 'docker-start-timeout'
   sleep 2
 done
+# A runtime that already runs with its access to the IO needs every check once: nothing is granted or started here.
+gated=
+if test "$(docker inspect --format '{{.State.Running}}' attraccess-wago)" = true; then
+  ${checks(testRoot)}
+  test "$platform" = supported || fail "$platform"
+  test "$docker_state" = running || fail "$docker_state"
+  test "$exclusivity" = clear || fail "$exclusivity\${host_io_guard_reason:+: $host_io_guard_reason}"
+  if test "$hardware" = accessible; then
+    ${profile === CC100_MODBUS_PROFILE_ID ? wagoSerialDeploymentPreflight() : ''}
+    gated=running
+  fi
+fi
+if test -z "$gated"; then
 # hardwareOwnership below checks host writers immediately before granting IO;
 # the complete post-grant preflight checks them again before starting a writer.
 # Do not add a third identical scan before those two required boundaries.
@@ -158,10 +178,12 @@ ${checks(testRoot, false)}
 [ "$exclusivity" = clear ] || fail "$exclusivity"
 ${hardwareOwnership()}
 ${wagoHardwareDeploymentPreflightScript(testRoot, profile)}
+fi
 test "$(docker inspect --format '{{.HostConfig.RestartPolicy.Name}}' attraccess-wago)" = no || fail 'Invalid runtime restart policy'
 running=$(docker inspect --format '{{.State.Running}}' attraccess-wago) || fail 'Cannot observe runtime'
 case "$running" in
   false)
+    test -z "$gated" || fail 'Runtime stopped during its check'
     test "$action" != watch || fail 'Runtime crash retry limit reached'
     docker start attraccess-wago >/dev/null || fail 'runtime-start-failed'
     test "$(docker inspect --format '{{.State.Running}}' attraccess-wago)" = true || fail 'Runtime start unverified'

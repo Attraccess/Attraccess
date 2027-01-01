@@ -41,23 +41,34 @@ function fixture() {
   mkdirSync(join(root, 'bin'));
   symlinkSync('/bin/dd', join(root, 'bin/dd'));
   symlinkSync('/usr/bin/tr', join(root, 'bin/tr'));
+  // Records every observed file, and lets a process or descriptor go away right before it is read.
   executable(
     'bin/awk',
     `const fs=require('node:fs'),cp=require('node:child_process'),args=process.argv.slice(2),p=args.at(-1),root=process.env.FIXTURE_ROOT;
 if(p&&p.startsWith(root+'/proc/'))fs.appendFileSync(root+'/observations',p.slice(root.length)+'\\n');
-if(process.env.FAULT==='process-disappears'&&p===root+'/proc/22/stat'){fs.rmSync(root+'/proc/22',{recursive:true,force:true});process.exit(1);}
-if(process.env.FAULT==='status-unreadable'&&p===root+'/proc/22/status')process.exit(1);
+if(process.env.FAULT==='fd-disappears'&&p===root+'/proc/22/fdinfo/5'){fs.rmSync(root+'/proc/22/fd/5');process.exit(1);}
 const r=cp.spawnSync('/usr/bin/awk',args,{stdio:'inherit'});process.exit(r.status ?? 1);`,
+  );
+  executable(
+    'bin/grep',
+    `const fs=require('node:fs'),cp=require('node:child_process'),root=process.env.FIXTURE_ROOT,fault=process.env.FAULT;
+let args=process.argv.slice(2);
+const observed=args.filter((p)=>p.startsWith(root+'/proc/'));
+const scan=observed[0]?.endsWith('/stat')?'stat':'status',marker=root+'/scanned-'+scan,again=fs.existsSync(marker);
+fs.writeFileSync(marker,'');
+if(fault==='process-disappears'&&scan==='stat'&&!again)fs.rmSync(root+'/proc/22',{recursive:true,force:true});
+if(fault==='process-exits-later'&&scan==='stat'&&again)fs.rmSync(root+'/proc/22',{recursive:true,force:true});
+if(fault==='pid-reused'&&scan==='stat'&&again)fs.writeFileSync(root+'/proc/22/stat',fs.readFileSync(root+'/proc/22/stat','utf8').replace(' 1234',' 9999'));
+if(fault==='register-replaced'&&scan==='stat'&&again){fs.renameSync(root+'/dout',root+'/old-dout');fs.writeFileSync(root+'/dout','0');}
+if(fault===scan+'-unreadable'||(fault==='end-unreadable'&&scan==='stat'&&again))args=args.filter((p)=>p!==root+'/proc/22/'+scan);
+fs.appendFileSync(root+'/observations',observed.map((p)=>p.slice(root.length)+'\\n').join(''));
+const r=cp.spawnSync('/usr/bin/grep',args,{stdio:'inherit'});process.exit(r.status ?? 1);`,
   );
   executable(
     'bin/stat',
     `const fs=require('node:fs'),args=process.argv.slice(2),root=process.env.FIXTURE_ROOT,p=args.at(-1);
 if(args[0]==='--help'){console.log('BusyBox v1.37.0 () multi-call binary.\\nUsage: stat [-ltf] FILE...');process.exit(0);}
 if(!['-t','-Lt'].includes(args[0])||(p!==root&&!p.startsWith(root+'/')))process.exit(99);
-if(p===root+'/proc/22/fd/5'){
- if(process.env.FAULT==='fd-disappears'){fs.rmSync(p);process.exit(1);}
- if(process.env.FAULT==='fd-unreadable')process.exit(1);
-}
 try{const s=(args[0]==='-Lt'?fs.statSync:fs.lstatSync)(p,{bigint:true});console.log(p+' '+[s.size,s.blocks,s.mode.toString(16),s.uid,s.gid,s.dev.toString(16),s.ino,s.nlink,0,0,1,1,1,s.blksize].join(' '));}catch{process.exit(1);}`,
   );
   executable(
@@ -116,9 +127,10 @@ describe('host digital output and identity guard', () => {
     host.processRecord(22);
     if (kind === 'pipe') expect(spawnSync('mkfifo', [join(host.root, 'pipe')]).status).toBe(0);
     host.fd(22, '0100001', kind === 'directory' ? 'proc' : 'pipe');
-    // Any external stat of this FD fails. Its kernel file type already proves
-    // it cannot alias the regular sysfs DOUT register, so no parser is needed.
-    expect(host.run(false, 'fd-unreadable').status).toBe(0);
+    // Its kernel file type already proves that it cannot alias the regular sysfs DOUT register.
+    expect(host.run().status).toBe(0);
+    const observations = readFileSync(join(host.root, 'observations'), 'utf8');
+    expect(observations).not.toContain('/proc/22/fdinfo/5');
   });
 
   it.each([
@@ -195,8 +207,9 @@ describe('host digital output and identity guard', () => {
 
   it('fails closed when a live output descriptor cannot be observed', () => {
     host.processRecord(22);
-    host.fd(22, '0100001');
-    rejected('host-io-observation-failed', false, 'fd-unreadable');
+    // The link is there, but what it refers to cannot be looked at.
+    host.fd(22, '0100001', 'unobservable');
+    rejected('host-io-observation-failed');
   });
 
   it('fails closed when a live output descriptor has missing or ambiguous access flags', () => {
@@ -214,14 +227,40 @@ describe('host digital output and identity guard', () => {
     expect(host.run(false, 'fd-disappears').status).toBe(0);
   });
 
-  it('allows a process that exited during observation after proving its absence', () => {
-    host.processRecord(22);
-    expect(host.run(false, 'process-disappears').status).toBe(0);
+  it.each(['process-disappears', 'process-exits-later'])(
+    'allows a process that exited during observation after proving its absence (%s)',
+    (fault) => {
+      host.processRecord(22);
+      expect(host.run(false, fault).status).toBe(0);
+    },
+  );
+
+  it.each(['status-unreadable', 'stat-unreadable', 'end-unreadable', 'pid-reused'])(
+    'fails closed for a live process that is not reliably identified (%s)',
+    (fault) => {
+      host.processRecord(22);
+      rejected('host-io-observation-failed', false, fault);
+    },
+  );
+
+  it.each([
+    'Uid: 0 0 0 0\nGroups: 0\n',
+    'Uid: 0 0 0\nGid: 0 0 0 0\nGroups: 0\n',
+    'Uid: 0 0 0 0\nUid: 0 0 0 0\nGid: 0 0 0 0\nGroups: 0\n',
+    'Uid: 0 0 0 0\nGid: 0 0 0 x\nGroups: 0\n',
+    'Uid: 0 0 0 0\nGid: 0 0 0 0\n',
+  ])('fails closed for an incomplete or malformed identity record %j', (status) => {
+    host.processRecord(22, status);
+    rejected('host-io-observation-failed');
   });
 
-  it('fails closed for a live process whose identity cannot be read', () => {
-    host.processRecord(22);
-    rejected('host-io-observation-failed', false, 'status-unreadable');
+  it('fails closed when the output register is replaced during observation', () => {
+    rejected('host-io-observation-failed', false, 'register-replaced');
+  });
+
+  it('fails closed when the output register is missing', () => {
+    rmSync(join(host.root, 'dout'));
+    rejected('host-io-observation-failed');
   });
 
   it('fails closed when Docker namespace evidence is unavailable', () => {

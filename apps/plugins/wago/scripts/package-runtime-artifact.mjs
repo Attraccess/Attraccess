@@ -101,7 +101,11 @@ try {
     }
     if (sourceBytes !== info.size || (await archive.stat()).size !== info.size)
       throw new Error('Image changed during packaging');
-    const compressed = await open(compressedPath, constants.O_RDONLY | constants.O_NOFOLLOW);
+    // An archive whose layers are compressed already gains nothing from a second pass, which the controller would
+    // still have to undo.
+    const keepSource = (await stat(compressedPath)).size > info.size * 0.95;
+    const memberPath = keepSource ? values['image-archive'] : compressedPath;
+    const compressed = await open(memberPath, constants.O_RDONLY | constants.O_NOFOLLOW);
     try {
       const compressedInfo = await compressed.stat();
       if (!compressedInfo.size || compressedInfo.size > 512 * 1024 * 1024 - 32768)

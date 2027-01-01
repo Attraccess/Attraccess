@@ -9,17 +9,39 @@ COPY . .
 # scripts.
 RUN npm install -g corepack@0.37.0 && corepack enable && pnpm install --frozen-lockfile --ignore-scripts && pnpm nx run plugin-wago:build-cc100-runtime
 
-FROM node:22.24.0-bookworm-slim
+FROM node:22.24.0-bookworm-slim AS base
+# Debian security fixes published after the base image.
+RUN apt-get update && apt-get upgrade -y && apt-get install -y --no-install-recommends python3 binutils \
+    && useradd --system --uid 10001 runtime
+
+# A controller unpacks about 2.5 MB per second, so the image holds only what the runtime opens: Node.js, the Python
+# modules of its two I/O helpers (src/io/shared-memory.ts, src/modbus/transport/serial.ts), their libraries and a
+# shell. The package database and copyright files name exactly these packages, for scanners and licenses.
+FROM base AS runtime
+RUN set -eu; mkdir /out; cd /; \
+    lib=/usr/lib/arm-linux-gnueabihf; \
+    strip --strip-unneeded /usr/local/bin/node; \
+    python3 -c 'import fcntl,mmap,os,select,sys,termios,time,traceback; print("\n".join(sorted({m.__file__ for m in sys.modules.values() if getattr(m, "__file__", None)})))' > /modules; \
+    cp -a --parents /bin /lib /sbin /usr/bin/sh /usr/bin/dash /usr/bin/python3 /usr/bin/python3.11 /usr/local/bin/node \
+      /usr/lib/ld-linux-armhf.so.3 $lib/ld-linux-armhf.so.3 /usr/lib/locale/C.utf8 /usr/lib/os-release /usr/local/LICENSE \
+      /etc/passwd /etc/group /etc/nsswitch.conf /etc/os-release /etc/debian_version /etc/python3.11 $(cat /modules) /out; \
+    for name in libc.so.6 libm.so.6 libdl.so.2 libpthread.so.0 libgcc_s.so.1 libstdc++.so.6 libatomic.so.1 libz.so.1 libexpat.so.1; do \
+      path=$(readlink -e $lib/$name || readlink -e /lib/arm-linux-gnueabihf/$name); install -D "$path" /out$lib/$name; \
+    done; \
+    packages='base-files dash gcc-12-base libatomic1 libc-bin libc6 libexpat1 libgcc-s1 libpython3.11-minimal libpython3.11-stdlib libstdc++6 python3-minimal python3.11-minimal zlib1g'; \
+    mkdir -p /out/var/lib/dpkg /out/tmp /out/proc /out/app /out/var/lib/attraccess-wago; chmod 1777 /out/tmp; \
+    dpkg-query -s $packages > /out/var/lib/dpkg/status; \
+    for package in $packages; do cp --parents -L /usr/share/doc/$package/copyright /out; done; \
+    chroot /out node -e 'require("node:tls").createSecureContext()'; \
+    chroot /out python3 -c 'import fcntl,mmap,os,select,sys,termios,time'
+COPY --from=build /workspace/dist/apps/wago-cc100-runtime /out/app
+COPY --from=build /workspace/apps/plugins/wago/cc100-runtime/manifest.json /out/app/manifest.json
+RUN chown -R runtime:runtime /out/app /out/var/lib/attraccess-wago
+
+FROM scratch
+COPY --from=runtime /out /
 WORKDIR /app
-ENV NODE_ENV=production
-# Debian security fixes published after the base image; nothing runs npm.
-RUN apt-get update && apt-get upgrade -y && apt-get install -y --no-install-recommends python3 \
-    && rm -rf /var/lib/apt/lists/* \
-    && rm -rf /usr/local/lib/node_modules/npm /usr/local/bin/npm /usr/local/bin/npx \
-    && useradd --system --uid 10001 runtime && mkdir -p /var/lib/attraccess-wago
-COPY --from=build /workspace/dist/apps/wago-cc100-runtime ./
-COPY --from=build /workspace/apps/plugins/wago/cc100-runtime/manifest.json ./manifest.json
-RUN chown -R runtime:runtime /app /var/lib/attraccess-wago
+ENV PATH=/usr/local/bin:/usr/bin:/bin NODE_ENV=production
 USER runtime
 VOLUME ["/var/lib/attraccess-wago"]
 CMD ["node", "main.cjs"]

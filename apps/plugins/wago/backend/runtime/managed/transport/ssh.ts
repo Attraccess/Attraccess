@@ -14,6 +14,7 @@ import {
   PINNABLE_HOST_KEY_SCAN_TYPES,
   PINNABLE_HOST_KEY_TYPES,
 } from '../../../host/ssh-host-keys';
+import { forgetVerifiedKey, rememberVerifiedKey, verifiedKey } from '../../../ssh/verified-keys';
 import type { RuntimeStorageDiagnostic, RuntimeUpdateFailure } from '../../update/coordinator';
 import { RuntimeUpdateError } from '../../update/coordinator';
 
@@ -160,8 +161,8 @@ export async function managedSsh(
   try {
     // The pinned fingerprint selects the one key commissioning confirmed; only its algorithm is offered to SSH. Ed25519
     // is scanned alone first: nearly every pin uses it, so the usual operation costs one extra key exchange, not three.
-    let line: string | undefined;
-    for (const types of ['ed25519', PINNABLE_HOST_KEY_SCAN_TYPES]) {
+    let pinned = verifiedKey(access.host, access.fingerprint);
+    for (const types of pinned ? [] : ['ed25519', PINNABLE_HOST_KEY_SCAN_TYPES]) {
       const full = types === PINNABLE_HOST_KEY_SCAN_TYPES;
       // ssh-keyscan fails when it gets no key; only the full scan's failure is reported as before.
       const scanned = await processOutput('ssh-keyscan', ['-T', '15', '-t', types, access.host], '', signal).catch(
@@ -170,7 +171,7 @@ export async function managedSsh(
           return '';
         },
       );
-      line = scanned.split('\n').find((entry) => {
+      const line = scanned.split('\n').find((entry) => {
         const fields = entry.trim().split(/\s+/);
         return (
           fields.length === 3 &&
@@ -179,13 +180,17 @@ export async function managedSsh(
             access.fingerprint
         );
       });
-      if (line) break;
+      if (!line) continue;
+      const { algorithms } = PINNABLE_HOST_KEY_TYPES[line.trim().split(/\s+/)[1]];
+      pinned = { knownHosts: `${line}\n`, algorithms };
+      rememberVerifiedKey(access.host, access.fingerprint, pinned);
+      break;
     }
-    if (!line) throw new RuntimeUpdateError('host_identity');
+    if (!pinned) throw new RuntimeUpdateError('host_identity');
     const knownHosts = join(directory, 'known_hosts'),
       publicKey = join(directory, 'identity.pub'),
       socket = join(directory, 'agent.sock');
-    await writeFile(knownHosts, line + '\n', { mode: 0o600 });
+    await writeFile(knownHosts, pinned.knownHosts, { mode: 0o600 });
     await writeFile(publicKey, identity.publicKey, { mode: 0o600 });
     // COMMAND mode makes the agent monitor its owner. The bounded watcher also
     // exits if the server is killed, so a crash cannot leave a permanent agent.
@@ -249,7 +254,7 @@ export async function managedSsh(
         '-o',
         'StrictHostKeyChecking=yes',
         '-o',
-        `HostKeyAlgorithms=${PINNABLE_HOST_KEY_TYPES[line.trim().split(/\s+/)[1]].algorithms}`,
+        `HostKeyAlgorithms=${pinned.algorithms}`,
         '-o',
         'ConnectTimeout=15',
         '-o',
@@ -264,6 +269,9 @@ export async function managedSsh(
       {},
       file,
     );
+  } catch (error) {
+    forgetVerifiedKey(access.host, access.fingerprint);
+    throw error;
   } finally {
     const ownedAgent = agent;
     if (ownedAgent?.pid) {

@@ -329,19 +329,23 @@ fi
     expect(script.match(/timeout -k 5 300 "\$hook"/g)).toHaveLength(2);
   });
 
-  it('runs exactly the pre-grant and pre-start IO scans in a complete supervisor cycle', () => {
+  it.each([
+    { running: false, output: 'started\n', order: ['scan', 'grant', 'scan'] },
+    // Nothing is granted or started for a runtime that already runs: one complete check.
+    { running: true, output: 'running\n', order: ['scan'] },
+  ])('scans the IO around every grant in a supervisor cycle (running: $running)', ({ running, output, order }) => {
     fixture.file('etc/attraccess-wago/runtime-enabled', '');
-    fixture.setContainers([{ id: 'new', name: 'attraccess-wago', running: true, restart: 'no' }]);
+    fixture.setContainers([{ id: 'new', name: 'attraccess-wago', running, restart: 'no' }]);
     const script = wagoRuntimeBootScript(fixture.root)
       .replaceAll('wago_host_io_guard() {', 'wago_host_io_guard() {\nprintf "scan\\n" >> "$FIXTURE_ROOT/gate-order"')
       .replaceAll('chown 10001:10001', 'printf "grant\\n" >> "$FIXTURE_ROOT/gate-order"\nchown 10001:10001');
     const result = fixture.run('set -- cycle\n' + script);
     expect({ status: result.status, stdout: result.stdout, stderr: result.stderr }).toEqual({
       status: 0,
-      stdout: 'running\n',
+      stdout: output,
       stderr: '',
     });
-    expect(fixture.read('gate-order').trim().split('\n')).toEqual(['scan', 'grant', 'scan']);
+    expect(fixture.read('gate-order').trim().split('\n')).toEqual(order);
   });
 
   it.each(['start', 'supervise'])(
@@ -395,7 +399,7 @@ fi
     ).toBe('inactive\n');
     const result = prepare();
     expect(result.status).not.toBe(0);
-    expect(result.stderr).toContain('unknown');
+    expect(result.stderr).toContain('output-host-process-conflict');
     expect(fixture.read('owners.json')).toBe(owners);
     expect(prepared()).toBe(false);
   });
