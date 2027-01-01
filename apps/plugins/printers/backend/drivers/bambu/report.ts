@@ -81,8 +81,11 @@ export function startsJob(state: PrinterState | null, delta: Report): boolean {
   return state === 'idle' || TERMINAL.includes(state);
 }
 
-export const withoutLastJob = (report: Report): Report =>
-  Object.fromEntries(Object.entries(report).filter(([key]) => !LAST_JOB.includes(key)));
+/** The report as the next job begins: at 0 %, since the printer does not repeat a percentage that stays the same. */
+export const withoutLastJob = (report: Report): Report => ({
+  ...Object.fromEntries(Object.entries(report).filter(([key]) => !LAST_JOB.includes(key))),
+  mc_percent: 0,
+});
 
 export function temperatures(print: Report, model: BambuModel): PrinterTemperatures {
   // H2 firmware packs the chamber value into the low 16 bits of `device.ctc.info.temp`.

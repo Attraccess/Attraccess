@@ -100,7 +100,8 @@ describe('bambu driver', () => {
     expect(snapshot().progressIncludesStart).toBe(true);
     fake.push({ gcode_state: 'RUNNING', stg_cur: 0 });
     await until(() => snapshot().state === 'printing', 'printing');
-    expect(snapshot().progress).not.toBe(100);
+    // The printer does not repeat an unchanged 0: the bar is there from the start.
+    expect(snapshot().progress).toBe(0);
     expect(snapshot().layer).not.toBe(100);
   });
 
