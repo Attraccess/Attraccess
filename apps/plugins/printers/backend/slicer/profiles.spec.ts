@@ -1,6 +1,7 @@
 // Profiles a manager imports from OrcaSlicer.
 import { importedKey, type ProfileRef } from '../../shared/slicer/types';
-import { builtin, request, SETUP, SlicingRig } from '../testing/slicing-rig.test-utils';
+import { builtin, request, SETUP, SlicingRig, until } from '../testing/slicing-rig.test-utils';
+import { SlicerError } from './client';
 
 describe('imported profiles', () => {
   let slicing: SlicingRig;
@@ -47,6 +48,29 @@ describe('imported profiles', () => {
     const context = { json: jest.fn() };
     await slicing.controller.context(slicing.printerId, request(2), context);
     expect(context.json).toHaveBeenCalledWith(expect.objectContaining({ profileMissing: true }));
+  });
+
+  it('are read later when the slicer was away, without anybody waiting for it', async () => {
+    const { id } = await imported({ type: 'filament', name: 'Our PLA', filament_type: ['PLA'] });
+    const rows = slicing.rig.store.tables.slicerProfiles;
+    await rows.update({ id }, { info: null });
+    let goAway: () => void = () => undefined;
+    const resolve = jest
+      .spyOn(slicing.rig.slicerClient, 'resolve')
+      .mockImplementation(() => new Promise((_, reject) => (goAway = () => reject(new SlicerError('unreachable')))));
+    const offer = () => slicing.controller.api.profiles(slicing.printerId, 'machine', request(2));
+    await offer();
+    await offer();
+    await until(() => resolve.mock.calls.length > 0);
+    goAway();
+    // It is left alone for a while, and then read.
+    await new Promise((done) => setTimeout(done, 20));
+    await offer();
+    expect(resolve).toHaveBeenCalledTimes(1);
+    resolve.mockRestore();
+    slicing.rig.passes(6 * 60);
+    await offer();
+    await until(async () => !!(await rows.findOne({ where: { id } }))?.info);
   });
 
   it('are refused when the printer has several nozzles', async () => {

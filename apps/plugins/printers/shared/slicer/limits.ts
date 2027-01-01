@@ -14,3 +14,6 @@ export const MAX_FILAMENTS_OFFERED = 1000;
 export const MAX_PREVIEW_BYTES = 512 * 1024;
 /** As many changes without an answer as a save can name. */
 export const MAX_UNANSWERED_WRITES = 100;
+/** How far an object may be from the corner of the plate, in mm, and how small or large on each axis. */
+export const MAX_POSITION = 10_000;
+export const OBJECT_SCALE = { min: 0.001, max: 1000 };

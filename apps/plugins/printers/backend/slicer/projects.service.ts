@@ -8,7 +8,7 @@ import { mkdir, readdir, rm, stat, utimes } from 'node:fs/promises';
 import { basename, extname, join } from 'node:path';
 import type { Readable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
-import { MAX_OBJECTS } from '../../shared/slicer/limits';
+import { MAX_OBJECTS, MAX_POSITION, OBJECT_SCALE } from '../../shared/slicer/limits';
 import { cleanName } from '../../shared/slicer/names';
 import { invalidOption, PLATE_TYPES, type PrinterLimits } from '../../shared/slicer/options';
 import { commonContent, commonObject, splitChoices } from '../../shared/slicer/revision';
@@ -58,15 +58,15 @@ export function checkedObjects(objects: unknown, meshes: readonly MeshInfo[]): P
       typeof object.id !== 'string' ||
       !/^[\w-]{1,64}$/.test(object.id) ||
       ids.has(object.id) ||
-      !finite(object.x, -10_000, 10_000) ||
-      !finite(object.y, -10_000, 10_000) ||
+      !finite(object.x, -MAX_POSITION, MAX_POSITION) ||
+      !finite(object.y, -MAX_POSITION, MAX_POSITION) ||
       !Array.isArray(object.rotation) ||
       object.rotation.length !== 4 ||
       !object.rotation.every((value) => finite(value, -1.001, 1.001)) ||
       Math.hypot(...object.rotation) < 0.5 ||
       !Array.isArray(object.scale) ||
       object.scale.length !== 3 ||
-      !object.scale.every((value) => finite(value, 0.001, 1000)) ||
+      !object.scale.every((value) => finite(value, OBJECT_SCALE.min, OBJECT_SCALE.max)) ||
       !slot(object.slot) ||
       !Array.isArray(object.paintSlots) ||
       object.paintSlots.length > mesh.paintColors.length ||

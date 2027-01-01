@@ -1,19 +1,16 @@
 // What the tools do to the parts of a plate, worked out before it is applied.
 import { around, arrangeOnBed, freeSpots, multiplyQuat, onBed, type Rect } from '../../../shared/slicer/geometry';
+import { MAX_POSITION, OBJECT_SCALE } from '../../../shared/slicer/limits';
 import type { BuildVolume, PlateObject, Quat, Vec3 } from '../../../shared/slicer/types';
 import { randomId } from '../shared/randomId';
 import { placedSize, type DisplayMesh } from './scene/meshData';
-
-/** What the server keeps: the scale per axis and the position. */
-const SCALE = { min: 0.001, max: 1000 };
-const MAX_POSITION = 10_000;
 
 export const onPlateRange = (value: number) => Math.max(-MAX_POSITION, Math.min(MAX_POSITION, value));
 
 /** The object at another size, the same on all axes; null when that is too small or too large. */
 export function scaledBy({ scale }: Pick<PlateObject, 'scale'>, factor: number): Vec3 | null {
   const next = scale.map((value) => Math.round(value * factor * 1e5) / 1e5) as Vec3;
-  return next.every((value) => value >= SCALE.min && value <= SCALE.max) ? next : null;
+  return next.every((value) => value >= OBJECT_SCALE.min && value <= OBJECT_SCALE.max) ? next : null;
 }
 
 /** The object turned further by `by`, about the axes of the plate. */
@@ -24,8 +21,8 @@ export const turnedBy = (object: PlateObject, by: Quat): PlateObject => ({
 
 /** How small and large the first axis can become while the others go along. */
 export const sizeRange = ({ scale }: Pick<PlateObject, 'scale'>) => ({
-  min: (SCALE.min / Math.min(...scale)) * scale[0],
-  max: (SCALE.max / Math.max(...scale)) * scale[0],
+  min: (OBJECT_SCALE.min / Math.min(...scale)) * scale[0],
+  max: (OBJECT_SCALE.max / Math.max(...scale)) * scale[0],
 });
 
 type Meshes = ReadonlyMap<string, DisplayMesh>;

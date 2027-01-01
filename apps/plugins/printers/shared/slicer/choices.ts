@@ -3,7 +3,7 @@ import type { PlateType } from './options';
 import type { NozzleProfiles, SliceChoices, SlicerContext } from './types';
 
 /** Options that are about walls and infill, which a printing profile brings along. */
-const STRENGTH_OPTIONS = ['wall_loops', 'sparse_infill_density'];
+const STRENGTH_OPTIONS = ['wall_loops', 'sparse_infill_density', 'sparse_infill_pattern'];
 
 const without = (values: SliceChoices['advanced'], keys: readonly string[]) =>
   Object.fromEntries(Object.entries(values).filter(([key]) => !keys.includes(key)));
@@ -23,8 +23,6 @@ export interface Dropped {
 }
 
 export const NOTHING_DROPPED: Dropped = { process: null, filaments: [] };
-
-export const isAnythingDropped = ({ process, filaments }: Dropped): boolean => process !== null || filaments.length > 0;
 
 /**
  * The choices on another nozzle, without the profiles that do not go with it. Settings out of its range stay: other

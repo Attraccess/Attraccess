@@ -63,7 +63,9 @@ export interface SlicingInput {
 }
 
 /** OrcaSlicer's profiles change with its version; they are read again after this time. */
-const FRESH_MS = 7 * 24 * 60 * 60 * 1000;
+const FRESH_MS = 6 * 60 * 60 * 1000;
+/** How long imported profiles that could not be read are left alone. */
+const RETRY_MS = 5 * 60 * 1000;
 /** A sidecar from before contract 1.1 is asked for each profile, this many at once. */
 const PARALLEL = 8;
 
@@ -86,6 +88,9 @@ export const qualitiesOf = (processes: Record<Quality, ProfileRef>): Record<Qual
 export class SlicerProfiles {
   /** Built-in profiles that are being read right now. */
   private readonly reading = new Map<string, Promise<BuiltinProfiles>>();
+  /** The imported profiles that are being read right now, and when that was last tried. */
+  private readingImported: Promise<void> | null = null;
+  private triedImported = -Infinity;
 
   constructor(
     @Inject(PrinterStore) private readonly store: PrinterStore,
@@ -209,29 +214,47 @@ export class SlicerProfiles {
     return row.profiles as BuiltinProfiles;
   }
 
-  /** The imported profiles; those the slicer could not be asked about when they came are read now. */
-  private async readImported(): Promise<SlicerProfileRow[]> {
+  /** Reads what the slicer could not be asked about when it was imported; gives up when it still cannot be. */
+  private async readUnread(rows: readonly SlicerProfileRow[]): Promise<void> {
+    let isAway = false;
+    for (let at = 0; at < rows.length && !isAway; at += PARALLEL)
+      await Promise.all(
+        rows.slice(at, at + PARALLEL).map(async ({ id, kind }) => {
+          try {
+            const info = infoOf(await this.resolved(kind as ProfileKind, { source: 'imported', id }));
+            await this.store.tables.slicerProfiles.update({ id }, { info });
+          } catch (error) {
+            // Anything else is about this profile alone.
+            isAway ||= error instanceof SlicerError;
+          }
+        }),
+      );
+  }
+
+  /**
+   * The imported profiles. Those not read yet are read behind the back of whoever edits a file, who must not wait for a
+   * slicer that is away; `wait`: a manager chooses from them now.
+   */
+  private async readImported(wait: boolean): Promise<SlicerProfileRow[]> {
     const rows = await this.imported();
-    return Promise.all(
-      rows.map(async (row) => {
-        if (row.info || row.kind === 'machine') return row;
-        const values = await this.resolved(row.kind as ProfileKind, { source: 'imported', id: row.id }).catch(
-          () => null,
-        );
-        if (!values) return row;
-        const info = infoOf(values);
-        await this.store.tables.slicerProfiles.update({ id: row.id }, { info });
-        return { ...row, info };
-      }),
-    );
+    const unread = rows.filter((row) => !row.info && row.kind !== 'machine');
+    if (unread.length === 0) return rows;
+    const now = this.clock().getTime();
+    if (!this.readingImported && (wait || now - this.triedImported > RETRY_MS)) {
+      this.triedImported = now;
+      this.readingImported = this.readUnread(unread).finally(() => (this.readingImported = null));
+    }
+    if (!wait) return rows;
+    await this.readingImported;
+    return this.imported();
   }
 
   /** What people may slice with on one nozzle. */
-  async offer(setup: SlicingSetup, machine: MachineCache, key: string): Promise<NozzleOffer> {
+  async offer(setup: SlicingSetup, machine: MachineCache, key: string, wait = false): Promise<NozzleOffer> {
     const nozzle = setup.nozzles.find((item) => profileKey(item.machine) === key);
     const cache = machine[key];
     if (!nozzle || !cache) throw new PrinterFailure('nozzle_gone');
-    const [builtin, own] = [await this.builtin(cache), importedProfiles(await this.readImported(), cache)];
+    const [builtin, own] = [await this.builtin(cache), importedProfiles(await this.readImported(wait), cache)];
     const isOffered = ({ key: name }: ListedFilament) => !setup.filaments || setup.filaments.includes(name);
     return {
       key,
@@ -245,7 +268,7 @@ export class SlicerProfiles {
   /** What a manager may choose from for a nozzle: everything that fits its printer profile. */
   async fitting(ref: ProfileRef) {
     const cache = await this.cacheOf(ref);
-    const [builtin, own] = [await this.builtin(cache), importedProfiles(await this.readImported(), cache)];
+    const [builtin, own] = [await this.builtin(cache), importedProfiles(await this.readImported(true), cache)];
     return {
       diameter: cache.diameter,
       standardProcess: cache.standardProcess,
@@ -295,7 +318,7 @@ export class SlicerProfiles {
       const key = profileKey(ref);
       const cache = (machine[key] = await this.cacheOf(ref));
       if (cache.vendor) await this.read(cache.vendor, cache.system);
-      const { processes, filaments, qualities } = await this.offer(setup, machine, key);
+      const { processes, filaments, qualities } = await this.offer(setup, machine, key, true);
       for (const quality of QUALITIES)
         if (!processes.some((process) => process.key === qualities[quality]))
           throw new PrinterFailure('profile_incompatible', { name: await this.nameOf(qualities[quality]) });

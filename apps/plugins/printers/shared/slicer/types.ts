@@ -50,7 +50,10 @@ export interface SliceChoices {
   quality: Quality;
   strength: Strength;
   supports: boolean;
-  /** Key of the nozzle; null: the printer's usual one. */
+  /**
+   * Key of the nozzle; null: none chosen. The server takes the printer's usual one then, the page proposes the mounted
+   * one: so it names what it shows (`pinned`) before it has anything sliced.
+   */
   nozzle: string | null;
   /** Null: the printer's usual one. */
   plate: PlateType | null;
@@ -317,6 +320,8 @@ export interface SlicingSetup {
 /** Names a profile within a printer's settings and choices. */
 export const profileKey = (ref: ProfileRef): string => (ref.source === 'builtin' ? ref.name : importedKey(ref.id));
 export const importedKey = (id: number): string => `imported:${id}`;
+/** Its key says nothing to people, and its name is gone with it. */
+export const isImportedKey = (key: string): boolean => key.startsWith('imported:');
 
 /** One nozzle of a printer, as far as it is needed before its profiles are read. */
 export interface NozzleView {

@@ -410,7 +410,6 @@ export type FileRow = PluginStorageRow<typeof files>;
 export type SettingsRow = PluginStorageRow<typeof settings>;
 export type SlicerSettingsRow = PluginStorageRow<typeof slicerSettings>;
 export type PrinterSlicingRow = PluginStorageRow<typeof printerSlicing>;
-export type SlicerMachineRow = PluginStorageRow<typeof slicerMachines>;
 export type SlicerProfileRow = PluginStorageRow<typeof slicerProfiles>;
 export type SliceProjectRow = PluginStorageRow<typeof sliceProjects>;
 export type SliceJobRow = PluginStorageRow<typeof sliceJobs>;

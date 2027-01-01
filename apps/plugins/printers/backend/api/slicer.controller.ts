@@ -49,7 +49,7 @@ import { SlicedPrintersDto, SliceProjectDto } from '../slicer/dto';
 import { SlicerLibrary } from '../slicer/library.service';
 import { SlicePlates, type PlateView } from '../slicer/plate.service';
 import { inputOf, printerChoicesOf } from '../slicer/plates';
-import { SliceProjects } from '../slicer/projects.service';
+import { checkedChoices, SliceProjects } from '../slicer/projects.service';
 import { SliceQueue } from '../slicer/queue.service';
 import { FileReadiness, limitsOn } from '../slicer/readiness.service';
 import { Slicing, type JobResult } from '../slicer/slice.service';
@@ -286,10 +286,11 @@ export class SlicerController {
   async update(
     @Param('fileId', ParseIntPipe) fileId: number,
     @Query('printer') printerId: string | undefined,
-    @Body() body: SliceProjectDto,
+    @Body() sent: SliceProjectDto,
     @Req() request: AuthenticatedRequest,
   ) {
     const { project, printer, grant } = await this.onPrinter(request, fileId, printerId);
+    const body = sent.choices ? { ...sent, choices: checkedChoices(sent.choices) } : sent;
     // Measures what needs measuring before the transaction, which holds up every other write of the plugin.
     await this.viewOn(project, grant, printer);
     const { limits, check } = await this.access.checker(grant, body.choices);
