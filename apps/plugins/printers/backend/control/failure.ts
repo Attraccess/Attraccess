@@ -69,11 +69,28 @@ const FAILURES = {
     'The file could not be sent to the printer.',
     'Die Datei konnte nicht an den Drucker gesendet werden.',
   ],
-  rejected: [502, 'The printer refused.', 'Der Drucker hat abgelehnt.'],
+  rejected: [
+    502,
+    'The printer refused. Look at the printer’s screen.',
+    'Der Drucker hat abgelehnt. Sehen Sie auf den Bildschirm des Druckers.',
+  ],
+  rejected_because: [502, 'The printer refused: {text} ({code})', 'Der Drucker hat abgelehnt: {text} ({code})'],
+  rejected_code: [502, 'The printer refused with error {code}.', 'Der Drucker hat mit Fehler {code} abgelehnt.'],
+  rejected_status: [502, 'The printer refused (HTTP {status}).', 'Der Drucker hat abgelehnt (HTTP {status}).'],
+  rejected_credentials: [
+    502,
+    'The printer refused the stored credentials.',
+    'Der Drucker hat die gespeicherten Zugangsdaten abgelehnt.',
+  ],
   unconfirmed: [
     502,
     'The printer did not confirm it. Look at the printer before trying again.',
     'Der Drucker hat es nicht bestätigt. Sehen Sie am Drucker nach, bevor Sie es erneut versuchen.',
+  ],
+  start_open: [
+    409,
+    'The printer has not confirmed the last start. Look at the printer. If it does not print, try again in a few minutes.',
+    'Der Drucker hat den letzten Start nicht bestätigt. Sehen Sie am Drucker nach. Wenn er nicht druckt, versuchen Sie es in einigen Minuten erneut.',
   ],
   slicer_off: [409, 'No slicer is set up.', 'Es ist kein Slicer eingerichtet.'],
   slicer_unavailable: [503, 'The slicer is currently not available.', 'Der Slicer ist gerade nicht verfügbar.'],
@@ -104,7 +121,7 @@ const FAILURES = {
   profile_unknown: [
     409,
     'A slicing profile of this printer is not available any more. A manager has to choose it again.',
-    'Ein Slicing-Profil dieses Druckers ist nicht mehr verfügbar. Die Verwaltung muss es neu wählen.',
+    'Ein Slicing-Profil dieses Druckers ist nicht mehr verfügbar. Verantwortliche müssen es neu wählen.',
   ],
   profile_invalid: [400, 'This is not an OrcaSlicer profile.', 'Das ist kein OrcaSlicer-Profil.'],
   profile_parent_unknown: [
@@ -122,6 +139,36 @@ const FAILURES = {
     'The profile "{name}" is not made for this printer. Choose one that fits the printer profile.',
     'Das Profil „{name}“ ist nicht für diesen Drucker gemacht. Wählen Sie eines, das zum Druckerprofil passt.',
   ],
+  nozzle_no_filament: [
+    400,
+    'None of the selected filaments fits "{name}". Select one that does, or offer all filaments.',
+    'Keines der ausgewählten Filamente passt zu „{name}“. Wählen Sie ein passendes aus oder bieten Sie alle Filamente an.',
+  ],
+  nozzle_gone: [
+    409,
+    'The chosen nozzle is no longer offered for this printer. Choose another one.',
+    'Die gewählte Düse wird für diesen Drucker nicht mehr angeboten. Wählen Sie eine andere.',
+  ],
+  plate_gone: [
+    409,
+    'The chosen build plate is no longer offered for this printer. Choose another one.',
+    'Die gewählte Druckplatte wird für diesen Drucker nicht mehr angeboten. Wählen Sie eine andere.',
+  ],
+  process_gone: [
+    409,
+    'The chosen printing profile is no longer offered for this nozzle. Choose another one.',
+    'Das gewählte Druckprofil wird für diese Düse nicht mehr angeboten. Wählen Sie ein anderes.',
+  ],
+  filament_gone: [
+    409,
+    'The chosen filament "{name}" is no longer offered for this printer and nozzle. Choose another one.',
+    'Das gewählte Filament „{name}“ wird für diesen Drucker und diese Düse nicht mehr angeboten. Wählen Sie ein anderes.',
+  ],
+  filament_gone_imported: [
+    409,
+    'The imported filament profile chosen before is no longer offered for this printer and nozzle. Choose another one.',
+    'Das zuvor gewählte importierte Filamentprofil wird für diesen Drucker und diese Düse nicht mehr angeboten. Wählen Sie ein anderes.',
+  ],
   profile_nozzles: [
     400,
     'Printers with more than one nozzle cannot be sliced for here. Choose a profile with one nozzle.',
@@ -130,7 +177,7 @@ const FAILURES = {
   profiles_mismatch: [
     422,
     'The slicing profiles of this printer do not fit together. A manager has to choose them again.',
-    'Die Slicing-Profile dieses Druckers passen nicht zusammen. Die Verwaltung muss sie neu wählen.',
+    'Die Slicing-Profile dieses Druckers passen nicht zusammen. Verantwortliche müssen sie neu wählen.',
   ],
   profile_missing: [404, 'The profile does not exist.', 'Das Profil gibt es nicht.'],
   project_missing: [404, 'The file does not exist.', 'Die Datei gibt es nicht.'],
@@ -170,7 +217,12 @@ const FAILURES = {
   material_not_offered: [
     409,
     'This printer is not set up for slicing with {material}. Choose another slot, or ask a manager to add the material.',
-    'Dieser Drucker ist nicht für das Slicen mit {material} eingerichtet. Wählen Sie einen anderen Materialplatz oder bitten Sie die Verwaltung, das Material hinzuzufügen.',
+    'Dieser Drucker ist nicht für das Slicen mit {material} eingerichtet. Wählen Sie einen anderen Materialplatz oder bitten Sie Verantwortliche, das Material hinzuzufügen.',
+  ],
+  spool_not_offered: [
+    409,
+    'The printer has {material} loaded, which is not offered for slicing. Load another material, or choose the filament profile yourself.',
+    'Im Drucker ist {material} eingelegt. Dieses Material wird nicht zum Slicen angeboten. Legen Sie ein anderes Material ein oder wählen Sie das Filamentprofil selbst.',
   ],
   mixed_materials: [
     400,
@@ -234,13 +286,18 @@ const FAILURES = {
 
 export type FailureCode = keyof typeof FAILURES;
 
-/** What a text names, such as `{max}`. */
-export type FailureValues = Readonly<Record<string, string | number>>;
+/** What a text names, such as `{max}`; a text of its own when it differs by language. */
+export type FailureValues = Readonly<Record<string, string | number | DeviceText>>;
 
 export function failureText(code: FailureCode, values: FailureValues = {}): DeviceText {
-  const fill = (text: string) =>
-    Object.entries(values).reduce((result, [name, value]) => result.replace(`{${name}}`, String(value)), text);
-  return { en: fill(FAILURES[code][1]), de: fill(FAILURES[code][2]) };
+  const fill = (text: string, language: 'en' | 'de') =>
+    Object.entries(values).reduce(
+      (result, [name, value]) =>
+        // By function: a `$` in the value stands for itself.
+        result.replace(`{${name}}`, () => String(typeof value === 'object' ? value[language] : value)),
+      text,
+    );
+  return { en: fill(FAILURES[code][1], 'en'), de: fill(FAILURES[code][2], 'de') };
 }
 
 export const failureStatus = (code: FailureCode): number => FAILURES[code][0];
@@ -249,6 +306,8 @@ export class PrinterFailure extends Error {
   constructor(
     readonly code: FailureCode,
     readonly values?: FailureValues,
+    /** A page that explains it. */
+    readonly help?: DeviceText,
   ) {
     super(code);
     this.name = 'PrinterFailure';

@@ -1,9 +1,10 @@
-import { render, renderHook, waitFor } from '@testing-library/react';
+import { act, render, renderHook, waitFor } from '@testing-library/react';
 import { isValidElement, type ReactElement } from 'react';
 import type { ToasterProps } from 'sonner';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { LicenseRefusalCode } from '@attraccess/application-models';
 import { ApiError } from '@attraccess/react-query-client';
+import { useToastPlacementStore } from '../stores/toastPlacement.store';
 import { ToastProvider, useToastMessage } from './toastProvider';
 import { LicenseRefusalToastTitle } from './licenseRefusal/LicenseRefusalToastTitle';
 import { LicenseRefusalToastDescription } from './licenseRefusal/LicenseRefusalToastDescription';
@@ -84,6 +85,14 @@ describe('useToastMessage().apiError', () => {
 
 describe('ToastProvider', () => {
   const lastProps = () => toaster.mock.calls[toaster.mock.calls.length - 1][0];
+
+  it('keeps toasts off the buttons of a page that has them at the bottom', () => {
+    render(<ToastProvider>content</ToastProvider>);
+    act(() => useToastPlacementStore.getState().setIsBottomTaken(true));
+    expect(lastProps()).toMatchObject({ className: 'toaster-top', swipeDirections: ['top'] });
+    act(() => useToastPlacementStore.getState().setIsBottomTaken(false));
+    expect(lastProps()).toMatchObject({ className: undefined });
+  });
 
   it('moves the toaster to the top while a dialog is open, without ever changing its position', async () => {
     render(<ToastProvider>content</ToastProvider>);

@@ -61,7 +61,7 @@ Traefik must be in the same Docker network as Attraccess.
 
 ### After that
 
-Check that **Settings → General → Application URL** starts with `https://`. Links in emails and [licenses](settings/overview.md#license-keys) use this address. The setup wizard fills it in when you open Attraccess there.
+Check that **Settings → General → Application URL** starts with `https://`. Links in emails and your license use this address. The setup wizard fills it in when you open Attraccess there.
 
 Then set the [trusted proxies](settings/security.md#reverse-proxies-and-the-real-client-ip) under **Settings → Security**.
 

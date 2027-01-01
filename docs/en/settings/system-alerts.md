@@ -20,7 +20,13 @@ flowchart LR
 2. Correct the setting, or repair the server the alert names.
 3. The banner disappears by itself as soon as it works again.
 
-The banner cannot be dismissed. Yellow is a warning, red is critical. With several alerts, it shows the most important one; **Show all** opens the notification centre.
+Yellow is a warning, red is critical. With several alerts, it shows the most important one; **Show all** opens the notification centre.
+
+### Hide the banner
+
+You cannot fix it right now? Click the **X** at the right of the banner. A small warning icon next to the bell takes its place. It is red as soon as one open alert is critical; with several alerts it shows how many are open. Click the icon to bring the banner back.
+
+The banner also returns by itself when you reload the page, sign in again, or a new problem occurs. Hiding it changes nothing for other people, and you still get emails and push notifications.
 
 ## Who is told, and when
 

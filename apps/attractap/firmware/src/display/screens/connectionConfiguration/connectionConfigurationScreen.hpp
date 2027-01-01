@@ -82,11 +82,14 @@ private:
 
     static void onTextAreaEvent(lv_event_t *e);
     static void onKeyboardEvent(lv_event_t *e);
+    static void onTabScrollEnd(lv_event_t *e);
     static void onSaveButtonEvent(lv_event_t *e);
     static void onResetCertificateButtonEvent(lv_event_t *e);
     static void onWifiDropdownEvent(lv_event_t *e);
+    static void onWifiDropdownFocused(lv_event_t *e);
     void showKeyboardFor(lv_obj_t *targetTextArea);
-    void hideKeyboardIfNoFocus();
+    void hideKeyboard();
+    bool keyboardWritesInto(lv_obj_t *textArea) const;
 
     void startWifiScan();
     void populateWifiDropdown();

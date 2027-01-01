@@ -6,6 +6,7 @@ import {
 import { app, ipcMain } from 'electron';
 import * as http from 'http';
 import * as https from 'https';
+import * as path from 'path';
 import {
   disableAdminOverride as _disableAdminOverride,
   enableAdminOverride as _enableAdminOverride,
@@ -19,6 +20,7 @@ import { startIdleDetection, stopIdleDetection } from './idle-detection';
 import { clearCredentials, loadCredentials, loadPin, saveCredentials, savePin } from './keychain';
 import { hideKioskOverlay, lockComputer, openKiosk, reloadKiosk, showKioskOverlay, unlockComputer } from './kiosk';
 import { hashPin, verifyPinHash } from './pin';
+import { PinEvents } from './pin-events';
 import { osAdapter } from './platform-adapter';
 import { normalizeServerUrl } from './server-url';
 import { CompanionSettings, loadSettings, saveSettings, SETTINGS_DEFAULTS } from './settings';
@@ -27,6 +29,24 @@ import { setTrayState, setupTray } from './tray';
 import { handleUpdateOffer } from './updater';
 import { startUsbDevicesMonitoring, stopUsbDevicesMonitoring } from './usb-devices';
 import { openWizardWindow } from './wizard-window';
+
+// ─── PIN events ───────────────────────────────────────────────────────────────
+
+const pinEvents = new PinEvents(
+  () => path.join(app.getPath('userData'), 'pin-events.json'),
+  (event) => state.wsClient?.sendPinEvent(event),
+);
+
+/** How long the last events get before the app quits, and before the PC is set up again. */
+const QUIT_FLUSH_MS = 1000;
+const DISCONNECT_FLUSH_MS = 5000;
+
+/** What the window is told: the PIN is wanted first, or `count` events would be lost and the person has to agree. */
+type DisconnectResult = { status: 'done' | 'pin-required' } | { status: 'unsent'; count: number };
+
+function openPinEvents(): void {
+  if (state.creds?.id) pinEvents.open(`${state.creds.serverUrl}|${state.creds.id}`);
+}
 
 // ─── App lifecycle ────────────────────────────────────────────────────────────
 
@@ -53,6 +73,7 @@ export function checkHealth(serverUrl: string): Promise<boolean> {
 }
 
 export function disableAdminOverride(): void {
+  pinEvents.record({ kind: 'pin_handed_back', succeeded: true });
   _disableAdminOverride(lockComputer, setTrayState, reloadKiosk);
 }
 
@@ -87,7 +108,8 @@ export function pinAllowed(): boolean {
 
 export function startWsClient(serverUrl: string, firstRun: boolean): void {
   state.wsClient?.stop();
-  state.wsClient = new CompanionWsClient(serverUrl);
+  const client = new CompanionWsClient(serverUrl);
+  state.wsClient = client;
 
   state.wsClient.on('connected', () => {
     state.wsConnected = true;
@@ -99,7 +121,10 @@ export function startWsClient(serverUrl: string, firstRun: boolean): void {
   });
 
   state.wsClient.on('disconnected', () => {
+    // An earlier connection may close only after the next one is open.
+    if (state.wsClient && state.wsClient !== client) return;
     state.wsConnected = false;
+    pinEvents.stop();
     stopIdleDetection();
     stopForegroundAppMonitoring();
     stopUsbDevicesMonitoring();
@@ -126,6 +151,7 @@ export function startWsClient(serverUrl: string, firstRun: boolean): void {
     const url = state.creds?.serverUrl ?? '';
     state.creds = { serverUrl: url, id: payload.id, token: payload.token };
     await saveCredentials(state.creds);
+    openPinEvents();
     firstRun = false;
     state.mainWindow?.webContents.send('registered', { id: payload.id });
     // server only sends AUTHENTICATED in reply to AUTHENTICATE; register alone
@@ -145,6 +171,8 @@ export function startWsClient(serverUrl: string, firstRun: boolean): void {
 
   state.wsClient.on('authenticated', async (payload: CompanionAuthenticatedDto) => {
     state.authenticatedPayload = payload;
+    // An older server would not understand them; they wait for a newer one.
+    if (payload.pinEvents) pinEvents.start();
     state.serverLocked = payload.locked;
     state.autoLogoffSeconds = autoLogoffFrom(payload.autoLogoffSeconds);
     state.mainWindow?.webContents.send('authenticated', payload);
@@ -160,13 +188,15 @@ export function startWsClient(serverUrl: string, firstRun: boolean): void {
     }
   });
 
+  state.wsClient.on('pin_event_answer', (answer) => pinEvents.answered(answer));
+
   state.wsClient.on('lock_pc', () => handleLockPc(lockComputer, setTrayState, reloadKiosk));
 
   state.wsClient.on('unlock_pc', () => handleUnlockPc(unlockComputer, setTrayState));
 
   state.wsClient.on('device_renamed', (payload) => {
     if (state.authenticatedPayload) {
-      state.authenticatedPayload = { ...state.authenticatedPayload, deviceName: payload.deviceName };
+      state.authenticatedPayload = { ...state.authenticatedPayload, name: payload.deviceName };
     }
   });
 
@@ -232,47 +262,66 @@ function pinEntryMissing(): boolean {
 
 ipcMain.handle('save-pin', async (_evt, pin: string) => {
   if (pinEntryMissing()) throw new Error('pin-required');
+  const isChange = !!state.pinHash;
   const hash = hashPin(pin);
   await savePin(hash);
   state.pinHash = hash;
+  if (isChange) pinEvents.record({ kind: 'pin_changed', succeeded: true });
   // An already-registered device that just set its first PIN can now connect
   // and close the wizard. First-run devices have no creds yet and instead reach
   // the connect step via the URL screen.
   if (connectIfReady()) state.mainWindow?.close();
 });
 
+/** Checks and records one try; during a pause it is not checked, and so not recorded. */
+function enterPin(pin: string, purpose: 'settings' | 'override' | 'quit'): boolean {
+  if (!pin || !pinAllowed()) return false;
+  const succeeded = verifyPinHash(pin, state.pinHash);
+  if (succeeded) recordPinSuccess();
+  else recordPinFailure();
+  pinEvents.record({ kind: 'pin_entered', succeeded, purpose, ...(!succeeded && { wrongTries: _pinFailures }) });
+  return succeeded;
+}
+
 ipcMain.handle('verify-pin', (_evt, pin: string) => {
-  if (!pinAllowed()) return false;
-  const ok = verifyPinHash(pin, state.pinHash);
-  if (ok) {
-    recordPinSuccess();
-    state.pinVerified = true;
-  } else recordPinFailure();
+  const ok = enterPin(pin, state.pinPurpose);
+  if (ok) state.pinVerified = true;
   return ok;
 });
 
 ipcMain.handle('enable-admin-override', (_evt, pin: string) => {
-  if (!pinAllowed()) return false;
-  if (!verifyPinHash(pin, state.pinHash)) {
-    recordPinFailure();
-    return false;
-  }
-  recordPinSuccess();
+  if (!enterPin(pin, 'override')) return false;
   enableAdminOverride();
+  pinEvents.record({ kind: 'pin_opened', succeeded: true });
   state.mainWindow?.close();
   return true;
 });
 
-ipcMain.handle('confirm-quit', () => {
+let isQuitting = false;
+
+ipcMain.handle('confirm-quit', async () => {
+  if (isQuitting) return;
+  isQuitting = true;
+  pinEvents.record({ kind: 'pin_quit', succeeded: true });
+  // What is still there then is sent at the next start.
+  await pinEvents.flush(QUIT_FLUSH_MS);
   state.allowQuit = true;
+  isQuitting = false;
   app.quit();
 });
 
 // Actively forget this device's registration. Only way to drop a registration —
 // otherwise a device keeps the same id forever. Clears creds, stops the client
 // and tears down any session so the wizard returns to a clean first-run state.
-ipcMain.handle('disconnect', async () => {
-  if (pinEntryMissing()) return false;
+// Events that were not sent are lost with it, so the window asks first when there are any.
+ipcMain.handle('disconnect', async (_evt, isLossConfirmed: boolean): Promise<DisconnectResult> => {
+  if (pinEntryMissing()) return { status: 'pin-required' };
+  // One more: that this PC was disconnected gets an entry as well.
+  if (!isLossConfirmed && !(pinEvents.canSend && (await pinEvents.flush(DISCONNECT_FLUSH_MS))))
+    return { status: 'unsent', count: pinEvents.unsent + 1 };
+  pinEvents.record({ kind: 'set_up_again', succeeded: true });
+  await pinEvents.flush(isLossConfirmed ? QUIT_FLUSH_MS : DISCONNECT_FLUSH_MS);
+  pinEvents.forget();
   state.wsClient?.stop();
   state.wsClient = null;
   state.wsConnected = false;
@@ -284,7 +333,7 @@ ipcMain.handle('disconnect', async () => {
   await clearCredentials();
   state.creds = null;
   setTrayState('disconnected');
-  return true;
+  return { status: 'done' };
 });
 
 ipcMain.handle('check-health', async (_evt, serverUrl: string) => {
@@ -328,6 +377,7 @@ app.whenReady().then(async () => {
   state.onAdminOverrideDisable = disableAdminOverride;
 
   [state.creds, state.pinHash] = await Promise.all([loadCredentials(), loadPin()]);
+  openPinEvents();
 
   // Not tied to the connection: a PC that cannot connect right now must still start after the next login.
   if (state.creds?.id) {

@@ -1,4 +1,5 @@
 // The printer's storage over implicit FTPS. One transfer at a time: the printer allows few connections.
+import { createHash } from 'node:crypto';
 import { Client, FTPError, type FileInfo } from 'basic-ftp';
 import { PrinterError, type PrinterFile } from '../contract';
 import type { BambuConfig } from './config';
@@ -15,6 +16,24 @@ export const withoutExtension = (name: string): string => {
   const extension = FILE_EXTENSIONS.find((item) => name.toLowerCase().endsWith(item));
   return extension ? name.slice(0, -extension.length) : name;
 };
+
+const PLAIN: Readonly<Record<string, string>> = { ä: 'ae', ö: 'oe', ü: 'ue', Ä: 'Ae', Ö: 'Oe', Ü: 'Ue', ß: 'ss' };
+const MAX_STEM = 80;
+
+/** The name with letters every firmware takes in a path. What cannot be written that way is told apart by a number. */
+export function storedName(name: string): string {
+  const stem = withoutExtension(name);
+  const written = stem
+    .normalize('NFC')
+    .replace(/[äöüÄÖÜß]/g, (letter) => PLAIN[letter])
+    .normalize('NFD')
+    .replace(/\p{M}/gu, '')
+    .replace(/\s+/g, '_');
+  const plain = written.replace(/[^\w.-]+/g, '_');
+  const mark = createHash('sha256').update(stem).digest('hex').slice(0, 6);
+  const isExact = plain === written && plain.length <= MAX_STEM;
+  return `${isExact ? plain : `${plain.slice(0, MAX_STEM)}-${mark}`}${name.slice(stem.length)}`;
+}
 
 /** A path as `list` gives it: inside one of the folders, a printable name, nothing that leaves them. */
 export function checkedPath(path: string): string {

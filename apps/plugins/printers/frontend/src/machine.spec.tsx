@@ -160,7 +160,9 @@ it('shows nothing live of a printer that does not answer', async () => {
   vi.mocked(fetchMachineView).mockResolvedValue({
     ...machineView,
     online: false,
-    faults: [{ severity: 'serious', text: 'The certificate has changed' }],
+    faults: [
+      { severity: 'serious', text: { en: 'The certificate has changed', de: 'Das Zertifikat hat sich geändert' } },
+    ],
   });
   mount(<PrinterPanel resourceId={1} />);
   expect(await screen.findByText('The printer does not answer, so its current state is not known.')).toBeTruthy();

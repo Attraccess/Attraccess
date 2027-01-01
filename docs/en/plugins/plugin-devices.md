@@ -170,6 +170,7 @@ Rules:
 - Put the unit in `unit` and give the value in this unit. A counter that only grows has `cumulative: true`: a drop then never starts a flow.
 - `readable: true` only when the device itself can be asked for the value. Without it, a read answers with the last reported value.
 - `attention` lists what an administrator should look at, for example an empty battery, with a severity and a `link`. It appears under **Needs attention** of the resource. Link to a page of Attraccess where it can be solved: the device page (`/devices/<provider>/<id>`), one of its tabs (`/devices/<provider>/<id>/<tab>`) or the Settings page.
+- `kind` says in a word or two, in both languages, what the device is, such as `{ en: 'Lamp', de: 'Lampe' }`. It appears behind the name of your plugin.
 - `removable: true` makes the device page offer **Delete**, and `renamable: true` a name field under **Settings**. Without them the page offers neither. The matching methods of the provider are then called, see [Rename and delete](#rename-and-delete).
 - There is no `link` for the device itself: Attraccess has the page.
 - `health` is `reachable`, `sleeping`, `stale`, `unreachable`, `faulted` or `unknown`. Use only those that apply.
@@ -358,6 +359,7 @@ Attraccess checks the arguments against your description before it calls `execut
 | `unreachable` | Not sent, because the device could not be reached                                       |
 
 - `reason` is a short stable code or a sentence, and `data` what the device answered. Both reach the flow and its log, so never put secrets there.
+- `reasonText` (`{ en, de }`) is the sentence of `reason` in both languages. The device page shows it in the language of the person. Fill `reason` all the same: the flow log and older versions of Attraccess read only that.
 - A rejected promise means: unknown what happened.
 - `executionId` names this one execution. A node that runs again, as in a loop, gets a new one. Send it along when the device can recognise a message it received twice, and never send an action twice yourself.
 - `origin` is `flow`, `test` (somebody tried the action on the device page) or `restore` (see [`sets`](#states-that-are-restored)). `flow` names the run and the node for your own log.

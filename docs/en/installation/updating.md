@@ -72,6 +72,8 @@ Then check:
 
 The [Companion app](devices/companion.md#updates-of-the-app) on your PCs installs the version that comes with your server by itself, once the PC is unlocked. Its updates carry the signature of the Attraccess project. Updates from a server that you build yourself are not installed automatically: install the app on those PCs by hand. A Mac that was set up from a DMG file needs one installation by hand. On Linux, check after the update from 1.8 to 1.9 that the app is running, and start it by hand if it is not: until then Attraccess cannot lock that PC.
 
+[Companion for iPad](devices/companion-ipad.md#_1-build-and-install-the-app) never updates itself: build, sign and install its new versions by hand.
+
 ## Portainer
 
 1. Open **Stacks** → `attraccess` → **Editor**.
@@ -479,18 +481,18 @@ If the device was already updated without step 1, the Duplicati settings are gon
 
 ## License server and telemetry after an upgrade
 
-From the version with the [license server](installation/license-server.md) on, Attraccess connects to `https://license.attraccess.com` by itself. It fetches licenses and sends one report a day with counts. The report is stored with the address of your installation, so it is not anonymous; see [Privacy / GDPR](installation/license-server.md#privacy-gdpr).
+From the version with the [license server](installation/license-server.md) on, Attraccess connects to `https://license.attraccess.com` by itself. The connection is for the license, and Attraccess also sends one report a day with counts. The report is stored with the address of your installation, so it is not anonymous; see [Privacy / GDPR](installation/license-server.md#privacy-gdpr).
 
 If you don't want that, add one of these lines to your configuration **before** the update:
 
 ```bash
 # No contact at all
 LICENSE_SERVER_ENABLED=false
-# Or: licenses yes, daily report no
+# Or: only no daily report
 TELEMETRY_ENABLED=false
 ```
 
-License keys you pasted yourself stay as they are.
+Do you have a paid license? Then contact us before you switch the license server off: [contact@attraccess.com](mailto:contact@attraccess.com).
 
 ## See Also
 

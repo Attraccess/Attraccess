@@ -115,4 +115,23 @@ describe('TypeOrmDeviceFlowLookup (PostgreSQL)', () => {
     expect(await ids(query)).not.toContain('old');
     await flows.delete({ id });
   });
+
+  it('leaves out the flows of a deleted resource, stopped ones included', async () => {
+    const resources = source.getRepository(Resource);
+    const flows = source.getRepository(Flow);
+    const saw = await resources.save(resources.create({ name: 'Saw', type: ResourceType.Machine }));
+    const data = { provider: 'companion', deviceId: '10' };
+    const owned = { scope: 'resource' as const, resourceId: saw.id };
+    const flow = await flows.save(flows.create({ name: 'Main flow', ...owned }));
+    const deviceNodes = [{ nodeId: 'saw-old', type: control, data }];
+    const stopped = { stoppedAt: '2026-12-01T10:00:00.000Z', canvas: '', problems: [], receivers: [], deviceNodes };
+    await flows.save(flows.create({ name: 'Night', ...owned, stopped }));
+    await source
+      .getRepository(ResourceFlowNode)
+      .save({ id: 'saw', type: control, flowId: flow.id, resourceId: saw.id, position: { x: 0, y: 0 }, data });
+    expect(await ids(data)).toEqual(['saw', 'saw-old']);
+
+    await resources.softDelete(saw.id);
+    expect(await ids(data)).toEqual([]);
+  });
 });

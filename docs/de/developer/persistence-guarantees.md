@@ -149,7 +149,7 @@ Was jede Instanz auch mit Valkey für sich behält:
 - **Zeitgeber.** Geplante Aufgaben, etwa die Auswertung der Wartungspläne, laufen auf jeder Instanz.
 - **Live-Updates** der meisten Themen erreichen nur Browser, die mit derselben Instanz verbunden sind.
   Sammeleinweisungen und Aufsicht sind geteilt, siehe unten.
-- **Ein Companion-PC** ist nur von der Instanz aus erreichbar, mit der er verbunden ist.
+- **Ein Companion-PC oder -iPad** ist nur von der Instanz aus erreichbar, mit der er verbunden ist.
 - **MQTT-Verbindungen und der Plugin-Event-Bus.**
 - **Die meisten Rate Limits**, etwa von Anmeldung, Anfragen mit E-Mail-Versand, Nachrichten und MCP. Über Valkey geteilt
   sind nur das Anfragelimit der API-Tokens, die Zählung falscher Codes bei der Reader-Kopplung und bei

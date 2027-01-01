@@ -10,6 +10,7 @@ import { readdir, readFile } from 'node:fs/promises';
 import { basename, join } from 'node:path';
 import { ApiError } from './api-error';
 import { matchesCondition } from './condition';
+import { baseName, filamentIdOf, readFilamentIds, type FilamentIds } from './filament-ids';
 
 type Raw = Record<string, unknown>;
 
@@ -28,6 +29,7 @@ export class Profiles {
   private readonly cache = new Map<string, Promise<Map<string, Raw>>>();
   private vendorList: Promise<string[]> | null = null;
   private machineList: Promise<MachineProfileInfo[]> | null = null;
+  private filamentIds: Promise<FilamentIds> | null = null;
 
   constructor(private readonly dir: string) {}
 
@@ -164,8 +166,8 @@ export class Profiles {
     return list.sort((a, b) => a.name.localeCompare(b.name));
   }
 
-  /** The process and filament profiles made for a printer profile. */
-  async options(vendor: string, machine: string): Promise<MachineOptions> {
+  /** The process and filament profiles made for a printer profile, each with its values of `keys`. */
+  async options(vendor: string, machine: string, keys: readonly string[] = []): Promise<MachineOptions> {
     const known = await this.vendors();
     if (!known.includes(vendor)) throw new ApiError('unknown_profile', 'Unknown vendor.');
     const source = (await this.files(vendor, 'machine')).get(machine);
@@ -182,19 +184,36 @@ export class Profiles {
     };
     const processes = await matching('process', vendor, false);
     const own = await matching('filament', vendor, false);
-    // The library's generic filaments carry no printer list; a vendor's own profile of the same name wins.
-    const taken = new Set(own.map(([name]) => name.split(' @')[0]));
     const library = known.includes(LIBRARY) && vendor !== LIBRARY ? await matching('filament', LIBRARY, true) : [];
+    // The library's generic filaments carry no printer list; one of the same name made for this printer wins.
+    const taken = new Set(own.map(([name]) => baseName(name)));
+    const made = library.filter(([name, flat]) => names(flat, machine) && !taken.has(baseName(name)));
+    for (const [name] of made) taken.add(baseName(name));
+    const generic = library.filter(([name]) => !taken.has(baseName(name)));
+    const ids = await (this.filamentIds ??= readFilamentIds(this.dir));
+    const values = (flat: Raw) =>
+      keys.length ? { values: Object.fromEntries(keys.flatMap((key) => (key in flat ? [[key, flat[key]]] : []))) } : {};
     return {
       processes: processes
-        .map(([name, flat]) => ({ name, layerHeight: Number(text(flat['layer_height'])) || null }))
+        .map(([name, flat]) => ({
+          name,
+          layerHeight: Number(text(flat['layer_height'])) || null,
+          ...(values(flat) as { values?: ProfileValues }),
+        }))
         .sort((a, b) => (a.layerHeight ?? 0) - (b.layerHeight ?? 0) || a.name.localeCompare(b.name)),
-      filaments: [...own, ...library.filter(([name]) => !taken.has(name.split(' @')[0]))]
-        .map(([name, flat]) => ({ name, type: text(flat['filament_type']) }))
+      filaments: [...own, ...made, ...generic]
+        .map(([name, flat]) => ({
+          name,
+          type: text(flat['filament_type']),
+          filamentId: filamentIdOf({ ...flat, name }, ids),
+          ...(values(flat) as { values?: ProfileValues }),
+        }))
         .sort((a, b) => a.name.localeCompare(b.name)),
     };
   }
 }
+
+const names = (profile: Raw, printer: string): boolean => strings(profile['compatible_printers']).includes(printer);
 
 /** By its printer list, or by its condition on the printer's settings; the library's profiles may name neither. */
 function isFor(profile: Raw, name: string, machine: Raw | null, withUnrestricted: boolean): boolean {

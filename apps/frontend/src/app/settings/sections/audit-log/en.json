@@ -42,7 +42,7 @@
   "noTarget": "No target",
   "enabled": "Logging enabled",
   "disabled": "Logging paused",
-  "retainedDays": "days retained",
+  "retainedDays": "Retention in days: {{days}}",
   "unknownSettings": "Audit records are read-only",
   "eventDetails": "Event details",
   "whatChanged": "What changed",
@@ -238,6 +238,13 @@
     "device.state_restored": "Device restored after an interruption",
     "device.interruption_updated": "Device setting “After an interruption” changed",
     "device.renamed": "Device renamed",
+    "device.pin_entered": "PIN entered",
+    "device.pin_opened": "Device opened with the PIN",
+    "device.pin_handed_back": "Device handed back to the server",
+    "device.pin_changed": "PIN changed",
+    "device.set_up_again": "Registration removed on the device",
+    "device.pin_quit": "App quit with the PIN",
+    "device.pin_photos_updated": "Photos after a wrong PIN changed",
     "device.picture_removed": "Device picture removed",
     "device.picture_uploaded": "Device picture uploaded",
     "device.deleted": "Device deleted",
@@ -554,7 +561,15 @@
     "formSkipped": "Form skipped",
     "users": "Users of this provider",
     "roleHandling": "What happened to the roles",
-    "administratorKept": "Administrator role kept (last administrator)"
+    "administratorKept": "Administrator role kept (last administrator)",
+    "deviceProvider": "Device type",
+    "wrongTries": "Wrong PINs in a row",
+    "purpose": "What the PIN was for",
+    "entriesLost": "Earlier entries lost on the device",
+    "pinPhotos": "Photos after a wrong PIN",
+    "happenedAt": "Happened",
+    "before.pinPhotos": "Photos after a wrong PIN before",
+    "after.pinPhotos": "Photos after a wrong PIN after"
   },
   "fieldValues": {
     "twoFactorPolicy": {
@@ -648,6 +663,19 @@
     },
     "administratorKept": {
       "yes": "Yes"
+    },
+    "deviceProvider": {
+      "companion": "Companion"
+    },
+    "purpose": {
+      "settings": "Open the settings",
+      "override": "Open the device",
+      "quit": "Quit the app"
+    },
+    "pinPhotos": {
+      "not_chosen": "Not chosen yet",
+      "yes": "Yes",
+      "no": "No"
     }
   },
   "eventType": "Event type",
@@ -659,6 +687,8 @@
     "audit.domains": "Recorded activity domains",
     "audit.plugin_domains_disabled": "Plugin areas that are not recorded",
     "audit.retention_days": "Audit retention period",
+    "audit.pin_photos_allowed": "iPads may take photos after a wrong PIN",
+    "audit.pin_photos_notice": "Notice about photos on the PIN screen",
     "app.url": "Application URL",
     "app.publicInternetUrl": "Public application URL",
     "smtp.service": "Email service",
@@ -706,5 +736,41 @@
     "metrics.toggles.sse": "Live update metrics",
     "metrics.toggles.flow": "Resource flow metrics"
   },
-  "clearDate": "Clear date"
+  "clearDate": "Clear date",
+  "pinPhotos": {
+    "title": "Photos on iPads",
+    "description": "After a wrong PIN, an iPad can take a photo with its front and its back camera. You switch that on for each iPad: during its setup or on its page under Devices. The photos belong to the audit entry: everyone who may read the audit log sees them, and they are deleted together with the entry.",
+    "allowed": "Allow photos after a wrong PIN",
+    "allowedHint": "When this is off, no iPad takes photos, whatever is set for it. Photos that already arrived stay.",
+    "notice": "Show a notice on the PIN screen",
+    "noticeHint": "An iPad that takes photos says so below the PIN field.",
+    "noNotice": "The app then says nothing about the photos. Inform people in another way, for example with a sign.",
+    "responsibility": "Photos can also show people who only stand nearby. You are responsible for informing people and for having a legal basis for the photos."
+  },
+  "photos": {
+    "title": "Photos",
+    "sign": "With photos",
+    "front": "Front camera",
+    "back": "Back camera",
+    "alt": "Photo after a wrong PIN: {{camera}}",
+    "enlarge": "Enlarge: {{camera}}",
+    "waiting": "This photo has not arrived yet. Refresh the audit log to see it.",
+    "loadError": "The photo could not be loaded.",
+    "reasons": {
+      "no_permission": "No photo: the app may not use the camera.",
+      "no_camera": "No photo: the iPad does not have this camera.",
+      "in_use": "No photo: the camera was in use.",
+      "app_closed": "No photo: the app was closed.",
+      "limit_reached": "No photo: the limit for photos was reached.",
+      "still_capturing": "No photo: the photos of the try before were still being taken.",
+      "too_slow": "No photo: the camera took too long.",
+      "failed": "No photo: the camera or the file failed.",
+      "switched_off": "No photo: photos were switched off before it arrived.",
+      "never_arrived": "The photo never arrived.",
+      "file_missing": "The file of this photo is missing on the server."
+    }
+  },
+  "receivedAt": "Received",
+  "happenedAt": "Happened",
+  "arrivedLate": "Happened {{time}}, arrived later"
 }

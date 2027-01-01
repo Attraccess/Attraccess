@@ -28,7 +28,7 @@ import { suggestedMapping } from '../control/materials';
 import type { MaterialSlot } from '../drivers/contract';
 import { PrinterFiles, type Others } from '../files/file.service';
 import { platesOf, type StoredPlate } from '../files/plates-of';
-import type { Offered, Whose } from '../slicer/readiness.service';
+import { markOf, type Offered, type Whose } from '../slicer/readiness.service';
 import { PrinterConnections } from '../printers/connections.service';
 import type { FileRow, PrinterRow } from '../storage';
 import { PrinterCommandDto, StartPrintDto } from './dto';
@@ -202,6 +202,9 @@ export class PrinterMachineController {
       elsewhere: await this.deletionElsewhere(file, printerId, whose, others),
       plates: platesOf(file).map((plate) => ({
         ...plate,
+        nozzle: plate.nozzle ?? null,
+        // A result of the slicer knows it for every printer.
+        plateType: markOf(file).made?.plate ?? plate.plateType ?? null,
         suggestedMapping: this.suggestion(plate, slots, file.slotMapping),
       })),
     };

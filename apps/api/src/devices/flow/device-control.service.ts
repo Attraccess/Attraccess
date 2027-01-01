@@ -77,7 +77,7 @@ export class DeviceControlService {
     const result = await this.execute(device, parts, action, configuredArguments(config, compile), {
       origin: 'flow',
       correlationId: flowCorrelationId(run),
-      flow: { runId: run, nodeId },
+      flow: { runId: run, nodeId, ...(scope?.attemptId ? { sessionChangeId: scope.attemptId } : {}) },
       scope,
     });
     if (isDone(result.outcome)) return result;
@@ -120,6 +120,7 @@ export class DeviceControlService {
       action,
       outcome,
       reason: worst.reason,
+      ...(worst.reasonText ? { reasonText: worst.reasonText } : {}),
       data: worst.data,
       ...(results.length > 1 ? { parts: results } : {}),
     };
@@ -195,6 +196,7 @@ export class DeviceControlService {
       return {
         outcome: judgedOutcome(action, answer.outcome),
         reason: answer.reason ?? null,
+        ...(answer.reasonText ? { reasonText: answer.reasonText } : {}),
         data: answer.data ?? null,
       };
     } catch (error) {

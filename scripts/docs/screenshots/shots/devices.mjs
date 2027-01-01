@@ -26,9 +26,10 @@ const loaded = (page) =>
 const tall = (page, height) => page.setViewportSize({ width: 1280, height });
 
 const lastSeen = new Date(Date.now() - 60_000).toISOString();
-const companion = (id, name) => ({
+const companion = (id, name, platform = 'win32') => ({
   id,
   name,
+  platform,
   resources: [],
   locked: true,
   connected: true,
@@ -36,7 +37,7 @@ const companion = (id, name) => ({
   firstConnection: lastSeen,
   appVersion: '2.0.0',
 });
-const COMPANIONS = [companion(1, 'K7PM'), companion(2, 'X4RD')];
+const COMPANIONS = [companion(1, 'K7PM'), companion(2, 'X4RD', 'ipados')];
 const shelly = (deviceId, name, model, isNew) => ({
   deviceId,
   name,
@@ -144,7 +145,7 @@ const shots = [
     },
     clip: 'main',
     padding: 0,
-    maxHeight: 920,
+    maxHeight: 985,
   },
   {
     name: 'mqtt-server-new',

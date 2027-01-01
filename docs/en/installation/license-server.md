@@ -1,62 +1,38 @@
 # License server and telemetry
 
-<!-- llms-description: How licenses reach Attraccess from the license server by themselves, exactly which data your installation sends, and how to switch it off. -->
+<!-- llms-description: What the connection to the license server is for, exactly which data your installation sends, and how to switch it off. -->
 
-Attraccess can fetch its licenses from our license server, so nobody has to copy keys. Over the same connection it sends one report a day with counts, never with names. Both are on from the start, and both [can be switched off](#opting-out).
+Attraccess connects to our license server for its license. Over the same connection it sends one report a day with counts, never with names. Both are on from the start, and both [can be switched off](#opting-out).
 
 ```mermaid
 flowchart LR
   accTitle: What goes between Attraccess and the license server
   A[Your Attraccess] -->|address, version, daily counts| S[License server]
-  S -->|signed licenses| A
+  S -->|license| A
 ```
 
-Attraccess never depends on it. If the server cannot be reached, everything keeps working with the licenses you have.
+If the server cannot be reached, Attraccess keeps working as before.
 
 > [!WARNING]
 > An update from a version without this feature starts the connection by itself. To prevent it, [switch it off](#opting-out) **before** you update.
 
-## How licenses arrive
+## Which license you need
 
-1. Attraccess registers by itself. You see its **Instance ID** under **Settings → General → License server**, during the [setup](setup/first-time-setup.md#step-3-license) in the license step, and in the notice administrators get while there is no license.
-2. Send this ID to whoever gives you the license. They approve your installation and assign the license.
-3. The license arrives within seconds. **Sync now** fetches it at once if you don't want to wait.
-
-An extended license replaces the old one by itself, and a withdrawn one disappears. If the change decides whether a plugin may run, Attraccess restarts briefly.
-
-Licenses belong to the **Application URL** in your settings. If you change it, the server issues them for the new address at the next sync.
-
-## Managed and manual keys
-
-| Mark        | Where it comes from                                             | Who removes it                                      |
-| ----------- | --------------------------------------------------------------- | --------------------------------------------------- |
-| **Managed** | From the license server                                         | Only the license server. There is no delete button. |
-| **Manual**  | You [pasted it](settings/overview.md#license-keys). At most 20. | Only you                                            |
-
-Both kinds count together. Keys you pasted earlier stay as they are. To switch over, ask for a license on the server, then remove the manual key.
-
-No internet at all? Switch the license server off and keep pasting keys.
-
-## When a key expires
-
-Its benefits end right away, and plugins that need it stop.
-
-> [!WARNING]
-> If keys are stored but **none** of them is valid any more, Attraccess does not start again after the next restart. Add a valid key in time.
+Private hobby users and small non-profit organizations that meet the [conditions](getting-started/overview.md#licensing) use the free license. Everyone else, please contact us: [contact@attraccess.com](mailto:contact@attraccess.com).
 
 ## Opting out
 
 Set one of these [environment variables](installation/environment-variables.md) and restart Attraccess:
 
-| Variable                       | What it does                                                    |
-| ------------------------------ | --------------------------------------------------------------- |
-| `TELEMETRY_ENABLED=false`      | No daily report. Licenses still arrive by themselves.           |
-| `LICENSE_SERVER_ENABLED=false` | No contact with the license server at all. You paste your keys. |
+| Variable                       | What it does                                           |
+| ------------------------------ | ------------------------------------------------------ |
+| `TELEMETRY_ENABLED=false`      | No daily report. The connection for the license stays. |
+| `LICENSE_SERVER_ENABLED=false` | No contact with the license server at all.             |
 
 The **License server** card in the settings shows what is switched off.
 
 > [!NOTE]
-> With the license server off, a managed key that is already there stays until it expires.
+> Do you have a paid license? Then contact us before you switch the license server off: [contact@attraccess.com](mailto:contact@attraccess.com).
 
 ## What is sent
 
@@ -105,4 +81,4 @@ If the server cannot be reached, Attraccess tries again with growing pauses, fro
 - The address usually names an organization. **For private persons and sole traders, address and IP address can be personal data under the GDPR.**
 - The operator of the license server is the controller of this data. If it applies to you, mention it in your own privacy notice.
 - Reports are deleted automatically after **24 months**.
-- To have the data of your installation deleted, send your instance ID to the operator of the license server.
+- To have the data of your installation deleted, send your instance ID to the operator of the license server. You find it under **Settings → General → License server**.

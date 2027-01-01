@@ -4,7 +4,7 @@ import { compareProviders } from '../shared/providerOrder';
 import { useProviderName } from '../shared/useProviderName';
 import { useSharedTranslations } from '../shared/useSharedTranslations';
 import { useDeviceUis } from '../ui/useDeviceUis';
-import { DEVICE_HEALTH_KEYS, deviceHealthKey } from './deviceHealthKey';
+import { DEVICE_HEALTH_KEYS, deviceHealthKey } from '../shared/deviceHealthKey';
 import { useListTranslations } from './useListTranslations';
 
 const ALL = 'all';

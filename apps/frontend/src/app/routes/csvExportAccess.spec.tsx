@@ -9,6 +9,7 @@ import { Providers } from '@attraccess/ui';
 vi.mock('../changelog/ChangelogPage', () => ({ default: () => <div>changelog</div> }));
 // The bell reads the notification centre; these tests are about the sidebar entries.
 vi.mock('../notifications/centre/NotificationBell', () => ({ NotificationBell: () => null }));
+vi.mock('../../components/SystemAlertBanner/SystemAlertIcon', () => ({ SystemAlertIcon: () => null }));
 vi.mock('../../hooks/useAuth', () => ({ useAuth: vi.fn() }));
 vi.mock('@attraccess/react-query-client', async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),
@@ -103,19 +104,19 @@ describe('CSV export access', () => {
     );
   });
 
-  describe('sidebar entry', () => {
-    it('shows with resources.reports.export', () => {
-      mockOperator(['resources.reports.export']);
-      renderSidebar();
+  it('leaves the Statistics page, which leads to the export, open to every signed-in user', () => {
+    mockOperator([]);
+    openRoute('/statistics');
 
-      expect(byCy('sidebar-nav-csv-export')).toHaveAttribute('href', '/csv-export');
-    });
+    expect(byCy('page-content')).toBeInTheDocument();
+  });
 
-    it('is hidden for a role with only billing permissions', () => {
-      mockOperator(['billing.read', 'billing.manage']);
-      renderSidebar();
+  // The export opens from the header of the Statistics page.
+  it('has no sidebar entry', () => {
+    mockOperator(['resources.reports.export']);
+    renderSidebar();
 
-      expect(byCy('sidebar-nav-csv-export')).toBeNull();
-    });
+    expect(byCy('sidebar-nav-statistics')).toHaveAttribute('href', '/statistics');
+    expect(byCy('sidebar-nav-csv-export')).toBeNull();
   });
 });

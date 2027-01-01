@@ -1,6 +1,7 @@
 // What a sliced file says about itself: how long, how much filament, which filaments, for which printer, a preview.
 import { open } from 'node:fs/promises';
 import { extname } from 'node:path';
+import type { PlateType } from '../../shared/slicer/options';
 import { parseBgcode } from './bgcode';
 import { parseGcodeText } from './gcode';
 import { parse3mf } from './threemf';
@@ -19,6 +20,10 @@ export interface SlicedPlate {
   grams: number | null;
   durationSeconds: number | null;
   filaments: SlicedFilament[];
+  /** Diameter of the nozzle it was sliced for; null: unknown, or several of different diameters. */
+  nozzle: number | null;
+  /** Build plate it was sliced for, as OrcaSlicer and Bambu Studio name it. */
+  plateType: PlateType | null;
   /** PNG or JPEG. */
   preview: Buffer | null;
 }
@@ -34,6 +39,8 @@ export const EMPTY_PLATE: SlicedPlate = {
   grams: null,
   durationSeconds: null,
   filaments: [],
+  nozzle: null,
+  plateType: null,
   preview: null,
 };
 

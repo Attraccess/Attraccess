@@ -31,6 +31,8 @@ export {
 } from './entities/billing-transaction-item.entity';
 export { BillingTransaction } from './entities/billing-transaction.entity';
 export { CompanionDevice } from './entities/companion-device.entity';
+export { CompanionPinEvent } from './entities/companion-pin-event.entity';
+export { AuditPhoto } from './entities/audit-photo.entity';
 export { ConversationParticipant } from './entities/conversation-participant.entity';
 export { Conversation } from './entities/conversation.entity';
 export { EmailLayout } from './entities/email-layout.entity';
@@ -54,6 +56,7 @@ export { NotificationPreference } from './entities/notification-preference.entit
 export { UserNotification } from './entities/user-notification.entity';
 export { OperationalAlert } from './entities/operational-alert.entity';
 export { DashboardPin } from './entities/dashboard-pin.entity';
+export { StatisticsSavedView } from './entities/statistics-saved-view.entity';
 export { Passkey, PasskeyChallenge } from './entities/passkey.entity';
 export { PasswordHistory } from './entities/password-history.entity';
 export {
@@ -176,6 +179,8 @@ import { AuthenticationDetail } from './entities/authenticationDetail.entity';
 import { BillingTransactionItem } from './entities/billing-transaction-item.entity';
 import { BillingTransaction } from './entities/billing-transaction.entity';
 import { CompanionDevice } from './entities/companion-device.entity';
+import { CompanionPinEvent } from './entities/companion-pin-event.entity';
+import { AuditPhoto } from './entities/audit-photo.entity';
 import { ConversationParticipant } from './entities/conversation-participant.entity';
 import { Conversation } from './entities/conversation.entity';
 import { EmailTemplateTranslation } from './entities/email-template-translation.entity';
@@ -194,6 +199,7 @@ import { NotificationPreference } from './entities/notification-preference.entit
 import { UserNotification } from './entities/user-notification.entity';
 import { OperationalAlert } from './entities/operational-alert.entity';
 import { DashboardPin } from './entities/dashboard-pin.entity';
+import { StatisticsSavedView } from './entities/statistics-saved-view.entity';
 import { Passkey, PasskeyChallenge } from './entities/passkey.entity';
 import { PasswordHistory } from './entities/password-history.entity';
 import {
@@ -326,10 +332,13 @@ export const entities = {
   UserNotification,
   OperationalAlert,
   DashboardPin,
+  StatisticsSavedView,
   PushSubscription,
   Passkey,
   PasskeyChallenge,
   CompanionDevice,
+  CompanionPinEvent,
+  AuditPhoto,
   Permission,
   Role,
   RolePermission,

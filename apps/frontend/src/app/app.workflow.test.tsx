@@ -1,8 +1,9 @@
 import type { PropsWithChildren } from 'react';
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, renderHook, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { App } from './app';
+import { hideSystemAlerts, useHiddenSystemAlerts } from '../components/SystemAlertBanner/useHiddenSystemAlerts';
 const state = vi.hoisted(() => ({
   authenticated: false,
   setup: false,
@@ -50,7 +51,12 @@ vi.mock('@attraccess/react-query-client', () => ({
 }));
 const useAllRoutesMock = vi.hoisted(() => vi.fn());
 vi.mock('./routes', () => ({ useAllRoutes: useAllRoutesMock }));
-vi.mock('./layout/layout', () => ({ Layout: ({ children }: PropsWithChildren) => <main>{children}</main> }));
+vi.mock('./plugins/sessionStart/HostSessionStart', () => ({ HostSessionStart: () => null }));
+vi.mock('./layout/layout', () => ({
+  Layout: ({ children, isFullHeight }: PropsWithChildren<{ isFullHeight?: boolean }>) => (
+    <main data-full-height={String(!!isFullHeight)}>{children}</main>
+  ),
+}));
 vi.mock('../components/toastProvider', () => ({ ToastProvider: ({ children }: PropsWithChildren) => children }));
 vi.mock('../components/attraccessUserActionsBridge', () => ({
   AttraccessUserActionsBridge: ({ children }: PropsWithChildren) => children,
@@ -320,6 +326,22 @@ it('shows the development-license banner above every page, signed in or not, whi
   expect(banner()).toBeInTheDocument();
 });
 
+it.each([
+  ['/editor/7', 'Editor', 'true'],
+  ['/editor', 'List', 'false'],
+])('gives only the page that asks for it the full height: %s', (path, page, isFullHeight) => {
+  useAllRoutesMock.mockReturnValue([
+    { path: '/editor', element: <p>List</p>, authRequired: true },
+    { path: '/editor/:id', element: <p>Editor</p>, authRequired: true, fullHeight: true },
+  ]);
+  state.initialized = true;
+  state.status = 'authenticated';
+  state.authenticated = true;
+  renderApp(path);
+
+  expect(screen.getByText(page).closest('main')).toHaveAttribute('data-full-height', isFullHeight);
+});
+
 it('puts bare pages in a scroll box of the visible height, so the banner cannot push their bottom out of reach', () => {
   useAllRoutesMock.mockReturnValue([
     { path: '/wall', element: <p>Wall display</p>, authRequired: false, noLayout: true },
@@ -339,4 +361,22 @@ it('shows no development-license banner while the API reports none', () => {
   renderApp();
   expect(screen.getByText('Home route')).toBeInTheDocument();
   expect(screen.queryByText(/Development license/)).toBeNull();
+});
+it('forgets hidden system alerts when the user signs out', () => {
+  state.initialized = true;
+  state.authenticated = true;
+  const page = () => (
+    <MemoryRouter>
+      <App />
+    </MemoryRouter>
+  );
+  const view = render(page());
+  const hidden = renderHook(() => useHiddenSystemAlerts());
+  act(() => hideSystemAlerts([{ key: 'mqtt', openedAt: '2026-12-19T08:12:00Z' }]));
+  expect(hidden.result.current.hasHidden).toBe(true);
+
+  state.authenticated = false;
+  view.rerender(page());
+
+  expect(hidden.result.current.hasHidden).toBe(false);
 });

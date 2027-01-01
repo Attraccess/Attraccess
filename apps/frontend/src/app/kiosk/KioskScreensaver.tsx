@@ -5,13 +5,17 @@ import { AttraccessLogo } from '@attraccess/ui';
 const en = { lockedBy: 'Locked by' };
 const de = { lockedBy: 'Gesperrt durch' };
 
+/** The Companion on an iPad shows the kiosk while the iPad is open, too, and says itself whether it is locked. */
+/** The name is set in `KioskWebView.swift` of apps/companion-ipad. */
+const isIpadApp = () => navigator.userAgent.includes('AttraccessCompanionIpad');
+
 const IDLE_MS = 30_000;
 // Same set useAutoLogoff watches; capture:true so non-bubbling scroll events still count as activity.
 const ACTIVITY_EVENTS = ['mousemove', 'mousedown', 'keydown', 'scroll', 'wheel', 'touchstart'] as const;
 
 /**
  * Screensaver for the unauthenticated kiosk login screen. After {@link IDLE_MS} of no input it blanks
- * the screen with neutral "Locked by" copy and the brand-colored Attraccess logo on white.
+ * the screen with neutral "Locked by" copy (not on an iPad, which may be open) and the brand-colored Attraccess logo on white.
  * Any input dismisses it and reveals the login form again.
  */
 export function KioskScreensaver({ enabled }: { enabled: boolean }) {
@@ -49,7 +53,7 @@ export function KioskScreensaver({ enabled }: { enabled: boolean }) {
       className="fixed inset-x-0 bottom-0 top-[var(--development-license-banner-height,0px)] z-[100] flex flex-col items-center justify-center gap-6 bg-background text-accent"
       onPointerDown={(e) => e.preventDefault()}
     >
-      <span className="text-sm tracking-wide text-muted">{t('lockedBy')}</span>
+      {!isIpadApp() && <span className="text-sm tracking-wide text-muted">{t('lockedBy')}</span>}
       <AttraccessLogo className="w-[38vw] max-w-[520px]" />
     </div>
   );

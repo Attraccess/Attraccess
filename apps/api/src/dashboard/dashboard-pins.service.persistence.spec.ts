@@ -1,5 +1,5 @@
 import { BadRequestException } from '@nestjs/common';
-import { DashboardPin, Resource, ResourceType, User } from '@attraccess/database-entities';
+import { DashboardPin, Resource, ResourceType, StatisticsSavedView, User } from '@attraccess/database-entities';
 import { DataSource } from 'typeorm';
 import { PostgresDatabaseFixture } from '../database/adapters/postgres-database.test-fixture';
 import { TypeOrmDashboardPinStore } from '../database/adapters/dashboard/typeorm-dashboard-pin.store';
@@ -236,5 +236,47 @@ describe('DashboardPinsService on real PostgreSQL', () => {
       BadRequestException,
     );
     expect(await source.getRepository(DashboardPin).count({ where: { userId } })).toBe(MAX_DASHBOARD_PINS);
+  });
+
+  const view = (itemId: number): StoredDashboardPin => ({
+    itemType: 'statistics-view',
+    itemId: String(itemId),
+    size: null,
+  });
+  const saveView = async (owner: number, name: string) =>
+    (
+      await source.getRepository(StatisticsSavedView).save({
+        userId: owner,
+        name,
+        nameKey: name.toLowerCase(),
+        period: 'last12m',
+        userIds: [],
+        resourceIds: [],
+      })
+    ).id;
+
+  it('pins an own saved view with its current name, and no foreign or missing one', async () => {
+    const own = await saveView(userId, 'Mine');
+    const foreign = await saveView(otherUserId, 'Theirs');
+    expect(await service.updatePins(userId, { kind: 'add', item: view(own) })).toEqual([
+      { ...view(own), viewName: 'Mine' },
+    ]);
+    for (const id of [foreign, foreign + 100]) {
+      await expect(service.updatePins(userId, { kind: 'add', item: view(id) })).rejects.toThrow(
+        `Saved view ${id} does not exist`,
+      );
+    }
+
+    await source.getRepository(StatisticsSavedView).update(own, { name: 'Renamed' });
+    expect(await service.getPins(userId)).toEqual([{ ...view(own), viewName: 'Renamed' }]);
+  });
+
+  it('drops the pin of a saved view that no longer exists', async () => {
+    const own = await saveView(userId, 'Mine');
+    await service.updatePins(userId, { kind: 'add', item: view(own) });
+    await source.getRepository(StatisticsSavedView).delete(own);
+
+    expect(await service.getPins(userId)).toEqual([]);
+    expect(await source.getRepository(DashboardPin).countBy({ userId })).toBe(0);
   });
 });

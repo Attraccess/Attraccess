@@ -118,7 +118,7 @@ export function PagePinCard({
         <span className="text-accent [&_svg]:size-5">{page.icon}</span>
         <BadgeCount count={page.badgeCount} />
       </span>
-      <span className="line-clamp-2 text-sm font-medium text-foreground">{page.title}</span>
+      <span className="line-clamp-2 text-sm font-medium wrap-anywhere text-foreground">{page.title}</span>
     </>
   );
 

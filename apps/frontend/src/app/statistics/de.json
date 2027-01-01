@@ -1,0 +1,184 @@
+{
+  "title": "Statistik",
+  "period": {
+    "label": "Zeitraum",
+    "last30d": "Letzte 30 Tage",
+    "lastMonth": "Letzter Monat",
+    "last12m": "Letzte 12 Monate",
+    "thisYear": "Dieses Jahr",
+    "lastYear": "Letztes Jahr",
+    "custom": "Benutzerdefiniert"
+  },
+  "group": {
+    "label": "Ressourcengruppe",
+    "all": "Alle Gruppen",
+    "unknown": "Unbekannte Gruppe (#{{id}})"
+  },
+  "maxHours": {
+    "label": "Sitzungsdauer",
+    "all": "Alle Sitzungen",
+    "upTo": "Nur bis {{hours}} Stunden",
+    "short": "bis {{hours}} h"
+  },
+  "filters": "Filter",
+  "hideNames": "Namen ausblenden",
+  "anonymousMember": "Mitglied {{number}}",
+  "empty": "Keine Nutzung in diesem Zeitraum",
+  "loadError": "Die Statistik konnte nicht geladen werden",
+  "sessionCount": {
+    "one": "{{formattedCount}} Sitzung",
+    "many": "{{formattedCount}} Sitzungen"
+  },
+  "columns": {
+    "member": "Mitglied",
+    "members": "Mitglieder",
+    "resource": "Ressource",
+    "hours": "Stunden",
+    "sessions": "Sitzungen",
+    "activeDays": "Aktive Tage",
+    "resourcesUsed": "Genutzte Ressourcen",
+    "longestSession": "Längste Sitzung",
+    "duration": "Dauer",
+    "date": "Datum",
+    "introductions": "Einweisungen",
+    "supervisedSessions": "Beaufsichtigte Sitzungen",
+    "maintenances": "Wartungen"
+  },
+  "summary": {
+    "previous": "Zeitraum davor: {{value}}",
+    "activeMembers": "Aktive Mitglieder",
+    "newcomers": "Neue Aktive",
+    "newcomersHint": "Erste Sitzung überhaupt",
+    "newcomersFilteredHint": "Erste Sitzung an den gewählten Ressourcen",
+    "resourcesUsed": "Genutzte Ressourcen"
+  },
+  "community": {
+    "title": "Im Vergleich",
+    "description": "Alle Werte sind anonym und gerundet. Andere Mitglieder sehen Ihre Werte nicht.",
+    "otherDescription": "Alle Angaben über die anderen sind anonym und gerundet.",
+    "comparison": "Sie haben mehr Stunden als rund {{hours}} % und mehr Sitzungen als rund {{sessions}} % der anderen aktiven Mitglieder.",
+    "otherComparison": "Dieses Mitglied hat mehr Stunden als rund {{hours}} % und mehr Sitzungen als rund {{sessions}} % der anderen aktiven Mitglieder.",
+    "medianHours": "Mittlerer Wert (Stunden)",
+    "medianSessions": "Mittlerer Wert (Sitzungen)",
+    "unavailable": "Ein Vergleich ist erst ab 28 Tagen und mindestens 5 anderen aktiven Mitgliedern möglich, damit niemand erkennbar ist.",
+    "filtered": "Solange nach Ressourcen, Ressourcengruppe oder Sitzungsdauer gefiltert wird, gibt es keinen Vergleich, damit niemand erkennbar ist."
+  },
+  "members": {
+    "title": "Aktivste Mitglieder",
+    "selectedTitle": "Ausgewählte Mitglieder",
+    "description": "Wählen Sie eine Spalte, um danach zu sortieren, oder ein Mitglied, um nur dessen Zahlen zu sehen. Gelöschte Konten werden nicht aufgeführt.",
+    "sortDescription": "Wählen Sie eine Spalte, um danach zu sortieren. Gelöschte Konten werden nicht aufgeführt."
+  },
+  "longest": {
+    "title": "Längste Sitzungen",
+    "description": "Eine sehr lange Sitzung kann auch eine vergessene sein, die niemand beendet hat. Unter „Sitzungsdauer“ können Sie solche ausblenden."
+  },
+  "resources": {
+    "title": "Beliebteste Ressourcen",
+    "own": "Ihre Ressourcen"
+  },
+  "months": {
+    "title": "Stunden pro Monat"
+  },
+  "heatmap": {
+    "title": "Wann ist am meisten los?",
+    "description": "Beginn der Sitzungen nach Wochentag und Uhrzeit. Je kräftiger die Farbe, desto mehr Sitzungen."
+  },
+  "helpers": {
+    "title": "Engagement",
+    "empty": "Keine Einweisungen, beaufsichtigten Sitzungen oder Wartungen in diesem Zeitraum",
+    "description": "Wer Einweisungen gegeben, Sitzungen beaufsichtigt oder Wartungen erledigt hat.",
+    "ownDescription": "Gegebene Einweisungen, beaufsichtigte Sitzungen und erledigte Wartungen."
+  },
+  "subtitle": {
+    "own": "Ihre Nutzung im Vergleich zu allen anderen.",
+    "everyone": "Nutzung aller Mitglieder, zum Beispiel für die Mitgliederversammlung.",
+    "onePerson": "Nutzung eines Mitglieds.",
+    "several": "Nutzung der ausgewählten Mitglieder."
+  },
+  "csvExport": "CSV-Export",
+  "people": {
+    "label": "Personen",
+    "everyone": "Alle Personen",
+    "onlyMe": "Nur ich",
+    "clear": "Alle anzeigen",
+    "unknown": "Unbekannte Person (#{{id}})"
+  },
+  "resourceFilter": {
+    "label": "Ressourcen",
+    "all": "Alle Ressourcen",
+    "clear": "Alle Ressourcen anzeigen",
+    "unknown": "Unbekannte Ressource (#{{id}})"
+  },
+  "selectedCount": {
+    "one": "{{count}} ausgewählt",
+    "many": "{{count}} ausgewählt"
+  },
+  "search": "Suchen",
+  "loading": "Wird geladen…",
+  "noMatches": "Nichts gefunden",
+  "selectionFull": "Sie können höchstens {{count}} auswählen. Entfernen Sie einen Eintrag, um einen anderen zu wählen.",
+  "listError": "Die Liste konnte nicht geladen werden",
+  "retry": "Erneut versuchen",
+  "invalidFilter": {
+    "title": "Dieser Link enthält einen Filter, der nicht gelesen werden kann",
+    "description": "Es werden keine Zahlen angezeigt, weil sie nicht so eingeschränkt wären, wie der Link es verlangt.",
+    "remove": "Diesen Filter entfernen"
+  },
+  "more": "Mehr",
+  "moreCount": {
+    "one": "Mehr · {{count}}",
+    "many": "Mehr · {{count}}"
+  },
+  "filtersCount": {
+    "one": "Filter · {{count}}",
+    "many": "Filter · {{count}}"
+  },
+  "selectedPeople": {
+    "one": "{{count}} Person",
+    "many": "{{count}} Personen"
+  },
+  "selectedResources": {
+    "one": "{{count}} Ressource",
+    "many": "{{count}} Ressourcen"
+  },
+  "namesHidden": "Namen sind ausgeblendet",
+  "reset": "Zurücksetzen",
+  "done": "Fertig",
+  "views": {
+    "title": "Gespeicherte Ansichten",
+    "buttonOpen": "Gespeicherte Ansichten: {{name}}",
+    "buttonChanged": "Gespeicherte Ansichten: {{name}}, geändert",
+    "empty": "Speichern Sie häufig genutzte Filter als Ansicht, um mit einem Klick dorthin zurückzukehren.",
+    "loadError": "Ihre gespeicherten Ansichten konnten nicht geladen werden",
+    "startView": "Startansicht",
+    "changed": "geändert",
+    "saveAsNew": "Als neue Ansicht speichern…",
+    "saveChanges": "Änderungen in „{{name}}“ speichern",
+    "saved": "Ansicht gespeichert",
+    "renamed": "Ansicht umbenannt",
+    "deleted": "Ansicht gelöscht",
+    "oneOpen": "Eine Ansicht ist geöffnet",
+    "saveTitle": "Ansicht speichern",
+    "renameTitle": "Ansicht umbenennen",
+    "name": "Name",
+    "save": "Speichern",
+    "cancel": "Abbrechen",
+    "nameRequired": "Geben Sie einen Namen ein",
+    "nameTaken": "Sie haben bereits eine Ansicht mit diesem Namen",
+    "limit": "Sie können höchstens 50 Ansichten speichern. Löschen Sie eine, um eine weitere zu speichern.",
+    "saveError": "Die Änderung konnte nicht gespeichert werden",
+    "movingHint": "„{{period}}“ wandert mit: Die Ansicht zeigt immer den Zeitraum zum Tag des Öffnens.",
+    "fixedHint": "Die Ansicht behält genau diesen Zeitraum.",
+    "rename": "Umbenennen",
+    "useAsStart": "Als Startansicht verwenden",
+    "stopStart": "Nicht mehr als Startansicht verwenden",
+    "delete": "Löschen",
+    "deleteTitle": "„{{name}}“ löschen?",
+    "deleteDescription": "Die Ansicht und ihre Kachel auf dem Dashboard werden entfernt. Ihre Statistik bleibt erhalten.",
+    "unknownEntries": "Diese Ansicht enthält Einträge, die nicht mehr existieren oder die Sie nicht sehen dürfen. Diese Einträge schränken die Zahlen weiterhin ein.",
+    "onlyOwn": "Diese Ansicht nennt Personen. Sie sehen nur Ihre eigenen Zahlen.",
+    "failed": "Ihre gespeicherten Ansichten konnten nicht geladen werden. Dies sind die Standardzahlen.",
+    "gone": "Diese gespeicherte Ansicht gibt es nicht mehr. Dies sind die Standardzahlen."
+  }
+}

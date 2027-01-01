@@ -29,7 +29,7 @@ There are no historical allowances, and checking sizes does not require a target
 branch or merge base. `NX_AFFECTED_BASE` does not affect these checks.
 
 The check covers JS/TS (including module variants and declaration files), C/C++
-and Objective-C, Python, shell scripts, SQL, OpenSCAD, stylesheets, and HTML/MJML
+and Objective-C, Swift, Python, shell scripts, SQL, OpenSCAD, stylesheets, and HTML/MJML
 templates. Executable configuration in these languages is also code. Test files
 are identified by `.spec`, `.test`, `.e2e`, `.cy`, `test_` and equivalent filename
 segments, or directories named `test`, `tests`, `__tests__`, `__mocks__`,
@@ -308,3 +308,9 @@ installed accept the old spare, so the next release reaches them; raise the Comp
 **Version rule:** every pull request that changes what the app ships (`apps/companion` without docs, tests and check
 configuration, `libs/companion-ws-client`, `libs/ui`, the app icon, or the Electron or `usb` version) raises `version` in `apps/companion/package.json`.
 The check `companion-version` enforces it.
+
+### Companion App for iPad
+
+`apps/companion-ipad` is a Swift app outside the Nx workspace: its [README](apps/companion-ipad/README.md) shows how to build and test it on a Mac. The workflow **Companion iPad App** does both on a macOS runner, only when files of the app change, and keeps an **unsigned** IPA as the artifact `companion-ipad-unsigned`. It needs no secrets, is not part of the merge queue, and no release publishes the IPA. Start it by hand for a new one after the artifact has expired. Raise `MARKETING_VERSION` in `Config/Shared.xcconfig` with every change that people should install: the app shows it in its settings and tells it to the server.
+
+The repository is public: keep team IDs, signing identities and provisioning profiles out of it. They belong in `apps/companion-ipad/Config/Signing.xcconfig`, which Git ignores.

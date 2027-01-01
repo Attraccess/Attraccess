@@ -6,11 +6,10 @@
 
 using FirmwareI18n::Message;
 
-void DocumentationPictures::begin(lv_obj_t *scrollingView, std::function<void()> tap)
+void DocumentationPictures::begin(lv_obj_t *scrollingView)
 {
     clear();
     view = scrollingView;
-    onTap = std::move(tap);
 }
 
 void DocumentationPictures::clear()
@@ -27,16 +26,6 @@ lv_obj_t *DocumentationPictures::createBox(lv_obj_t *parent, int32_t height)
     lv_obj_t *box = FlowPanel::createPanel(parent);
     lv_obj_set_height(box, height);
     lv_obj_set_flex_align(box, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
-    lv_obj_set_style_border_color(box, DisplayTheme::fieldBorder(), 0);
-    if (onTap)
-    {
-        lv_obj_add_flag(box, LV_OBJ_FLAG_CLICKABLE);
-        lv_obj_add_event_cb(box, [](lv_event_t *e) {
-            // A copy: the callback may leave the chapter.
-            const auto tap = static_cast<DocumentationPictures *>(lv_event_get_user_data(e))->onTap;
-            if (tap) tap();
-        }, LV_EVENT_CLICKED, this);
-    }
     return box;
 }
 
@@ -47,8 +36,6 @@ void DocumentationPictures::fillUnavailable(lv_obj_t *box, const char *descripti
         ? FirmwareI18n::Text::format(Message::PictureOf, {FirmwareI18n::Text::literal(description) /* i18n-data: Description of a picture in the documentation; preserve exact contents. */})
         : FirmwareI18n::Text(Message::PictureWithoutDescription);
     FlowPanel::createWrapped(box, text, &attractap_font_montserrat_latin1_16, DisplayTheme::muted());
-    if (onTap)
-        FlowPanel::createWrapped(box, Message::TapToSeeOnThePhone, &attractap_font_montserrat_latin1_16, DisplayTheme::primary());
 }
 
 void DocumentationPictures::showPlaceholder(Slot &slot)
@@ -172,8 +159,17 @@ void DocumentationPictures::resizeAnchored(lv_obj_t *box, const std::function<vo
     change();
     lv_obj_update_layout(view);
     const int32_t grown = contentHeight() - oldHeight;
+    if (!grown) return;
+    // LVGL redraws the scrollbar only where it is halfway through the new layout, so parts of the old one would stay.
+    lv_obj_invalidate(view);
     // What is below a box that begins above the visible part stays where it is.
-    if (grown && before.y1 < visible.y1 && before.y2 <= visible.y2) lv_obj_scroll_by_bounded(view, 0, -grown, LV_ANIM_OFF);
+    if (before.y1 < visible.y1 && before.y2 <= visible.y2) lv_obj_scroll_by_bounded(view, 0, -grown, LV_ANIM_OFF);
+    // A page that got shorter does not stay scrolled past its end. One that fits now stands at its top, and a finger still
+    // on it cannot pull it away: LVGL would leave it there, with nothing left to scroll back.
+    const bool scrolls = contentHeight() > 0;
+    lv_obj_set_flag(view, LV_OBJ_FLAG_SCROLL_ELASTIC, scrolls);
+    if (scrolls) lv_obj_readjust_scroll(view, LV_ANIM_OFF);
+    else lv_obj_scroll_to_y(view, 0, LV_ANIM_OFF);
 }
 
 void DocumentationPictures::show(Slot &slot)

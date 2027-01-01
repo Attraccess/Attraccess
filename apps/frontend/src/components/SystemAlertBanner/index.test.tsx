@@ -70,7 +70,7 @@ describe('SystemAlertBanner', () => {
     expect(NOTIFICATION_CENTRE_POLL_MS).toBeLessThanOrEqual(60_000);
   });
 
-  it('shows a warning alert with its detail and a way to fix it, without a way to dismiss it', async () => {
+  it('shows a warning alert with its detail and a way to fix it, and a way to hide it', async () => {
     hoisted.alerts = [alert({})];
     render(<SystemAlertBanner />);
 
@@ -81,8 +81,8 @@ describe('SystemAlertBanner', () => {
     expect(
       within(banner)
         .getAllByRole('button')
-        .map((button) => button.textContent),
-    ).toEqual(['Fix it']);
+        .map((button) => button.getAttribute('aria-label') ?? button.textContent),
+    ).toEqual(['Fix it', 'Hide until the next reload']);
 
     await userEvent.setup().click(within(banner).getByRole('button', { name: 'Fix it' }));
     expect(hoisted.navigate).toHaveBeenCalledWith('/settings/sso/providers/3');

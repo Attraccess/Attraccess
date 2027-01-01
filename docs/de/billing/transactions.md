@@ -60,7 +60,7 @@ Eine Erstattung ändert das Guthaben in Attraccess. Sie schickt kein Geld auf ei
 
 ## Alle Zahlungen als Liste
 
-1. Öffnen Sie **CSV-Export** in der Seitenleiste.
+1. Öffnen Sie **Statistik** und klicken Sie oben auf der Seite auf **CSV-Export**.
 2. Wählen Sie den Zeitraum, zum Beispiel **Letzter Monat**.
 3. Klicken Sie bei **Zahlungen** auf **Konfigurieren & Exportieren**.
 

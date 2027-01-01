@@ -10,7 +10,7 @@ import { useGetProjectUsageStats } from '@attraccess/react-query-client';
 import { dbCurrencyToUserCurrency } from '@attraccess/shared';
 import en from './en.json';
 import de from './de.json';
-import { HOURS_FORMAT, MINUTES_PER_HOUR } from '../hours';
+import { HOURS_FORMAT, MINUTES_PER_HOUR } from '../../../../../utils/hours';
 
 type ProjectSummaryCardsProps = {
   projectId: number;

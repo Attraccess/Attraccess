@@ -109,6 +109,14 @@ describe('ResourcesController', () => {
       });
       expect(service.listResources).toHaveBeenCalledWith({ page: 1, limit: 10 });
     });
+
+    it('asks only for the requested ids, so a selection can be named', async () => {
+      jest.spyOn(service, 'listResources').mockResolvedValue({ data: [], total: 0, page: 1, limit: 2 });
+
+      await controller.getAll({ page: 1, limit: 2, ids: [3, 4] }, request);
+
+      expect(service.listResources).toHaveBeenCalledWith(expect.objectContaining({ ids: [3, 4] }));
+    });
   });
 
   describe('narrowed to permitted machines (ATT-843)', () => {

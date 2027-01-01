@@ -1,5 +1,6 @@
 // Which loaded material each colour of an object prints in, preselected by likeness.
 import { isOffered } from '../../../shared/slicer/materials';
+import type { OfferedFilament } from '../../../shared/slicer/materials';
 import type { MeshInfo, PlateObject, SlicerContext } from '../../../shared/slicer/types';
 import { usePrinterTranslations } from '../i18n';
 import { ChoiceSelect } from '../shared/ChoiceSelect';
@@ -19,14 +20,15 @@ function ColorLabel({ text, color }: { text: string; color: string | null }) {
 
 export function ColorChoices({
   slots,
-  materials,
+  filaments,
   pick,
   object,
   mesh,
   onChange,
 }: {
   slots: SlicerContext['slots'];
-  materials: SlicerContext['materials'];
+  /** Missing while they are read. */
+  filaments: readonly OfferedFilament[] | undefined;
   /** The slot a colour of the plate prints in, see `slotPicker`. */
   pick: PickSlot;
   object: PlateObject;
@@ -36,7 +38,11 @@ export function ColorChoices({
   const { t } = usePrinterTranslations();
   const options = slots.map((slot) => ({
     value: String(slot.slot),
-    label: [slotName(slot.name, t), slot.type, !isOffered(slot.type, materials) && t('slicer.colors.notOffered')]
+    label: [
+      slotName(slot.name, t),
+      slot.type,
+      filaments && !isOffered(slot, filaments) && t('slicer.colors.notOffered'),
+    ]
       .filter(Boolean)
       .join(' · '),
     color: slot.color,

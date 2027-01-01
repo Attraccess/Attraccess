@@ -1,7 +1,7 @@
 // The settings people may change. The API accepts exactly these keys within these ranges; nothing else of a profile
 // (above all no G-code and no script) can be set from outside.
 
-export const OPTION_GROUPS = ['shape', 'supportsBed', 'material', 'speed', 'seam'] as const;
+export const OPTION_GROUPS = ['shape', 'support', 'material', 'speed', 'surface'] as const;
 export type OptionGroup = (typeof OPTION_GROUPS)[number];
 
 interface OptionBase {
@@ -80,14 +80,14 @@ export const SLICE_OPTIONS: readonly SliceOption[] = [
   { key: 'bottom_shell_layers', group: 'shape', target: 'process', type: 'integer', min: 0, max: 50 },
   {
     key: 'support_type',
-    group: 'supportsBed',
+    group: 'support',
     target: 'process',
     type: 'enum',
     values: ['tree(auto)', 'normal(auto)'],
   },
   {
     key: 'support_threshold_angle',
-    group: 'supportsBed',
+    group: 'support',
     target: 'process',
     type: 'integer',
     min: 0,
@@ -96,12 +96,11 @@ export const SLICE_OPTIONS: readonly SliceOption[] = [
   },
   {
     key: 'brim_type',
-    group: 'supportsBed',
+    group: 'support',
     target: 'process',
     type: 'enum',
     values: ['auto_brim', 'outer_only', 'inner_only', 'outer_and_inner', 'no_brim'],
   },
-  { key: 'curr_bed_type', group: 'supportsBed', target: 'process', type: 'enum', values: PLATE_TYPES },
   {
     key: 'nozzle_temperature',
     group: 'material',
@@ -132,19 +131,19 @@ export const SLICE_OPTIONS: readonly SliceOption[] = [
   speed('initial_layer_speed'),
   {
     key: 'seam_position',
-    group: 'seam',
+    group: 'surface',
     target: 'process',
     type: 'enum',
     values: ['aligned', 'nearest', 'back', 'random'],
   },
   {
     key: 'ironing_type',
-    group: 'seam',
+    group: 'surface',
     target: 'process',
     type: 'enum',
     values: ['no ironing', 'top', 'topmost', 'solid'],
   },
-  { key: 'fuzzy_skin', group: 'seam', target: 'process', type: 'enum', values: ['none', 'external', 'all'] },
+  { key: 'fuzzy_skin', group: 'surface', target: 'process', type: 'enum', values: ['none', 'external', 'all'] },
 ];
 
 export type OptionValues = Record<string, string | number>;
@@ -152,7 +151,7 @@ export type OptionValues = Record<string, string | number>;
 /** Settings every printer keeps of its own; all others are the same on all of them. */
 export const isPrinterOption = (key: string): boolean => {
   const option = SLICE_OPTIONS.find((item) => item.key === key);
-  return key === 'curr_bed_type' || option?.group === 'material' || option?.group === 'speed';
+  return option?.group === 'material' || option?.group === 'speed';
 };
 
 /** Limits a printer and its material add to the general ranges. */
@@ -162,7 +161,6 @@ export interface PrinterLimits {
   maxSpeed: number | null;
   maxNozzleTemperature: number | null;
   maxBedTemperature: number | null;
-  plateTypes: readonly string[];
 }
 
 export const NO_LIMITS: PrinterLimits = {
@@ -171,15 +169,11 @@ export const NO_LIMITS: PrinterLimits = {
   maxSpeed: null,
   maxNozzleTemperature: null,
   maxBedTemperature: null,
-  plateTypes: PLATE_TYPES,
 };
 
 /** The range or choices of one option on this printer. */
 export function limitsOf(option: SliceOption, limits: PrinterLimits): SliceOption {
-  if (option.type === 'enum') {
-    if (option.key !== 'curr_bed_type') return option;
-    return { ...option, values: option.values.filter((value) => limits.plateTypes.includes(value)) };
-  }
+  if (option.type === 'enum') return option;
   let { min, max } = option;
   if (option.key === 'layer_height') {
     min = limits.minLayerHeight ?? min;

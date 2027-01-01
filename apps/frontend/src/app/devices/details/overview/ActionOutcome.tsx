@@ -12,7 +12,10 @@ interface ActionOutcomeProps {
 /** What happened when an action was tried: the outcome in a sentence, and why when it did not work. */
 export function ActionOutcome({ actionName, result }: Readonly<ActionOutcomeProps>) {
   const { t, language } = useOverviewTranslations();
-  const reason = result.outcome === 'confirmed' ? null : deviceReasonText(result.reason, language);
+  const reason =
+    result.outcome === 'confirmed'
+      ? null
+      : (result.reasonText?.[language] ?? deviceReasonText(result.reason, language));
   const seconds = (result.durationMs / 1_000).toFixed(1);
   return (
     <div className="flex flex-col gap-1 text-sm" role="status" data-cy={`device-action-outcome-${result.outcome}`}>

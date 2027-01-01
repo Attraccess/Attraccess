@@ -3,7 +3,7 @@ import { cn, Surface } from '@heroui/react';
 import { pulseAttribute, useChangePulse, useMotionLevel, useTranslations } from '@attraccess/plugins-frontend-ui';
 import { useGetOneResourceById } from '@attraccess/react-query-client';
 import { ResourceUsageSession } from '../../../usage/resourceUsageSession';
-import { exampleCost } from '../../resourceBillingInfo/exampleCost';
+import { suggestedTopUp } from '../../resourceBillingInfo/suggestedTopUp';
 import { useResourceBilling } from '../../resourceBillingInfo/useResourceBilling';
 import { ResourceStatus, useResourceStatus } from '../model/useResourceStatus';
 import { useOverviewSections } from '../model/useOverviewSections';
@@ -88,8 +88,7 @@ export function ActionCard() {
             resourceId={resourceId}
             resource={resource}
             data-cy="resource-usage-session"
-            // The suggested top-up stays at the plain prices (factor 100), as before ATT-1525.
-            insufficientBalanceDesiredAmount={Math.ceil(exampleCost(billing, 10, 10, 100) ?? 0) || 10}
+            insufficientBalanceDesiredAmount={suggestedTopUp(billing)}
           />
           {/* Also while maintenance runs: the viewer's own session and its bill go on. Never someone else's. */}
           {status?.hasOwnSession && <SessionCostSummary resourceId={resourceId} />}

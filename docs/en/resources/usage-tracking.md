@@ -51,6 +51,7 @@ flowchart TD
 | **Force end**       | Ends the session at once, without maintenance. Only for introducers, maintainers and **Update Resources** |
 
 - What happens after the second failed try is a [setting of the machine](resources/maintenance.md#when-a-session-cannot-be-ended). Without the **maintenance** module in your license, the session keeps running until a try works or somebody forces the end.
+- If a flow locks an [iPad](devices/companion-ipad.md) at the end, the session always keeps running until the iPad is locked. Open the Attraccess app on it, then try again.
 - It does not matter who tries, or where. A try at the reader counts like one in the web app.
 - If the time is up, Attraccess tries by itself every minute, by the same rules.
 - A flow that refuses the end on purpose, with the node [**Error**](flows/node-types.md#error), always wins. Then not even **Force end** helps. The same goes for a mistake in the flow, such as a template that does not work.
@@ -66,6 +67,7 @@ A session ends by itself if the machine has a [max session time or asks for an e
 - **+1 h** to **+24 h** and **Extend to maximum** extend the session, up to the max session time.
 - The person gets a message 15 and 5 minutes before the end. A Touch reader at the machine [warns, too](attractap/using-the-reader.md#warnings-before-an-automatic-stop).
 - When the time is up, the session ends within about a minute and is billed as usual. Forms for the end are skipped.
+- A machine whose flow locks an [iPad](devices/companion-ipad.md) is an exception: while the Attraccess app on the iPad is closed, the session keeps running and may keep costing money.
 
 > [!WARNING]
 > A flow that switches off the power at the end of a session also does so at an automatic stop, even in the middle of a print.

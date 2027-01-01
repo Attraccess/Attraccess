@@ -1,11 +1,10 @@
 // The form of one printer's slicing settings.
 import { useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { useQueries } from '@tanstack/react-query';
 import { Form, Spinner } from '@heroui/react';
 import { Button, LabeledSwitch, StatusAlert } from '@attraccess/plugins-frontend-ui';
-import { MAX_MATERIALS } from '../../../../shared/slicer/limits';
-import { PLATE_TYPES } from '../../../../shared/slicer/options';
-import { QUALITIES, type ProfileRef } from '../../../../shared/slicer/types';
+import { PLATE_TYPES, type PlateType } from '../../../../shared/slicer/options';
+import { profileKey, QUALITIES } from '../../../../shared/slicer/types';
 import { usePrinterTranslations } from '../../i18n';
 import { ChoiceSelect } from '../../shared/ChoiceSelect';
 import { errorText } from '../../shared/errorText';
@@ -13,21 +12,44 @@ import {
   fetchMachineOptions,
   saveSlicing,
   type ImportedProfile,
+  type MachineOptions,
   type MachineProfile,
   type SlicingView,
 } from '../slicerApi';
 import { refreshSlicerOffered } from '../sidebarState';
 import { MachinePicker } from './MachinePicker';
 import { MaterialPicker } from './MaterialPicker';
-import { draftOf, materialName, proposed, refKey, setupOf, type SetupDraft } from './setupDraft';
-
-interface Choice {
-  ref: ProfileRef;
-  label: string;
-}
+import { OfferPicker } from './OfferPicker';
+import { QualityProfiles } from './QualityProfiles';
+import { draftOf, proposed, setupOf, type SetupDraft } from './setupDraft';
 
 const SWITCHES = ['membersMaySlice', 'membersAdvanced'] as const;
 type Patch = Parameters<typeof saveSlicing>[1];
+
+/** A printing profile was chosen that does not fit its nozzle any more, or is gone. */
+const isProcessLost = (draft: SetupDraft, options: ReadonlyMap<string, MachineOptions | undefined>) =>
+  [...options].some(
+    ([nozzle, known]) =>
+      known &&
+      QUALITIES.some((quality) => {
+        const ref = draft.processes[nozzle]?.[quality];
+        return ref && !known.processes.some((item) => item.key === profileKey(ref));
+      }),
+  );
+
+/** Why the setup cannot be saved as it is. */
+function SetupProblem({ isGone, isIncomplete, isSetUp }: { isGone: boolean; isIncomplete: boolean; isSetUp: boolean }) {
+  const { t } = usePrinterTranslations();
+  if (isGone) return <StatusAlert role="alert" status="warning" title={t('slicer.setup.goneWarning')} />;
+  if (!isIncomplete) return null;
+  return (
+    <StatusAlert
+      role="alert"
+      status="warning"
+      title={t(isSetUp ? 'slicer.setup.incomplete' : 'slicer.setup.missing')}
+    />
+  );
+}
 
 export function SlicingForm({
   printerId,
@@ -46,74 +68,49 @@ export function SlicingForm({
   onSaved: (view: SlicingView) => void;
 }) {
   const { t, language } = usePrinterTranslations();
-  const [edited, setDraft] = useState<SetupDraft>(() => draftOf(view.setup, view.suggestion));
+  const [edited, setDraft] = useState<SetupDraft>(() => draftOf(view.setup, machines, view.suggestion));
   /** What is being saved; one change at a time, so a slow setup cannot overwrite a switch. */
   const [saving, setSaving] = useState<Patch | null>(null);
   const [message, setMessage] = useState<{ status: 'success' | 'danger'; text: string } | null>(null);
   const [switchError, setSwitchError] = useState<string | null>(null);
 
-  const profile = machines.find((item) => item.vendor === edited.vendor && item.name === edited.machine);
-  const options = useQuery({
-    queryKey: ['printers', 'slicer-options', profile?.vendor, profile?.name],
-    queryFn: () => fetchMachineOptions(profile?.vendor ?? '', profile?.name ?? ''),
-    enabled: !!profile,
+  const nozzleKeys = edited.machines.map(profileKey);
+  const answers = useQueries({
+    queries: edited.machines.map((machine) => ({
+      queryKey: ['printers', 'slicer-options', profileKey(machine)],
+      queryFn: () => fetchMachineOptions(machine),
+      enabled: !listsMissing,
+    })),
   });
-  const draft = profile && options.data ? proposed(edited, profile, options.data) : edited;
-  const chosenMaterials = draft.materials ?? [];
-  const isGone = (ref: ProfileRef | undefined) =>
-    ref?.source === 'imported' && !imported.some((item) => item.id === ref.id);
-  /** An imported profile that is chosen was deleted since. */
+  const options = new Map(nozzleKeys.map((key, index) => [key, answers[index]?.data]));
+  const isRead = answers.every((answer) => answer.data);
+  const failure = answers.find((answer) => answer.error)?.error;
+  const draft = proposed(edited, options);
+
+  /** The filaments that fit any of the nozzles, and those chosen that fit none of them any more. */
+  const names = new Map([...options.values()].flatMap((known) => (known?.filaments ?? []).map((f) => [f.key, f.name])));
+  const filaments = [...names].map(([id, label]) => ({ id, label }));
+  const lost = isRead ? (draft.filaments ?? []).filter((key) => !names.has(key)) : [];
+  for (const id of lost)
+    filaments.push({
+      id,
+      label: id.startsWith('imported:') ? t('slicer.setup.gone') : t('slicer.setup.goneNamed', { name: id }),
+    });
+  /** A chosen profile was deleted, or does not fit any more. */
   const gone =
-    (draft.importedMachine !== null && isGone({ source: 'imported', id: draft.importedMachine })) ||
-    QUALITIES.some((quality) => isGone(draft.processes[quality])) ||
-    chosenMaterials.some((material) => isGone(material.profile));
+    lost.length > 0 ||
+    isProcessLost(draft, options) ||
+    draft.machines.some((ref) => ref.source === 'imported' && !imported.some((item) => item.id === ref.id));
   const setup = gone ? null : setupOf(draft);
+  const sizeOf = (key: string) =>
+    t('slicer.setup.nozzleSize', { size: (options.get(key)?.diameter ?? 0).toLocaleString(language) });
 
-  /** The profiles of one kind: built-in ones of the printer, imported ones and whatever is already chosen. */
-  const choices = (kind: 'process' | 'filament', chosen: { ref: ProfileRef; name?: string }[]): Choice[] => {
-    const names = (kind === 'process' ? options.data?.processes : options.data?.filaments) ?? [];
-    const all: Choice[] = [
-      ...imported
-        .filter((item) => item.kind === kind)
-        .map((item) => ({ ref: { source: 'imported' as const, id: item.id }, label: item.name })),
-      ...names.map(({ name }) => ({
-        ref: { source: 'builtin' as const, vendor: profile?.vendor ?? '', name },
-        label: name,
-      })),
-    ];
-    for (const { ref, name } of chosen) {
-      if (all.some((item) => refKey(item.ref) === refKey(ref))) continue;
-      const unavailable = name ? t('slicer.setup.goneNamed', { name }) : t('slicer.setup.gone');
-      all.push({ ref, label: ref.source === 'builtin' ? ref.name : unavailable });
-    }
-    return all;
-  };
-
-  const processes = choices(
-    'process',
-    QUALITIES.flatMap((quality) => draft.processes[quality] ?? []).map((ref) => ({ ref })),
-  );
-  const filaments = choices(
-    'filament',
-    chosenMaterials.map((material) => ({ ref: material.profile, name: material.name })),
-  );
+  /** Where a choice of filaments starts: those the printer profile of the usual nozzle names. */
+  const usualFilaments = () => (options.get(draft.nozzle ?? '')?.usualFilaments ?? []).filter((key) => names.has(key));
 
   const change = (next: SetupDraft) => {
     setMessage(null);
     setDraft(next);
-  };
-
-  const setMaterials = (keys: Set<string>) => {
-    const kept = chosenMaterials.filter((material) => keys.has(refKey(material.profile)));
-    const names = new Set(kept.map((material) => material.name));
-    for (const choice of filaments) {
-      if (!keys.has(refKey(choice.ref)) || kept.some((item) => refKey(item.profile) === refKey(choice.ref))) continue;
-      const short = materialName(choice.label);
-      const name = names.has(short) ? choice.label : short;
-      names.add(name);
-      kept.push({ name, profile: choice.ref });
-    }
-    change({ ...draft, materials: kept.slice(0, MAX_MATERIALS) });
   };
 
   const save = async (patch: Patch) => {
@@ -135,6 +132,8 @@ export function SlicingForm({
     }
   };
   const shown = { ...view, ...saving };
+
+  if (view.hasTwoNozzles && !view.setup) return <StatusAlert status="accent" title={t('slicer.setup.twoNozzles')} />;
 
   return (
     <Form
@@ -160,49 +159,55 @@ export function SlicingForm({
       {listsMissing ? null : (
         <>
           <MachinePicker draft={draft} machines={machines} imported={imported} onChange={change} />
-          <ChoiceSelect
-            label={t('slicer.option.curr_bed_type')}
-            value={draft.plateType}
-            options={PLATE_TYPES.map((value) => ({ value, label: t(`slicer.value.${value}`) }))}
-            onChange={(plateType) => change({ ...draft, plateType })}
+          <OfferPicker<PlateType>
+            label={t('slicer.setup.plates')}
+            usualLabel={t('slicer.setup.usualPlate')}
+            items={PLATE_TYPES.map((value) => ({ value, label: t(`slicer.value.${value}`) }))}
+            offered={draft.plates}
+            usual={draft.plate}
+            onChange={(plates, plate) => change({ ...draft, plates, plate: plate ?? draft.plate })}
+            dataCy="printers-slicing-plates"
           />
-          {options.isFetching && <Spinner size="sm" />}
-          {options.isError && <StatusAlert role="alert" status="danger" title={errorText(options.error, language)} />}
-          {filaments.length > 0 && (
+          {answers.some((answer) => answer.isFetching) && <Spinner size="sm" />}
+          {failure && <StatusAlert role="alert" status="danger" title={errorText(failure, language)} />}
+          <ChoiceSelect
+            label={t('slicer.setup.filaments')}
+            value={draft.filaments ? 'selected' : 'all'}
+            options={(['all', 'selected'] as const).map((value) => ({
+              value,
+              label: t(`slicer.setup.filamentsOffered.${value}`),
+            }))}
+            onChange={(value) => change({ ...draft, filaments: value === 'all' ? null : usualFilaments() })}
+            dataCy="printers-slicing-filaments"
+          />
+          {draft.filaments && filaments.length > 0 && (
             <MaterialPicker
               // Another printer model starts with a fresh search and order.
-              key={profile?.name ?? ''}
-              choices={filaments.map((item) => ({ id: refKey(item.ref), label: item.label }))}
-              selected={new Set(chosenMaterials.map((material) => refKey(material.profile)))}
-              onChange={setMaterials}
+              key={draft.model ?? ''}
+              choices={filaments}
+              selected={new Set(draft.filaments)}
+              onChange={(keys) => change({ ...draft, filaments: [...keys] })}
             />
           )}
-          {processes.length > 0 &&
-            QUALITIES.map((quality) => (
-              <ChoiceSelect
-                key={quality}
-                label={t(`slicer.setup.process.${quality}`)}
-                value={draft.processes[quality] ? refKey(draft.processes[quality]) : ''}
-                options={processes.map((item) => ({ value: refKey(item.ref), label: item.label }))}
-                onChange={(key) =>
-                  change({
-                    ...draft,
-                    processes: {
-                      ...draft.processes,
-                      [quality]: processes.find((item) => refKey(item.ref) === key)?.ref,
-                    },
-                  })
-                }
-              />
-            ))}
-          {gone && <StatusAlert role="alert" status="warning" title={t('slicer.setup.goneWarning')} />}
-          {!gone && !setup && (
-            <StatusAlert
-              role="alert"
-              status="warning"
-              title={t(view.setup ? 'slicer.setup.incomplete' : 'slicer.setup.missing')}
-            />
-          )}
+          {nozzleKeys.map((key) => {
+            const known = options.get(key);
+            return (
+              known && (
+                <QualityProfiles
+                  key={key}
+                  title={t('slicer.setup.qualityProfiles', { nozzle: sizeOf(key) })}
+                  options={known}
+                  chosen={draft.processes[key] ?? {}}
+                  onChange={(chosen) => change({ ...draft, processes: { ...draft.processes, [key]: chosen } })}
+                />
+              )
+            );
+          })}
+          <SetupProblem
+            isGone={gone}
+            isIncomplete={!setup && !failure && (isRead || draft.machines.length === 0)}
+            isSetUp={!!view.setup}
+          />
           {message && (
             <StatusAlert
               role={message.status === 'danger' ? 'alert' : undefined}

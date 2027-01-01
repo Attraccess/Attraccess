@@ -2,7 +2,7 @@
 
 <!-- llms-description: Alle Umgebungsvariablen von Attraccess: Datenbank, Speicher, Protokolle, Sitzungen, Plugins, Lizenzserver, Backups, Coolify und balena, und wo umgezogene Einstellungen jetzt stehen. -->
 
-Umgebungsvariablen sind die Einstellungen, die Attraccess **beim Start** liest. Sie brauchen sie für die technische Seite des Servers. Alles andere, zum Beispiel E-Mail-Server, Sprachen und Lizenzen, stellen Sie in der Anwendung unter [Einstellungen](settings/overview.md) ein.
+Umgebungsvariablen sind die Einstellungen, die Attraccess **beim Start** liest. Sie brauchen sie für die technische Seite des Servers. Alles andere, zum Beispiel E-Mail-Server und Sprachen, stellen Sie in der Anwendung unter [Einstellungen](settings/overview.md) ein.
 
 ```mermaid
 flowchart LR
@@ -131,7 +131,7 @@ Attraccess kann neue Passwörter mit [bekannten Datenlecks](settings/security.md
 | Variable                 | Standard                         | Beschreibung                                                                 |
 | ------------------------ | -------------------------------- | ---------------------------------------------------------------------------- |
 | `LICENSE_SERVER_ENABLED` | `true`                           | `false`: gar kein Kontakt zum [Lizenzserver](installation/license-server.md) |
-| `TELEMETRY_ENABLED`      | `true`                           | `false`: kein täglicher Bericht. Lizenzen kommen weiter an.                  |
+| `TELEMETRY_ENABLED`      | `true`                           | `false`: kein täglicher Bericht                                              |
 | `LICENSE_SERVER_URL`     | `https://license.attraccess.com` | Adresse des Lizenzservers                                                    |
 
 ## SSL / TLS

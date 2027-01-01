@@ -66,6 +66,7 @@ import { RolesSection } from '../settings/sections/roles/index';
 import { SecuritySection } from '../settings/sections/security/index';
 import { SsoSection } from '../settings/sections/sso/index';
 import { SSOProviderFormPage } from '../sso/providers/SSOProviderFormPage';
+import { StatisticsPage } from '../statistics/StatisticsPage';
 import { UnauthorizedLayout } from '../unauthorized/unauthorized-layout/layout';
 import { UserManagementDetailsPage } from '../user-management/details/index';
 import { UserManagementPage } from '../user-management/index';
@@ -331,6 +332,11 @@ const coreRoutes: RouteConfig[] = [
     path: '/billing/administration',
     element: <BillingAdministrationPage />,
     authRequired: 'billing.manage',
+  },
+  {
+    path: '/statistics',
+    element: <StatisticsPage />,
+    authRequired: true,
   },
   {
     path: '/csv-export',

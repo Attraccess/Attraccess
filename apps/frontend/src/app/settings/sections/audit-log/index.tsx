@@ -21,6 +21,9 @@ export function AuditLogSection() {
   const columns = useAuditEntryColumns(setSelected);
   const filterState = useAuditLogFilterState(columns);
   const [exportError, setExportError] = useState(false);
+  // The list is read again meanwhile, and photos arrive after their entry. An entry that is not listed any more stays.
+  const listed = selected && filterState.activity.data?.items.find(({ id }) => id === selected.id);
+  if (listed && listed !== selected) setSelected(listed);
 
   return (
     <div className="min-w-0 space-y-6">

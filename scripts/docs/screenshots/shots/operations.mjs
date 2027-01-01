@@ -1,3 +1,5 @@
+import { machinePicture } from '../demo.mjs';
+
 /** Answers an API path with own data, for states the shared demo must not have (alerts, card readers, licenses). */
 const answer = (page, path, body) => page.route(`**/api/${path}`, (route) => route.fulfill({ json: body }));
 
@@ -88,6 +90,46 @@ async function mockAlerts(page) {
 
 /** Makes the window higher, so that long cards fit in one picture. */
 const makeTall = (page, height) => page.setViewportSize({ width: page.viewportSize().width, height });
+
+/** An entry for a wrong PIN on an iPad. Its photos are drawings: no real people in the manual. */
+async function mockAuditPhotos(page) {
+  const german = (await languageOf(page)).startsWith('de');
+  const item = {
+    id: 471,
+    at: ago(12),
+    domain: 'administration',
+    action: 'device.pin_entered',
+    outcome: 'failed',
+    pluginId: 'core',
+    subjectType: 'device',
+    subjectId: 4,
+    subjectLabel: german ? 'iPad am Lasercutter' : 'Laser cutter iPad',
+    subjectLabelSource: 'recorded',
+    actorId: null,
+    actorDisplayName: null,
+    actorUsername: null,
+    actorUsernameSource: null,
+    operationId: '6d0f7a34-51c2-4e7b-9a63-0c1f8e2b7d20',
+    authenticationMethod: 'core',
+    apiTokenId: null,
+    ipAddress: null,
+    userAgent: null,
+    details: { provider: 'companion', deviceId: '4', wrongTries: 2 },
+    photos: ['front', 'back'].map((camera) => ({ camera, state: 'stored', reason: null })),
+  };
+  await page.route('**/api/admin/audit-log?**', (route) =>
+    route.fulfill({ json: { items: [item], nextCursor: null } }),
+  );
+  await page.route('**/api/admin/audit-log/photos/**', (route) =>
+    route.fulfill({
+      contentType: 'image/svg+xml',
+      body: route.request().url().endsWith('front')
+        ? machinePicture('user-round', '#5b7c99')
+        : machinePicture('door-open', '#8a7a5c'),
+    }),
+  );
+  return '/settings/audit-log';
+}
 
 /** Audit events of one working day, with the actions and details the API records. */
 async function mockAuditLog(page) {
@@ -180,54 +222,6 @@ export default [
     viewport: 'desktop',
   },
   {
-    name: 'settings-licenses',
-    path: async (page) => {
-      await withPublicUrl(page);
-      await answer(page, 'license-keys', [
-        {
-          id: 'a1b2c3d4e5f6',
-          kind: 'commercial',
-          valid: true,
-          modules: ['attractap', 'billing', 'maintenance'],
-          usageLimits: { users: 250, resources: 50 },
-          expiresAt: '2027-12-31T00:00:00.000Z',
-          source: 'managed',
-          licenseId: 'LIC-1',
-        },
-        {
-          id: 'f6e5d4c3b2a1',
-          kind: 'nonProfit',
-          valid: true,
-          modules: ['sso'],
-          usageLimits: {},
-          expiresAt: '2027-12-31T00:00:00.000Z',
-          source: 'manual',
-        },
-      ]);
-      await answer(page, 'license-server/status', {
-        enabled: true,
-        telemetryEnabled: true,
-        serverUrl: 'https://license.attraccess.com',
-        instanceId: '3f0c1a52-6f0e-4c7b-9f43-2f1d7c0b8a11',
-        connection: 'connected-live',
-        lastSyncAt: ago(3),
-        lastError: null,
-        lastErrorCode: null,
-        lastErrorAt: null,
-        keyListVersion: 4,
-      });
-      return '/settings/general';
-    },
-    run: async (page, { t }) => {
-      await makeTall(page, 700);
-      const first = page.locator('main').getByText(t('Lizenzschlüssel', 'License keys'), { exact: true }).first();
-      await first.evaluate((element) => {
-        element.style.scrollMarginTop = '24px';
-        element.scrollIntoView({ block: 'start' });
-      });
-    },
-  },
-  {
     name: 'settings-security',
     path: '/settings/security',
     // Only the first group: the sign-in limits below it are raised in the demo.
@@ -275,6 +269,14 @@ export default [
     run: async (page) => {
       await page.locator('tbody tr').filter({ hasText: 'Epilog Fusion Laser' }).first().click();
       await page.getByRole('dialog').waitFor();
+    },
+  },
+  {
+    name: 'settings-audit-photos',
+    path: mockAuditPhotos,
+    run: async (page) => {
+      await page.locator('tbody tr').first().click();
+      await page.getByRole('dialog').getByRole('img').nth(1).waitFor();
     },
   },
   {

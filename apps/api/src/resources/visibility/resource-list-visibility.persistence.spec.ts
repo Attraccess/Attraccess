@@ -74,6 +74,12 @@ describe('permitted machines (persistence)', () => {
     expect(inUse.data.map((resource) => resource.id)).toEqual([6]);
   });
 
+  it('leaves machines the viewer may not see out of a list of requested ids', async () => {
+    const named = await store.list({ page: 1, limit: 50, permittedForUserId: viewer, ids: [2, 3] });
+    expect(named.data.map((resource) => resource.id)).toEqual([3]);
+    expect(named.total).toBe(1);
+  });
+
   it('lists nothing for an account without introductions, introducer rights or sessions', async () => {
     expect(await store.list({ page: 1, limit: 50, permittedForUserId: 8 })).toEqual({ data: [], total: 0 });
   });

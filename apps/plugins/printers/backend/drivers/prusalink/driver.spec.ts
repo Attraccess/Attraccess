@@ -1,3 +1,4 @@
+import { sameText } from '../contract';
 import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
@@ -122,7 +123,9 @@ describe('PrusaLink driver', () => {
     expect(open.snapshot().faults).toEqual([expect.objectContaining({ severity: 'warning' })]);
     fake.fail();
     await reaches('error');
-    expect(open.snapshot().faults).toEqual([expect.objectContaining({ severity: 'serious', text: 'Heating failed' })]);
+    expect(open.snapshot().faults).toEqual([
+      expect.objectContaining({ severity: 'serious', text: sameText('Heating failed') }),
+    ]);
     fake.message = null;
     fake.raw = 'STOPPED';
     await reaches('cancelled');

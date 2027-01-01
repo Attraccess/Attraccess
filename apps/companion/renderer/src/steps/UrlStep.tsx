@@ -7,6 +7,7 @@ interface Props {
   connecting: boolean;
   registered: boolean;
   connected: boolean;
+  disconnecting: boolean;
   onServerUrlChange: (v: string) => void;
   onConnect: () => void;
   onDisconnect?: () => void;
@@ -20,6 +21,7 @@ export function UrlStep({
   connecting,
   registered,
   connected,
+  disconnecting,
   onServerUrlChange,
   onConnect,
   onDisconnect,
@@ -53,8 +55,8 @@ export function UrlStep({
           </Button>
         )}
         {onDisconnect && (
-          <Button variant="danger" fullWidth onPress={onDisconnect}>
-            {t('connection.disconnect')}
+          <Button variant="danger" fullWidth isDisabled={disconnecting} onPress={onDisconnect}>
+            {disconnecting ? <Spinner /> : t('connection.disconnect')}
           </Button>
         )}
       </>

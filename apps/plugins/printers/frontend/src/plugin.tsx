@@ -81,11 +81,11 @@ export default class PrintersPlugin implements AttraccessFrontendPlugin {
   }
 
   getRoutes(): RouteConfig[] {
-    return ['/printer-slicer', '/printer-slicer/:fileId'].map((path) => ({
-      path,
-      authRequired: true,
-      element: <SlicerPage />,
-    }));
+    return [
+      { path: '/printer-slicer', authRequired: true, element: <SlicerPage /> },
+      // The editor fills the page and lets only its own parts scroll.
+      { path: '/printer-slicer/:fileId', authRequired: true, fullHeight: true, element: <SlicerPage /> },
+    ];
   }
 
   getSidebarItems(): PluginSidebarItem[] {

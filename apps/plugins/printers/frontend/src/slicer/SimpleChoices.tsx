@@ -1,44 +1,54 @@
-// The three or four choices everybody makes: quality, strength, supports and material.
+// The choices everybody makes: quality, strength and supports.
 import { LabeledSwitch, SelectableCardList, StatusAlert } from '@attraccess/plugins-frontend-ui';
-import { singleMaterial } from '../../../shared/slicer/materials';
 import {
   QUALITIES,
   STRENGTHS,
+  type NozzleProfiles,
   type Quality,
   type SliceChoices,
-  type SlicerContext,
   type Strength,
 } from '../../../shared/slicer/types';
+import { keepsProfileStrength } from '../../../shared/slicer/materials';
 import { usePrinterTranslations } from '../i18n';
-import { ChoiceSelect } from '../shared/ChoiceSelect';
 
 /** Three cards beside each other also on a phone, and never more columns than cards. */
-const THIRD = 'max(5.5rem, calc((100% - 1.1rem) / 3))';
+const THIRD = 'max(5rem, calc((100% - 1.1rem) / 3))';
 
 export function SimpleChoices({
-  context,
+  profiles,
   choices,
+  processName,
   overhangs,
-  onChange,
+  onQuality,
+  onStrength,
+  onSupports,
 }: {
-  context: SlicerContext;
+  /** Missing while they are read. */
+  profiles: NozzleProfiles | undefined;
   choices: SliceChoices;
+  /** The printing profile that stands in for the one of the quality; null also while that is not offered any more. */
+  processName: string | null;
   /** Something on the plate likely needs supports. */
   overhangs: boolean;
-  onChange: (patch: Partial<SliceChoices>) => void;
+  onQuality: (quality: Quality) => void;
+  onStrength: (strength: Strength) => void;
+  onSupports: (supports: boolean) => void;
 }) {
   const { t, language } = usePrinterTranslations();
   const cards = <T extends string>(
     label: string,
-    value: T,
+    value: T | null,
     values: readonly T[],
     text: (item: T) => [string, string],
     select: (item: T) => void,
+    note: string | null,
   ) => (
     <div className="pr:flex pr:flex-col pr:gap-1">
       <span className="pr:text-sm pr:font-medium">{label}</span>
       <SelectableCardList
         aria-label={label}
+        // Without the list's own padding, which holds the focus ring: the cards end where the fields do.
+        className="pr:-mx-1 pr:w-auto"
         selectionMode="single"
         minCardWidth={THIRD}
         selectedId={value}
@@ -47,47 +57,44 @@ export function SimpleChoices({
         getItemTextValue={(item) => text(item)[0]}
         renderItem={(item) => (
           <>
-            <span className="pr:font-medium">{text(item)[0]}</span>
+            <span className="pr:text-sm pr:font-medium">{text(item)[0]}</span>
             <span className="pr:text-xs pr:text-muted">{text(item)[1]}</span>
           </>
         )}
         onSelectionChange={(next) => next !== null && select(next as T)}
       />
+      {note && <p className="pr:text-xs pr:text-muted">{note}</p>}
     </div>
   );
   const layer = (quality: Quality) => {
-    const height = context.layerHeights[quality];
-    return height === null ? '' : t('slicer.choices.layer', { height: height.toLocaleString(language) });
+    const height = profiles?.processes.find(({ key }) => key === profiles.qualities[quality])?.layerHeight;
+    return height == null ? '' : t('slicer.choices.layer', { height: height.toLocaleString(language) });
   };
+  const isFromProfile = keepsProfileStrength(choices);
   return (
-    <div className="pr:flex pr:flex-col pr:gap-4">
+    <>
       {cards<Quality>(
         t('slicer.choices.quality'),
-        choices.quality,
+        choices.process === null ? choices.quality : null,
         QUALITIES,
         (item) => [t(`slicer.quality.${item}`), layer(item)],
-        (quality) => onChange({ quality }),
+        onQuality,
+        processName === null ? null : t('slicer.choices.qualityFrom', { name: processName }),
       )}
       {cards<Strength>(
         t('slicer.choices.strength'),
-        choices.strength,
+        isFromProfile ? null : choices.strength,
         STRENGTHS,
         (item) => [t(`slicer.strength.${item}`), t(`slicer.strengthText.${item}`)],
-        (strength) => onChange({ strength }),
+        onStrength,
+        isFromProfile ? t('slicer.choices.strengthFrom') : null,
       )}
-      <LabeledSwitch isSelected={choices.supports} onChange={(supports) => onChange({ supports })}>
-        <span>{t('slicer.choices.supports')}</span>
-      </LabeledSwitch>
-      {overhangs && !choices.supports && <StatusAlert status="warning" title={t('slicer.choices.overhangs')} />}
-      {context.slots.length === 0 && context.materials.length > 1 && (
-        <ChoiceSelect
-          label={t('slicer.choices.material')}
-          // The one that is sliced when nothing was chosen: that of the loaded spool.
-          value={singleMaterial(context.spool, choices.material, context.materials)}
-          options={context.materials.map(({ name }) => ({ value: name, label: name }))}
-          onChange={(material) => onChange({ material })}
-        />
-      )}
-    </div>
+      <div className="pr:flex pr:flex-col pr:gap-2">
+        <LabeledSwitch isSelected={choices.supports} onChange={onSupports}>
+          <span>{t('slicer.choices.supports')}</span>
+        </LabeledSwitch>
+        {overhangs && !choices.supports && <StatusAlert status="warning" title={t('slicer.choices.overhangs')} />}
+      </div>
+    </>
   );
 }

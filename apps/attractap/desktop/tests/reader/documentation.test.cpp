@@ -59,7 +59,39 @@ void ReaderWorkflow::testDocumentation()
         }
         std::string text; serializeJson(body, text); server.push(type, text); pump();
     };
-    const auto scrollDown = [&] { lv_obj_scroll_by_bounded(lv_obj_get_child(lv_screen_active(), 2), 0, -2000, LV_ANIM_OFF); pump(); };
+    const auto scroller = [] { return lv_obj_get_child(lv_screen_active(), 2); };
+    const auto scrollDown = [&] { lv_obj_scroll_by_bounded(scroller(), 0, -2000, LV_ANIM_OFF); pump(); };
+    const std::string jpeg = fixture("picture.jpg");
+    const auto servePicture = [&] {
+        for (size_t offset = 0; offset < jpeg.size(); offset += 4000) {
+            assert(server.last(image)["data"]["payload"]["offset"].as<size_t>() == offset);
+            assert(server.last(image)["data"]["payload"]["image"].as<int>() == 0);
+            answer(*this, image, "\"image\":0,\"offset\":" + std::to_string(offset) + ",\"size\":" + std::to_string(jpeg.size()) +
+                                     ",\"width\":440,\"height\":239,\"data\":\"" + base64(jpeg.substr(offset, 4000)) + "\"");
+        }
+        pump(500);
+        assert(Display::documentationScreen.pictureCount() == 1);
+    };
+    const auto boxOf = [](const char *text) { return lv_obj_get_parent(requireLabel(lv_screen_active(), text)); };
+    const auto shownPicture = [&] {
+        const std::function<lv_obj_t *(lv_obj_t *)> find = [&](lv_obj_t *object) -> lv_obj_t * {
+            if (lv_obj_check_type(object, &lv_image_class)) return object;
+            for (uint32_t i = 0; i < lv_obj_get_child_count(object); ++i)
+                if (auto *found = find(lv_obj_get_child(object, i))) return found;
+            return nullptr;
+        };
+        auto *picture = find(scroller());
+        assert(picture);
+        return picture;
+    };
+    // A picture is only looked at: a finger on it leaves the page as it is, at the same place.
+    const auto touchDoesNothing = [&](lv_obj_t *object) {
+        lv_obj_scroll_to_view_recursive(object, LV_ANIM_OFF);
+        const int32_t place = lv_obj_get_scroll_y(scroller());
+        touchCentre(object);
+        assert(lv_obj_get_scroll_y(scroller()) == place);
+        assert(reading() && shown("2. Vor dem Start") && !shown("Anleitung auf dem Handy"));
+    };
 
     // The button: with a session, without an introduction and under maintenance; alone or beside "Problem melden".
     login(false);
@@ -105,30 +137,44 @@ void ReaderWorkflow::testDocumentation()
     scrollDown();
     display.capture(output, "docs-07-chapter-end");
 
-    // The picture: its place is reserved, it comes in pieces, and a tap leads to the phone.
+    // The picture: its place is reserved, it comes in pieces, and a tap on it does nothing in any state.
     click("Weiter");
     serve();
     assert(shown("2. Vor dem Start"));
     scrollDown();
     assert(label(lv_screen_active(), "Bild wird geladen"));
     display.capture(output, "docs-08-picture-loading");
-    const std::string jpeg = fixture("picture.jpg");
-    for (size_t offset = 0; offset < jpeg.size(); offset += 4000) {
-        assert(server.last(image)["data"]["payload"]["offset"].as<size_t>() == offset);
-        assert(server.last(image)["data"]["payload"]["image"].as<int>() == 0);
-        answer(*this, image, "\"image\":0,\"offset\":" + std::to_string(offset) + ",\"size\":" + std::to_string(jpeg.size()) +
-                                 ",\"width\":440,\"height\":239,\"data\":\"" + base64(jpeg.substr(offset, 4000)) + "\"");
-    }
-    pump(500);
-    assert(Display::documentationScreen.pictureCount() == 1);
+    touchDoesNothing(boxOf("Bild wird geladen"));
+    servePicture();
     scrollDown();
     display.capture(output, "docs-09-picture");
-    assert(label(lv_screen_active(), "Bild: Schaltplan"));
-    click("Bild: Schaltplan");
+    assert(lv_obj_get_child_count(boxOf("Bild: Schaltplan")) == 1); // the server has no picture for the reader: nothing but the description
+    touchDoesNothing(boxOf("Bild: Schaltplan"));
+    touchDoesNothing(shownPicture());
+    display.capture(output, "docs-20-picture-touched");
+    // A finger that starts on the picture scrolls the page.
+    {
+        const int32_t before = lv_obj_get_scroll_y(scroller());
+        swipe(shownPicture(), 80);
+        pump(500);
+        assert(lv_obj_get_scroll_y(scroller()) <= before - 40);
+        assert(reading() && shown("2. Vor dem Start"));
+    }
+    // The whole documentation opens on the phone from the header.
+    click("Aufs Handy");
     assert(shown("Anleitung auf dem Handy") && shown("werkstatt.example.org/resources/12/documentation"));
     display.capture(output, "docs-10-phone");
     click("Zurück");
     assert(shown("2. Vor dem Start"));
+    // A touch on a picture starts the reading time again, like one elsewhere on the page.
+    scrollDown();
+    servePicture();
+    pump(108000);
+    assert(!textStarting("Abmeldung in ").empty() && !shown("Weiter"));
+    touchDoesNothing(shownPicture());
+    assert(textStarting("Abmeldung in ").empty() && shown("Weiter"));
+    pump(100000);
+    assert(reading() && shown("Weiter"));
 
     // Code, and a link that opens its own code.
     click("Weiter");
@@ -220,7 +266,7 @@ void ReaderWorkflow::testDocumentation()
     click("Zurück");
     assert(onDetails());
 
-    // A picture that cannot be shown says so and leads to the phone: refused, no answer, the wrong piece, no JPEG.
+    // A picture that cannot be shown shows its description and a tap on it does nothing: refused, no answer, the wrong piece, no JPEG.
     const std::string noJpeg(100, 'x');
     for (int failure = 0; failure < 4; ++failure) {
         click("Anleitung"); serve();
@@ -233,8 +279,10 @@ void ReaderWorkflow::testDocumentation()
                                       ",\"size\":100,\"width\":440,\"height\":239,\"data\":\"" + base64(noJpeg) + "\"");
         pump(500);
         assert(Display::documentationScreen.pictureCount() == 0 && !label(lv_screen_active(), "Bild wird geladen"));
-        assert(label(lv_screen_active(), "Antippen: auf dem Handy ansehen"));
+        auto *failed = boxOf("Bild: Nullpunkt-Taster auf dem Werkstück");
+        assert(lv_obj_get_child_count(failed) == 1); // nothing but the description
         if (failure == 0) display.capture(output, "docs-19-picture-refused");
+        touchDoesNothing(failed);
         click("Inhalt"); click("Zurück");
         assert(onDetails());
     }
@@ -267,13 +315,68 @@ void ReaderWorkflow::testDocumentation()
     click("Zurück");
     assert(onDetails());
 
+    // A page that fits once its picture failed has no scrollbar any more, and nothing of it is left on the screen.
+    click("Anleitung");
+    reply(R"("kind":"markdown","version":"v4","truncated":false,"pages":[{"title":"Fehlt","chapter":1,"part":1},{"title":"Ende","chapter":2,"part":1}])");
+    const auto openFailing = [&] {
+        click("Fehlt");
+        reply(R"("kind":"markdown","version":"v4","truncated":false,"page":0,"blocks":[{"t":"p","r":["Vor dem Fräsen die Späne absaugen )"
+              R"(und den Schraubstock mit der Hand prüfen."]},{"t":"i","n":0,"a":"Taster"}],"links":[])");
+    };
+    // It stands at its top, also when the picture fails under a finger that is scrolling.
+    for (const int direction : {-1, 1}) {
+        openFailing();
+        for (int step = 0; step <= 12; ++step) {
+            if (step == 6) {
+                assert(lv_obj_get_scroll_y(scroller()) * direction < 0); // on its way
+                server.push(image, "{\"requestId\":" + std::to_string(requestIdOf(image)) + R"(,"image":0,"offset":0,"error":"IMAGE_NOT_AVAILABLE"})");
+            }
+            display.touch = {240, static_cast<int16_t>(260 + direction * 10 * step), true};
+            pump(40);
+        }
+        display.touch.pressed = false;
+        pump(1500);
+        assert(shown("Bild: Taster") && lv_obj_get_scroll_y(scroller()) == 0);
+        click("Inhalt");
+    }
+    openFailing();
+    {
+        auto *page = scroller();
+        assert(lv_obj_get_scroll_bottom(page) > 0);
+        // Only the caption is below the visible part: that is when LVGL leaves the old scrollbar.
+        assert(areaOf(boxOf("Bild wird geladen")).y2 <= areaOf(page).y2);
+        answer(*this, image, R"("image":0,"offset":0,"error":"IMAGE_NOT_AVAILABLE")");
+        pump(500);
+        assert(shown("Bild: Taster") && lv_obj_get_scroll_bottom(page) <= 0);
+        const auto drawn = display.pixels;
+        lv_obj_invalidate(lv_screen_active());
+        pump();
+        assert(display.pixels == drawn);
+    }
+    // A picture that fails at the end of a page read to the end: the page ends with it, without a gap below.
+    click("Weiter");
+    {
+        std::string lines;
+        for (int i = 1; i <= 8; ++i) lines += R"({"t":"p","r":["Zeile )" + std::to_string(i) + "\"]},";
+        reply(R"("kind":"markdown","version":"v4","truncated":false,"page":1,"blocks":[{"t":"x","a":""},)" + lines +
+              R"({"t":"i","n":0,"a":"Taster"}],"links":[])");
+        assert(lv_obj_get_child_count(boxOf("Bild")) == 1); // no description
+        scrollDown();
+        assert(lv_obj_get_scroll_y(scroller()) > 0 && lv_obj_get_scroll_bottom(scroller()) == 0);
+        answer(*this, image, R"("image":0,"offset":0,"error":"IMAGE_NOT_AVAILABLE")");
+        pump(500);
+        display.capture(output, "docs-21-picture-refused-at-end");
+        assert(shown("Bild: Taster") && lv_obj_get_scroll_y(scroller()) > 0 && lv_obj_get_scroll_bottom(scroller()) == 0);
+    }
+    click("Inhalt"); click("Zurück");
+    assert(onDetails());
+
     // Many chapters: back from one, the list stands where it was left.
     click("Anleitung");
     std::string many;
     for (int i = 1; i <= 20; ++i)
         many += std::string(i > 1 ? "," : "") + "{\"title\":\"Kapitel " + std::to_string(i) + "\",\"chapter\":" + std::to_string(i) + ",\"part\":1}";
     reply(R"("kind":"markdown","version":"v3","truncated":false,"pages":[)" + many + "]");
-    const auto scroller = [] { return lv_obj_get_child(lv_screen_active(), 2); };
     lv_obj_scroll_to_y(scroller(), 300, LV_ANIM_OFF); pump();
     click("Kapitel 8");
     reply(R"("kind":"markdown","version":"v3","truncated":false,"page":7,"blocks":[{"t":"p","r":["Text"]}],"links":[])");

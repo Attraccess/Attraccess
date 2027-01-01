@@ -2,5 +2,7 @@
   "fixIt": "Fix it",
   "more": { "one": "and 1 more system alert", "many": "and {{count}} more system alerts" },
   "showAll": "Show all",
-  "detail": "Error: {{detail}}"
+  "detail": "Error: {{detail}}",
+  "hide": "Hide until the next reload",
+  "show": { "one": "Show 1 system alert", "many": "Show {{count}} system alerts" }
 }

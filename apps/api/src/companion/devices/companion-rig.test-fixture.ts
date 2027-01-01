@@ -4,6 +4,7 @@ import { CompanionDeviceManagementService } from '../companion-device-management
 import { CompanionGatewayService } from '../companion-gateway.service';
 import { CompanionEventType, type CompanionSocket } from '../companion.types';
 import { FakeCompanionDeviceStore } from '../fake-companion-device.store';
+import { CompanionIpadLocks } from '../ipad-locks.service';
 import { CompanionDeviceProvider } from './companion-device.provider';
 
 export class CompanionRig {
@@ -20,6 +21,7 @@ export class CompanionRig {
   }
 
   readonly provider: CompanionDeviceProvider;
+  readonly ipads = new CompanionIpadLocks(this.store, this.gateway);
 
   private constructor(readonly registry: DeviceProviderRegistry) {
     this.provider = new CompanionDeviceProvider(
@@ -27,6 +29,7 @@ export class CompanionRig {
       this.gateway,
       registry,
       new CompanionDeviceManagementService(this.store, this.gateway),
+      this.ipads,
     );
   }
 

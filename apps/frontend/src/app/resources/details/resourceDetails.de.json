@@ -40,7 +40,8 @@
     "deleteError": {
       "title": "Ressource konnte nicht gelöscht werden",
       "description": "Beim Löschen der Ressource ist ein Fehler aufgetreten. Bitte versuchen Sie es erneut."
-    }
+    },
+    "statistics": "Statistik"
   },
   "loading": "Ressource wird geladen"
 }

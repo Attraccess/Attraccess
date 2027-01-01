@@ -1,4 +1,5 @@
-// `device`: what one device says while its page is open: values, health and events, as the provider reports them.
+// `device`: what one device says while its page is open: values, health, what needs attention and events, as the
+// provider reports them.
 // Subscribing keeps the device observed, so a provider that fetches values does it for open pages only; leaving
 // releases it again, on whichever instance holds the connection.
 import { AuthenticatedUser } from '@attraccess/plugins-backend-sdk';
@@ -60,11 +61,16 @@ export class DeviceLiveTopicsProvider implements LiveTopicProvider, OnModuleInit
     const { provider, deviceId } = subscription as DeviceSubscription;
     return new Observable((subscriber) => {
       let timer: NodeJS.Timeout | null = null;
+      // Only a description that just came is newer than the one the page loaded.
+      let isDescribed = false;
       const tell = () => {
         timer = null;
         const model = this.devices.model(provider, deviceId);
         // Nothing to tell before the provider said anything: an unknown health would only flicker on the page.
-        if (model?.known) subscriber.next({ data: { eventType: 'values', ...deviceLiveState(model) } });
+        if (!model?.known) return;
+        const attention = isDescribed && model.description ? { attention: model.description.attention ?? [] } : {};
+        isDescribed = false;
+        subscriber.next({ data: { eventType: 'values', ...deviceLiveState(model), ...attention } });
       };
       const soon = () => {
         timer ??= setTimeout(tell, DEVICE_LIVE_BATCH_MS);
@@ -78,6 +84,7 @@ export class DeviceLiveTopicsProvider implements LiveTopicProvider, OnModuleInit
           subscriber.next({ data: { eventType: 'event', part, event, data, observedAt, missed: missed ?? false } });
           return;
         }
+        if (update.kind === 'device' || update.kind === 'snapshot') isDescribed = true;
         soon();
       });
       soon();

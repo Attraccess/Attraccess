@@ -50,18 +50,18 @@ All terms in one or two sentences.
 
 ## The app and its operation
 
-| Term            | Meaning                                                                                                                       |
-| --------------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| **Dashboard**   | Your personal start page made of tiles                                                                                        |
-| **Widget**      | A tile on the dashboard that shows something live, for example your messages                                                  |
-| **Push**        | A message that appears on your phone or computer even when Attraccess is closed                                               |
-| **PWA**         | A website that you put on your home screen and use like an app. Attraccess is one. See [Mobile Usage](end-user/mobile-pwa.md) |
-| **Plugin**      | An extension that adds functions to Attraccess                                                                                |
-| **License key** | A text that unlocks functions of Attraccess. See [Licensing](getting-started/overview.md#licensing)                           |
-| **Audit log**   | A list of who changed which important setting and when                                                                        |
-| **Docker**      | Software that runs ready-made programs in "containers". Attraccess is installed with it                                       |
-| **API**         | The way for other programs to talk to Attraccess. **OpenAPI** is the format it is described in                                |
-| **MCP**         | A standard with which AI assistants can use Attraccess for you. See [AI clients](developer/mcp.md)                            |
+| Term          | Meaning                                                                                                                       |
+| ------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| **Dashboard** | Your personal start page made of tiles                                                                                        |
+| **Widget**    | A tile on the dashboard that shows something live, for example your messages                                                  |
+| **Push**      | A message that appears on your phone or computer even when Attraccess is closed                                               |
+| **PWA**       | A website that you put on your home screen and use like an app. Attraccess is one. See [Mobile Usage](end-user/mobile-pwa.md) |
+| **Plugin**    | An extension that adds functions to Attraccess                                                                                |
+| **License**   | The permission to use Attraccess, free or paid. See [Licensing](getting-started/overview.md#licensing)                        |
+| **Audit log** | A list of who changed which important setting and when                                                                        |
+| **Docker**    | Software that runs ready-made programs in "containers". Attraccess is installed with it                                       |
+| **API**       | The way for other programs to talk to Attraccess. **OpenAPI** is the format it is described in                                |
+| **MCP**       | A standard with which AI assistants can use Attraccess for you. See [AI clients](developer/mcp.md)                            |
 
 ## See also
 

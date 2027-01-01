@@ -1,7 +1,7 @@
 // What people keep: uploads, changes that meet each other, and what is cleaned up.
 import { readdir, rm, utimes, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import type { ProjectView } from '../../shared/slicer/types';
+import { DEFAULT_CHOICES, type ProjectView } from '../../shared/slicer/types';
 import { MAX_PREVIEW_BYTES } from '../../shared/slicer/limits';
 import { request, SETUP, SlicingRig, STL } from '../testing/slicing-rig.test-utils';
 import { MAX_FILES_PER_PERSON } from '../files/quota';
@@ -45,6 +45,17 @@ describe('slicing projects', () => {
     await expect(stored(project.id)).resolves.toMatchObject({ objects: added.objects, meshes: added.meshes });
     // In the free middle, not beside where the first one stood.
     expect(added.objects[1]).toMatchObject({ x: 100, y: 100 });
+  });
+
+  it.each([
+    { quality: 'standard' },
+    { ...DEFAULT_CHOICES, advanced: null },
+    { ...DEFAULT_CHOICES, filaments: [1] },
+    'fine',
+  ])('refuses settings that are none: %j', async (choices) => {
+    const project = await slicing.createProject();
+    const update = slicing.controller.update(printerId, project.id, { choices: choices as never }, request(2));
+    await expect(update).rejects.toMatchObject({ code: 'invalid_project' });
   });
 
   it('changes only what a request names', async () => {
@@ -184,6 +195,7 @@ describe('slicing projects', () => {
         String(printerId),
         write,
         seen ?? undefined,
+        undefined,
         request(2, STL),
       );
     const first = await add('u1', project.writes.common);
@@ -313,6 +325,15 @@ describe('slicing projects', () => {
     await slicing.controller.addModel(printerId, project.id, 'more.stl', request(2, STL));
     const late = slicing.controller.update(printerId, project.id, { objects: project.objects }, request(2));
     await expect(late).rejects.toMatchObject({ code: 'invalid_project' });
+  });
+
+  it('keeps a deleted model its person may still put back', async () => {
+    const project = await slicing.createProject();
+    await slicing.controller.update(printerId, project.id, { objects: [] }, request(2));
+    const keep = project.meshes[0].id;
+    await slicing.controller.addModel(printerId, project.id, 'more.stl', request(2, STL), keep);
+    const back = slicing.controller.update(printerId, project.id, { objects: project.objects }, request(2));
+    await expect(back).resolves.toMatchObject({ objects: [{ meshId: keep }] });
   });
 
   it('leaves no files behind when an upload cannot be kept', async () => {

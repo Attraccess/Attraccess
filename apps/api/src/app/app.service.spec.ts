@@ -1,3 +1,4 @@
+import { COMPANION_PLATFORMS } from '../companion/companion.types';
 import { Logger } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { LicenseService } from '../license/license.service';
@@ -35,6 +36,7 @@ describe('AppService', () => {
         name: 'Attraccess API',
         status: 'ok',
         developmentLicense: false,
+        companionPlatforms: COMPANION_PLATFORMS,
       });
     });
 
@@ -44,6 +46,7 @@ describe('AppService', () => {
         name: 'Attraccess API',
         status: 'ok',
         developmentLicense: true,
+        companionPlatforms: COMPANION_PLATFORMS,
       });
     });
 
@@ -53,6 +56,7 @@ describe('AppService', () => {
         name: 'Attraccess API',
         status: 'ok',
         developmentLicense: false,
+        companionPlatforms: COMPANION_PLATFORMS,
       });
       expect(Logger.prototype.warn).toHaveBeenCalledWith(expect.stringContaining('database down'));
     });
@@ -62,7 +66,7 @@ describe('AppService', () => {
       usesDevelopmentLicense.mockReturnValue(new Promise(() => undefined));
       const info = service.getInfo();
       await jest.advanceTimersByTimeAsync(DEVELOPMENT_LICENSE_LOOKUP_TIMEOUT_MS);
-      await expect(info).resolves.toEqual({ name: 'Attraccess API', status: 'ok', developmentLicense: false });
+      await expect(info).resolves.toMatchObject({ name: 'Attraccess API', status: 'ok', developmentLicense: false });
       expect(Logger.prototype.warn).toHaveBeenCalledWith(expect.stringContaining('timed out'));
     });
 

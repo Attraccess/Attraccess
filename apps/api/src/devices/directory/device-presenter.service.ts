@@ -52,6 +52,7 @@ export class DevicePresenterService {
       providerName: this.lookup.nameOf(device.provider),
       id: device.deviceId,
       name: description?.name ?? this.devices.model(device.provider, device.deviceId)?.name ?? device.deviceId,
+      ...(description?.kind ? { kind: description.kind } : {}),
       health: this.health(device, description),
       removable: description?.removable ?? false,
       renamable: description?.renamable ?? false,

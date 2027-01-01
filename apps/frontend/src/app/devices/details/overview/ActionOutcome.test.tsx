@@ -24,6 +24,14 @@ it.each([
   expect(screen.getByText(label)).toBeInTheDocument();
 });
 
+it('shows a sentence of the device in the language of the person', () => {
+  act(() => useTranslationState.setState({ language: 'de' }));
+  const reasonText = { en: 'The printer refused.', de: 'Der Drucker hat abgelehnt.' };
+  render(<ActionOutcome actionName="Start" result={{ ...run('refused', reasonText.en), reasonText }} />);
+  expect(screen.getByText('Der Drucker hat abgelehnt.')).toBeInTheDocument();
+  expect(screen.queryByText('The printer refused.')).toBeNull();
+});
+
 it('names the outcome in German, and why it did not work', () => {
   act(() => useTranslationState.setState({ language: 'de' }));
   render(<ActionOutcome actionName="Öffnen" result={run('unconfirmed', 'device_unreachable')} />);

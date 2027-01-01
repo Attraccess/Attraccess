@@ -21,5 +21,7 @@ export function useMeshes({ id: projectId }: Pick<ProjectView, 'id'>, objects: P
     meshes,
     isLoading: results.some((result) => result.isLoading),
     error: results.find((result) => result.error)?.error ?? null,
+    /** Loads again what could not be loaded. */
+    retry: () => results.forEach((result) => result.isError && void result.refetch()),
   };
 }

@@ -125,6 +125,12 @@ describe('the device directory', () => {
   });
 
   describe('all devices', () => {
+    it('gives the kind of a device in both languages', async () => {
+      const kind = { en: 'Socket', de: 'Steckdose' };
+      provider.devices.set('plug', { ...plugDescription(), kind });
+      expect((await directory.getAll()).devices).toMatchObject([{ id: 'plug', kind }]);
+    });
+
     it('gives every device with its values and the flows that use it, each flow once', async () => {
       provider.set('power', 42);
       add('read', read, { part: 'main', state: 'power' });

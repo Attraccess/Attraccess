@@ -1,8 +1,8 @@
-// Why the plate cannot be sliced, for the bar below the choices.
+// Why the plate cannot be sliced, for the notes above the main action.
 import type { JobView, SlicerContext } from '../../../shared/slicer/types';
 import { localized } from '../shared/format';
 
-/** What the bar says: the last slice's failure, what is wrong on the plate and why the last request was refused. */
+/** What the notes say: the last slice's failure, what is wrong on the plate and why the last request was refused. */
 export function sliceProblems(
   current: JobView | null,
   obstacles: string[],

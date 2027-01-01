@@ -37,6 +37,12 @@ const ENTRIES: Record<string, string> = {
 
 export const BUNDLED_PLUGINS = Object.keys(ENTRIES);
 
+/** The printers plugin is younger than the host's storage engine: it has no 1.x tables to adopt. */
+export const PRINTERS_ENTRY: Record<string, string> = {
+  printers: `export { printersStorage as storage } from './apps/plugins/printers/backend/storage';
+    export const legacySql = [];`,
+};
+
 function repoRoot(start: string): string {
   let directory = start;
   while (!existsSync(join(directory, 'pnpm-workspace.yaml'))) {
@@ -51,13 +57,13 @@ function flatten(legacySql: readonly unknown[]): string[] {
   return legacySql.flatMap((entry) => (Array.isArray(entry) ? (entry[1] as string[]) : [entry as string]));
 }
 
-/** Bundles and loads the storage declarations of every bundled plugin with storage. */
-export async function loadBundledPlugins(): Promise<BundledPluginStorage[]> {
+/** Bundles and loads the storage declarations of every bundled plugin with 1.x tables, or of the given `entries`. */
+export async function loadBundledPlugins(entries = ENTRIES): Promise<BundledPluginStorage[]> {
   const root = repoRoot(__dirname);
   const directory = await mkdtemp(join(tmpdir(), 'bundled-plugin-storage-'));
   try {
     const loaded: BundledPluginStorage[] = [];
-    for (const [name, contents] of Object.entries(ENTRIES)) {
+    for (const [name, contents] of Object.entries(entries)) {
       const outfile = join(directory, `${name}.cjs`);
       await build({
         stdin: { contents, resolveDir: root, loader: 'ts', sourcefile: `${name}-storage.ts` },

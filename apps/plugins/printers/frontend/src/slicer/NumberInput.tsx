@@ -1,18 +1,23 @@
 // A number that takes effect when it is entered: typing "1" of "150" must not resize anything yet.
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Description, FieldError, Input, Label, TextField } from '@heroui/react';
 import { usePrinterTranslations } from '../i18n';
+import { FIELD_ROW } from '../shared/ChoiceSelect';
 
 export function NumberInput({
   label,
+  shownLabel = label,
   value,
   onCommit,
   isDisabled,
   description,
   refusal,
   signed = false,
+  isRow = false,
 }: {
   label: string;
+  /** The name as it is shown, with marks. */
+  shownLabel?: ReactNode;
   value: number;
   /** False refuses the number: it stays in the field, marked, and `refusal` says why. */
   onCommit: (value: number) => boolean | void;
@@ -21,6 +26,8 @@ export function NumberInput({
   description?: string;
   /** Takes negative numbers: the number pad of an iPhone has no minus. */
   signed?: boolean;
+  /** The name stands beside the field, not above it. */
+  isRow?: boolean;
 }) {
   const { language } = usePrinterTranslations();
   /**
@@ -57,8 +64,9 @@ export function NumberInput({
       isInvalid={refused}
       inputMode={signed ? undefined : 'decimal'}
       fullWidth
+      className={isRow ? FIELD_ROW : undefined}
     >
-      <Label>{label}</Label>
+      <Label>{shownLabel}</Label>
       <Input />
       {description && <Description>{description}</Description>}
       {refused && refusal && <FieldError>{refusal}</FieldError>}
