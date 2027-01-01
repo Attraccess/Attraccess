@@ -21,7 +21,7 @@ function overlap({ box: [ax, ay, aw, ah] }: ReaderUiCanvasBox, { box: [bx, by, b
   return ax < bx + bw && bx < ax + aw && ay < by + bh && by < ay + ah;
 }
 
-describe('the print page on a reader that draws', () => {
+describe('the print page on a reader', () => {
   it.each<[string, MachineView]>([
     ['printing', printing()],
     ['paused', { ...printing(), state: 'paused' }],

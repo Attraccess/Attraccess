@@ -1,9 +1,7 @@
-// The printer tile on readers that draw: Print, Filament, Heat and Move as on the web. Readers with older firmware get
-// the plain screens of `handling.ts`.
+// The printer tile on the reader: Print, Filament, Heat and Move as on the web.
 import type {
   ReaderUiActionContext,
   ReaderUiActionResult,
-  ReaderUiCapabilities,
   ReaderUiRefreshContext,
   ReaderUiScreen,
 } from '@attraccess/plugins-backend-sdk';
@@ -20,10 +18,6 @@ import { failureLine } from '../texts';
 import { pageOf, settled, type Page, type TileState } from './state';
 import { tileScreen } from './tile-screen';
 import { tileStep } from './tile-step';
-
-/** `supportsReaderTabs` of the SDK; an older host does not have it, and answers no reader that could. */
-export const drawsPages = (capabilities: ReaderUiCapabilities | null): boolean =>
-  capabilities?.input?.touch === true && (capabilities.screens?.version ?? 0) >= 2;
 
 /** The page a tap was made on; null on every other screen. */
 export const openPage = (ctx: Pick<ReaderUiActionContext, 'screen'>): Page | null => pageOf(ctx.screen?.key ?? null);
@@ -72,7 +66,7 @@ export class PrinterTile {
       state?: TileState;
     } = {},
   ): Promise<ReaderUiScreen> {
-    const said = failure ?? this.late.take(ctx, printer.id)?.failure;
+    const said = failure ?? this.late.take(ctx, printer.id);
     return tileScreen(page, {
       lang: ctx.language,
       view: await this.viewOf(ctx, printer),
@@ -80,8 +74,10 @@ export class PrinterTile {
     });
   }
 
-  /** Null: the tap belongs to the print itself. */
-  async tap(ctx: ReaderUiActionContext, printer: PrinterRow, page: Page): Promise<ReaderUiActionResult | null> {
+  /** Null: the tap belongs to the print itself, or to another screen. */
+  async tap(ctx: ReaderUiActionContext, printer: PrinterRow): Promise<ReaderUiActionResult | null> {
+    const page = openPage(ctx);
+    if (!page) return null;
     const step = tileStep({
       action: ctx.actionId,
       value: ctx.value,
@@ -98,7 +94,7 @@ export class PrinterTile {
     const send = (operation: Operation) => this.control.operate(actor, printer, operation);
     const work = this.heats.send(printer.id, step.operations, send);
     try {
-      return await this.late.within(ctx, printer.id, work, 'done', show, show);
+      return await this.late.within(ctx, printer.id, work, show);
     } catch (error) {
       if (!(error instanceof PrinterFailure)) throw error;
       // Where it was asked for, with what was chosen there.

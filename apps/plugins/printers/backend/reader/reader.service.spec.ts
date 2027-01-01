@@ -1,10 +1,49 @@
 import { Readable } from 'node:stream';
-import type { ReaderUiActionContext, ReaderUiContext } from '@attraccess/plugins-backend-sdk';
+import {
+  READER_UI_LIMITS,
+  READER_UI_SCREEN_LIMITS,
+  type ReaderUiActionContext,
+  type ReaderUiActionResult,
+  type ReaderUiButtonNode,
+  type ReaderUiContext,
+  type ReaderUiNode,
+  type ReaderUiScreen,
+} from '@attraccess/plugins-backend-sdk';
+import { failureText, PrinterFailure } from '../control/failure';
+import { EXTERNAL_SPOOL_SLOT, type MaterialSlot } from '../drivers/contract';
 import { actor, PrinterRig } from '../testing/rig.test-utils';
-import { failureText } from '../control/failure';
 import { PrinterReader } from './reader.service';
+import { failureLine } from './texts';
 
-const CAPABILITIES = { protocol: 2, pluginUi: 2, screens: true, details: false } as never;
+const CAPABILITIES = { input: { touch: true }, screens: { version: 2 } } as never;
+
+const isButton = (node: ReaderUiNode): node is ReaderUiButtonNode => node.t === 'button';
+
+function nodesOf(node: ReaderUiNode, depth = 1): { node: ReaderUiNode; depth: number }[] {
+  const children = 'c' in node ? (node.c ?? []) : [];
+  return [{ node, depth }, ...children.flatMap((child) => nodesOf(child, depth + 1))];
+}
+
+/** The screen, after a look at what the host and the firmware refuse or cut off. */
+function checked(answer: ReaderUiActionResult): ReaderUiScreen {
+  if (!('screen' in answer)) throw new Error('closed');
+  const { screen } = answer;
+  const { title, body, actions = [] } = screen;
+  const nodes = nodesOf(body);
+  expect(nodes.length + actions.length).toBeLessThanOrEqual(READER_UI_SCREEN_LIMITS.maxNodes);
+  expect(actions.length).toBeLessThanOrEqual(READER_UI_SCREEN_LIMITS.maxActions);
+  expect(Math.max(...nodes.map(({ depth }) => depth))).toBeLessThanOrEqual(READER_UI_LIMITS.maxDepth);
+  expect(title.length).toBeLessThanOrEqual(READER_UI_SCREEN_LIMITS.maxTitleChars);
+  for (const button of [...nodes.map(({ node }) => node), ...actions].filter(isButton)) {
+    expect(button.id).toMatch(READER_UI_LIMITS.idPattern);
+    expect(button.text.length).toBeLessThan(READER_UI_SCREEN_LIMITS.maxButtonChars);
+    expect(button.value ?? 0).toBeGreaterThanOrEqual(0);
+  }
+  const all = JSON.stringify({ title, body, actions });
+  expect(Buffer.byteLength(all)).toBeLessThan(READER_UI_LIMITS.maxPayloadBytes);
+  expect([...all].every((sign) => sign.charCodeAt(0) < 256)).toBe(true);
+  return screen;
+}
 
 describe('the printer at a reader', () => {
   let rig: PrinterRig;
@@ -44,19 +83,19 @@ describe('the printer at a reader', () => {
     expect(shown).not.toContain('secret');
   });
 
-  it('shows the temperatures only with a session or to managers, as the web does', async () => {
-    device.printing('a.gcode', {
-      progress: 40,
-      temperatures: { nozzle: 215, nozzleTarget: 215, bed: 60, bedTarget: 60, chamber: null },
+  it('shows the temperatures only with a session', async () => {
+    device.report({
+      capabilities: new Set([...device.snapshot.capabilities, 'nozzle-heat']),
+      temperatures: { nozzle: 217, nozzleTarget: 215, bed: 60, bedTarget: 60, chamber: null },
     });
-    await rig.settle(id);
-    const before = flat(await press('main'));
-    expect(before).toContain('40 %');
-    expect(before).not.toContain('215');
+    const heat = async (userId: number) =>
+      flat(await press('tab-heat', { screen: { key: 'tile-print', state: {} } }, userId));
+    expect(await heat(7)).not.toContain('217');
     rig.host.managers.add(9);
-    expect(flat(await press('main', {}, 9))).toContain('215');
-    rig.startSession(7);
-    expect(flat(await press('main'))).toContain('215');
+    for (const userId of [7, 9]) {
+      rig.startSession(userId);
+      expect(await heat(userId)).toContain('217');
+    }
   });
 
   it('asks before cancelling and needs the session', async () => {
@@ -124,21 +163,23 @@ describe('the printer at a reader', () => {
     expect(device.commands).toEqual([]);
   });
 
-  it('answers in time when the printer is slow and reports the outcome later', async () => {
+  it('answers in time when the printer is slow, and tells a failure later, at the same printer', async () => {
     rig.startSession(7);
     device.printing('a.gcode');
     await rig.settle(id);
     reader.late.budgetMs = 1;
     const command = jest.spyOn(rig.control, 'command').mockImplementation(async () => {
       await new Promise((resolve) => setTimeout(resolve, 20));
+      throw new PrinterFailure('rejected');
     });
-    expect(flat(await press('pause'))).toContain('gesendet');
+    const refused = failureLine(new PrinterFailure('rejected'), 'de');
+    expect(flat(await press('pause'))).not.toContain(refused);
     await new Promise((resolve) => setTimeout(resolve, 40));
     command.mockRestore();
-    await rig.control.command(actor(7), await rig.admin.require(id), 'pause');
     await rig.addPrinter('other.local', 2);
-    expect(flat(await press('main', { resourceId: 2 }))).not.toContain('Erledigt');
-    expect(flat(await press('main'))).toContain('Erledigt');
+    expect(flat(await press('main', { resourceId: 2 }))).not.toContain(refused);
+    expect(flat(await press('main'))).toContain(refused);
+    expect(flat(await press('main'))).not.toContain(refused);
   });
 
   it('tells the reader about the last change of a quick burst too', async () => {
@@ -164,18 +205,18 @@ describe('the printer at a reader', () => {
   it('says why nothing can be done, and when a file is on its way', async () => {
     rig.host.starters.set(1, new Set([7]));
     expect(flat(await press('main'))).toContain('Starten Sie eine Sitzung');
+    rig.startSession(7);
     await rig.admin.settings(actor(1), id, { membersControl: false, membersUpload: false, membersCamera: false });
     expect(flat(await press('main'))).toContain('nur Verantwortliche');
     await rig.admin.settings(actor(1), id, { membersControl: true, membersUpload: true });
     device.report({ controllable: false });
     expect(flat(await press('main'))).toContain('nur beobachtet');
     device.report({ controllable: true });
-    rig.startSession(7);
     const pendingStart = { userId: 7, usageId: 107, fileName: 'a', fileMg: null, at: rig.now.toISOString() };
     await rig.store.tables.printers.update({ id }, { pendingStart });
     const main = flat(await press('main'));
     expect(main).toContain('gesendet');
-    expect(main).not.toContain('"id":"files"');
+    expect(main).toContain('"id":"files","disabled":true');
   });
 
   it('sends the same contribution within a minute and names a pause in the list', async () => {
@@ -199,5 +240,60 @@ describe('the printer at a reader', () => {
     expect(flat(confirmed)).toContain('"bed":true');
     const back = await press('_back', { screen: { key: 'file', state: { fileId: first.id, page: 1 } } });
     expect(flat(back)).toContain('"page":1');
+  });
+
+  it.each([
+    ['en', 'PLA, Red', 'External spool', 'PLA, White'],
+    ['de', 'PLA, Rot', 'Externe Spule', 'PLA, Weiß'],
+  ])('asks for the slot per colour when it is not clear (%s)', async (language, wanted, external, white) => {
+    const slot = (number: number, patch: Partial<MaterialSlot> = {}): MaterialSlot => ({
+      slot: number,
+      name: `Slot ${number + 1}`,
+      type: 'PLA',
+      color: '#ffffff',
+      loaded: true,
+      changer: 0,
+      ...patch,
+    });
+    rig.startSession(7);
+    device.report({
+      capabilities: new Set([...device.snapshot.capabilities, 'materials']),
+      materials: [
+        ...[0, 1, 2, 3].map((number) => slot(number)),
+        slot(EXTERNAL_SPOOL_SLOT, { name: 'External spool', changer: null, type: null, color: null }),
+      ],
+    });
+    const lines = [
+      '; filament_type = PLA;PLA',
+      '; filament_colour = #C12E1F;#0A2989',
+      '; filament used [g] = 2, 3',
+      '; filament used [mm] = 700, 900',
+    ];
+    const printer = await rig.admin.require(id);
+    const file = await rig.files.save(printer, 7, 'two.gcode', Readable.from([Buffer.from(lines.join('\n'))]));
+    /** Presses a button like the reader does, with what the host kept of the open screen. */
+    const next = async (actionId: string, value?: number, open?: ReaderUiScreen) =>
+      checked(await press(actionId, { language, value, screen: open && { key: open.key, state: open.state } }));
+    const first = await next('file', file.id, await next('files'));
+    expect(first.key).toBe('pick');
+    expect(flat(first)).toContain(wanted);
+    expect(flat(first)).toContain(`Slot 2: ${white}`);
+    expect(flat(first)).not.toContain(external);
+    expect(flat(await next('pick-page', 1, first))).toContain(external);
+    const second = await next('pick', 1, first);
+    expect([second.key, second.title]).toEqual(['pick', expect.stringContaining('2')]);
+    // The rest of the print comes from the changer as well.
+    expect(flat(await next('pick-page', 1, second))).not.toContain(external);
+    const bed = await next('pick', 0, second);
+    expect(bed.key).toBe('file');
+    await next('start', undefined, await next('bed', undefined, bed));
+    expect(device.commands).toEqual([expect.objectContaining({ type: 'start', materialMapping: [1, 0] })]);
+  });
+
+  it('asks before the print is cancelled, and tells why a file cannot be chosen, within what a reader shows', async () => {
+    const cancel = checked(await press('ask-cancel'));
+    expect(cancel.actions?.map((action) => action.id)).toEqual(['main', 'cancel']);
+    const refused = checked(await press('files'));
+    expect([refused.key, flat(refused)]).toEqual(['message', expect.stringContaining(failureText('no_session').de)]);
   });
 });

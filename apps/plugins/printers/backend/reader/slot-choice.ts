@@ -1,14 +1,27 @@
 // "Print my file" when the slots do not match clearly: one question per filament of the file.
 import type { ReaderUiScreen } from '@attraccess/plugins-backend-sdk';
+import { nearestColor } from '../../shared/filament/filaments';
+import { isExternalSlot } from '../../shared/filament/layout';
 import { holds, suggestedMapping } from '../control/materials';
 import { EXTERNAL_SPOOL_SLOT, type MaterialSlot, type PrinterSnapshot } from '../drivers/contract';
 import type { SlicedFilament } from '../files/sliced-file';
 import { platesOf } from '../files/plates-of';
 import type { FileRow } from '../storage';
-import { materialText, slotText, SLOTS_PER_PAGE } from './filament-screens';
 import { button, column, line, paged } from './nodes';
 import type { FileState } from './screens';
 import { text, type Lang } from './texts';
+
+const SLOTS_PER_PAGE = 4;
+
+/** For example `PLA, Black`. */
+function materialText(lang: Lang, slot: Pick<MaterialSlot, 'type' | 'color' | 'loaded'>): string {
+  const color = nearestColor(slot.color);
+  const known = [slot.type, color && text(lang, color)].filter(Boolean).join(', ');
+  return known || text(lang, slot.loaded ? 'slotUnknown' : 'slotEmpty');
+}
+
+const slotText = (lang: Lang, slot: MaterialSlot): string =>
+  `${isExternalSlot(slot) ? text(lang, 'externalSpool') : slot.name}: ${materialText(lang, slot)}`;
 
 /** Stands for the material of a file that does not name its filaments. */
 const UNNAMED: SlicedFilament = { index: 0, type: null, color: null, grams: null };

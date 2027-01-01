@@ -1,4 +1,4 @@
-import { HEAT_PRESETS } from '../../../shared/filament/limits';
+import { HEAT_PRESETS, MIN_EXTRUDE_CELSIUS } from '../../../shared/filament/limits';
 import {
   READER_UI_BACK_ACTION,
   type ReaderUiActionContext,
@@ -15,8 +15,7 @@ import { failureLine, text } from '../texts';
 import { sample } from './samples.test-utils';
 
 const MEMBER = 7;
-const DRAWS = { input: { touch: true }, screens: { version: 2 } };
-const PLAIN = { input: { touch: true }, screens: { version: 1 } };
+const CAPABILITIES = { input: { touch: true }, screens: { version: 2 } };
 const HANDLING: Capability[] = [
   'load',
   'slot-settings',
@@ -29,7 +28,7 @@ const HANDLING: Capability[] = [
   'bed-heat',
 ];
 
-describe('the printer tile on a reader that draws', () => {
+describe('the printer tile on a reader', () => {
   let rig: PrinterRig;
   let reader: PrinterReader;
   let device: Awaited<ReturnType<PrinterRig['addPrinter']>>['device'];
@@ -54,18 +53,18 @@ describe('the printer tile on a reader that draws', () => {
   });
   afterEach(() => rig.stop());
 
-  const contextOf = (userId = MEMBER, capabilities: object = DRAWS) => ({
+  const contextOf = (userId = MEMBER) => ({
     resourceId: 1,
     readerId: 3,
     language: 'en',
     userId,
-    capabilities,
+    capabilities: CAPABILITIES,
     screen: screen && { key: screen.key, state: screen.state },
   });
   /** A tap, answered with what the host keeps of the open screen. */
-  const press = async (actionId: string, value?: number, userId?: number, capabilities?: object): Promise<string> => {
+  const press = async (actionId: string, value?: number, userId?: number): Promise<string> => {
     const answer = await reader.action({
-      ...contextOf(userId, capabilities),
+      ...contextOf(userId),
       actionId,
       value,
     } as unknown as ReaderUiActionContext);
@@ -91,15 +90,9 @@ describe('the printer tile on a reader that draws', () => {
   const report = (patch: Partial<PrinterSnapshot>) => device.report(patch);
   const later = (seconds: number) => void (rig.now = new Date(rig.now.getTime() + seconds * 1000));
 
-  it('is for readers that draw; the others keep the plain screens', async () => {
+  it('opens on the print page with a tab per page', async () => {
     await press('main');
     expect([screen?.key, screen?.body.t, screen?.tabs?.length]).toEqual(['tile-print', 'canvas', 4]);
-    screen = undefined;
-    await press('main', undefined, MEMBER, PLAIN);
-    expect([screen?.key, screen?.body.t, screen?.tabs]).toEqual(['main', 'col', undefined]);
-    screen = undefined;
-    await press('main', undefined, MEMBER, { screens: { version: 2 } });
-    expect(screen).toEqual(expect.objectContaining({ key: 'main' }));
   });
 
   it('shows a running print, pauses it and goes on', async () => {
@@ -247,6 +240,25 @@ describe('the printer tile on a reader that draws', () => {
       { type: 'temperature', heater: 'nozzle', celsius: 250 },
       { type: 'temperature', heater: 'nozzle', celsius: 255 },
       { type: 'temperature', heater: 'bed', celsius: 70 },
+    ]);
+  });
+
+  it('pushes filament only through a hot nozzle', async () => {
+    const at = (nozzle: number) =>
+      report({ temperatures: { nozzle, nozzleTarget: 220, bed: 23, bedTarget: 0, chamber: null } });
+    at(24);
+    await press('main');
+    expect(await press('tab-heat')).toContain(text('en', 'cold', { min: MIN_EXTRUDE_CELSIUS }));
+    expect(target('push')).toBeUndefined();
+    expect(await press('push', 50)).toContain(failureText('nozzle_cold', { min: MIN_EXTRUDE_CELSIUS }).en);
+    at(220);
+    await look();
+    expect(target('push', 50)).toBeDefined();
+    await press('push', 50);
+    await press('push', -50);
+    expect(device.commands).toEqual([
+      { type: 'extrude', millimetres: 50 },
+      { type: 'extrude', millimetres: -50 },
     ]);
   });
 

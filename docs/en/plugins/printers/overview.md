@@ -218,7 +218,7 @@ You can keep up to 100 files: models and uploaded sliced files, results do not c
 
 Readers show the progress and the time left of a print on the resource. While a session is running, the reader shows who is using the resource instead. Nothing the plugin shows to a signed-out person names a file or a person.
 
-Touch readers with [plugin screens](plugins/plugin-readers.md) have the tile **3D printer**. From firmware 2.33.0 it opens the same four screens as the web app, kept up to date by themselves:
+Touch readers have the tile **3D printer**. It opens the same four screens as the web app, kept up to date by themselves:
 
 | **Print**                                                                                                    | **Filament**                                                                                               |
 | ------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------- |
@@ -228,7 +228,7 @@ Touch readers with [plugin screens](plugins/plugin-readers.md) have the tile **3
 - **Filament:** **Load**, **Unload**, drying and the answers when the printer needs help. Tap a spool to change its material and colour.
 - **Heat** and **Move** work as in the web app; the lamp at the top switches the light.
 
-The reader has no camera picture. Managers need a running session here too. Older touch readers show the same functions as plain lists of buttons, as they were when the screen was opened; **Refresh** shows how far the printer is, and drying uses the suggested temperature and time. Attractap Lite shows nothing extra.
+The reader has no camera picture. Managers need a running session here too. Attractap Lite shows nothing extra.
 
 ## History and messages
 

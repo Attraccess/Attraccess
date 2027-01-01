@@ -6,7 +6,7 @@ import type { Lang } from '../texts';
 export const PAGES = ['print', 'filament', 'edit', 'dry', 'heat', 'move'] as const;
 export type Page = (typeof PAGES)[number];
 
-/** The key of a page as the host knows it; the plain screens have none of these. */
+/** The key of a page as the host knows it; the other screens have none of these. */
 export const keyOf = (page: Page): string => `tile-${page}`;
 export const pageOf = (key: string | null): Page | null => PAGES.find((page) => keyOf(page) === key) ?? null;
 

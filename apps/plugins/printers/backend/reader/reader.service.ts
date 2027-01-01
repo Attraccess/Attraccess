@@ -15,36 +15,28 @@ import {
   type ReaderUiRefreshContext,
   type ReaderUiScreen,
 } from '@attraccess/plugins-backend-sdk';
-import type { PrinterActor } from '../audit';
 import { workOf } from '../../shared/machine/canHandle';
 import { PLUGIN_CONTEXT, PRINTERS_CLOCK, type Clock } from '../constants';
 import { PrinterControl, type ControlAction } from '../control/control.service';
 import { PrinterFailure } from '../control/failure';
-import { startState } from '../control/starting';
 import { PrinterFiles } from '../files/file.service';
-import { mayHandle, type Operation } from '../control/operations';
 import { platesOf } from '../files/plates-of';
 import { isActive } from '../drivers/contract';
 import { PrinterConnections } from '../printers/connections.service';
 import { PrinterStore } from '../printers/store';
 import type { PrinterRow } from '../storage';
-import { handlingScreen, handlingStep, type HandlingState, type HandlingStep } from './handling';
 import { HeatQueue } from './heat-queue';
-import { LateWork, type LateOutcome } from './late-work';
-import { line } from './nodes';
+import { LateWork } from './late-work';
 import { publishReaderServices } from './runtime';
-import { cancelScreen, fileScreen, filesScreen, mainScreen, messageScreen, type FileState } from './screens';
+import { cancelScreen, fileScreen, filesScreen, messageScreen, type FileState } from './screens';
 import { answered, slotQuestion, slotQuestionScreen } from './slot-choice';
 import { duration, failureLine, nowText, stateText, text, type Lang } from './texts';
-import { drawsPages, openPage, PrinterTile } from './tile/tile.service';
+import { openPage, PrinterTile } from './tile/tile.service';
 
 /** A reader is told about new progress at most this often. */
 const INVALIDATE_MS = 10_000;
 
-/** What an open screen of this tile may have kept. */
-type ScreenState = Partial<FileState> & HandlingState;
-
-const fileState = ({ fileId = 0, page = 0, bed = false, mapping }: ScreenState): FileState => ({
+const fileState = ({ fileId = 0, page = 0, bed = false, mapping }: Partial<FileState>): FileState => ({
   fileId,
   page,
   bed,
@@ -185,8 +177,7 @@ export class PrinterReader implements OnModuleInit, OnModuleDestroy {
       return await this.handle(ctx, printer);
     } catch (error) {
       if (!(error instanceof PrinterFailure)) throw error;
-      if (drawsPages(ctx.capabilities) && openPage(ctx))
-        return { screen: await this.tile.screen(ctx, printer, { failure: error }) };
+      if (openPage(ctx)) return { screen: await this.tile.screen(ctx, printer, { failure: error }) };
       return { screen: messageScreen(lang, failureLine(error, lang)) };
     }
   }
@@ -200,10 +191,10 @@ export class PrinterReader implements OnModuleInit, OnModuleDestroy {
   private async handle(ctx: ReaderUiActionContext, printer: PrinterRow): Promise<ReaderUiActionResult> {
     const lang = ctx.language;
     const actor = { id: ctx.userId, viaReader: true };
-    const state = (ctx.screen?.state ?? {}) as ScreenState;
+    const state = (ctx.screen?.state ?? {}) as Partial<FileState>;
     const back = ctx.actionId === READER_UI_BACK_ACTION;
     const key = ctx.screen?.key ?? null;
-    const answer = await this.operating(ctx, printer, state);
+    const answer = await this.tile.tap(ctx, printer);
     if (answer) return answer;
     const action = back ? (key === 'file' || key === 'pick' ? 'files' : 'main') : ctx.actionId;
     switch (action) {
@@ -213,13 +204,7 @@ export class PrinterReader implements OnModuleInit, OnModuleDestroy {
       case 'resume':
       case 'cancel':
       case 'light':
-        return this.withinBudget(
-          ctx,
-          printer,
-          this.control.command(actor, printer, action as ControlAction),
-          'done',
-          () => this.main(ctx, printer),
-        );
+        return this.sent(ctx, printer, this.control.command(actor, printer, action as ControlAction));
       case 'files':
         return { screen: filesScreen(lang, await this.ownFiles(actor, printer), back ? (state.page ?? 0) : 0) };
       case 'page':
@@ -238,82 +223,18 @@ export class PrinterReader implements OnModuleInit, OnModuleDestroy {
     }
   }
 
-  /** What a tap on the filament, heating and moving screens does; null when it is none of theirs. */
-  private async operating(
-    ctx: ReaderUiActionContext,
-    printer: PrinterRow,
-    state: ScreenState,
-  ): Promise<ReaderUiActionResult | null> {
-    if (drawsPages(ctx.capabilities)) {
-      const page = openPage(ctx);
-      return page ? this.tile.tap(ctx, printer, page) : null;
-    }
-    const step = handlingStep(
-      { action: ctx.actionId, value: ctx.value ?? 0, key: ctx.screen?.key ?? null, state },
-      this.connections.snapshot(printer.id),
-    );
-    return step ? this.handling(ctx, printer, step) : null;
-  }
-
   private start(
     ctx: ReaderUiActionContext,
     printer: PrinterRow,
-    { bed, fileId, mapping }: ScreenState,
+    { bed, fileId, mapping }: Partial<FileState>,
   ): Promise<ReaderUiActionResult> {
     if (!bed || !fileId) return this.main(ctx, printer);
-    const lang = ctx.language;
     const work = this.control.start({ id: ctx.userId, viaReader: true }, printer, {
       fileId,
       bedConfirmed: true,
       ...(mapping ? { materialMapping: mapping } : {}),
     });
-    return this.withinBudget(ctx, printer, work, 'sent', async () =>
-      drawsPages(ctx.capabilities) ? this.main(ctx, printer) : { screen: messageScreen(lang, text(lang, 'sent')) },
-    );
-  }
-
-  /** Sends what the tap asks for and shows the screen after it; a refusal is told on that screen. */
-  private async handling(
-    ctx: ReaderUiActionContext,
-    printer: PrinterRow,
-    { operations, key, state }: HandlingStep,
-  ): Promise<ReaderUiActionResult> {
-    const lang = ctx.language;
-    const actor = { id: ctx.userId, viaReader: true };
-    await this.mayHandle(actor, printer);
-    const show = (said: string | null, kept: HandlingState = state): ReaderUiActionResult => {
-      const snapshot = this.connections.snapshot(printer.id);
-      return { screen: handlingScreen(key, { lang, snapshot, state: kept, notice: said ? [line(said)] : [] }) };
-    };
-    if (!operations.length) return show(this.takeNotice(ctx, printer.id));
-    let sent = false;
-    const send = async (operation: Operation) => {
-      if ((await this.control.operate(actor, printer, operation)) === 'sent') sent = true;
-    };
-    const work = this.heats.send(printer.id, operations, send);
-    try {
-      return await this.withinBudget(
-        ctx,
-        printer,
-        work,
-        () => (sent ? null : 'done'),
-        async () => show(sent ? text(lang, 'commandSent') : null),
-        () => show(text(lang, 'commandSent')),
-      );
-    } catch (error) {
-      if (!(error instanceof PrinterFailure)) throw error;
-      return show(failureLine(error, lang), { ...state, asked: undefined });
-    }
-  }
-
-  /** The screens say nothing about the printer to somebody who may not control it. */
-  private async mayHandle(actor: PrinterActor, printer: PrinterRow): Promise<void> {
-    const rights = await this.control.rightsOf(actor, printer);
-    if (!rights.control) throw new PrinterFailure(rights.hasSession ? 'not_allowed' : 'no_session');
-    const snapshot = this.connections.snapshot(printer.id);
-    if (!snapshot.online) throw new PrinterFailure('offline');
-    if (!snapshot.controllable) throw new PrinterFailure('status_only');
-    if (!mayHandle(snapshot)) throw new PrinterFailure(snapshot.state === 'error' ? 'printer_error' : 'busy');
+    return this.sent(ctx, printer, work);
   }
 
   /** Only the person's own files are offered here, also to managers. */
@@ -349,37 +270,11 @@ export class PrinterReader implements OnModuleInit, OnModuleDestroy {
     return { screen: slotQuestionScreen(ctx.language, question, { ...next, bed: false }, page) };
   }
 
-  /** What became of slower work, told once. */
-  private takeNotice(ctx: ReaderUiActionContext, printerId: number): string | null {
-    const outcome = this.late.take(ctx, printerId);
-    if (!outcome) return null;
-    const { failure, key } = outcome;
-    return failure ? failureLine(failure, ctx.language) : text(ctx.language, key);
-  }
-
   private async main(ctx: ReaderUiActionContext, printer: PrinterRow): Promise<ReaderUiActionResult> {
-    if (drawsPages(ctx.capabilities)) return { screen: await this.tile.screen(ctx, printer) };
-    const rights = await this.control.rightsOf({ id: ctx.userId, viaReader: true }, printer);
-    return {
-      screen: mainScreen(ctx.language, printer, this.connections.snapshot(printer.id), rights, {
-        notice: this.takeNotice(ctx, printer.id),
-        starting: startState(printer, this.clock()),
-      }),
-    };
+    return { screen: await this.tile.screen(ctx, printer) };
   }
 
-  private withinBudget(
-    ctx: ReaderUiActionContext,
-    printer: PrinterRow,
-    work: Promise<void>,
-    outcome: LateOutcome,
-    then: () => Promise<ReaderUiActionResult>,
-    meanwhile?: () => ReaderUiActionResult,
-  ): Promise<ReaderUiActionResult> {
-    const sending = async (): Promise<ReaderUiActionResult> =>
-      drawsPages(ctx.capabilities)
-        ? this.main(ctx, printer)
-        : { screen: messageScreen(ctx.language, text(ctx.language, 'sending')) };
-    return this.late.within(ctx, printer.id, work, outcome, then, meanwhile ?? sending);
+  private sent(ctx: ReaderUiActionContext, printer: PrinterRow, work: Promise<void>): Promise<ReaderUiActionResult> {
+    return this.late.within(ctx, printer.id, work, () => this.main(ctx, printer));
   }
 }

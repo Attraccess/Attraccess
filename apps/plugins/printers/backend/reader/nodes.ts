@@ -12,7 +12,7 @@ export const button = (
 /** Readers cut at 48 characters; names often differ only at their end, so the middle goes. */
 export const shortName = (name: string) => (name.length <= 48 ? name : `${name.slice(0, 29)}...${name.slice(-16)}`);
 
-export const line = (value: string, style?: 'small' | 'large' | 'title'): ReaderUiNode => ({
+export const line = (value: string, style?: 'small'): ReaderUiNode => ({
   t: 'text',
   text: value.slice(0, LINE_LENGTH),
   ...(style ? { style } : {}),
@@ -20,11 +20,7 @@ export const line = (value: string, style?: 'small' | 'large' | 'title'): Reader
 
 export const column = (nodes: ReaderUiNode[]): ReaderUiNode => ({ t: 'col', gap: 8, c: nodes });
 
-export const row = (nodes: ReaderUiNode[]): ReaderUiNode => ({ t: 'row', gap: 8, c: nodes });
-
-/** Buttons in rows of `width`. */
-export const grid = (cells: ReaderUiButtonNode[], width: number): ReaderUiNode[] =>
-  Array.from({ length: Math.ceil(cells.length / width) }, (_, at) => row(cells.slice(at * width, (at + 1) * width)));
+const row = (nodes: ReaderUiNode[]): ReaderUiNode => ({ t: 'row', gap: 8, c: nodes });
 
 export interface Paged<T> {
   shown: T[];

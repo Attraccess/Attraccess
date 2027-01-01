@@ -18,8 +18,7 @@ import {
   type MaterialSlot,
   type PrinterSnapshot,
 } from '../drivers/contract';
-import type { DeviceText } from '@attraccess/plugins-backend-sdk';
-import { failureText, PrinterFailure } from './failure';
+import { PrinterFailure } from './failure';
 
 export type Operation = HandlingCommand;
 
@@ -43,10 +42,6 @@ const capabilityOf = (operation: Operation): Capability =>
 
 /** The print stands on the bed: the head must not move across it. */
 const NOT_WHILE_PAUSED: readonly Operation['type'][] = ['home', 'move', 'dry'];
-
-/** Whether filament, movement and heat may be offered at all in this state. */
-export const mayHandle = (snapshot: Pick<PrinterSnapshot, 'state'>): boolean =>
-  snapshot.state === 'paused' || isFree(snapshot);
 
 function checkState({ state }: PrinterSnapshot, operation: Operation): void {
   // Drying goes on beside a print, and can be stopped whatever the printer does.
@@ -181,20 +176,6 @@ export function checkOperation(snapshot: PrinterSnapshot, operation: Operation):
   checkBusy(snapshot, operation);
   checkDetails(snapshot, operation);
 }
-
-/** Why the printer must not do this now; null when it may. */
-export function refusalOf(snapshot: PrinterSnapshot, operation: Operation): DeviceText | null {
-  try {
-    checkOperation(snapshot, operation);
-    return null;
-  } catch (error) {
-    if (error instanceof PrinterFailure) return failureText(error.code, error.values);
-    throw error;
-  }
-}
-
-export const isPossible = (snapshot: PrinterSnapshot, operation: Operation): boolean =>
-  refusalOf(snapshot, operation) === null;
 
 /** What the audit log says about it. */
 export function auditOf(operation: Operation) {

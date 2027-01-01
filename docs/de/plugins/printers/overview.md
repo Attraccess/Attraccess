@@ -218,7 +218,7 @@ Sie können bis zu 100 Dateien behalten: Modelle und hochgeladene geslicte Datei
 
 Lesegeräte zeigen Fortschritt und Restzeit eines Drucks an der Ressource. Läuft eine Sitzung, zeigt das Lesegerät stattdessen, wer die Ressource benutzt. Ohne Anmeldung nennt das Plugin weder eine Datei noch eine Person.
 
-Touch-Lesegeräte mit [Plugin-Bildschirmen](plugins/plugin-readers.md) haben die Kachel **3D-Drucker**. Ab Firmware 2.33.0 öffnet sie dieselben vier Ansichten wie die Web-App, die sich von selbst aktualisieren:
+Touch-Lesegeräte haben die Kachel **3D-Drucker**. Sie öffnet dieselben vier Ansichten wie die Web-App, die sich von selbst aktualisieren:
 
 | **Drucken**                                                                                                              | **Filament**                                                                                                  |
 | ------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------- |
@@ -228,7 +228,7 @@ Touch-Lesegeräte mit [Plugin-Bildschirmen](plugins/plugin-readers.md) haben die
 - **Filament:** **Laden**, **Entladen**, Trocknen und die Antworten, wenn der Drucker Hilfe braucht. Tippen Sie auf eine Spule, um Material und Farbe zu ändern.
 - **Heizen** und **Bewegen** gehen wie in der Web-App; die Lampe oben schaltet das Licht.
 
-Ein Kamerabild zeigt das Lesegerät nicht. Auch Verwalter brauchen hier eine laufende Sitzung. Ältere Touch-Lesegeräte zeigen dieselben Funktionen als einfache Listen von Schaltflächen, so wie sie beim Öffnen waren; **Aktualisieren** zeigt, wie weit der Drucker ist, und getrocknet wird mit der vorgeschlagenen Temperatur und Zeit. Attractap Lite zeigt nichts Zusätzliches.
+Ein Kamerabild zeigt das Lesegerät nicht. Auch Verwalter brauchen hier eine laufende Sitzung. Attractap Lite zeigt nichts Zusätzliches.
 
 ## Verlauf und Meldungen
 
