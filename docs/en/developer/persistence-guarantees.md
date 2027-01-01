@@ -142,7 +142,7 @@ What each instance keeps to itself, also with Valkey:
 - **Timers.** Scheduled jobs, for example the evaluation of maintenance schedules, run on every instance.
 - **Live updates** of most topics reach only browsers connected to the same instance. Mass introductions and supervision
   are shared, see below.
-- **A Companion PC** can only be reached from the instance it is connected to.
+- **A Companion PC or iPad** can only be reached from the instance it is connected to.
 - **MQTT connections and the plugin event bus.**
 - **Most rate limits**, for example of sign-in, requests that send email, messages and MCP. Shared through Valkey are only
   the request limit of API tokens, the wrong-code counts of reader pairing and mass introductions, and the password

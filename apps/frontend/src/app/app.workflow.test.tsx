@@ -1,8 +1,9 @@
 import type { PropsWithChildren } from 'react';
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, renderHook, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { App } from './app';
+import { hideSystemAlerts, useHiddenSystemAlerts } from '../components/SystemAlertBanner/useHiddenSystemAlerts';
 const state = vi.hoisted(() => ({
   authenticated: false,
   setup: false,
@@ -50,7 +51,12 @@ vi.mock('@attraccess/react-query-client', () => ({
 }));
 const useAllRoutesMock = vi.hoisted(() => vi.fn());
 vi.mock('./routes', () => ({ useAllRoutes: useAllRoutesMock }));
-vi.mock('./layout/layout', () => ({ Layout: ({ children }: PropsWithChildren) => <main>{children}</main> }));
+vi.mock('./plugins/sessionStart/HostSessionStart', () => ({ HostSessionStart: () => null }));
+vi.mock('./layout/layout', () => ({
+  Layout: ({ children, isFullHeight }: PropsWithChildren<{ isFullHeight?: boolean }>) => (
+    <main data-full-height={String(!!isFullHeight)}>{children}</main>
+  ),
+}));
 vi.mock('../components/toastProvider', () => ({ ToastProvider: ({ children }: PropsWithChildren) => children }));
 vi.mock('../components/attraccessUserActionsBridge', () => ({
   AttraccessUserActionsBridge: ({ children }: PropsWithChildren) => children,
@@ -69,6 +75,7 @@ vi.mock('./unauthorized/unauthorized-layout/layout', () => ({
   UnauthorizedLayout: ({ children }: PropsWithChildren) => <div data-testid="unauthorized-layout">{children}</div>,
 }));
 vi.mock('./verify-email', () => ({ VerifyEmail: () => <p>Verify email page</p> }));
+vi.mock('./forgot-password/ForgotPassword', () => ({ ForgotPassword: () => <p>Forgot password page</p> }));
 vi.mock('./reset-password/resetPassword', () => ({ ResetPassword: () => null }));
 vi.mock('./accept-invitation', () => ({ AcceptInvitation: () => null }));
 vi.mock('./two-factor-gate', () => ({ TwoFactorGate: ({ children }: PropsWithChildren) => children }));
@@ -121,14 +128,13 @@ afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
 });
-it('shows boot and theme controls before initialization, then routes the authenticated app', () => {
+it('shows the boot screen before initialization, then routes the authenticated app', () => {
   const view = render(
     <MemoryRouter>
       <App />
     </MemoryRouter>,
   );
   expect(screen.getByText('Starting app')).toBeInTheDocument();
-  expect(screen.getByRole('button', { name: 'Theme' })).toBeInTheDocument();
   expect(screen.queryByText('Supervisor listener')).toBeNull();
   expect(screen.queryByText('Session billing listener')).toBeNull();
   view.unmount();
@@ -140,9 +146,9 @@ it('shows boot and theme controls before initialization, then routes the authent
     </MemoryRouter>,
   );
   expect(screen.getByText('Home route')).toBeInTheDocument();
+  expect(screen.getByText('Install prompts')).toBeInTheDocument();
   expect(screen.getByText('Supervisor listener')).toBeInTheDocument();
   expect(screen.getByText('Session billing listener')).toBeInTheDocument();
-  expect(screen.queryByRole('button', { name: 'Theme' })).toBeNull();
   expect(state.sync).toHaveBeenCalled();
 });
 it('renders /verify-email inside the unauthorized layout so its actions stay scrollable on small phones', () => {
@@ -154,7 +160,13 @@ it('renders /verify-email inside the unauthorized layout so its actions stay scr
   );
   expect(screen.getByTestId('unauthorized-layout')).toContainElement(screen.getByText('Verify email page'));
 });
-it('allows theme switching during two-factor setup and refreshes queries only for touch devices', () => {
+it('opens "Forgot password" at the address the pages behind email links lead to', () => {
+  state.initialized = true;
+  state.status = 'unauthenticated';
+  renderApp('/forgot-password');
+  expect(screen.getByText('Forgot password page')).toBeInTheDocument();
+});
+it('refreshes queries during two-factor setup, and only for touch devices', () => {
   state.authenticated = true;
   state.setup = true;
   state.touch = true;
@@ -163,7 +175,6 @@ it('allows theme switching during two-factor setup and refreshes queries only fo
       <App />
     </MemoryRouter>,
   );
-  expect(screen.getByRole('button', { name: 'Theme' })).toBeInTheDocument();
   fireEvent.click(screen.getByRole('button', { name: 'Refresh gesture' }));
   expect(state.invalidate).toHaveBeenCalledWith();
   const handler = state.add.mock.calls.find(([event]) => event === 'change')?.[1];
@@ -211,14 +222,16 @@ it('waits for two-factor status and required setup before enabling the live tran
   expect(state.liveUserId).toBe(1);
 });
 
-it('offers the install action next to the theme toggle when signed out, but not in kiosk mode', () => {
+it('floats no controls over the pages and keeps the install prompts out of kiosk mode', () => {
   const view = render(
     <MemoryRouter>
       <App />
     </MemoryRouter>,
   );
-  expect(screen.getByRole('button', { name: 'Install app' })).toBeInTheDocument();
   expect(screen.getByText('Install prompts')).toBeInTheDocument();
+  // The pages carry their controls themselves (SignedOutControls), and every page here is a stub.
+  expect(screen.queryByRole('button', { name: 'Theme' })).toBeNull();
+  expect(screen.queryByRole('button', { name: 'Install app' })).toBeNull();
   view.unmount();
 
   render(
@@ -226,21 +239,7 @@ it('offers the install action next to the theme toggle when signed out, but not 
       <App />
     </MemoryRouter>,
   );
-  expect(screen.getByRole('button', { name: 'Theme' })).toBeInTheDocument();
-  expect(screen.queryByRole('button', { name: 'Install app' })).toBeNull();
   expect(screen.queryByText('Install prompts')).toBeNull();
-});
-
-it('keeps the install action out of the signed-in shell, which offers it in the user menu', () => {
-  state.initialized = true;
-  state.authenticated = true;
-  render(
-    <MemoryRouter>
-      <App />
-    </MemoryRouter>,
-  );
-  expect(screen.queryByRole('button', { name: 'Install app' })).toBeNull();
-  expect(screen.getByText('Install prompts')).toBeInTheDocument();
 });
 
 const renderApp = (path = '/') =>
@@ -320,6 +319,22 @@ it('shows the development-license banner above every page, signed in or not, whi
   expect(banner()).toBeInTheDocument();
 });
 
+it.each([
+  ['/editor/7', 'Editor', 'true'],
+  ['/editor', 'List', 'false'],
+])('gives only the page that asks for it the full height: %s', (path, page, isFullHeight) => {
+  useAllRoutesMock.mockReturnValue([
+    { path: '/editor', element: <p>List</p>, authRequired: true },
+    { path: '/editor/:id', element: <p>Editor</p>, authRequired: true, fullHeight: true },
+  ]);
+  state.initialized = true;
+  state.status = 'authenticated';
+  state.authenticated = true;
+  renderApp(path);
+
+  expect(screen.getByText(page).closest('main')).toHaveAttribute('data-full-height', isFullHeight);
+});
+
 it('puts bare pages in a scroll box of the visible height, so the banner cannot push their bottom out of reach', () => {
   useAllRoutesMock.mockReturnValue([
     { path: '/wall', element: <p>Wall display</p>, authRequired: false, noLayout: true },
@@ -339,4 +354,22 @@ it('shows no development-license banner while the API reports none', () => {
   renderApp();
   expect(screen.getByText('Home route')).toBeInTheDocument();
   expect(screen.queryByText(/Development license/)).toBeNull();
+});
+it('forgets hidden system alerts when the user signs out', () => {
+  state.initialized = true;
+  state.authenticated = true;
+  const page = () => (
+    <MemoryRouter>
+      <App />
+    </MemoryRouter>
+  );
+  const view = render(page());
+  const hidden = renderHook(() => useHiddenSystemAlerts());
+  act(() => hideSystemAlerts([{ key: 'mqtt', openedAt: '2026-12-19T08:12:00Z' }]));
+  expect(hidden.result.current.hasHidden).toBe(true);
+
+  state.authenticated = false;
+  view.rerender(page());
+
+  expect(hidden.result.current.hasHidden).toBe(false);
 });

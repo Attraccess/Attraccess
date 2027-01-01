@@ -1,7 +1,7 @@
 import { ApiProperty } from '@nestjs/swagger';
 import { COMPANION_AUTO_LOGOFF_SECONDS } from '@attraccess/application-models';
 import { Transform } from 'class-transformer';
-import { IsInt, IsNotEmpty, IsString, Max, MaxLength, Min, ValidateIf } from 'class-validator';
+import { IsBoolean, IsInt, IsNotEmpty, IsString, Max, MaxLength, Min, ValidateIf } from 'class-validator';
 
 /** Needs validators: the global ValidationPipe whitelists, so an undecorated field is stripped and the update is empty. */
 export class UpdateCompanionDeviceDto {
@@ -26,4 +26,9 @@ export class UpdateCompanionDeviceDto {
   @Min(COMPANION_AUTO_LOGOFF_SECONDS.min)
   @Max(COMPANION_AUTO_LOGOFF_SECONDS.max)
   autoLogoffSeconds?: number;
+
+  @ApiProperty({ description: 'iPads only: whether this iPad takes photos after a wrong PIN', required: false })
+  @ValidateIf((dto: UpdateCompanionDeviceDto) => dto.pinPhotos !== undefined)
+  @IsBoolean()
+  pinPhotos?: boolean;
 }

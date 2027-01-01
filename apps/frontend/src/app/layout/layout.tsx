@@ -1,5 +1,7 @@
-import React, { useState, useCallback } from 'react';
+import React, { useState, useCallback, useEffect } from 'react';
+import { cn } from '@heroui/react';
 import { PageHeaderTitleProvider } from '@attraccess/plugins-frontend-ui';
+import { SignedOutLayout } from './SignedOutLayout';
 import { Sidebar } from './sidebar/index';
 import { MobileAppBar } from './mobile/MobileAppBar';
 import { MobileNavigation } from './mobile/MobileNavigation';
@@ -14,6 +16,8 @@ import { useQueryClient } from '@tanstack/react-query';
 import { UseGetBillingBalanceKeyFn, useGetBillingTransactionsKey } from '@attraccess/react-query-client';
 import { useAuth } from '../../hooks/useAuth';
 import { useMediaQuery } from '../../hooks/useIsDesktop';
+import { useToastPlacementStore } from '../../stores/toastPlacement.store';
+import { usePtrStore } from '../../stores/ptr.store';
 import { GlobalMessagingLive } from '../messaging/GlobalMessagingLive';
 import { GlobalSystemNotificationsLive } from '../notifications/GlobalSystemNotificationsLive';
 import { GlobalPushNotifications } from '../notifications/GlobalPushNotifications';
@@ -22,11 +26,26 @@ import { NotificationCentreLive } from '../notifications/centre/NotificationCent
 
 interface LayoutProps {
   children: React.ReactNode;
+  /** The page fills the area without padding and scrolls inside itself (`fullHeight` of its route). */
+  isFullHeight?: boolean;
 }
 
 const SIDEBAR_COLLAPSED_STORAGE_KEY = 'attraccess.sidebar-collapsed';
 
-export function Layout({ children }: LayoutProps) {
+export function Layout({ children, isFullHeight = false }: LayoutProps) {
+  const { setPullToRefreshIsEnabled } = usePtrStore();
+  const setIsBottomTaken = useToastPlacementStore((state) => state.setIsBottomTaken);
+  // Such a page is dragged around in, and a finger pulled down would reload it. Its buttons are at the very bottom.
+  useEffect(() => {
+    if (!isFullHeight) return;
+    setPullToRefreshIsEnabled(false);
+    setIsBottomTaken(true);
+    return () => {
+      setPullToRefreshIsEnabled(true);
+      setIsBottomTaken(false);
+    };
+  }, [isFullHeight, setPullToRefreshIsEnabled, setIsBottomTaken]);
+
   // The md breakpoint, as the query Tailwind's md: classes use, so the layout and the CSS switch together. Read
   // synchronously, so the first paint is already the right layout.
   const isDesktop = useMediaQuery('(min-width: 48rem)');
@@ -67,12 +86,7 @@ export function Layout({ children }: LayoutProps) {
   });
 
   if (!isAuthenticated) {
-    return (
-      <div className="bg-background h-[var(--vvh,100dvh)] min-h-0 flex flex-col overflow-y-auto app-scroll-container">
-        <ServerNotAvailable />
-        {children}
-      </div>
-    );
+    return <SignedOutLayout isFullHeight={isFullHeight}>{children}</SignedOutLayout>;
   }
 
   // --vvh tracks the visually-visible height, so the shell shrinks when the mobile
@@ -120,7 +134,10 @@ export function Layout({ children }: LayoutProps) {
                 above it. */}
             <main
               data-vt-page
-              className="flex-1 min-h-0 overflow-auto p-4 md:p-6 lg:p-8 bg-background app-scroll-container [:root:has([data-install-banner])_&]:pb-[calc(10rem+env(safe-area-inset-bottom))]"
+              className={cn(
+                'flex-1 min-h-0 bg-background [:root:has([data-install-banner])_&]:pb-[calc(10rem+env(safe-area-inset-bottom))]',
+                isFullHeight ? 'overflow-hidden' : 'overflow-auto p-4 md:p-6 lg:p-8 app-scroll-container',
+              )}
             >
               {children}
             </main>

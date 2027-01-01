@@ -1,5 +1,8 @@
 import { EventEmitter } from 'events';
 import { createHash } from 'crypto';
+import { mkdtempSync, readFileSync, rmSync } from 'fs';
+import { tmpdir } from 'os';
+import { join } from 'path';
 import { app, ipcMain } from 'electron';
 import { CompanionWsClient } from '@attraccess/companion-ws-client';
 import { state } from './state';
@@ -12,12 +15,15 @@ import { startIdleDetection } from './idle-detection';
 import { handleUpdateOffer } from './updater';
 import { startForegroundAppMonitoring, stopForegroundAppMonitoring } from './foreground-app';
 import { startUsbDevicesMonitoring, stopUsbDevicesMonitoring } from './usb-devices';
+const mockUserData = mkdtempSync(join(tmpdir(), 'companion-'));
+afterAll(() => rmSync(mockUserData, { recursive: true }));
 jest.mock('electron', () => ({
   app: {
     whenReady: jest.fn(() => ({ then: jest.fn() })),
     on: jest.fn(),
     getLocale: () => 'en-US',
     getVersion: () => '1.0.0',
+    getPath: () => mockUserData,
     quit: jest.fn(),
   },
   ipcMain: { handle: jest.fn() },
@@ -69,6 +75,7 @@ function makeSocket() {
     connect: jest.fn(),
     sendRegister: jest.fn(),
     sendAuthenticate: jest.fn(),
+    sendPinEvent: jest.fn(),
   });
 }
 let handlers: Map<string, (...args: unknown[]) => unknown>;
@@ -301,20 +308,164 @@ it('changes the registration and the PIN of a registered PC only after that PIN 
   const creds = { id: 4, token: 'fixture-token', serverUrl: 'https://workspace.test' };
   Object.assign(state, { creds, pinHash: createHash('sha256').update('1234').digest('hex') });
   const { pinHash } = state;
-  expect(await handlers.get('disconnect')?.()).toBe(false);
+  expect(await handlers.get('disconnect')?.()).toEqual({ status: 'pin-required' });
   await expect(handlers.get('save-pin')?.(undefined, '5678')).rejects.toThrow('pin-required');
   await expect(handlers.get('register')?.(undefined, creds.serverUrl)).rejects.toThrow('pin-required');
   expect(state.pinHash).toBe(pinHash);
   expect(CompanionWsClient).not.toHaveBeenCalled();
   await handlers.get('verify-pin')?.(undefined, '0000');
-  expect(await handlers.get('disconnect')?.()).toBe(false);
+  expect(await handlers.get('disconnect')?.()).toEqual({ status: 'pin-required' });
   expect(state.creds).toEqual(creds);
   expect(clearCredentials).not.toHaveBeenCalled();
   jest.useFakeTimers();
   jest.advanceTimersByTime(60_000); // past the delay after a wrong PIN
   await handlers.get('verify-pin')?.(undefined, '1234');
   jest.useRealTimers();
-  expect(await handlers.get('disconnect')?.()).toBe(true);
+  expect(await handlers.get('disconnect')?.(undefined, true)).toEqual({ status: 'done' });
   expect(clearCredentials).toHaveBeenCalledTimes(1);
   expect(state.creds).toBeNull();
+});
+
+describe('what a person does with the PIN', () => {
+  const PIN = 'geheim-4711';
+  const pinHash = createHash('sha256').update(PIN).digest('hex');
+  type Event = { id: string; kind: string; succeeded: boolean };
+  let socket: ReturnType<typeof makeSocket>;
+  const call = (name: string, ...args: unknown[]) => handlers.get(name)?.(undefined, ...args);
+  const sent = () => jest.mocked(socket.sendPinEvent).mock.calls.map(([event]) => event as Event);
+  /** The server confirms everything at once. */
+  const confirm = () =>
+    socket.sendPinEvent.mockImplementation(
+      (event: Event) =>
+        void Promise.resolve().then(() =>
+          socket.emit('pin_event_answer', { id: event.id, status: 'recorded', photos: false }),
+        ),
+    );
+  const signIn = (more = {}) =>
+    socket.emit('authenticated', { deviceId: 4, name: 'PC', resources: [], locked: false, pinEvents: true, ...more });
+
+  beforeEach(async () => {
+    jest.useFakeTimers();
+    jest.spyOn(console, 'warn').mockImplementation(() => undefined);
+    rmSync(join(mockUserData, 'pin-events.json'), { force: true });
+    jest.mocked(loadCredentials).mockResolvedValue({ id: 4, token: 't', serverUrl: `https://${Math.random()}.test` });
+    jest.mocked(loadPin).mockResolvedValue(pinHash);
+    await ready();
+    socket = jest.mocked(CompanionWsClient).mock.results.at(-1)?.value as ReturnType<typeof makeSocket>;
+    await jest.advanceTimersByTimeAsync(60_000); // past the pause of an earlier test
+    await call('verify-pin', PIN);
+    signIn();
+    confirm();
+    await jest.advanceTimersByTimeAsync(1000);
+    socket.sendPinEvent.mockClear();
+  });
+  afterEach(() => {
+    jest.useRealTimers();
+    jest.restoreAllMocks();
+  });
+
+  it('is told once per try, with the number of wrong ones, and not during the pause', async () => {
+    state.pinPurpose = 'quit';
+    await call('verify-pin', 'nein-1');
+    await call('verify-pin', 'nein-2'); // Not checked.
+    await jest.advanceTimersByTimeAsync(2000);
+    await call('verify-pin', 'nein-3');
+    await jest.advanceTimersByTimeAsync(5000);
+    await call('verify-pin', PIN);
+    await jest.advanceTimersByTimeAsync(1000);
+    expect(sent()).toEqual([
+      expect.objectContaining({ kind: 'pin_entered', succeeded: false, purpose: 'quit', wrongTries: 1 }),
+      expect.objectContaining({ kind: 'pin_entered', succeeded: false, purpose: 'quit', wrongTries: 2 }),
+      expect.objectContaining({ kind: 'pin_entered', succeeded: true, purpose: 'quit' }),
+    ]);
+  });
+
+  it('is told for the override, handing back, a new PIN and quitting, and never holds a PIN', async () => {
+    await call('enable-admin-override', PIN);
+    state.onAdminOverrideDisable?.();
+    state.pinVerified = true;
+    await call('save-pin', 'neu-0815');
+    const quitting = call('confirm-quit');
+    await jest.advanceTimersByTimeAsync(1000);
+    await quitting;
+    await jest.advanceTimersByTimeAsync(1000);
+    expect(app.quit).toHaveBeenCalledTimes(1);
+    expect(sent().map(({ kind }) => kind)).toEqual([
+      'pin_entered',
+      'pin_opened',
+      'pin_handed_back',
+      'pin_changed',
+      'pin_quit',
+    ]);
+    const everything = JSON.stringify([
+      sent(),
+      readFileSync(join(mockUserData, 'pin-events.json'), 'utf8'),
+      jest.mocked(console.warn).mock.calls,
+    ]);
+    for (const secret of [PIN, 'neu-0815', pinHash, 'ength', 'ash']) expect(everything).not.toContain(secret);
+  });
+
+  it('is kept for later while the server is an older one, and quitting does not wait', async () => {
+    socket.emit('disconnected');
+    signIn({ pinEvents: undefined });
+    await call('verify-pin', PIN);
+    await jest.advanceTimersByTimeAsync(60_000);
+    expect(sent()).toEqual([]);
+    await call('confirm-quit');
+    expect(app.quit).toHaveBeenCalledTimes(1);
+    signIn();
+    await jest.advanceTimersByTimeAsync(1000);
+    expect(sent().map(({ kind }) => kind)).toEqual(['pin_entered', 'pin_quit']);
+  });
+
+  it('is sent before the PC forgets its registration, or the person agrees to lose it', async () => {
+    state.pinVerified = true;
+    socket.emit('disconnected');
+    await call('verify-pin', PIN);
+    expect(await call('disconnect', false)).toEqual({ status: 'unsent', count: 2 });
+    expect(state.creds).not.toBeNull();
+    signIn();
+    const done = call('disconnect', false);
+    await jest.advanceTimersByTimeAsync(2000);
+    expect(await done).toEqual({ status: 'done' });
+    expect(sent().map(({ kind }) => kind)).toEqual(['pin_entered', 'set_up_again']);
+    expect(() => readFileSync(join(mockUserData, 'pin-events.json'))).toThrow();
+  });
+
+  it('is recorded once for a double press, and not at all for an empty PIN', async () => {
+    expect(await call('verify-pin', '')).toBe(false);
+    const quitting = [call('confirm-quit'), call('confirm-quit')];
+    await jest.advanceTimersByTimeAsync(1000);
+    await Promise.all(quitting);
+    expect(sent().map(({ kind }) => kind)).toEqual(['pin_quit']);
+    expect(app.quit).toHaveBeenCalledTimes(1);
+  });
+
+  it('is not held up by an earlier connection that closes late', async () => {
+    const earlier = socket;
+    state.pinVerified = true;
+    await call('register', 'https://workspace.test');
+    socket = jest.mocked(CompanionWsClient).mock.results.at(-1)?.value as ReturnType<typeof makeSocket>;
+    expect(socket).not.toBe(earlier);
+    socket.emit('connected');
+    earlier.emit('disconnected');
+    expect(state.wsConnected).toBe(true);
+    socket.emit('disconnected');
+    expect(state.wsConnected).toBe(false);
+  });
+
+  it('warns that even the entry about disconnecting is lost without a connection', async () => {
+    socket.emit('disconnected');
+    state.pinVerified = true;
+    expect(await call('disconnect', false)).toEqual({ status: 'unsent', count: 1 });
+    expect(state.creds).not.toBeNull();
+  });
+
+  it('is lost when the person agrees without a connection', async () => {
+    socket.emit('disconnected');
+    await call('verify-pin', PIN);
+    expect(await call('disconnect', true)).toEqual({ status: 'done' });
+    expect(state.creds).toBeNull();
+    expect(sent()).toEqual([]);
+  });
 });

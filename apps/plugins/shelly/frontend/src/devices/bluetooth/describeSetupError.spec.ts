@@ -67,6 +67,10 @@ describe('describeConnectError', () => {
     );
   });
 
+  it('explains a device that never answers', () => {
+    expect(describeConnectError(new ShellyBleError('timeout', 'silent'), t)).toBe('ble.connect.timeout');
+  });
+
   it('explains a device without the RPC service', () => {
     expect(describeConnectError(new ShellyBleError('noRpcService', 'none'), t)).toBe('ble.connect.noRpcService');
   });

@@ -10,7 +10,7 @@ Legen Sie bereit:
 
 - die Adresse, unter der Personen Attraccess öffnen werden
 - die Zugangsdaten eines E-Mail-Kontos, von dem Attraccess senden darf
-- sofern Sie Attraccess nicht [kostenlos](getting-started/overview.md#lizenzierung) nutzen dürfen: Ihren Lizenzschlüssel, falls Sie schon einen haben. Sie können eine Lizenz auch während der Einrichtung anfordern.
+- sofern Sie Attraccess nicht [kostenlos](getting-started/overview.md#lizenzierung) nutzen dürfen: eine Lizenz von uns. Wenden Sie sich dafür an [contact@attraccess.com](mailto:contact@attraccess.com). Das geht auch während der Einrichtung.
 
 ## Schritt 1: Anwendungseinstellungen
 
@@ -35,25 +35,25 @@ Attraccess verschickt Bestätigungen, Einladungen und Links zum Zurücksetzen de
 
 Tragen Sie die Daten Ihres Mailservers ein und klicken Sie auf **Weiter**. Welche Werte Ihr Anbieter braucht, steht auf der Seite [E-Mail](setup/smtp-email.md). Attraccess schickt eine Testnachricht an die Absenderadresse; scheitert das, sehen Sie den Grund.
 
+Möchten Sie die Werte vorher ausprobieren, tragen Sie unter **Test-E-Mail senden an (optional)** Ihre eigene Adresse ein und klicken Sie auf **Test-E-Mail senden**. Dabei wird nichts gespeichert. Das Ergebnis erscheint unter der Schaltfläche: Stimmt etwas nicht, steht dort, was Sie prüfen sollten. Ein Test kann bis zu 30 Sekunden dauern.
+
+> [!NOTE]
+> Die Zahl der Test-E-Mails pro Stunde ist begrenzt. Ist die Grenze erreicht, sagt der Assistent, wie lange Sie warten müssen. **Weiter** funktioniert trotzdem.
+
 ## Schritt 3: Lizenz
 
 ![Lizenz-Schritt der Ersteinrichtung](../../_media/app/de/setup-wizard-license.webp)
 
 Der Assistent fragt, wie Sie Attraccess nutzen:
 
-- **Private Hobbynutzung oder [kleine](getting-started/overview.md#größengrenze-für-gemeinnützige-organisationen) gemeinnützige Organisation mit rechtlichem Nachweis:** Klicken Sie auf **Ja, privat oder klein und gemeinnützig**, lesen Sie die kurze Zusammenfassung der Bedingungen (die vollständige Lizenz ist verlinkt) und bestätigen Sie mit **Ja, ich erfülle die Bedingungen**. Die kostenlose Community-Lizenz ist sofort aktiv.
-- **Jede andere Nutzung, auch durch größere gemeinnützige Organisationen, mit Schlüssel:** Klicken Sie auf **Nein, andere Nutzung** und **Ja, Schlüssel eingeben**, fügen Sie Ihren **Lizenzschlüssel** ein und klicken Sie auf **Lizenz speichern**.
-- **Jede andere Nutzung, ohne Schlüssel:** Klicken Sie auf **Nein, andere Nutzung** und **Nein**. Fordern Sie dann eine Lizenz an:
-  1. Klicken Sie auf **E-Mail schreiben**. Die E-Mail enthält schon Ihre **Instanz-ID**; ergänzen Sie Ihre Organisation, was Sie brauchen und ob Sie kaufen oder 30 Tage testen möchten.
-  2. Lassen Sie die Seite offen oder machen Sie weiter. Sobald wir Ihre Lizenz zugewiesen haben, kommt sie von selbst an.
+- **Private Hobbynutzung oder [kleine](getting-started/overview.md#größengrenze-für-gemeinnützige-organisationen) gemeinnützige Organisation mit rechtlichem Nachweis:** Klicken Sie auf **Ja, privat oder klein und gemeinnützig** und stimmen Sie den Bedingungen zu. Sie nutzen die kostenlose Lizenz.
+- **Jede andere Nutzung, auch durch größere gemeinnützige Organisationen oder zum Testen:** Klicken Sie auf **Nein, andere Nutzung** und wenden Sie sich an uns: [contact@attraccess.com](mailto:contact@attraccess.com).
 
-  Ist der Lizenzserver ausgeschaltet oder nicht erreichbar, steht das in diesem Schritt. Sie erhalten dann einen Schlüssel per E-Mail und geben ihn hier ein.
-
-Der Server startet eventuell kurz neu. Mehr zu den Bedingungen: [Lizenzierung](getting-started/overview.md#lizenzierung). Wie eine Lizenz zu Ihnen kommt: [Lizenzserver](installation/license-server.md#wie-lizenzen-ankommen).
+Mehr zu den Bedingungen: [Lizenzierung](getting-started/overview.md#lizenzierung).
 
 ### Ohne Lizenz
 
-Klicken Sie auf **Ohne Lizenz fortfahren**, um die Einrichtung erst einmal abzuschließen. Sie können Ihren Administrator anlegen und sich anmelden. Bis eine Lizenz da ist, können Sie keine Maschinen, weiteren Benutzer oder Reader hinzufügen; ein Hinweis oben auf jeder Seite weist darauf hin. Administratoren können von dort eine Lizenz anfordern oder einen Schlüssel eingeben. Der Hinweis verschwindet von selbst, sobald die Lizenz aktiv ist.
+Klicken Sie auf **Ohne Lizenz fortfahren**, um die Einrichtung erst einmal abzuschließen. Sie können Ihren Administrator anlegen und sich anmelden. Bis eine Lizenz da ist, können Sie keine Maschinen, weiteren Benutzer oder Reader hinzufügen; ein Hinweis oben auf jeder Seite weist darauf hin. Der Hinweis verschwindet von selbst, sobald die Lizenz aktiv ist.
 
 ## Schritt 4: Admin-Benutzer anlegen
 
@@ -61,15 +61,16 @@ Das ist Ihr eigenes Konto. Es darf alles.
 
 ![Administrator-Schritt der Ersteinrichtung](../../_media/app/de/setup-wizard-admin.webp)
 
-1. Geben Sie Benutzername, E-Mail-Adresse und Passwort ein. Das Passwort braucht mindestens 12 Zeichen und darf nicht leicht zu erraten sein.
+1. Geben Sie Benutzername, E-Mail-Adresse und Passwort ein. Die Regeln für das Passwort stehen unter dem Feld. Die Schaltfläche funktioniert, sobald die sofort prüfbaren Regeln erfüllt sind.
 2. Klicken Sie auf **Admin-Konto anlegen**.
 
 ## Schritt 5: Fertig
 
 1. Öffnen Sie die E-Mail von Attraccess und klicken Sie auf den Link darin.
-2. Melden Sie sich an.
+2. Kehren Sie zum Assistenten zurück. Er bemerkt die Bestätigung nach wenigen Sekunden, auch wenn Sie den Link auf einem anderen Gerät geöffnet haben.
+3. Klicken Sie auf **Zur Anmeldung**.
 
-Keine E-Mail da? Klicken Sie auf **Etwas Falsches eingegeben? Admin-Daten korrigieren.** und prüfen Sie die Adresse. Bis die Adresse bestätigt ist, können Sie hier den Administrator korrigieren. Alles andere ändern Sie später unter **Einstellungen**.
+Vor der Bestätigung können Sie sich nicht anmelden. Keine E-Mail da? Klicken Sie auf **Etwas Falsches eingegeben? Admin-Daten korrigieren.** und prüfen Sie die Adresse. Bis die Adresse bestätigt ist, können Sie hier den Administrator korrigieren. Alles andere ändern Sie später unter **Einstellungen**.
 
 > [!TIP]
 > Läuft Attraccess hinter einem Reverse Proxy, stellen Sie jetzt unter **Einstellungen → Sicherheit** die [vertrauenswürdigen Proxys](settings/security.md#reverse-proxies-und-die-echte-client-ip) ein. Dann sieht es die Adressen Ihrer Besucher.

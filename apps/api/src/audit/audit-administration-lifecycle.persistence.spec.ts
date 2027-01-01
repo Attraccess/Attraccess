@@ -208,6 +208,7 @@ describe('administration lifecycle hooks', () => {
     const controller = new SettingsController(
       service as never,
       new SettingsAdministrationService(service as never, audit as never),
+      {} as never,
     );
     await controller.updateSystemSettings({ app: { licenseKey: secret }, smtp: { pass: secret } } as never, req);
     await expect(controller.generateMetricsApiKey(req)).resolves.toMatchObject({ apiKey: secret });
@@ -266,6 +267,7 @@ describe('administration lifecycle hooks', () => {
     const controller = new SettingsController(
       service as never,
       new SettingsAdministrationService(service as never, audit as never),
+      {} as never,
     );
     await controller.updateAuditSettings({ retention_days: 30 }, req);
     await controller.updateAuthRateLimitSettings({ maxAttempts: 3, exponentialBackoff: true }, req);
@@ -295,6 +297,7 @@ describe('administration lifecycle hooks', () => {
     const controller = new SettingsController(
       service as never,
       new SettingsAdministrationService(service as never, audit as never),
+      {} as never,
     );
     await controller.updateResourceVisibilitySettings({ listVisibility: 'permitted-only' }, req);
     expect(service.updateResourceVisibilitySettings).toHaveBeenCalledWith({ listVisibility: 'permitted-only' });

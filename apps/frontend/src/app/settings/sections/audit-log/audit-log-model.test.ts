@@ -12,6 +12,7 @@ import {
   exportAuditEntries,
   filterRequest,
   filterVocabulary,
+  lateHappenedAt,
   rejectsEventPrefix,
   pluginDomainLabel,
   pluginDomains,
@@ -94,6 +95,23 @@ describe('audit export and filtering', () => {
     expect(csv).toContain('old');
     expect(csv).toContain('new');
     expect(csv).toContain('"api-token","19","demo-fixture","2001:db8::1","\'=diagnostic"');
+  });
+  it('exports how many photos an entry has, and nothing else about them', () => {
+    const photo = { camera: 'front', state: 'stored', reason: null } as const;
+    const lines = auditCsv([
+      { ...entry, photos: [photo, { camera: 'back', state: 'missing', reason: 'in_use' }] },
+      entry,
+    ]).split('\r\n');
+    const index = lines[0].split(',').indexOf('"Photos"');
+    expect(lines.slice(1).map((line) => line.split(',')[index])).toEqual(['"1"', '"0"']);
+    expect(lines.join()).not.toContain('in_use');
+  });
+  it('knows an entry that arrived later than it happened', () => {
+    const at = '2026-12-27T12:00:00.000Z';
+    const late = '2026-12-27T09:00:00.000Z';
+    expect(lateHappenedAt({ ...entry, at, details: { happenedAt: late } })).toBe(late);
+    expect(lateHappenedAt({ ...entry, at, details: { happenedAt: '2026-12-27T11:59:58.000Z' } })).toBeUndefined();
+    expect(lateHappenedAt({ ...entry, at, details: {} })).toBeUndefined();
   });
   it('exports the actor display name as "Actor" and the username in its own column', () => {
     const lines = auditCsv([

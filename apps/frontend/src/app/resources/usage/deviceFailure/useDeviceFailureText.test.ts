@@ -30,6 +30,13 @@ it('names the device and the reason, but never a bare reason code', () => {
   );
 });
 
+it('does not call it a reason when the server says what to do', () => {
+  const reason = { code: 'ipad_app_not_open', en: 'Open the app, then try again.', de: 'Öffnen Sie die App.' };
+  expect(describeError()(error({ failureKind: 'transport-dispatch', reason }), 'end')?.description).toBe(
+    'The device did not answer, so the session is still running. Open the app, then try again.',
+  );
+});
+
 it('does not talk about a session at a door', () => {
   const text = describeError()(error({ failureKind: 'transport-dispatch' }), 'door');
   expect(`${text?.title} ${text?.description}`).not.toMatch(/session/i);

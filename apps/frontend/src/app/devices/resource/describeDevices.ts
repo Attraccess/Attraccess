@@ -4,6 +4,7 @@ import { flowEditorPath } from '../../resources/details/flows/flowOwner';
 import { attentionTone } from '../../resources/details/overview/model/attention';
 import type { SectionAttentionItem, SectionState } from '../../resources/details/overview/model/types';
 import { deviceReasonText } from '@attraccess/application-models';
+import { deviceHealthKey } from '../shared/deviceHealthKey';
 import { deviceName } from '../shared/deviceName';
 import { devicePath, DEVICES_PATH } from '../shared/devicePaths';
 
@@ -83,6 +84,9 @@ function summaryValue(devices: readonly ResourceDeviceDto[], problems: number, {
   const down = devices.filter(isUnreachable).length;
   if (down > 0) return t('notReachable', { count: down, total: devices.length });
   if (problems > 0) return t('problems', { count: problems });
+  // No problem while somebody uses the iPad, but it cannot be locked then either.
+  const closed = devices.filter((device) => deviceHealthKey(device) === 'appClosed').length;
+  if (closed > 0) return t('appClosed', { count: closed, total: devices.length });
   const isKnown = devices.every(({ health }) => health.state === 'reachable' || health.state === 'sleeping');
   return t(isKnown ? 'allReachable' : 'someUnknown');
 }

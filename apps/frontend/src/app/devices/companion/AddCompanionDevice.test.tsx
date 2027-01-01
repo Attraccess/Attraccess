@@ -58,7 +58,7 @@ it('says that there is no download only once that is known, and explains the set
   view.rerender(page());
   expect(screen.getByText(/No download available/)).toBeInTheDocument();
   await userEvent.click(screen.getByRole('button', { name: /Automatic registration/ }));
-  expect(screen.getByText(/appears under “New PCs” on this page/)).toBeInTheDocument();
+  expect(screen.getByText(/appears under “New PCs and iPads” on this page/)).toBeInTheDocument();
 });
 
 it('does not claim that there is no download when the server failed to answer, and tries again', async () => {
@@ -110,7 +110,7 @@ it('shows only PCs that registered since it was opened, and opens the chosen one
   const view = render(page());
   state.pcs = loaded(pc(1, 'Old'), pc(4, 'Older than the page'));
   view.rerender(page());
-  expect(screen.getByRole('status')).toHaveTextContent('Waiting for a new PC');
+  expect(screen.getByRole('status')).toHaveTextContent('Waiting for a new PC or iPad');
 
   state.pcs = loaded(pc(5, 'aB3x'), pc(1, 'Old'), pc(6, 'Zq_9'), pc(4, 'Older than the page'));
   view.rerender(page());
@@ -118,7 +118,7 @@ it('shows only PCs that registered since it was opened, and opens the chosen one
     expect.stringContaining('Zq_9'),
     expect.stringContaining('aB3x'),
   ]);
-  expect(screen.getByRole('status')).toHaveTextContent('2 new PCs');
+  expect(screen.getByRole('status')).toHaveTextContent('2 new devices');
   // Several may register: nothing opens by itself.
   expect(onAdded).not.toHaveBeenCalled();
   await userEvent.click(screen.getByRole('option', { name: /aB3x/ }));
@@ -132,11 +132,25 @@ it('shows the first PC of an installation', () => {
   expect(screen.getByRole('option', { name: /aB3x/ })).toBeInTheDocument();
 });
 
+it('explains the way of an iPad, which has no download, and names a new iPad as one', () => {
+  render(page());
+  expect(screen.getByRole('link', { name: /How to set up an iPad/ })).toHaveAttribute(
+    'href',
+    '/docs/#/en/devices/companion-ipad',
+  );
+  cleanup();
+  const view = render(page());
+  state.pcs = loaded({ ...pc(1, 'aB3x'), platform: 'ipados' }, { ...pc(2, 'Zq_9'), platform: 'win32' });
+  view.rerender(page());
+  expect(screen.getByRole('option', { name: /aB3x/ })).toHaveTextContent('iPad, registered at');
+  expect(screen.getByRole('option', { name: /Zq_9/ })).toHaveTextContent('Registered at');
+});
+
 it('keeps the found PCs and says so when they cannot be checked, and can be left', async () => {
   const view = render(page());
   state.pcs = { ...loaded(pc(1, 'aB3x')), isError: true };
   view.rerender(page());
-  expect(screen.getByRole('alert')).toHaveTextContent(/New PCs cannot be checked/);
+  expect(screen.getByRole('alert')).toHaveTextContent(/New PCs and iPads cannot be checked/);
   expect(screen.getByRole('option', { name: /aB3x/ })).toBeInTheDocument();
   await userEvent.click(screen.getByRole('button', { name: 'Cancel' }));
   expect(onCancel).toHaveBeenCalledOnce();

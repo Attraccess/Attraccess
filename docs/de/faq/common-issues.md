@@ -84,12 +84,12 @@ Mehr dazu unter [OIDC einrichten](user-management/sso-oidc.md) und [SAML einrich
 
 _Für Administratoren._
 
-| Ursache                                            | Lösung                                                                              |
-| -------------------------------------------------- | ----------------------------------------------------------------------------------- |
-| Kein Zugriff auf den Speicherordner                | Der Ordner `storage/` oder das Docker-Volume muss les- und beschreibbar sein        |
-| Festplatte ist voll                                | Schaffen Sie Platz für die Datenbank und das Storage-Volume                         |
-| Datenbank ist beschädigt                           | Stellen Sie ein [Backup](installation/backup-restore.md) wieder her                 |
-| Alle Lizenzschlüssel sind abgelaufen oder ungültig | Dann startet Attraccess nicht. Siehe [Lizenzserver](installation/license-server.md) |
+| Ursache                             | Lösung                                                                                                               |
+| ----------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| Kein Zugriff auf den Speicherordner | Der Ordner `storage/` oder das Docker-Volume muss les- und beschreibbar sein                                         |
+| Festplatte ist voll                 | Schaffen Sie Platz für die Datenbank und das Storage-Volume                                                          |
+| Datenbank ist beschädigt            | Stellen Sie ein [Backup](installation/backup-restore.md) wieder her                                                  |
+| Die Lizenz ist abgelaufen           | Dann startet Attraccess nicht. Wenden Sie sich bitte an uns: [contact@attraccess.com](mailto:contact@attraccess.com) |
 
 ## Siehe auch
 

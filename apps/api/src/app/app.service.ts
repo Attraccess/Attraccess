@@ -1,5 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { BalenaSDK, getSdk as getBalenaSDK } from 'balena-sdk';
+import { COMPANION_PLATFORMS } from '../companion/companion.types';
 import { LicenseService } from '../license/license.service';
 
 /** `/info` is a liveness probe: the license lookup behind its flag may not hold it up for longer than this. */
@@ -13,6 +14,8 @@ export interface ApiInfo {
   status: string;
   /** A valid TEST key counts in the license (development builds only); every page then shows a banner. */
   developmentLicense: boolean;
+  /** What a Companion app may run on: one that is missing here must not register, this server would take it for a PC. */
+  companionPlatforms: readonly string[];
 }
 
 @Injectable()
@@ -45,7 +48,12 @@ export class AppService {
   }
 
   public async getInfo(): Promise<ApiInfo> {
-    return { name: 'Attraccess API', status: 'ok', developmentLicense: await this.developmentLicense() };
+    return {
+      name: 'Attraccess API',
+      status: 'ok',
+      developmentLicense: await this.developmentLicense(),
+      companionPlatforms: COMPANION_PLATFORMS,
+    };
   }
 
   /** Never fails and never waits long: on any error or delay the flag is `false` and `/info` still answers. */

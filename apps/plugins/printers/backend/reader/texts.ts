@@ -1,4 +1,6 @@
 // Texts on readers, English and German (formal), Latin-1 only.
+import type { PrinterFailure } from '../control/failure';
+import { textOf } from '../control/refusal';
 import type { PrinterState } from '../drivers/contract';
 
 export type Lang = 'en' | 'de';
@@ -43,6 +45,10 @@ const TEXTS = {
   bedEmpty: ['Bed is empty', 'Bett ist leer'],
   start: ['Start print', 'Druck starten'],
   sending: ['Sending to the printer...', 'Wird an den Drucker gesendet...'],
+  unconfirmed: [
+    'The printer did not confirm the start. Look at the printer.',
+    'Der Drucker hat den Start nicht bestätigt. Sehen Sie am Drucker nach.',
+  ],
   sent: ['The printer has started.', 'Der Drucker hat begonnen.'],
   needsSession: [
     'Start a session on this resource to use the printer.',
@@ -64,6 +70,23 @@ export const text = (lang: Lang, key: TextKey, values: Record<string, string | n
 
 export const stateText = (lang: Lang, state: PrinterState | null, online: boolean): string =>
   text(lang, !online || state === null ? 'offline' : state);
+
+/** A line of a screen holds this many characters. */
+export const LINE_LENGTH = 160;
+
+/** Why something was not done, short enough for one line: an error number at the end is never cut away. */
+export function failureLine(failure: PrinterFailure, lang: Lang): string {
+  const full = textOf(failure)
+    [lang].replace(/[‘’‚]/g, "'")
+    .replace(/[“”„]/g, '"')
+    .replace(/[–—]/g, '-')
+    .replace(/…/g, '...')
+    .replace(/[^\u0020-\u00ff]/g, '?');
+  if (full.length <= LINE_LENGTH) return full;
+  const end = /\s\([\w-]+\)$/.exec(full)?.[0] ?? '';
+  const room = LINE_LENGTH - end.length - 3;
+  return `${full.slice(0, room).replace(/\s+\S*$/, '')}...${end}`;
+}
 
 export function duration(seconds: number): string {
   const minutes = Math.max(1, Math.round(seconds / 60));

@@ -11,6 +11,7 @@ export type AuthAuditType =
   | 'unverified_email_change'
   | 'password_reset_complete'
   | 'delete_account_confirm'
+  | 'link_check'
   | 'api_token'
   | 'sso_link_account'
   | 'sso_provisioning';

@@ -57,7 +57,7 @@ Alle Begriffe in ein bis zwei Sätzen.
 | **Push**            | Eine Mitteilung, die auf Ihrem Smartphone oder Computer erscheint, auch wenn Attraccess geschlossen ist                                             |
 | **PWA**             | Eine Webseite, die Sie auf den Startbildschirm legen und wie eine App benutzen. Attraccess ist eine. Siehe [Mobile Nutzung](end-user/mobile-pwa.md) |
 | **Plugin**          | Eine Erweiterung, die Attraccess neue Funktionen gibt                                                                                               |
-| **Lizenzschlüssel** | Ein Text, der Funktionen von Attraccess freischaltet. Siehe [Lizenzierung](getting-started/overview.md#lizenzierung)                                |
+| **Lizenz**          | Die Erlaubnis, Attraccess zu nutzen, kostenlos oder bezahlt. Siehe [Lizenzierung](getting-started/overview.md#lizenzierung)                         |
 | **Audit-Protokoll** | Eine Liste, wer wann welche wichtige Einstellung geändert hat                                                                                       |
 | **Docker**          | Software, die fertige Programme in „Containern“ ausführt. Damit wird Attraccess installiert                                                         |
 | **API**             | Der Weg, auf dem andere Programme mit Attraccess sprechen. **OpenAPI** ist das Format, in dem er beschrieben ist                                    |

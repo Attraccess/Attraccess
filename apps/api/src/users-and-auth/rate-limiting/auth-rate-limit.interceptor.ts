@@ -38,7 +38,7 @@ export class AuthRateLimitInterceptor implements NestInterceptor {
     if (!scope) {
       return next.handle();
     }
-    const { clearFailuresOnSuccess = true } =
+    const { clearFailuresOnSuccess = true, countAddressOnly = false } =
       this.reflector.get<AuthRateLimitOptions>(AUTH_RATE_LIMIT_OPTIONS_METADATA, context.getHandler()) ?? {};
 
     const request = context.switchToHttp().getRequest<Request>();
@@ -74,9 +74,10 @@ export class AuthRateLimitInterceptor implements NestInterceptor {
         // Someone picking a password the rules refuse is not guessing anything: no failure, and no `auth.failed` line.
         if (err instanceof PasswordPolicyViolationException) return throwError(() => err);
         if (!isServerFailure(err)) {
-          this.bruteForce
-            .recordFailure(scope, ip, userId)
-            .catch((recErr) => this.logger.error(`recordFailure failed for scope=${scope}`, recErr as Error));
+          const counted = countAddressOnly
+            ? this.bruteForce.recordIpFailure(scope, ip)
+            : this.bruteForce.recordFailure(scope, ip, userId);
+          counted.catch((recErr) => this.logger.error(`recordFailure failed for scope=${scope}`, recErr as Error));
         }
         setRetryAfter(response, err);
         return from(
@@ -104,6 +105,7 @@ const SCOPE_AUDIT_TYPES: Record<RateLimitScope, AuthAuditType> = {
   unverified_email_change: 'unverified_email_change',
   password_reset_complete: 'password_reset_complete',
   delete_account_confirm: 'delete_account_confirm',
+  link_check: 'link_check',
   sso_link_account: 'sso_link_account',
   sso_provisioning: 'sso_provisioning',
 };

@@ -4,6 +4,7 @@ import { useDateTimeFormatter, useTranslations } from '@attraccess/plugins-front
 import { AuditEntryDto } from '@attraccess/react-query-client';
 import { useAuditDomainLabel } from '../useAuditDomainLabel';
 import { actor } from './actor';
+import { AuditEntrySigns } from './AuditEntrySigns';
 import { auditLabel } from './auditLabel';
 import { target } from './target';
 import en from '../en.json';
@@ -34,6 +35,7 @@ export function MobileEntries({
             <Card.Description className="break-words">
               {actor(entry, t)} · {target(entry, t)}
             </Card.Description>
+            <AuditEntrySigns entry={entry} />
           </Card.Header>
           <Card.Footer className="justify-between">
             <Button size="sm" variant="ghost" onPress={() => onInspect(entry)}>

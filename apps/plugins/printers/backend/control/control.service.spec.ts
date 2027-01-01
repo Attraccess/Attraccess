@@ -1,3 +1,4 @@
+import { sameText } from '../drivers/contract';
 import { Readable } from 'node:stream';
 import { machineView } from '../api/views';
 import { actor, PrinterRig } from '../testing/rig.test-utils';
@@ -112,7 +113,9 @@ describe('who may do what with a printer', () => {
     // A second person on a shared machine: the file must still belong to who started it.
     rig.startSession(OTHER);
     await start(true);
-    expect(device.commands).toEqual([{ type: 'start', path: '/files/Würfel.gcode', plate: 1, materialMapping: [0] }]);
+    expect(device.commands).toEqual([
+      { type: 'start', path: '/files/Würfel.gcode', name: 'Würfel.gcode', plate: 1, materialMapping: [0] },
+    ]);
     expect(await code(start(true))).toBe('busy');
     device.printing('Würfel.gcode');
     await rig.settle(id);
@@ -217,7 +220,7 @@ describe('who may do what with a printer', () => {
       totalLayers: 9,
       light: true,
       temperatures: { nozzle: 200, nozzleTarget: null, bed: 60, bedTarget: null, chamber: null },
-      faults: [{ code: 'x', severity: 'warning', text: 'Low' }],
+      faults: [{ code: 'x', severity: 'warning', text: sameText('Low') }],
     });
     await rig.settle(id);
     await rig.store.tables.prints.update({ printerId: id }, { usedMg: 5000 });
@@ -251,6 +254,9 @@ describe('who may do what with a printer', () => {
     await expect(rights(99)).resolves.toMatchObject({ mayStartSession: false, upload: false });
     // Managing printers is no introduction to the machine.
     await expect(rights(ADMIN)).resolves.toMatchObject({ mayStartSession: false, upload: true });
+    // With a supervisor the person prepares a file and starts the session, but never prints without one.
+    rig.host.supervised.add(1);
+    await expect(rights(99)).resolves.toMatchObject({ mayStartSession: true, upload: true, start: false });
   });
 
   it('writes what was done to the audit log without secrets', async () => {

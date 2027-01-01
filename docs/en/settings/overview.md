@@ -1,6 +1,6 @@
 # System Settings
 
-<!-- llms-description: Administrator overview of the Settings page: where each setting is, application settings, license keys, and who can see machines and their use. -->
+<!-- llms-description: Administrator overview of the Settings page: where each setting is, application settings, license, and who can see machines and their use. -->
 
 Under **Settings** in the sidebar, administrators decide how Attraccess works for everyone. The page is a directory: pick a section, or type what you are looking for into **Find a setting…**.
 
@@ -12,7 +12,7 @@ You see only the sections you may open. Most need the permission **Manage System
 
 | Section                  | What you do there                                                                                                                                                            |
 | ------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **General**              | Addresses, language, [upload size](#address-uploads-and-image-cache), [license keys](#license-keys), [who sees machines](#machine-list-visibility) and their use             |
+| **General**              | Addresses, language, [upload size](#address-uploads-and-image-cache), [license](#license), [who sees machines](#machine-list-visibility) and their use                       |
 | **Email**                | Connect a [mail server](setup/smtp-email.md) and edit the [email templates](setup/email-templates.md)                                                                        |
 | **Messaging**            | [Message limits](#messaging-limits-and-push-keys) and the keys for push notifications                                                                                        |
 | **About**                | Version, available update and key figures of this instance                                                                                                                   |
@@ -28,7 +28,7 @@ You see only the sections you may open. Most need the permission **Manage System
 Plugins can add sections of their own with the name of the plugin, for example **Matter**, **Shelly** or **WAGO**. There you find what concerns the whole plugin. Its devices are on the [device pages](devices/overview.md#the-device-page).
 
 > [!TIP]
-> A change waits until you press **Save** in the bar at the bottom of the page. A few things, such as license keys, apply at once.
+> A change waits until you press **Save** in the bar at the bottom of the page. A few things, such as the license, apply at once.
 
 ## Application Settings
 
@@ -55,39 +55,13 @@ Open **Settings → General**.
 
 Only what Attraccess needs before it can open its database, and a few technical options, are [environment variables](installation/environment-variables.md).
 
-## License Keys
+## License
 
-Under **General**, **License keys** shows every key, what it unlocks and how long it is valid. The [license server](installation/license-server.md) can bring keys by itself.
-
-![License keys and the license server card](../../_media/app/en/settings-licenses.webp)
-
-To add a key:
-
-1. Open **Settings → General** and go to **License keys**.
-2. Click **Add license key** and paste the key. If you [may use Attraccess for free](getting-started/overview.md#licensing), click **Use community / non-profit license** instead.
-3. Attraccess checks the key. If it is invalid or expired, you see why, and nothing is saved.
-
-Keep your own copy: a saved key is never shown again. The list shows only a short fingerprint of it.
-
-| Badge       | Where the key comes from                           | Remove it                         |
-| ----------- | -------------------------------------------------- | --------------------------------- |
-| **Manual**  | You added it here. Up to 20 are possible.          | **Remove** in the menu of the row |
-| **Managed** | From the license server. Does not count to the 20. | Disappears by itself              |
-
-**Several keys add up:**
-
-- You can use every module that one of the keys unlocks.
-- For the number of users and resources, the most generous key counts. A limit of 0 means unlimited, and so does a limit that no key sets.
-- An expired or invalid key is marked in the list and grants nothing. The others keep working.
-
-> [!WARNING]
-> If keys are stored but none of them is valid, Attraccess refuses to start.
-
-If a change decides whether a plugin may run, Attraccess restarts by itself. See [License missing](plugins/installing-plugins.md#license-missing).
+Private hobby users and small non-profit organizations that meet the [conditions](getting-started/overview.md#licensing) use the free license. Everyone else, please contact us: [contact@attraccess.com](mailto:contact@attraccess.com).
 
 ### License server
 
-The **License server** card shows whether the connection works, when it was last used, and the last error. **Sync now** asks for new keys right away. The card also says whether a daily usage report is sent; [this page](installation/license-server.md) explains what is in it and how to switch it off. Attraccess keeps working while the server cannot be reached.
+The **License server** card shows whether the connection works, when it was last used, and the last error. The card also says whether a daily usage report is sent; [this page](installation/license-server.md) explains what is in it and how to switch it off. Attraccess keeps working while the server cannot be reached.
 
 ## Machine List Visibility
 

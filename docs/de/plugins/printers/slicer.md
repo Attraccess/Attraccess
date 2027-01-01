@@ -58,15 +58,21 @@ Feste Grenzen: Eine Person behält bis zu 100 Dateien über alle Drucker und hat
 
 Richten Sie jeden Drucker ein, für den Mitglieder slicen sollen; jeder hat seine eigenen Einstellungen. Ein Drucker kann slicen, sobald Sie seine Profile gewählt haben, unter **Einstellungen** → **Druckereinstellungen** des Druckers oder in den Einstellungen seiner Ressource, Teil **Slicen**.
 
-- **Drucker:** Hersteller, Modell und Düse. Attraccess schlägt sie für einen Bambu-Lab-Drucker vor. PrusaLink, OctoPrint und Klipper nennen das Modell nicht, dort wählen Sie den Drucker selbst. Drucker mit zwei Düsen werden nicht angeboten.
-- **Druckplatte** und die **angebotenen Materialien**. Für einen Materialplatz, dessen Material nicht angeboten wird, wird ein Modell abgelehnt.
-- Die Profile hinter **Fein**, **Standard** und **Schnell**.
-- **Mitglieder dürfen slicen** und **Mitglieder sehen „Mehr Optionen“**, beide eingeschaltet. Zum Slicen braucht es außerdem die Druckereinstellung **Mitglieder dürfen Dateien hochladen und starten**.
+- **Hersteller** und **Druckermodell**. Attraccess schlägt sie für einen Bambu-Lab-Drucker vor. PrusaLink, OctoPrint und Klipper nennen das Modell nicht, dort wählen Sie es selbst. Drucker mit zwei Düsen werden nicht angeboten.
+- **Düsen zur Auswahl** und **Druckplatten zur Auswahl**: Wählen Sie alles aus, was die Werkstatt für diesen Drucker hat, und jeweils das Übliche, das vorgewählt ist. Die Düse bestimmt, welche Profile, Schichthöhen und Grenzen gelten.
+- **Filamente:** **Alle, die zum Drucker passen** bietet jedes Filamentprofil von OrcaSlicer an, das zu Drucker und Düse passt, dazu Ihre importierten. Mit **Nur ausgewählte** wählen Sie sie selbst; für einen Materialplatz, dessen Material nicht dabei ist, wird ein Modell dann abgelehnt.
+- **Druckprofile für Fein, Standard und Schnell**, für jede Düse. Vorgewählt ist, was OrcaSlicer vorschlägt.
+- **Mitglieder dürfen slicen** und **Mitglieder dürfen jedes Druckprofil wählen und alle Einstellungen ändern**, beide eingeschaltet. Zum Slicen braucht es außerdem die Druckereinstellung **Mitglieder dürfen Dateien hochladen und starten**.
 
-Für eigene Einstellungen exportieren Sie in OrcaSlicer ein Drucker-, Prozess- oder Filamentprofil als JSON und importieren es unter **Einstellungen** → **3D-Drucker** → **Importierte Profile**. Mitglieder können nie G-Code oder Skripte eingeben, und aus einer hochgeladenen 3MF werden keine übernommen. Ein von einem Verwalter importiertes Profil wird so verwendet, wie es ist, einschließlich seines G-Codes; importieren Sie nur Profile, denen Sie vertrauen. Die Stabilität, die ein Mitglied wählt, legt Wände und Füllung fest und ersetzt damit die Werte eines importierten Prozessprofils.
+Wenn Sie etwas zusätzlich anbieten, veraltet kein fertiges Ergebnis. Nehmen Sie eine Düse, eine Platte oder ein Filament weg, das ein Ergebnis verwendet, muss diese Datei mit einer anderen Wahl neu geslict werden.
+
+Für eigene Einstellungen exportieren Sie in OrcaSlicer ein Drucker-, Prozess- oder Filamentprofil als JSON und importieren es unter **Einstellungen** → **3D-Drucker** → **Importierte Profile**. Mitglieder können nie G-Code oder Skripte eingeben, und aus einer hochgeladenen 3MF werden keine übernommen. Ein importiertes Profil wird so verwendet, wie es ist, einschließlich seines G-Codes; importieren Sie nur Profile, denen Sie vertrauen. Ein importiertes Druckerprofil ist eine weitere Düse zur Auswahl. Hinter Fein, Standard oder Schnell bekommt ein Druckprofil (in OrcaSlicer: Prozess) seine Wände und Füllung von der Stabilität, die das Mitglied wählt; als **Druckprofil** mit Namen gewählt, behält es seine eigenen.
 
 > [!WARNING]
 > Ein falsches Profil kann einen Drucker beschädigen. Wählen Sie das Profil, das zu Drucker, Düse und Platte passt, und beobachten Sie den ersten Druck.
+
+> [!NOTE]
+> Aktualisieren Sie das Plugin und das Sidecar-Image gemeinsam. Ein älterer Sidecar slict weiter, nennt aber die Filamentkennungen nicht, die Bambu-Drucker melden; eingelegtes Filament wird dann nur nach seiner Art zugeordnet.
 
 ## Sicherung
 

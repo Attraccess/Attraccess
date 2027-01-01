@@ -2,7 +2,7 @@
 
 <!-- llms-description: Die Companion-App auf PCs mit Windows, macOS oder Linux installieren, damit Attraccess sie mit einer Sitzung sperrt und entsperrt, und Untätigkeit, Programme und USB-Geräte in Flows nutzen. -->
 
-Die **Companion-App** macht einen PC zu einem [Gerät](devices/overview.md). Der PC neben dem Lasercutter bleibt zum Beispiel gesperrt, bis jemand an der Maschine eine Sitzung startet. So kann niemand ohne Einweisung die Software der Maschine benutzen, und Sie müssen dem PC nicht den Strom abschalten, was seine Dateien beschädigen könnte.
+Die **Companion-App** macht einen PC zu einem [Gerät](devices/overview.md). Der PC neben dem Lasercutter bleibt zum Beispiel gesperrt, bis jemand an der Maschine eine Sitzung startet. So kann niemand ohne Einweisung die Software der Maschine benutzen, und Sie müssen dem PC nicht den Strom abschalten, was seine Dateien beschädigen könnte. Für ein iPad gibt es [eine eigene App](devices/companion-ipad.md).
 
 ```mermaid
 sequenceDiagram
@@ -20,11 +20,11 @@ sequenceDiagram
 
 ## Einen PC einrichten
 
-![Die Seite zum Hinzufügen eines Companion-PCs mit den Download-Schaltflächen, der Einrichtungsanleitung und zwei PCs, die sich gerade registriert haben](../../_media/app/de/devices-companion.webp)
+![Die Seite zum Hinzufügen eines Companion-PCs oder -iPads mit den Download-Schaltflächen, der Einrichtungsanleitung und einem PC und einem iPad, die sich gerade registriert haben](../../_media/app/de/devices-companion.webp)
 
-1. Öffnen Sie am PC Attraccess → **Geräte** → **Alle Geräte**, klicken Sie auf **Gerät hinzufügen** und wählen Sie **Companion-PC**. Laden Sie die App herunter, installieren und starten Sie sie. Für einen Mac siehe [unten](#auf-einem-mac-installieren).
+1. Öffnen Sie am PC Attraccess → **Geräte** → **Alle Geräte**, klicken Sie auf **Gerät hinzufügen** und wählen Sie **Companion-PC oder iPad**. Laden Sie die App herunter, installieren und starten Sie sie. Für einen Mac siehe [unten](#auf-einem-mac-installieren).
 2. Legen Sie eine **PIN** mit mindestens 4 Zeichen fest. Alle, die den PC betreuen, brauchen sie: Die App fragt danach, bevor sie ihre Einstellungen öffnet oder sich beendet. Bewahren Sie die PIN sicher auf.
-3. Tragen Sie die Adresse Ihres Attraccess-Servers ein und klicken Sie auf **Verbinden**. Ist die Seite aus Schritt 1 noch offen, erscheint der PC dort unter **Neue PCs**. Er steht auch in der Liste aller Geräte.
+3. Tragen Sie die Adresse Ihres Attraccess-Servers ein und klicken Sie auf **Verbinden**. Ist die Seite aus Schritt 1 noch offen, erscheint der PC dort unter **Neue PCs und iPads**. Er steht auch in der Liste aller Geräte.
 4. Wählen Sie den PC aus, um seine Seite zu öffnen, und geben Sie ihm im Tab **Einstellungen** einen erkennbaren Namen. Zwei PCs können nicht gleich heißen.
 5. Sagen Sie Attraccess mit einem [Flow](#einen-pc-für-eine-sitzung-entsperren), wann es ihn sperren und entsperren soll.
 
@@ -77,18 +77,24 @@ Die neue Zeit gilt, sobald der Sperrbildschirm das nächste Mal geladen wird; ni
 
 Klicken Sie für Wartungsarbeiten mit der rechten Maustaste auf den Sperrbildschirm, wählen Sie **Admin-Übersteuerung…** und geben Sie die PIN ein. Der PC ist entsperrt und hört nicht mehr auf Attraccess, bis Sie im Menü des Symbols **Admin-Übersteuerung beenden** wählen.
 
+### Wer die PIN benutzt hat
+
+Das [Audit-Protokoll](settings/audit-log.md#nutzung-der-pin-an-pcs-und-ipads) hält fest, wenn jemand die PIN eingibt, ob richtig oder falsch, den PC damit öffnet, das wieder beendet, die PIN ändert, den PC vom Server trennt oder die App beendet. Wer es war, kann es nicht sagen. Ohne Verbindung bewahrt der PC bis zu 500 Einträge auf und sendet sie später, und das Beenden der App wartet nicht auf den Server. PCs machen keine Fotos.
+
+Dafür brauchen Sie **Version 1.9.1** der App oder neuer und einen Server, der diese Einträge kennt. Ältere Apps funktionieren weiter, hinterlassen aber keine Einträge.
+
 > [!WARNING]
 > Ein gesperrter PC verhindert, dass ihn jemand aus Versehen benutzt. Er hält keine Maschine an, die schon läuft, und schützt nicht vor jemandem, der weiß, wie man die Sperre umgeht.
 
 ### Einstellungen der App
 
-| Einstellung                                                 | Bedeutung                                                                                                                        |
-| ----------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
-| **Inaktivitätszeit**                                        | Minuten ohne Maus oder Tastatur, bis der PC als nicht mehr in Benutzung gilt. Standard 15, 0 schaltet es ab                      |
-| **App im Vordergrund an Flows melden**                      | Meldet Attraccess, welches Programm vorne ist                                                                                    |
-| **Anschließen und Trennen von USB-Geräten an Flows melden** | Meldet Attraccess, wenn ein USB-Gerät angeschlossen oder getrennt wird                                                           |
-| **PIN ändern**                                              | Legt eine neue PIN fest                                                                                                          |
-| **Verbindung trennen**                                      | Vergisst den Server. Beim nächsten Verbinden registriert sich der PC als **neues** Gerät, das Sie in den Flows neu wählen müssen |
+| Einstellung                                                 | Bedeutung                                                                                                                                                                                               |
+| ----------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Inaktivitätszeit**                                        | Minuten ohne Maus oder Tastatur, bis der PC als nicht mehr in Benutzung gilt. Standard 15, 0 schaltet es ab                                                                                             |
+| **App im Vordergrund an Flows melden**                      | Meldet Attraccess, welches Programm vorne ist                                                                                                                                                           |
+| **Anschließen und Trennen von USB-Geräten an Flows melden** | Meldet Attraccess, wenn ein USB-Gerät angeschlossen oder getrennt wird                                                                                                                                  |
+| **PIN ändern**                                              | Legt eine neue PIN fest                                                                                                                                                                                 |
+| **Verbindung trennen**                                      | Vergisst den Server. Warten noch Einträge für das Audit-Protokoll, sagt die App das vorher. Beim nächsten Verbinden registriert sich der PC als **neues** Gerät, das Sie in den Flows neu wählen müssen |
 
 > [!NOTE]
 > Das Programm im Vordergrund und angeschlossene USB-Geräte können personenbezogene Daten sein. Informieren Sie die Personen, die den PC benutzen, und schalten Sie ab, was Sie nicht brauchen.

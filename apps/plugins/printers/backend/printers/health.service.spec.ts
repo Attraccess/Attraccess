@@ -1,3 +1,4 @@
+import { sameText } from '../drivers/contract';
 import { PrinterRig } from '../testing/rig.test-utils';
 
 describe('machine health', () => {
@@ -9,7 +10,7 @@ describe('machine health', () => {
     for (let round = 0; round < 200 && rig.health.size !== machines; round++) await settle();
     expect(rig.health.size).toBe(machines);
   };
-  const broken = [{ code: 'x', severity: 'serious' as const, text: 'Nozzle blocked' }];
+  const broken = [{ code: 'x', severity: 'serious' as const, text: sameText('Nozzle blocked') }];
   const admin = { id: 1 };
 
   beforeEach(async () => {

@@ -3,7 +3,7 @@
 import { createRef } from 'react';
 import { cleanup, screen } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
-import { slicerContext } from '../slicer.test-utils';
+import { canvasRoom, slicerNozzle } from '../slicer.test-utils';
 import { mount } from '../test-utils';
 import { LayerView } from './LayerView';
 import { PlateView, type TakePicture } from './PlateView';
@@ -27,12 +27,13 @@ afterEach(() => {
 });
 
 const plate = () => {
-  const state = { objects: [], meshes: new Map(), colors: () => [], marked: new Set(), selected: null, layFlat: false };
+  const state = { objects: [], meshes: new Map(), colors: () => [], marked: new Set(), selected: null, tool: null };
   return (
     <PlateView
-      volume={slicerContext.volume}
+      volume={slicerNozzle.volume}
       state={state as never}
-      events={{ onSelect: vi.fn(), onChange: vi.fn() }}
+      insets={canvasRoom.insets}
+      events={{ onSelect: vi.fn(), onChange: vi.fn(), onTurn: vi.fn(), onSize: vi.fn() }}
       picture={createRef<TakePicture>()}
     />
   );
@@ -43,10 +44,20 @@ const path = {
   lines: new Float32Array(),
   feature: new Uint8Array(),
   tool: new Uint8Array(),
+  width: new Uint8Array(),
+  height: new Uint8Array(),
   truncated: false,
 };
 const layers = () => (
-  <LayerView path={path} error={null} volume={slicerContext.volume} filaments={[]} slots={slicerContext.slots} />
+  <LayerView
+    path={path}
+    error={null}
+    onRetry={vi.fn()}
+    volume={slicerNozzle.volume}
+    filaments={[]}
+    slots={[]}
+    room={canvasRoom}
+  />
 );
 
 it.each([

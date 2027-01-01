@@ -9,7 +9,15 @@ import { OwnAccountLink } from './components/ownAccountLink';
 import { Chip, Spinner } from '@heroui/react';
 import { EffectivePermissionsSection } from './components/EffectivePermissionsSection';
 import { useSsoProviders } from '../useSsoProviders';
-import { AlertTriangleIcon, KeyRoundIcon, ListChecksIcon, ShieldIcon, UserIcon, CreditCardIcon } from 'lucide-react';
+import {
+  AlertTriangleIcon,
+  KeyRoundIcon,
+  ListChecksIcon,
+  ShieldIcon,
+  UserIcon,
+  CreditCardIcon,
+  ChartColumnIcon,
+} from 'lucide-react';
 import { FlatSection } from '../../../components/flatSection';
 import { ApiError, SsoProvider, useDeleteUser, useGetOneUserById } from '@attraccess/react-query-client';
 import { ConfirmableButton, PageHeader, useTranslations } from '@attraccess/plugins-frontend-ui';
@@ -121,6 +129,13 @@ export function UserDetails({ id, roleIdToAssign }: { id: number; roleIdToAssign
         }
         backTo="/users"
         actions={[
+          {
+            key: 'statistics',
+            label: t('statistics'),
+            icon: <ChartColumnIcon />,
+            isHidden: !hasPermission('resources.reports.export'),
+            onPress: () => navigate(`/statistics?users=${id}`),
+          },
           {
             key: 'rfid-cards',
             label: t('rfidCards.manage'),

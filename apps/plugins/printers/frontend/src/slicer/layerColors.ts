@@ -1,90 +1,69 @@
 // The colours and names the layers are drawn and explained with.
 import type { SlicerContext, SliceStats } from '../../../shared/slicer/types';
 import { filamentName } from './filamentName';
+import type { ColorBy } from './scene/trackMaterial';
 
 /**
- * Colours of the kinds of lines, when only one material is printed: as many as OrcaSlicer has kinds, none too light or
- * too dark for either theme.
+ * The names OrcaSlicer writes into the G-code, with their keys in the translations and a colour each. People who know
+ * another slicer find much of it alike; none is too light or too dark for either theme.
  */
-const FEATURE_COLORS = [
-  '#e8793a',
-  '#3b82c4',
-  '#2fa66b',
-  '#8e5bd1',
-  '#e3b505',
-  '#d64550',
-  '#22b8cf',
-  '#e064b7',
-  '#8c6239',
-  '#9aa3ad',
-  '#8fbf26',
-  '#4a5ed1',
-  '#f59fb8',
-  '#12806f',
-  '#8a8a1f',
-  '#8cc8f5',
-  '#a1286a',
-  '#f7b98b',
-  '#5f7389',
-  '#bda4e8',
-];
-
-/** The names OrcaSlicer writes into the G-code, with their keys in the translations. */
-const FEATURE_KEYS: Record<string, string> = {
-  'Inner wall': 'innerWall',
-  'Outer wall': 'outerWall',
-  'Overhang wall': 'overhangWall',
-  'Sparse infill': 'sparseInfill',
-  'Internal solid infill': 'solidInfill',
-  'Top surface': 'topSurface',
-  'Bottom surface': 'bottomSurface',
-  Ironing: 'ironing',
-  Bridge: 'bridge',
-  'Internal Bridge': 'internalBridge',
-  'Gap infill': 'gapInfill',
-  'Floating vertical shell': 'floatingShell',
-  Skirt: 'skirt',
-  Brim: 'brim',
-  Support: 'support',
-  'Support interface': 'supportInterface',
-  'Support transition': 'supportTransition',
-  'Prime tower': 'primeTower',
-  Custom: 'custom',
-  Multiple: 'multiple',
+const FEATURES: Record<string, { key: string; color: string }> = {
+  'Outer wall': { key: 'outerWall', color: '#f0803c' },
+  'Inner wall': { key: 'innerWall', color: '#e9c23f' },
+  'Overhang wall': { key: 'overhangWall', color: '#3557d6' },
+  'Sparse infill': { key: 'sparseInfill', color: '#b8342f' },
+  'Internal solid infill': { key: 'solidInfill', color: '#9654cc' },
+  'Top surface': { key: 'topSurface', color: '#e4484f' },
+  'Bottom surface': { key: 'bottomSurface', color: '#665cc7' },
+  Ironing: { key: 'ironing', color: '#f29c9f' },
+  Bridge: { key: 'bridge', color: '#4d80ba' },
+  'Internal Bridge': { key: 'internalBridge', color: '#7fb0dd' },
+  'Gap infill': { key: 'gapInfill', color: '#a9b2bc' },
+  'Floating vertical shell': { key: 'floatingShell', color: '#a1286a' },
+  Skirt: { key: 'skirt', color: '#0c8a72' },
+  Brim: { key: 'brim', color: '#12a08a' },
+  Support: { key: 'support', color: '#3fae49' },
+  'Support interface': { key: 'supportInterface', color: '#1f7a33' },
+  'Support transition': { key: 'supportTransition', color: '#8fbf26' },
+  'Prime tower': { key: 'primeTower', color: '#8fcf9b' },
+  Custom: { key: 'custom', color: '#5ec7d6' },
+  Multiple: { key: 'multiple', color: '#8c6239' },
 };
 
-/** What is needed to tell the lines of a slice apart. */
-export interface LayerLegend {
-  /** By spool when several are printed, else by the kind of line. */
-  by: 'tool' | 'feature';
-  /** One per tool or feature number; repeated when there are more of them. */
-  colors: string[];
-  entries: { name: string; color: string }[];
+const UNKNOWN = '#7d8894';
+
+export interface LegendEntry {
+  /** The number the lines of this kind carry. */
+  key: number;
+  name: string;
+  color: string;
+  /** Its place in the list people read. */
+  rank: number;
 }
 
+/** What the lines of a slice are told apart by, one entry per filament or kind of line. */
 export function legendOf(
+  by: ColorBy,
   filaments: SliceStats['filaments'],
   features: string[],
   slots: SlicerContext['slots'],
   t: (key: string) => string,
-): LayerLegend {
-  if (filaments.length > 1) {
-    const colors = filaments.map((filament) => filament.color ?? '#9aa3ad');
+): LegendEntry[] {
+  if (by === 'tool')
+    return filaments.map((filament, key) => ({
+      key,
+      name: filamentName(filament, slots, t) || `${key + 1}`,
+      color: filament.color ?? UNKNOWN,
+      rank: key,
+    }));
+  const names = Object.keys(FEATURES);
+  return features.map((name, key) => {
+    const known = FEATURES[name];
     return {
-      by: 'tool',
-      colors,
-      entries: filaments.map((filament, index) => ({
-        name: filamentName(filament, slots, t) || `${index + 1}`,
-        color: colors[index],
-      })),
+      key,
+      name: known ? t(`slicer.feature.${known.key}`) : name,
+      color: known?.color ?? UNKNOWN,
+      rank: known ? names.indexOf(name) : names.length,
     };
-  }
-  return {
-    by: 'feature',
-    colors: FEATURE_COLORS,
-    entries: features.map((name, index) => ({
-      name: FEATURE_KEYS[name] ? t(`slicer.feature.${FEATURE_KEYS[name]}`) : name,
-      color: FEATURE_COLORS[index % FEATURE_COLORS.length],
-    })),
-  };
+  });
 }

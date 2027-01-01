@@ -8,7 +8,7 @@ import { deviceName } from '../shared/deviceName';
 import { DEVICES_PATH } from '../shared/devicePaths';
 import { AwaitedDeviceThumbnail } from '../shared/AwaitedDeviceThumbnail';
 import { useDeleteDevice } from '../shared/useDeleteDevice';
-import { useProviderName } from '../shared/useProviderName';
+import { useDeviceKind } from '../shared/useDeviceKind';
 import { useSharedTranslations } from '../shared/useSharedTranslations';
 import { useDeviceUis } from '../ui/useDeviceUis';
 import { useDetailsTranslations } from './useDetailsTranslations';
@@ -18,14 +18,14 @@ export function DeviceHeader({ device }: Readonly<{ device: DeviceDetailsDto }>)
   const { t: tShared } = useSharedTranslations();
   const navigate = useNavigate();
   const { remove, confirmFor } = useDeleteDevice();
-  const provider = useProviderName()(device);
+  const kind = useDeviceKind()(device);
   const { t: tReplace } = useReplaceTranslations();
   const hasZigbee = useDeviceUis().some(({ ui }) => ui.provider === ZIGBEE_PROVIDER);
 
   return (
     <PageHeader
       title={deviceName(device, tShared)}
-      subtitle={provider}
+      subtitle={kind}
       icon={<AwaitedDeviceThumbnail picture={device.picture} size="md" />}
       backTo={DEVICES_PATH}
       actions={[

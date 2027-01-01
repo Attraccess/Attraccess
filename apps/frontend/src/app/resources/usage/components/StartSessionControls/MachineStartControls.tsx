@@ -1,3 +1,4 @@
+import { useContext } from 'react';
 import { ButtonGroup, Dropdown, DropdownTrigger, DropdownMenu, DropdownItem, DropdownPopover } from '@heroui/react';
 import { buttonVariants } from '@heroui/styles';
 import { ChevronDownIcon, PlayIcon } from 'lucide-react';
@@ -6,6 +7,7 @@ import { Button, useTranslations } from '@attraccess/plugins-frontend-ui';
 import { NetworkRestrictedAction } from '@attraccess/application-models';
 import { useNetworkRestriction } from '../../../../../hooks/useNetworkRestriction';
 import { NetworkRestrictedHint } from '../../../../../components/networkRestriction/NetworkRestrictedHint';
+import { StartOnlyContext } from './startOnlyContext';
 import en from './translations/en.json';
 import de from './translations/de.json';
 
@@ -31,13 +33,14 @@ export function MachineStartControls({
   isBlocked,
 }: Readonly<MachineStartControlsProps>) {
   const { t } = useTranslations({ en, de });
+  const isStartOnly = useContext(StartOnlyContext);
   const { isRestricted } = useNetworkRestriction();
   const action = needsSupervisor ? NetworkRestrictedAction.SupervisionRequest : NetworkRestrictedAction.UsageStart;
   const restricted = isRestricted(action);
   const disabled = restricted || isBlocked;
   return (
     <>
-      <p className="text-gray-500 dark:text-gray-400">{t('machine.noActiveSession')}</p>
+      {!isStartOnly && <p className="text-gray-500 dark:text-gray-400">{t('machine.noActiveSession')}</p>}
       <ProjectsSelect
         value={selectedProjectId}
         onChange={onProjectChange}

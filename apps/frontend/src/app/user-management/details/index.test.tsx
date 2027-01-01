@@ -9,6 +9,7 @@ const state = vi.hoisted(() => ({
   user: undefined as Record<string, unknown> | undefined,
   me: 1,
   manageCards: false,
+  canReport: false,
   roles: [] as { id: number; rolePermissions?: { permissionKey: string }[] }[],
   permissions: [] as {
     key: string;
@@ -74,7 +75,10 @@ vi.mock('@attraccess/plugins-frontend-ui', async (importOriginal) => ({
 vi.mock('../../../hooks/useAuth', () => ({
   useAuth: () => ({
     user: { id: state.me },
-    hasPermission: (permission: string) => permission === 'users.roles.manage' || state.manageCards,
+    hasPermission: (permission: string) =>
+      permission === 'resources.reports.export'
+        ? state.canReport
+        : permission === 'users.roles.manage' || state.manageCards,
   }),
 }));
 vi.mock('../../../hooks/useRbacCatalogTranslations', () => ({
@@ -110,7 +114,8 @@ vi.mock('./components/twoFactorRecovery', () => ({
 }));
 vi.mock('../../not-found', () => ({ NotFound: () => <div>Not found</div> }));
 function Location() {
-  return <output>{useLocation().pathname}</output>;
+  const { pathname, search } = useLocation();
+  return <output>{pathname + search}</output>;
 }
 function show(path = '/users/7') {
   return render(tree(path));
@@ -137,6 +142,7 @@ beforeEach(() => {
     ssoLinkFailed: false,
     ssoLinkFetching: false,
     manageCards: false,
+    canReport: false,
     roles: [],
     permissions: [],
     assignments: [],
@@ -555,4 +561,13 @@ it('shows that the SSO link is loading', () => {
   show();
   expect(screen.getByText('sso.loading').closest('[role=status]')).toBeTruthy();
   expect(screen.queryByText('sso.linkFailed')).toBeNull();
+});
+it('opens the statistics of the person only with the permission to see those of others', () => {
+  const view = show();
+  expect(screen.queryByRole('button', { name: 'statistics' })).toBeNull();
+  view.unmount();
+  state.canReport = true;
+  show();
+  fireEvent.click(screen.getByRole('button', { name: 'statistics' }));
+  expect(screen.getByRole('status').textContent).toBe('/statistics?users=7');
 });

@@ -51,7 +51,7 @@ Jeder Code funktioniert einmal. Danach sagt Ihnen eine E-Mail, wie viele noch ü
 
 ## Ein Konto erstellen
 
-**Sie haben eine Einladung per E-Mail erhalten:** Öffnen Sie den Link, wählen Sie ein Passwort und dann **Einladung akzeptieren**. Sie sind angemeldet.
+**Sie haben eine Einladung per E-Mail erhalten:** Öffnen Sie den Link, wählen Sie ein Passwort und dann **Einladung annehmen**. Sie sind angemeldet.
 
 **Ohne Einladung:**
 
@@ -70,6 +70,8 @@ Fehlt **Konto erstellen**, legt Ihre Werkstatt die Konten selbst an. Fragen Sie 
 2. Geben Sie Ihre E-Mail-Adresse ein und wählen Sie **Passwort-Reset-Link senden**
 3. Öffnen Sie den Link in der E-Mail. Er gilt 24 Stunden
 4. Wählen Sie ein neues Passwort
+
+Steht auf der Seite **Dieser Link funktioniert nicht mehr**, wurde der Link bereits verwendet, ist abgelaufen, wurde durch einen neueren ersetzt oder ist unvollständig. Wählen Sie **Neuen Link anfordern** und verwenden Sie die neueste E-Mail.
 
 > [!NOTE]
 > **Keine E-Mail?** Sehen Sie im Spam-Ordner nach. Nach mehreren Anfragen hintereinander werden eine Weile keine E-Mails mehr gesendet; verwenden Sie dann den neuesten Link, den Sie haben. Melden Sie sich mit Ihrem Firmenkonto an, erhalten Sie keine E-Mail: Ändern Sie das Passwort dort. Entfernt Ihre Werkstatt die Anmeldung mit dem Firmenkonto, erhalten Sie eine E-Mail mit einem Link, um ein Passwort festzulegen. Sonst fragen Sie einen Administrator.

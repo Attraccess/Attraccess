@@ -26,9 +26,12 @@ const state = vi.hoisted(() => ({
   canLogoutEverywhere: false,
 }));
 
-// The bell reads the unread count itself; it is tested in notifications/centre.
+// The bell and the alert icon read their data themselves; they are tested next to their components.
 vi.mock('../../notifications/centre/NotificationBell', () => ({
   NotificationBell: () => <button type="button">Notifications</button>,
+}));
+vi.mock('../../../components/SystemAlertBanner/SystemAlertIcon', () => ({
+  SystemAlertIcon: () => <button type="button">System alerts</button>,
 }));
 vi.mock('../../../hooks/useAuth', () => ({
   useAuth: () => ({
@@ -538,6 +541,7 @@ describe('notification bell', () => {
       .map((button) => button.getAttribute('aria-label') ?? button.textContent);
     const bell = buttons.indexOf('Notifications');
     expect(bell).toBeGreaterThanOrEqual(0);
+    expect(buttons[bell - 1]).toBe('System alerts');
     expect(buttons[bell + 1]).toBe('Collapse sidebar');
   });
 
@@ -550,6 +554,7 @@ describe('notification bell', () => {
     const toggle = buttons.indexOf('Expand sidebar');
     expect(toggle).toBeGreaterThanOrEqual(0);
     expect(buttons[toggle + 1]).toBe('Notifications');
+    expect(buttons[toggle + 2]).toBe('System alerts');
   });
 });
 

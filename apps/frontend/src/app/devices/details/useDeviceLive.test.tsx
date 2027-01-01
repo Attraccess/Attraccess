@@ -90,6 +90,18 @@ it('merges pushed values and health into the loaded device', () => {
   expect(hook.result.current.isLive).toBe(true);
 });
 
+it('takes over what needs attention when it is told, and keeps it otherwise', () => {
+  const { client, key } = setup();
+  const attention = [{ key: 'ipad_cannot_lock', severity: 'danger', text: { en: 'Cannot lock', de: '' } }];
+  const shown = () => client.getQueryData<DeviceDetailsDto>(key)?.attention;
+  act(() => live.options.onUpdate({ ...values(2), attention } as DeviceLiveUpdate));
+  expect(shown()).toEqual(attention);
+  act(() => live.options.onUpdate(values(3)));
+  expect(shown()).toEqual(attention);
+  act(() => live.options.onUpdate({ ...values(3), attention: [] } as DeviceLiveUpdate));
+  expect(shown()).toEqual([]);
+});
+
 it('keeps only the latest events, newest first', () => {
   const { hook } = setup();
   for (let index = 0; index < 12; index++) act(() => live.options.onUpdate(event(`e${index}`)));
@@ -174,4 +186,37 @@ it('asks for the device again after news, for the notes a live update does not c
   } finally {
     vi.useRealTimers();
   }
+});
+
+it('asks for the device at once when a part it does not know reports, then only every few seconds', () => {
+  vi.useFakeTimers();
+  try {
+    const { client, key } = setup();
+    client.setQueryData(key, { ...device, parts: [] });
+    const invalidate = vi.spyOn(client, 'invalidateQueries');
+    act(() => live.options.onUpdate(values(1)));
+    expect(invalidate).toHaveBeenCalledExactlyOnceWith({ queryKey: key, exact: true });
+    act(() => live.options.onUpdate(values(2)));
+    act(() => live.options.onUpdate(values(3)));
+    expect(invalidate).toHaveBeenCalledTimes(1);
+    act(() => void vi.advanceTimersByTime(ATTENTION_REFRESH_MS));
+    expect(invalidate).toHaveBeenCalledTimes(2);
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
+it('asks at once again for the next part that appears', () => {
+  const { client, key } = setup();
+  const invalidate = vi.spyOn(client, 'invalidateQueries');
+  const unchanged = { ...values(1), health: { state: 'online', reason: undefined, since: null } };
+  const withoutParts = () => client.setQueryData(key, { ...device, parts: [] });
+  withoutParts();
+  act(() => live.options.onUpdate(unchanged as unknown as DeviceLiveUpdate));
+  client.setQueryData(key, device);
+  act(() => live.options.onUpdate(unchanged as unknown as DeviceLiveUpdate));
+  expect(invalidate).toHaveBeenCalledTimes(1);
+  withoutParts();
+  act(() => live.options.onUpdate(unchanged as unknown as DeviceLiveUpdate));
+  expect(invalidate).toHaveBeenCalledTimes(2);
 });

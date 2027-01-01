@@ -138,6 +138,7 @@ Build and install plugins before the API starts, and run a sidecar next to it:
 pnpm serve --with-plugin=wago,shelly     # plugins from apps/plugins (repeatable)
 pnpm serve --with-matter                 # Matter sidecar, also installs the Matter plugin
 pnpm serve --with-slicer                 # slicer sidecar, also installs the 3D Printers plugin
+pnpm serve --with-wago-runtime           # rebuilds the WAGO CC100 runtime, also installs the WAGO plugin
 ```
 
 `--with-matter` runs the sidecar natively (Docker on macOS does not pass Matter's
@@ -152,6 +153,10 @@ keeps its token in `.env` as `SLICER_SIDECAR_AUTH_TOKEN`, and the plugin connect
 by itself. To run the sidecar from source instead, set `SLICER_ORCA_PATH` to the
 `AppRun` of an extracted OrcaSlicer AppImage and `SLICER_PROFILES_DIR` to the
 folder `resources/profiles` of OrcaSlicer's source in the same version.
+
+`--with-wago-runtime` builds the runtime with Docker Buildx (ARMv7 support is
+required) and installs it into the API's storage. It stays there for later
+launches, so pass the flag again only after changing the runtime.
 
 Requested builds must succeed before the servers launch. Firmware builds require ESP-IDF:
 `INSTALL_ESP_IDF=true ./scripts/setup-dev-dependencies.sh`.
@@ -180,9 +185,10 @@ pnpm serve --tui
 ```
 
 On a terminal, `--tui` first asks what to include: Companion installers,
-Attractap firmware, the Matter sidecar and each plugin. It ticks the `--with-*`
-flags you passed, or else your last choice (kept in the gitignored
-`.dev-serve-choices.json`). `--no-picker` skips the question.
+Attractap firmware, the Matter and slicer sidecars, a rebuild of the WAGO CC100
+runtime and each plugin. It ticks the `--with-*` flags you passed, or else your
+last choice (kept in the gitignored `.dev-serve-choices.json`), except the
+runtime rebuild, which you tick each time. `--no-picker` skips the question.
 
 Pin a specific port (fails loudly if busy):
 
@@ -204,22 +210,14 @@ cat .dev-serve-ports.json
 
 Swagger documentation is available at `/api` when the server is running.
 
-## Licensing & Activation
+## Licensing
 
-Attraccess includes license verification. Enter your key in the setup wizard or add keys under **Settings → General → License keys** (several keys are combined); Attraccess does not read it from environment variables.
+- Private hobby users, and small non-profit organizations (at most 5 employees and €500,000 yearly income) with legal proof of their status that use Attraccess for their own non-commercial purposes, use the free license.
+- Everyone else, please contact us, also for the one-time 30-day evaluation: [contact@attraccess.com](mailto:contact@attraccess.com).
 
-- Private hobby use, and small non-profit organizations with legal proof of their status that use it for their own non-commercial purposes: You can use Attraccess for free by entering the special key below.
-- Everyone else: Use the license key you received after purchasing a license or requesting one for the one-time 30-day evaluation.
+The full terms are in [LICENSE.md](LICENSE.md).
 
-The special key:
-
-```
-I AM USING THIS SOFTWARE ONLY FOR NON-PROFIT AND COMPLY TO ALL TERMS OF THE LICENSE.md at https://github.com/Attraccess/Attraccess/blob/main/LICENSE.md
-```
-
-Licensed features require a valid configured key.
-
-Plugins fall under the core license unless they ship their own `LICENSE.md`. The WAGO and Reservations plugins have their own commercial license and need a paid license module (`wago`, `reservations`). The non-profit key alone does not unlock them; a key with the module can be added next to it.
+Plugins fall under the core license unless they ship their own `LICENSE.md`. The WAGO and Reservations plugins have their own commercial license and need a paid license module (`wago`, `reservations`). The free license does not cover them.
 
 ## Contributing
 
@@ -246,7 +244,7 @@ Alle Forks und abgeleiteten Projekte unterliegen denselben Lizenzbedingungen. Ko
 
 ### 🔌 Plugins
 
-Plugins stehen unter der Lizenz des Kerns, sofern sie keine eigene `LICENSE.md` mitbringen. Die Plugins WAGO und Reservierungen haben eine eigene kommerzielle Lizenz und brauchen ein bezahltes Lizenzmodul (`wago`, `reservations`); der Schlüssel für gemeinnützige Nutzung schaltet sie nicht frei.
+Plugins stehen unter der Lizenz des Kerns, sofern sie keine eigene `LICENSE.md` mitbringen. Die Plugins WAGO und Reservierungen haben eine eigene kommerzielle Lizenz und brauchen ein bezahltes Lizenzmodul (`wago`, `reservations`); die kostenlose Lizenz deckt sie nicht ab.
 
 ### 🔍 MIT-lizenzierte Bestandteile
 

@@ -259,7 +259,7 @@ describe('the routes for members', () => {
       materials: [0, 1].map((slot) => ({ slot, name: `Slot ${slot}`, type: 'PLA', color: null, loaded: slot === 0 })),
     });
     const plate = (filaments: unknown) => [
-      { plate: 1, grams: null, durationSeconds: null, hasPreview: false, filaments },
+      { plate: 1, grams: null, durationSeconds: null, hasPreview: false, nozzle: 0.4, filaments },
     ];
     const odd = [{}, plate(null), plate([null]), plate([{ index: 4_294_967_296 }]), plate([{ index: 0, type: 5 }])];
     for (const plates of odd) {
@@ -300,14 +300,14 @@ describe('the routes for members', () => {
       await controller.ofResource(1, request(user), response);
       return response.json.mock.lastCall?.[0];
     };
-    await expect(view(MEMBER)).resolves.toMatchObject({ progress: 30, fileName: null, materials: [], starting: false });
+    await expect(view(MEMBER)).resolves.toMatchObject({ progress: 30, fileName: null, materials: [], starting: null });
     rig.startSession(MEMBER);
     await expect(view(MEMBER)).resolves.toMatchObject({ progress: 30, fileName: 'secret.gcode' });
     const pendingStart = { userId: MEMBER, usageId: null, fileName: 'a', fileMg: null, at: rig.now.toISOString() };
     await rig.store.tables.printers.update({ id }, { pendingStart });
-    await expect(view(MEMBER)).resolves.toMatchObject({ starting: true });
+    await expect(view(MEMBER)).resolves.toMatchObject({ starting: 'sending' });
     rig.passes(3 * 60);
-    await expect(view(MEMBER)).resolves.toMatchObject({ starting: false });
+    await expect(view(MEMBER)).resolves.toMatchObject({ starting: null });
     await controller.ofResource(2, request(MEMBER), response);
     expect(response.json.mock.lastCall).toEqual([null]);
   });

@@ -14,6 +14,13 @@ describe('printers storage migrations', () => {
     for (const step of printersStorage.migrations.flatMap((migration) => migration.steps) as unknown as Step[]) {
       if (step.op === 'addIndex') continue;
       const columns = built.get(step.table) ?? [];
+      if (step.op === 'dropColumn') {
+        built.set(
+          step.table,
+          columns.filter((name) => name !== step.field),
+        );
+        continue;
+      }
       const added = step.op === 'createTable' ? Object.keys(step.definition.fields ?? {}) : [step.field];
       for (const name of added) expect(columns).not.toContain(name);
       built.set(step.table, [...columns, ...added]);

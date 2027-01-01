@@ -113,14 +113,19 @@ function useComputedDashboardWidgets(): DashboardWidgets {
   const { isSettled: isLicenseSettled } = useLicensedModules();
   const arePluginsInitialized = usePluginState((state) => state.isInitialized);
   const canOpen = useCanOpenPage();
+  const { user, hasPermission } = useAuth();
+  const userId = user?.id ?? 0;
   const pluginWidgets = usePluginWidgets();
   // A plugin widget that is gone keeps the title it last had, so its placeholder stays recognisable.
   const pluginTitles = useRef(new Map<string, string>());
   pluginWidgets.forEach((widget) => pluginTitles.current.set(widget.id, widget.title));
 
   return useMemo(() => {
-    const builtIns = BUILT_IN_WIDGETS.filter((widget) => canOpen(widget.page)).map(
-      ({ id, icon: Icon, page, group, sizes, defaultSize, hasFields, Body, HeaderExtra }): DashboardWidget => ({
+    const viewer = { id: userId, canSeeOthers: hasPermission('resources.reports.export') };
+    const builtIns = BUILT_IN_WIDGETS.filter(
+      (widget) => canOpen(widget.page) && (!widget.permission || hasPermission(widget.permission)),
+    ).map(
+      ({ id, icon: Icon, page, search, group, sizes, defaultSize, hasFields, Body, HeaderExtra }): DashboardWidget => ({
         id,
         title: t(`${id}.title`),
         description: t(`${id}.description`),
@@ -129,7 +134,7 @@ function useComputedDashboardWidgets(): DashboardWidgets {
         keywords: t(`${id}.keywords`)
           .split(',')
           .map((keyword) => keyword.trim()),
-        href: page,
+        href: search ? `${page}?${search(viewer)}` : page,
         sizes,
         defaultSize,
         hasFields,
@@ -143,7 +148,7 @@ function useComputedDashboardWidgets(): DashboardWidgets {
       titleOf: (id: string) => (BUILT_IN_IDS.has(id) ? t(`${id}.title`) : pluginTitles.current.get(id)),
       isReady: isLicenseSettled && arePluginsInitialized,
     };
-  }, [t, canOpen, pluginWidgets, isLicenseSettled, arePluginsInitialized]);
+  }, [t, canOpen, hasPermission, userId, pluginWidgets, isLicenseSettled, arePluginsInitialized]);
 }
 
 export function DashboardWidgetsProvider({ children }: PropsWithChildren) {

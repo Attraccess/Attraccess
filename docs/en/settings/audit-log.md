@@ -28,11 +28,13 @@ An entry without a person comes from the system or a device. If something was no
 
 Go to the tab **Logging settings**:
 
-| Setting                     | What it does                                                               |
-| --------------------------- | -------------------------------------------------------------------------- |
-| **Record audit activity**   | Off: nothing new is recorded. What is already there stays.                 |
-| **Activity domains**        | Switch single areas on or off. Installed plugins have their own area here. |
-| **Retention period (days)** | 1 to 3,650 days, 90 at the start. Older events are deleted for good.       |
+| Setting                             | What it does                                                                                                                                                |
+| ----------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Record audit activity**           | Off: nothing new is recorded. What is already there stays.                                                                                                  |
+| **Activity domains**                | Switch single areas on or off. Installed plugins have their own area here.                                                                                  |
+| **Retention period (days)**         | 1 to 3,650 days, 90 at the start. Older events are deleted for good.                                                                                        |
+| **Allow photos after a wrong PIN**  | On at the start. Off: no iPad takes [photos](devices/companion-ipad.md#photos-after-a-wrong-pin), whatever is set for it. Photos that already arrived stay. |
+| **Show a notice on the PIN screen** | On at the start. An iPad that takes photos says so below the PIN field. If you switch it off, inform people in another way.                                 |
 
 Click **Save**. What happens while recording is off cannot be added later.
 
@@ -41,16 +43,16 @@ Click **Save**. What happens while recording is off cannot be added later.
 
 ## Access
 
-| You want to                 | Permission                                         |
-| --------------------------- | -------------------------------------------------- |
-| Read and export events      | **Read audit log**. The Administrator role has it. |
-| Change the logging settings | **Manage System Settings**                         |
+| You want to                            | Permission                                         |
+| -------------------------------------- | -------------------------------------------------- |
+| Read and export events, and see photos | **Read audit log**. The Administrator role has it. |
+| Change the logging settings            | **Manage System Settings**                         |
 
 An [API token](developer/api-reference.md) needs the permission itself, and so does its owner.
 
 ## What is recorded
 
-The log holds changes and decisions. It does not hold measured values of devices, passwords, or everything that was typed.
+The log holds changes and decisions. It does not hold measured values of devices, passwords, or everything that was typed. A [PIN](#use-of-the-pin-on-pcs-and-ipads) is never in it. Photos are only in it if you switched them on for an iPad.
 
 ### Flow changes
 
@@ -101,6 +103,32 @@ In the domain **Administration** you see what somebody did on a [device page](de
 
 For [HTTP](devices/http-devices.md) and [MQTT devices](devices/mqtt-devices.md), creating and changing them is recorded too, without login data. What flows do with devices is in the [log of the flow](flows/flow-editor.md#execution-logs).
 
+### Use of the PIN on PCs and iPads
+
+[Companion PCs](devices/companion.md#who-used-the-pin) (app version 1.9.1 or newer) and [iPads](devices/companion-ipad.md#open-the-ipad-with-the-pin) report what somebody does with their PIN. The entries are in the domain **Administration**:
+
+| Event                                  | Recorded when                                                                                                                                                      |
+| -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **PIN entered**                        | Somebody entered the right PIN (**Succeeded**) or a wrong one (**Failed**). A wrong one also shows how many were wrong in a row and, on a PC, what the PIN was for |
+| **Device opened with the PIN**         | Somebody opened the device without a session. **Failed** means that it stayed locked                                                                               |
+| **Device handed back to the server**   | Attraccess locks and unlocks the device again                                                                                                                      |
+| **PIN changed**                        | Somebody set a new PIN                                                                                                                                             |
+| **Registration removed on the device** | Somebody disconnected the PC or chose **Set up again** on the iPad                                                                                                 |
+| **App quit with the PIN**              | Somebody quit the app. PCs only                                                                                                                                    |
+| **Photos after a wrong PIN changed**   | The choice for this iPad, with the old and the new value                                                                                                           |
+
+- **Nobody is named:** the device only knows that somebody had the PIN, not who. Such entries name the system. Only a change on the page of the iPad names the person.
+- **The PIN itself is never recorded**, nor its length or a hint about it. Tries during the pause after a wrong PIN are not checked and leave no entry.
+- **Late entries:** without a connection, the device sends its entries later. The list is sorted by when an entry arrived. If it arrived late, the details show both times.
+- While recording or the domain **Administration** is off, these entries are not recorded and iPads take no photos.
+
+**With photos** marks an entry with [photos from the iPad](devices/companion-ipad.md#photos-after-a-wrong-pin). Open it to see them, and choose a photo to enlarge it. If one is missing, the entry says why. The CSV file holds only the number of photos.
+
+![Details of a wrong PIN with a photo from the front and one from the back camera](../../_media/app/en/settings-audit-photos.webp)
+
+> [!WARNING]
+> The photos show people. Everyone with **Read audit log** sees them, also through an API token. They are deleted together with their entry, and only with it: single photos cannot be deleted. Deleting the iPad deletes neither its entries nor its photos. So choose a retention period that fits.
+
 ### Entries from plugins
 
 Some plugins also record what a device reported by itself. The Matter plugin, for example, records lock operations and door states in its [Actuation History](plugins/matter/data-model.md#health-and-actuation-history). Such entries name the system, and the details say where the action came from, for example the keypad. While recording is off, this history has a gap.
@@ -117,6 +145,7 @@ Each event has a fixed name. You can type its beginning into **Event prefix**, a
 | `identity.user_updated`, `identity.user_unlocked`, `identity.identity_check`, `identity.two_factor_policy_updated`, `identity.user_sso_disconnected` | Accounts and two-factor requirement                     |
 | `custom_device.created`, `.updated`, `.deleted`, `.action_tested`                                                                                    | HTTP and MQTT devices                                   |
 | `device.renamed`, `.deleted`, `.picture_uploaded`, `.picture_removed`, `.action_tested`, `.interruption_updated`, `.state_restored`                  | Devices of all sources                                  |
+| `device.pin_entered`, `.pin_opened`, `.pin_handed_back`, `.pin_changed`, `.set_up_again`, `.pin_quit`, `.pin_photos_updated`                         | Use of the PIN on PCs and iPads                         |
 | `settings.updated`                                                                                                                                   | Settings, for example `app.defaultLanguage`             |
 
 ## Related pages

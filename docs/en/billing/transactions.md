@@ -60,7 +60,7 @@ A refund changes the balance in Attraccess. It does not send money back to a ban
 
 ## All payments as a list
 
-1. Open **CSV Export** in the sidebar.
+1. Open **Statistics** and click **CSV export** at the top of the page.
 2. Choose the time, for example **Last month**.
 3. At **Billing Transactions**, click **Configure & Export**.
 

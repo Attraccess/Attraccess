@@ -48,6 +48,18 @@ const show = (provider?: string, deviceId?: string, isDisabled?: boolean) =>
 const trigger = () => screen.getByRole('button', { name: /Device/ });
 
 describe('DevicePropertyInput', () => {
+  it('says what kind of device it is, in the language of the page', async () => {
+    const kind = { en: 'Blower', de: 'Gebläse' };
+    const fan = schema.devices?.[1] as object;
+    Object.assign(fan, { kind });
+    act(() => useTranslationState.getState().setLanguage('de'));
+    show('matter', '1');
+    expect(trigger()).toHaveAccessibleName(/Fan · Matter\s· Gebläse/);
+    await userEvent.click(trigger());
+    expect(within(screen.getByRole('option', { name: /Fan/ })).getByText('Gebläse')).toBeInTheDocument();
+    Object.assign(fan, { kind: undefined });
+  });
+
   it('shows the device but lets nobody change it in view-only mode', async () => {
     onChange.mockClear();
     const user = userEvent.setup();

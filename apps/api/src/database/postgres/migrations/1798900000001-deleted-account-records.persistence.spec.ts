@@ -14,6 +14,8 @@ jest.setTimeout(60_000);
 
 describe('DeletedAccountRecords1798900000001 (persistence)', () => {
   const tables = [...REMOVED_TABLES, ...KEPT_TABLES, 'form_image', 'project_invitations', 'user'];
+  // Tables created after this migration: no account that was deleted earlier can have rows in them.
+  const cleanedThen = REMOVED_TABLES.filter((table) => table !== 'statistics_saved_view');
   let source: DataSource;
   let warn: jest.SpyInstance;
 
@@ -42,7 +44,7 @@ describe('DeletedAccountRecords1798900000001 (persistence)', () => {
 
     await up();
 
-    await expectPersonalRecordsRemoved(source, people, before);
+    await expectPersonalRecordsRemoved(source, people, before, cleanedThen);
     expect((await rowsOf(source, ['user'])).user).toEqual(before.user);
     const message = String(warn.mock.calls[0][0]);
     expect(message).toContain(`user ids ${people.leaver.id})`);

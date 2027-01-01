@@ -68,15 +68,15 @@ The key is the technical name. You need it for the API and find it in the audit 
 
 ### Resources
 
-| Permission                      | Allows                                                                                                                      | Key                            |
-| ------------------------------- | --------------------------------------------------------------------------------------------------------------------------- | ------------------------------ |
-| **Read Resources**              | See machines                                                                                                                | `resources.read`               |
-| **Create Resources**            | Add machines                                                                                                                | `resources.create`             |
-| **Update Resources**            | Edit machines and flows, add and use [devices](devices/overview.md#who-can-do-what)                                         | `resources.update`             |
-| **Delete Resources**            | Delete machines and Companion PCs                                                                                           | `resources.delete`             |
-| **Manage Resource Access**      | Manage [introductions](resources/introductions.md) for all machines                                                         | `resources.access.manage`      |
-| **Manage Resource Maintenance** | Plan maintenance and handle problem reports                                                                                 | `resources.maintenance.manage` |
-| **Export Resource Reports**     | Use the [CSV export](resources/csv-export.md). Together with **Read Billing** also transactions, including email addresses. | `resources.reports.export`     |
+| Permission                      | Allows                                                                                                                                                                                       | Key                            |
+| ------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------ |
+| **Read Resources**              | See machines                                                                                                                                                                                 | `resources.read`               |
+| **Create Resources**            | Add machines                                                                                                                                                                                 | `resources.create`             |
+| **Update Resources**            | Edit machines and flows, add and use [devices](devices/overview.md#who-can-do-what)                                                                                                          | `resources.update`             |
+| **Delete Resources**            | Delete machines, Companion PCs and iPads                                                                                                                                                     | `resources.delete`             |
+| **Manage Resource Access**      | Manage [introductions](resources/introductions.md) for all machines                                                                                                                          | `resources.access.manage`      |
+| **Manage Resource Maintenance** | Plan maintenance and handle problem reports                                                                                                                                                  | `resources.maintenance.manage` |
+| **Export Resource Reports**     | See the [statistics](resources/statistics.md) of all members and use the [CSV export](resources/csv-export.md). Together with **Read Billing** also transactions, including email addresses. | `resources.reports.export`     |
 
 ### Users
 
@@ -93,14 +93,14 @@ The key is the technical name. You need it for the API and find it in the audit 
 
 ### System and Billing
 
-| Permission                 | Allows                                                                     | Key                      |
-| -------------------------- | -------------------------------------------------------------------------- | ------------------------ |
-| **Manage System Settings** | Change the settings, including roles, email and the two-factor requirement | `system.settings.manage` |
-| **Manage SSO**             | Set up [single sign-on](user-management/sso-overview.md)                   | `system.sso.manage`      |
-| **Manage Plugins**         | Install and configure [plugins](plugins/overview.md)                       | `system.plugins.manage`  |
-| **Read audit log**         | Read the [audit log](settings/audit-log.md)                                | `system.audit.read`      |
-| **Read Billing**           | See prices, balances and transactions                                      | `billing.read`           |
-| **Manage Billing**         | Change prices, balances and billing settings                               | `billing.manage`         |
+| Permission                 | Allows                                                                                                                                         | Key                      |
+| -------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------ |
+| **Manage System Settings** | Change the settings, including roles, email and the two-factor requirement                                                                     | `system.settings.manage` |
+| **Manage SSO**             | Set up [single sign-on](user-management/sso-overview.md)                                                                                       | `system.sso.manage`      |
+| **Manage Plugins**         | Install and configure [plugins](plugins/overview.md)                                                                                           | `system.plugins.manage`  |
+| **Read audit log**         | Read the [audit log](settings/audit-log.md), with [photos of people](settings/audit-log.md#use-of-the-pin-on-pcs-and-ipads) if iPads take them | `system.audit.read`      |
+| **Read Billing**           | See prices, balances and transactions                                                                                                          | `billing.read`           |
+| **Manage Billing**         | Change prices, balances and billing settings                                                                                                   | `billing.manage`         |
 
 > [!NOTE]
 > Everyone with a permission outside "Resources" counts as an administrator for the [two-factor requirement](user-management/two-factor-auth.md#who-must-use-2fa), including permissions of plugins.

@@ -147,7 +147,12 @@ export class DeviceManagementService {
         actionOutcome: result.outcome,
       },
     });
-    return { outcome: result.outcome, reason: result.reason ?? null, durationMs: Date.now() - startedAt };
+    return {
+      outcome: result.outcome,
+      reason: result.reason ?? null,
+      reasonText: result.reasonText ?? null,
+      durationMs: Date.now() - startedAt,
+    };
   }
 
   /**

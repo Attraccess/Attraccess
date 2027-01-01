@@ -136,7 +136,7 @@ function attention(printer: PrinterRow, snapshot: PrinterSnapshot): DeviceAttent
     .map((fault) => ({
       key: `fault-${fault.code}`,
       severity: fault.severity === 'serious' ? 'danger' : 'warning',
-      text: t(fault.text, fault.text),
+      text: fault.text,
       link,
     }));
   if (snapshot.online && !snapshot.controllable)

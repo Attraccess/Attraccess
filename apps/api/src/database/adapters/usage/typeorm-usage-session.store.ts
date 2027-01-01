@@ -1,7 +1,6 @@
 import {
   BillingTransaction,
   BillingTransactionItem,
-  FormImage,
   FormSubmission,
   Resource,
   ResourceMeter,
@@ -9,12 +8,7 @@ import {
   ResourceUsage,
   ResourceUsageLifecycleAttempt,
 } from '@attraccess/database-entities';
-import {
-  FormFieldType,
-  ResourceUsageAction,
-  parseFormImageIds,
-  UsageSessionEndReason,
-} from '@attraccess/application-models';
+import { ResourceUsageAction, UsageSessionEndReason } from '@attraccess/application-models';
 import type {
   ListSort,
   SupervisionMode,
@@ -29,12 +23,11 @@ import type {
   UsageSessionWithParties,
 } from '@attraccess/application-models';
 import { Injectable } from '@nestjs/common';
-import { EntityManager, FindOptionsWhere, In, IsNull, MoreThanOrEqual } from 'typeorm';
+import { FindOptionsWhere, In, IsNull, MoreThanOrEqual } from 'typeorm';
 import {
   ContinuationDraft,
   DoorActionDraft,
   MachineCapacity,
-  FormImageUnavailableError,
   MissingBillingTransactionError,
   PendingSessionDraft,
   SessionPage,
@@ -51,6 +44,8 @@ import {
   findContinuationId,
   inheritDeadline,
 } from './usage-continuations';
+import { applyLocks } from '../companion/session-change-locks';
+import { attachFormImages } from './attempt-drafts';
 import { createPending } from './pending-session-start';
 import * as projectChanges from './project-change-queries';
 import { findRecentlyUsedResourceIds } from './recently-used-queries';
@@ -495,6 +490,7 @@ export class TypeOrmUsageSessionStore implements UsageSessionStore {
 
   async applyAttemptDrafts(attempt: UsageLifecycleAttempt, context?: TransactionContext): Promise<void> {
     const manager = this.managers.resolve(context);
+    await applyLocks(manager, attempt.id);
     for (const submission of attempt.formSubmissions) {
       const saved = await manager.save(FormSubmission, {
         formId: submission.formId,
@@ -503,7 +499,7 @@ export class TypeOrmUsageSessionStore implements UsageSessionStore {
         action: submission.action,
         data: submission.data,
       } as Partial<FormSubmission>);
-      await this.attachImages(manager, saved.id, submission);
+      await attachFormImages(manager, saved.id, submission);
     }
     for (const { usageId, quantity, ...item } of attempt.billingItems) {
       const transaction = await manager.findOne(BillingTransaction, { where: { resourceUsageId: usageId } });
@@ -522,27 +518,6 @@ export class TypeOrmUsageSessionStore implements UsageSessionStore {
         await manager.save(BillingTransactionItem, { billingTransactionId: transaction.id, ...item, quantity });
       }
     }
-  }
-
-  /**
-   * Hands the images an answer lists to the saved submission, in the same transaction. An image that is gone, already
-   * attached or not the submitter's stops the whole change.
-   */
-  private async attachImages(
-    manager: EntityManager,
-    submissionId: number,
-    submission: UsageLifecycleAttempt['formSubmissions'][number],
-  ): Promise<void> {
-    const ids = Object.values(submission.data)
-      .filter((answer) => answer.fieldDefinition.type === FormFieldType.IMAGE)
-      .flatMap((answer) => parseFormImageIds(answer.value));
-    if (!ids.length) return;
-    const result = await manager.update(
-      FormImage,
-      { id: In(ids), submissionId: IsNull(), userId: submission.userId ?? -1 },
-      { submissionId },
-    );
-    if (result.affected !== new Set(ids).size) throw new FormImageUnavailableError();
   }
 
   async recordDoorAction(draft: DoorActionDraft): Promise<UsageSessionWithParties> {

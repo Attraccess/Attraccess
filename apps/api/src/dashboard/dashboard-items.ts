@@ -4,8 +4,9 @@ import { arePluginsDisabled } from '../plugin-system/plugins-disabled';
 /**
  * Built-in pages a user may pin: the internal entries of the frontend sidebar
  * (`SIDEBAR_ITEMS` and `buildSidebarEndItems` in apps/frontend/src/app/layout/sidebar/navigation.tsx),
- * without `/dashboard` itself and external links. Keep both lists in step; dashboard-items.spec.ts
- * fails when they drift apart.
+ * without `/dashboard` itself and external links, plus the pages without a sidebar entry in
+ * apps/frontend/src/app/dashboard/unlistedPinnablePages.ts. Keep the lists in step;
+ * dashboard-items.spec.ts fails when they drift apart.
  */
 export const BUILT_IN_DASHBOARD_PAGE_PATHS: readonly string[] = [
   '/resources',
@@ -13,6 +14,7 @@ export const BUILT_IN_DASHBOARD_PAGE_PATHS: readonly string[] = [
   '/messages',
   '/attractap/nfc-cards',
   '/billing',
+  '/statistics',
   '/csv-export',
   '/users',
   '/attractap/readers',
@@ -40,6 +42,8 @@ export const BUILT_IN_DASHBOARD_WIDGET_IDS: readonly string[] = [
   'readers',
   'resources-in-use',
   'recently-used',
+  'my-usage',
+  'total-usage',
 ];
 
 type FrontendManifestList = 'dashboardPaths' | 'dashboardWidgets';
@@ -54,7 +58,7 @@ function isDeclaredByActivePlugin(list: FrontendManifestList, value: string): bo
   );
 }
 
-/** Whether a page path may be pinned: a built-in sidebar page, or one an active plugin lists in `dashboardPaths`. */
+/** Whether a page path may be pinned: a built-in page, or one an active plugin lists in `dashboardPaths`. */
 export function isPinnablePagePath(path: string): boolean {
   return BUILT_IN_DASHBOARD_PAGE_PATHS.includes(path) || isDeclaredByActivePlugin('dashboardPaths', path);
 }

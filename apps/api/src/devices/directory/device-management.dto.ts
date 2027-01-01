@@ -1,8 +1,13 @@
-import { DEVICE_ACTION_OUTCOMES, type DeviceActionOutcome, type DeviceReading } from '@attraccess/plugins-backend-sdk';
+import {
+  DEVICE_ACTION_OUTCOMES,
+  type DeviceActionOutcome,
+  type DeviceReading,
+  type DeviceText,
+} from '@attraccess/plugins-backend-sdk';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Transform } from 'class-transformer';
 import { IsBoolean, IsObject, IsOptional, IsString, MaxLength, MinLength } from 'class-validator';
-import { DeviceReadingDto } from './device-model.dto';
+import { DeviceReadingDto, DeviceTextDto } from './device-model.dto';
 
 export class RunDeviceActionDto {
   @ApiProperty({ description: 'The `key` of the part; `main` for a device without parts' })
@@ -39,6 +44,13 @@ export class DeviceActionRunDto {
 
   @ApiProperty({ type: String, nullable: true, description: 'A short code or a sentence that says why' })
   reason!: string | null;
+
+  @ApiProperty({
+    type: DeviceTextDto,
+    nullable: true,
+    description: 'The reason in both languages, if it is a sentence',
+  })
+  reasonText!: DeviceText | null;
 
   @ApiProperty({ description: 'How long it took, in milliseconds' })
   durationMs!: number;

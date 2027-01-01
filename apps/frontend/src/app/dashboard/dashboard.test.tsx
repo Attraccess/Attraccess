@@ -23,6 +23,7 @@ vi.mock('@attraccess/react-query-client/sdk', async (importOriginal) =>
 const state = vi.hoisted(() => ({
   pinnable: null as unknown as PinnablePages,
   toastError: vi.fn(),
+  isAuthenticated: true,
 }));
 
 vi.mock('@attraccess/plugins-frontend-ui', async (importOriginal) => ({
@@ -37,7 +38,12 @@ vi.mock('@attraccess/plugins-frontend-ui', async (importOriginal) => ({
 }));
 vi.mock('../../components/toastProvider', () => ({ useToastMessage: () => ({ error: state.toastError }) }));
 vi.mock('../../hooks/useAuth', () => ({
-  useAuth: () => ({ user: { id: 7 }, hasPermission: () => true, hasPermissionKey: () => true }),
+  useAuth: () => ({
+    user: { id: 7 },
+    isAuthenticated: state.isAuthenticated,
+    hasPermission: () => true,
+    hasPermissionKey: () => true,
+  }),
 }));
 vi.mock('./pinnablePagesContext', () => ({ usePinnablePages: () => state.pinnable }));
 vi.mock('../resources/usage/components/ResourceUsageSession', () => ({
@@ -80,6 +86,7 @@ beforeEach(() => {
   client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
   state.pinnable = { pages: [projects, messages], titleOf: () => undefined, isReady: true };
   state.toastError.mockReset();
+  state.isAuthenticated = true;
 });
 
 afterEach(() => {
@@ -214,6 +221,17 @@ describe('DashboardPage', () => {
   });
 });
 
+it('links the tile of a saved view, by its name, to the statistics with that view', async () => {
+  const statistics = { path: '/statistics', title: 'Statistics', icon: null, galleryGroup: 'other' };
+  state.pinnable = { ...state.pinnable, pages: [statistics] };
+  getPins().mockResolvedValue(
+    sdkResult([{ itemType: DashboardPinItemType.STATISTICS_VIEW, itemId: '4', viewName: 'Laser' }]),
+  );
+  renderAt('/dashboard', <DashboardPage />);
+
+  expect(await screen.findByRole('link', { name: 'Laser' })).toHaveAttribute('href', '/statistics?view=4');
+});
+
 it('tells the user when a pinned resource cannot be loaded', async () => {
   getPins().mockResolvedValue(
     sdkResult([{ itemType: DashboardPinItemType.RESOURCE, itemId: '5', resourceName: 'Lathe' }]),
@@ -226,10 +244,10 @@ it('tells the user when a pinned resource cannot be loaded', async () => {
 });
 
 describe('DashboardPinToggle', () => {
-  function renderToggle() {
+  function renderToggle(item = page('/projects')) {
     return render(
       <QueryClientProvider client={client}>
-        <DashboardPinToggle item={page('/projects')} />
+        <DashboardPinToggle item={item} />
       </QueryClientProvider>,
     );
   }
@@ -268,6 +286,20 @@ describe('DashboardPinToggle', () => {
     expect(update).toHaveBeenLastCalledWith(
       expect.objectContaining({ body: { kind: 'remove', item: page('/projects') } }),
     );
+  });
+
+  it('says that it pins the open view of the statistics', async () => {
+    const view = { itemType: DashboardPinItemType.STATISTICS_VIEW, itemId: '4' } as DashboardPinDto;
+    getPins().mockResolvedValue(sdkResult([]));
+    const update = updatePins().mockResolvedValue(sdkResult([view]));
+    renderToggle(view);
+
+    const toggle = await screen.findByRole('button', { name: 'Pin this view to the dashboard' });
+    await waitFor(() => expect(toggle).toBeEnabled());
+    await userEvent.click(toggle);
+
+    expect(await screen.findByRole('button', { name: 'Unpin this view from the dashboard' })).toBeInTheDocument();
+    expect(update).toHaveBeenCalledWith(expect.objectContaining({ body: { kind: 'add', item: view } }));
   });
 
   it('tells the user when the pin could not be saved', async () => {
@@ -312,6 +344,13 @@ describe('DashboardPinHeaderAccessory', () => {
   it('offers one pin toggle on a pinnable page', async () => {
     renderHeaderAt('/projects');
     expect(await screen.findAllByRole('button', { name: 'Pin to dashboard' })).toHaveLength(1);
+  });
+
+  it('offers no pin toggle to visitors who are not signed in', () => {
+    state.isAuthenticated = false;
+    renderHeaderAt('/projects');
+    expect(screen.getByRole('heading', { name: 'Page' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Pin to dashboard' })).toBeNull();
   });
 
   it.each(['/dashboard', '/', '/kiosk/companion', '/projects/4'])('offers no pin toggle on %s', async (path) => {

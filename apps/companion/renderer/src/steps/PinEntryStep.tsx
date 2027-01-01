@@ -7,11 +7,21 @@ interface Props {
   submitLabel: string;
   pinEntry: string;
   error: string;
+  isChecking: boolean;
   onPinEntryChange: (v: string) => void;
   onSubmit: () => void;
 }
 
-export function PinEntryStep({ title, description, submitLabel, pinEntry, error, onPinEntryChange, onSubmit }: Props) {
+export function PinEntryStep({
+  title,
+  description,
+  submitLabel,
+  pinEntry,
+  error,
+  isChecking,
+  onPinEntryChange,
+  onSubmit,
+}: Props) {
   return (
     <>
       <div>
@@ -23,7 +33,7 @@ export function PinEntryStep({ title, description, submitLabel, pinEntry, error,
         <Input placeholder={t('pin.placeholder')} />
         <FieldError>{error}</FieldError>
       </TextField>
-      <Button variant="primary" fullWidth onPress={onSubmit}>
+      <Button variant="primary" fullWidth isDisabled={isChecking || !pinEntry} onPress={onSubmit}>
         {submitLabel}
       </Button>
     </>

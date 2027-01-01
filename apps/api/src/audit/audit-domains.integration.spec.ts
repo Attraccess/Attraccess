@@ -19,6 +19,7 @@ import {
 } from '../plugin-system/audit/audit-registry';
 import { SettingsStoreService } from '../settings/settings-store.service';
 import { SettingsController } from '../settings/settings.controller';
+import { FirstTimeSetupMailService } from '../settings/first-time-setup-mail.service';
 import { SettingsAdministrationService } from '../settings/settings-administration.service';
 import { AuditQueryService } from './audit-query.service';
 import { PluginAuditHost } from './plugin-audit-host';
@@ -40,6 +41,7 @@ import {
 } from '../database/adapters/audit/audit-domain-scenarios.test-fixture';
 import { CORE_AUDIT_DOMAINS } from './policies/domains';
 import { AuditController } from './audit.controller';
+import { AuditPhotosService } from './photos/audit-photos.service';
 import { AuditService } from './audit.service';
 import { createTestAuditMetrics } from '../database/adapters/audit/audit.test-fixture';
 import { SessionPermissionSync } from '../users-and-auth/auth/sso/session-permission-sync';
@@ -101,7 +103,9 @@ describe('audit domains through migrated storage and the admin HTTP API', () => 
         { provide: AuditService, useValue: audit },
         { provide: AUDIT_RECORDER, useValue: audit },
         { provide: AuditQueryService, useFactory: () => new AuditQueryService(audit, store) },
+        { provide: AuditPhotosService, useValue: {} },
         SettingsAdministrationService,
+        { provide: FirstTimeSetupMailService, useValue: {} },
         {
           provide: SettingsService,
           useValue: settings,

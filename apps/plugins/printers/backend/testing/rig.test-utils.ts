@@ -29,6 +29,7 @@ import { SlicerSettings } from '../slicer/settings.service';
 import { Slicing } from '../slicer/slice.service';
 import { PrinterAdmin } from '../printers/admin.service';
 import { PrinterConnections } from '../printers/connections.service';
+import { PrinterErrorTexts } from '../printers/error-texts.service';
 import { PrinterHealth } from '../printers/health.service';
 import { PrinterStore } from '../printers/store';
 import { PrinterCounters } from '../prints/counters';
@@ -52,6 +53,8 @@ export class HostState {
   readonly maintainers = new Map<number, Set<number>>();
   /** resourceId -> users who may start it. */
   readonly starters = new Map<number, Set<number>>();
+  /** Resources whose sessions need a supervisor. */
+  supervised = new Set<number>();
   readonly hidden = new Set<number>();
   /** Users who may not see who uses a machine. */
   readonly noAttribution = new Set<number>();
@@ -80,6 +83,7 @@ export class PrinterRig {
   private readonly handlers = new Map<string, Set<(payload: never) => unknown>>();
 
   readonly store: PrinterStore;
+  readonly errorTexts: PrinterErrorTexts;
   readonly connections: PrinterConnections;
   readonly notifier: PrinterNotifier;
   readonly recorder: PrintRecorder;
@@ -115,7 +119,8 @@ export class PrinterRig {
     this.context = this.createContext();
     const clock = () => this.now;
     this.store = new PrinterStore(this.context);
-    this.connections = new PrinterConnections(this.context, this.store);
+    this.errorTexts = new PrinterErrorTexts(this.context, this.store, clock);
+    this.connections = new PrinterConnections(this.context, this.store, this.errorTexts);
     // Tests see every change at once.
     this.connections.quietMs = 0;
     const audit = new PrinterAudit(this.context);
@@ -140,7 +145,7 @@ export class PrinterRig {
     this.camera = new PrinterCamera(this.connections, clock);
     this.slicerSettings = new SlicerSettings(this.context, this.store);
     this.slicerClient = new SlicerClient(this.slicerSettings);
-    this.slicerProfiles = new SlicerProfiles(this.store, this.slicerClient);
+    this.slicerProfiles = new SlicerProfiles(this.store, this.slicerClient, clock);
     this.sliceProjects = new SliceProjects(this.context, this.store, this.slicerSettings, clock);
     this.slicePlates = new SlicePlates(this.store, this.sliceProjects, this.readiness, this.connections, clock);
     this.slicing = new Slicing(
@@ -318,6 +323,7 @@ export class PrinterRig {
         canSeeUsageAttribution: async (subject: PluginAccessPrincipal) => !host.noAttribution.has(idOf(subject)),
         canStart: async (subject: PluginAccessPrincipal, id: number) => ({
           allowed: host.starters.get(id)?.has(idOf(subject)) ?? false,
+          requiresSupervision: host.supervised.has(id),
         }),
         getActiveSessions: async (id: number) => host.sessions.filter((session) => session.resourceId === id),
       },

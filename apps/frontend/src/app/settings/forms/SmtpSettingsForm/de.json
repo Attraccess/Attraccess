@@ -1,6 +1,5 @@
 {
   "service": {
-    "none": "Deaktiviert",
     "smtp": "SMTP",
     "outlook": "Outlook 365"
   },
@@ -10,11 +9,13 @@
     },
     "host": {
       "label": "Host",
-      "description": "Hostname des SMTP-Servers."
+      "description": "Hostname des SMTP-Servers.",
+      "invalid": "Geben Sie den Hostnamen Ihres Mailservers ein."
     },
     "port": {
       "label": "Port",
-      "description": "Port des SMTP-Servers."
+      "description": "Port des SMTP-Servers.",
+      "invalid": "Geben Sie einen Port zwischen 1 und 65535 ein."
     },
     "secure": {
       "label": "TLS verwenden"
@@ -25,11 +26,13 @@
     },
     "pass": {
       "label": "Passwort",
-      "description": "Leer lassen, um das aktuelle Passwort beizubehalten."
+      "description": "Nur nötig, wenn Ihr Mailserver eine Anmeldung verlangt.",
+      "keep": "Leer lassen, um das aktuelle Passwort beizubehalten. Wenn Sie den Host ändern, geben Sie Benutzername und Passwort neu ein."
     },
     "from": {
       "label": "Absenderadresse",
-      "description": "Standard-Absenderadresse für ausgehende E-Mails."
+      "description": "Standard-Absenderadresse für ausgehende E-Mails.",
+      "invalid": "Geben Sie die Adresse ein, von der die E-Mails kommen."
     }
   },
   "actions": {
@@ -40,5 +43,56 @@
   "success": {
     "title": "Einstellungen gespeichert",
     "description": "Ihre Änderungen wurden übernommen."
+  },
+  "test": {
+    "recipient": {
+      "label": "Test-E-Mail senden an (optional)",
+      "description": "Probieren Sie die Werte oben aus, bevor Sie fortfahren. Es wird nichts gespeichert.",
+      "invalid": "Geben Sie eine gültige E-Mail-Adresse ein, zum Beispiel name@example.com."
+    },
+    "send": "Test-E-Mail senden",
+    "sending": "Wird gesendet…",
+    "success": {
+      "title": "Der Mailserver hat die Test-E-Mail angenommen",
+      "description": "Sie ist unterwegs an {{recipient}}. Prüfen Sie den Posteingang und den Spam-Ordner."
+    }
+  },
+  "failure": {
+    "SMTP_HOST_NOT_FOUND": {
+      "title": "Der Mailserver wurde nicht gefunden",
+      "description": "Prüfen Sie die Schreibweise des Hosts."
+    },
+    "SMTP_CONNECTION_REFUSED": {
+      "title": "Der Mailserver lehnt die Verbindung ab",
+      "description": "Prüfen Sie Host und Port, ob der Mailserver läuft und ob eine Firewall die Verbindung blockiert."
+    },
+    "SMTP_TIMEOUT": {
+      "title": "Der Mailserver antwortet nicht",
+      "description": "Prüfen Sie Host und Port und ob eine Firewall die Verbindung blockiert. Bei Port 465 muss „TLS verwenden“ eingeschaltet sein."
+    },
+    "SMTP_TLS_FAILED": {
+      "title": "Keine sichere Verbindung zum Mailserver",
+      "description": "Schalten Sie „TLS verwenden“ bei Port 465 ein und bei Port 587 aus. Wenn das stimmt, ist möglicherweise das Zertifikat des Mailservers ungültig."
+    },
+    "SMTP_LOGIN_REFUSED": {
+      "title": "Der Mailserver lehnt die Anmeldung ab",
+      "description": "Prüfen Sie Benutzername und Passwort. Manche Anbieter verlangen ein App-Passwort statt Ihres normalen Passworts."
+    },
+    "SMTP_SENDER_REFUSED": {
+      "title": "Der Mailserver lehnt die Absenderadresse ab",
+      "description": "Prüfen Sie die Absenderadresse. Die meisten Mailserver erlauben nur die Adresse des Kontos, mit dem Sie sich anmelden."
+    },
+    "SMTP_RECIPIENT_REFUSED": {
+      "title": "Der Mailserver lehnt den Empfänger ab",
+      "description": "Prüfen Sie die Adresse. Manche Mailserver senden nur nach einer Anmeldung an andere Domains: Geben Sie dann Benutzername und Passwort ein."
+    },
+    "SMTP_FAILED": {
+      "title": "Die E-Mail konnte nicht gesendet werden",
+      "description": "Prüfen Sie alle Werte. Das Protokoll des Attraccess-Servers zeigt die Antwort des Mailservers."
+    },
+    "tooMany": {
+      "title": "Zu viele Versuche",
+      "description": "Warten Sie etwa {{minutes}} Min. und versuchen Sie es dann erneut."
+    }
   }
 }

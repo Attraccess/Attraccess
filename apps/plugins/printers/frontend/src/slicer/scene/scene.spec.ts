@@ -4,10 +4,11 @@ import { PerspectiveCamera, Scene, type Mesh, type MeshLambertMaterial } from 't
 import { afterEach, expect, it, vi } from 'vitest';
 import * as geometry from '../../../../shared/slicer/geometry';
 import type { Placement } from '../../../../shared/slicer/types';
-import { plateObject, slicerContext } from '../../slicer.test-utils';
+import { plateObject, slicerNozzle } from '../../slicer.test-utils';
 import { hasOverhangs, placedBounds, placedSize, type DisplayMesh } from './meshData';
 import { pictureOf } from './picture';
-import { createPlateScene } from './plateScene';
+import { createPlateScene, type PlateTool } from './plateScene';
+import { shaded } from './shaded';
 import { createStage } from './stage';
 
 vi.mock('./stage', () => ({ createStage: vi.fn() }));
@@ -46,7 +47,7 @@ it('tells faces that hang in the air from those on the plate, anew for every ori
 });
 
 /** A plate seen from above with one flat object under the pointer at 50, 50. */
-function plate(layFlat: boolean) {
+function plate(tool: PlateTool | null = null) {
   const camera = new PerspectiveCamera(40, 1, 1, 2000);
   camera.position.set(40, 40, 400);
   camera.lookAt(40, 40, 0);
@@ -60,19 +61,21 @@ function plate(layFlat: boolean) {
     canvas,
     draw: vi.fn(),
     setOverlay: vi.fn(),
+    setInsets: vi.fn(),
+    lookAt: vi.fn(),
     picture: vi.fn(),
     dispose: vi.fn(),
   };
   vi.mocked(createStage).mockReturnValue(stage as never);
-  const events = { onSelect: vi.fn(), onChange: vi.fn() };
-  const scene = createPlateScene(document.createElement('div'), slicerContext.volume, events);
+  const events = { onSelect: vi.fn(), onChange: vi.fn(), onTurn: vi.fn(), onSize: vi.fn() };
+  const scene = createPlateScene(document.createElement('div'), slicerNozzle.volume, events);
   const state = {
     objects: [plateObject],
     meshes: new Map([['m1', meshOf(-30, -30, 0, 30, -30, 0, 0, 30, 0)]]),
     colors: new Map([['o1', ['#ff0000']]]),
     marked: new Set<string>(),
     selected: null,
-    layFlat,
+    tool,
   };
   scene.update(state);
   stage.scene.updateMatrixWorld();
@@ -85,7 +88,7 @@ function plate(layFlat: boolean) {
 }
 
 it('selects what is tapped, and nothing after the view was turned', () => {
-  const { events, pointer } = plate(false);
+  const { events, pointer } = plate();
   pointer('pointerdown', 50);
   pointer('pointerup', 52);
   expect(events.onSelect).toHaveBeenLastCalledWith('o1');
@@ -99,8 +102,23 @@ it('selects what is tapped, and nothing after the view was turned', () => {
   expect(events.onChange).not.toHaveBeenCalled();
 });
 
+it('tells the changes of one drag as one gesture, and the next drag as another', () => {
+  const { scene, state, events, pointer } = plate();
+  scene.update({ ...state, selected: 'o1' });
+  for (const [from, ...path] of [
+    [50, 60, 70],
+    [50, 40, 30],
+  ]) {
+    pointer('pointerdown', from);
+    path.forEach((at) => pointer('pointermove', at));
+    pointer('pointerup', path[1]);
+  }
+  const [a, b, c, d] = events.onChange.mock.calls.map(([, gesture]) => gesture);
+  expect([a === b, b === c, c === d]).toEqual([true, false, true]);
+});
+
 it('turns a tapped face onto the plate', () => {
-  const { events, pointer } = plate(true);
+  const { events, pointer } = plate('flat');
   pointer('pointerdown', 50);
   pointer('pointerup', 50);
   // The face looks up: half a turn brings it down.
@@ -108,7 +126,7 @@ it('turns a tapped face onto the plate', () => {
 });
 
 it('paints an object that does not fit red all over, and in its own colours again once it does', () => {
-  const { scene, state, stage } = plate(false);
+  const { scene, state, stage } = plate();
   const material = (stage.scene.children[0] as Mesh).material as MeshLambertMaterial;
   expect(material.vertexColors).toBe(true);
   scene.update({ ...state, marked: new Set(['o1']) });
@@ -122,8 +140,13 @@ it('paints an object that does not fit red all over, and in its own colours agai
   expect([material.vertexColors, material.color.getHexString()]).toEqual([true, 'ffffff']);
 });
 
+it('draws pure black and white a little less so, for light and shade to show the shape', () => {
+  expect([shaded('#000000').getHexString(), shaded('#ffffff').getHexString()]).toEqual(['2b2b2b', 'ebebeb']);
+  expect(shaded('#1f8a70').getHexString()).toBe('1f8a70');
+});
+
 it('takes objects off the scene that are off the plate', () => {
-  const { scene, state, stage } = plate(false);
+  const { scene, state, stage } = plate();
   expect(stage.scene.children).toHaveLength(1);
   scene.update({ ...state, objects: [] });
   expect(stage.scene.children).toHaveLength(0);

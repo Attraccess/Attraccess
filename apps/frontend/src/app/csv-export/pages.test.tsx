@@ -166,3 +166,9 @@ it('mounts nothing on the billing transactions page while the license loads', ()
   expect(screen.queryByTestId('denied')).toBeNull();
   expect(screen.queryByTestId('billing')).toBeNull();
 });
+
+it('leads from the landing page back to the statistics', () => {
+  renderAt('/csv-export');
+  fireEvent.click(screen.getByRole('button', { name: 'Go back' }));
+  expect(screen.getByTestId('location').textContent).toBe('/statistics');
+});

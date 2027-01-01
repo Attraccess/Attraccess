@@ -1,6 +1,6 @@
 # Overview
 
-<!-- llms-description: What Attraccess can do for a workshop, lab or production site, which parts it consists of, and how licensing and activation work. -->
+<!-- llms-description: What Attraccess can do for a workshop, lab or production site, which parts it consists of, and who may use it for free. -->
 
 Attraccess is a source-available platform for machine access control. It makes sure that only people who have been shown how to use a machine can switch it on, and it records every use. You run it on your own server and use it in the browser, on a computer, tablet or phone.
 
@@ -47,9 +47,9 @@ Attraccess is **source-available** under the [modified Prosperity Public License
 - **Own purposes only:** running or using Attraccess on behalf of or in place of another organization that could not use it for free itself, for example because it is too large, is not free.
 - **Forks and redistributed modifications** remain subject to the same license terms. Components with separate licenses retain those licenses.
 - **Continuity** – if the licensor stops business, stops offering commercial licenses or publishes no release and no security fix for 12 months, holders of a valid commercial license may keep using it and modify and maintain it for their own internal use without a new license. Source-code escrow with a neutral escrow agent can be agreed in the commercial contract.
-- **Plugins** fall under this license unless they ship their own. The **WAGO** and **Reservations** plugins have their own commercial license: they always need a paid license module (`wago`, `reservations`), the non-profit key does not unlock them, and there is no free trial period. The continuity right also covers them. See [License missing](plugins/installing-plugins.md#license-missing).
+- **Plugins** fall under this license unless they ship their own. The **WAGO** and **Reservations** plugins have their own commercial license: they always need a paid license module (`wago`, `reservations`), the free license does not cover them, and there is no free trial period. The continuity right also covers them. See [License missing](plugins/installing-plugins.md#license-missing).
 
-The linked `LICENSE.md` contains the full terms in German and takes precedence over this English summary. For licensing questions and integration support, contact [contact@attraccess.com](mailto:contact@attraccess.com).
+The linked `LICENSE.md` contains the full terms in German and takes precedence over this English summary. If you meet the conditions for free use, use the free license. Everyone else, please contact us, also for an evaluation, licensing questions and integration support: [contact@attraccess.com](mailto:contact@attraccess.com).
 
 ### Size limit for non-profits
 
@@ -79,20 +79,6 @@ All examples have legal proof of their non-profit status and use Attraccess for 
 | No    | Organization formed last month by merging two associations that had 10 employees each for years      |
 | No    | Small association that runs Attraccess for a large organization                                      |
 | No    | Association that grows past the limit again after it already used its transition                     |
-
-### Activation
-
-Attraccess needs a license, including for free installations. In the **License** step of the [Setup Wizard](setup/first-time-setup.md#step-3-license) you activate the free community license, enter a license key, or request a license that then [arrives by itself](installation/license-server.md#how-licenses-arrive). Later you add a key or the community license under **Settings → General → License keys**, and request a license from the notice administrators see while there is none.
-
-Several license keys can be combined: the installation gets every module of each valid key and the most generous usage limits (see [License keys](settings/overview.md#license-keys)). For example, a non-profit organization keeps the special key below and adds a commercial key for the Reservations plugin next to it.
-
-If you may use Attraccess for free, copy the following special key exactly after reviewing the license terms:
-
-```text
-I AM USING THIS SOFTWARE ONLY FOR NON-PROFIT AND COMPLY TO ALL TERMS OF THE LICENSE.md at https://github.com/Attraccess/Attraccess/blob/main/LICENSE.md
-```
-
-For an evaluation or any other use, request a license from [contact@attraccess.com](mailto:contact@attraccess.com).
 
 ## Next Steps
 

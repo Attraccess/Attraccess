@@ -170,6 +170,7 @@ Regeln:
 - Schreiben Sie die Einheit in `unit` und geben Sie den Wert in dieser Einheit an. Ein Zähler, der nur wächst, hat `cumulative: true`: Ein Absinken startet dann nie einen Flow.
 - `readable: true` nur, wenn sich das Gerät selbst nach dem Wert fragen lässt. Ohne die Angabe liefert Lesen den zuletzt gemeldeten Wert.
 - `attention` nennt, worum sich ein Administrator kümmern sollte, zum Beispiel eine leere Batterie, mit Schweregrad und einem `link`. Es erscheint bei der Ressource unter **Handlungsbedarf**. Verlinken Sie eine Seite von Attraccess, auf der es sich lösen lässt: die Geräteseite (`/devices/<Anbieter>/<ID>`), einen ihrer Tabs (`/devices/<Anbieter>/<ID>/<Tab>`) oder die Einstellungen.
+- `kind` sagt in ein, zwei Wörtern und in beiden Sprachen, was das Gerät ist, zum Beispiel `{ en: 'Lamp', de: 'Lampe' }`. Es steht hinter dem Namen Ihres Plugins.
 - `removable: true` lässt die Geräteseite **Löschen** anbieten, `renamable: true` ein Namensfeld unter **Einstellungen**. Ohne sie bietet die Seite beides nicht an. Die zugehörigen Methoden des Anbieters werden dann aufgerufen, siehe [Umbenennen und löschen](#umbenennen-und-löschen).
 - Für das Gerät selbst gibt es keinen `link`: Die Seite hat Attraccess.
 - `health` ist `reachable`, `sleeping`, `stale`, `unreachable`, `faulted` oder `unknown`. Verwenden Sie nur, was zutrifft.
@@ -358,6 +359,7 @@ Attraccess prüft die Angaben gegen Ihre Beschreibung, bevor es `execute` aufruf
 | `unreachable` | Nicht gesendet, weil das Gerät nicht erreichbar war                                         |
 
 - `reason` ist ein kurzer, gleichbleibender Code oder ein Satz, `data` die Antwort des Geräts. Beides landet im Flow und in seinem Protokoll. Schreiben Sie dort nie Geheimnisse hinein.
+- `reasonText` (`{ en, de }`) ist der Satz aus `reason` in beiden Sprachen. Die Geräteseite zeigt ihn in der Sprache der Person. Füllen Sie `reason` trotzdem: Das Flow-Protokoll und ältere Versionen von Attraccess lesen nur dieses Feld.
 - Ein abgelehntes Promise heißt: unbekannt, was passiert ist.
 - `executionId` benennt genau diese eine Ausführung. Läuft ein Knoten noch einmal, etwa in einer Schleife, bekommt er eine neue. Senden Sie sie mit, wenn das Gerät eine doppelt empfangene Nachricht erkennen kann, und senden Sie selbst eine Aktion nie zweimal.
 - `origin` ist `flow`, `test` (jemand hat die Aktion auf der Geräteseite ausprobiert) oder `restore` (siehe [`sets`](#zustände-die-wiederhergestellt-werden)). `flow` nennt Durchlauf und Knoten für Ihr eigenes Protokoll.

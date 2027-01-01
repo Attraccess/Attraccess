@@ -3,13 +3,17 @@ import { join } from 'node:path';
 import { BUILT_IN_DASHBOARD_PAGE_PATHS, BUILT_IN_DASHBOARD_WIDGET_IDS } from './dashboard-items';
 
 describe('BUILT_IN_DASHBOARD_PAGE_PATHS', () => {
-  it('lists exactly the internal pages of the frontend sidebar', () => {
-    const navigation = readFileSync(join(__dirname, '../../../frontend/src/app/layout/sidebar/navigation.tsx'), 'utf8');
-    const sidebarPaths = [...navigation.matchAll(/path: '(\/[^']*)'/g)].map(([, path]) => path);
+  it('lists exactly the internal pages of the frontend sidebar and the unlisted pinnable pages', () => {
+    const pathsIn = (file: string) => {
+      const source = readFileSync(join(__dirname, '../../../frontend/src/app', file), 'utf8');
+      return [...source.matchAll(/path: '(\/[^']*)'/g)].map(([, path]) => path);
+    };
+    const sidebarPaths = pathsIn('layout/sidebar/navigation.tsx').filter((path) => path !== '/dashboard');
+    const unlistedPaths = pathsIn('dashboard/unlistedPinnablePages.ts');
 
-    expect([...BUILT_IN_DASHBOARD_PAGE_PATHS].sort()).toEqual(
-      sidebarPaths.filter((path) => path !== '/dashboard').sort(),
-    );
+    expect(unlistedPaths).toContain('/csv-export');
+    expect(sidebarPaths).not.toContain('/csv-export');
+    expect([...BUILT_IN_DASHBOARD_PAGE_PATHS].sort()).toEqual([...sidebarPaths, ...unlistedPaths].sort());
   });
 });
 

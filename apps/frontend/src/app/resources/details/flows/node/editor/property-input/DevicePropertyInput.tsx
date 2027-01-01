@@ -12,6 +12,7 @@ import {
 import { useMemo, useState } from 'react';
 import { useTranslationState, type TFunction } from '@attraccess/plugins-frontend-ui';
 import { AwaitedDeviceThumbnail } from '../../../../../../devices/shared/AwaitedDeviceThumbnail';
+import { useDeviceKind } from '../../../../../../devices/shared/useDeviceKind';
 import { useProviderName } from '../../../../../../devices/shared/useProviderName';
 import { localizeProperty } from './control-kinds/localizeProperty';
 import type { DeviceChoice, Property } from './ScalarPropertyInputs';
@@ -56,6 +57,7 @@ export function DevicePropertyInput(props: Readonly<Props>) {
   const [isOpen, setIsOpen] = useState(false);
   const devices = useMemo(() => schema.devices ?? [], [schema.devices]);
   const nameOf = useProviderName();
+  const kindOf = useDeviceKind();
   const groups = useMemo(() => groupByProvider(devices, nameOf), [devices, nameOf]);
   const label = schema.title ?? t('nodes.deviceFields.deviceId');
 
@@ -100,7 +102,7 @@ export function DevicePropertyInput(props: Readonly<Props>) {
                 <span className="flex min-w-0 items-center gap-2">
                   <AwaitedDeviceThumbnail picture={selected.picture} size="xs" />
                   {/* Wraps: a line that cannot break would widen the whole form to the length of the name. */}
-                  <span className="min-w-0 wrap-anywhere">{`${selected.title} · ${nameOf(selected)}`}</span>
+                  <span className="min-w-0 wrap-anywhere">{`${selected.title} · ${kindOf(selected)}`}</span>
                 </span>
               );
             }
@@ -134,10 +136,11 @@ export function DevicePropertyInput(props: Readonly<Props>) {
                   <ListBox.Item
                     key={keyOf(device)}
                     id={keyOf(device)}
-                    textValue={[device.title, nameOf(device)].filter(Boolean).join(' ')}
+                    textValue={[device.title, nameOf(device), device.kind?.[language]].filter(Boolean).join(' ')}
                   >
                     <AwaitedDeviceThumbnail picture={device.picture} size="xs" />
                     <Label>{device.title}</Label>
+                    {device.kind && <Description>{device.kind[language]}</Description>}
                     <ListBox.ItemIndicator />
                   </ListBox.Item>
                 ))}

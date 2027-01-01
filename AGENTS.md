@@ -113,6 +113,8 @@ Flags:
   3D Printers plugin. It runs in Docker; the first start builds the image (about 2 GB). To run it from source instead,
   set `SLICER_ORCA_PATH` (the `AppRun` of an extracted OrcaSlicer AppImage) and `SLICER_PROFILES_DIR`
   (`resources/profiles` of OrcaSlicer's source, same version) in the environment
+- `pnpm serve --with-wago-runtime` — also rebuild the WAGO CC100 runtime (Docker Buildx with ARMv7), install it into the
+  API's storage and install the WAGO plugin; needed again only after runtime changes
 - `pnpm serve --with-plugin=<name>[,<name>]` — build and install plugins from `apps/plugins` before the API starts
 - `pnpm serve --tui` asks interactively what to include; agents should pass flags (the picker needs a terminal)
 

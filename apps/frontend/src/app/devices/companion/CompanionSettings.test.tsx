@@ -146,6 +146,15 @@ it.each([
   expect(screen.queryByText('Update available') !== null).toBe(isOutdated);
 });
 
+it('shows the version of an iPad without comparing it: the server has no app for it', () => {
+  state.pc = pc({ platform: 'ipados', appVersion: '1.0.0' });
+  state.latest = '2.0.0';
+  render(card());
+  expect(screen.getByText('1.0.0')).toBeInTheDocument();
+  expect(screen.queryByText('Update available')).toBeNull();
+  expect(state.askVersions).not.toHaveBeenCalled();
+});
+
 it('does not ask for the newest version without the permission for it', () => {
   state.latest = '2.0.0';
   state.mayManageSettings = false;
@@ -160,8 +169,59 @@ it('does not ask for the newest version without the permission for it', () => {
 it('says when the PC could not be loaded, but keeps what it knows', () => {
   Object.assign(state, { pc: undefined, isError: true });
   const view = render(card());
-  expect(screen.getByText('The settings of this PC could not be loaded')).toBeInTheDocument();
+  expect(screen.getByText('The settings of this device could not be loaded')).toBeInTheDocument();
   state.pc = pc();
   view.rerender(card());
   expect(seconds()).toBeInTheDocument();
+});
+
+const ipad = (photos: object = {}, patch: object = {}) =>
+  pc({
+    platform: 'ipados',
+    cameraAccess: 'allowed',
+    pinPhotoSettings: { allowed: true, recorded: true, chosen: null, notice: true, ...photos },
+    ...patch,
+  });
+const photos = () => screen.getByRole('switch', { name: /^Take photos after a wrong PIN/ });
+
+it('switches photos after a wrong PIN on and off for an iPad, and says when nobody chose yet', async () => {
+  state.pc = ipad();
+  const view = render(card());
+  expect(photos()).not.toBeChecked();
+  expect(screen.getByText('Not chosen yet: this iPad takes no photos.')).toBeInTheDocument();
+  await userEvent.click(photos());
+  expect(state.save).toHaveBeenLastCalledWith({ path: { id: 7 }, body: { pinPhotos: true } });
+  expect(state.success).toHaveBeenCalledWith({ title: 'Photos after a wrong PIN saved' });
+  expect(state.refetch).toHaveBeenCalled();
+  state.pc = ipad({ chosen: true });
+  view.rerender(card());
+  expect(photos()).toBeChecked();
+  expect(screen.queryByText(/^Not chosen yet/)).toBeNull();
+  state.save.mockRejectedValue(new Error('No connection'));
+  await userEvent.click(photos());
+  expect(state.save).toHaveBeenLastCalledWith({ path: { id: 7 }, body: { pinPhotos: false } });
+  expect(state.error).toHaveBeenCalledWith({ title: 'The choice could not be saved', description: 'No connection' });
+});
+
+it.each([
+  [{ allowed: false, chosen: true }, 'denied', /allows no photos on iPads/],
+  [{ recorded: false, chosen: true }, 'denied', /does not record what happens on devices/],
+  [{ chosen: true }, 'denied', /Allow it in the Settings app of the iPad/],
+  [{ chosen: true }, 'undecided', /has not asked for the camera yet/],
+  [{ chosen: true }, 'none', /no camera the app can use/],
+  [{ chosen: true }, 'allowed', null],
+  [{ chosen: true }, null, null],
+  [{ chosen: false }, 'denied', null],
+])('with %o and the camera %s says what keeps an iPad from taking photos', (settings, cameraAccess, text) => {
+  state.pc = ipad(settings, { cameraAccess });
+  const { container } = render(card());
+  const alerts = container.querySelectorAll('[data-slot="alert-description"], .alert__description');
+  expect(alerts).toHaveLength(text ? 1 : 0);
+  if (text) expect(screen.getByText(text)).toBeInTheDocument();
+});
+
+it('offers no photos for a PC', () => {
+  state.pc = pc({ pinPhotoSettings: null });
+  render(card());
+  expect(screen.queryByRole('switch')).toBeNull();
 });

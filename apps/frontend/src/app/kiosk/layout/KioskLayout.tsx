@@ -69,7 +69,7 @@ export function KioskLayout({ children }: PropsWithChildren) {
       <KioskScreensaver enabled={!isAuthenticated && !logoutPending} />
       <div className="min-h-full flex flex-col">
         {autoLogoffSeconds && remaining !== null && <AutoLogoffBar fraction={remaining / autoLogoffSeconds} />}
-        {(isAuthenticated || logoutPending) && (
+        {isAuthenticated || logoutPending ? (
           <div className="sticky top-0 z-40 flex items-start justify-between gap-4 bg-background p-3">
             <div className="flex min-w-0 flex-col gap-1 max-w-[65vw]">
               <div className="flex flex-wrap gap-2">
@@ -91,6 +91,10 @@ export function KioskLayout({ children }: PropsWithChildren) {
                 {canLogoutEverywhere ? logoutProviderNotice : logoutUnavailableReason}
               </p>
             </div>
+            <ThemeToggle />
+          </div>
+        ) : (
+          <div className="flex justify-end px-3 pb-3 pt-[calc(0.75rem+var(--page-top-inset))]">
             <ThemeToggle />
           </div>
         )}

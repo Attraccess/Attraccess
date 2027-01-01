@@ -148,6 +148,7 @@
       "noRpcService": "Dieses Gerät bietet Shellys Bluetooth-RPC-Dienst nicht an. Gen1-Geräte tun das nie. Aktivieren Sie bei manchen Gen2-Firmwares „RPC über Bluetooth“ in der Weboberfläche des Geräts. Andernfalls verbinden Sie es über seinen eigenen Access Point mit dem WLAN und fügen Sie es dann über „Adresse eingeben“ hinzu.",
       "adapterOff": "Bluetooth ist an diesem Computer ausgeschaltet oder nicht vorhanden. Schalten Sie es ein und versuchen Sie es erneut.",
       "linkLost": "Die Bluetooth-Verbindung konnte nicht hergestellt werden. Gehen Sie näher an das Gerät heran und versuchen Sie es erneut.",
+      "timeout": "Das Gerät hat über Bluetooth nicht geantwortet. Schließen Sie andere Apps, die mit ihm verbunden sein könnten, etwa die Shelly-App, trennen Sie den Shelly einige Sekunden vom Strom und versuchen Sie es dann erneut.",
       "generic": "Die Kommunikation mit dem Gerät über Bluetooth ist fehlgeschlagen."
     },
     "device": {

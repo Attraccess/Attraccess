@@ -58,14 +58,14 @@ Außerdem können Sie [eine ganze Gruppe ausblenden](resources/resource-groups.m
 
 Eine [Rolle](user-management/permissions.md) wie **Ressourcen-Verwalter** gibt Personen diese Rechte:
 
-| Berechtigung                        | Erlaubt                                                                           |
-| ----------------------------------- | --------------------------------------------------------------------------------- |
-| **Ressourcen erstellen**            | Ressourcen anlegen                                                                |
-| **Ressourcen bearbeiten**           | Einstellungen, Dokumentation, Gruppen und Formulare ändern; jede Ressource nutzen |
-| **Ressourcen löschen**              | Ressourcen löschen                                                                |
-| **Ressourcen-Zugriff verwalten**    | Einweisungen, Einweiser und Wartende verwalten                                    |
-| **Ressourcen-Wartung verwalten**    | Die Wartung aller Ressourcen verwalten                                            |
-| **Ressourcen-Berichte exportieren** | Den [CSV-Export](resources/csv-export.md) nutzen                                  |
+| Berechtigung                        | Erlaubt                                                                                                |
+| ----------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| **Ressourcen erstellen**            | Ressourcen anlegen                                                                                     |
+| **Ressourcen bearbeiten**           | Einstellungen, Dokumentation, Gruppen und Formulare ändern; jede Ressource nutzen                      |
+| **Ressourcen löschen**              | Ressourcen löschen                                                                                     |
+| **Ressourcen-Zugriff verwalten**    | Einweisungen, Einweiser und Wartende verwalten                                                         |
+| **Ressourcen-Wartung verwalten**    | Die Wartung aller Ressourcen verwalten                                                                 |
+| **Ressourcen-Berichte exportieren** | Die [Statistik](resources/statistics.md) aller sehen, den [CSV-Export](resources/csv-export.md) nutzen |
 
 ## Siehe auch
 

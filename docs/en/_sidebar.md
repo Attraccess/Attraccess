@@ -59,6 +59,7 @@
   - [Maintenance](resources/maintenance.md)
   - [Usage Tracking](resources/usage-tracking.md)
   - [CSV Export](resources/csv-export.md)
+  - [Statistics](resources/statistics.md)
 
 - **Forms**
   - [Overview](forms/overview.md)
@@ -92,6 +93,7 @@
   - [HTTP Devices](devices/http-devices.md)
   - [MQTT Devices](devices/mqtt-devices.md)
   - [Companion PCs](devices/companion.md)
+  - [Companion for iPad](devices/companion-ipad.md)
   - [MQTT](devices/mqtt/overview.md)
   - [MQTT Server Setup](devices/mqtt/server-setup.md)
   - [MQTT Message Explorer](devices/mqtt/message-explorer.md)

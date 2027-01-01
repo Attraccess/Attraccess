@@ -42,7 +42,7 @@
   "noTarget": "Kein Ziel",
   "enabled": "Protokollierung aktiv",
   "disabled": "Protokollierung pausiert",
-  "retainedDays": "Tage Aufbewahrung",
+  "retainedDays": "Aufbewahrung in Tagen: {{days}}",
   "unknownSettings": "Protokolleinträge sind schreibgeschützt",
   "eventDetails": "Ereignisdetails",
   "whatChanged": "Änderungen",
@@ -238,6 +238,13 @@
     "device.state_restored": "Gerät nach einer Unterbrechung wiederhergestellt",
     "device.interruption_updated": "Geräteeinstellung „Nach einer Unterbrechung“ geändert",
     "device.renamed": "Gerät umbenannt",
+    "device.pin_entered": "PIN eingegeben",
+    "device.pin_opened": "Gerät mit der PIN geöffnet",
+    "device.pin_handed_back": "Gerät an den Server zurückgegeben",
+    "device.pin_changed": "PIN geändert",
+    "device.set_up_again": "Registrierung am Gerät entfernt",
+    "device.pin_quit": "App mit der PIN beendet",
+    "device.pin_photos_updated": "Fotos nach falscher PIN geändert",
     "device.picture_removed": "Gerätebild entfernt",
     "device.picture_uploaded": "Gerätebild hochgeladen",
     "device.deleted": "Gerät gelöscht",
@@ -554,7 +561,15 @@
     "formSkipped": "Formular übersprungen",
     "users": "Benutzer dieses Anbieters",
     "roleHandling": "Umgang mit den Rollen",
-    "administratorKept": "Administratorrolle behalten (letzter Administrator)"
+    "administratorKept": "Administratorrolle behalten (letzter Administrator)",
+    "deviceProvider": "Geräteart",
+    "wrongTries": "Falsche PINs in Folge",
+    "purpose": "Wofür die PIN war",
+    "entriesLost": "Frühere Einträge, die am Gerät verloren gingen",
+    "pinPhotos": "Fotos nach falscher PIN",
+    "happenedAt": "Passiert",
+    "before.pinPhotos": "Fotos nach falscher PIN vorher",
+    "after.pinPhotos": "Fotos nach falscher PIN nachher"
   },
   "fieldValues": {
     "twoFactorPolicy": {
@@ -648,6 +663,19 @@
     },
     "administratorKept": {
       "yes": "Ja"
+    },
+    "deviceProvider": {
+      "companion": "Companion"
+    },
+    "purpose": {
+      "settings": "Einstellungen öffnen",
+      "override": "Gerät öffnen",
+      "quit": "App beenden"
+    },
+    "pinPhotos": {
+      "not_chosen": "Noch nicht gewählt",
+      "yes": "Ja",
+      "no": "Nein"
     }
   },
   "eventType": "Ereignistyp",
@@ -659,6 +687,8 @@
     "audit.domains": "Protokollierte Aktivitätsbereiche",
     "audit.plugin_domains_disabled": "Nicht protokollierte Plugin-Bereiche",
     "audit.retention_days": "Aufbewahrungsfrist des Audit-Protokolls",
+    "audit.pin_photos_allowed": "iPads dürfen nach falscher PIN Fotos machen",
+    "audit.pin_photos_notice": "Hinweis auf Fotos auf dem PIN-Bildschirm",
     "app.url": "Anwendungs-URL",
     "app.publicInternetUrl": "Öffentliche Anwendungs-URL",
     "smtp.service": "E-Mail-Dienst",
@@ -706,5 +736,41 @@
     "metrics.toggles.sse": "Metriken der Live-Aktualisierung",
     "metrics.toggles.flow": "Metriken der Ressourcenabläufe"
   },
-  "clearDate": "Datum löschen"
+  "clearDate": "Datum löschen",
+  "pinPhotos": {
+    "title": "Fotos auf iPads",
+    "description": "Nach einer falschen PIN kann ein iPad ein Foto mit der vorderen und eines mit der hinteren Kamera machen. Sie schalten das für jedes iPad einzeln ein: bei der Einrichtung oder auf seiner Seite unter „Geräte“. Die Fotos gehören zum Audit-Eintrag: Alle, die das Audit-Protokoll lesen dürfen, sehen sie, und sie werden zusammen mit dem Eintrag gelöscht.",
+    "allowed": "Fotos nach falscher PIN erlauben",
+    "allowedHint": "Ist das aus, macht kein iPad Fotos, egal was für das iPad eingestellt ist. Bereits eingetroffene Fotos bleiben.",
+    "notice": "Hinweis auf dem PIN-Bildschirm anzeigen",
+    "noticeHint": "Ein iPad, das Fotos macht, sagt das unter dem PIN-Feld.",
+    "noNotice": "Die App sagt dann nichts über die Fotos. Informieren Sie die Menschen auf anderem Weg, zum Beispiel mit einem Schild.",
+    "responsibility": "Auf den Fotos können auch Personen sein, die nur in der Nähe stehen. Sie sind dafür verantwortlich, die Menschen zu informieren und eine Rechtsgrundlage für die Fotos zu haben."
+  },
+  "photos": {
+    "title": "Fotos",
+    "sign": "Mit Fotos",
+    "front": "Vordere Kamera",
+    "back": "Hintere Kamera",
+    "alt": "Foto nach falscher PIN: {{camera}}",
+    "enlarge": "Vergrößern: {{camera}}",
+    "waiting": "Dieses Foto ist noch nicht eingetroffen. Aktualisieren Sie das Audit-Protokoll, um es zu sehen.",
+    "loadError": "Das Foto konnte nicht geladen werden.",
+    "reasons": {
+      "no_permission": "Kein Foto: Die App darf die Kamera nicht verwenden.",
+      "no_camera": "Kein Foto: Das iPad hat diese Kamera nicht.",
+      "in_use": "Kein Foto: Die Kamera wurde gerade verwendet.",
+      "app_closed": "Kein Foto: Die App wurde geschlossen.",
+      "limit_reached": "Kein Foto: Die Höchstzahl an Fotos war erreicht.",
+      "still_capturing": "Kein Foto: Die Fotos des Versuchs davor wurden noch gemacht.",
+      "too_slow": "Kein Foto: Die Kamera hat zu lange gebraucht.",
+      "failed": "Kein Foto: Fehler bei der Kamera oder der Datei.",
+      "switched_off": "Kein Foto: Fotos wurden ausgeschaltet, bevor es eintraf.",
+      "never_arrived": "Das Foto ist nie eingetroffen.",
+      "file_missing": "Die Datei dieses Fotos fehlt auf dem Server."
+    }
+  },
+  "receivedAt": "Eingetroffen",
+  "happenedAt": "Passiert",
+  "arrivedLate": "Passiert {{time}}, später eingetroffen"
 }

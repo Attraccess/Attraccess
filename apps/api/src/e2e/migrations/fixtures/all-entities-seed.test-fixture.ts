@@ -7,6 +7,7 @@ import { migrationIdentityNotificationSeeds } from './seeds/identity-notificatio
 import { migrationMcpOAuthSeeds } from './seeds/mcp-oauth.test-fixture';
 import { migrationMaintenanceSeeds } from './seeds/maintenance.test-fixture';
 import { migrationMembershipFormSeeds } from './seeds/membership-form.test-fixture';
+import { migrationPinAuditSeeds } from './seeds/pin-audit.test-fixture';
 import { migrationReaderSeeds } from './seeds/reader.test-fixture';
 import { migrationScadaSeeds } from './seeds/scada.test-fixture';
 import { migrationSecureBootSeeds } from './seeds/secure-boot.test-fixture';
@@ -43,6 +44,7 @@ export async function seedAllEntities(dataSource: DataSource): Promise<void> {
   await migrationMcpOAuthSeeds(dataSource, seedTag, primaryUser);
   await migrationScadaSeeds(dataSource, seedTag, resource);
   await migrationCustomDeviceSeeds(dataSource, seedTag);
+  await migrationPinAuditSeeds(dataSource);
 }
 
 /** Names of the entities whose table holds no row: the seed must reach every table the backup has to carry. */

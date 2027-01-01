@@ -17,7 +17,7 @@ import { PrinterStore } from './store';
 function errorOf(snapshot: PrinterSnapshot): string | null {
   const fault = snapshot.faults.find((item) => item.severity === 'serious');
   if (!fault && snapshot.state !== 'error') return null;
-  return fault?.text ?? 'the printer reports an error';
+  return fault?.text.en ?? 'the printer reports an error';
 }
 
 /** How often what is stored is compared with what is true: another API instance may have written it, or stopped. */
