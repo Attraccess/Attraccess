@@ -59,6 +59,7 @@
   - [Maintenance](resources/maintenance.md)
   - [Usage Tracking](resources/usage-tracking.md)
   - [CSV Export](resources/csv-export.md)
+  - [Statistics](resources/statistics.md)
 
 - **Forms**
   - [Overview](forms/overview.md)

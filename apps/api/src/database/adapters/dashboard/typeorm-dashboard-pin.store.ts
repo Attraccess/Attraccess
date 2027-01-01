@@ -1,7 +1,7 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { InjectDataSource } from '@nestjs/typeorm';
 import type { StoredDashboardPin } from '@attraccess/application-models';
-import { DashboardPin, Resource, User } from '@attraccess/database-entities';
+import { DashboardPin, Resource, StatisticsSavedView, User } from '@attraccess/database-entities';
 import { DataSource, EntityManager, In } from 'typeorm';
 import type { DashboardPinStore } from '../../../dashboard/dashboard-pin-store.port';
 import { UNIT_OF_WORK, type TransactionScope, type UnitOfWork } from '../../unit-of-work';
@@ -38,11 +38,24 @@ export class TypeOrmDashboardPinStore implements DashboardPinStore {
     }
   }
 
-  async deleteResourcePins(userId: number, resourceIds: string[], scope: TransactionScope): Promise<void> {
-    if (!resourceIds.length) return;
+  async deletePins(
+    userId: number,
+    itemType: StoredDashboardPin['itemType'],
+    itemIds: string[],
+    scope: TransactionScope,
+  ): Promise<void> {
+    if (!itemIds.length) return;
     await managerFor(this.source, this.uow, scope)
       .getRepository(DashboardPin)
-      .delete({ userId, itemType: 'resource', itemId: In(resourceIds) });
+      .delete({ userId, itemType, itemId: In(itemIds) });
+  }
+
+  async viewNames(userId: number, viewIds: number[]): Promise<Map<number, string>> {
+    if (!viewIds.length) return new Map();
+    const views = await this.source
+      .getRepository(StatisticsSavedView)
+      .find({ select: { id: true, name: true }, where: { userId, id: In(viewIds) } });
+    return new Map(views.map(({ id, name }) => [id, name]));
   }
 
   async resourceNames(resourceIds: number[]): Promise<Map<number, string>> {

@@ -1,7 +1,10 @@
 import { ComponentType } from 'react';
 import type { DashboardWidgetRenderProps } from '@attraccess/plugins-frontend-sdk';
+import type { SystemPermission } from '@attraccess/shared';
 import {
   ActivityIcon,
+  ChartColumnIcon,
+  ChartNoAxesCombinedIcon,
   CreditCardIcon,
   DatabaseIcon,
   HistoryIcon,
@@ -17,10 +20,12 @@ import { BuiltInGalleryGroupId } from './groups';
 import { BuiltInWidgetId } from './ids';
 import { MessagesUnreadChip, MessagesWidget } from './MessagesWidget';
 import { MySessionsWidget } from './MySessionsWidget';
+import { MyUsageWidget } from './MyUsageWidget';
 import { ReadersWidget } from './ReadersWidget';
 import { RecentlyUsedWidget } from './RecentlyUsedWidget';
 import { ResourcesInUseWidget } from './ResourcesInUseWidget';
 import { ResourcesWidget } from './ResourcesWidget';
+import { TotalUsageWidget } from './TotalUsageWidget';
 import { UnverifiedUsersChip, UsersWidget } from './UsersWidget';
 import type { HeaderExtraProps } from './widgetsContext';
 
@@ -29,6 +34,10 @@ export interface BuiltInWidget {
   icon: ComponentType<LucideProps>;
   /** The page the widget stands for and its header links to. It is offered to users who may open it, license included. */
   page: string;
+  /** Needed on top of the page: the widget shows what only some viewers of the page may see. */
+  permission?: SystemPermission;
+  /** The query the header link opens the page with. */
+  search?: (viewer: { id: number; canSeeOthers: boolean }) => string;
   group: BuiltInGalleryGroupId;
   sizes: TileSize[];
   defaultSize: TileSize;
@@ -90,6 +99,27 @@ export const BUILT_IN_WIDGETS: readonly BuiltInWidget[] = [
     defaultSize: 'medium',
     hasFields: true,
     Body: ResourcesWidget,
+  },
+  {
+    id: 'my-usage',
+    icon: ChartColumnIcon,
+    page: '/statistics',
+    search: ({ id, canSeeOthers }) => `period=thisYear${canSeeOthers ? `&users=${id}` : ''}`,
+    group: 'resources',
+    sizes: ALL_SIZES,
+    defaultSize: 'medium',
+    Body: MyUsageWidget,
+  },
+  {
+    id: 'total-usage',
+    icon: ChartNoAxesCombinedIcon,
+    page: '/statistics',
+    permission: 'resources.reports.export',
+    search: () => 'period=thisYear',
+    group: 'resources',
+    sizes: ALL_SIZES,
+    defaultSize: 'medium',
+    Body: TotalUsageWidget,
   },
   {
     id: 'users',

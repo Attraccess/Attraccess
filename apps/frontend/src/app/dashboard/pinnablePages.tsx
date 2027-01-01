@@ -15,6 +15,7 @@ import { useLicensedModules } from '../../components/licenseRefusal/useLicensedM
 import sidebarDe from '../layout/sidebar.de.json';
 import sidebarEn from '../layout/sidebar.en.json';
 import { PinnablePage, PinnablePages, PinnablePagesContext } from './pinnablePagesContext';
+import { UNLISTED_PINNABLE_PAGES } from './unlistedPinnablePages';
 import { GALLERY_GROUP_BY_SIDEBAR_KEY, pluginGalleryGroupId } from './widgets/groups';
 
 const DASHBOARD_PATH = '/dashboard';
@@ -43,7 +44,8 @@ function builtInPages(items: (SidebarItem | SidebarItemGroup)[], prefix: string,
 
 /**
  * The pages a user can pin, built from the same registry and access checks as the sidebar: built-in sidebar entries
- * (license and route permissions applied) and plugin sidebar entries whose plugin lists them in `dashboardPaths`.
+ * (license and route permissions applied), the unlisted built-in pages and plugin sidebar entries whose plugin lists
+ * them in `dashboardPaths`.
  */
 function useComputedPinnablePages(): PinnablePages {
   const { t } = useTranslations({ en: sidebarEn, de: sidebarDe });
@@ -76,9 +78,16 @@ function useComputedPinnablePages(): PinnablePages {
       ];
     });
 
-    const known = [...builtInPages(SIDEBAR_ITEMS, '', t), ...builtInPages(endItems, 'endItems.', t), ...pluginPages];
+    const unlisted = builtInPages(UNLISTED_PINNABLE_PAGES, '', t);
+    const known = [
+      ...builtInPages(SIDEBAR_ITEMS, '', t),
+      ...unlisted,
+      ...builtInPages(endItems, 'endItems.', t),
+      ...pluginPages,
+    ];
     const pages = [
       ...builtInPages(licensedItems, '', t),
+      ...unlisted,
       ...builtInPages(endItems, 'endItems.', t),
       ...pluginPages,
     ].filter(showNavItem);

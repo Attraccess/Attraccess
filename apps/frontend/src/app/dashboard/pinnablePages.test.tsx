@@ -70,6 +70,12 @@ describe('PinnablePagesProvider', () => {
     expect(paths().every((path) => path.startsWith('/'))).toBe(true);
   });
 
+  it('keeps offering the CSV export, which has no sidebar entry, to those who may open it', () => {
+    expect(render().pages.find((page) => page.path === '/csv-export')).toMatchObject({ title: 'CSV Export' });
+    state.denied.add('/csv-export');
+    expect(paths()).not.toContain('/csv-export');
+  });
+
   it('leaves out pages of modules the license does not include', () => {
     expect(paths()).not.toContain('/billing');
     state.license = { valid: true, modules: ['billing'] };
