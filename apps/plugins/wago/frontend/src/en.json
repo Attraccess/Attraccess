@@ -4,7 +4,7 @@
     "status": "Status",
     "setupPending": "Setup pending",
     "attention": "Needs attention",
-    "controllerModel": "Controller model",
+    "controllerModel": "Model",
     "controllerModelValue": "WAGO CC100 {{model}}",
     "controllerModelFirmware": "WAGO CC100 {{model}}, firmware {{firmware}}"
   },

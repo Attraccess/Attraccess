@@ -4,7 +4,7 @@
     "status": "Status",
     "setupPending": "Einrichtung ausstehend",
     "attention": "Prüfung erforderlich",
-    "controllerModel": "Steuerungsmodell",
+    "controllerModel": "Modell",
     "controllerModelValue": "WAGO CC100 {{model}}",
     "controllerModelFirmware": "WAGO CC100 {{model}}, Firmware {{firmware}}"
   },
