@@ -7,12 +7,27 @@
   },
   "permissions": {
     "resources": {
-      "read": { "label": "Read Resources", "description": "Allows reading resource information" },
-      "create": { "label": "Create Resources", "description": "Allows creating new resources" },
-      "update": { "label": "Update Resources", "description": "Allows updating existing resources" },
-      "delete": { "label": "Delete Resources", "description": "Allows deleting resources" },
+      "read": {
+        "label": "Read Resources",
+        "description": "Allows reading resource information"
+      },
+      "create": {
+        "label": "Create Resources",
+        "description": "Allows creating new resources"
+      },
+      "update": {
+        "label": "Update Resources",
+        "description": "Allows updating existing resources"
+      },
+      "delete": {
+        "label": "Delete Resources",
+        "description": "Allows deleting resources"
+      },
       "access": {
-        "manage": { "label": "Manage Resource Access", "description": "Allows managing who can access resources" }
+        "manage": {
+          "label": "Manage Resource Access",
+          "description": "Allows managing who can access resources"
+        }
       },
       "maintenance": {
         "manage": {
@@ -32,10 +47,22 @@
       }
     },
     "users": {
-      "read": { "label": "Read Users", "description": "Allows reading user information" },
-      "create": { "label": "Create Users", "description": "Allows creating new users" },
-      "update": { "label": "Update Users", "description": "Allows updating existing users" },
-      "delete": { "label": "Delete Users", "description": "Allows deleting users" },
+      "read": {
+        "label": "Read Users",
+        "description": "Allows reading user information"
+      },
+      "create": {
+        "label": "Create Users",
+        "description": "Allows creating new users"
+      },
+      "update": {
+        "label": "Update Users",
+        "description": "Allows updating existing users"
+      },
+      "delete": {
+        "label": "Delete Users",
+        "description": "Allows deleting users"
+      },
       "rfid-cards": {
         "manage": {
           "label": "Manage User RFID Cards",
@@ -49,16 +76,42 @@
         }
       },
       "roles": {
-        "manage": { "label": "Manage User Roles", "description": "Allows assigning and revoking roles for users" }
+        "manage": {
+          "label": "Manage User Roles",
+          "description": "Allows assigning and revoking roles for users"
+        }
+      },
+      "api-tokens": {
+        "manage": {
+          "label": "Manage API Tokens",
+          "description": "Allows creating, viewing, updating, and revoking personal API tokens"
+        }
       }
     },
     "system": {
       "settings": {
-        "manage": { "label": "Manage System Settings", "description": "Allows changing system configuration" }
+        "manage": {
+          "label": "Manage System Settings",
+          "description": "Allows changing system configuration"
+        }
       },
-      "sso": { "manage": { "label": "Manage SSO", "description": "Allows managing SSO provider configuration" } },
+      "sso": {
+        "manage": {
+          "label": "Manage SSO",
+          "description": "Allows managing SSO provider configuration"
+        }
+      },
       "plugins": {
-        "manage": { "label": "Manage Plugins", "description": "Allows installing and configuring plugins" }
+        "manage": {
+          "label": "Manage Plugins",
+          "description": "Allows installing and configuring plugins"
+        }
+      },
+      "audit": {
+        "read": {
+          "label": "Read audit log",
+          "description": "Read retained administration audit events"
+        }
       }
     },
     "billing": {

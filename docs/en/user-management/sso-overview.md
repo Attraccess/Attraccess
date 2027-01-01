@@ -115,7 +115,7 @@ For the roles:
 
 ## Disconnect a Person
 
-To move one person from single sign-on to a password, open them under **Users** and click **Disconnect SSO** under **SSO**. This works for services that still exist and for services that were deleted. An SSO license is not needed.
+To move one person from single sign-on to a password, open them under **Users** and click **Disconnect** next to **SSO** (on a narrow screen, open the **SSO** tile and click **Disconnect SSO**). This works for services that still exist and for services that were deleted. While the SSO module is missing or switched off, the link is not shown: the person signs in with a password anyway, and the link applies again when the module returns.
 
 - You need the permission **Update Users** and every permission the person has.
 - If the service gave them roles, you choose whether to keep or remove them. Removing has the same conditions as when you delete a service.

@@ -32,12 +32,12 @@ from conftest import PIN, PROFILE, read_heap, reboot_reader
 from heap_floors import floors
 
 UPDATE_SCREEN = "FirmwareUpdate"
-# A download that takes longer than this has stalled (a typical one needs a few minutes).
+# A download that takes longer than this has stalled (a typical one needs less than a minute).
 UPDATE_TIMEOUT = 900
 RESPONSE_LIMIT_SECONDS = 10
 UNDERRUN = re.compile(r"LCD underrun")
 CAMERA_EVERY_SECONDS = 8
-# A download takes 30 s or more; this far in, the reader's Wi-Fi is reconnected once.
+# A download takes 20 s or more; this far in, the reader's Wi-Fi is reconnected once.
 WIFI_DROP_AFTER_SECONDS = 8
 RESUMED = "Resuming OTA update at"
 # Image kinds whose checksum and appended SHA-256 are intact, so the reader refuses them for the signature.

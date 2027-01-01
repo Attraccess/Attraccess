@@ -1,5 +1,4 @@
 {
-  "title": "Zwei-Faktor-Anmeldung",
   "status": {
     "totpEnabled": "Eingerichtet",
     "totpDisabled": "Nicht eingerichtet",

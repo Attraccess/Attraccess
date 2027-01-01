@@ -9,7 +9,7 @@ interface RoleRowProps {
   role: RoleWithUsageDto;
   isSelected: boolean;
   isDisabled: boolean;
-  /** Why the row is locked, shown under the switch. */
+  /** Why the row is locked, shown under the name. */
   lockedReason?: string;
   ssoAssignments: UserRole[];
   providersById?: Map<number, SsoProvider>;
@@ -26,25 +26,31 @@ export function RoleRow({
   providersById,
   onChange,
 }: RoleRowProps) {
-  const { roleName } = useRbacCatalogTranslations();
+  const { roleName, roleDescription } = useRbacCatalogTranslations();
   const reasonId = useId();
+  const description = lockedReason ?? roleDescription(role);
   return (
-    <div className="flex flex-col">
-      <div className="flex flex-wrap items-center gap-2">
+    <div className="flex flex-col border-b border-separator py-3">
+      <div className="flex items-center gap-2">
         <LabeledSwitch
           isSelected={isSelected}
           onChange={onChange}
           isDisabled={isDisabled}
-          aria-describedby={lockedReason ? reasonId : undefined}
+          aria-describedby={description ? reasonId : undefined}
           data-cy={`user-permission-form-${role.key}-checkbox`}
+          className="min-w-0"
         >
-          {roleName(role)}
+          <span className="font-medium wrap-anywhere">{roleName(role)}</span>
         </LabeledSwitch>
         <RoleSourceChip roleKey={role.key} isSystemManaged={role.isSystemManaged} />
       </div>
-      {lockedReason ? (
-        <p id={reasonId} className="text-xs text-muted mt-1 ml-1" data-cy={`user-permission-form-${role.key}-reason`}>
-          {lockedReason}
+      {description ? (
+        <p
+          id={reasonId}
+          className="mt-1 pl-13 text-sm text-muted wrap-anywhere"
+          data-cy={`user-permission-form-${role.key}-reason`}
+        >
+          {description}
         </p>
       ) : null}
       <SsoAssignmentBadges assignments={ssoAssignments} providersById={providersById} />
