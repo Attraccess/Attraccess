@@ -174,6 +174,18 @@ describe('SsoSignInFailureFilter', () => {
     expect(logged).toHaveBeenCalledWith(expect.stringContaining('token endpoint down'), expect.stringContaining('at '));
   });
 
+  it('keeps a text from outside on one log line, also in the message and the stack', async () => {
+    thrown = new Error('first\r\nFORGED LOG LINE\u2028third');
+    const logged = jest.spyOn(Logger.prototype, 'error').mockClear();
+
+    await login(`${APP}/`).expect(302);
+
+    const [message, stack] = logged.mock.calls[0] as [string, string];
+    expect(message).toContain('Error: first FORGED LOG LINE third.');
+    expect(message).not.toMatch(/[\r\n\u2028]/);
+    expect(stack.split('\n')[0]).toBe('Error: first FORGED LOG LINE third');
+  });
+
   it('never follows an unapproved redirectTo', async () => {
     const response = await login('https://evil.example.test/x').expect(302);
 

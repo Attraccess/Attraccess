@@ -151,12 +151,25 @@ export class SsoSignInFailureFilter implements ExceptionFilter {
     const known = persistenceHttpException(exception) ?? exception;
     const status = known instanceof HttpException ? known.getStatus() : 500;
     const { error, error_description: description } = request.query as Record<string, unknown>;
-    // Quoted and cut: the provider (or anyone calling the callback) chooses these texts.
+    // Quoted, cut and kept on one line: the provider (or anyone calling the callback) chooses these texts, and passport
+    // puts them into the exception's message too.
     const providerAnswer = error ? ` Provider answered ${JSON.stringify({ error, description }).slice(0, 500)}.` : '';
-    const message = `SSO sign-in failed (${failure}) on ${request.method} ${request.path}: ${String(exception)}.${providerAnswer}`;
-    if (status >= 500) this.logger.error(message, (exception as Error | undefined)?.stack);
+    const reason = oneLine(String(exception)).slice(0, 500);
+    const message = `SSO sign-in failed (${failure}) on ${request.method} ${request.path}: ${reason}.${providerAnswer}`;
+    if (status >= 500) this.logger.error(message, stackOf(exception));
     else this.logger.warn(message);
   }
+}
+
+/** Without line breaks and other control characters, so a text from outside cannot forge a log line. */
+function oneLine(text: string): string {
+  return text.replace(/[\p{Cc}\u2028\u2029]+/gu, ' ');
+}
+
+/** The stack of an error, whose first lines repeat its message: that part goes on one line like above. */
+function stackOf(exception: unknown): string | undefined {
+  const { stack, message } = (exception ?? {}) as Partial<Error>;
+  return message ? stack?.replace(message, () => oneLine(message)) : stack;
 }
 
 function postedSamlResponse(request: Request): string {
