@@ -66,7 +66,7 @@ for tool in /etc/config-tools/config_runtime /etc/config-tools/config_docker /et
 done
 test -f /etc/specific/rtsversion || fail controller-tools
 ${requireAll(managedAccountPreflight, 'controller-tools')}
-( ${runtimeBundleStagingCapacityPreflightScript(bundleBytes)}
+( ${runtimeBundleStagingCapacityPreflightScript(bundleBytes, '', true)}
 ) >&2
 ${brokerCheck(broker, now)}
 `;

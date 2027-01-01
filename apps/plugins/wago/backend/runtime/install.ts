@@ -45,7 +45,8 @@ export function quote(value: string): string {
  * Peak phases: upload E=B; move E=B,T=B (even equal st_dev can be bind mounts);
  * extraction/load T=B,V=B,D=3B. Sum by st_dev, then take the phase maximum,
  * adding 16 MiB once per filesystem for configuration/journals and headroom.
- * No credit is taken for deleting old state, cached layers, or existing uploads.
+ * No credit is taken for deleting old state, cached layers, or existing uploads. Only a setup, which deletes what an
+ * earlier attempt left before it copies anything, counts those files as free.
  *
  * The retained Docker 3B reserve is an admission policy, NOT an expansion bound:
  * compressed/sparse layers and filesystem metadata can exceed it. A verified
@@ -58,6 +59,7 @@ export function bundleCapacityPreflightScript(
   helperParameters = false,
   reportOnly = false,
   update = false,
+  reclaimLeftovers = false,
 ): string {
   if (!Number.isSafeInteger(bytes) || bytes <= 0 || bytes > 512 * 1024 * 1024) throw new Error('Invalid bundle size');
   if (testRoot && (!testRoot.startsWith('/') || testRoot === '/' || testRoot.includes('\n')))
@@ -95,13 +97,30 @@ for storage_path in ${update ? quote(testRoot + '/var/lib') : `"$storage_config"
     END { if (bad || NR != 2) exit 1; print free }
   ') || fail "Invalid df output: $storage_path"
   storage_mount=$(printf '%s\n' "$storage_df" | awk 'NR==2 {print $1, $6}')
-  storage_rows="$storage_rows$storage_device $storage_free $storage_path $storage_mount
+  storage_reclaim=0${
+    reclaimLeftovers
+      ? `
+  case "$storage_path" in
+    */etc/attraccess-wago) set -- "$storage_path" ;;
+    */tmp) set -- "$storage_path/attraccess-wago-runtime.tar" ;;
+    */var/lib) set -- "$storage_path"/attraccess-wago* ;;
+    *) set -- ;;
+  esac
+  for leftover do
+    test -e "$leftover" && test ! -L "$leftover" || continue
+    storage_du=$(du -sk "$leftover") || fail "Cannot measure leftovers: $leftover"
+    storage_reclaim=$((storage_reclaim + \${storage_du%%[!0-9]*}))
+  done`
+      : ''
+  }
+  storage_rows="$storage_rows$storage_device $storage_free $storage_path $storage_mount $storage_reclaim
 "
 done
 printf '%s' "$storage_rows" | awk -v update=${update ? 1 : 0} -v report=${reportOnly ? 1 : 0} -v b=${helperParameters ? '"$kib"' : Math.ceil(bytes / 1024)} '
-  { dev[NR]=$1; available[NR]=$2; path[NR]=$3; filesystem[NR]=$4; mount[NR]=$5 }
+  { dev[NR]=$1; available[NR]=$2; path[NR]=$3; filesystem[NR]=$4; mount[NR]=$5; reclaim[$1]+=$NF }
   END {
     for (i=1; i<=NR; i++) {
+      available[i]+=reclaim[dev[i]]
       # Equal st_dev does not rule out EXDEV between distinct bind mounts.
       move=(dev[i]==dev[1] ? b : 0)+(dev[i]==dev[2] ? b : 0)
       load=(dev[i]==dev[2] ? b : 0)+(dev[i]==dev[3] ? b : 0)+(NR==4 && dev[i]==dev[4] ? 3*b : 0)
@@ -420,6 +439,10 @@ export function runtimeUpdateCapacityPreflightScript(
 }
 
 /** Before preparation: staging/tools only, with no Docker daemon query. */
-export function runtimeBundleStagingCapacityPreflightScript(bytes: number, testRoot = ''): string {
-  return bundleCapacityPreflightScript(bytes, testRoot, false);
+export function runtimeBundleStagingCapacityPreflightScript(
+  bytes: number,
+  testRoot = '',
+  reclaimLeftovers = false,
+): string {
+  return bundleCapacityPreflightScript(bytes, testRoot, false, false, false, false, reclaimLeftovers);
 }
