@@ -35,12 +35,16 @@ describe('movement and temperatures with OctoPrint', () => {
       expect(await connection.execute(command)).toEqual({ outcome: 'confirmed' });
     await run({ type: 'home' });
     await run({ type: 'move', axis: 'x', millimetres: -10 });
+    await run({ type: 'move', axis: 'y', millimetres: 10 });
+    await run({ type: 'move', axis: 'z', millimetres: -1 });
     await run({ type: 'extrude', millimetres: 5 });
     await run({ type: 'temperature', heater: 'nozzle', celsius: 220 });
     await run({ type: 'temperature', heater: 'bed', celsius: 60 });
     expect(fake.handled).toEqual([
       { path: '/api/printer/printhead', body: { command: 'home', axes: ['x', 'y', 'z'] } },
       { path: '/api/printer/printhead', body: { command: 'jog', x: -10 } },
+      { path: '/api/printer/printhead', body: { command: 'jog', y: 10 } },
+      { path: '/api/printer/printhead', body: { command: 'jog', z: -1 } },
       { path: '/api/printer/tool', body: { command: 'extrude', amount: 5 } },
       { path: '/api/printer/tool', body: { command: 'target', targets: { tool0: 220 } } },
       { path: '/api/printer/bed', body: { command: 'target', target: 60 } },

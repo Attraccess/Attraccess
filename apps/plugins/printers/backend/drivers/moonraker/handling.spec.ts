@@ -10,10 +10,10 @@ describe('filament and movement on Klipper', () => {
   let connection: PrinterConnection;
   const snapshot = () => connection.snapshot();
   /** Short waits: a script that takes longer than 1.2 s counts as sent. */
-  const start = async (options: FakeMoonrakerOptions = {}) => {
+  const start = async (options: FakeMoonrakerOptions = {}, requestTimeoutMs = 2400) => {
     fake = await startFakeMoonraker(options);
     const context = testContext();
-    context.timing.requestTimeoutMs = 2400;
+    context.timing.requestTimeoutMs = requestTimeoutMs;
     connection = moonrakerDriver.connect(fake.config, context, () => undefined);
     await until(() => snapshot().online && snapshot().state !== null, 'connected');
   };
@@ -84,6 +84,40 @@ describe('filament and movement on Klipper', () => {
     expect(fake.scripts).toHaveLength(1);
   });
 
+  it('waits for a change of filament longer than for any other answer, and sends it once', async () => {
+    await start({ changer: 'happy-hare' }, 600);
+    fake.script('done', 1500);
+    expect(await connection.execute({ type: 'load', slot: 1 })).toEqual({ outcome: 'sent' });
+    await until(() => snapshot().filament.operation === null, 'the end');
+    expect(active()).toBe(1);
+    expect(snapshot().filament.problem).toBeNull();
+    expect(fake.scripts).toHaveLength(1);
+  });
+
+  it('counts as busy while a movement waits behind something else, so that no second one queues up', async () => {
+    await start({}, 400);
+    await connection.execute({ type: 'home' });
+    fake.script('done', 2600);
+    const move = { type: 'move', axis: 'x', millimetres: 10 } as const;
+    // Longer than one request may take, and still known in the end.
+    expect(await connection.execute(move)).toEqual({ outcome: 'unconfirmed' });
+    expect(snapshot().filament.operation).toMatchObject({ slot: null });
+    expect(await connection.execute(move)).toEqual({ outcome: 'refused', reason: 'busy' });
+    await until(() => snapshot().filament.operation === null, 'the end');
+    expect(fake.scripts).toHaveLength(2);
+    fake.script('done', 800);
+    expect(await connection.execute(move)).toEqual({ outcome: 'confirmed' });
+  });
+
+  it('says so when it never learns what became of a change of filament', async () => {
+    await start({ changer: 'happy-hare' }, 1000);
+    fake.script('done', 1500);
+    expect(await connection.execute({ type: 'load', slot: 1 })).toEqual({ outcome: 'sent' });
+    await fake.setOffline(true);
+    await until(() => snapshot().filament.problem?.code === 'failed', 'the note');
+    expect(snapshot().filament.problem?.advice?.en).toContain('did not say');
+  });
+
   it('notices that the changer only logged an error', async () => {
     await start({ changer: 'happy-hare' });
     fake.script('ignored');
@@ -132,6 +166,23 @@ describe('filament and movement on Klipper', () => {
     await until(() => snapshot().temperatures.bedTarget === 60, 'the target');
   });
 
+  it('moves along Y and Z the way it was asked for', async () => {
+    await start();
+    await connection.execute({ type: 'home' });
+    await connection.execute({ type: 'move', axis: 'y', millimetres: -10 });
+    expect(fake.scripts.at(-1)).toContain('\nG1 Y-10 F');
+    await connection.execute({ type: 'move', axis: 'z', millimetres: 1 });
+    expect(fake.scripts.at(-1)).toContain('\nG1 Z1 F');
+  });
+
+  it('means the print head that is in use', async () => {
+    await start({ secondExtruder: { temperature: 170, max: 260 } });
+    expect(snapshot().temperatures.nozzle).toBe(170);
+    expect(snapshot().maxTemperatures.nozzle).toBe(260);
+    await connection.execute({ type: 'temperature', heater: 'nozzle', celsius: 220 });
+    expect(fake.scripts.at(-1)).toBe('SET_HEATER_TEMPERATURE HEATER=extruder1 TARGET=220');
+  });
+
   it('refuses what Klipper has nothing for', async () => {
     await start({ changer: 'happy-hare' });
     for (const command of [{ type: 'rfid', slot: 1 }, { type: 'retry' }, { type: 'dry-stop', changer: 0 }] as const)
@@ -155,8 +206,8 @@ describe('filament and movement on Klipper', () => {
     await until(() => snapshot().state !== 'idle', 'printing');
   });
 
-  it('does not start when the changer did not take the slots', async () => {
-    await start({ changer: 'happy-hare' });
+  it.each(['happy-hare', 'afc'] as const)('does not start when %s did not take the slots', async (changer) => {
+    await start({ changer });
     fake.script('ignored');
     expect(await print([3])).toEqual({ outcome: 'refused', reason: 'mapping_failed' });
     fake.script('refused');

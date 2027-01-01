@@ -3,8 +3,10 @@ import { testContext, until } from '../testing/driver-suite.test-cases';
 import { bambuDriver } from './driver';
 import { SETUPS, type Setup } from './fake-ams.test-utils';
 import { FakeBambu, type FakeBambuOptions } from './fake-bambu.test-utils';
-import { handlingRequest } from './handling';
-import type { Report } from './report';
+import { AXES } from '../../../shared/filament/limits';
+import { moveTo } from '../../../shared/machine/axes';
+import { calibrationReset, handlingRequest } from './handling';
+import { bit, type Report } from './report';
 
 const H2S = '093FAKE0000001';
 const requested = (command: HandlingCommand, print: Report, active: number | null = null) =>
@@ -65,6 +67,47 @@ describe('the requests for filament and movement', () => {
     expect(requested({ type: 'home' }, SETUPS.spool)).toMatchObject({ command: 'gcode_line', param: 'G28\n' });
   });
 
+  // On the wire both forms mean the same as G-code: towards plus, whether the bed moves or the head.
+  it.each(AXES)('moves %s the way it was asked for, in both forms', (axis) => {
+    for (const millimetres of [10, -10]) {
+      const sign = Math.sign(millimetres);
+      const command = { type: 'move', axis, millimetres } as const;
+      expect(requested(command, SETUPS.pro)).toMatchObject({ axis: axis.toUpperCase(), dir: sign });
+      expect(requested(command, SETUPS.spool)['param']).toContain(`G1 ${axis.toUpperCase()}${millimetres}.0 F`);
+    }
+  });
+
+  it('brings the bed of an A1 to the front with a growing Y', () => {
+    const { axis, sign } = moveTo('front', 'y');
+    const print = { ...SETUPS.spool, fun: (1n << 38n).toString(16) };
+    const command = { type: 'move', axis, millimetres: 10 * sign } as const;
+    expect(requested(command, print)).toMatchObject({ command: 'xyz_ctrl', axis: 'Y', dir: 1 });
+  });
+
+  it('heats for a spool no more than the printer allows', () => {
+    const hot = { ...SETUPS.pro, nozzle_temp_range: [0, 240] };
+    expect(requested({ type: 'load', slot: 3 }, hot, 0)).toMatchObject({ curr_temp: 240, tar_temp: 210 });
+  });
+
+  it('forgets the pressure calibration of the filament a slot had before', () => {
+    const print = { ...SETUPS.pro, cali_version: 0, nozzle_diameter: '0.4', device: undefined };
+    const body = { command: 'extrusion_cali_sel', cali_idx: -1, filament_id: 'GFG99', nozzle_diameter: '0.4' };
+    const reset = (slot: number, from: Report = print) => calibrationReset(slot, 'PETG', from)?.body ?? null;
+    expect(reset(5)).toEqual({ ...body, ams_id: 1, slot_id: 1, tray_id: 5 });
+    expect(reset(128)).toEqual({ ...body, ams_id: 128, slot_id: 0, tray_id: 128 });
+    expect(reset(254)).toEqual({ ...body, ams_id: 255, slot_id: 0, tray_id: 255 });
+    // Firmware that keeps none, and a nozzle nobody knows.
+    expect(reset(5, { ...print, cali_version: -1 })).toBeNull();
+    expect(reset(5, { ...print, cali_version: undefined })).toBeNull();
+    expect(reset(5, { ...print, nozzle_diameter: undefined })).toBeNull();
+  });
+
+  it('reads no flag where there is none', () => {
+    for (const index of [-1, 256, 0.5, Number.NaN]) expect(bit('ff', index)).toBeNull();
+    expect(bit(undefined, 0)).toBeNull();
+    expect([bit('5', 0), bit('5', 1)]).toEqual([true, false]);
+  });
+
   it('extrudes and heats', () => {
     expect(requested({ type: 'extrude', millimetres: -10 }, SETUPS.pro)['param']).toBe('M83\nG0 E-10.0 F900\n');
     const heat = (heater: 'nozzle' | 'bed', print: Report) =>
@@ -114,6 +157,30 @@ describe('filament and movement on a Bambu Lab printer', () => {
     await until(() => snapshot().filament.operation === null, 'the end');
     expect(snapshot().materials.find((slot) => slot.active)?.slot).toBe(1);
     expect(fake.requests.filter((item) => item.body['command'] === 'ams_change_filament')).toHaveLength(1);
+  });
+
+  it('says "sent" when nobody answers but the printer begins all the same', async () => {
+    await start({ setup: 'pro', serial: H2S });
+    fake.answer = null;
+    const loading = connection.execute({ type: 'load', slot: 1 });
+    await until(() => fake.requests.at(-1)?.body['command'] === 'ams_change_filament', 'the request');
+    fake.push({ ams_status: 0x0102 });
+    expect(await loading).toEqual({ outcome: 'sent' });
+    expect(snapshot().filament.operation?.step).toBe('heating');
+  }, 20_000);
+
+  it('resets the calibration once the printer took the material', async () => {
+    await start({ setup: 'ams', serial: '00MFAKE0000001' });
+    const sent = () => fake.requests.map(({ body }) => body['command']).slice(-2);
+    const change = { type: 'slot', slot: 1, material: 'PETG', color: '#0a2989' } as const;
+    fake.push({ cali_version: 0, nozzle_diameter: '0.4', nozzle_temper: 30 });
+    await until(() => snapshot().temperatures.nozzle === 30, 'the report');
+    expect(await connection.execute(change)).toEqual({ outcome: 'confirmed' });
+    expect(sent()).toEqual(['ams_filament_setting', 'extrusion_cali_sel']);
+    fake.answer = { result: 'fail', reason: '' };
+    const before = fake.requests.length;
+    expect((await connection.execute(change)).outcome).toBe('rejected');
+    expect(fake.requests).toHaveLength(before + 1);
   });
 
   it('tells a refused change of filament, and says when it does not answer and does nothing', async () => {

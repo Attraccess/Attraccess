@@ -26,11 +26,15 @@ import {
   unloadScript,
 } from './scripts';
 
-/** A change of filament with heating and purging. */
 const NOT_DONE = {
   en: 'That did not work. Look at the printer for the reason, then try again.',
   de: 'Das hat nicht geklappt. Sehen Sie am Drucker nach dem Grund und versuchen Sie es dann erneut.',
 };
+const NOT_KNOWN = {
+  en: 'The printer did not say whether that worked. Look at the printer.',
+  de: 'Der Drucker hat nicht gemeldet, ob das geklappt hat. Sehen Sie am Drucker nach.',
+};
+/** A change of filament with heating and purging. */
 const LONG_MS = 10 * 60_000;
 /** 50 mm of filament at 5 mm/s, and waiting for what still moves. */
 const MOVE_MS = 30_000;
@@ -38,6 +42,7 @@ const MOVE_MS = 30_000;
 const ANSWER_MS = 3000;
 
 const EXTRUDER = /^extruder\d*$/;
+const BED = 'heater_bed';
 
 export type MaxTemperatures = { nozzle: number | null; bed: number | null };
 
@@ -53,7 +58,8 @@ const scriptPath = (script: string): string => `/printer/gcode/script?script=${e
 export class KlipperHandling {
   private running: FilamentOperation | null = null;
   private failed: FilamentProblem | null = null;
-  private settings: Record<string, unknown> = {};
+  /** The highest temperature per heater, by its section in Klipper's configuration. */
+  private limits = new Map<string, number>();
 
   constructor(
     private readonly client: MoonrakerClient,
@@ -66,7 +72,13 @@ export class KlipperHandling {
     const answer = await this.client
       .get<{ status?: Record<string, unknown> }>('/printer/objects/query?configfile=settings')
       .catch(() => null);
-    this.settings = asObject(asObject(asObject(answer?.status)?.['configfile'])?.['settings']) ?? {};
+    const settings = asObject(asObject(asObject(answer?.status)?.['configfile'])?.['settings']) ?? {};
+    this.limits = new Map(
+      Object.entries(settings).flatMap(([section, values]) => {
+        const max = EXTRUDER.test(section) || section === BED ? asNumber(asObject(values)?.['max_temp']) : null;
+        return max === null ? [] : [[section, max] as const];
+      }),
+    );
   }
 
   private extruder(): string {
@@ -75,8 +87,7 @@ export class KlipperHandling {
   }
 
   maxTemperatures(): MaxTemperatures {
-    const max = (section: string) => asNumber(asObject(this.settings[section])?.['max_temp']);
-    return { nozzle: max(this.extruder()), bed: max('heater_bed') };
+    return { nozzle: this.limits.get(this.extruder()) ?? null, bed: this.limits.get(BED) ?? null };
   }
 
   homed(): boolean | null {
@@ -159,21 +170,51 @@ export class KlipperHandling {
     }
   }
 
-  private async short(script: string, timeoutMs = this.timeoutMs): Promise<CommandResult> {
+  private async short(script: string): Promise<CommandResult> {
     this.failed = null;
     try {
-      await this.client.post(scriptPath(script), timeoutMs);
+      await this.client.post(scriptPath(script), this.timeoutMs);
       return { outcome: 'confirmed' };
     } catch (error) {
       return commandFailure(error);
     }
   }
 
-  /** A script that broke off left relative positioning on. */
+  /**
+   * Klipper carries out one script after the other. A movement that waits behind another one is not confirmed in time
+   * and comes all the same, so the printer counts as busy until then: no second one must queue up behind it.
+   */
   private async moving(script: string): Promise<CommandResult> {
-    const result = await this.short(script, Math.max(MOVE_MS, this.timeoutMs));
-    if (result.outcome === 'rejected') await this.client.post(scriptPath(RESTORE)).catch(() => undefined);
-    return result;
+    if (this.running) return { outcome: 'refused', reason: 'busy' };
+    this.failed = null;
+    let isLate = false;
+    const work = this.client
+      .postSlowly(scriptPath(script), LONG_MS)
+      .then((): CommandResult => ({ outcome: 'confirmed' }))
+      .catch(async (error): Promise<CommandResult> => {
+        const result = commandFailure(error);
+        // A script that broke off left relative positioning on.
+        if (result.outcome === 'rejected') await this.client.post(scriptPath(RESTORE)).catch(() => undefined);
+        return result;
+      })
+      .finally(() => {
+        if (!isLate) return;
+        this.running = null;
+        this.host.changed();
+      });
+    let timer: NodeJS.Timeout | undefined;
+    const late = new Promise<CommandResult>((resolve) => {
+      timer = setTimeout(
+        () => {
+          isLate = true;
+          this.running = { step: 'working', slot: null };
+          this.host.changed();
+          resolve({ outcome: 'unconfirmed' });
+        },
+        Math.min(MOVE_MS, 4 * this.timeoutMs),
+      );
+    });
+    return Promise.race([work, late]).finally(() => clearTimeout(timer));
   }
 
   /**
@@ -186,14 +227,16 @@ export class KlipperHandling {
     this.host.changed();
     let late = false;
     const work = this.client
-      .post(scriptPath(script), LONG_MS)
+      .postSlowly(scriptPath(script), LONG_MS)
       .then(() => this.settled(reached))
       .then((done): CommandResult => (done ? { outcome: 'confirmed' } : { outcome: 'rejected', reason: 'not_done' }))
       .catch(commandFailure)
       .then((result) => {
         this.running = null;
-        if (late && result.outcome === 'rejected')
-          this.failed = { code: 'failed', text: null, advice: NOT_DONE, answers: [] };
+        if (late && result.outcome !== 'confirmed') {
+          const advice = result.outcome === 'rejected' ? NOT_DONE : NOT_KNOWN;
+          this.failed = { code: 'failed', text: null, advice, answers: [] };
+        }
         this.host.changed();
         return result;
       });

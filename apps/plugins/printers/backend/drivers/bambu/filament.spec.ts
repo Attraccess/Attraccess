@@ -58,8 +58,11 @@ describe('the material system of a Bambu Lab printer', () => {
   });
 
   it('keeps the external spool of a printer with two nozzles', () => {
-    expect(hasTwoNozzles(SETUPS.twoNozzles)).toBe(true);
-    expect(hasTwoNozzles(SETUPS.pro)).toBe(false);
+    const unknown = modelOfSerial('');
+    expect(hasTwoNozzles(SETUPS.twoNozzles, unknown)).toBe(true);
+    expect(hasTwoNozzles(SETUPS.pro, unknown)).toBe(false);
+    // Before its first full report, the model alone tells.
+    expect(hasTwoNozzles({}, { ...unknown, dualNozzle: true })).toBe(true);
     expect(materials(SETUPS.twoNozzles).at(-1)?.slot).toBe(254);
   });
 

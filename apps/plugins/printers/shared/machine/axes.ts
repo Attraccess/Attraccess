@@ -48,6 +48,14 @@ export function moveTo(direction: Direction, bedAxis: BedAxis): AxisMove {
   }
 }
 
+const WAYS: Record<Axis, [Direction, Direction]> = { x: ['left', 'right'], y: ['front', 'back'], z: ['down', 'up'] };
+
+/** What moves along an axis, and where to: towards minus and towards plus. */
+export function axisLabels(axis: Axis, bedAxis: BedAxis): [MoveLabel, MoveLabel] {
+  const [minus, plus] = WAYS[axis].map((way) => moveTo(way, bedAxis)).sort((one, other) => one.sign - other.sign);
+  return [minus.label, plus.label];
+}
+
 /** The key of what the round pad and the buttons beside it move. */
 export const padTitle = (bedAxis: BedAxis) => (bedAxis === 'y' ? 'headAndBed' : 'head');
 export const heightTitle = (bedAxis: BedAxis) => (bedAxis === 'z' ? 'bed' : bedAxis === 'y' ? 'head' : 'distance');

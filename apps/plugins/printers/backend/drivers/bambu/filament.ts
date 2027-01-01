@@ -39,7 +39,8 @@ const list = (value: unknown): Report[] =>
 const extruders = (print: Report): Report[] => list(asObject(asObject(print['device'])?.['extruder'])?.['info']);
 
 /** Two nozzles take their filament from different slots, which the plugin cannot tell apart yet. */
-export const hasTwoNozzles = (print: Report): boolean => extruders(print).length > 1;
+export const hasTwoNozzles = (print: Report, model: BambuModel): boolean =>
+  !!model.dualNozzle || extruders(print).length > 1;
 
 /** Newer firmware counts the external spool as unit 255. */
 export const countsExternalAs255 = (print: Report): boolean =>

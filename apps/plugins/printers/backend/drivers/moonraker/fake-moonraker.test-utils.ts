@@ -18,6 +18,8 @@ export interface FakeMoonrakerOptions {
   changer?: FakeChanger;
   /** The highest temperatures in Klipper's configuration. */
   maxTemperatures?: { extruder: number; heater_bed: number };
+  /** A second print head, which is the active one. */
+  secondExtruder?: { temperature: number; max: number };
 }
 
 interface StoredFile {
@@ -61,6 +63,12 @@ export async function startFakeMoonraker(options: FakeMoonrakerOptions = {}) {
     pause_resume: { is_paused: false },
     'temperature_sensor chamber_temp': { temperature: 25 },
     ...(light === 'pin' ? { 'output_pin caselight': { value: 0 } } : {}),
+    ...(options.secondExtruder
+      ? {
+          extruder1: { temperature: options.secondExtruder.temperature, target: 0 },
+          toolhead: { extruder: 'extruder1', homed_axes: '' },
+        }
+      : {}),
     ...changerObjects(options.changer ?? 'none'),
   };
 
@@ -218,7 +226,8 @@ export async function startFakeMoonraker(options: FakeMoonrakerOptions = {}) {
     }
     if (route === 'GET /printer/objects/query') {
       const { extruder, heater_bed: bed } = options.maxTemperatures ?? { extruder: 290, heater_bed: 120 };
-      const settings = { extruder: { max_temp: extruder }, heater_bed: { max_temp: bed } };
+      const second = options.secondExtruder ? { extruder1: { max_temp: options.secondExtruder.max } } : {};
+      const settings = { extruder: { max_temp: extruder }, heater_bed: { max_temp: bed }, ...second };
       const names = [...url.searchParams.keys()];
       return ok(response, {
         status: Object.fromEntries(

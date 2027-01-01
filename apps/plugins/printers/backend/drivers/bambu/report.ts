@@ -123,7 +123,8 @@ export function chamberLight(print: Report): boolean | null {
 
 /** One bit of a hexadecimal string, as the firmware packs its flags; null when it does not report them. */
 export const bit = (bits: unknown, index: number): boolean | null => {
-  if (typeof bits !== 'string' || !/^[0-9a-f]+$/i.test(bits) || index > 255) return null;
+  if (typeof bits !== 'string' || !/^[0-9a-f]+$/i.test(bits) || !Number.isInteger(index)) return null;
+  if (index < 0 || index > 255) return null;
   return ((BigInt(`0x${bits}`) >> BigInt(index)) & 1n) === 1n;
 };
 
@@ -133,14 +134,16 @@ export function homed(print: Report): boolean | null {
   return flags === null ? null : (flags & 0b111) === 0b111;
 }
 
+const highest = (range: unknown): number | null =>
+  Array.isArray(range) && range.length > 1 ? asNumber(range[1]) : null;
+
+export const highestNozzle = (print: Report): number | null => highest(print['nozzle_temp_range']);
+
 /** The highest temperatures the firmware allows, where it says so. */
-export function maxTemperatures(print: Report, model: BambuModel): Record<Heater, number | null> {
-  const highest = (key: string) => {
-    const range = print[key];
-    return Array.isArray(range) && range.length > 1 ? asNumber(range[1]) : null;
-  };
-  return { nozzle: highest('nozzle_temp_range'), bed: highest('bed_temp_range') ?? model.maxBed };
-}
+export const maxTemperatures = (print: Report, model: BambuModel): Record<Heater, number | null> => ({
+  nozzle: highestNozzle(print),
+  bed: highest(print['bed_temp_range']) ?? model.maxBed,
+});
 
 /** The fitted nozzle's diameter in mm; the H2 series tells it per nozzle, the first is the one a print uses. */
 export function nozzleDiameter(print: Report): number | null {

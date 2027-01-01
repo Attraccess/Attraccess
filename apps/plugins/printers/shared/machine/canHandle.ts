@@ -33,6 +33,10 @@ export const canHandle = (view: AnyView): boolean =>
 export const isChanging = ({ filament }: Pick<AnyView, 'filament'>): boolean =>
   filament.operation !== null || !!filament.problem?.answers.includes('abort');
 
+/** Filament is on its way, rather than that its tag is read or the axes find their start. */
+export const isMoving = ({ filament: { operation } }: Pick<AnyView, 'filament'>): boolean =>
+  operation !== null && !['reading', 'homing'].includes(operation.step);
+
 /** The changer or the filament path is at work: further filament and movement commands would be refused. */
 export const isWorking = (view: AnyView): boolean =>
   isChanging(view) || view.filament.changers.some((changer) => changer.drying?.active);
@@ -71,6 +75,9 @@ export function screensOf(view: AnyView): TileScreen[] {
     ...(inCharge && can(view, 'move') ? (['move'] as const) : []),
   ];
 }
+
+/** Whether the axes may be moved right now, once somebody said that nothing is in the way. */
+export const mayMoveAxes = (view: AnyView): boolean => isFree(view) && isReady(view);
 
 /** Whether filament can be loaded, unloaded and described right now. */
 export const isReady = (view: AnyView): boolean => canHandle(view) && !isWorking(view);

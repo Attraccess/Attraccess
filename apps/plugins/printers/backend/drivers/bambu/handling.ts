@@ -1,10 +1,11 @@
 // The requests for filament, movement and temperatures. Everything in them was checked: numbers, and names from a list.
 import { filamentOf } from '../../../shared/filament/filaments';
+import { HEAT_LIMITS } from '../../../shared/filament/limits';
 import { EXTERNAL_SPOOL_SLOT, type HandlingCommand, PrinterError } from '../contract';
 import { asNumber, asText } from '../shared/values';
 import type { Request } from './commands';
-import { countsExternalAs255, FIRST_AMS_HT, trayOf } from './filament';
-import { bit, type Report } from './report';
+import { countsExternalAs255, externalSpoolId, FIRST_AMS_HT, trayOf } from './filament';
+import { bit, highestNozzle, nozzleDiameter, type Report } from './report';
 
 const DEFAULT_CELSIUS = 210;
 
@@ -16,13 +17,14 @@ const gcode = (...lines: string[]): Request =>
 const placeOf = (slot: number) =>
   slot >= FIRST_AMS_HT ? { ams_id: slot, slot_id: 0 } : { ams_id: Math.floor(slot / 4), slot_id: slot % 4 };
 
-/** The middle of the range the printer knows for the spool. */
+/** The middle of the range the printer knows for the spool, as far as the nozzle gets that hot. */
 function celsiusOf(print: Report, slot: number | null): number {
   const tray = slot === null ? null : trayOf(print, slot);
   const known = filamentOf(asText(tray?.['tray_type'], 30) ?? '');
   const min = asNumber(tray?.['nozzle_temp_min']) || known?.minNozzle;
   const max = asNumber(tray?.['nozzle_temp_max']) || known?.maxNozzle;
-  return min && max ? Math.round((min + max) / 2) : DEFAULT_CELSIUS;
+  const wanted = min && max ? Math.round((min + max) / 2) : DEFAULT_CELSIUS;
+  return Math.min(wanted, highestNozzle(print) ?? HEAT_LIMITS.nozzle.max);
 }
 
 const externalUnit = (print: Report): number => (countsExternalAs255(print) ? 255 : EXTERNAL_SPOOL_SLOT);
@@ -69,6 +71,25 @@ function setSlot(command: Extract<HandlingCommand, { type: 'slot' }>): Request {
     nozzle_temp_min: filament.minNozzle,
     nozzle_temp_max: filament.maxNozzle,
     tray_type: filament.name,
+  });
+}
+
+/**
+ * A slot keeps the pressure calibration of the filament it had before; this goes back to the usual one. Null for
+ * firmware that stores no calibrations, or when the printer does not say which nozzle it has.
+ */
+export function calibrationReset(slot: number, material: string, print: Report): Request | null {
+  const diameter = nozzleDiameter(print);
+  if ((asNumber(print['cali_version']) ?? -1) < 0 || diameter === null) return null;
+  const holder = externalSpoolId(print) ?? EXTERNAL_SPOOL_SLOT;
+  const place = slot === EXTERNAL_SPOOL_SLOT ? { ams_id: holder, slot_id: 0 } : placeOf(slot);
+  return request({
+    command: 'extrusion_cali_sel',
+    ...place,
+    tray_id: slot === EXTERNAL_SPOOL_SLOT ? holder : slot,
+    cali_idx: -1,
+    filament_id: filamentOf(material)?.bambuId ?? '',
+    nozzle_diameter: String(diameter),
   });
 }
 

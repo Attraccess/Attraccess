@@ -1,5 +1,6 @@
 // How the slots of a printer are laid out for people: the spools of a changer four at a time, the external spool
 // beside them. The page and the reader draw the same picture.
+import { EXTERNAL_SPOOL_SLOT } from '../slicer/colors';
 
 export interface AnySlot {
   slot: number;
@@ -30,14 +31,14 @@ export interface SlotLayout<S, C> {
   external: S | null;
 }
 
-export const EXTERNAL_SLOT_NAME = 'External spool';
 /** Short enough for a small spool. */
-export const EXTERNAL_LABEL = 'Ext';
+const EXTERNAL_LABEL = 'Ext';
 const PER_UNIT = 4;
 
-export const slotLabel = ({ name }: { name: string }): string => (name === EXTERNAL_SLOT_NAME ? EXTERNAL_LABEL : name);
+export const isExternalSlot = ({ slot }: { slot: number }): boolean => slot === EXTERNAL_SPOOL_SLOT;
 
-export const isExternalSlot = ({ name }: { name: string }): boolean => name === EXTERNAL_SLOT_NAME;
+export const slotLabel = (slot: { slot: number; name: string }): string =>
+  isExternalSlot(slot) ? EXTERNAL_LABEL : slot.name;
 
 /** `A1` is in unit A; an AMS HT, which holds one spool, is called like that spool. */
 const unitLabel = (slots: AnySlot[]): string => (slots.length === 1 ? slots[0].name : `AMS ${slots[0].name.charAt(0)}`);
@@ -60,6 +61,16 @@ export function layoutOf<S extends AnySlot, C extends AnyChanger>(
     return { key: `slots-${first}`, label: `${first}–${first + slots.length - 1}`, changer: null, slots };
   });
   return { units: [...known, ...pages], external };
+}
+
+/** Where the unit to show is: the one somebody chose, else the one in use, else the first. */
+export function indexOfShown<S extends AnySlot, C>(
+  units: readonly SlotUnit<S, C>[],
+  chosen: string | null | undefined,
+) {
+  const at = units.findIndex(({ key }) => key === chosen);
+  const used = units.findIndex(({ slots }) => slots.some((slot) => slot.active));
+  return Math.max(0, at >= 0 ? at : used);
 }
 
 /** Whether filament comes from there: what is not known of the external spool may still hang on its holder. */

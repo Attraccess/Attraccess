@@ -37,7 +37,7 @@ import type { BambuConfig } from './config';
 import { CERTIFICATE_CHANGED, faults, refusalOf } from './faults';
 import { externalSpoolId, filamentState, hasTwoNozzles, materials } from './filament';
 import { PrinterStorage, printable, storedName, withoutExtension } from './files';
-import { handlingRequest } from './handling';
+import { calibrationReset, handlingRequest } from './handling';
 import { readJobMetadata } from './metadata';
 import { type BambuModel, modelOfSerial } from './models';
 import { type MqttSession, openMqttSession } from './mqtt-session';
@@ -232,7 +232,7 @@ export class BambuConnection implements PrinterConnection {
       'move',
       'bed-heat',
       // Which of two nozzles is meant cannot be told yet.
-      ...(hasTwoNozzles(print) ? [] : (['load', 'filament-retry', 'extrude', 'nozzle-heat'] as const)),
+      ...(hasTwoNozzles(print, this.model) ? [] : (['load', 'filament-retry', 'extrude', 'nozzle-heat'] as const)),
     ]);
     if (slots.length > 1) capabilities.add('materials');
     if (slots.some((slot) => slot.slot !== EXTERNAL_SPOOL_SLOT)) capabilities.add('rfid');
@@ -326,6 +326,11 @@ export class BambuConnection implements PrinterConnection {
     const begun = () => command.type === 'home' || !!this.snapshot().filament.operation;
     // No answer and no sign of it in the reports: nobody knows whether it does anything.
     if (result.outcome === 'unconfirmed' && !begun()) return result;
+    if (command.type === 'slot' && result.outcome === 'confirmed') {
+      const reset = calibrationReset(command.slot, command.material, this.report);
+      // The material is set either way; without an answer to this, only the old pressure value stays.
+      if (reset) await this.send(reset);
+    }
     const taken = result.outcome === 'confirmed' || result.outcome === 'unconfirmed';
     if (!taken || !LONG_COMMANDS.includes(command.type)) return result;
     if (!begun() && this.session) {
