@@ -28,6 +28,8 @@ export function useLocaleSync() {
   const userId = isAuthenticated ? user?.id : null;
   const latestSave = useRef(0);
   const { mutate } = useUpdateMyLocale<User, unknown, unknown[], LocaleSaveContext>(undefined, {
+    // Saved in the background, where a failure shows nowhere: a language chosen offline is saved later.
+    networkMode: 'online',
     onMutate() {
       return { userId, generation: ++latestSave.current };
     },

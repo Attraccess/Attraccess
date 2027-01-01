@@ -29,7 +29,8 @@ export const queryClient = new StatusFollowingQueryClient({
       retry: shouldRetryQuery,
     },
     // Offline, an action fails at once and says so. The default would hold it and send it later on its own, which
-    // leaves a button spinning and can sign someone in after they have walked away.
+    // leaves a button spinning and can sign someone in after they have walked away. What has to reach the server even
+    // late (ending a session) or runs unseen sets `networkMode: 'online'` itself.
     mutations: { networkMode: 'always' },
   },
 });
