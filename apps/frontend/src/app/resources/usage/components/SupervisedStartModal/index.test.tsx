@@ -29,6 +29,10 @@ const { requestMutate, apiErrorToast, invalidate, ApiErrorMock, candidates } = v
   };
 });
 
+vi.mock('../../../../../components/licenseRefusal/useModuleLicense', () => ({
+  useModuleLicense: () => ({ status: 'licensed', refusal: null }),
+}));
+
 vi.mock('../../../../../hooks/useAuth', () => ({
   useAuth: () => ({ user: { id: 1, username: 'me' }, hasPermission: () => true }),
 }));

@@ -32,6 +32,10 @@ const state = vi.hoisted(() => ({
   apiError: vi.fn(),
 }));
 
+vi.mock('../../../components/licenseRefusal/useModuleLicense', () => ({
+  useModuleLicense: () => ({ status: 'licensed', refusal: null }),
+}));
+
 vi.mock('@attraccess/react-query-client', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@attraccess/react-query-client')>()),
   useMassIntroductionStart: (

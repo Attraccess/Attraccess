@@ -6,6 +6,9 @@ import { useSearchParams } from 'react-router-dom';
 import { useAuth } from '../../hooks/useAuth';
 import { AccessDenied } from '../unauthorized/accessDenied';
 import { ModuleLicenseGate } from '../../components/licenseRefusal/ModuleLicenseGate';
+import { isSwitchedOff } from '../../components/licenseRefusal/isSwitchedOff';
+import { SwitchedOffModule } from '../../components/licenseRefusal/SwitchedOffModule';
+import { useModuleLicense } from '../../components/licenseRefusal/useModuleLicense';
 import { BillingTransactionsExport } from './billing-transactions';
 import { SelectedRangePill } from './date-range-section/selected-range-pill';
 import { boundsToRange, boundsToSearch, parseRangeSearchParams, ExportTypeKey } from './range-search-params';
@@ -75,12 +78,14 @@ export function ResourceUsageExportPage() {
 // why instead.
 export function BillingTransactionsExportPage() {
   const { hasPermission } = useAuth();
+  const { refusal } = useModuleLicense('billing');
 
   if (!hasPermission('resources.reports.export') || !hasPermission('billing.read')) {
     return <AccessDenied />;
   }
 
-  return <CsvExportConfigurePage exportKey="billingTransactions" module="billing" />;
+  const page = <CsvExportConfigurePage exportKey="billingTransactions" module="billing" />;
+  return isSwitchedOff(refusal) ? <SwitchedOffModule>{page}</SwitchedOffModule> : page;
 }
 
 export function ResourceHoursSummaryExportPage() {

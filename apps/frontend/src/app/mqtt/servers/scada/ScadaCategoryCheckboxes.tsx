@@ -2,6 +2,7 @@ import { Checkbox, CheckboxGroup, Description, Label } from '@heroui/react';
 import { SCADA_CATEGORIES } from '@attraccess/application-models';
 import { useTranslations } from '@attraccess/plugins-frontend-ui';
 import type { ScadaCategoriesDto, ScadaFeedPluginDto, UpdateScadaFeedDto } from '@attraccess/react-query-client';
+import { useModuleLicense } from '../../../../components/licenseRefusal/useModuleLicense';
 import { isPluginShownOn } from './scadaFeedSettings';
 import en from './en.json';
 import de from './de.json';
@@ -49,8 +50,10 @@ export function ScadaCategoryCheckboxes({
   onChange,
 }: Readonly<ScadaCategoryCheckboxesProps>) {
   const { t } = useTranslations({ en, de });
+  // No checkbox for maintenance without the module. The stored choice stays: the group keeps values it does not show.
+  const hasMaintenance = useModuleLicense('maintenance').status === 'licensed';
   const entries = [
-    ...CATEGORIES.map((category) => ({
+    ...CATEGORIES.filter((category) => category !== 'maintenance' || hasMaintenance).map((category) => ({
       value: category,
       label: t(`categories.${category}`),
       note: t(`categoryDescriptions.${category}`),

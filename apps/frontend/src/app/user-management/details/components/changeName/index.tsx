@@ -3,6 +3,7 @@ import { useCallback } from 'react';
 import { isSsoLinkedUser } from '../../../../../components/userNameForm/isSsoLinkedUser';
 import { UserNameFormView } from '../../../../../components/userNameForm/UserNameFormView';
 import { useUserNameForm } from '../../../../../components/userNameForm/useUserNameForm';
+import { useModuleLicense } from '../../../../../components/licenseRefusal/useModuleLicense';
 
 interface Props {
   userId: number;
@@ -19,6 +20,9 @@ export function ChangeNameForm({ userId }: Readonly<Props>) {
     mutate({ path: { id: userId }, body });
   }, [mutate, userId, body]);
 
+  // Without the SSO module a linked account is a normal one.
+  const hasSso = useModuleLicense('sso').status !== 'missing';
+
   return (
     <UserNameFormView
       firstName={firstName}
@@ -28,7 +32,7 @@ export function ChangeNameForm({ userId }: Readonly<Props>) {
       onSubmit={onSubmit}
       isLoading={isLoading}
       isPending={isPending}
-      isSsoManaged={isSsoLinkedUser(user)}
+      isSsoManaged={hasSso && isSsoLinkedUser(user)}
       isAdminView
     />
   );

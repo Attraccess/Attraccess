@@ -8,6 +8,11 @@ import type { FlowOwner } from '../flowOwner';
 
 let mockIsLoading = false;
 
+const missingModules = vi.hoisted(() => new Set<string>());
+vi.mock('../../../../../components/licenseRefusal/useLicensedModules', () => ({
+  useLicensedModules: () => ({ isSettled: true, isModuleLicensed: (module: string) => !missingModules.has(module) }),
+}));
+
 vi.mock('@attraccess/react-query-client', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@attraccess/react-query-client')>();
   const schemasResult = () => ({
@@ -51,6 +56,15 @@ vi.mock('@attraccess/react-query-client', async (importOriginal) => {
             supportedFlowScopes: ['resource', 'global'],
             configSchema: {},
           },
+          ...['input.resource.maintenance.started', 'output.resource.billing.charge'].map((type) => ({
+            type,
+            inputs: [],
+            outputs: ['output'],
+            isOutput: false,
+            supportedByResource: true,
+            supportedFlowScopes: ['resource', 'global'],
+            configSchema: {},
+          })),
           {
             type: 'input.device.event',
             inputs: [],
@@ -114,10 +128,12 @@ const GLOBAL_OWNER: FlowOwner = { kind: 'global', flowId: 1 };
 describe('useNodeCatalog', () => {
   beforeEach(() => {
     mockIsLoading = false;
+    missingModules.clear();
     window.localStorage.clear();
   });
 
   it('groups supported schemas by domain in DOMAIN_ORDER', () => {
+    missingModules.add('maintenance').add('billing');
     const { result } = renderHook(() => useNodeCatalog({ owner: RESOURCE_OWNER }));
     const domains = result.current.groups.map((g) => g.domain);
     expect(domains).toEqual(['access-doors', 'devices', 'flow-control', 'plugin.example']);
@@ -126,6 +142,22 @@ describe('useNodeCatalog', () => {
     expect(result.current.groups.find((g) => g.domain === 'devices')?.nodes.map((n) => n.schema.type)).toContain(
       'input.device.event',
     );
+  });
+
+  it('leaves the nodes of a missing module out of the catalogue', () => {
+    const typesOf = () => {
+      const { result } = renderHook(() => useNodeCatalog({ owner: RESOURCE_OWNER }));
+      return result.current.groups.flatMap((g) => g.nodes.map((n) => n.schema.type));
+    };
+    expect(typesOf()).toEqual(
+      expect.arrayContaining(['input.resource.maintenance.started', 'output.resource.billing.charge']),
+    );
+
+    missingModules.add('maintenance').add('billing');
+    const types = typesOf();
+    expect(types).not.toContain('input.resource.maintenance.started');
+    expect(types).not.toContain('output.resource.billing.charge');
+    expect(types).toContain('processing.wait');
   });
 
   it('shows only nodes supporting the current flow scope', () => {

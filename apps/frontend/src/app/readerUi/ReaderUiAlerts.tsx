@@ -6,6 +6,7 @@ import { useToastMessage } from '../../components/toastProvider';
 import { useClearReaderUiAlert, useReaderUiAlerts, type ReaderUiAlert } from './readerUiApi';
 import en from './en.json';
 import de from './de.json';
+import { useModuleLicense } from '../../components/licenseRefusal/useModuleLicense';
 
 const ALERT_STATUS: Record<string, 'warning' | 'danger'> = {
   'breaker-open': 'warning',
@@ -42,6 +43,12 @@ function AlertRow({ alert, readerName }: Readonly<{ alert: ReaderUiAlert; reader
 
 /** Open circuit-breaker, load-failure, and crash-loop alerts; `readerId` narrows the list to one reader. */
 export function ReaderUiAlerts({ readerId }: Readonly<{ readerId?: number }>) {
+  // Without the reader module there is nothing to alert about, and the alerts are not asked for.
+  if (useModuleLicense('attractap').status !== 'licensed') return null;
+  return <ReaderAlertList readerId={readerId} />;
+}
+
+function ReaderAlertList({ readerId }: Readonly<{ readerId?: number }>) {
   const { t } = useTranslations({ en, de });
   const { data } = useReaderUiAlerts();
   // A kind this version does not know (an alert of an older version still open) has no text, so it is not shown.

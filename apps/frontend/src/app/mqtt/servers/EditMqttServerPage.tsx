@@ -10,6 +10,7 @@ import { Form, Spinner } from '@heroui/react';
 import { useQueryClient } from '@tanstack/react-query';
 import { useMemo, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
+import { useModuleLicense } from '../../../components/licenseRefusal/useModuleLicense';
 import { useToastMessage } from '../../../components/toastProvider';
 import { useAuth } from '../../../hooks/useAuth';
 import { useServerFormValues } from '../../../hooks/useServerFormValues';
@@ -57,6 +58,7 @@ export function EditMqttServerPage() {
   const { success, error: showError } = useToastMessage();
   const queryClient = useQueryClient();
   const { hasPermission } = useAuth();
+  const hasScada = useModuleLicense('scada').status === 'licensed';
   const { statuses, isLoading: statusLoading } = useMqttServerStatuses();
   const status = statuses[String(id)];
   const statusDetail = useStatusDetail(status);
@@ -213,7 +215,7 @@ export function EditMqttServerPage() {
         </EditorSection>
       </Form>
 
-      {hasPermission('resources.update') && (
+      {hasScada && hasPermission('resources.update') && (
         <EditorSection id="scada" title={t('sections.scada')} data-cy="edit-mqtt-server-scada-section">
           <ScadaFeedSection mqttServerId={server.id} embedded />
         </EditorSection>

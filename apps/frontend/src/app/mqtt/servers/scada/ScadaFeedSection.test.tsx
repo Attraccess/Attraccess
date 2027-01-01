@@ -37,7 +37,7 @@ const baseStatus = () => ({
 });
 
 const mocks = vi.hoisted(() => ({
-  modules: ['scada'] as string[],
+  modules: ['scada', 'maintenance'] as string[],
   valid: true,
   failed: false,
   loading: false,
@@ -113,7 +113,7 @@ const regenerate = () => screen.queryByRole('button', { name: 'Regenerate pseudo
 
 beforeEach(() => {
   vi.clearAllMocks();
-  mocks.modules = ['scada'];
+  mocks.modules = ['scada', 'maintenance'];
   mocks.valid = true;
   mocks.failed = false;
   mocks.loading = false;
@@ -124,14 +124,12 @@ beforeEach(() => {
 afterEach(cleanup);
 
 describe('SCADA feed section', () => {
-  it('shows a license hint and a disabled switch without the module, and asks the API nothing', () => {
+  it('renders nothing and asks the API nothing without the module', () => {
     mocks.modules = ['attractap'];
     show();
 
-    expect(screen.getByText("The SCADA feed is not included in this instance's license.")).toBeInTheDocument();
-    expect(screen.getByRole('switch', { name: 'Publish the SCADA feed' })).toBeDisabled();
+    expect(document.querySelector('[data-cy="scada-feed-section"]')).toBeNull();
     expect(mocks.feedRequests).not.toHaveBeenCalled();
-    expect(screen.queryByRole('button', { name: 'Save SCADA feed' })).not.toBeInTheDocument();
   });
 
   it('renders nothing and asks the API nothing while the license loads', () => {
@@ -139,18 +137,17 @@ describe('SCADA feed section', () => {
     show();
 
     expect(document.querySelector('[data-cy="scada-feed-section"]')).toBeNull();
-    expect(document.querySelector('[data-cy="scada-feed-not-licensed"]')).toBeNull();
     expect(mocks.feedRequests).not.toHaveBeenCalled();
   });
 
   it.each([
     ['an invalid key that lists the module', () => (mocks.valid = false)],
     ['a license that failed to load', () => (mocks.failed = true)],
-  ])('shows the not-licensed state for %s', (_name, arrange) => {
+  ])('renders nothing for %s', (_name, arrange) => {
     arrange();
     show();
 
-    expect(document.querySelector('[data-cy="scada-feed-not-licensed"]')).toBeInTheDocument();
+    expect(document.querySelector('[data-cy="scada-feed-section"]')).toBeNull();
     expect(mocks.feedRequests).not.toHaveBeenCalled();
   });
 

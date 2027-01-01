@@ -6,6 +6,7 @@ import { useAuth } from '../../../../hooks/useAuth';
 import { combinedQuery } from './combinedQuery';
 import en from '../en.json';
 import de from '../de.json';
+import { useShownPermissions } from '../../../../components/permissionPicker/useShownPermissions';
 
 interface EffectivePermissionsSectionProps {
   userId: number;
@@ -41,9 +42,11 @@ export function EffectivePermissionsSection({ userId }: EffectivePermissionsSect
     return keys;
   }, [allRoles, userRoles]);
 
+  const isShown = useShownPermissions();
   const effectivePermissions = useMemo(
-    () => (allPermissions ?? []).filter((permission) => effectivePermKeys.has(permission.key)),
-    [allPermissions, effectivePermKeys],
+    () =>
+      (allPermissions ?? []).filter((permission) => effectivePermKeys.has(permission.key) && isShown(permission.key)),
+    [allPermissions, effectivePermKeys, isShown],
   );
 
   let body: ReactNode;
@@ -54,7 +57,7 @@ export function EffectivePermissionsSection({ userId }: EffectivePermissionsSect
     body = <DataTableLoadError error={error} data-cy="effective-permissions" />;
   } else if (isLoading) {
     body = <p className="text-sm text-default-400">{t('effectivePermissions.loading')}</p>;
-  } else if (effectivePermKeys.size === 0) {
+  } else if (![...effectivePermKeys].some(isShown)) {
     body = <p className="text-sm text-default-400">{t('effectivePermissions.empty')}</p>;
   } else {
     body = (

@@ -4,6 +4,7 @@ import { PairingDialog } from './PairingDialog';
 import { DEVICE_ENROLLMENT_PARAM } from './enrollmentCode';
 import de from './de.json';
 import en from './en.json';
+import { useModuleLicense } from '../../../components/licenseRefusal/useModuleLicense';
 
 /**
  * Opens the pairing dialog for `?enroll=CODE`, the link behind the QR code a touch reader shows. The
@@ -15,6 +16,8 @@ export function EnrollLinkDialog(props: Readonly<{ signedIn: boolean; canEnroll:
   const [params, setParams] = useSearchParams();
   const navigate = useNavigate();
   const linked = params.get(DEVICE_ENROLLMENT_PARAM);
+  // The link stays in the address bar until the license is known; without the module it opens nothing.
+  const hasReaders = useModuleLicense('attractap').status === 'licensed';
 
   const dismiss = () =>
     setParams(
@@ -26,7 +29,7 @@ export function EnrollLinkDialog(props: Readonly<{ signedIn: boolean; canEnroll:
       { replace: true },
     );
 
-  if (!props.signedIn || linked === null) return null;
+  if (!props.signedIn || linked === null || !hasReaders) return null;
   if (!props.canEnroll) {
     return (
       <StatusDialog

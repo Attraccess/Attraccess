@@ -58,6 +58,7 @@ export function UserDetails({ id, roleIdToAssign }: { id: number; roleIdToAssign
   // Kept through a retry, which clears `error` while it runs.
   const loadError = useLastQueryError(userError, user !== undefined, id);
   const hasAttractap = useModuleLicense('attractap').status === 'licensed';
+  const hasSso = useModuleLicense('sso').status === 'licensed';
   const ssoProviders = useSsoProviders();
 
   const providersById = useMemo(
@@ -185,7 +186,7 @@ export function UserDetails({ id, roleIdToAssign }: { id: number; roleIdToAssign
           <EffectivePermissionsSection userId={id} />
         </FlatSection>
 
-        <UserSsoSection user={user} isSelf={isSelf} providersById={providersById} />
+        {hasSso && <UserSsoSection user={user} isSelf={isSelf} providersById={providersById} />}
 
         <TwoFactorRecoverySection userId={user.id} />
 

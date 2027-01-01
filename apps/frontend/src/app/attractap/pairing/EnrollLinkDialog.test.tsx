@@ -6,6 +6,10 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { EnrollLinkDialog } from './EnrollLinkDialog';
 
 const dialog = vi.hoisted(() => vi.fn());
+vi.mock('../../../components/licenseRefusal/useModuleLicense', () => ({
+  useModuleLicense: () => ({ status: 'licensed', refusal: null }),
+}));
+
 vi.mock('./PairingDialog', () => ({
   PairingDialog: (props: { presetCode?: string }) => {
     dialog(props);

@@ -5,6 +5,7 @@ import { StatTile } from './StatTile';
 import { useHours } from '../../hooks/useHours';
 import de from './de.json';
 import en from './en.json';
+import { useModuleLicense } from '../../components/licenseRefusal/useModuleLicense';
 
 interface SummaryTilesProps {
   summary: UsageStatisticsSummaryDto;
@@ -19,6 +20,7 @@ export function SummaryTiles(props: Readonly<SummaryTilesProps>) {
   const { t } = useTranslations({ de, en });
   const formatNumber = useNumberFormatter();
   const formatHours = useHours();
+  const hasMaintenance = useModuleLicense('maintenance').status === 'licensed';
   const before = (value: string) => t('summary.previous', { value });
 
   return (
@@ -56,7 +58,7 @@ export function SummaryTiles(props: Readonly<SummaryTilesProps>) {
       ) : (
         <>
           <StatTile label={t('columns.introductions')} value={formatNumber(summary.introductions)} />
-          <StatTile label={t('columns.maintenances')} value={formatNumber(summary.maintenances)} />
+          {hasMaintenance && <StatTile label={t('columns.maintenances')} value={formatNumber(summary.maintenances)} />}
         </>
       )}
     </div>

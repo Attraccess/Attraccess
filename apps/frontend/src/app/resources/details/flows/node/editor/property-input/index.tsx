@@ -25,6 +25,7 @@ import { fieldLabel } from './fieldLabel';
 import { isHealthCheckName, parseDeviceHealthIdentifier } from './deviceHealthIdentifier';
 import { DeviceHealthIdentifierDisplay } from './DeviceHealthIdentifierDisplay';
 import { useSettingsReadOnly } from './settingsReadOnlyContext';
+import { useModuleLicense } from '../../../../../../../components/licenseRefusal/useModuleLicense';
 
 export function ObjectPropertyInput<TValue>(props: PropertyViewProps<TValue>) {
   const {
@@ -290,7 +291,8 @@ export function PropertyInput<TValue>(rawProps: Props<TValue>) {
     return item.title ?? (tNodeExists?.(key) ? t(key) : String(item.const));
   };
 
-  const { data: configuration } = useGetBillingConfiguration();
+  const hasBilling = useModuleLicense('billing').status === 'licensed';
+  const { data: configuration } = useGetBillingConfiguration(undefined, undefined, { enabled: hasBilling });
 
   const parsedValue = useMemo(() => {
     if (schema.isCurrency) {

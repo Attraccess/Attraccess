@@ -4,6 +4,10 @@ import { useTranslationState } from '@attraccess/plugins-frontend-ui';
 import type { RoleWithUsageDto } from '@attraccess/react-query-client';
 import { RoleFormDrawer } from './index';
 
+vi.mock('../../../components/licenseRefusal/useLicensedModules', () => ({
+  useLicensedModules: () => ({ isSettled: true, isModuleLicensed: () => true }),
+}));
+
 vi.mock('../../../components/toastProvider', () => ({ useToastMessage: () => ({}) }));
 vi.mock('@tanstack/react-query', () => ({ useQueryClient: () => ({ invalidateQueries: vi.fn() }) }));
 vi.mock('../../../hooks/useAuth', () => ({

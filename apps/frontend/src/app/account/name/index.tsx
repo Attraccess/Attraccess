@@ -3,6 +3,7 @@ import { useCallback } from 'react';
 import { isSsoLinkedUser } from '../../../components/userNameForm/isSsoLinkedUser';
 import { UserNameFormView } from '../../../components/userNameForm/UserNameFormView';
 import { useUserNameForm } from '../../../components/userNameForm/useUserNameForm';
+import { useModuleLicense } from '../../../components/licenseRefusal/useModuleLicense';
 
 /** Account settings → Profile: change the own first and last name. Read-only for SSO users. */
 export function NameForm() {
@@ -19,6 +20,9 @@ export function NameForm() {
     mutate({ body });
   }, [mutate, body]);
 
+  // Without the SSO module a linked account is a normal one.
+  const hasSso = useModuleLicense('sso').status !== 'missing';
+
   return (
     <UserNameFormView
       firstName={firstName}
@@ -29,7 +33,7 @@ export function NameForm() {
       // Stay loading until the details tell whether SSO manages the name, so SSO users never see an editable form.
       isLoading={isLoadingMe || (!!me && isPendingDetails)}
       isPending={isPending}
-      isSsoManaged={isSsoLinkedUser(details)}
+      isSsoManaged={hasSso && isSsoLinkedUser(details)}
     />
   );
 }

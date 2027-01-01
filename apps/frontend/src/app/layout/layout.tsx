@@ -22,6 +22,7 @@ import { GlobalSystemNotificationsLive } from '../notifications/GlobalSystemNoti
 import { GlobalPushNotifications } from '../notifications/GlobalPushNotifications';
 import { NotificationCentreDrawer } from '../notifications/centre/NotificationCentreDrawer';
 import { NotificationCentreLive } from '../notifications/centre/NotificationCentreLive';
+import { useModuleLicense } from '../../components/licenseRefusal/useModuleLicense';
 
 interface LayoutProps {
   children: React.ReactNode;
@@ -79,9 +80,10 @@ export function Layout({ children, isFullHeight = false }: LayoutProps) {
   }, [currentUser, queryClient]);
 
   // Only connect to SSE when authenticated to avoid 401 errors on unauthenticated pages
+  const hasBilling = useModuleLicense('billing').status === 'licensed';
   useLiveTransactionUpdates({
     onUpdate: onLiveTransactionUpdate,
-    enabled: isAuthenticated && !needsTwoFactorSetup,
+    enabled: hasBilling && isAuthenticated && !needsTwoFactorSetup,
   });
 
   if (!isAuthenticated) {

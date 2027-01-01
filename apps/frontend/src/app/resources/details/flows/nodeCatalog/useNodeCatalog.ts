@@ -4,6 +4,8 @@ import { useCallback, useMemo, useSyncExternalStore } from 'react';
 import { ResourceFlowNodeSchemaDto } from '@attraccess/react-query-client';
 import { FlowOwner, schemaSupportsOwner, useFlowNodeSchemasQuery } from '../flowOwner';
 import { DOMAIN_ORDER, nodeTypeDomain } from './domains';
+import { useLicensedModules } from '../../../../../components/licenseRefusal/useLicensedModules';
+import { nodeTypeModule } from './nodeTypeModule';
 
 export type Direction = 'down' | 'up' | 'both';
 
@@ -124,11 +126,14 @@ function useExpandedSnapshot(domains: string[]): string {
 
 export function useNodeCatalog({ owner }: UseNodeCatalogArgs): UseNodeCatalogResult {
   const { data: schemas, isLoading, isError } = useFlowNodeSchemasQuery(owner);
+  const { isModuleLicensed } = useLicensedModules();
 
   const groups = useMemo<CatalogGroup[]>(() => {
     const byDomain = new Map<string, CatalogNode[]>();
     for (const schema of schemas ?? []) {
       if (!schemaSupportsOwner(schema, owner)) continue;
+      const module = nodeTypeModule(schema.type);
+      if (module && !isModuleLicensed(module)) continue;
       const domain = nodeTypeDomain(schema.type);
       const list = byDomain.get(domain) ?? [];
       list.push({ schema, direction: getDirection(schema) });
@@ -144,7 +149,7 @@ export function useNodeCatalog({ owner }: UseNodeCatalogArgs): UseNodeCatalogRes
       .sort();
     const pluginGroups = pluginDomains.map((d) => ({ domain: d, nodes: byDomain.get(d) ?? [] }));
     return [...staticGroups, ...pluginGroups];
-  }, [schemas, owner]);
+  }, [schemas, owner, isModuleLicensed]);
 
   const allDomains = useMemo(() => groups.map((g) => g.domain), [groups]);
   if (schemas !== undefined) migrateExpandedDomains(allDomains);

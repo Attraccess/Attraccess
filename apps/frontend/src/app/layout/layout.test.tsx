@@ -11,6 +11,10 @@ const state = vi.hoisted(() => ({
   mediaListeners: new Set<() => void>(),
   live: {} as { enabled: boolean; onUpdate: () => void },
 }));
+vi.mock('../../components/licenseRefusal/useModuleLicense', () => ({
+  useModuleLicense: () => ({ status: 'licensed', refusal: null }),
+}));
+
 vi.mock('../../hooks/useAuth', () => ({
   useAuth: () => ({
     user: { id: 7 },

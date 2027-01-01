@@ -7,6 +7,10 @@ import { ProjectChangeModeField } from './ProjectChangeModeField';
 
 const billing = vi.hoisted(() => ({ charging: 'continue' }));
 
+vi.mock('../../../../../components/licenseRefusal/useModuleLicense', () => ({
+  useModuleLicense: () => ({ status: 'licensed', refusal: null }),
+}));
+
 vi.mock('@attraccess/react-query-client', () => ({
   ProjectChangeMode: { WHOLE_SESSION: 'whole-session', SPLIT: 'split' },
   ProjectSwitchCharging: { NEW_SESSION: 'new-session' },

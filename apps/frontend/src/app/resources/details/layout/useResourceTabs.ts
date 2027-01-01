@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import { useResourceIntroducersIsIntroducer, useCanManageMaintenance } from '@attraccess/react-query-client';
 import { useAuth } from '../../../../hooks/useAuth';
+import { useModuleLicense } from '../../../../components/licenseRefusal/useModuleLicense';
 
 export type ResourceTabKey = 'overview' | 'history' | 'people' | 'maintenance' | 'settings';
 
@@ -30,6 +31,7 @@ export function useResourceTabs(resourceId: number): {
 
   const { data: maintenancePermissions } = useCanManageMaintenance({ path: { resourceId } });
   const canManageMaintenance = !!maintenancePermissions?.canManage;
+  const hasMaintenance = useModuleLicense('maintenance').status === 'licensed';
 
   const tabs = useMemo<ResourceTabDescriptor[]>(() => {
     const list: ResourceTabDescriptor[] = [
@@ -40,14 +42,14 @@ export function useResourceTabs(resourceId: number): {
     if (isIntroducer || canManageAccess || canUpdateResources) {
       list.push({ key: 'people', path: 'people', translationKey: 'tabs.people' });
     }
-    if (canManageMaintenance) {
+    if (canManageMaintenance && hasMaintenance) {
       list.push({ key: 'maintenance', path: 'maintenance', translationKey: 'tabs.maintenance' });
     }
     if (canUpdateResources) {
       list.push({ key: 'settings', path: 'settings', translationKey: 'tabs.settings' });
     }
     return list;
-  }, [isIntroducer, canManageAccess, canUpdateResources, canManageMaintenance]);
+  }, [isIntroducer, canManageAccess, canUpdateResources, canManageMaintenance, hasMaintenance]);
 
   return { tabs, canUpdateResources, canManageAccess, isIntroducer, canManageMaintenance };
 }

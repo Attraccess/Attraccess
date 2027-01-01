@@ -20,7 +20,7 @@ const hoisted = vi.hoisted(() => ({
   successToast: vi.fn(),
   errorToast: vi.fn(),
   isPending: false,
-  license: { valid: true, modules: ['maintenance'] } as { valid: boolean; modules: string[] } | undefined,
+  license: { valid: true, modules: ['maintenance', 'attractap'] } as { valid: boolean; modules: string[] } | undefined,
   preferences: {
     categories: [
       { category: 'messages', channels: { email: true, push: false, toast: true } },
@@ -142,7 +142,7 @@ beforeEach(() => {
   hoisted.pushState.isBusy = false;
   hoisted.pushState.isLoadingKey = false;
   hoisted.locale = 'en';
-  hoisted.license = { valid: true, modules: ['maintenance'] };
+  hoisted.license = { valid: true, modules: ['maintenance', 'attractap'] };
 });
 
 afterEach(() => {
@@ -215,6 +215,14 @@ describe('NotificationPreferencesForm', () => {
     expect(within(admins).getByText('System alerts')).toBeInTheDocument();
     expect(within(admins).getByText('Notifications tied to system-level permissions.')).toBeInTheDocument();
     expect(within(admins).queryByText('Access changes')).not.toBeInTheDocument();
+  });
+
+  it('hides the NFC card category without the attractap module', () => {
+    hoisted.license = { valid: true, modules: ['maintenance'] };
+    renderForm();
+
+    expect(screen.queryByText('RFID cards')).not.toBeInTheDocument();
+    expect(screen.getAllByText('Messages').length).toBeGreaterThan(0);
   });
 
   it('renders the German RFID card label and description', () => {
