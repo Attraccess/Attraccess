@@ -54,7 +54,9 @@ export function UserHeader({ userId, isSidePanel }: Readonly<UserHeaderProps>) {
       </div>
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-center gap-2">
-          <h1 className="text-2xl font-semibold tracking-tight wrap-anywhere">{name}</h1>
+          <h1 tabIndex={-1} className="text-2xl font-semibold tracking-tight wrap-anywhere">
+            {name}
+          </h1>
           <Chip color={status.color} variant="soft" size="sm" data-cy={status.dataCy}>
             {status.label}
           </Chip>

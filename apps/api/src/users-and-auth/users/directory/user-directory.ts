@@ -4,7 +4,12 @@ import { PaginationOptionsSchema } from '../../../types/request';
 
 import { PaginatedResponse } from '../../../types/response';
 
-import { UserListOptions, UpdateUserData, FindOneOptionsSchema } from '../accounts/user-accounts';
+import {
+  UserListOptions,
+  UpdateUserData,
+  FindOneOptionsSchema,
+  identityTakenException,
+} from '../accounts/user-accounts';
 
 import { AuthenticatedUser } from '@attraccess/plugins-backend-sdk';
 
@@ -146,6 +151,11 @@ export class UserDirectory {
     }
 
     const oldUsername = targetUser.username;
+
+    const holder = await this.accounts.findOne({ username: newUsername });
+    if (holder && holder.id !== targetUserId) {
+      throw identityTakenException('username');
+    }
 
     const lastUsernameChangeAt = isSelf ? new Date() : undefined;
 

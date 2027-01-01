@@ -64,7 +64,7 @@ export function SsoTopic({ userId, variant, providersById }: Readonly<SsoTopicPr
             {isLinked ? (
               <Button
                 variant="ghost"
-                className="h-auto min-w-0 justify-start p-0 text-left font-normal whitespace-normal wrap-anywhere"
+                className="h-auto min-w-0 justify-start p-0 text-left text-base font-normal whitespace-normal wrap-anywhere"
                 onPress={() => setIsOpen(true)}
                 aria-haspopup="dialog"
                 data-cy="user-topic-sso-details"
@@ -75,6 +75,17 @@ export function SsoTopic({ userId, variant, providersById }: Readonly<SsoTopicPr
               <p>{value}</p>
             )}
           </div>
+          {failed ? (
+            <Button
+              variant="ghost"
+              size="sm"
+              className="shrink-0 text-accent"
+              onPress={() => void query.refetch()}
+              data-cy="user-topic-sso-retry"
+            >
+              {t('sso.retry')}
+            </Button>
+          ) : null}
           {link?.linked && hasPermission('users.update') ? (
             <DisconnectSso
               userId={userId}

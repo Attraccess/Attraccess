@@ -2,6 +2,7 @@ import { useGetOneUserById } from '@attraccess/react-query-client';
 import { Button, ConfirmableButton, useTranslations } from '@attraccess/plugins-frontend-ui';
 import { formatUserDisplayName } from '@attraccess/shared';
 import { useAuth } from '../../../../hooks/useAuth';
+import { useKeepFocus } from './useKeepFocus';
 import { useSetUserDisabledState } from './useSetUserDisabledState';
 import en from '../en.json';
 import de from '../de.json';
@@ -19,6 +20,7 @@ export function UserAccessSection({ userId }: Readonly<Props>) {
   const { user: me, hasPermission } = useAuth();
   const { data: user } = useGetOneUserById({ path: { id: userId } });
   const { mutate, mutateAsync, isPending } = useSetUserDisabledState(userId);
+  useKeepFocus(user?.isDisabled);
 
   if (!user || me?.id === user.id || !hasPermission('users.update')) {
     return null;

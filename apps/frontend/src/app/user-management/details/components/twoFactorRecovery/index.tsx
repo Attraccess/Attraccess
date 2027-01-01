@@ -8,6 +8,7 @@ import {
 import { Button, useDateTimeFormatter, useTranslations } from '@attraccess/plugins-frontend-ui';
 import { useToastMessage } from '../../../../../components/toastProvider';
 import { useAuth } from '../../../../../hooks/useAuth';
+import { useKeepFocus } from '../useKeepFocus';
 import { PendingRecoveryRequest } from './PendingRecoveryRequest';
 import { RecoverTwoFactorModal } from './RecoverTwoFactorModal';
 import { RecoveryCodeRevealDialog } from './RecoveryCodeRevealDialog';
@@ -31,6 +32,9 @@ export function TwoFactorRecoverySection({ userId }: Readonly<TwoFactorRecoveryS
   const { data: overview } = useGetUserTwoFactorRecovery({ path: { userId } }, undefined, { enabled: allowed });
   const [isRecovering, setIsRecovering] = useState(false);
   const [issued, setIssued] = useState<{ code: string; expiresAt: string } | null>(null);
+
+  // Approving, rejecting and the code dialog remove the button they were started from.
+  useKeepFocus(overview && `${overview.pendingRequest?.status ?? 'none'} ${!!issued}`);
 
   if (!allowed || !overview) return null;
 

@@ -1,4 +1,4 @@
-import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
@@ -542,11 +542,14 @@ it('says so and offers a retry when the SSO link cannot be checked', () => {
   state.ssoLink = undefined;
   state.ssoLinkFailed = true;
   show();
+  // in the side panel, without opening anything
+  click('user-topic-sso-retry');
+  expect(state.refetchSsoLink).toHaveBeenCalledTimes(1);
   click('user-topic-sso-details');
   expect(byCy('user-sso-link-failed')).toHaveTextContent('sso.linkFailed');
   expect(byCy('user-sso-disconnect-button')).toBeNull();
-  fireEvent.click(screen.getByRole('button', { name: 'sso.retry' }));
-  expect(state.refetchSsoLink).toHaveBeenCalled();
+  fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'sso.retry' }));
+  expect(state.refetchSsoLink).toHaveBeenCalledTimes(2);
 });
 
 it('offers disconnecting only to those who may update users', () => {
@@ -643,4 +646,12 @@ it('opens the statistics of the person only with the permission to see those of 
   show();
   fireEvent.click(screen.getByRole('button', { name: 'statistics' }));
   expect(screen.getByRole('status').textContent).toBe('/statistics?users=7');
+});
+
+it('offers no recovery task for a user without two-factor sign-in', () => {
+  state.manageCards = true;
+  state.recovery = { totpEnabled: false, pendingRequest: null };
+  show();
+  expect(byCy('user-topic-two-factor')).toHaveTextContent('twoFactor.notSetUp');
+  expect(byCy('user-topic-two-factor-action')).toBeNull();
 });

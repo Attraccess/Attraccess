@@ -44,6 +44,7 @@ export function DisconnectSso({ userId, name, isSelf, isDisabledAccount, link, i
   const [isOpen, setIsOpen] = useState(false);
   const [handling, setHandling] = useState<RoleHandling | null>(null);
   const refusalId = useId();
+  const blockedId = useId();
   const disconnect = useDisconnectUserSso();
   const once = useSingleFlight();
 
@@ -107,6 +108,8 @@ export function DisconnectSso({ userId, name, isSelf, isDisabledAccount, link, i
           <Button
             variant={variant}
             size={isCompact ? 'sm' : 'md'}
+            className={isCompact ? 'text-accent' : undefined}
+            aria-describedby={blocked ? blockedId : undefined}
             fullWidth={!isCompact}
             isDisabled={blocked}
             isPending={disconnect.isPending}
@@ -124,7 +127,13 @@ export function DisconnectSso({ userId, name, isSelf, isDisabledAccount, link, i
             status="error"
             isDisabled={blocked}
             isPending={disconnect.isPending}
-            buttonProps={{ variant, size: isCompact ? 'sm' : 'md', fullWidth: !isCompact }}
+            buttonProps={{
+              variant,
+              size: isCompact ? 'sm' : 'md',
+              fullWidth: !isCompact,
+              className: isCompact ? 'text-accent' : undefined,
+              'aria-describedby': blocked ? blockedId : undefined,
+            }}
             confirm={{
               title: t('sso.disconnect.title'),
               message,
@@ -138,7 +147,7 @@ export function DisconnectSso({ userId, name, isSelf, isDisabledAccount, link, i
         )}
       </div>
       {blocked ? (
-        <p className={isCompact ? 'max-w-32 text-right text-xs text-muted' : 'text-xs text-muted'}>
+        <p id={blockedId} className={isCompact ? 'max-w-44 text-right text-xs text-muted' : 'text-xs text-muted'}>
           {t('sso.disconnect.selfNoEmail')}
         </p>
       ) : null}

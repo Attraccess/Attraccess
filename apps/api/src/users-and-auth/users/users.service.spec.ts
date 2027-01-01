@@ -321,6 +321,17 @@ describe('UsersService', () => {
       });
     });
 
+    it('refuses a username another account holds', async () => {
+      const [target] = fixture.store.seed({ id: 20, username: 'target' }, { id: 21, username: 'taken' });
+      const admin = { id: 1, effectivePermissions: new Set(['users.update']) };
+
+      await expect(fixture.service.changeUsername(target.id, 'taken', admin)).rejects.toThrow(
+        'Username already exists',
+      );
+      await expect(fixture.accounts.findOne({ id: 20 })).resolves.toMatchObject({ username: 'target' });
+      expect(fixture.emailService.sendUsernameChangedEmail).not.toHaveBeenCalled();
+    });
+
     it('should validate new username format', async () => {
       const [me] = fixture.store.seed({ id: 10 });
 

@@ -23,12 +23,15 @@ export function TwoFactorTopic({ userId, variant }: Readonly<{ userId: number; v
   const hasRequest = !!overview?.pendingRequest;
   let value: string;
   if (!overview) value = isError ? t('topicLoadError') : '…';
-  else if (hasRequest) value = t('twoFactor.request');
-  else if (overview.recoveryPending) value = t('twoFactor.recoveryPending');
+  else if (hasRequest) value = t(variant === 'tile' ? 'twoFactor.requestShort' : 'twoFactor.request');
+  else if (overview.recoveryPending)
+    value = t(variant === 'tile' ? 'twoFactor.recoveryPendingShort' : 'twoFactor.recoveryPending');
   else if (overview.ssoUser) value = t(variant === 'tile' ? 'twoFactor.ssoShort' : 'twoFactor.sso');
   else value = t(overview.totpEnabled ? 'twoFactor.setUp' : 'twoFactor.notSetUp');
-  // The sign-in of SSO users is the provider's business; only a request left from before is still decided here.
-  const hasTask = !!overview && (!overview.ssoUser || hasRequest);
+  // Without two-factor sign-in there is nothing to recover. The sign-in of SSO users is the provider's business; only
+  // what is left from before is still handled here.
+  const hasRecovery = hasRequest || !!overview?.recoveryPending;
+  const hasTask = !!overview && (hasRecovery || (!overview.ssoUser && overview.totpEnabled));
 
   return (
     <>

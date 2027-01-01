@@ -1,6 +1,7 @@
 import { useGetOneUserById } from '@attraccess/react-query-client';
 import { Button, StatusAlert, useTranslations } from '@attraccess/plugins-frontend-ui';
 import { useAuth } from '../../../../hooks/useAuth';
+import { useKeepFocus } from './useKeepFocus';
 import { useSetUserDisabledState } from './useSetUserDisabledState';
 import en from '../en.json';
 import de from '../de.json';
@@ -11,6 +12,7 @@ export function DisabledNotice({ userId }: Readonly<{ userId: number }>) {
   const { user: me, hasPermission } = useAuth();
   const { data: user } = useGetOneUserById({ path: { id: userId } });
   const { mutate, isPending } = useSetUserDisabledState(userId);
+  useKeepFocus(user?.isDisabled);
   if (!user?.isDisabled) return null;
 
   return (

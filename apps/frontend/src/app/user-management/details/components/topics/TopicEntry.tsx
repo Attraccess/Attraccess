@@ -63,7 +63,7 @@ export function TopicEntry(props: Readonly<TopicEntryProps>) {
     </>
   );
   const className = cn(
-    'flex h-full min-h-16 w-full items-center justify-start gap-3 rounded-lg px-3 py-2 whitespace-normal',
+    'flex h-full min-h-16 w-full items-center justify-start gap-2 rounded-lg px-3 py-2 text-sm whitespace-normal',
     isAttention ? 'bg-warning/15' : 'bg-default/50',
   );
 
@@ -72,7 +72,8 @@ export function TopicEntry(props: Readonly<TopicEntryProps>) {
       {content}
     </Button>
   ) : (
-    <div className={className} data-cy={dataCy}>
+    // The margin HeroUI gives a button's icon, so that the text lines up with the other tiles.
+    <div className={cn(className, '[&_svg]:-mx-0.5')} data-cy={dataCy}>
       {content}
     </div>
   );
