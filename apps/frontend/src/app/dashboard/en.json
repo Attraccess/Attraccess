@@ -14,7 +14,9 @@
   "pin": {
     "add": "Pin to dashboard",
     "remove": "Unpin from dashboard",
-    "saveError": "Your dashboard could not be saved. Please try again."
+    "saveError": "Your dashboard could not be saved. Please try again.",
+    "addView": "Pin this view to the dashboard",
+    "removeView": "Unpin this view from the dashboard"
   },
   "card": {
     "dragHandle": "Reorder {{title}}",

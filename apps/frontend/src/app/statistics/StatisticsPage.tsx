@@ -7,18 +7,26 @@ import {
 } from '@attraccess/react-query-client';
 import { FileSpreadsheetIcon } from 'lucide-react';
 import { useLayoutEffect, useRef, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { DashboardPinItemType } from '@attraccess/react-query-client';
 import { FocusAfterClose } from '../../components/FocusAfterClose';
 import { useAuth } from '../../hooks/useAuth';
 import { rangeToDateBounds } from '../csv-export/date-range-section/compute-range';
+import { DashboardPinTargetContext } from '../dashboard/pinTarget';
 import { boundsToSearch } from '../csv-export/range-search-params';
 import { selectionModeOf } from './selectionMode';
 import { PEOPLE_TABLE_SEARCH_PARAMS, selectionHref } from './filterParams';
 import { StatisticsFigures } from './StatisticsFigures';
-import { StatisticsFilters } from './StatisticsFilters';
+import { FilterBar } from './FilterBar';
+import { SavedViews } from './SavedViews';
 import { StatisticsStatus } from './StatisticsStatus';
 import { useStatisticsFilters } from './useStatisticsFilters';
 import { useStatisticsPeriod } from './useStatisticsPeriod';
+import { useBarLayout } from './useBarLayout';
+import { useStartView } from './useStartView';
+import { useStatisticsViews } from './useStatisticsViews';
+import { ViewNotices } from './ViewNotices';
+import { filtersOf, sameFilters, STANDARD_FILTERS, viewIdOf, withFilters } from './viewFilters';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import de from './de.json';
 import en from './en.json';
 
@@ -35,6 +43,17 @@ export function StatisticsPage() {
   const filters = useStatisticsFilters(canSeeOthers);
   const [hideNames, setHideNames] = useState(false);
   const filtersRef = useRef<HTMLDivElement>(null);
+  const layout = useBarLayout(filtersRef);
+  const [, setSearchParams] = useSearchParams();
+
+  const views = useStatisticsViews();
+  const startView = useStartView(views);
+  const openViewId = viewIdOf(filters.searchParams);
+  const openView = views.data?.find((view) => view.id === openViewId);
+  const shown = filtersOf(filters.searchParams);
+  const isChanged = !!openView && !sameFilters(shown, openView.filters);
+  const current = canSeeOthers ? shown : { ...shown, userIds: [] };
+  const isStandard = !filters.isInvalid && sameFilters(current, STANDARD_FILTERS);
 
   const userIds = canSeeOthers ? filters.userIds : [ownId];
   const mode = selectionModeOf(userIds);
@@ -44,7 +63,7 @@ export function StatisticsPage() {
   const groups = groupsQuery.data;
   // Without the groups, a group in the URL cannot be applied: the figures of all resources would pass for the group's.
   const waitsForGroups = filters.groupId !== undefined && groups === undefined;
-  const isRequested = !filters.isInvalid && !waitsForGroups;
+  const isRequested = !filters.isInvalid && !waitsForGroups && !startView.isWaiting;
   const filterQuery = {
     ...query,
     resourceGroupId: filters.groupId,
@@ -80,45 +99,72 @@ export function StatisticsPage() {
 
   return (
     <div className="mx-auto w-full max-w-5xl px-4 md:px-6 lg:px-8 py-6 flex flex-col gap-6">
-      <PageHeader
-        title={t('title')}
-        subtitle={t(`subtitle.${subtitle}`)}
-        noMargin
-        actions={[
-          {
-            key: 'csv-export',
-            label: t('csvExport'),
-            icon: <FileSpreadsheetIcon />,
-            isHidden: !canSeeOthers,
-            onPress: () => navigate(`/csv-export?${boundsToSearch(rangeToDateBounds(range, new Date()))}`),
-          },
-        ]}
-      />
+      <DashboardPinTargetContext.Provider
+        value={openView ? { itemType: DashboardPinItemType.STATISTICS_VIEW, itemId: String(openView.id) } : null}
+      >
+        <PageHeader
+          title={t('title')}
+          subtitle={t(`subtitle.${subtitle}`)}
+          noMargin
+          actions={[
+            {
+              key: 'csv-export',
+              label: t('csvExport'),
+              icon: <FileSpreadsheetIcon />,
+              isHidden: !canSeeOthers,
+              onPress: () => navigate(`/csv-export?${boundsToSearch(rangeToDateBounds(range, new Date()))}`),
+            },
+          ]}
+        />
+      </DashboardPinTargetContext.Provider>
       {/* A chosen row, and some of the controls, disappear with the selection they make. */}
       <FocusAfterClose
         key={[userIds, filters.resourceIds, hideNames, filters.isInvalid].join('|')}
         target={() => filtersRef.current}
       />
-      <div ref={filtersRef} role="group" aria-label={t('filters')} tabIndex={-1} className="outline-none">
-        <StatisticsFilters
-          period={period}
-          range={range}
-          onPeriodChange={setPeriod}
-          onRangeChange={setRange}
-          people={canSeeOthers ? { userIds: filters.userIds, ownId, onChange: filters.setUserIds } : undefined}
-          resourceIds={filters.resourceIds}
-          onResourcesChange={filters.setResourceIds}
-          knownResources={data?.resources}
-          groups={groups}
-          groupId={filters.groupId}
-          onGroupChange={filters.setGroup}
-          maxHours={filters.maxHours}
-          onMaxHoursChange={filters.setMaxHours}
-          hideNames={hideNames}
-          // Stays while names are hidden, so that one person's page does not show them without a way to see why.
-          onHideNamesChange={canSeeOthers && (mode !== 'one' || hideNames) ? setHideNames : undefined}
-        />
-      </div>
+      <FilterBar
+        layout={layout}
+        barRef={filtersRef}
+        period={period}
+        range={range}
+        onPeriodChange={setPeriod}
+        onRangeChange={setRange}
+        people={canSeeOthers ? { userIds: filters.userIds, ownId, onChange: filters.setUserIds } : undefined}
+        resourceIds={filters.resourceIds}
+        onResourcesChange={filters.setResourceIds}
+        knownResources={data?.resources}
+        groups={groups}
+        groupId={filters.groupId}
+        onGroupChange={filters.setGroup}
+        maxHours={filters.maxHours}
+        onMaxHoursChange={filters.setMaxHours}
+        hideNames={hideNames}
+        // Stays while names are hidden, so that one person's page does not show them without a way to see why.
+        onHideNamesChange={canSeeOthers && (mode !== 'one' || hideNames) ? setHideNames : undefined}
+        onReset={isStandard ? undefined : () => setSearchParams((params) => withFilters(params, STANDARD_FILTERS))}
+        savedViews={
+          <SavedViews
+            layout={layout}
+            views={views}
+            openView={openView}
+            isChanged={isChanged}
+            current={current}
+            isSaveDisabled={filters.isInvalid}
+            canSeeOthers={canSeeOthers}
+            hideNames={hideNames}
+          />
+        }
+      />
+      <ViewNotices
+        openView={openView}
+        userIds={filters.userIds}
+        resourceIds={filters.resourceIds}
+        groupId={filters.groupId}
+        groups={groups}
+        knownResources={data?.resources}
+        canSeeOthers={canSeeOthers}
+        startViewFailed={startView.hasFailed}
+      />
       <StatisticsStatus
         isInvalid={filters.isInvalid}
         onRemoveInvalid={filters.removeInvalid}

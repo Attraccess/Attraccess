@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { isId, MAX_SESSION_HOURS, readIds, withoutTablePages, writeIds } from './filterParams';
+import { withPeriod } from './viewFilters';
 
 /**
  * The selection and filters in the URL. Without `canSeeOthers`, people in the URL are ignored. A change adds an entry
@@ -15,16 +16,12 @@ export function useStatisticsFilters(canSeeOthers: boolean) {
     const groupParam = searchParams.get('group');
     const maxHours = MAX_SESSION_HOURS.find((hours) => hours === searchParams.get('maxHours'));
     const update = (change: (params: URLSearchParams) => URLSearchParams, replace = false) =>
-      setSearchParams((params) => withoutTablePages(change(params)), { replace });
-    const removeParams = (names: string[]) =>
-      setSearchParams(
-        (params) => {
-          const next = new URLSearchParams(params);
-          names.forEach((name) => next.delete(name));
-          return next;
-        },
-        { replace: true },
-      );
+      setSearchParams((params) => withPeriod(withoutTablePages(change(params))), { replace });
+    const without = (params: URLSearchParams, names: string[]) => {
+      const next = new URLSearchParams(params);
+      names.forEach((name) => next.delete(name));
+      return next;
+    };
     const invalidParams = [
       ...(users.isValid ? [] : ['users']),
       ...(resources.isValid ? [] : ['resources']),
@@ -64,9 +61,9 @@ export function useStatisticsFilters(canSeeOthers: boolean) {
           return next;
         }),
       setMaxHours: (hours: string | undefined) => setParam('maxHours', hours),
-      removeInvalid: () => removeParams(invalidParams),
+      removeInvalid: () => setSearchParams((params) => withPeriod(without(params, invalidParams)), { replace: true }),
       /** Removes these params from the URL and from the history entry shown. */
-      clearParams: (...names: string[]) => removeParams(names),
+      clearParams: (...names: string[]) => setSearchParams((params) => without(params, names), { replace: true }),
     };
   }, [canSeeOthers, searchParams, setSearchParams]);
 }

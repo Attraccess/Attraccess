@@ -152,6 +152,7 @@ export function DashboardGrid({
 
   const pinTitle = (pin: DashboardPin) => {
     if (pin.itemType === DashboardPinItemType.RESOURCE) return pin.resourceName ?? pin.itemId;
+    if (pin.itemType === DashboardPinItemType.STATISTICS_VIEW) return pin.viewName ?? pin.itemId;
     if (pin.itemType === DashboardPinItemType.WIDGET)
       return t('card.widgetLabel', { title: widgets.titleOf(pin.itemId) ?? pin.itemId });
     return pages.find((page) => page.path === pin.itemId)?.title ?? titleOf(pin.itemId) ?? pin.itemId;
@@ -177,6 +178,14 @@ export function DashboardGrid({
       return <ResourcePinCard key={id} {...props} size={resolveTileSize(pin.size, RESOURCE_TILE_SIZES)} pin={pin} />;
     }
 
+    // A saved view is a shortcut to the statistics page, which opens the view as it is stored then.
+    if (pin.itemType === DashboardPinItemType.STATISTICS_VIEW) {
+      const statistics = pages.find((candidate) => candidate.path === '/statistics');
+      if (statistics) {
+        const page = { ...statistics, title: pinTitle(pin), path: `/statistics?view=${pin.itemId}`, badgeCount: 0 };
+        return <PagePinCard key={id} {...props} size="small" page={page} />;
+      }
+    }
     const isWidget = pin.itemType === DashboardPinItemType.WIDGET;
     const widget = isWidget ? widgets.widgets.find((candidate) => candidate.id === pin.itemId) : undefined;
     if (widget) return <WidgetPinCard key={id} {...props} size={resolveTileSize(pin.size, widget)} widget={widget} />;

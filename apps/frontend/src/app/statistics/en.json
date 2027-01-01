@@ -17,7 +17,8 @@
   "maxHours": {
     "label": "Session length",
     "all": "All sessions",
-    "upTo": "Only up to {{hours}} hours"
+    "upTo": "Only up to {{hours}} hours",
+    "short": "up to {{hours}} h"
   },
   "filters": "Filters",
   "hideNames": "Hide names",
@@ -123,5 +124,53 @@
     "title": "This link has a filter that cannot be read",
     "description": "No figures are shown, because they would not be limited the way the link asks.",
     "remove": "Remove that filter"
+  },
+  "more": "More",
+  "moreCount": {
+    "one": "More · {{count}}",
+    "many": "More · {{count}}"
+  },
+  "filtersCount": {
+    "one": "Filters · {{count}}",
+    "many": "Filters · {{count}}"
+  },
+  "selectedPeople": {
+    "one": "{{count}} person",
+    "many": "{{count}} people"
+  },
+  "namesHidden": "Names are hidden",
+  "reset": "Reset",
+  "done": "Done",
+  "views": {
+    "title": "Saved views",
+    "buttonOpen": "Saved views: {{name}}",
+    "buttonChanged": "Saved views: {{name}}, changed",
+    "empty": "Save the filters you look at often as a view, and return to them with one click.",
+    "loadError": "Could not load your saved views",
+    "startView": "Start view",
+    "changed": "changed",
+    "saveAsNew": "Save as new view…",
+    "saveChanges": "Save changes to \"{{name}}\"",
+    "saved": "View saved",
+    "saveTitle": "Save this view",
+    "renameTitle": "Rename view",
+    "name": "Name",
+    "save": "Save",
+    "cancel": "Cancel",
+    "nameRequired": "Enter a name",
+    "nameTaken": "You already have a view with this name",
+    "limit": "You can save at most 50 views. Delete one to save another.",
+    "saveError": "Could not save the change",
+    "movingHint": "\"{{period}}\" moves along: the view always shows the range as of the day you open it.",
+    "fixedHint": "The view keeps these dates.",
+    "rename": "Rename",
+    "useAsStart": "Use as start view",
+    "stopStart": "Stop using as start view",
+    "delete": "Delete",
+    "deleteTitle": "Delete \"{{name}}\"?",
+    "deleteDescription": "The view and its dashboard tile are removed. Your statistics stay.",
+    "unknownEntries": "This view contains entries that no longer exist or that you cannot see. They still limit the figures.",
+    "onlyOwn": "This view names people. You only see your own figures.",
+    "startFailed": "Could not load your start view. These are the standard figures."
   }
 }

@@ -17,7 +17,8 @@
   "maxHours": {
     "label": "Sitzungsdauer",
     "all": "Alle Sitzungen",
-    "upTo": "Nur bis {{hours}} Stunden"
+    "upTo": "Nur bis {{hours}} Stunden",
+    "short": "bis {{hours}} h"
   },
   "filters": "Filter",
   "hideNames": "Namen ausblenden",
@@ -55,8 +56,8 @@
     "title": "Im Vergleich",
     "description": "Alle Werte sind anonym und gerundet. Andere Mitglieder sehen Ihre Werte nicht.",
     "otherDescription": "Alle Angaben über die anderen sind anonym und gerundet.",
-    "comparison": "Sie haben mehr Stunden als rund {{hours}}\u00a0% und mehr Sitzungen als rund {{sessions}}\u00a0% der anderen aktiven Mitglieder.",
-    "otherComparison": "Dieses Mitglied hat mehr Stunden als rund {{hours}}\u00a0% und mehr Sitzungen als rund {{sessions}}\u00a0% der anderen aktiven Mitglieder.",
+    "comparison": "Sie haben mehr Stunden als rund {{hours}} % und mehr Sitzungen als rund {{sessions}} % der anderen aktiven Mitglieder.",
+    "otherComparison": "Dieses Mitglied hat mehr Stunden als rund {{hours}} % und mehr Sitzungen als rund {{sessions}} % der anderen aktiven Mitglieder.",
     "medianHours": "Mittlerer Wert (Stunden)",
     "medianSessions": "Mittlerer Wert (Sitzungen)",
     "unavailable": "Ein Vergleich ist erst ab 28 Tagen und mindestens 5 anderen aktiven Mitgliedern möglich, damit niemand erkennbar ist.",
@@ -123,5 +124,53 @@
     "title": "Dieser Link enthält einen Filter, der nicht gelesen werden kann",
     "description": "Es werden keine Zahlen angezeigt, weil sie nicht so eingeschränkt wären, wie der Link es verlangt.",
     "remove": "Diesen Filter entfernen"
+  },
+  "more": "Mehr",
+  "moreCount": {
+    "one": "Mehr · {{count}}",
+    "many": "Mehr · {{count}}"
+  },
+  "filtersCount": {
+    "one": "Filter · {{count}}",
+    "many": "Filter · {{count}}"
+  },
+  "selectedPeople": {
+    "one": "{{count}} Person",
+    "many": "{{count}} Personen"
+  },
+  "namesHidden": "Namen sind ausgeblendet",
+  "reset": "Zurücksetzen",
+  "done": "Fertig",
+  "views": {
+    "title": "Gespeicherte Ansichten",
+    "buttonOpen": "Gespeicherte Ansichten: {{name}}",
+    "buttonChanged": "Gespeicherte Ansichten: {{name}}, geändert",
+    "empty": "Speichern Sie häufig genutzte Filter als Ansicht, um mit einem Klick dorthin zurückzukehren.",
+    "loadError": "Ihre gespeicherten Ansichten konnten nicht geladen werden",
+    "startView": "Startansicht",
+    "changed": "geändert",
+    "saveAsNew": "Als neue Ansicht speichern…",
+    "saveChanges": "Änderungen in „{{name}}“ speichern",
+    "saved": "Ansicht gespeichert",
+    "saveTitle": "Ansicht speichern",
+    "renameTitle": "Ansicht umbenennen",
+    "name": "Name",
+    "save": "Speichern",
+    "cancel": "Abbrechen",
+    "nameRequired": "Geben Sie einen Namen ein",
+    "nameTaken": "Sie haben bereits eine Ansicht mit diesem Namen",
+    "limit": "Sie können höchstens 50 Ansichten speichern. Löschen Sie eine, um eine weitere zu speichern.",
+    "saveError": "Die Änderung konnte nicht gespeichert werden",
+    "movingHint": "„{{period}}“ wandert mit: Die Ansicht zeigt immer den Zeitraum zum Tag des Öffnens.",
+    "fixedHint": "Die Ansicht behält diese Daten.",
+    "rename": "Umbenennen",
+    "useAsStart": "Als Startansicht verwenden",
+    "stopStart": "Nicht mehr als Startansicht verwenden",
+    "delete": "Löschen",
+    "deleteTitle": "„{{name}}“ löschen?",
+    "deleteDescription": "Die Ansicht und ihre Kachel auf dem Dashboard werden entfernt. Ihre Statistik bleibt erhalten.",
+    "unknownEntries": "Diese Ansicht enthält Einträge, die nicht mehr existieren oder die Sie nicht sehen dürfen. Sie schränken die Zahlen weiterhin ein.",
+    "onlyOwn": "Diese Ansicht nennt Personen. Sie sehen nur Ihre eigenen Zahlen.",
+    "startFailed": "Ihre Startansicht konnte nicht geladen werden. Dies sind die Standardzahlen."
   }
 }

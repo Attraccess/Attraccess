@@ -14,7 +14,9 @@
   "pin": {
     "add": "An Dashboard anheften",
     "remove": "Vom Dashboard lösen",
-    "saveError": "Ihr Dashboard konnte nicht gespeichert werden. Bitte versuchen Sie es erneut."
+    "saveError": "Ihr Dashboard konnte nicht gespeichert werden. Bitte versuchen Sie es erneut.",
+    "addView": "Ansicht an das Dashboard anheften",
+    "removeView": "Ansicht vom Dashboard lösen"
   },
   "card": {
     "dragHandle": "{{title}} verschieben",
