@@ -29,10 +29,10 @@ export async function approvedSsoRedirect(
   return (await applicationUrl()) || undefined;
 }
 
-/** Callback parameters that belong to a sign-in that went on; the address the browser lands on never carries them. */
+/** Parameters an SSO callback adds to the address; a new answer never keeps those of an earlier attempt. */
 const SIGN_IN_PARAMS = ['accountLinking', 'email', 'ssoLinkToken', 'ssoError'];
 
-/** The redirect address without the account-linking and error parameters of an earlier attempt, plus `extra` parameters (e.g. an `ssoError`). */
+/** The redirect address without the parameters of an earlier attempt, plus `extra` ones (e.g. an `ssoError`). */
 export function withoutSignInParams(address: string, extra: Record<string, string> = {}): string {
   const url = new URL(address);
   SIGN_IN_PARAMS.forEach((name) => url.searchParams.delete(name));

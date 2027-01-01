@@ -9,6 +9,7 @@ import {
   isSsoFailureMetricRecorded,
   recordSsoLoginFailure,
 } from '../sso-metrics';
+import { oneLogLine } from '../one-log-line';
 import { assertSsoIdentityCheckAnswered } from '../../identity-check/sso-identity-check.exception-filter';
 import { SamlLoginCookie } from './saml-login-cookie';
 import { SamlResponseCheck, SamlResponseRejectedException } from './saml-response-check';
@@ -46,7 +47,7 @@ export class SSOSamlPassportGuard extends AuthGuard('sso-saml') {
 
     if (phase === 'callback' && SamlResponseCheck.isRefused(request, err)) {
       // A refused response is a failed sign-in, not a server fault.
-      this.logger.warn(`Rejected SAML response: ${err.message}`);
+      this.logger.warn(`Rejected SAML response: ${oneLogLine(err.message)}`);
       recordSsoLoginFailure(this.metricsService, SSOProviderType.SAML, 'invalid_assertion', this.logger);
       throw new SamlResponseRejectedException();
     }

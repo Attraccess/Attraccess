@@ -1,5 +1,6 @@
 import { ArgumentsHost, Catch, ExceptionFilter, ForbiddenException, Logger } from '@nestjs/common';
 import type { Request, Response } from 'express';
+import { oneLogLine } from '../sso/one-log-line';
 import { SsoConfirmationService } from './sso-confirmation.service';
 import { pendingSsoIdentityCheck, type PendingSsoIdentityCheck } from './sso-identity-check-request';
 
@@ -20,7 +21,7 @@ export function assertSsoIdentityCheckAnswered(
   const check = pendingSsoIdentityCheck(request);
   if (!check || (!err && user)) return;
   const reason = (err as Error | null)?.message ?? 'refused by the provider';
-  logger.warn(`SSO identity check of user ${check.userId} failed: ${reason}`);
+  logger.warn(`SSO identity check of user ${check.userId} failed: ${oneLogLine(reason)}`);
   throw new SsoIdentityCheckFailedException(check);
 }
 

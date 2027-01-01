@@ -2,7 +2,6 @@ import { ArgumentsHost, Catch, ExceptionFilter, HttpException, Logger, Unauthori
 import { HttpAdapterHost } from '@nestjs/core';
 import type { Request, Response } from 'express';
 import { ApprovedOriginsService } from '../../../common/security/approved-origins.service';
-import { persistenceHttpException } from '../../../exceptions/persistence-error.filter';
 import { createGlobalExceptionFilter } from '../../../exceptions/global-exception-filter';
 import { LicenseRefusedException } from '../../../license/license-refused.exception';
 import { SettingsService } from '../../../settings/settings.service';
@@ -19,6 +18,7 @@ import {
   SSOProviderNotFoundException,
 } from './errors';
 import { getRedirectToFromRequest, OidcCookieStateStore } from './oidc/oidc-cookie-state-store';
+import { oneLogLine } from './one-log-line';
 import { SamlLoginCookie } from './saml/saml-login-cookie';
 import { SamlResponseRejectedException } from './saml/saml-response-check';
 import type { SamlLoginState, SSOSamlRequest } from './saml/saml.types';
@@ -27,11 +27,13 @@ import { approvedSsoRedirect, withoutSignInParams } from './sso-redirect-target'
 /** The `ssoError` values of a failed SSO sign-in; the sign-in page has a text for each. */
 export type SsoSignInFailure = 'SsoSignInCancelled' | 'SsoSignInUnavailable' | 'SsoSignInFailed';
 
-/** The SAML status codes that mean the person cancelled or the identity provider said no. */
-const SAML_DENIED_STATUS =
-  /StatusCode[^>]*Value\s*=\s*["']urn:oasis:names:tc:SAML:2\.0:status:(RequestDenied|AuthnFailed)["']/;
+/**
+ * The SAML status codes that mean the person cancelled or the identity provider said no. Only the quoted value: it is
+ * matched against a text anyone can post, so nothing in front of it may make the search start over.
+ */
+const SAML_DENIED_STATUS = /["']urn:oasis:names:tc:SAML:2\.0:status:(?:RequestDenied|AuthnFailed)["']/;
 
-/** How the route was reached: the SAML callback is the only POST, and the login routes end in `/login`. */
+/** Which route was called, read from its path: the provider type, and whether it starts or answers a sign-in. */
 interface SsoRoute {
   isSaml: boolean;
   isCallback: boolean;
@@ -148,28 +150,25 @@ export class SsoSignInFailureFilter implements ExceptionFilter {
 
   /** The reason, for the server log: this filter answers, so nothing else would write it down. */
   private log(failure: SsoSignInFailure, exception: unknown, request: Request): void {
-    const known = persistenceHttpException(exception) ?? exception;
-    const status = known instanceof HttpException ? known.getStatus() : 500;
+    const status = exception instanceof HttpException ? exception.getStatus() : 500;
     const { error, error_description: description } = request.query as Record<string, unknown>;
-    // Quoted, cut and kept on one line: the provider (or anyone calling the callback) chooses these texts, and passport
-    // puts them into the exception's message too.
-    const providerAnswer = error ? ` Provider answered ${JSON.stringify({ error, description }).slice(0, 500)}.` : '';
-    const reason = oneLine(String(exception)).slice(0, 500);
-    const message = `SSO sign-in failed (${failure}) on ${request.method} ${request.path}: ${reason}.${providerAnswer}`;
+    // The provider (or anyone calling the callback) chooses these texts, and passport puts them into the exception's
+    // message too.
+    const providerAnswer = error ? ` Provider answered ${oneLogLine(JSON.stringify({ error, description }))}.` : '';
+    // Passport's own refusals (wrong issuer, expired ID token, …) end in a bare 401; only `authInfo` says why.
+    const { message: refusal } = (request as { authInfo?: { message?: unknown } }).authInfo ?? {};
+    const why = typeof refusal === 'string' && !error ? ` ${oneLogLine(refusal)}` : '';
+    const reason = oneLogLine(String(exception));
+    const message = `SSO sign-in failed (${failure}) on ${request.method} ${request.path}: ${reason}.${why}${providerAnswer}`;
     if (status >= 500) this.logger.error(message, stackOf(exception));
     else this.logger.warn(message);
   }
 }
 
-/** Without line breaks and other control characters, so a text from outside cannot forge a log line. */
-function oneLine(text: string): string {
-  return text.replace(/[\p{Cc}\u2028\u2029]+/gu, ' ');
-}
-
 /** The stack of an error, whose first lines repeat its message: that part goes on one line like above. */
 function stackOf(exception: unknown): string | undefined {
   const { stack, message } = (exception ?? {}) as Partial<Error>;
-  return message ? stack?.replace(message, () => oneLine(message)) : stack;
+  return message ? stack?.replace(message, () => oneLogLine(message)) : stack;
 }
 
 function postedSamlResponse(request: Request): string {

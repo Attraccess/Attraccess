@@ -1,4 +1,4 @@
-import { INestApplication } from '@nestjs/common';
+import { INestApplication, Logger } from '@nestjs/common';
 import { createServer, IncomingMessage, request as httpRequest, Server, ServerResponse } from 'node:http';
 import { createServer as createHttpsServer, Server as HttpsServer } from 'node:https';
 import type { AddressInfo } from 'node:net';
@@ -186,7 +186,7 @@ describe('SAML sign-in from a real browser', () => {
     expect(response.status()).toBe(302);
     const location = new URL(response.headers().location);
     expect(location.origin).toBe(appUrl);
-    expect(location.searchParams.get('ssoError')).toBe(code);
+    expect([...location.searchParams]).toEqual([['ssoError', code]]);
   };
   const callbackAnswers = () => answers.filter((a) => a.method === 'POST' && a.url === callbackPath());
 
@@ -279,12 +279,14 @@ describe('SAML sign-in from a real browser', () => {
 
     // Worst case: the attacker even knows the victim's RelayState handle, so the cookie checks pass and node-saml
     // itself must refuse an assertion that answers another request.
+    const warned = jest.spyOn(Logger.prototype, 'warn').mockClear();
     const response = await autoSubmitFrom(siblingUrl, {
       SAMLResponse: attackerAnswer.SAMLResponse,
       RelayState: victimAnswer.RelayState,
     });
 
     expectFailedSignIn(response);
+    expect(warned).toHaveBeenCalledWith(expect.stringContaining('Rejected SAML response'));
     expect(await authCookie()).toBeUndefined();
     expect(await db.getRepository(User).count({ where: { email: attacker.email } })).toBe(0);
   });
@@ -302,9 +304,11 @@ describe('SAML sign-in from a real browser', () => {
     const sessionCookie = await authCookie();
 
     await context.addCookies([kept as NonNullable<typeof kept>]);
+    const warned = jest.spyOn(Logger.prototype, 'warn').mockClear();
     const replay = await autoSubmitFrom(siblingUrl, issued[0]);
 
     expectFailedSignIn(replay);
+    expect(warned).toHaveBeenCalledWith(expect.stringContaining('Rejected SAML response'));
     expect(await authCookie()).toBe(sessionCookie);
     expect(await sessionsOf(user.email)).toBe(1);
   });

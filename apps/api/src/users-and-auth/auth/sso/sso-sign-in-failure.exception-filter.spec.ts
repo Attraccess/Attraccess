@@ -22,7 +22,13 @@ import { SettingsService } from '../../../settings/settings.service';
 import { UserDisabledException } from '../errors/userDisabled.exception';
 import { SsoConfirmationService } from '../identity-check/sso-confirmation.service';
 import { SsoIdentityCheckFailedException } from '../identity-check/sso-identity-check.exception-filter';
-import { SSOProviderNotFoundException } from './errors';
+import { LicenseRefusedException } from '../../../license/license-refused.exception';
+import {
+  InvalidSSOProviderIdException,
+  InvalidSSOProviderTypeException,
+  SsoNotLicensedException,
+  SSOProviderNotFoundException,
+} from './errors';
 import { SSOLinkTokenService } from './link-token.service';
 import { AccountLinkingRequiredException } from './oidc/exceptions/account-linking-required.exception';
 import { OidcCookieStateStore } from './oidc/oidc-cookie-state-store';
@@ -34,10 +40,13 @@ const APP = 'https://app.example.test';
 const DEEP_LINK = `${APP}/resources/7?tab=usage&ssoError=SsoSignInFailed`;
 
 let thrown: unknown;
+/** What passport leaves on the request when a strategy refuses without an error. */
+let authInfo: unknown;
 
 @Injectable()
 class ThrowingGuard implements CanActivate {
-  canActivate(_context: ExecutionContext): boolean {
+  canActivate(context: ExecutionContext): boolean {
+    context.switchToHttp().getRequest().authInfo = authInfo;
     throw thrown;
   }
 }
@@ -58,6 +67,12 @@ class Routes {
   @Get('OIDC/1/callback')
   @filtersOf('oidcLoginCallback')
   oidcCallback() {
+    return null;
+  }
+
+  @Get('SAML/1/login')
+  @filtersOf('loginWithSaml')
+  samlLogin() {
     return null;
   }
 
@@ -100,6 +115,7 @@ describe('SsoSignInFailureFilter', () => {
   beforeEach(() => {
     applicationUrl = `${APP}/`;
     thrown = new UnauthorizedException();
+    authInfo = undefined;
     jest.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
     jest.spyOn(Logger.prototype, 'error').mockImplementation(() => undefined);
   });
@@ -120,9 +136,10 @@ describe('SsoSignInFailureFilter', () => {
     return { cookie: `oidc-state=${value}`, state };
   }
 
-  function samlCookie(redirectTo: string): string {
+  function samlCookie(redirectTo: string, identityCheck?: { userId: number; sessionId: string }): string {
     let value = '';
-    loginCookie.start({ cookie: (_name: string, signed: string) => (value = signed) } as never, 1, redirectTo);
+    const response = { cookie: (_name: string, signed: string) => (value = signed) } as never;
+    loginCookie.start(response, 1, redirectTo, identityCheck);
     return `${SamlLoginCookie.NAME}=${value}`;
   }
 
@@ -156,6 +173,14 @@ describe('SsoSignInFailureFilter', () => {
 
   it.each([
     ['a deleted provider', new SSOProviderNotFoundException(), 'SsoSignInUnavailable'],
+    ['an invalid provider id', new InvalidSSOProviderIdException(), 'SsoSignInUnavailable'],
+    ['an invalid provider type', new InvalidSSOProviderTypeException(), 'SsoSignInUnavailable'],
+    ['an unlicensed instance', new SsoNotLicensedException(), 'SsoSignInUnavailable'],
+    [
+      'a license without SSO',
+      new LicenseRefusedException({ code: 'LICENSE_MODULE_MISSING', modules: ['sso'] } as never),
+      'SsoSignInUnavailable',
+    ],
     ['a server fault', new Error('token endpoint down'), 'SsoSignInFailed'],
   ])('answers %s on the login route with a redirect', async (_name, error, code) => {
     thrown = error;
@@ -163,6 +188,26 @@ describe('SsoSignInFailureFilter', () => {
     const response = await login(`${APP}/projects`).expect(302);
 
     expect(response.headers.location).toBe(`${APP}/projects?ssoError=${code}`);
+  });
+
+  it('answers the SAML login route with a redirect too', async () => {
+    thrown = new SSOProviderNotFoundException();
+
+    const response = await server()
+      .get('/auth/sso/SAML/1/login')
+      .query({ redirectTo: `${APP}/projects` })
+      .expect(302);
+
+    expect(response.headers.location).toBe(`${APP}/projects?ssoError=SsoSignInUnavailable`);
+  });
+
+  it('logs why passport refused an ID token', async () => {
+    authInfo = { message: 'ID token has expired.' };
+    const logged = jest.spyOn(Logger.prototype, 'warn');
+
+    await server().get('/auth/sso/OIDC/1/callback').expect(302);
+
+    expect(logged).toHaveBeenCalledWith(expect.stringContaining('ID token has expired.'));
   });
 
   it('logs a server fault as an error, with its stack', async () => {
@@ -213,19 +258,33 @@ describe('SsoSignInFailureFilter', () => {
     expect(String(response.headers['set-cookie'])).toContain(`${SamlLoginCookie.NAME}=;`);
   });
 
+  it('looks through a large hostile SAML answer at once', async () => {
+    thrown = new SamlResponseRejectedException();
+    const SAMLResponse = Buffer.from('StatusCode'.repeat(7_000)).toString('base64');
+    const started = performance.now();
+
+    await server().post('/auth/sso/SAML/1/callback').type('form').send({ SAMLResponse }).expect(302);
+
+    // A search that starts over at each `StatusCode` takes more than a second here and blocks the whole server.
+    expect(performance.now() - started).toBeLessThan(500);
+  });
+
   it('returns a SAML callback without a sign-in cookie to the application', async () => {
     const response = await server().post('/auth/sso/SAML/1/callback').expect(302);
 
     expect(response.headers.location).toBe(`${APP}/?ssoError=SsoSignInFailed`);
   });
 
-  it('leaves account linking to its own filter', async () => {
-    thrown = new AccountLinkingRequiredException({
+  const linkingRequired = (providerType: 'OIDC' | 'SAML') =>
+    new AccountLinkingRequiredException({
       email: 'a@example.test',
       externalId: 'subject',
       providerId: 1,
-      providerType: 'OIDC' as never,
+      providerType: providerType as never,
     });
+
+  it('leaves account linking to its own filter', async () => {
+    thrown = linkingRequired('OIDC');
     const { cookie, state } = await stateCookie({ redirectTo: `${APP}/` });
 
     const response = await server()
@@ -235,6 +294,24 @@ describe('SsoSignInFailureFilter', () => {
 
     expect(response.headers.location).toContain('accountLinking=required');
     expect(response.headers.location).not.toContain('ssoError');
+  });
+
+  it('leaves SAML account linking and identity checks to their own filters', async () => {
+    const callback = () => server().post('/auth/sso/SAML/1/callback');
+
+    thrown = linkingRequired('SAML');
+    const linking = await callback().set('Cookie', samlCookie(`${APP}/`));
+    expect(linking.headers.location).toContain('accountLinking=required');
+    expect(linking.headers.location).not.toContain('ssoError');
+
+    thrown = new SsoIdentityCheckFailedException({ userId: 1, sessionId: 's' });
+    confirmation.fail.mockImplementation(async (_check, _req, res) => res.redirect(`${APP}/account`));
+    expect((await callback().expect(302)).headers.location).toBe(`${APP}/account`);
+
+    thrown = new SSOProviderNotFoundException();
+    await callback()
+      .set('Cookie', samlCookie(`${APP}/account`, { userId: 1, sessionId: 's' }))
+      .expect(404);
   });
 
   it('leaves a failed identity check to its own filter', async () => {

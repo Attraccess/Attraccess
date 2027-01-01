@@ -1,6 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import * as crypto from 'crypto';
+import { oneLogLine } from '../one-log-line';
 import { SignedCookieValue } from '../signed-cookie-value';
 import { Request, Response } from 'express';
 import {
@@ -183,7 +184,7 @@ export class OidcCookieStateStore {
     }
 
     if (payload.handle !== handle) {
-      this.logger.warn(`OIDC state handle mismatch: cookie=${payload.handle}, IdP returned=${handle}`);
+      this.logger.warn(`OIDC state handle mismatch: cookie=${payload.handle}, IdP returned=${oneLogLine(handle)}`);
       return cb(null, false as unknown as null, {
         message: 'OIDC state parameter mismatch.',
       });
