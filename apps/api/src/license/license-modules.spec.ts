@@ -1,5 +1,5 @@
 import { GUARDS_METADATA } from '@nestjs/common/constants';
-import { NotFoundException } from '@nestjs/common';
+import { ArgumentMetadata, BadRequestException, NotFoundException, ValidationPipe } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { ExecutionContextHost } from '@nestjs/core/helpers/execution-context-host';
 import { EventEmitter2 } from '@nestjs/event-emitter';
@@ -11,6 +11,7 @@ import { projectAdministrationAuditEvent } from '../audit/policies/administratio
 import { AUDIT_RECORDER } from '../audit/recorder/audit-event';
 import { LICENSE_KEY_CHANGED_EVENT } from '../settings/constants';
 import { SettingsService } from '../settings/settings.service';
+import { UpdateLicenseModuleDto } from './dtos/license-module.dto';
 import { LicenseModulesController } from './license-modules.controller';
 import { LicenseModulesService } from './license-modules.service';
 import { LicenseService, NON_PROFIT_LICENSE_KEY } from './license.service';
@@ -120,6 +121,15 @@ describe('license module switches', () => {
         details: event.details,
       } as never),
     ).not.toBeNull();
+  });
+
+  it('refuses a switch value that is not a boolean, also under the implicit conversion of the API', async () => {
+    const pipe = new ValidationPipe({ transform: true, transformOptions: { enableImplicitConversion: true } });
+    const body: ArgumentMetadata = { type: 'body', metatype: UpdateLicenseModuleDto };
+    for (const enabled of ['false', 'yes', 0, undefined]) {
+      await expect(pipe.transform({ enabled }, body)).rejects.toBeInstanceOf(BadRequestException);
+    }
+    await expect(pipe.transform({ enabled: false }, body)).resolves.toMatchObject({ enabled: false });
   });
 
   it('stays a valid license with every module switched off', async () => {

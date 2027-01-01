@@ -1,4 +1,5 @@
 import { ApiProperty } from '@nestjs/swagger';
+import { Transform } from 'class-transformer';
 import { IsBoolean } from 'class-validator';
 
 export class LicenseModuleDto {
@@ -11,6 +12,8 @@ export class LicenseModuleDto {
 
 export class UpdateLicenseModuleDto {
   @ApiProperty({ description: 'Whether the module is switched on' })
+  // The raw value: the global implicit conversion would turn the string "false" into true.
+  @Transform(({ obj, key }) => obj[key])
   @IsBoolean()
   enabled!: boolean;
 }
