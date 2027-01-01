@@ -6,6 +6,10 @@
 #include <sstream>
 #include <string_view>
 
+#include "rfid/reader_module.hpp"
+
+// The simulated module always answers, so nothing asks for this.
+void ReaderModule::restartReader() {}
 
 VirtualNfc::VirtualNfc(ProfileStore &profile) : profile(profile)
 {

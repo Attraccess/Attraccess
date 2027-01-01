@@ -20,7 +20,7 @@ const char *AdaptiveCertManager::PREF_SUCCESSFUL_CERT_NAME = "success_name";
 const char *AdaptiveCertManager::PREF_SUCCESSFUL_HOST = "success_host";
 
 AdaptiveCertManager::AdaptiveCertManager()
-    : currentCertIndex(0), currentCertAttemptCount(0), successfulCertIndex(-1), initialized(false), rememberedCertFailureCount(0), logger("AdaptiveCertManager")
+    : currentCertIndex(0), successfulCertIndex(-1), freshSearch(false), initialized(false), rememberedCertFailureCount(0), logger("AdaptiveCertManager")
 {
 }
 
@@ -58,7 +58,7 @@ bool AdaptiveCertManager::begin()
 void AdaptiveCertManager::reset()
 {
     currentCertIndex = 0;
-    currentCertAttemptCount = 0;
+    freshSearch = false;
     successfulCertIndex = -1;
     successfulServerKey.clear();
     rememberedCertFailureCount = 0;
@@ -202,7 +202,7 @@ bool AdaptiveCertManager::getCertificate(const char **certData, const char **cer
     // A locked (once-successful) certificate is always used, no matter how often
     // it failed since: connect failures with a known-good cert mean the server is
     // unreachable, not that another CA would help. Only reset() unlocks it.
-    if (successfulCertIndex >= 0 && isValidCertIndex(successfulCertIndex))
+    if (!freshSearch && successfulCertIndex >= 0 && isValidCertIndex(successfulCertIndex))
     {
         currentCertIndex = successfulCertIndex;
         logger.infof("Using locked certificate (index %d, failure count: %d)",
@@ -211,7 +211,7 @@ bool AdaptiveCertManager::getCertificate(const char **certData, const char **cer
     else
     {
         // No locked certificate, iterate the list
-        logger.info("No locked certificate found, continuing sweep");
+        logger.info("No locked certificate in use, continuing the search");
     }
 
     if (!isValidCertIndex(currentCertIndex))
@@ -254,7 +254,7 @@ void AdaptiveCertManager::markSuccess(const std::string &serverKey)
     successfulCertIndex = currentCertIndex;
     successfulServerKey = serverKey;
     rememberedCertFailureCount = 0; // Reset failure counter on success
-    currentCertAttemptCount = 0;
+    freshSearch = false;
 
     saveSuccessfulCertIndexToPreferences(currentCertIndex);
     // The name guards the lock against the CA list being reordered by a
@@ -265,7 +265,18 @@ void AdaptiveCertManager::markSuccess(const std::string &serverKey)
 
 void AdaptiveCertManager::ensureLockMatchesServer(const std::string &serverKey)
 {
-    if (!initialized || successfulCertIndex < 0)
+    if (!initialized)
+    {
+        return;
+    }
+
+    if (searchServerKey != serverKey)
+    {
+        if (!searchServerKey.empty() && !isLocked()) currentCertIndex = 0;
+        searchServerKey = serverKey;
+    }
+
+    if (successfulCertIndex < 0)
     {
         return;
     }
@@ -289,6 +300,14 @@ void AdaptiveCertManager::ensureLockMatchesServer(const std::string &serverKey)
     }
 }
 
+void AdaptiveCertManager::startFreshSearch()
+{
+    currentCertIndex = 0;
+    freshSearch = true;
+    rememberedCertFailureCount = 0;
+    logger.info("Searching the whole certificate list again");
+}
+
 bool AdaptiveCertManager::markFailure()
 {
     if (!initialized)
@@ -300,29 +319,18 @@ bool AdaptiveCertManager::markFailure()
     const char *failedCertName = getCurrentCertName();
 
     // A locked certificate is never given up on: the lock only clears via reset().
-    // Report the sweep as "exhausted" so the caller applies its regular backoff.
-    if (successfulCertIndex >= 0)
+    // It counts as failed from the second time in a row on.
+    if (successfulCertIndex >= 0 && !freshSearch)
     {
         rememberedCertFailureCount++;
         logger.infof("Locked certificate failed: %s (index %d, failure count: %d); keeping it",
                      failedCertName, currentCertIndex, rememberedCertFailureCount);
-        return true;
+        return rememberedCertFailureCount >= LOCKED_FAILURES_BEFORE_ERROR;
     }
 
     // Regular iteration through certificates
-    logger.infof("Certificate failed during iteration: %s (index %d/%d, attempt %d/%d)",
-                 failedCertName, currentCertIndex, CERT_COUNT - 1,
-                 currentCertAttemptCount + 1, ATTEMPTS_PER_CERT);
-
-    currentCertAttemptCount++;
-    if (currentCertAttemptCount < ATTEMPTS_PER_CERT)
-    {
-        // Give the same cert another try before moving on.
-        return false;
-    }
-
-    // Move to next certificate in iteration
-    currentCertAttemptCount = 0;
+    logger.infof("Certificate failed during the search: %s (index %d/%d)",
+                 failedCertName, currentCertIndex, CERT_COUNT - 1);
     currentCertIndex++;
 
     bool exhausted = false;
@@ -330,7 +338,8 @@ bool AdaptiveCertManager::markFailure()
     {
         logger.errorf("No more certificates to try (reached index %d, max %d)",
                       currentCertIndex, CERT_COUNT - 1);
-        this->reset();
+        currentCertIndex = 0;
+        freshSearch = false; // a locked certificate is in use again
         exhausted = true;
     }
 

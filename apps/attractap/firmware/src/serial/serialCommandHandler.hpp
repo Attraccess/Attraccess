@@ -38,6 +38,8 @@ public:
         // A limit on wrong PINs (the Bluetooth setup: bt_setup::PinGuard). The console has none: it needs the cable.
         virtual bool pinAttemptAllowed() { return true; }
         virtual void pinRejected() {}
+        // The Bluetooth window of a paired device takes only a few commands (bt_setup::helpCommandAllowed).
+        virtual bool commandAllowed(const std::string &topic) { (void)topic; return true; }
     };
     // At most one extra channel; it must live until reboot.
     static void setChannel(Channel *channel) { extraChannel = channel; }
@@ -66,6 +68,8 @@ private:
 #ifdef ATTRACTAP_CRASH_TRIGGER
     static void triggerCrash(uint32_t stackBytes);
 #endif
+
+    static void addDiagnosis(JsonObject out);
 
     static bool pinIsSet();
     static bool validateNewCode(const char *code);

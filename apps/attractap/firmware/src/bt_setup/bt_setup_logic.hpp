@@ -10,9 +10,32 @@
 
 namespace bt_setup
 {
+    // What the device knows when someone asks for the window.
+    struct Device
+    {
+        bool paired = false;        // it holds pairing credentials of a server
+        bool byUser = false;        // someone at the device asked, not its own boot
+        bool authenticated = false; // it runs an approved session with the server right now
+        bool pinSet = false;
+    };
+
+    // A paired device opens only for help with its connection (ATT-2064): when someone at the device asks, while it
+    // has no session with the server, and only with a PIN to protect it.
+    constexpr bool mayOpen(const Device &device)
+    {
+        return !device.paired || (device.byUser && !device.authenticated && device.pinSet);
+    }
+
+    // The commands a paired device takes over Bluetooth: read what is wrong, change the Wi-Fi and the server address.
+    // Every one but the first checks the PIN. Never auth.code.set: whoever knows the PIN has no need to change it.
+    inline bool helpCommandAllowed(const std::string &topic)
+    {
+        return topic == "auth.status.get" || topic == "network.status.get" || topic == "network.wifi.ssids.get" ||
+               topic == "network.wifi.credentials.set" || topic == "api.status.get" || topic == "api.configuration.set";
+    }
+
     // When the Bluetooth setup is reachable. It opens only on request (the bridge: the button held 3 s; a reader:
-    // at boot, or the "Bluetooth setup" button on a Touch screen) and only on a device that is not paired with an
-    // Attraccess server yet (fresh flash, factory reset, or a pairing that never completed). It closes after
+    // at boot, or the button on a Touch screen) and only when mayOpen() says so. It closes after
     // OPEN_MS, CLOSE_AFTER_PAIRED_MS after the reader got paired (the web app reads the new status first), or with a
     // reboot (nothing is persisted). A request while it is open changes nothing.
     class SetupWindow
@@ -28,10 +51,10 @@ namespace bt_setup
             Close,
         };
 
-        // Someone asked for the setup. `paired`: the device holds pairing credentials of a server.
-        Change request(bool paired, uint32_t now)
+        // Someone asked for the setup.
+        Change request(const Device &device, uint32_t now)
         {
-            if (open || paired) return Change::None;
+            if (open || !mayOpen(device)) return Change::None;
             open = true;
             openedAt = now;
             pairedSince = 0;
@@ -88,9 +111,9 @@ namespace bt_setup
     }
 
     // Wrong PINs over Bluetooth: anyone in range can connect to an open window, so the PIN must not be guessable
-    // there. After MAX_WRONG wrong PINs every PIN-checked command is refused until reset(): a power cycle or a window
-    // opened by someone at the device (bt_setup.cpp keeps the count across the reader's own restarts). The console
-    // has no limit: it needs the cable.
+    // there. After MAX_WRONG wrong PINs every PIN-checked command is refused until reset(): a power cycle, a session
+    // with the server, or - only while the device is not paired - a window opened by someone at the device
+    // (bt_setup.cpp keeps the count across the reader's own restarts). The console has no limit: it needs the cable.
     class PinGuard
     {
     public:

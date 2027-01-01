@@ -1,8 +1,11 @@
 // Host test: the Bluetooth setup shared by the BLE bridge and the readers (src/bt_setup/bt_setup_logic.hpp): the
 // setup window, the readers' triggers, the advertised name, line assembly, chunking and the link guard; and the Lite
-// ring while the window is open (src/led/led_bt_setup.hpp).
+// ring while the window is open (src/led/led_bt_setup.hpp). Also what the ring blinks when something is wrong
+// (src/led/led_problem.hpp) and when a card reader module counts as missing (src/rfid/reader_module.hpp).
 #include "bt_setup_logic.hpp"
 #include "led_bt_setup.hpp"
+#include "led_problem.hpp"
+#include "reader_module.hpp"
 
 #include <cstdio>
 #include <cstring>
@@ -17,17 +20,20 @@ static int failures = 0;
 
 using namespace bt_setup;
 
+static constexpr Device FRESH{};
+static constexpr Device PAIRED_BOOT{true, false, false, true};
+
 static void setupWindow()
 {
     using C = SetupWindow::Change;
-    // A paired device never opens it.
+    // A paired device never opens it by itself.
     SetupWindow w;
-    CHECK(w.request(true, 1000) == C::None && !w.isOpen());
+    CHECK(w.request(PAIRED_BOOT, 1000) == C::None && !w.isOpen());
     CHECK(w.update(false, 2000) == C::None);
 
     // Unpaired: opens, a second request changes nothing, closes after 10 minutes.
-    CHECK(w.request(false, 1000) == C::Open && w.isOpen());
-    CHECK(w.request(false, 5000) == C::None);
+    CHECK(w.request(FRESH, 1000) == C::Open && w.isOpen());
+    CHECK(w.request(FRESH, 5000) == C::None);
     CHECK(w.update(false, 1000 + SetupWindow::OPEN_MS - 1) == C::None && w.isOpen());
     CHECK(w.update(false, 1000 + SetupWindow::OPEN_MS) == C::Close && !w.isOpen());
     CHECK(w.update(false, 1000 + SetupWindow::OPEN_MS + 1) == C::None);
@@ -35,19 +41,90 @@ static void setupWindow()
     CHECK(!w.isOpen());
 
     // Setup done: closes a short time after the reader got paired (the web app reads the status first).
-    CHECK(w.request(false, 50000) == C::Open);
+    CHECK(w.request(FRESH, 50000) == C::Open);
     CHECK(w.update(true, 60000) == C::None);
     CHECK(w.update(false, 60000 + SetupWindow::CLOSE_AFTER_PAIRED_MS - 1) == C::None);
     CHECK(w.update(false, 60000 + SetupWindow::CLOSE_AFTER_PAIRED_MS) == C::Close);
     // A new window after a close starts fresh: an old pairing moment does not close it at once.
-    CHECK(w.request(false, 200000) == C::Open);
+    CHECK(w.request(FRESH, 200000) == C::Open);
     CHECK(w.update(false, 200001) == C::None && w.isOpen());
 
     // millis() wrap.
     SetupWindow wrap;
-    CHECK(wrap.request(false, 0xFFFFFF00u) == C::Open);
+    CHECK(wrap.request(FRESH, 0xFFFFFF00u) == C::Open);
     CHECK(wrap.update(false, SetupWindow::OPEN_MS - 0x101) == C::None);
     CHECK(wrap.update(false, SetupWindow::OPEN_MS - 0x100) == C::Close);
+}
+
+// Help for a paired device that lost its server (ATT-2064).
+static void helpForPairedDevice()
+{
+    using C = SetupWindow::Change;
+    const Device asked{true, true, false, true};
+    SetupWindow w;
+    CHECK(w.request(asked, 1000) == C::Open && w.isOpen());
+    CHECK(w.update(false, 1000 + SetupWindow::OPEN_MS) == C::Close);
+    // Not while it has a session, and not without a PIN to protect it.
+    CHECK(!mayOpen({true, true, true, true}));
+    CHECK(!mayOpen({true, true, false, false}));
+    // It closes shortly after the device is back with its server.
+    CHECK(w.request(asked, 2000000) == C::Open);
+    CHECK(w.update(true, 2001000) == C::None);
+    CHECK(w.update(true, 2001000 + SetupWindow::CLOSE_AFTER_PAIRED_MS) == C::Close);
+
+    for (const char *allowed : {"auth.status.get", "network.status.get", "network.wifi.ssids.get", "network.wifi.credentials.set",
+                                "api.status.get", "api.configuration.set"})
+        CHECK(helpCommandAllowed(allowed));
+    for (const char *refused : {"auth.code.set", "api.certificate.reset", "device.restart", "ui.screenshot.get", "", "api.status.get2"})
+        CHECK(!helpCommandAllowed(refused));
+}
+
+static void ledProblem()
+{
+    using LedProblem::Light;
+    // Counts the lit phases of one round, sampled like the LED task does.
+    const auto count = [](uint8_t blinks, bool setupOpen, Light wanted) {
+        int seen = 0;
+        Light before = Light::Off;
+        for (uint32_t t = 0; t < LedProblem::roundMs(blinks, setupOpen); t += 50)
+        {
+            const Light now = LedProblem::light(t, blinks, setupOpen);
+            if (now == wanted && before != wanted) ++seen;
+            before = now;
+        }
+        return seen;
+    };
+    for (uint8_t blinks = 1; blinks <= 5; ++blinks)
+    {
+        CHECK(count(blinks, false, Light::Red) == blinks);
+        CHECK(count(blinks, false, Light::Blue) == 0);
+        CHECK(count(blinks, true, Light::Red) == blinks);
+        CHECK(count(blinks, true, Light::Blue) == 2);
+        // It starts with red and repeats.
+        CHECK(LedProblem::light(0, blinks, true) == Light::Red);
+        CHECK(LedProblem::light(LedProblem::roundMs(blinks, true), blinks, true) == Light::Red);
+    }
+}
+
+static void readerModule()
+{
+    using ReaderModule::Next;
+    ReaderModule::Check check;
+    CHECK(check.onTry(true, false) == Next::Working && check.answers());
+    // One missed answer is no missing module.
+    CHECK(check.onTry(false, false) == Next::TrySoon && !check.answers());
+    CHECK(check.onTry(true, false) == Next::Working && check.answers());
+    // Three in a row restart the reader, once.
+    CHECK(check.onTry(false, false) == Next::TrySoon);
+    CHECK(check.onTry(false, false) == Next::TrySoon);
+    CHECK(check.onTry(false, false) == Next::Restart);
+    ReaderModule::Check after;
+    CHECK(after.onTry(false, true) == Next::TrySoon);
+    CHECK(after.onTry(false, true) == Next::TrySoon);
+    CHECK(after.onTry(false, true) == Next::Missing);
+    CHECK(after.onTry(false, true) == Next::Missing && !after.answers());
+    // Plugged in again: back to work without a restart.
+    CHECK(after.onTry(true, true) == Next::Working && after.answers());
 }
 
 static void lineAssembly()
@@ -109,13 +186,13 @@ static void remaining()
 {
     SetupWindow w;
     CHECK(w.remainingMs(1000) == 0);
-    w.request(false, 1000);
+    w.request(FRESH, 1000);
     CHECK(w.remainingMs(1000) == SetupWindow::OPEN_MS);
     CHECK(w.remainingMs(1000 + SetupWindow::OPEN_MS - 1) == 1);
     CHECK(w.remainingMs(1000 + SetupWindow::OPEN_MS) == 0);
     // Across the millis() wrap.
     SetupWindow wrap;
-    wrap.request(false, 0xFFFFFFF0u);
+    wrap.request(FRESH, 0xFFFFFFF0u);
     CHECK(wrap.remainingMs(0x10) == SetupWindow::OPEN_MS - 0x20);
 
     CHECK(countdown(SetupWindow::OPEN_MS) == "10:00");
@@ -132,9 +209,9 @@ static void readerTriggers()
     using C = SetupWindow::Change;
     // At boot: only an unpaired reader opens it.
     SetupWindow paired;
-    CHECK(paired.request(true, 0) == C::None && !paired.isOpen());
+    CHECK(paired.request(PAIRED_BOOT, 0) == C::None && !paired.isOpen());
     SetupWindow fresh;
-    CHECK(fresh.request(false, 0) == C::Open && fresh.isOpen());
+    CHECK(fresh.request(FRESH, 0) == C::Open && fresh.isOpen());
 
     // The button: only on an unpaired reader, only while no window is open.
     CHECK(buttonVisible(false, false));
@@ -144,7 +221,7 @@ static void readerTriggers()
     // After the boot window timed out, the button opens a new one with a full 10 minutes.
     CHECK(fresh.update(false, SetupWindow::OPEN_MS) == C::Close);
     CHECK(buttonVisible(false, fresh.isOpen()));
-    CHECK(fresh.request(false, SetupWindow::OPEN_MS + 5000) == C::Open);
+    CHECK(fresh.request(FRESH, SetupWindow::OPEN_MS + 5000) == C::Open);
     CHECK(fresh.remainingMs(SetupWindow::OPEN_MS + 5000) == SetupWindow::OPEN_MS);
     CHECK(!buttonVisible(false, fresh.isOpen()));
 }
@@ -191,7 +268,7 @@ static void pinGuard()
 static void closeAfterPairedAcrossWrap()
 {
     SetupWindow w;
-    CHECK(w.request(false, 0xFFFFF000u) == SetupWindow::Change::Open);
+    CHECK(w.request(FRESH, 0xFFFFF000u) == SetupWindow::Change::Open);
     CHECK(w.update(true, 0xFFFFFFF0u) == SetupWindow::Change::None);
     CHECK(w.update(true, 0xFFFFFFF0u + SetupWindow::CLOSE_AFTER_PAIRED_MS - 1) == SetupWindow::Change::None);
     CHECK(w.update(true, 0xFFFFFFF0u + SetupWindow::CLOSE_AFTER_PAIRED_MS) == SetupWindow::Change::Close);
@@ -251,6 +328,9 @@ static void linkGuard()
 int main()
 {
     setupWindow();
+    helpForPairedDevice();
+    ledProblem();
+    readerModule();
     remaining();
     readerTriggers();
     names();

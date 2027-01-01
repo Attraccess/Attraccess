@@ -1112,9 +1112,12 @@ time go to the serial log, not to the panel. Other variants fail the configure s
 `OFF` by default, `build_firmwares.py` passes `OFF`, such an image does not claim `release: true`,
 and `tools/check_release_build.py` fails a release image compiled with it.
 
-Note: `tools/build_individual_ca_certs.py` needs network access on the first
-run (it downloads Mozilla's CA bundle, cached for 7 days). Run it once before
-`idf.py` when building without `build_firmwares.py`.
+Note: run `tools/build_individual_ca_certs.py` once before `idf.py` when
+building without `build_firmwares.py`. It generates `src/certs/` from
+`tools/trusted-cas.pem`, the list of certificate authorities a reader trusts.
+After a change to that file copy it to
+`apps/api/src/assets/attractap-trusted-cas.pem`: the server's connection test
+checks its own certificate against the same list.
 
 ### Internal RAM and PSRAM
 
@@ -1263,18 +1266,19 @@ maintenance drawer and touch timeouts behave as with a finger. Touch commands
 reply after LVGL has processed the whole gesture. Coordinates are display
 pixels (480 x 480, origin top left as shown on screen).
 
-| Topic                     | Payload (besides `authCode`)                                                                          | Reply                                                                                                                                        |
-| ------------------------- | ----------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
-| `ui.widgets.get`          | —                                                                                                     | `{"screen","width","height","widgets":[...],"pluginScreen"}`                                                                                 |
-| `ui.widgets.tap`          | `text`, optional `match` (`exact`/`contains`), `index` (default 0), `holdMs` (default 60)             | `{"success":true,"widget":{...}}`                                                                                                            |
-| `ui.touch.tap`            | `x`, `y`, optional `holdMs` (1-60000, default 60)                                                     | `{"success":true}`                                                                                                                           |
-| `ui.touch.press`          | `x`, `y`, optional `holdMs`; without it the finger stays down until `ui.touch.release` (at most 60 s) | `{"success":true}` once pressed or, with `holdMs`, released                                                                                  |
-| `ui.touch.release`        | —                                                                                                     | `{"success":true}`                                                                                                                           |
-| `ui.touch.swipe`          | `x1`, `y1`, `x2`, `y2`, optional `durationMs` (1-10000, default 300)                                  | `{"success":true}`                                                                                                                           |
-| `ui.screenshot.get`       | —                                                                                                     | header, data lines and end line (below)                                                                                                      |
-| `system.heap.get`         | —                                                                                                     | `{"internalFree","internalLargest","internalMinFree","windowMinFree","windowMinLargest","psramFree","lvglFree","lvglLargest","lvglMaxUsed"}` |
-| `system.heap.reset`       | —                                                                                                     | same as `system.heap.get`, then restarts the `window*` high-water marks                                                                      |
-| `ui.touch.controller.get` | — (GT911 displays only)                                                                               | `{"reads","failures"}`: GT911 register reads since boot                                                                                      |
+| Topic                     | Payload (besides `authCode`)                                                                          | Reply                                                                                                                                            |
+| ------------------------- | ----------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `ui.widgets.get`          | —                                                                                                     | `{"screen","width","height","widgets":[...],"pluginScreen"}`                                                                                     |
+| `ui.widgets.tap`          | `text`, optional `match` (`exact`/`contains`), `index` (default 0), `holdMs` (default 60)             | `{"success":true,"widget":{...}}`                                                                                                                |
+| `ui.touch.tap`            | `x`, `y`, optional `holdMs` (1-60000, default 60)                                                     | `{"success":true}`                                                                                                                               |
+| `ui.touch.press`          | `x`, `y`, optional `holdMs`; without it the finger stays down until `ui.touch.release` (at most 60 s) | `{"success":true}` once pressed or, with `holdMs`, released                                                                                      |
+| `ui.touch.release`        | —                                                                                                     | `{"success":true}`                                                                                                                               |
+| `ui.touch.swipe`          | `x1`, `y1`, `x2`, `y2`, optional `durationMs` (1-10000, default 300)                                  | `{"success":true}`                                                                                                                               |
+| `ui.screenshot.get`       | —                                                                                                     | header, data lines and end line (below)                                                                                                          |
+| `system.heap.get`         | —                                                                                                     | `{"internalFree","internalLargest","internalMinFree","windowMinFree","windowMinLargest","psramFree","lvglFree","lvglLargest","lvglMaxUsed"}`     |
+| `system.heap.reset`       | —                                                                                                     | same as `system.heap.get`, then restarts the `window*` high-water marks                                                                          |
+| `rfid.module.hide`        | `hidden` (boolean)                                                                                    | `{"success"}`: the reader treats its card reader module as unplugged (`true`) or plugged in again; kept over a restart, cleared by a power cycle |
+| `ui.touch.controller.get` | — (GT911 displays only)                                                                               | `{"reads","failures"}`: GT911 register reads since boot                                                                                          |
 
 `system.heap.*` report the internal (8-bit capable) heap in bytes, the free PSRAM
 (`psramFree`), and LVGL's own memory pool: free bytes, the largest free block and

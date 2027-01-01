@@ -37,11 +37,16 @@ void Websocket::connectWebSocketLocked()
         return;
     }
 
+    judgeFailedAttempt();
+    applyRetryRequest();
+
     if (!shouldReconnect())
     {
         return;
     }
     lastReconnectAttemptTime = millis();
+    this->attemptOpened = false;
+    this->attemptAnswered = false;
 
     logger.info("connectWebSocket");
 
@@ -117,14 +122,7 @@ void Websocket::connectWebSocketLocked()
         logger.error((std::string("Failed to restart WebSocket client: ") + esp_err_to_name(restartRet)).c_str());
     }
 
-    lockWsClient();
-    esp_websocket_client_handle_t oldClient = ws_client;
-    ws_client = nullptr;
-    unlockWsClient();
-    if (oldClient)
-    {
-        esp_websocket_client_destroy(oldClient);
-    }
+    destroyClient();
 
     std::string protocol = (apiConfig.useSSL) ? "wss" : "ws";
     std::string wsUrl = protocol + "://" + serverHostname + ":" + std::to_string(serverPort) + "/api/attractap/websocket";
@@ -204,9 +202,17 @@ void Websocket::connectWebSocketLocked()
     logger.info("connectWebSocket: WebSocket started");
 }
 
-// Deliberate-reboot reason handed to the crash reporter across the SW reset (see
-// api_diag.cpp). Lives in the same NVS namespace as the boot diagnostics record
-// so the API layer can pick it up and attach it to the uploaded crash report.
+void Websocket::destroyClient()
+{
+    lockWsClient();
+    esp_websocket_client_handle_t oldClient = ws_client;
+    ws_client = nullptr;
+    unlockWsClient();
+    if (oldClient)
+    {
+        esp_websocket_client_destroy(oldClient);
+    }
+}
 
 void Websocket::websocket_event_handler(void *handler_args, esp_event_base_t base, int32_t event_id, void *event_data)
 {
@@ -232,7 +238,8 @@ void Websocket::processWebSocketEvent(esp_event_base_t base, int32_t event_id, v
         {
             this->_certManager.markSuccess(apiConfig.hostname + ":" + std::to_string(apiConfig.port));
         }
-        resetReconnectBackoff();
+        this->certificateSearching = false;
+        this->attemptOpened = true;
         setState(CONNECTED);
         break;
 
@@ -242,6 +249,7 @@ void Websocket::processWebSocketEvent(esp_event_base_t base, int32_t event_id, v
         {
             recordNetworkQualityEvent(this->reconnectEventTimes, this->reconnectEventNextIndex);
         }
+        if (!this->attemptAnswered) noteFailedAttempt(nullptr);
         setState(INIT);
         break;
 
@@ -252,19 +260,8 @@ void Websocket::processWebSocketEvent(esp_event_base_t base, int32_t event_id, v
         {
             recordNetworkQualityEvent(this->reconnectEventTimes, this->reconnectEventNextIndex);
         }
-        if (apiConfig.useSSL && !this->_certManager.markFailure())
-        {
-            // Still iterating the certificate list: retry fast so a working cert near
-            // the end of the list is reached within minutes, not hours.
-            this->nextRetryDelayMs = this->CERT_ITERATION_INTERVAL_MS;
-        }
-        else
-        {
-            // A full certificate sweep failed (or non-SSL connect failed): the server
-            // is likely unreachable, so back off exponentially to curb reconnect churn.
-            growReconnectBackoff();
-            this->nextRetryDelayMs = this->reconnectBackoffMs;
-        }
+        if (this->attemptAnswered) noteLostConnection();
+        else noteFailedAttempt(data);
         setState(INIT);
         break;
     }
@@ -292,6 +289,7 @@ void Websocket::processWebSocketEvent(esp_event_base_t base, int32_t event_id, v
             }
         }
         this->lastInboundFrameTime = nowMs;
+        noteInboundFrame(static_cast<uint8_t>(data->op_code));
         if (data->op_code == 0x01)
         { // Text frame
             if (this->messageCallbackRaw)
@@ -320,11 +318,13 @@ void Websocket::processWebSocketEvent(esp_event_base_t base, int32_t event_id, v
         {
             recordNetworkQualityEvent(this->pongTimeoutEventTimes, this->pongTimeoutEventNextIndex);
         }
-        if (this->_state == CONNECTED || this->_state == CONNECTING)
+        // DISCONNECTED always follows with the details of a failed attempt; going to INIT here would let the connect
+        // task start the next attempt before they are in.
+        if (this->_state == CONNECTED)
         {
             recordNetworkQualityEvent(this->reconnectEventTimes, this->reconnectEventNextIndex);
+            setState(INIT);
         }
-        setState(INIT);
         break;
 
     default:
@@ -364,11 +364,12 @@ void Websocket::publishConnectionStatus()
             this->_certManager.getCurrentCertIndex(),
             this->_certManager.getCertCount(),
             this->_certManager.getRememberedFailureCount(),
-            this->_certManager.isLocked());
+            this->_certManager.isLocked(),
+            this->certificateSearching);
     }
     else
     {
-        State::setWebsocketCertProgress("", 0, 0, 0, false);
+        State::setWebsocketCertProgress("", 0, 0, 0, false, false);
     }
 
     // Seconds until the next reconnect attempt (0 while connected or due now).

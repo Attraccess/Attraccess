@@ -18,6 +18,7 @@
 #endif
 #include "../logger/logger.hpp"
 #include "../platform.hpp"
+#include "../rfid/reader_module.hpp"
 #include "../serial/serialCommandHandler.hpp"
 
 namespace TestHooks
@@ -483,6 +484,18 @@ namespace TestHooks
         }
 
 #ifdef DISPLAY_DRIVER_GT911
+        if (topic == "rfid.module.hide")
+        {
+            if (!payload["hidden"].is<bool>())
+            {
+                replyError(topic, "INVALID_PAYLOAD");
+                return true;
+            }
+            ReaderModule::hideForTest(payload["hidden"]);
+            replySuccess(topic);
+            return true;
+        }
+
         if (topic == "ui.touch.controller.get")
         {
             const Gt911Touch::Stats stats = Gt911Touch::stats();

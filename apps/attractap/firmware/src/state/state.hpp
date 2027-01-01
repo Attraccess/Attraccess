@@ -68,7 +68,7 @@ public:
     static void setWebsocketState(bool connected, std::string hostname, uint16_t port, bool useSSL);
     static void setWebsocketPhase(WebsocketPhase phase);
     // Cert sweep progress (only meaningful while connecting over SSL).
-    static void setWebsocketCertProgress(std::string certName, int certIndex, int certCount, int rememberedRetryCount, bool certLocked);
+    static void setWebsocketCertProgress(std::string certName, int certIndex, int certCount, int rememberedRetryCount, bool certLocked, bool certSearching);
     // Seconds until the next reconnect attempt (negative/zero means "now").
     static void setWebsocketNextAttemptSeconds(int seconds);
     struct WebsocketState
@@ -83,6 +83,8 @@ public:
         int certCount;
         int rememberedRetryCount;
         bool certLocked;
+        // The reader goes through the certificate list because the server's certificate is not verified yet.
+        bool certSearching;
         int secondsUntilNextAttempt;
     };
     static WebsocketState getWebsocketState();
@@ -172,8 +174,8 @@ public:
     };
     static void setSessionProblem(SessionProblem problem);
     static SessionProblem getSessionProblem();
-    // True once after each reported problem, so the Lite ring flashes once per failed attempt.
-    static bool consumeSessionProblemNotice();
+    // How many problems were reported since boot: tells a new failure from an old one.
+    static uint32_t getSessionProblemReports();
 
 private:
     State() = delete;
@@ -199,6 +201,7 @@ private:
     static int websocket_cert_count;
     static int websocket_remembered_retry_count;
     static bool websocket_cert_locked;
+    static bool websocket_cert_searching;
     static int websocket_next_attempt_seconds;
 
     static bool enrollment_pending;
@@ -215,7 +218,7 @@ private:
     static uint8_t enrollment_outcome_unconsumed;
     static bool pairing_removed;
     static SessionProblem session_problem;
-    static bool session_problem_notice;
+    static uint32_t session_problem_reports;
     static uint32_t pairing_removed_at;
 
     static bool api_authenticated;

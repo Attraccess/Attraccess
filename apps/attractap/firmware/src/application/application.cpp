@@ -2,6 +2,7 @@
 // FEATURE: application
 
 #include "application.hpp"
+#include "../connection_help/connection_help.hpp"
 #include "../state/state.hpp"
 #include "../serial/serialCommandHandler.hpp"
 #include "../platform.hpp"
@@ -147,6 +148,7 @@ void Application::loop() {
   this->cardRelay.loop(millis());
 
   this->api.loop();
+  ConnectionHelp::loop();
 
 #ifdef HAS_LVGL_DISPLAY
   // processState mutates LVGL (screen transitions, status screens, screen setters);

@@ -1,4 +1,5 @@
 #include "reader_link.hpp"
+#include "../../connection_help/connection_help.hpp"
 
 #include <cstring>
 
@@ -417,6 +418,14 @@ void ReaderLink::disableConnectionAttempts()
 void ReaderLink::forceReconnect(const char *reason)
 {
     socket.forceReconnect(reason);
+}
+
+void ReaderLink::retryNow()
+{
+    // The wait after an unverifiable server or a refused pairing request ends now.
+    ConnectionHelp::retry();
+    if (holding) holdUntilMs = millis();
+    socket.retryNow();
 }
 
 // --- pairing channel -------------------------------------------------------------------------

@@ -427,9 +427,8 @@ void InitScreen::loop()
 
    State::WebsocketState websocketState = State::getWebsocketState();
    bool networkUp = networkState.wifi_connected || networkState.ethernet_connected;
-   // A repeating cert sweep is the "searching" signal; a locked cert never sweeps.
-   bool sweeping = websocketState.useSSL && !websocketState.certLocked &&
-                   (websocketState.certIndex > 0 || websocketState.rememberedRetryCount > 0);
+   // Only while certificates are really being tried one after the other: any other failure keeps the current one.
+   const bool sweeping = websocketState.useSSL && websocketState.certSearching;
    if (websocketState.connected)
    {
       setLabelTextIfChanged(this->apiConnectionLabel, FirmwareI18n::Message::ApiConnected);

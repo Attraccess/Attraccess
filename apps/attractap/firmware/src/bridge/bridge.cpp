@@ -33,13 +33,13 @@ namespace bridge
 
         void requestSetup(uint32_t now)
         {
-            switch (bt_setup::request(now, bt_setup::Trigger::User))
+            switch (bt_setup::request(now, bt_setup::Trigger::User, State::getApiState().authenticated))
             {
             case bt_setup::Request::Opened:
                 logger.info("Button held 3 s: Bluetooth setup open for 10 minutes");
                 break;
-            case bt_setup::Request::Paired:
-                logger.info("Button held 3 s: Bluetooth setup is only available before the bridge is paired");
+            case bt_setup::Request::Refused:
+                logger.info("Button held 3 s: no Bluetooth setup while the bridge is connected to its server");
                 break;
             default:
                 break;

@@ -27,6 +27,7 @@ void Websocket::enableConnectionAttempts() {}
 void Websocket::disableConnectionAttempts() {}
 void Websocket::forceReconnect(const char *) {}
 void Websocket::resetCertificateTrust() {}
+void Websocket::retryNow() {}
 void Websocket::setSubprotocol(const std::string &) {}
 bool Websocket::sendBinary(const uint8_t *, size_t) { return true; }
 void Websocket::setRawBinaryCallback(std::function<bool(const uint8_t *, size_t)>) {}

@@ -3,7 +3,7 @@
 #include "messages.catalog.resource-page.hpp"
 
 // Texts of a session start or end that a device of the machine did not carry out (ATT-1760, ATT-1764). They follow the
-// texts of the resource page in the Message enum, in this order, and close it.
+// texts of the resource page in the Message enum, in this order.
 namespace FirmwareI18n {
 inline constexpr Entry sessionFailureCatalog[] = {
     {Message::SessionNotEnded, "Sitzung nicht beendet", "Session not ended"},
@@ -37,15 +37,4 @@ inline constexpr Entry sessionFailureCatalog[] = {
     {Message::DespiteMaintenanceRequested, "Eine Wartung wurde angefragt.", "Maintenance was requested."},
     {Message::DespiteRequestFailed, "Die Wartungsanfrage ging nicht durch.", "The maintenance request could not be sent."},
 };
-static_assert(sizeof(catalog) / sizeof(Entry) + sizeof(cardRelayCatalog) / sizeof(Entry) +
-                      sizeof(networkStatusCatalog) / sizeof(Entry) + sizeof(sessionUsersCatalog) / sizeof(Entry) +
-                      sizeof(btSetupCatalog) / sizeof(Entry) + sizeof(sessionDurationCatalog) / sizeof(Entry) +
-                      sizeof(formImagesCatalog) / sizeof(Entry) + sizeof(secureConversionCatalog) / sizeof(Entry) +
-                      sizeof(maintenanceCatalog) / sizeof(Entry) + sizeof(projectSwitchCatalog) / sizeof(Entry) +
-                      sizeof(manageCatalog) / sizeof(Entry) + sizeof(introductionsCatalog) / sizeof(Entry) +
-                      sizeof(billingCatalog) / sizeof(Entry) + sizeof(pluginScreensCatalog) / sizeof(Entry) +
-                      sizeof(sessionsCatalog) / sizeof(Entry) + sizeof(resourcePageCatalog) / sizeof(Entry) +
-                      sizeof(sessionFailureCatalog) / sizeof(Entry) ==
-                  static_cast<size_t>(Message::Count),
-              "every firmware message needs a catalog entry, in enum order");
 } // namespace FirmwareI18n

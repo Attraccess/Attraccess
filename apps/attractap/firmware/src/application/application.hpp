@@ -19,6 +19,14 @@ public:
 private:
     bool processConfigurationState();
     bool processConnectionState();
+#ifdef HAS_LVGL_DISPLAY
+    void setupConnectionProblemScreen();
+    void openConnectionSettings();
+    void dropCardFlows();
+    void enterProblemScreen();
+    bool showConnectionProblem();
+    bool showReaderModuleProblem();
+#endif
     bool processCardFlowState();
     bool processAuthenticationState();
     void renderResourceState();
@@ -86,6 +94,7 @@ private:
 #ifdef HAS_WS2812_LED
     LedController led;
     void updateLedState();
+    uint8_t problemBlinks(LedController::LedState shown) const;
 #endif
 
     // Bluetooth setup (ATT-1371, src/bt_setup), every main-loop pass: the first opens the window on an unpaired reader

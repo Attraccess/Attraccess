@@ -67,6 +67,8 @@ enum applicationState_t
         APPLICATION_STATE_CUSTOM,
 #ifdef HAS_LVGL_DISPLAY
         APPLICATION_STATE_LOCKED,
+        // Full-screen error: no connection to the server, or no card reader module.
+        APPLICATION_STATE_PROBLEM,
 #endif
         APPLICATION_STATE_AUTHENTICATE_CARD,
         APPLICATION_STATE_NO_RESOURCES,
