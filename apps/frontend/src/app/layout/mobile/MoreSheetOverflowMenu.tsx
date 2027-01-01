@@ -22,6 +22,7 @@ import {
 } from '@attraccess/plugins-frontend-ui';
 import { useAppTheme } from '@attraccess/ui';
 import { useAuth } from '../../../hooks/useAuth';
+import { useOffersCentralLogout } from '../../../hooks/useOffersCentralLogout';
 import { useInstallApp } from '../../../pwa-install';
 import { nextTheme } from '../nextTheme';
 import { themeIcons } from '../themeIcons';
@@ -56,6 +57,7 @@ export function MoreSheetOverflowMenu({ onClose }: { onClose: () => void }) {
     logoutProviderNotice,
   } = useAuth();
   const installApp = useInstallApp();
+  const offersCentralLogout = useOffersCentralLogout();
   const { theme, setTheme, win98Unlocked } = useAppTheme();
   const { setting: motion, setSetting: setMotion } = useMotionLevel();
   const ThemeIcon = themeIcons[theme];
@@ -131,43 +133,52 @@ export function MoreSheetOverflowMenu({ onClose }: { onClose: () => void }) {
               </DropdownItem>
             ))}
           </DropdownSection>
-          <Separator />
-          <DropdownSection id="account" aria-label={t('account')}>
-            {installApp.mode ? (
-              <DropdownItem
-                id="install-app"
-                className={rowClassName}
-                textValue={t('installApp')}
-                data-cy="mobile-install-app"
-              >
-                <DownloadIcon className="size-4 shrink-0" />
-                <Label>{t('installApp')}</Label>
-              </DropdownItem>
-            ) : null}
-            <ConfirmableButton
-              key="logout-everywhere"
-              status="warning"
-              label={logoutEverywhereLabel}
-              onConfirm={logoutEverywhere}
-              confirm={{ title: logoutEverywhereConfirmTitle, message: logoutEverywhereConfirmMessage }}
-              renderActivator={(open) => (
-                <DropdownItem
-                  id="logout-everywhere"
-                  className={rowClassName}
-                  textValue={logoutEverywhereLabel}
-                  isDisabled={logoutPending || !canLogoutEverywhere}
-                  onAction={open}
-                  data-cy="mobile-logout-everywhere-button"
-                >
-                  <LogOutIcon className="size-4 shrink-0" />
-                  <div className="flex min-w-0 flex-col gap-1">
-                    <Label>{logoutEverywhereLabel}</Label>
-                    <Description>{canLogoutEverywhere ? logoutProviderNotice : logoutUnavailableReason}</Description>
-                  </div>
-                </DropdownItem>
-              )}
-            />
-          </DropdownSection>
+          {/* Both rows are optional; without them there is no separator either. */}
+          {installApp.mode || offersCentralLogout ? (
+            <>
+              <Separator />
+              <DropdownSection id="account" aria-label={t('account')}>
+                {installApp.mode ? (
+                  <DropdownItem
+                    id="install-app"
+                    className={rowClassName}
+                    textValue={t('installApp')}
+                    data-cy="mobile-install-app"
+                  >
+                    <DownloadIcon className="size-4 shrink-0" />
+                    <Label>{t('installApp')}</Label>
+                  </DropdownItem>
+                ) : null}
+                {offersCentralLogout ? (
+                  <ConfirmableButton
+                    key="logout-everywhere"
+                    status="warning"
+                    label={logoutEverywhereLabel}
+                    onConfirm={logoutEverywhere}
+                    confirm={{ title: logoutEverywhereConfirmTitle, message: logoutEverywhereConfirmMessage }}
+                    renderActivator={(open) => (
+                      <DropdownItem
+                        id="logout-everywhere"
+                        className={rowClassName}
+                        textValue={logoutEverywhereLabel}
+                        isDisabled={logoutPending || !canLogoutEverywhere}
+                        onAction={open}
+                        data-cy="mobile-logout-everywhere-button"
+                      >
+                        <LogOutIcon className="size-4 shrink-0" />
+                        <div className="flex min-w-0 flex-col gap-1">
+                          <Label>{logoutEverywhereLabel}</Label>
+                          <Description>
+                            {canLogoutEverywhere ? logoutProviderNotice : logoutUnavailableReason}
+                          </Description>
+                        </div>
+                      </DropdownItem>
+                    )}
+                  />
+                ) : null}
+              </DropdownSection>
+            </>
+          ) : null}
         </DropdownMenu>
       </DropdownPopover>
     </Dropdown>
