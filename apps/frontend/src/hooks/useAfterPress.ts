@@ -11,8 +11,8 @@ export function useAfterPress(): (action: () => void) => void {
 
   useEffect(() => {
     let timer: number | undefined;
-    const press = () => {
-      isPressed.current = true;
+    const press = ({ button }: PointerEvent) => {
+      isPressed.current = button === 0;
     };
     const release = () => {
       isPressed.current = false;
@@ -25,11 +25,14 @@ export function useAfterPress(): (action: () => void) => void {
     window.addEventListener('pointerdown', press, true);
     window.addEventListener('pointerup', release, true);
     window.addEventListener('pointercancel', release, true);
+    // Ctrl+click on a Mac: the menu swallows the release.
+    window.addEventListener('contextmenu', release, true);
     return () => {
       window.clearTimeout(timer);
       window.removeEventListener('pointerdown', press, true);
       window.removeEventListener('pointerup', release, true);
       window.removeEventListener('pointercancel', release, true);
+      window.removeEventListener('contextmenu', release, true);
     };
   }, []);
 

@@ -316,15 +316,18 @@ describe('RegistrationForm', () => {
       expect(scrollIntoView).not.toHaveBeenCalled();
     });
 
-    it('leaves the focus with whoever types in another field meanwhile', async () => {
-      const user = userEvent.setup();
-      await submit(user);
-      await user.type(screen.getByLabelText('Password'), 'x');
-      fail(400, { message: 'Username already exists' });
-      expect(screen.getByLabelText('Password')).toHaveFocus();
-      expect(screen.getByLabelText('Username')).toBeInvalid();
-      expect(announcement()).toBe(apiEn['Username already exists'].description);
-    });
+    it.each(['Password', 'First name (optional)'])(
+      'leaves the focus with whoever types in "%s" meanwhile',
+      async (label) => {
+        const user = userEvent.setup();
+        await submit(user);
+        await user.type(screen.getByLabelText(label), 'x');
+        fail(400, { message: 'Username already exists' });
+        expect(screen.getByLabelText(label)).toHaveFocus();
+        expect(screen.getByLabelText('Username')).toBeInvalid();
+        expect(announcement()).toBe(apiEn['Username already exists'].description);
+      },
+    );
 
     it('explains a license refusal in the form', async () => {
       await submit(userEvent.setup());

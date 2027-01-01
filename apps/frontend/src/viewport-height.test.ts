@@ -41,7 +41,7 @@ function open({ element = document.createElement('input') as HTMLElement, height
     Object.assign(viewport, values);
     viewport.dispatchEvent(new Event(type));
   };
-  return { change, scrollTo, scroller, scrollIntoView };
+  return { change, scrollTo, scroller, scrollIntoView, element };
 }
 
 it('publishes the height above the on-screen keyboard', () => {
@@ -70,10 +70,27 @@ it('moves the page back when the keyboard shifts it, and keeps the focused field
 
 it('does not pull visitors back to the field after they scrolled away from it', () => {
   const { change, scroller } = open();
+  change('resize', KEYBOARD_OPEN);
+  scroller.scrollTop = 900;
   now = 5000;
   change('scroll', { offsetTop: 160 });
+  change('resize', { height: 400, offsetTop: 0 });
+  expect(scroller.scrollTop).toBe(900);
+});
+
+it('shows a field that had the focus long before the keyboard opens', () => {
+  const { change, scroller } = open();
+  now = 5000;
   change('resize', KEYBOARD_OPEN);
-  expect(scroller.scrollTop).toBe(0);
+  expect(scroller.scrollTop).toBe(430);
+});
+
+it('shows a field that had the focus already when a tap makes the page move', () => {
+  const { change, scroller, element } = open();
+  now = 5000;
+  element.dispatchEvent(new Event('pointerup', { bubbles: true }));
+  change('scroll', { offsetTop: 160 });
+  expect(scroller.scrollTop).toBe(430);
 });
 
 it('leaves a zoomed page where the visitor moved it', () => {

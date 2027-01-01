@@ -1,6 +1,6 @@
 import { isEditable, isViewportShrunk } from './utils/onScreenKeyboard';
 
-/** How long after a field takes focus the browser may still be opening the keyboard and moving the page for it. */
+/** How long after a tap into a field, or its focus, the browser may still be opening the keyboard and moving the page for it. */
 const REVEAL_MS = 1000;
 
 /**
@@ -31,13 +31,18 @@ export function trackVisualViewportHeight() {
   }
 
   let revealUntil = 0;
-  // Only right after it took focus: later on, the visitor may have scrolled away from the field on purpose.
+  // Only right after it took focus or the keyboard opened: later on, the visitor may have scrolled away from the field on purpose.
   const showFocusedField = () => {
     const focused = document.activeElement;
     if (isEditable(focused) && performance.now() < revealUntil) showField(focused);
   };
-  document.addEventListener('focusin', () => {
+  const startReveal = () => {
     revealUntil = performance.now() + REVEAL_MS;
+  };
+  document.addEventListener('focusin', startReveal);
+  // A field that had the focus already, without a keyboard: after a failed registration, for example.
+  document.addEventListener('pointerup', ({ target }) => {
+    if (target === document.activeElement) startReveal();
   });
 
   const sync = () =>
@@ -46,10 +51,14 @@ export function trackVisualViewportHeight() {
       `calc(${viewport.height}px - var(--development-license-banner-height, 0px))`,
     );
   sync();
+  let wasShrunk = isViewportShrunk();
   viewport.addEventListener('resize', () => {
     sync();
+    const isShrunk = isViewportShrunk();
+    if (isShrunk && !wasShrunk) startReveal();
+    wasShrunk = isShrunk;
     // The shell just lost its lower part, and the field may have been there.
-    if (viewport.scale === 1 && isViewportShrunk()) showFocusedField();
+    if (viewport.scale === 1 && isShrunk) showFocusedField();
   });
 
   // Safari also moves the whole page up to reveal the focused field. The shell already fits above the keyboard, so that

@@ -6,7 +6,7 @@ import { OwnPageLayoutContext } from './OwnPageLayoutContext';
 const PAGE_CLASS =
   'p-4 md:p-6 lg:p-8 mb-[env(safe-area-inset-bottom)] [:root:has([data-install-banner])_&]:mb-[calc(9rem+env(safe-area-inset-bottom))]';
 const FULL_HEIGHT_PAGE_CLASS =
-  'flex-1 min-h-0 overflow-hidden [:root:has([data-install-banner])_&]:pb-[calc(10rem+env(safe-area-inset-bottom))]';
+  'flex-1 min-h-0 overflow-hidden pb-[env(safe-area-inset-bottom)] [:root:has([data-install-banner])_&]:pb-[calc(10rem+env(safe-area-inset-bottom))]';
 
 interface SignedOutLayoutProps {
   /** The page fills the area below the controls without padding and scrolls inside itself, as in the signed-in shell. */

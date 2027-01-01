@@ -54,6 +54,7 @@ export function RegistrationForm({ onHasAccount }: RegisterFormProps) {
   const [registered, setRegistered] = useState<{ email: string; username: string; password: string } | null>(null);
   // What the request was sent with: the fields stay editable while it runs.
   const submitted = useRef<{ email: string; username: string; password: string } | null>(null);
+  const hasTypedSinceSubmit = useRef(false);
 
   const [username, setUsername] = useState<string>('');
   const [email, setEmail] = useState<string>('');
@@ -113,7 +114,12 @@ export function RegistrationForm({ onHasAccount }: RegisterFormProps) {
   );
   const trimmedEmail = useMemo(() => email.trim(), [email]);
   const isEmailValid = isValidEmail(trimmedEmail);
-  const emailError = leftEmailInvalid ? 'invalidEmail' : failure?.at === 'email' ? failure.key : undefined;
+  const emailError =
+    leftEmailInvalid && !!trimmedEmail && !isEmailValid
+      ? 'invalidEmail'
+      : failure?.at === 'email'
+        ? failure.key
+        : undefined;
   const usernameError = failure?.at === 'username' ? failure.key : undefined;
 
   const localPolicyResult = useMemo(
@@ -156,9 +162,8 @@ export function RegistrationForm({ onHasAccount }: RegisterFormProps) {
       // The fields stay editable while the request runs. An answer about an older value says nothing about the new one,
       // and whoever is typing keeps the focus.
       const current = { username: trimmedUsername, email: trimmedEmail, password };
-      const isChanged = (field: keyof typeof current) => submitted.current?.[field] !== current[field];
-      if (next.at !== 'form' && isChanged(next.at)) return;
-      const takesFocus = !isChanged('username') && !isChanged('email') && !isChanged('password');
+      if (next.at !== 'form' && submitted.current?.[next.at] !== current[next.at]) return;
+      const takesFocus = !hasTypedSinceSubmit.current;
       // A screen reader reads the message of a field that takes the focus, but not of one that already has it.
       const field = { username: usernameRef, email: emailRef, password: null, form: null }[next.at]?.current;
       setFailure({
@@ -176,6 +181,7 @@ export function RegistrationForm({ onHasAccount }: RegisterFormProps) {
         return;
       }
       setFailure(null);
+      hasTypedSinceSubmit.current = false;
       submitted.current = { email: trimmedEmail, username: trimmedUsername, password };
       createUserMutate({
         body: {
@@ -208,7 +214,15 @@ export function RegistrationForm({ onHasAccount }: RegisterFormProps) {
       </div>
 
       {/* noValidate: every rule is explained at its field, and a shown server error must not block the next attempt. */}
-      <form className="mt-8 space-y-6" noValidate onSubmit={handleSubmit} data-cy="registration-form">
+      <form
+        className="mt-8 space-y-6"
+        noValidate
+        onSubmit={handleSubmit}
+        onInput={() => {
+          hasTypedSinceSubmit.current = true;
+        }}
+        data-cy="registration-form"
+      >
         {/* Always rendered: screen readers only announce text that appears in an existing status region. */}
         <p role="status" className="sr-only">
           {failure?.isAnnounced && 'key' in failure && t(failure.key)}
