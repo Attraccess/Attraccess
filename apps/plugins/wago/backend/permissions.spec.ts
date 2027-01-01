@@ -17,9 +17,8 @@ import { WagoLiveUpdatesService } from './wago-live-updates.service';
 import { WAGO_PERMISSION } from './permissions';
 import type { WagoService } from './controllers/service';
 import type { WagoSetupService } from './setup/service';
-import type { WagoDiagnosticsService } from './diagnostics/service';
-import type { WagoManagedRuntimeService } from './runtime/managed/service';
-import type { WagoNetworkChangeService } from './network/service';
+import type { WagoDiagnosticsService } from './devices/live/diagnostics.service';
+import type { WagoChangeService } from './changes/service';
 
 const SWAGGER_EXTENSIONS = 'swagger/apiExtension';
 const user = (...permissions: string[]) =>
@@ -66,8 +65,8 @@ describe('WAGO permissions: resources.update is the only permission', () => {
         'WagoArtifactsController',
         'WagoControllerApi',
         'WagoDiagnosticsController',
+        'WagoManagementController',
         'WagoSetupController',
-        'WagoUpdatesController',
       ].sort(),
     );
     for (const type of controllers) expect(handlers(type).length).toBeGreaterThan(0);
@@ -129,8 +128,7 @@ describe('WAGO permissions: resources.update is the only permission', () => {
       {} as WagoService,
       {} as WagoSetupService,
       {} as WagoDiagnosticsService,
-      {} as WagoManagedRuntimeService,
-      {} as WagoNetworkChangeService,
+      {} as WagoChangeService,
     ).onModuleInit();
     // Pinned so a dropped or renamed channel is noticed; a new channel must be added here (and is then checked below).
     expect([...topics.keys()].sort()).toEqual([
@@ -138,8 +136,7 @@ describe('WAGO permissions: resources.update is the only permission', () => {
       'configuration-revisions',
       'controllers',
       'diagnostics',
-      'network-change',
-      'runtime-update',
+      'management',
       'setup',
       'setups',
     ]);

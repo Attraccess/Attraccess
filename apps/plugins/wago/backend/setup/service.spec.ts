@@ -62,11 +62,11 @@ describe('setting up a controller', () => {
     expect(done).toMatchObject({ state: 'done', step: 'connect', erased: true, name: 'Pool house' });
     expect(done.controllerId).toEqual(expect.any(Number));
     expect(controller.keyInstalled).toBe(false);
-    expect(world.managed.secure).toHaveBeenCalled();
-    // Securing restarts the controller, so its live values are waited for once more.
-    expect(world.managed.live.mock.invocationCallOrder.at(-1)).toBeGreaterThan(
-      world.managed.secure.mock.invocationCallOrder[0],
-    );
+    // Password login is off; only the stored key gets in, and the password is kept for the local console.
+    expect(controller).toMatchObject({ secured: true, rootPasswords: [] });
+    const [access] = await world.tables.managedAccess.find({});
+    expect(access).toMatchObject({ state: 'root-key', controllerId: done.controllerId });
+    expect(world.access.secrets(access)).toMatchObject({ rootPassword: controller.recovery });
     expect((await world.tables.commissioningSessions.get(done.id))?.setupKey).toBeNull();
     expect(world.context.notifications.dispatch).toHaveBeenCalledWith(
       expect.objectContaining({ recipients: [42], title: 'Pool house ist bereit' }),
@@ -103,7 +103,7 @@ describe('setting up a controller', () => {
   it('continues a setup that a restarted server finds running', async () => {
     controller.live = false;
     const id = await start();
-    for (let tries = 0; world.managed.live.mock.calls.length === 0 && tries < 1_000; tries++)
+    for (let tries = 0; world.wago.values.reportedSince.mock.calls.length === 0 && tries < 1_000; tries++)
       await new Promise((resolve) => setTimeout(resolve, 20));
     service.onModuleDestroy();
     await new Promise((resolve) => setTimeout(resolve, 100));
@@ -220,14 +220,14 @@ describe('setting up a controller', () => {
     controller.failOn = { contains: 'attraccess-wago-removal', output, exitCode: 1 };
     const id = await start(PASSWORD);
     seen.push(await ended(id));
-    for (const contains of ['Incomplete runtime upload', 'docker run -d', 'tx/accepting']) {
+    for (const contains of ['Incomplete runtime upload', 'chown 10001:10001', '"$hook" start']) {
       controller.failOn = { contains, output, exitCode: 1 };
       await service.retry(id, OPERATOR);
       const failed = await ended(id);
-      expect(failed.state).toBe('failed');
+      expect([contains, failed.state]).toEqual([contains, 'failed']);
       seen.push(failed);
     }
-    world.managed.secure.mockRejectedValueOnce(new Error(output));
+    world.harden.mockRejectedValueOnce(new Error(output));
     await service.retry(id, OPERATOR);
     seen.push(await ended(id));
     expect(seen.at(-1)).toMatchObject({ state: 'failed', failure: { code: 'secure-access-failed' } });

@@ -95,7 +95,7 @@ export async function checkController(
   onlyServerId: number | undefined,
   guard: CommissioningOperationGuard,
 ): Promise<Checked> {
-  const { context, storage, wago, artifacts, managed } = services;
+  const { context, storage, wago, artifacts, access } = services;
   if (await registeredAt(services, address, undefined, open)) throw new SetupError('already-set-up');
   await assertWago(address);
   const broker = await setupBroker(context, (await wago.getSettings()).defaultMqttServerId, onlyServerId);
@@ -105,7 +105,7 @@ export async function checkController(
     throw setupError(error, 'controller-unreachable');
   });
   if (await registeredAt(services, address, key.fingerprint, open)) throw new SetupError('already-set-up');
-  const own = await ownLogins(context, storage, { host: address, fingerprint: key.fingerprint, setupId: open?.id });
+  const own = await ownLogins(access, storage, { host: address, fingerprint: key.fingerprint, setupId: open?.id });
   const login = await openRoot(
     {
       host: address,
@@ -114,7 +114,7 @@ export async function checkController(
       retained: own.retained,
       passwords,
     },
-    managed,
+    access,
     guard,
   );
   const identity = await identify(login, precheckScript(release.bytes, brokerTarget(broker)), guard.signal);

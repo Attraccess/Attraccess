@@ -2,8 +2,15 @@ import { spawnSync } from 'node:child_process';
 import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
-import { managedAccountPreflight } from '../runtime/managed/provisioning/provision';
-import { blinkScript, installKeyScript, precheckScript, removeKeyScript, requireAll, resetScript } from './scripts';
+import {
+  blinkScript,
+  installKeyScript,
+  precheckScript,
+  removeKeyScript,
+  requireAll,
+  resetScript,
+  SSH_ACCESS_PREFLIGHT,
+} from './scripts';
 
 jest.mock('../runtime/decommission', () => ({
   ...jest.requireActual('../runtime/decommission'),
@@ -25,8 +32,10 @@ describe('the checks before a controller is erased', () => {
     expect(run('command -v attraccess-no-such-tool >/dev/null\ntrue')).toBe('controller-tools');
   });
 
-  it('refuses a controller that lacks an account tool', () => {
-    expect(run(`command() { test "$2" != groupadd; }\n${managedAccountPreflight}`)).toBe('controller-tools');
+  it('refuses a controller whose SSH access cannot be secured', () => {
+    expect(run(`command() { test "$3" != setsid && test "$2" != setsid; }\n${SSH_ACCESS_PREFLIGHT}`)).toBe(
+      'controller-tools',
+    );
   });
 });
 
@@ -111,6 +120,24 @@ describe('the setup scripts on a controller', () => {
     expect(run(resetScript()).status).toBe(0);
     spawnSync('sleep', ['0.3']);
     expect(read('tmp/calls').trim()).toBe('removed');
+  });
+
+  it('opens password login again and removes the access key; only a removal removes every key it added', () => {
+    tool('nohup', `echo reload >> '${path('tmp/calls')}'`);
+    tool('passwd', `cat > '${path('tmp/password')}'`);
+    file('etc/init.d/dropbear', '#!/bin/sh\n', 0o755);
+    file(KEYS, 'ssh-ed25519 PERSON\nssh-ed25519 OLD attraccess-access\nssh-ed25519 NOW attraccess-setup\n', 0o600);
+    file('etc/dropbear/dropbear.conf', 'PORT=22\nPASSWORD_LOGIN=false\n');
+    expect(run(resetScript()).status).toBe(0);
+    spawnSync('sleep', ['0.3']);
+    expect(read('etc/dropbear/dropbear.conf')).toBe('PORT=22\nPASSWORD_LOGIN=true\n');
+    expect(read(KEYS)).toBe('ssh-ed25519 PERSON\nssh-ed25519 NOW attraccess-setup\n');
+    expect(read('tmp/calls').trim().split('\n')).toEqual(['removed', 'reload']);
+    expect(existsSync(path('tmp/password'))).toBe(false);
+
+    expect(run(resetScript({ release: true })).status).toBe(0);
+    expect(read(KEYS)).toBe('ssh-ed25519 PERSON\n');
+    expect(read('tmp/password')).toBe('wago\nwago\n');
   });
 
   const LED = 'sys/devices/platform/led/leds';

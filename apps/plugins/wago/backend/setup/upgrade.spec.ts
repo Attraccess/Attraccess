@@ -8,7 +8,6 @@ const row = (state: string, over: Record<string, unknown> = {}) => ({
   hostKeyFingerprint: 'SHA256:fixture',
   firmwareBaseline: '31',
   state,
-  auditLog: '[]',
   createdAt: '2026-01-01T00:00:00.000Z',
   updatedAt: '2026-01-01T00:00:00.000Z',
   ...over,

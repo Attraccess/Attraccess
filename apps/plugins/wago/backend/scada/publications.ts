@@ -18,12 +18,7 @@ const metric = (
 const DEVICE_METRICS = [
   metric('Info/Name', 'String', 'Name of the CC100 controller', 'Name des CC100-Controllers'),
   metric('Online', 'Boolean', 'True while the connectivity is "online"', 'Wahr, solange die Verbindung "online" ist'),
-  metric(
-    'Connectivity',
-    'String',
-    'online, stale, untrusted, runtime_check or runtime_update',
-    'online, stale, untrusted, runtime_check oder runtime_update',
-  ),
+  metric('Connectivity', 'String', 'online, stale or untrusted', 'online, stale oder untrusted'),
 ];
 const RUNTIME_VERSION = metric(
   'RuntimeVersion',

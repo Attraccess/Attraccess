@@ -2,8 +2,7 @@
 import type { SetupCredentials } from '../../shared/setup';
 import type { WagoManagedAccessRow } from '../storage';
 import type { TemporarySshCredential } from './model';
-import { WagoManagedRuntimeService } from '../runtime/managed/service';
-import { WAGO_STOCK_ROOT_PASSWORD } from '../runtime/decommission';
+import { FACTORY_PASSWORD, type WagoAccessService } from '../access/access';
 import type { CommissioningOperationGuard } from '../runtime/operation-guard';
 import { ControllerCommandError, runScript, type ScriptOptions, type SshTarget } from '../ssh/session';
 import { WagoSshError } from '../ssh/ssh-errors';
@@ -35,12 +34,12 @@ export interface LoginCandidates {
   /** Attraccess's own temporary key of an earlier attempt. */
   setupKey?: string | null;
   /** Access Attraccess kept from managing this controller before. */
-  retained?: { row: WagoManagedAccessRow; recoveryPassword: string } | null;
+  retained?: { row: WagoManagedAccessRow } | null;
   /** Passwords to try, in this order: only those a person allowed for this controller. */
   passwords?: TemporarySshCredential[];
 }
 
-export const FACTORY_LOGIN: TemporarySshCredential = { username: 'root', password: WAGO_STOCK_ROOT_PASSWORD };
+export const FACTORY_LOGIN: TemporarySshCredential = { username: 'root', password: FACTORY_PASSWORD };
 
 /** The factory login first, so that an entered password is only sent to a controller that needs one. */
 export const enteredLogins = ({ username, password }: SetupCredentials): TemporarySshCredential[] => [
@@ -50,7 +49,7 @@ export const enteredLogins = ({ username, password }: SetupCredentials): Tempora
 
 export async function openRoot(
   candidates: LoginCandidates,
-  managed: WagoManagedRuntimeService,
+  access: WagoAccessService,
   guard: CommissioningOperationGuard,
 ): Promise<SshTarget> {
   const { host, fingerprint, setupKey, retained, passwords = [] } = candidates;
@@ -60,11 +59,10 @@ export async function openRoot(
     if (await accepted(login, guard.signal)) return login;
   }
   if (retained && retained.row.fingerprint === fingerprint) {
-    const recovery = target('root', { password: retained.recoveryPassword });
-    if (await accepted(recovery, guard.signal)) return recovery;
-    // A secured controller first hands password login back through the key Attraccess kept.
-    const password = await managed.restoreBootstrapLogin(retained.row, retained.recoveryPassword, guard, host);
-    if (password !== null) return target('root', { password });
+    const login = await access.open(retained.row, host, guard.signal).catch((error) => {
+      throw setupError(error);
+    });
+    if (login) return login;
   }
   for (const { username, password } of passwords) {
     const login = target(username, { password });

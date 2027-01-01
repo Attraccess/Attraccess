@@ -80,6 +80,8 @@ for (const { entry, outfile } of pairs) {
     format: 'cjs',
     target: 'es2021',
     outfile,
+    // Device scripts are sent to controllers as text.
+    loader: { '.sh': 'text' },
     external: [...HOST_SHARED_EXTERNALS, ...OPTIONAL_NATIVE_EXTERNALS],
     ...(values.tsconfig
       ? { tsconfig: resolve(process.cwd(), values.tsconfig) }

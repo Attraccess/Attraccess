@@ -26,14 +26,13 @@ import { connectAsync, type MqttClient } from 'mqtt';
 import { MqttClientService } from '../../../../api/src/mqtt/mqtt-client.service';
 import { PluginMqttService } from '../../../../api/src/plugin-system/plugin-mqtt.service';
 import { WagoService } from '../../backend/controllers/service';
-import { WagoCredentialRotationService } from '../../backend/credentials/service';
 import { WagoLiveState } from '../../backend/devices/live/live-state.service';
+import type { ControllerValues } from '../../backend/devices/live/model';
 import { WagoCommandError } from '../../backend/commands/handler';
 import { hash, type Snapshot } from '../../cc100-runtime/src/runtime';
 import type { CommandRecord, ControllerSnapshot, FarmRequest } from './controller-farm.test-utils';
 import {
   BROKER_OUTAGE_MS,
-  CREDENTIAL_EPOCH,
   SHORT_MODE,
   SWEEP_STEPS,
   SWEEP_STEP_MS,
@@ -89,12 +88,8 @@ type Host = {
   pluginMqtt: PluginMqttService;
   wago: WagoService;
   live: WagoLiveState;
-  rotation: WagoCredentialRotationService;
   execute: (config: Record<string, unknown>) => Promise<void>;
-  diagnostics: (controllerId: number) => {
-    outputs: Record<string, { value: boolean; sourceAt: string | null }>;
-    activeStream?: string;
-  };
+  values: (controllerId: number) => Readonly<ControllerValues>;
   destroy: () => void;
 };
 
@@ -163,16 +158,6 @@ describe(`WAGO reliability harness (${mode} mode) - simulator measurement, NOT h
       logger,
       audit: { record: async () => ({ status: 'recorded' }) },
       secrets: { encrypt: (value: string) => `enc:${value}`, decrypt: (value: string) => value.slice(4) },
-      getMqttCredentialProvisioning: () => ({
-        // The broker password is deliberately unchanged: this exercises the handoff, persistence and reconnect.
-        rotate: async (request: { identity: string }) => ({
-          providerId: 'reliability',
-          identity: request.identity,
-          username: request.identity,
-          password: `rotated-${randomUUID()}`,
-          vhost: '/',
-        }),
-      }),
       mqtt: {
         publish: (serverId: number, target: string, payload: string | Buffer, options?: { qos?: 0 | 1 | 2 }) =>
           pluginMqtt.publish(serverId, target, payload, options),
@@ -184,17 +169,14 @@ describe(`WAGO reliability harness (${mode} mode) - simulator measurement, NOT h
     const live = new WagoLiveState(context, wago);
     await wago.onApplicationBootstrap();
     await live.onModuleInit();
-    const rotation = new WagoCredentialRotationService(context);
-    const diagnostics = Reflect.get(wago, 'diagnostics') as { read: Host['diagnostics'] };
     return {
       database,
       mqtt,
       pluginMqtt,
       wago,
       live,
-      rotation,
       execute: (config) => wago.executeCommand(config),
-      diagnostics: (controllerId) => diagnostics.read(controllerId),
+      values: (controllerId) => wago.values.read(controllerId),
       destroy: () => {
         live.onModuleDestroy();
         wago.onModuleDestroy();
@@ -216,7 +198,6 @@ describe(`WAGO reliability harness (${mode} mode) - simulator measurement, NOT h
           pairingCodeHash: 'reliability',
           runtimeVersion: '0.0.0',
           capabilities: '["claim","heartbeat","configuration-v1"]',
-          credentialEpoch: CREDENTIAL_EPOCH,
           lastHeartbeatAt: now,
           lastSeenAt: now,
           createdAt: now,
@@ -368,10 +349,10 @@ describe(`WAGO reliability harness (${mode} mode) - simulator measurement, NOT h
   function stateMismatch(actual: ControllerSnapshot[], current: Host): string | undefined {
     const commanded = [...results, ...injectedCommands];
     for (const controller of actual) {
-      const seen = current.diagnostics(controller.index + 1).outputs;
+      const seen = current.values(controller.index + 1).outputs;
       for (const [channel, value] of Object.entries(controller.outputs)) {
-        if (seen[channel]?.value !== value)
-          return `controller ${controller.index} ${channel}: controller holds ${value}, host shows ${seen[channel]?.value}`;
+        if (seen.get(channel)?.value !== value)
+          return `controller ${controller.index} ${channel}: controller holds ${value}, host shows ${seen.get(channel)?.value}`;
         const acceptable = acceptableValues(
           commanded.filter((command) => command.controller === controller.index && command.channelId === channel),
         );
@@ -479,7 +460,7 @@ describe(`WAGO reliability harness (${mode} mode) - simulator measurement, NOT h
       };
     },
     async 'out-of-order'() {
-      const controller = host!.diagnostics(3);
+      const controller = host!.values(3);
       const stale = {
         timestamp: new Date(Date.now() - 600_000).toISOString(),
         streamId: controller.activeStream ?? randomUUID(),
@@ -488,7 +469,7 @@ describe(`WAGO reliability harness (${mode} mode) - simulator measurement, NOT h
         revision: 1,
         contentHash: hash(snapshot),
         outputs: Object.fromEntries(
-          CHANNELS.map((channel) => [channel, !(controller.outputs[channel]?.value ?? false)]),
+          CHANNELS.map((channel) => [channel, !(controller.outputs.get(channel)?.value ?? false)]),
         ),
         inputs: {},
         readiness: { configurationAccepted: true, hardwareAvailable: true, ready: true },
@@ -498,7 +479,7 @@ describe(`WAGO reliability harness (${mode} mode) - simulator measurement, NOT h
       // The live controller keeps toggling, so compare the property that matters rather than a snapshot:
       // no output sample may carry the stale message's source time.
       const adopted = () =>
-        Object.values(host!.diagnostics(3).outputs).some((sample) => sample.sourceAt === stale.timestamp);
+        [...host!.values(3).outputs.values()].some((sample) => sample.timestamp === stale.timestamp);
       const adoptedAfterInjection = adopted();
       return {
         detail: 'a state message with an old timestamp and sequence 1 was injected',
@@ -542,22 +523,6 @@ describe(`WAGO reliability harness (${mode} mode) - simulator measurement, NOT h
           const running = (await snapshots())[1].revision === 1;
           return Boolean(refused) && running;
         },
-      };
-    },
-    async 'credential-rotation'() {
-      const outcome = await host!.rotation.rotate(
-        1,
-        prefix,
-        { userId: 1, authenticationMethod: 'session' } as never,
-        {
-          assertOwned: async () => undefined,
-          signal: new AbortController().signal,
-          deadline: Date.now() + 90_000,
-        } as never,
-      );
-      return {
-        detail: `rotation revision ${outcome.revision} ${outcome.state} under load`,
-        verify: async () => outcome.state === 'completed',
       };
     },
   };

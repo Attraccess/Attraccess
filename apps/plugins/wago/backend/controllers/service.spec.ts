@@ -27,18 +27,7 @@ describe('WagoService connection monitoring', () => {
       lastHeartbeatAt: new Date(Date.now() - 5 * 60_000).toISOString(),
     };
     const { service } = await createService([claimed]);
-    service.registerRuntimeStatusHandler(() => undefined);
 
-    expect(service.isRuntimeUpdateRequired(claimed.id)).toBe(true);
-    expect((await service.list())[0].connectivity).toBe('stale');
-
-    await service.setRuntimePolicy(
-      claimed.id,
-      `sha256:${'a'.repeat(64)}`,
-      `sha256:${'b'.repeat(64)}`,
-      'connection-token',
-    );
-    expect(service.isRuntimeUpdateRequired(claimed.id)).toBe(true);
     expect((await service.list())[0].connectivity).toBe('stale');
   });
 
@@ -68,13 +57,13 @@ describe('WagoService connection monitoring', () => {
     expect(heartbeat).toHaveBeenCalledWith('cc100-01', payload);
   });
 
-  it('replays retained state after installing migrated subscriptions and routes live diagnostics', async () => {
+  it('replays retained state after installing migrated subscriptions and routes live messages', async () => {
     const claimed = { ...controller(), trustState: 'claimed' as const, mqttServerId: 3 };
     const { service, context } = await createService([claimed], [], 2);
     const root = 'attraccess/wago/v1/controllers/cc100-01';
     type Handler = (message: { serverId: number; topic: string; payload: Buffer }) => Promise<void>;
     const handlers = new Map<string, Handler>();
-    const ingest = jest.spyOn(service.diagnostics, 'ingest').mockReturnValue(true);
+    const ingest = jest.spyOn(service.values, 'ingest').mockReturnValue(true);
     const internals = service as unknown as {
       enqueueConfigurationReport(id: number, payload: Buffer): void;
       onCommandAcknowledgement(id: number, payload: Buffer): void;
@@ -189,141 +178,6 @@ describe('WagoService connection monitoring', () => {
     expect(heartbeat).toHaveBeenCalledWith('cc100-01', Buffer.from('new connection'));
   });
 
-  it('lists a connected mismatched runtime in a dedicated update status and publishes a connection-bound policy', async () => {
-    const claimed = {
-      ...controller(),
-      trustState: 'claimed' as const,
-      lastHeartbeatAt: new Date().toISOString(),
-    };
-    const { service, context, tables } = await createService([claimed]);
-    service.registerRuntimeStatusHandler(() => undefined);
-    expect((await service.list())[0].connectivity).toBe('runtime_check');
-    await tables.configurationRevisions.insert({
-      controllerId: 1,
-      revision: 1,
-      snapshot: JSON.stringify({ logicalChannels: [{ id: 'load', capabilities: ['output'] }] }),
-      contentHash: 'hash',
-      state: 'applied',
-      publishedAt: '2026-01-01T00:00:00.000Z',
-    });
-    await expect(
-      service.executeCommand({
-        controllerId: 1,
-        channelId: 'load',
-        action: 'set',
-        value: true,
-        expectedConfigurationRevision: 1,
-      }),
-    ).rejects.toThrow('runtime is being checked or replaced');
-    expect(context.mqtt.publish).not.toHaveBeenCalled();
-    const desired = `sha256:${'a'.repeat(64)}`;
-    await service.setRuntimePolicy(1, desired, `sha256:${'b'.repeat(64)}`, 'connection-token');
-    expect((await service.list())[0].connectivity).toBe('runtime_update');
-    expect(context.mqtt.publish).toHaveBeenCalledWith(
-      2,
-      expect.stringContaining('configuration/desired'),
-      JSON.stringify({ runtimeImageId: desired, runtimePolicyToken: 'connection-token' }),
-      { qos: 1, retain: false },
-    );
-    await service.setRuntimePolicy(1, desired, desired, 'connection-token');
-    expect((await service.list())[0].connectivity).toBe('online');
-  });
-
-  it('holds commands during a runtime switch-over even while the running image matches its policy', async () => {
-    const claimed = { ...controller(), trustState: 'claimed' as const, lastHeartbeatAt: new Date().toISOString() };
-    const { service, context, tables } = await createService([claimed]);
-    service.registerRuntimeStatusHandler(() => undefined);
-    await tables.configurationRevisions.insert({
-      controllerId: 1,
-      revision: 1,
-      snapshot: JSON.stringify({ logicalChannels: [{ id: 'load', capabilities: ['output'] }] }),
-      contentHash: 'hash',
-      state: 'applied',
-      publishedAt: '2026-01-01T00:00:00.000Z',
-    });
-    const image = `sha256:${'a'.repeat(64)}`;
-    await service.setRuntimePolicy(1, image, image, 'connection-token');
-    jest.mocked(context.mqtt.publish).mockClear();
-    const command = { channelId: 'load', action: 'set', value: true, expectedConfigurationRevision: 1 };
-    const principal = { userId: 7, authenticationMethod: 'session' as const };
-
-    service.setRuntimeSwitchOver(1, true);
-    expect(service.runtimeGate(1)).toBe('runtime_update');
-    expect((await service.list())[0].connectivity).toBe('runtime_update');
-    // A manual command is audited as failed; it never reaches the controller.
-    await expect(service.manualCommand(1, command, principal)).resolves.toMatchObject({
-      result: 'transport_failure',
-    });
-    await expect(service.executeCommand({ ...command, controllerId: 1 })).rejects.toThrow(
-      'runtime is being checked or replaced',
-    );
-    expect(context.mqtt.publish).not.toHaveBeenCalled();
-
-    service.setRuntimeSwitchOver(1, false);
-    expect(service.runtimeGate(1)).toBeNull();
-    expect((await service.list())[0].connectivity).toBe('online');
-    // The command goes out again; nobody answers it here.
-    await expect(
-      service.executeCommand({ ...command, controllerId: 1, acknowledgementTimeoutSeconds: 1 }),
-    ).rejects.toMatchObject({ kind: 'acknowledgement-timeout' });
-    expect(context.mqtt.publish).toHaveBeenCalledWith(
-      2,
-      expect.stringContaining('commands'),
-      expect.any(String),
-      expect.anything(),
-    );
-  });
-
-  // A policy naming an empty image would make that runtime drop the whole message, configuration included.
-  it('sends no runtime policy to a runtime that reports no image ID', async () => {
-    const { service, context, tables } = await createService([{ ...controller(), trustState: 'claimed' }]);
-    service.registerRuntimeStatusHandler(() => undefined);
-    await tables.configurationRevisions.insert({
-      controllerId: 1,
-      revision: 1,
-      snapshot: '{}',
-      contentHash: 'hash',
-      state: 'published',
-      publishedAt: '2026-01-01T00:00:00.000Z',
-    });
-    const publish = jest.mocked(context.mqtt.publish);
-    await service.setRuntimePolicy(1, '', '', 'boot-token');
-    expect(publish).toHaveBeenCalledTimes(1);
-    expect(JSON.parse(publish.mock.calls[0][2] as string)).toEqual({
-      protocolVersion: expect.anything(),
-      revision: 1,
-      contentHash: 'hash',
-      snapshot: {},
-    });
-    expect(service.isRuntimeUpdateRequired(1)).toBe(false);
-  });
-
-  it.each([1, 2])(
-    'retries runtime policy after publication %s fails without unblocking commands',
-    async (failedPublication) => {
-      const { service, context, tables } = await createService([{ ...controller(), trustState: 'claimed' }]);
-      service.registerRuntimeStatusHandler(() => undefined);
-      await tables.configurationRevisions.insert({
-        controllerId: 1,
-        revision: 1,
-        snapshot: '{}',
-        contentHash: 'hash',
-        state: 'published',
-        publishedAt: '2026-01-01T00:00:00.000Z',
-      });
-      const publish = jest.mocked(context.mqtt.publish);
-      if (failedPublication === 2) publish.mockResolvedValueOnce(undefined);
-      publish.mockRejectedValueOnce(new Error('broker unavailable'));
-      const image = `sha256:${'a'.repeat(64)}`;
-      await expect(service.setRuntimePolicy(1, image, image, 'boot-token')).rejects.toThrow('broker unavailable');
-      expect(service.isRuntimeUpdateRequired(1)).toBe(true);
-      publish.mockClear();
-      await service.setRuntimePolicy(1, image, image, 'boot-token');
-      expect(publish).toHaveBeenCalledTimes(2);
-      expect(service.isRuntimeUpdateRequired(1)).toBe(false);
-    },
-  );
-
   it.each([
     { runtime: 'a runtime without the fast heartbeat', capabilities: '["heartbeat"]', fresh: 89_000, stale: 91_000 },
     {
@@ -334,7 +188,7 @@ describe('WagoService connection monitoring', () => {
     },
   ])('marks $runtime stale after its own silence limit', async ({ capabilities, fresh, stale }) => {
     const { service } = await createService([{ ...controller(), trustState: 'claimed' as const, capabilities }]);
-    const heartbeatAt = jest.spyOn(service.diagnostics, 'heartbeatAt');
+    const heartbeatAt = jest.spyOn(service.values, 'heartbeatAt');
     heartbeatAt.mockReturnValue(new Date(Date.now() - fresh).toISOString());
     expect((await service.list())[0].connectivity).toBe('online');
     heartbeatAt.mockReturnValue(new Date(Date.now() - stale).toISOString());
@@ -346,7 +200,7 @@ describe('WagoService connection monitoring', () => {
     const streamId = '11111111-1111-4111-8111-111111111111';
     let sequence = 0;
     const heartbeat = (connection: number) =>
-      service.diagnostics.ingest(
+      service.values.ingest(
         1,
         'heartbeat',
         Buffer.from(
@@ -354,7 +208,7 @@ describe('WagoService connection monitoring', () => {
         ),
       );
     const will = (connection: number, id = streamId) =>
-      service.diagnostics.ingest(1, 'last-will', Buffer.from(JSON.stringify({ streamId: id, connection })));
+      service.values.ingest(1, 'last-will', Buffer.from(JSON.stringify({ streamId: id, connection })));
     const connectivity = async () => (await service.list())[0].connectivity;
 
     expect(heartbeat(1)).toBe(true);
@@ -368,18 +222,6 @@ describe('WagoService connection monitoring', () => {
     // The broker may deliver the old connection's will after the runtime has already reconnected.
     expect(will(1)).toBe(false);
     expect(await connectivity()).toBe('online');
-  });
-
-  it('lists heartbeat times and connectivity without deep-copying each controller diagnostics', async () => {
-    const { service } = await createService([
-      { ...controller(), trustState: 'claimed' as const, lastHeartbeatAt: null },
-    ]);
-    const read = jest.spyOn(service.diagnostics, 'read');
-    jest.spyOn(service.diagnostics, 'heartbeatAt').mockReturnValue(new Date().toISOString());
-    const [listed] = await service.list();
-    expect(listed.connectivity).toBe('online');
-    expect(listed.lastHeartbeatAt).toEqual(expect.any(String));
-    expect(read).not.toHaveBeenCalled();
   });
 
   it('does not expose physical-verification secrets in controller listings', async () => {
@@ -587,86 +429,6 @@ describe('WagoService connection monitoring', () => {
     expect(row.lastSeenAt > stale).toBe(true);
   });
 
-  it('persists a valid canonical heartbeat when the bounded diagnostics cache is full', async () => {
-    const claimed = { ...controller(), id: 257, trustState: 'claimed' as const };
-    const { service, test } = await createService([claimed]);
-    const updateEvidence = jest.fn();
-    service.registerRuntimeStatusHandler(updateEvidence);
-    const timestamp = new Date().toISOString();
-    const streamId = '00000000-0000-4000-8000-000000000001';
-    for (let id = 1; id <= 256; id++) {
-      service.diagnostics.ingest(id, 'heartbeat', Buffer.from(JSON.stringify({ timestamp, streamId, sequence: 1 })));
-    }
-    const onHeartbeat = (
-      Reflect.get(service, 'onHeartbeat') as (hardwareId: string, payload: Buffer) => Promise<void>
-    ).bind(service);
-
-    await onHeartbeat(
-      claimed.hardwareId,
-      Buffer.from(
-        JSON.stringify({
-          hardwareId: claimed.hardwareId,
-          pairingCode: '482931',
-          protocolVersion: '1.0.0',
-          runtimeVersion: '1.0.0',
-          capabilities: ['claim', 'heartbeat', 'configuration-v1'],
-          timestamp,
-          streamId,
-          sequence: 1,
-          runtimeImageId: `sha256:${'a'.repeat(64)}`,
-        }),
-      ),
-    );
-
-    expect(service.diagnostics.read(claimed.id).heartbeatAt).toBeUndefined();
-    expect(updateEvidence).toHaveBeenCalledWith(
-      claimed.id,
-      expect.objectContaining({ imageId: `sha256:${'a'.repeat(64)}`, streamId, sequence: 1 }),
-    );
-    expect(test.rows('controllers')[0]).toMatchObject({ lastHeartbeatAt: timestamp, lastSeenAt: expect.any(String) });
-  });
-
-  it('does not regress a persisted heartbeat with an older canonical heartbeat when the diagnostics cache is full', async () => {
-    const timestamp = new Date(Date.now() - 60_000).toISOString();
-    const claimed = {
-      ...controller(),
-      id: 257,
-      trustState: 'claimed' as const,
-      lastHeartbeatAt: new Date(Date.now()).toISOString(),
-      lastSeenAt: new Date(Date.now() - 31_000).toISOString(),
-    };
-    const { service, test } = await createService([claimed]);
-    const streamId = '00000000-0000-4000-8000-000000000001';
-    for (let id = 1; id <= 256; id++) {
-      service.diagnostics.ingest(id, 'heartbeat', Buffer.from(JSON.stringify({ timestamp, streamId, sequence: 1 })));
-    }
-    const onHeartbeat = (
-      Reflect.get(service, 'onHeartbeat') as (hardwareId: string, payload: Buffer) => Promise<void>
-    ).bind(service);
-
-    await onHeartbeat(
-      claimed.hardwareId,
-      Buffer.from(
-        JSON.stringify({
-          hardwareId: claimed.hardwareId,
-          pairingCode: '482931',
-          protocolVersion: '1.0.0',
-          runtimeVersion: '1.0.0',
-          capabilities: ['claim', 'heartbeat', 'configuration-v1'],
-          timestamp,
-          streamId,
-          sequence: 1,
-        }),
-      ),
-    );
-
-    expect(test.rows('controllers')[0]).toMatchObject({
-      lastHeartbeatAt: claimed.lastHeartbeatAt,
-      lastSeenAt: claimed.lastSeenAt,
-    });
-    expect(test.rows('controllers')[0].lastHeartbeatAt).not.toBe(timestamp);
-  });
-
   it('keeps replacement subscriptions inert until they replace the active generation', async () => {
     const { service, context, subscriptions } = await createService([], [], 2);
     const subscribeConfiguredServers = (Reflect.get(service, 'subscribeConfiguredServers') as () => Promise<void>).bind(
@@ -733,7 +495,7 @@ describe('WagoService connection monitoring', () => {
 
     await subscribeConfiguredServers();
 
-    expect(service.diagnostics.read(claimed.id).outputs.relay.value).toBe(true);
+    expect(service.values.read(claimed.id).outputs.get('relay')?.value).toBe(true);
   });
 
   it('unsubscribes an in-flight replacement when the module is destroyed', async () => {

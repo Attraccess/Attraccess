@@ -224,15 +224,11 @@ if [ -n "$docker_cli" ] && [ -n "$daemon_cli" ]; then
         # The installer stops this exact predecessor under the shared lock.
         [ "$name" != /attraccess-wago ] || continue
         if [ "$name" = /attraccess-wago.previous ]; then
-          # A retained update predecessor is exempt only under a root-owned
-          # journal matching its full ID, and only while stopped with no restart
-          # manager. Names alone must never exempt an additional physical writer.
-          update_journal="$root/var/lib/attraccess-wago-update-transaction"
-          if test -d "$update_journal" && test ! -L "$update_journal" &&
-            test "$(stat -c '%u:%g:%a' "$update_journal")" = 0:0:700 &&
-            test -f "$update_journal/previous-id" && test ! -L "$update_journal/previous-id" &&
-            test "$(stat -c '%u:%g:%a:%h' "$update_journal/previous-id")" = 0:0:600:1 &&
-            test "$(cat "$update_journal/previous-id")" = "$container" &&
+          # The container a switch keeps to go back to is exempt only while a root-owned switch journal exists, and
+          # only while stopped with no restart manager. The name alone must never exempt another physical writer.
+          switch_journal="$root/var/lib/attraccess-wago-switch"
+          if test -d "$switch_journal" && test ! -L "$switch_journal" &&
+            test "$(stat -c '%u:%g:%a' "$switch_journal")" = 0:0:700 &&
             test "$(docker inspect --format '{{.State.Running}}' "$container")" = false &&
             test "$(docker inspect --format '{{.HostConfig.RestartPolicy.Name}}' "$container")" = no; then
             continue

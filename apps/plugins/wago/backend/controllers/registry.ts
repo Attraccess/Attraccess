@@ -4,13 +4,7 @@ import { WagoSettings } from './settings.entity';
 
 import { ConflictException, NotFoundException, BadRequestException } from '@nestjs/common';
 
-import {
-  normalizeOperationalPrefix,
-  CONFIGURATION_PROTOCOL_VERSION,
-  configurationDesiredTopic,
-} from '../protocol/index';
-
-import type { WagoService } from './service';
+import { normalizeOperationalPrefix } from '../protocol/index';
 
 import { WagoControllerSummary } from './model';
 
@@ -24,9 +18,6 @@ import { type PluginAuditPrincipal, type PluginMqttSubscription } from '@attracc
 
 import { MqttSubscriptionError } from './model';
 
-import { runtimeSupportErrors } from '../configuration/channel-enabled';
-
-import { runtimePolicyFields } from './runtime-policy-fields';
 import { LAST_WILL_TOPIC } from '../../shared/capabilities';
 
 import { WagoServiceState } from './state';
@@ -73,88 +64,6 @@ export abstract class WagoRegistry extends WagoServiceState {
     }
   }
 
-  async setRuntimePolicy(
-    controllerId: number,
-    desired: string,
-    observed: string,
-    runtimePolicyToken?: string,
-  ): Promise<void> {
-    const previous = this.runtimePolicies.get(controllerId);
-    if (
-      !this.runtimeUpdateBlocks.has(controllerId) &&
-      previous?.desired === desired &&
-      previous.observed === observed &&
-      previous.runtimePolicyToken === runtimePolicyToken
-    )
-      return;
-    this.runtimeUpdateBlocks.add(controllerId);
-    const controller = await this.claimedController(controllerId);
-    if (!controller.mqttServerId) return;
-    const settings = await this.getSettings();
-    const topic = configurationDesiredTopic(settings.operationalPrefix, controller.hardwareId);
-    if (desired)
-      await this.context.mqtt.publish(
-        controller.mqttServerId,
-        topic,
-        JSON.stringify(runtimePolicyFields({ desired, runtimePolicyToken })),
-        { qos: 1, retain: false },
-      );
-    // Replay configuration skipped by the boot-time runtime gate, without creating a revision. It passes
-    // the same runtime gate as a publication: a runtime that cannot run it would only reject it.
-    const revision = await this.revisions.findOne({
-      where: { controllerId },
-      orderBy: [{ field: 'revision', direction: 'desc' }],
-    });
-    const replay = revision && (revision.state === 'published' || revision.state === 'applied') ? revision : null;
-    const unsupported = replay ? runtimeSupportErrors(JSON.parse(replay.snapshot), controller.capabilities) : [];
-    if (replay && unsupported.length)
-      this.context.logger.warn(
-        `Not replaying WAGO configuration revision ${replay.revision} to controller ${controllerId}: ${unsupported[0].message}`,
-      );
-    else if (replay)
-      await this.context.mqtt.publish(
-        controller.mqttServerId,
-        topic,
-        JSON.stringify({
-          protocolVersion: CONFIGURATION_PROTOCOL_VERSION,
-          ...runtimePolicyFields({ desired, runtimePolicyToken }),
-          revision: replay.revision,
-          contentHash: replay.contentHash,
-          snapshot: JSON.parse(replay.snapshot),
-        }),
-        { qos: 1, retain: true },
-      );
-    this.runtimePolicies.set(controllerId, { desired, observed, runtimePolicyToken });
-    this.runtimeUpdateBlocks.delete(controllerId);
-  }
-
-  blockRuntime(controllerId: number): void {
-    this.runtimeUpdateBlocks.add(controllerId);
-  }
-
-  setRuntimeSwitchOver(controllerId: number, switching: boolean): void {
-    if (switching) this.runtimeSwitchOvers.add(controllerId);
-    else this.runtimeSwitchOvers.delete(controllerId);
-  }
-
-  /** Why commands wait: a runtime is being replaced, or the running one is not confirmed yet. Null: they do not. */
-  runtimeGate(controllerId: number): 'runtime_check' | 'runtime_update' | null {
-    if (this.runtimeSwitchOvers.has(controllerId)) return 'runtime_update';
-    const policy = this.runtimePolicies.get(controllerId);
-    if (policy?.observed && policy.desired !== policy.observed) return 'runtime_update';
-    return this.runtimeUpdateBlocks.has(controllerId) || (!!this.runtimeStatusHandler && !policy)
-      ? 'runtime_check'
-      : null;
-  }
-
-  isRuntimeUpdateRequired(controllerId: number): boolean {
-    return this.runtimeGate(controllerId) !== null;
-  }
-
-  registerRuntimeStatusHandler(handler: NonNullable<WagoService['runtimeStatusHandler']>): void {
-    this.runtimeStatusHandler = handler;
-  }
-
   async list(): Promise<WagoControllerSummary[]> {
     const controllers = await this.controllers.find({ orderBy: [{ field: 'hardwareId' }] });
     return controllers.map((controller) => ({
@@ -168,7 +77,7 @@ export abstract class WagoRegistry extends WagoServiceState {
       runtimeVersion: controller.runtimeVersion,
       capabilities: controller.capabilities,
       lastSequence: Number(controller.lastSequence),
-      lastHeartbeatAt: this.diagnostics.heartbeatAt(controller.id) ?? controller.lastHeartbeatAt,
+      lastHeartbeatAt: this.values.heartbeatAt(controller.id) ?? controller.lastHeartbeatAt,
       lastSeenAt: controller.lastSeenAt,
       compatibilityError: controller.compatibilityError,
       controllerModel: controller.controllerModel,
@@ -292,7 +201,7 @@ export abstract class WagoRegistry extends WagoServiceState {
             }
             if (suffix === 'heartbeat') await this.onHeartbeat(controller.hardwareId, message.payload);
             else {
-              this.diagnostics.ingest(controllerId, suffix, message.payload);
+              this.values.ingest(controllerId, suffix, message.payload);
               if (suffix === 'configuration/reported') this.enqueueConfigurationReport(controllerId, message.payload);
               if (suffix === 'acknowledgements') this.onCommandAcknowledgement(controllerId, message.payload);
             }
@@ -304,7 +213,7 @@ export abstract class WagoRegistry extends WagoServiceState {
       this.networkSubscriptions.set(controllerId, subscriptions);
       this.networkSubscriptionRevision++;
       this.controllersChanged();
-      if (retained) this.diagnostics.ingest(controllerId, 'state', retained);
+      if (retained) this.values.ingest(controllerId, 'state', retained);
     } catch (error) {
       subscriptions.forEach((subscription) => subscription.unsubscribe());
       throw error;

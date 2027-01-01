@@ -6,9 +6,8 @@ import {
 import { controlNode, hostDataWithFlows } from './persistence.test-utils';
 import { configurationFlowImpacts } from './configuration/flow-references';
 import type { WagoConfigurationSnapshot } from './configuration/model';
-import type { WagoService } from './controllers/service';
-import { WagoDiagnosticsService } from './diagnostics/service';
-import { WagoDiagnosticsStore } from './diagnostics/store';
+import { flowReferences } from './devices/flow-references';
+import { findWagoFlowNodes } from './devices/flow-nodes';
 import { createWagoTestStorage, type WagoTestStorage } from './storage/testing';
 
 /** The host lookup's data matches, over seeded nodes. */
@@ -47,49 +46,15 @@ describe('global-flow references over the plugin storage', () => {
     } as unknown as PluginContext;
   });
 
-  it('names the global flows that share a channel in the controller diagnostics', async () => {
-    const now = new Date().toISOString();
-    const controller = await test.tables.controllers.insert({
-      hardwareId: 'db-fixture',
-      trustState: 'claimed',
-      name: 'Workshop',
-      mqttServerId: 1,
-      pairingCodeHash: 'fixture',
-      protocolVersion: '1.0.0',
-      runtimeVersion: '0.1.0',
-      capabilities: '[]',
-      lastSequence: '0',
-      lastHeartbeatAt: now,
-      lastSeenAt: now,
-      createdAt: now,
-      updatedAt: now,
-    });
-    expect(controller.id).toBe(1);
-    await test.tables.configurationRevisions.insert({
-      controllerId: controller.id,
-      revision: 1,
-      contentHash: 'a'.repeat(64),
-      snapshot: JSON.stringify({ version: 1, physicalPoints: [], logicalChannels: [] }),
-      state: 'applied',
-      publishedAt: now,
-    });
-    const service = new WagoDiagnosticsService(hostContext, {
-      diagnostics: new WagoDiagnosticsStore(),
-    } as unknown as WagoService);
-    const { references } = await service.get(controller.id);
-    expect(references.find((item) => item.nodeId === 'resource-node')).toMatchObject({
-      flowId: 3,
-      conflict: true,
-      conflictFlowIds: [flowId, otherFlowId],
-    });
-    expect(references.find((item) => item.nodeId === 'global-node')).toMatchObject({
-      flowId,
-      flowName: 'Power off all',
-      href: '/devices/flows/' + flowId + '?node=global-node',
-    });
+  it('finds the global flows that share a channel', async () => {
+    const found = await findWagoFlowNodes(hostContext, { controllerId: 1 });
+    const references = flowReferences(found, []);
+    expect(references.filter((item) => item.conflict).map((item) => item.flowName)).toEqual(
+      expect.arrayContaining(['Power off all', 'Night mode']),
+    );
   });
 
-  it('lists global-flow nodes with their name in the publication impacts', async () => {
+  it('lists global flows with their name in the apply impacts', async () => {
     const snapshot = { version: 1, physicalPoints: [], logicalChannels: [] } as unknown as WagoConfigurationSnapshot;
     // Removing the commanded channel is a change that reaches its flow references.
     const previous = {
@@ -97,10 +62,11 @@ describe('global-flow references over the plugin storage', () => {
       logicalChannels: [{ id: 'lock', physicalPointId: 'point', capabilities: ['output'] }],
     } as unknown as WagoConfigurationSnapshot;
     const [impact] = await configurationFlowImpacts(hostContext, 1, previous, snapshot);
-    expect(impact.references).toEqual(
+    expect(impact.flows).toEqual(
       expect.arrayContaining([
-        expect.objectContaining({ nodeId: 'resource-node', resourceId, flowId: 3, flowName: 'Main flow' }),
-        expect.objectContaining({ nodeId: 'global-node', resourceId: null, flowId, flowName: 'Power off all' }),
+        { resourceId, flowId: 3, flowName: 'Main flow' },
+        { resourceId: null, flowId, flowName: 'Power off all' },
+        { resourceId: null, flowId: otherFlowId, flowName: 'Night mode' },
       ]),
     );
   });

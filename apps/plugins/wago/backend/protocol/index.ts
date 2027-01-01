@@ -61,6 +61,8 @@ export type WagoStateMessage = WagoOperationalMessageBase & {
   outputs: Record<string, boolean>;
   inputs?: Record<string, boolean>;
   readiness?: { hardwareAvailable: boolean };
+  /** Outputs that a manual command holds. */
+  manualOutputChannelIds?: string[];
 };
 
 export type WagoOperationalMessage =
@@ -294,6 +296,9 @@ export function parseStateMessage(
     contentHash: value.contentHash as string | null,
     outputs: value.outputs as Record<string, boolean>,
     ...(value.inputs !== undefined ? { inputs: value.inputs as Record<string, boolean> } : {}),
+    ...(Array.isArray(value.manualOutputChannelIds)
+      ? { manualOutputChannelIds: value.manualOutputChannelIds.filter((id): id is string => typeof id === 'string') }
+      : {}),
     ...(value.readiness !== undefined
       ? { readiness: { hardwareAvailable: (value.readiness as { hardwareAvailable: boolean }).hardwareAvailable } }
       : {}),
@@ -315,6 +320,13 @@ export function parseOperationalMessage(
     !['state', 'measurements', 'faults', 'acknowledgements'].includes(suffix)
   )
     return null;
+  return { hardwareId, message: parseOperationalPayload(suffix as OperationalSuffix, payload) };
+}
+
+export type OperationalSuffix = 'state' | 'measurements' | 'faults' | 'acknowledgements';
+
+/** The message of one `<controller topic>/<suffix>` payload. */
+export function parseOperationalPayload(suffix: OperationalSuffix, payload: Buffer): WagoOperationalMessage {
   const value = parseObject(payload, 'operational message');
   const timestamp = requiredTimestamp(value.timestamp);
   const sequence = requiredSequence(value.sequence);
@@ -323,36 +335,16 @@ export function parseOperationalMessage(
   const streamId = value.streamId;
   const connection = Number.isSafeInteger(value.connection) ? { connection: value.connection as number } : {};
   if (suffix === 'state') {
-    return { hardwareId, message: parseStateMessage(value, { timestamp, streamId, sequence, ...connection }) };
+    return parseStateMessage(value, { timestamp, streamId, sequence, ...connection });
   }
   if (suffix === 'measurements') {
-    return {
-      hardwareId,
-      message: {
-        category: 'measurement',
-        timestamp,
-        streamId,
-        sequence,
-        ...connection,
-        ...parseMeasurement(value),
-      },
-    };
+    return { category: 'measurement', timestamp, streamId, sequence, ...connection, ...parseMeasurement(value) };
   }
   if (suffix === 'faults') {
     if (typeof value.channelId !== 'string' || typeof value.code !== 'string' || typeof value.message !== 'string')
       throw new Error('invalid fault message');
-    return {
-      hardwareId,
-      message: {
-        category: 'fault',
-        timestamp,
-        streamId,
-        sequence,
-        channelId: value.channelId,
-        code: value.code,
-        message: value.message,
-      },
-    };
+    const { channelId, code, message } = value;
+    return { category: 'fault', timestamp, streamId, sequence, channelId, code, message };
   }
   if (
     typeof value.id !== 'string' ||
@@ -361,15 +353,12 @@ export function parseOperationalMessage(
   )
     throw new Error('invalid acknowledgement message');
   return {
-    hardwareId,
-    message: {
-      category: 'acknowledgement',
-      timestamp,
-      streamId,
-      sequence,
-      id: value.id,
-      status: value.status as 'accepted' | 'duplicate' | 'rejected',
-      error: value.error as string | undefined,
-    },
+    category: 'acknowledgement',
+    timestamp,
+    streamId,
+    sequence,
+    id: value.id,
+    status: value.status as 'accepted' | 'duplicate' | 'rejected',
+    error: value.error as string | undefined,
   };
 }

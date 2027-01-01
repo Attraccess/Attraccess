@@ -13,37 +13,27 @@ import { WagoConfigurationDraft } from '../configuration/draft.entity';
 
 import { WagoConfigurationRevision } from '../configuration/revision.entity';
 
-import { WagoCommandError, WagoCommandHandler } from '../commands/handler';
+import { WagoCommandHandler } from '../commands/handler';
 
-import { WagoDiagnosticsStore } from '../diagnostics/store';
+import { WagoLiveStore } from '../devices/live/store';
 
-import { PLUGIN_CONTEXT, type WagoRemovalOptions, type WagoRemovalInfo } from './model';
+import { PLUGIN_CONTEXT } from './model';
 
 import { WagoControllerSummary } from './model';
 
-import { type WagoManualCommandAuditResult, type WagoAuditLifecycle } from '../audit/index';
-
-import { type WagoService } from './service';
-
-import { WAGO_PRESETS } from '../configuration/model';
-
-import {
-  type WagoPresetApplication,
-  type WagoConfigurationSnapshot,
-  configurationDiff,
-  type ConfigurationValidationError,
-} from '../configuration/model';
+import { type WagoManualCommandAuditResult } from '../audit/index';
 
 import { type ConfigurationEditorMetadata } from '../configuration/editor';
 
-import { configurationFlowImpacts } from '../configuration/flow-references';
+import type { WagoExpectedDraft, WagoRevisionSummary } from '../configuration/drafts';
 
-import { type ConfigurationDiff } from '../configuration/model';
+import type { WagoApplyOptions, WagoApplyResult } from '../configuration/revisions';
 
 export abstract class WagoServiceState {
   constructor(@Inject(PLUGIN_CONTEXT) protected readonly context: PluginContext) {}
 
-  readonly diagnostics = new WagoDiagnosticsStore();
+  /** What the controllers say; the live state and the device pages read it. */
+  readonly values = new WagoLiveStore((message) => this.context.logger.warn(message));
 
   /** The record port of every WAGO table; opened when the application has bootstrapped. */
   protected storage!: WagoStorage;
@@ -77,47 +67,12 @@ export abstract class WagoServiceState {
     { pending: Map<number, Buffer>; processing: boolean }
   >();
 
-  protected runtimeStatusHandler:
-    | ((
-        id: number,
-        heartbeat: {
-          imageId: string;
-          runtimeVersion?: string;
-          streamId: string;
-          timestamp: number;
-          receivedAt: number;
-          sequence: number;
-          runtimePolicyToken?: string;
-        },
-      ) => void)
-    | null = null;
-
-  protected readonly runtimePolicies = new Map<
-    number,
-    { desired: string; observed: string; runtimePolicyToken?: string }
-  >();
-
-  protected readonly runtimeUpdateBlocks = new Set<number>();
-
-  /** Controllers whose runtime is being replaced right now. */
-  protected readonly runtimeSwitchOvers = new Set<number>();
-
   protected readonly commands = new WagoCommandHandler({
     context: this.context,
     controllers: () => this.controllers,
-    claimedController: async (id) => {
-      const controller = await this.claimedController(id);
-      if (this.isRuntimeUpdateRequired(id))
-        throw new WagoCommandError(
-          'The controller runtime is being checked or replaced; try again when the controller is online again.',
-          'transport-dispatch',
-        );
-      return controller;
-    },
+    claimedController: (id) => this.claimedController(id),
     getSettings: () => this.getSettings(),
     appliedRevision: (id) => this.appliedRevision(id),
-    onCommand: (controllerId, channelId, id) => this.diagnostics.command(controllerId, channelId, id),
-    onCommandFailure: (id, status) => this.diagnostics.commandFailed(id, status),
   });
 
   private readonly controllersListeners = new Set<() => void>();
@@ -162,11 +117,7 @@ export abstract class WagoServiceState {
 
   protected abstract scheduleEnrollmentExpiry(enrollment: WagoEnrollment, delay?: number): void;
 
-  protected abstract revokeEnrollment(
-    enrollment: WagoEnrollment,
-    assertOwned?: () => Promise<void>,
-    options?: WagoRemovalOptions,
-  ): Promise<void>;
+  protected abstract revokeEnrollment(enrollment: WagoEnrollment, assertOwned?: () => Promise<void>): Promise<void>;
 
   protected abstract clearClaimAcknowledgement(enrollmentId: number): void;
 
@@ -196,23 +147,6 @@ export abstract class WagoServiceState {
 
   abstract list(): Promise<WagoControllerSummary[]>;
 
-  abstract registerRuntimeStatusHandler(handler: NonNullable<WagoService['runtimeStatusHandler']>): void;
-
-  abstract isRuntimeUpdateRequired(controllerId: number): boolean;
-
-  abstract blockRuntime(controllerId: number): void;
-
-  abstract setRuntimeSwitchOver(controllerId: number, switching: boolean): void;
-
-  abstract runtimeGate(controllerId: number): 'runtime_check' | 'runtime_update' | null;
-
-  abstract setRuntimePolicy(
-    controllerId: number,
-    desired: string,
-    observed: string,
-    runtimePolicyToken?: string,
-  ): Promise<void>;
-
   abstract getSettings(): Promise<WagoSettings>;
 
   abstract setSettings(serverId?: number | null, operationalPrefix?: string): Promise<WagoSettings>;
@@ -232,17 +166,11 @@ export abstract class WagoServiceState {
     expiresAt: string;
   }>;
 
-  abstract revokeEnrollmentById(
-    id: number,
-    assertOwned?: () => Promise<void>,
-    options?: WagoRemovalOptions,
-  ): Promise<void>;
+  abstract revokeEnrollmentById(id: number, assertOwned?: () => Promise<void>): Promise<void>;
 
-  abstract remove(id: number, assertOwned?: () => Promise<void>, options?: WagoRemovalOptions): Promise<string>;
+  abstract remove(id: number, assertOwned?: () => Promise<void>): Promise<number[]>;
 
-  abstract removalInfo(id: number): Promise<WagoRemovalInfo>;
-
-  abstract assertRemovableWithoutManualRevocation(id: number, options?: WagoRemovalOptions): Promise<void>;
+  abstract retireLogin(controllerId: number, mqttServerId: number): Promise<void>;
 
   abstract claim(
     id: number,
@@ -355,110 +283,22 @@ export abstract class WagoServiceState {
     snapshot: unknown,
     metadata?: ConfigurationEditorMetadata,
     principal?: PluginAuditPrincipal,
-    expectedDraft?: Pick<WagoConfigurationDraft, 'snapshot' | 'presetProvenance' | 'updatedAt'> | null,
+    expectedDraft?: WagoExpectedDraft,
   ): Promise<WagoConfigurationDraft>;
-
-  abstract presets(): typeof WAGO_PRESETS;
-
-  abstract previewPreset(
-    controllerId: number,
-    application: WagoPresetApplication,
-    snapshot?: WagoConfigurationSnapshot,
-  ): Promise<{
-    draftHash: string;
-    snapshot: WagoConfigurationSnapshot;
-    diff: ConfigurationDiff[];
-    errors: ConfigurationValidationError[];
-  }>;
-
-  abstract validateDraft(
-    controllerId: number,
-    snapshot?: unknown,
-  ): Promise<{ valid: boolean; errors: ConfigurationValidationError[] }>;
-
-  protected abstract draftForPreset(controllerId: number): Promise<WagoConfigurationDraft>;
-
-  abstract applyPreset(
-    controllerId: number,
-    application: WagoPresetApplication,
-    selectedPaths: string[],
-    previewedDraftHash: string,
-    snapshot?: WagoConfigurationSnapshot,
-    principal?: PluginAuditPrincipal,
-  ): Promise<Pick<WagoConfigurationDraft, 'snapshot'>>;
 
   abstract revisionsFor(
     controllerId: number,
     offset?: number,
     limit?: number,
-  ): Promise<{ revisions: Array<Omit<WagoConfigurationRevision, 'snapshot'>>; offset: number; limit: number }>;
+  ): Promise<{ revisions: WagoRevisionSummary[]; offset: number; limit: number }>;
 
-  abstract reviewDraft(controllerId: number): Promise<{
-    impacts: Awaited<ReturnType<typeof configurationFlowImpacts>>;
-    draft: WagoConfigurationDraft;
-    previous: WagoConfigurationRevision | null;
-    changed: boolean;
-    diff: ReturnType<typeof configurationDiff>;
-    metadataDiff: ReturnType<typeof configurationDiff>;
-  }>;
-
-  abstract publishDraft(
+  abstract applyDraft(
     controllerId: number,
-    force?: boolean,
-    reviewedHash?: string,
+    options?: WagoApplyOptions,
     principal?: PluginAuditPrincipal,
-  ): Promise<WagoConfigurationRevision>;
+  ): Promise<WagoApplyResult>;
 
-  abstract rollback(
-    controllerId: number,
-    revision: number,
-    force?: boolean,
-    sourceHash?: string,
-    currentHash?: string | null,
-    draftHash?: string,
-    principal?: PluginAuditPrincipal,
-  ): Promise<WagoConfigurationRevision>;
-
-  abstract acknowledgeRejection(
-    controllerId: number,
-    revision: number,
-    expected: { contentHash: string; reportedAt: string },
-    principal: PluginAuditPrincipal,
-  ): Promise<WagoConfigurationRevision>;
-
-  abstract previewRevision(
-    controllerId: number,
-    revision: number,
-  ): Promise<{
-    impacts: Awaited<ReturnType<typeof configurationFlowImpacts>>;
-    revision: WagoConfigurationRevision;
-    draftHash: string;
-    current: WagoConfigurationRevision | null;
-    diff: ReturnType<typeof configurationDiff>;
-    metadataDiff: ReturnType<typeof configurationDiff>;
-    errors: ConfigurationValidationError[];
-  }>;
-
-  protected abstract revisionIdentity(revision: WagoConfigurationRevision | null): unknown;
-
-  protected abstract impactIdentity(impacts: Awaited<ReturnType<typeof configurationFlowImpacts>>): unknown;
-
-  protected abstract reviewIdentity(
-    draft: WagoConfigurationDraft,
-    current: WagoConfigurationRevision | null,
-    impacts: Awaited<ReturnType<typeof configurationFlowImpacts>>,
-  ): string;
-
-  protected abstract rollbackIdentity(
-    draft: WagoConfigurationDraft | null,
-    current: WagoConfigurationRevision | null,
-    source: WagoConfigurationRevision,
-    impacts: Awaited<ReturnType<typeof configurationFlowImpacts>>,
-  ): string;
-
-  protected abstract draftIdentity(draft: WagoConfigurationDraft | null): string;
-
-  protected abstract metadataFromProvenance(provenance: string | null | undefined): ConfigurationEditorMetadata;
+  abstract restoreRevision(controllerId: number, revision: number): Promise<WagoConfigurationDraft>;
 
   protected abstract saveDraftWhileLocked(
     controllerId: number,
@@ -466,31 +306,7 @@ export abstract class WagoServiceState {
     metadata?: ConfigurationEditorMetadata,
   ): Promise<WagoConfigurationDraft>;
 
-  protected abstract reviewDraftWhileLocked(controllerId: number): Promise<{
-    impacts: Awaited<ReturnType<typeof configurationFlowImpacts>>;
-    draft: WagoConfigurationDraft;
-    previous: WagoConfigurationRevision | null;
-    changed: boolean;
-    diff: ReturnType<typeof configurationDiff>;
-    metadataDiff: ReturnType<typeof configurationDiff>;
-  }>;
-
   protected abstract requireConfigurationCompatibility(controller: WagoController): void;
-
-  protected abstract publishDraftWhileLocked(
-    controllerId: number,
-    force?: boolean,
-    reviewedHash?: string,
-    principal?: PluginAuditPrincipal,
-    preparedDraft?: WagoConfigurationDraft,
-    onAllocated?: (revision: number) => void,
-  ): Promise<WagoConfigurationRevision>;
-
-  protected abstract auditRevision(
-    lifecycle: WagoAuditLifecycle | undefined,
-    operation: () => Promise<WagoConfigurationRevision>,
-    allocated: () => number | undefined,
-  ): Promise<WagoConfigurationRevision>;
 
   protected abstract latestRevision(controllerId: number): Promise<WagoConfigurationRevision | null>;
 }

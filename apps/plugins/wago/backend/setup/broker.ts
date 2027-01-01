@@ -1,7 +1,7 @@
 /** Which MQTT server a setup connects the controller to, and what can be checked about it on this server. */
 import { connect } from 'node:tls';
 import type { MqttServerConnectionConfig, PluginContext } from '@attraccess/plugins-backend-sdk';
-import { assertCommissioningBroker } from '../network/broker-check';
+import { assertCommissioningBroker } from './broker-check';
 import { SetupError } from './failure';
 import type { BrokerTarget } from './scripts';
 

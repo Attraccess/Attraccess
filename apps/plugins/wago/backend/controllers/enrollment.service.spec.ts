@@ -100,7 +100,7 @@ describe('WagoService enrollment and claim lifecycle', () => {
     const revoke = jest.fn().mockResolvedValue(undefined);
     (context.getMqttCredentialProvisioning as jest.Mock).mockReturnValue({ revoke, availableProviders: automatic });
 
-    await expect(service.remove(claimed.id)).resolves.toBe(claimed.hardwareId);
+    await expect(service.remove(claimed.id)).resolves.toEqual([]);
 
     expect(revoke).toHaveBeenCalledWith({
       mqttServerId: claimed.mqttServerId,
@@ -153,7 +153,7 @@ describe('WagoService enrollment and claim lifecycle', () => {
     expect(provision).toHaveBeenCalledWith(
       expect.objectContaining({
         topicPolicy: expect.objectContaining({
-          subscribe: expect.arrayContaining(['attraccess/wago/v1/controllers/cc100-01/credentials/rotate']),
+          subscribe: expect.arrayContaining(['attraccess/wago/v1/controllers/cc100-01/commands']),
         }),
       }),
     );

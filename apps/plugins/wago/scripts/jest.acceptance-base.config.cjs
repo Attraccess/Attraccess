@@ -17,6 +17,8 @@ module.exports = {
         isolatedModules: true,
       },
     ],
+    // The plugin imports its controller scripts as text.
+    '^.+\\.sh$': '<rootDir>/tools/jest/text-transform.cjs',
   },
   moduleNameMapper: {
     '^@attraccess/(.*)$': '<rootDir>/libs/$1/src/index.ts',

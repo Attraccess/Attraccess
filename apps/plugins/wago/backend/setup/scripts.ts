@@ -4,7 +4,7 @@
  * ever shown or logged.
  */
 import { wagoCc100IdentityRead } from '../host/firmware-identity';
-import { managedAccountPreflight } from '../runtime/managed/provisioning/provision';
+import { FACTORY_PASSWORD, KEY_COMMENT } from '../access/access';
 import { runtimeBundleStagingCapacityPreflightScript } from '../runtime/install';
 import { runtimeRemovalScript } from '../runtime/decommission';
 import { hostKeyReloadScript } from '../ssh/host-key-replacement';
@@ -53,6 +53,10 @@ checked=$?
 set -e
 test "$checked" = 0 || fail ${code}`;
 
+/** What securing SSH access at the end of a setup needs. */
+export const SSH_ACCESS_PREFLIGHT = `command -v passwd setsid
+test -f /etc/dropbear/dropbear.conf`;
+
 /** Read-only checks on an untouched controller: identity, rights, tools, storage and the MQTT server. */
 export function precheckScript(bundleBytes: number, broker: BrokerTarget, now = Date.now()): string {
   return `set -eu
@@ -66,7 +70,7 @@ for tool in /etc/config-tools/config_runtime /etc/config-tools/config_docker /et
   test -x "$tool" || fail controller-tools
 done
 test -f /etc/specific/rtsversion || fail controller-tools
-${requireAll(managedAccountPreflight, 'controller-tools')}
+${requireAll(SSH_ACCESS_PREFLIGHT, 'controller-tools')}
 ( ${runtimeBundleStagingCapacityPreflightScript(bundleBytes, '', true)}
 ) >&2
 # The firmware's Docker does not start from an SD card; the preparation would only find out after the erase.
@@ -79,12 +83,12 @@ ${brokerCheck(broker, now)}
 }
 
 /** Marks the key so that a later attempt replaces it and the last step removes it. */
-const KEY_COMMENT = 'attraccess-setup';
+const SETUP_KEY_COMMENT = 'attraccess-setup';
 const ROOT_KEYS = `home=$(awk -F: '$1 == "root" { print $6; exit }' /etc/passwd)
 test -n "$home" && test -d "$home" || fail login-rights
 keys="$home/.ssh/authorized_keys"`;
 const DROP_KEY = `if test -f "$keys"; then
-  sed '/ ${KEY_COMMENT}$/d' "$keys" > "$keys.next"
+  sed '/ ${SETUP_KEY_COMMENT}$/d' "$keys" > "$keys.next"
   chmod 0600 "$keys.next"
   mv "$keys.next" "$keys"
 fi`;
@@ -100,7 +104,7 @@ chmod 0700 "$home/.ssh"
 ${DROP_KEY}
 # A last key without a line break would otherwise become one line with this one, and be removed with it.
 if test -s "$keys" && test -n "$(tail -c 1 "$keys")"; then printf '\\n' >> "$keys"; fi
-printf '%s ${KEY_COMMENT}\\n' ${shellQuote(publicKey)} >> "$keys"
+printf '%s ${SETUP_KEY_COMMENT}\\n' ${shellQuote(publicKey)} >> "$keys"
 chmod 0600 "$keys"
 sync
 `;
@@ -118,13 +122,15 @@ sync
 
 /**
  * Brings a controller to the known state whatever an earlier attempt, another server or an older Attraccess left: no
- * managed account, no runtime, no journals. Runs as root over an open login, which it keeps.
+ * added account or key, password login on, no runtime, no journals. Runs as root over an open login, which it keeps
+ * until the SSH service restarts at the very end. `release` gives the controller back with the factory login.
  */
-export function resetScript(): string {
+export function resetScript({ release = false } = {}): string {
   return `set -eu
 umask 077
 ${PATH}${fail}
 base=/etc/attraccess-wago-management
+reload=
 if test -d "$base" && test ! -L "$base"; then
   if test -f "$base/dropbear.previous" && test ! -L "$base/dropbear.previous" &&
     test "$(sha256sum < "$base/dropbear.previous")" != "$(sha256sum < /etc/init.d/dropbear)"; then
@@ -150,8 +156,25 @@ fi
 (
 ${runtimeRemovalScript()}
 ) >/dev/null
-# Last, because the restart ends this session, and a repeated run must still find that it is needed.
-if test -e "$base/dropbear.reload"; then
+policy=/etc/dropbear/dropbear.conf
+if test -f "$policy" && grep -qx 'PASSWORD_LOGIN=false' "$policy"; then
+  { sed '/^PASSWORD_LOGIN=/d' "$policy"; echo PASSWORD_LOGIN=true; } > "$policy.next"
+  chmod 0644 "$policy.next"
+  mv "$policy.next" "$policy"
+  reload=1
+fi
+${ROOT_KEYS}
+if test -f "$keys"; then
+  sed -e '/ ${KEY_COMMENT}$/d'${release ? ` -e '/ ${SETUP_KEY_COMMENT}$/d'` : ''} "$keys" > "$keys.next"
+  chmod 0600 "$keys.next"
+  mv "$keys.next" "$keys"
+fi
+${
+  release
+    ? `printf '%s\\n%s\\n' ${shellQuote(FACTORY_PASSWORD)} ${shellQuote(FACTORY_PASSWORD)} | passwd root >/dev/null 2>&1\n`
+    : ''
+}# Last, because the restart ends this session, and a repeated run must still find that it is needed.
+if test -e "$base/dropbear.reload" || test -n "$reload"; then
   rm -rf "$base"
   sync
 ${hostKeyReloadScript()}  exit 0
@@ -178,5 +201,13 @@ while test "$count" -lt ${Math.ceil(seconds / 2)}; do
   printf 0 > "$green/brightness"; sleep 1
   count=$((count + 1))
 done
+`;
+}
+
+/** Sets the factory root password, so that the next server can set the controller up. */
+export function stockRootPasswordScript(): string {
+  return `set -eu
+printf '%s\\n%s\\n' ${shellQuote(FACTORY_PASSWORD)} ${shellQuote(FACTORY_PASSWORD)} | passwd root >/dev/null 2>&1
+sync
 `;
 }

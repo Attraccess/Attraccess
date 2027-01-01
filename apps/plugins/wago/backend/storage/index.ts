@@ -5,6 +5,8 @@ import {
   wagoBaselineTables,
   wagoControllerSequenceField,
   wagoLeaseDeadlineField,
+  wagoRemovedFields,
+  wagoRemovedTables,
   wagoSetupFields,
   wagoTables,
   wagoVariantFields,
@@ -14,7 +16,8 @@ import {
  * The WAGO plugin's storage: baseline version 1 is the table layout the nineteen 1.x TypeORM migrations produced, so
  * installed databases are adopted in place (see `adoption.legacyMigrations`). Version 2 turns the lease deadlines into
  * timestamps, version 3 widens the controller sequence, version 4 records each controller's CC100 variant,
- * version 5 adds the columns of the repeatable setup attempt.
+ * version 5 adds the columns of the repeatable setup attempt, version 6 removes what the former update, rotation and
+ * connection-change procedures kept.
  */
 export const wagoStorage = definePluginStorage({
   tables: wagoTables,
@@ -63,6 +66,19 @@ export const wagoStorage = definePluginStorage({
       steps: Object.entries(wagoSetupFields).map(([name, definition]) =>
         step.addColumn('commissioningSessions', name, definition),
       ),
+    },
+    {
+      // Devices, configurations, history and flow references stay. Controllers set up before keep only their
+      // registration: their stored access is of the old kind, so they are offered to be set up again.
+      version: 6,
+      name: 'simpler-controller-management',
+      steps: [
+        ...wagoRemovedTables.map((name) => step.dropTable(name)),
+        ...Object.entries(wagoRemovedFields).flatMap(([name, fields]) =>
+          Object.keys(fields).map((field) => step.dropColumn(name, field)),
+        ),
+        step.createTable('controllerChanges', wagoTables.controllerChanges),
+      ],
     },
   ],
   adoption: { legacyMigrations: WAGO_LEGACY_MIGRATIONS, namespace: 'wago' },

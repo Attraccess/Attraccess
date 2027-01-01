@@ -1,6 +1,5 @@
 import { CC100_DIGITAL_PROFILE_ID, type Cc100HardwareProfile } from '../../shared/hardware-profile';
 import { wagoHardwareDeploymentPreflightScript } from '../host/hardware-deployment';
-import { wagoShellFilesystemGuard } from '../host/shell/filesystem';
 import { wagoShellStat } from '../host/shell/stat';
 import { shellQuote } from '../ssh/quote';
 
@@ -28,16 +27,10 @@ function bundleCapacityPreflightScript(
   testRoot: string,
   {
     includeDocker = true,
-    helperParameters = false,
-    reportOnly = false,
     update = false,
     reclaimLeftovers = false,
   }: {
     includeDocker?: boolean;
-    /** The size comes from the helper's own `$kib` instead of `bytes`. */
-    helperParameters?: boolean;
-    /** Prints the figures instead of judging them. */
-    reportOnly?: boolean;
     update?: boolean;
     reclaimLeftovers?: boolean;
   } = {},
@@ -97,7 +90,7 @@ for storage_path in ${update ? shellQuote(testRoot + '/var/lib') : `"$storage_co
   storage_rows="$storage_rows$storage_device $storage_free $storage_path $storage_mount $storage_reclaim
 "
 done
-printf '%s' "$storage_rows" | awk -v update=${update ? 1 : 0} -v report=${reportOnly ? 1 : 0} -v b=${helperParameters ? '"$kib"' : Math.ceil(bytes / 1024)} '
+printf '%s' "$storage_rows" | awk -v update=${update ? 1 : 0} -v b=${Math.ceil(bytes / 1024)} '
   { dev[NR]=$1; available[NR]=$2; path[NR]=$3; filesystem[NR]=$4; mount[NR]=$5; reclaim[$1]+=$NF }
   END {
     for (i=1; i<=NR; i++) {
@@ -109,7 +102,6 @@ printf '%s' "$storage_rows" | awk -v update=${update ? 1 : 0} -v report=${report
       # Direct updates retain one verified bundle and stream its inner archive.
       # Docker keeps the same 3B admission reserve; sum on shared filesystems.
       if (update) required=(dev[i]==dev[1] ? b : 0)+(dev[i]==dev[2] ? 3*b : 0)+16384
-      if (report) { printf "%s %.0f %.0f %s %s\\n", path[i], available[i], required, filesystem[i], mount[i]; continue }
       if (available[i]<required) {
         printf "Insufficient runtime storage: %s requires %.0f KiB, available %.0f KiB\\n", path[i], required, available[i]
         bad=1
@@ -117,7 +109,7 @@ printf '%s' "$storage_rows" | awk -v update=${update ? 1 : 0} -v report=${report
     }
     exit bad
   }
-' ${reportOnly ? '' : '>&2'}
+' >&2
 `;
 }
 
@@ -137,14 +129,9 @@ ${wagoHardwareDeploymentPreflightScript(testRoot, profile)}
 `;
 }
 
-/** Same read-only calculation powers update admission and the management probe. */
-export function runtimeUpdateCapacityPreflightScript(
-  bytes: number,
-  testRoot = '',
-  helperParameters = false,
-  reportOnly = false,
-): string {
-  return bundleCapacityPreflightScript(bytes, testRoot, { helperParameters, reportOnly, update: true });
+/** A switch keeps one verified bundle and streams its image into Docker. */
+export function runtimeUpdateCapacityPreflightScript(bytes: number, testRoot = ''): string {
+  return bundleCapacityPreflightScript(bytes, testRoot, { update: true });
 }
 
 /** Before preparation: staging/tools only, with no Docker daemon query. */
@@ -154,56 +141,4 @@ export function runtimeBundleStagingCapacityPreflightScript(
   reclaimLeftovers = false,
 ): string {
   return bundleCapacityPreflightScript(bytes, testRoot, { includeDocker: false, reclaimLeftovers });
-}
-
-/** The paths, lock and journal checks every step of an installation starts with. */
-export function preamble(testRoot: string, waitForLock = false): string {
-  if (testRoot && (!testRoot.startsWith('/') || testRoot === '/' || testRoot.includes('\n')))
-    throw new Error('Test root must be an absolute isolated directory');
-  return `set -eu
-umask 077
-root=${shellQuote(testRoot.replace(/\/$/, ''))}
-unset DOCKER_HOST DOCKER_CONTEXT DOCKER_TLS_VERIFY DOCKER_CERT_PATH
-${boundedDocker()}
-config="$root/etc/attraccess-wago"
-data="$root/var/lib/attraccess-wago"
-tx="$root/var/lib/attraccess-wago-install-transaction"
-cleanup="$tx.cleanup"
-acceptedCleanup="$tx.accepted-cleanup"
-fail() { echo "$*" >&2; exit 1; }
-${wagoShellFilesystemGuard({ waitForLock })}
-for pending in "$root/var/lib/attraccess-wago-update-transaction" "$root/var/lib"/attraccess-wago-update-cleanup-*; do
-  test ! -e "$pending" && test ! -L "$pending" || fail 'Managed runtime update recovery or acknowledgement required'
-done
-wago_require_root_directory_or_alias "$root/var" && wago_require_root_directory_or_alias "$root/var/lib" || fail 'Unsafe runtime journal parent'
-for journal in "$tx" "$cleanup" "$acceptedCleanup" "$config/delivery"; do
-  if test -e "$journal" || test -L "$journal"; then
-    test -d "$journal" && test ! -L "$journal" &&
-      test "$(stat -c '%u:%g:%a' "$journal")" = 0:0:700 || fail 'Unsafe runtime journal ownership, permissions or file type'
-  fi
-done
-test ! -e "$tx" || { test ! -e "$cleanup" && test ! -e "$acceptedCleanup"; } || fail 'Conflicting runtime journals require manual inspection'
-validate_snapshot() {
-  test -f "$tx/old-id" && test ! -L "$tx/old-id" || return 1
-  test "$(wc -l < "$tx/old-id" | tr -d ' ')" -le 2 || return 1
-  grep -Eq '[^a-zA-Z0-9-]|^$' "$tx/old-id" && return 1
-  test "$?" = 1 || return 1
-}
-`;
-}
-
-/** Call only after the coordinator accepts the new runtime; discards recovery metadata. */
-export function runtimeBundleAcceptScript(testRoot = ''): string {
-  return `${preamble(testRoot, true)}
-test ! -e "$cleanup" || fail 'Recovery cleanup is pending; acceptance is unavailable'
-if [ -d "$acceptedCleanup" ]; then rm -rf "$acceptedCleanup"; exit 0; fi
-test -f "$tx/started" || fail 'No started runtime transaction to accept'
-test ! -e "$tx/recovering" || fail 'Recovery already began; finish recovery instead of acceptance'
-validate_snapshot || fail 'Incomplete runtime transaction metadata'
-test -f "$config/runtime-enabled" && test ! -L "$config/runtime-enabled" || fail 'Runtime is not enabled'
-test "$(docker inspect --format '{{.State.Running}}' attraccess-wago)" = true || fail 'Runtime is not running; retain the transaction for recovery'
-touch "$tx/accepting"
-mv "$tx" "$acceptedCleanup"
-rm -rf "$acceptedCleanup"
-`;
 }

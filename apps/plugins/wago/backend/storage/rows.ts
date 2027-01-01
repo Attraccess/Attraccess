@@ -9,11 +9,8 @@ export type WagoConfigurationRevisionState = 'pending' | 'published' | 'applied'
 /** `completed` is a finished setup. Rows of releases before storage version 5 are converted at startup. */
 export type WagoCommissioningState = 'running' | 'failed' | 'stopped' | 'completed';
 
-export type WagoManagedAccessState = 'pending' | 'verified' | 'managed' | 'recovery_required' | 'retiring' | 'retired';
-
-export type WagoCredentialRotationPhase = 'provisioning' | 'pending' | 'completed';
-
-export type WagoNetworkChangePhase = 'connecting' | 'provisioning' | 'applying' | 'verifying' | 'saving' | 'completed';
+/** `root-key` is usable access; `hardening` is a setup that is closing the other ways in. Older values are old access. */
+export type WagoManagedAccessState = 'hardening' | 'root-key' | 'managed' | 'retiring' | 'retired';
 
 type Tables = typeof wagoTables;
 
@@ -23,8 +20,7 @@ interface Vocabulary {
   configurationRevisions: { state: WagoConfigurationRevisionState };
   commissioningSessions: { state: WagoCommissioningState };
   managedAccess: { state: WagoManagedAccessState };
-  credentialRotations: { phase: WagoCredentialRotationPhase };
-  networkChanges: { phase: WagoNetworkChangePhase };
+  controllerChanges: { kind: 'update' | 'connection'; state: 'running' | 'failed' };
 }
 
 type VocabularyOf<K extends keyof Tables> = K extends keyof Vocabulary ? Vocabulary[K] : object;
@@ -41,10 +37,8 @@ export type WagoConfigurationDraftRow = RowOf<'configurationDrafts'>;
 export type WagoConfigurationRevisionRow = RowOf<'configurationRevisions'>;
 export type WagoCommissioningSessionRow = RowOf<'commissioningSessions'>;
 export type WagoManagedAccessRow = RowOf<'managedAccess'>;
-export type WagoRuntimeUpdateRow = RowOf<'runtimeUpdates'>;
+export type WagoControllerChangeRow = RowOf<'controllerChanges'>;
 export type WagoDeviceOperationRow = RowOf<'deviceOperations'>;
-export type WagoCredentialRotationRow = RowOf<'credentialRotations'>;
-export type WagoNetworkChangeRow = RowOf<'networkChanges'>;
 export type WagoMqttCredentialRetirementRow = RowOf<'mqttCredentialRetirements'>;
 
 /** Context members the storage accessor needs; test doubles pass an in-memory `storage`. */

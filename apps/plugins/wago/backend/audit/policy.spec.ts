@@ -90,6 +90,8 @@ describe('WAGO audit domain declaration', () => {
         'imageId',
         'installerSha256',
         'phase',
+        'previousRuntimeVersion',
+        'runtimeVersion',
         'failure',
         'operation',
         'presetId',

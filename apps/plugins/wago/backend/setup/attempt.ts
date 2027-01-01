@@ -4,13 +4,13 @@
  */
 import { randomBytes } from 'node:crypto';
 import { rm } from 'node:fs/promises';
-import { restoreManagementKey } from '../runtime/managed/key';
+import { isReady } from '../access/access';
+import { restoreManagementKey } from '../access/key';
 import { hardwareIdFor, replacePlaceholderHostKeys } from '../ssh/host-key-replacement';
 import { fingerprintLines, isPlaceholderHostKey, scanHostKey, scanKeysOrNone } from '../ssh/host-identity';
 import type { ScriptOptions, SshTarget } from '../ssh/session';
-import { stockRootPasswordScript } from '../runtime/decommission';
-import { runtimeBundleDeliveryScript, runtimeBundleStageScript } from '../runtime/delivery';
-import { runtimeBundleAcceptScript, runtimeBundlePreflightScript } from '../runtime/install';
+import { installScript, stageScript } from '../changes/device-scripts';
+import { runtimeBundlePreflightScript } from '../runtime/install';
 import { WagoAudit } from '../audit/index';
 import type { CommissioningOperationGuard } from '../runtime/operation-guard';
 import type { SetupStep } from '../../shared/setup';
@@ -31,7 +31,7 @@ import {
   VERIFIER_PREFIX,
   type ControllerIdentity,
 } from './records';
-import { installKeyScript, removeKeyScript, resetScript } from './scripts';
+import { installKeyScript, removeKeyScript, resetScript, stockRootPasswordScript } from './scripts';
 import { prepareScript } from './prepare-script';
 import { sleep } from './sleep';
 
@@ -69,9 +69,19 @@ export class Attempt {
     return { host: this.row.targetHost, fingerprint: this.row.hostKeyFingerprint, setupId: this.row.id };
   }
 
+  /**
+   * Every further step logs in with the temporary key: the reset removes any other key, and a password it may change.
+   */
+  private async withSetupKey(login: SshTarget, setupKey: string): Promise<SshTarget> {
+    if ('privateKey' in login.auth && login.auth.privateKey === setupKey) return login;
+    await this.patch({ erasedAt: this.row.erasedAt ?? new Date().toISOString() });
+    await this.run(login, installKeyScript(restoreManagementKey(setupKey).publicKey));
+    return { host: login.host, fingerprint: login.fingerprint, user: 'root', auth: { privateKey: setupKey } };
+  }
+
   /** A root shell through the temporary key, or through access Attraccess kept, which then gets the key first. */
   private async openShell(): Promise<SshTarget> {
-    const { context, storage, managed } = this.services;
+    const { context, storage, access } = this.services;
     const address = this.row.targetHost;
     // A placeholder pin may be out of date when the replacement was interrupted; it identifies nothing anyway.
     if (isPlaceholderHostKey(this.row.hostKeyFingerprint))
@@ -79,12 +89,9 @@ export class Attempt {
     const fingerprint = this.row.hostKeyFingerprint;
     const setupKey = setupKeyOf(context, this.row);
     if (!setupKey) throw new SetupError('interrupted-by-update');
-    const { retained } = await ownLogins(context, storage, this.identity);
-    const login = await openRoot({ host: address, fingerprint, setupKey, retained }, managed, this.guard);
-    if ('privateKey' in login.auth) return login;
-    await this.patch({ erasedAt: this.row.erasedAt ?? new Date().toISOString() });
-    await this.run(login, installKeyScript(restoreManagementKey(setupKey).publicKey));
-    return { host: address, fingerprint, user: 'root', auth: { privateKey: setupKey } };
+    const { retained } = await ownLogins(access, storage, this.identity);
+    const login = await openRoot({ host: address, fingerprint, setupKey, retained }, access, this.guard);
+    return this.withSetupKey(login, setupKey);
   }
 
   /** The result of `reach`, which a controller that is just restarting may answer only later. */
@@ -165,15 +172,14 @@ export class Attempt {
 
   private async install(login: SshTarget) {
     await this.enter('install');
-    const { artifacts, context, managed, storage, wago } = this.services;
+    const { artifacts, context, storage, wago } = this.services;
     const bundle = await artifacts.acquire().catch(() => {
       throw new SetupError('runtime-missing');
     });
     const profile = releaseProfile(bundle);
-    const token = randomBytes(16).toString('hex');
     try {
       await this.patch({ runtimeArtifactDigest: bundle.digest });
-      await this.run(login, runtimeBundleStageScript(bundle.image, bundle.bytes, bundle.digest, token, '', profile), {
+      await this.run(login, stageScript(bundle, profile), {
         file: bundle.path,
         timeoutMs: 30 * 60_000,
       }).catch((error) => {
@@ -202,22 +208,14 @@ export class Attempt {
     if (!broker) throw new SetupError('mqtt-no-provisioner');
     const { environment, caPem } = enrollmentEnvironment(broker, {
       hardwareId: this.row.hardwareId,
-      imageId: bundle.imageId,
       username: enrollment.username,
       password: enrollment.password,
       claimSecret: enrollment.claimSecret,
       pairingCode,
     });
-    await this.run(login, runtimeBundleDeliveryScript(bundle.image, environment, caPem, token, '', profile), {
-      timeoutMs: 12 * 60_000,
-    }).catch((error) => {
+    await this.run(login, installScript({ environment, caPem }, profile), { timeoutMs: 12 * 60_000 }).catch((error) => {
       throw setupError(error, 'service-not-started');
     });
-    await managed
-      .enrol(this.row, (script) => this.run(login, script), this.guard.signal)
-      .catch((error) => {
-        throw setupError(error, 'secure-access-failed');
-      });
   }
 
   private async waitFor<T>(probe: () => Promise<T | null | false>): Promise<T> {
@@ -231,15 +229,14 @@ export class Attempt {
   }
 
   /** Registers the controller once it announces itself, and waits until its live values arrive. */
-  private async connect(login: SshTarget): Promise<number> {
+  private async connect(): Promise<number> {
     await this.enter('connect');
-    const { context, managed, storage, wago } = this.services;
+    const { context, storage, wago } = this.services;
     const since = Date.now();
     const controller = await this.waitFor(async () => {
       const found = await storage.controllers.findOne({ where: { hardwareId: this.row.hardwareId } });
       return found && found.enrollmentId === this.row.enrollmentId && found;
     });
-    await managed.bind(this.row.id, controller.id);
     await this.patch({ managementControllerId: controller.id });
     await storage.controllers.update({ id: controller.id }, { controllerModel: this.row.controllerModel });
     const code = context.secrets.decrypt((this.row.pairingCode ?? '').slice(VERIFIER_PREFIX.length));
@@ -249,8 +246,7 @@ export class Attempt {
     const principal = storedPrincipal(this.row.initiatingPrincipal);
     await (principal ? new WagoAudit(context).run(principal, controller.id, 'claim', {}, claim) : claim());
     await this.patch({ pairingCode: null });
-    await this.waitFor(() => managed.live(controller.id, since));
-    await this.run(login, runtimeBundleAcceptScript());
+    await this.waitFor(async () => wago.values.reportedSince(controller.id, since));
     return controller.id;
   }
 
@@ -265,34 +261,41 @@ export class Attempt {
         });
   }
 
+  /** Leaves Attraccess's own root key as the only way in (see `access/access.ts`). */
+  private async secure(login: SshTarget, controllerId: number) {
+    await this.guard.assertOwned();
+    const { access } = this.services;
+    const permanent = await access.harden(this.row, controllerId, login, this.guard.signal).catch((error) => {
+      throw setupError(error, 'secure-access-failed');
+    });
+    await this.run(permanent, removeKeyScript());
+  }
+
   /** Returns the registered controller's id. */
   async execute(): Promise<number> {
-    const { managed, storage, wago } = this.services;
+    const { storage, wago } = this.services;
     const access = await storage.managedAccess.get(this.row.id);
-    let controllerId = access?.state === 'managed' ? access.controllerId : null;
+    let controllerId = isReady(access) ? access?.controllerId : null;
     if (controllerId) {
       // This instance may not listen to a controller that another one registered.
       await wago.refreshNetworkConnection(controllerId).catch(() => undefined);
+      const since = Date.now() - CONNECT_WAIT_MS;
+      const id = controllerId;
+      await this.waitFor(async () => wago.values.reportedSince(id, since));
     } else {
       const login = await this.prepare();
       await this.install(login);
-      controllerId = await this.connect(login);
-      await this.run(login, removeKeyScript());
-      // Only now does password login end; the controller restores it by itself if the change is not confirmed.
-      await managed.secure(this.row.id, this.guard.signal).catch((error) => {
-        throw setupError(error, 'secure-access-failed');
-      });
+      controllerId = await this.connect();
+      await this.secure(login, controllerId);
     }
-    // Securing ends with a restart of the controller: it is ready when its live values arrive again.
-    const restarted = Date.now();
-    await this.waitFor(() => managed.live(controllerId, restarted));
-    await managed.confirmRuntime(controllerId);
+    // A new setup replaces whatever an earlier update or connection change left to say.
+    await storage.controllerChanges.delete({ controllerId });
     return controllerId;
   }
 
   /** "Stop setup" after the controller was changed: takes back what was installed and leaves a known login. */
   async undo(): Promise<void> {
-    const { context, storage, managed } = this.services;
+    const { context, storage, access } = this.services;
     const address = this.row.targetHost;
     const fingerprint = this.row.hostKeyFingerprint;
     const setupKey = setupKeyOf(context, this.row);
@@ -302,17 +305,16 @@ export class Attempt {
         await this.run({ host: address, fingerprint, user: 'root', auth: { privateKey: setupKey } }, removeKeyScript());
       return;
     }
-    const { retained } = await ownLogins(context, storage, this.identity);
+    const { retained } = await ownLogins(access, storage, this.identity);
     // A setup of an earlier Attraccess has no key; its controller may still have the factory login.
     // WAGO's public host key does not tell it from another new one, which must not be touched.
     const passwords = setupKey || isPlaceholderHostKey(fingerprint) ? [] : [FACTORY_LOGIN];
-    const login = await this.returned(() =>
-      openRoot({ host: address, fingerprint, setupKey, retained, passwords }, managed, this.guard),
+    let login = await this.returned(() =>
+      openRoot({ host: address, fingerprint, setupKey, retained, passwords }, access, this.guard),
     );
+    if (setupKey) login = await this.withSetupKey(login, setupKey);
     await this.reset(login);
     await this.dropRetainedAccess(login);
-    // The password just set replaces the one this login used.
-    const last = retained && 'password' in login.auth ? { ...login, auth: FACTORY_LOGIN } : login;
-    await this.run(last, removeKeyScript());
+    if (setupKey) await this.run(login, removeKeyScript());
   }
 }

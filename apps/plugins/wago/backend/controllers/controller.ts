@@ -13,22 +13,11 @@ import {
   Query,
   Req,
 } from '@nestjs/common';
-import {
-  WagoApplyPresetDto,
-  WagoPreviewPresetDto,
-  WagoPublishDto,
-  WagoRejectionAcknowledgementDto,
-  WagoRollbackDto,
-  WagoSaveDraftDto,
-  WagoValidateDraftDto,
-} from '../configuration/dto';
+import { WagoApplyDto, WagoSaveDraftDto } from '../configuration/dto';
 import { WagoSettingsDto } from './dto';
-import { WagoAudit, wagoAuditPrincipal, type WagoAuditDetails } from '../audit/index';
-import { type WagoRemovalOptions } from './model';
-import { parseManualRevocationBody } from './removal';
-import { WagoDeviceLock } from './device-lock';
-import { WagoCredentialRotationService } from '../credentials/service';
-import { WagoNetworkChangeService } from '../network/service';
+import { WagoAudit, wagoAuditPrincipal } from '../audit/index';
+import type { ControllerRemoval } from '../../shared/management';
+import { WagoRemovalService } from './removal.service';
 import { WagoService } from './service';
 import { WAGO_PERMISSION } from '../permissions';
 
@@ -37,58 +26,29 @@ import { WAGO_PERMISSION } from '../permissions';
 export class WagoControllerApi {
   public constructor(
     @Inject(WagoService) protected readonly wago: WagoService,
-    @Inject(WagoDeviceLock) protected readonly lock: WagoDeviceLock,
-    @Inject(WagoCredentialRotationService) protected readonly credentialRotation: WagoCredentialRotationService,
+    @Inject(WagoRemovalService) protected readonly removal: WagoRemovalService,
     @Inject(Symbol.for('attraccess.plugin.context')) context?: PluginContext,
-    @Inject(WagoNetworkChangeService) protected readonly network?: WagoNetworkChangeService,
   ) {
     this.audit = new WagoAudit(context as PluginContext);
   }
 
   protected readonly audit: WagoAudit;
 
-  @Get('controllers/:id/configuration/revisions/:revision/preview') previewRevision(
-    @Param('id', ParseIntPipe) id: number,
-    @Param('revision', ParseIntPipe) revision: number,
-  ) {
-    return this.wago.previewRevision(id, revision);
-  }
-
-  @Post('controllers/:id/configuration/revisions/:revision/acknowledge-rejection') acknowledgeRejection(
-    @Param('id', ParseIntPipe) id: number,
-    @Param('revision', ParseIntPipe) revision: number,
-    @Req() request: AuthenticatedRequest,
-    @Body() body: WagoRejectionAcknowledgementDto,
-  ) {
-    return this.wago.acknowledgeRejection(id, revision, body, wagoAuditPrincipal(request));
-  }
-
-  @Post('controllers/:id/configuration/rollback/:revision')
-  rollback(
-    @Param('id', ParseIntPipe) id: number,
-    @Param('revision', ParseIntPipe) revision: number,
-    @Req() request: AuthenticatedRequest,
-    @Body() body: WagoRollbackDto,
-  ) {
-    return this.wago.rollback(
+  @ApiBody({ type: WagoApplyDto, required: false })
+  @Post('controllers/:id/configuration/apply')
+  applyDraft(@Param('id', ParseIntPipe) id: number, @Req() request: AuthenticatedRequest, @Body() body?: WagoApplyDto) {
+    return this.wago.applyDraft(
       id,
-      revision,
-      body.force === true,
-      body.sourceHash,
-      body.currentHash,
-      body.draftHash,
+      { force: body?.force === true, expectedDraft: body?.expectedDraft },
       wagoAuditPrincipal(request),
     );
   }
 
-  @ApiBody({ type: WagoPublishDto, required: false })
-  @Post('controllers/:id/configuration/publish')
-  publishDraft(
+  @Post('controllers/:id/configuration/revisions/:revision/restore') restoreRevision(
     @Param('id', ParseIntPipe) id: number,
-    @Req() request: AuthenticatedRequest,
-    @Body() body?: WagoPublishDto,
+    @Param('revision', ParseIntPipe) revision: number,
   ) {
-    return this.wago.publishDraft(id, body?.force === true, body?.reviewedHash, wagoAuditPrincipal(request));
+    return this.wago.restoreRevision(id, revision);
   }
 
   @Get('controllers/:id/configuration/revisions') revisions(
@@ -99,48 +59,12 @@ export class WagoControllerApi {
     return this.wago.revisionsFor(id, Number(offset), Number(limit));
   }
 
-  @Post('controllers/:id/configuration/review') reviewDraft(@Param('id', ParseIntPipe) id: number) {
-    return this.wago.reviewDraft(id);
-  }
-
-  @ApiBody({ type: WagoValidateDraftDto, required: false })
-  @Post('controllers/:id/configuration/validate')
-  validateDraft(@Param('id', ParseIntPipe) id: number, @Body() body?: WagoValidateDraftDto) {
-    return this.wago.validateDraft(id, body?.snapshot);
-  }
-
   @Post('controllers/:id/configuration/draft') saveDraft(
     @Param('id', ParseIntPipe) id: number,
     @Body() body: WagoSaveDraftDto,
     @Req() request: AuthenticatedRequest,
   ) {
     return this.wago.saveDraft(id, body.snapshot, body.metadata, wagoAuditPrincipal(request), body.expectedDraft);
-  }
-
-  @Post('controllers/:id/configuration/presets/apply') applyPreset(
-    @Param('id', ParseIntPipe) id: number,
-    @Body() body: WagoApplyPresetDto,
-    @Req() request?: AuthenticatedRequest,
-  ) {
-    return this.wago.applyPreset(
-      id,
-      body.application,
-      body.selectedPaths ?? [],
-      body.previewedDraftHash,
-      body.snapshot,
-      wagoAuditPrincipal(request as AuthenticatedRequest),
-    );
-  }
-
-  @Post('controllers/:id/configuration/presets/preview') previewPreset(
-    @Param('id', ParseIntPipe) id: number,
-    @Body() body: WagoPreviewPresetDto,
-  ) {
-    return this.wago.previewPreset(id, body.application, body.snapshot);
-  }
-
-  @Get('configuration/presets') presets() {
-    return this.wago.presets();
   }
 
   @Get('controllers/:id/configuration/baseline') baseline(@Param('id', ParseIntPipe) id: number) {
@@ -151,78 +75,20 @@ export class WagoControllerApi {
     return this.wago.getDraft(id);
   }
 
-  // Removal resets the CC100's root password and deletes its management access, like commissioning in reverse.
+  // Removal gives the CC100 back with its factory login, like the setup in reverse.
   @NotAnMcpTool('Host lifecycle: decommissions the PLC and resets its root password')
   @Delete('controllers/:id')
   async removeController(
     @Param('id', ParseIntPipe) id: number,
     @Req() request: AuthenticatedRequest,
     @Query('force') force?: string,
-  ) {
+  ): Promise<ControllerRemoval> {
     if (force !== undefined && force !== 'true' && force !== 'false')
       throw new BadRequestException('force must be true or false');
     const forced = force === 'true';
-    await this.removeWithAudit(id, request, forced ? 'forced_unclaim' : 'unclaim', {}, { force: forced });
-  }
-
-  /** What removing the controller needs done by hand on the broker, so the dialog can ask before it sends anything. */
-  @NotAnMcpTool('Host lifecycle: reports which broker credentials a removal needs revoked by hand')
-  @Get('controllers/:id/removal')
-  removalInfo(@Param('id', ParseIntPipe) id: number) {
-    return this.wago.removalInfo(id);
-  }
-
-  // The operator revoked the listed MQTT credentials on the broker by hand; the audit names them. The confirmation
-  // covers exactly the credentials the dialog listed: any other that needs manual revocation still answers 409.
-  @NotAnMcpTool('Host lifecycle: removes a controller after the operator revoked its MQTT credentials by hand')
-  @Post('controllers/:id/removal/manual-revocation')
-  async confirmManualRevocation(
-    @Param('id', ParseIntPipe) id: number,
-    @Body() body: unknown, // no DTO class: parseManualRevocationBody refuses unknown keys
-    @Req() request: AuthenticatedRequest,
-  ) {
-    const { force, credentials } = parseManualRevocationBody(body);
-    await this.removeWithAudit(
-      id,
-      request,
-      'manual_revocation_confirmed',
-      { removal: force ? 'force' : 'cleanup' },
-      {
-        force,
-        manuallyRevoked: credentials,
-      },
+    return this.audit.run(wagoAuditPrincipal(request), id, forced ? 'forced_unclaim' : 'unclaim', {}, () =>
+      this.removal.remove(id, forced),
     );
-  }
-
-  private async removeWithAudit(
-    id: number,
-    request: AuthenticatedRequest,
-    action: 'unclaim' | 'forced_unclaim' | 'manual_revocation_confirmed',
-    details: WagoAuditDetails,
-    { force, ...options }: WagoRemovalOptions & { force: boolean },
-  ): Promise<void> {
-    // The audit covers the device cleanup, so a removal that stops there is recorded as failed. Once the registration
-    // is gone the removal happened: a later error in tidying up its records is reported, but does not undo that.
-    let removed = false;
-    let cleanupFailure: { error: unknown } | undefined;
-    await this.audit.run(wagoAuditPrincipal(request), id, action, details, async () => {
-      try {
-        await this.lock.remove(
-          id,
-          async (assertOwned, removalOptions) => {
-            const hardwareId = await this.wago.remove(id, assertOwned, removalOptions);
-            removed = true;
-            return hardwareId;
-          },
-          force,
-          options,
-        );
-      } catch (error) {
-        if (!removed) throw error;
-        cleanupFailure = { error };
-      }
-    });
-    if (cleanupFailure) throw cleanupFailure.error;
   }
 
   @Post('controllers/:id/commands')
@@ -232,43 +98,6 @@ export class WagoControllerApi {
     @Req() request: AuthenticatedRequest,
   ) {
     return this.wago.manualCommand(id, body, wagoAuditPrincipal(request));
-  }
-
-  @Post('controllers/:id/credentials/rotate')
-  @NotAnMcpTool('Credential flow: PLC credentials and commissioning')
-  async rotateCredentials(
-    @Param('id', ParseIntPipe) id: number,
-    @Body() body: { confirm?: boolean; retry?: boolean },
-    @Req() request: AuthenticatedRequest,
-  ) {
-    if (!body || Object.keys(body).some((key) => key !== 'confirm' && key !== 'retry') || body.confirm !== true)
-      throw new BadRequestException('Explicit credential rotation consent is required');
-    if (body.retry !== undefined && typeof body.retry !== 'boolean')
-      throw new BadRequestException('Invalid rotation retry flag');
-    const delivery = body.retry === true ? null : await this.credentialRotation.epochDelivery(id);
-    if (delivery) {
-      // The network change takes the controller's operation lease itself.
-      const principal = wagoAuditPrincipal(request);
-      return this.audit.run(principal, id, 'credential_rotation', {}, async () => {
-        await this.network.apply(id, delivery, principal);
-        return this.credentialRotation.status(id);
-      });
-    }
-    const settings = await this.wago.getSettings();
-    return this.lock.operate(id, (guard) =>
-      this.credentialRotation.rotate(
-        id,
-        settings.operationalPrefix,
-        wagoAuditPrincipal(request),
-        guard,
-        body.retry === true,
-      ),
-    );
-  }
-
-  @Get('controllers/:id/credentials/rotation')
-  credentialRotationStatus(@Param('id', ParseIntPipe) id: number) {
-    return this.credentialRotation.status(id);
   }
 
   @Post('settings')

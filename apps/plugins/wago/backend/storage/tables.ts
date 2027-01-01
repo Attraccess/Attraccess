@@ -96,7 +96,6 @@ export const wagoTables = {
       id: f.id(),
       controllerId: f.integer({ column: 'controller_id' }),
       snapshot: f.text(),
-      reviewedHash: f.string({ column: 'reviewed_hash' }).optional(),
       presetProvenance: f.text({ column: 'preset_provenance' }).optional(),
       updatedAt: f.string({ column: 'updated_at' }),
     },
@@ -115,9 +114,6 @@ export const wagoTables = {
       contentHash: f.string({ column: 'content_hash' }),
       state: f.string(),
       rejectionErrors: f.text({ column: 'rejection_errors' }).optional(),
-      rejectionAcknowledgedAt: f.string({ column: 'rejection_acknowledged_at' }).optional(),
-      /** Core user id of the acknowledging user. */
-      rejectionAcknowledgedBy: f.integer({ column: 'rejection_acknowledged_by' }).optional(),
       publishedAt: f.string({ column: 'published_at' }),
       reportedAt: f.string({ column: 'reported_at' }).optional(),
     },
@@ -158,14 +154,7 @@ export const wagoTables = {
       runtimeArtifactDigest: f.string({ column: 'runtime_artifact_digest' }).optional(),
       managementControllerId: f.integer({ column: 'management_controller_id' }).optional(),
       dockerProvisionToken: f.string({ column: 'docker_provision_token' }).optional(),
-      dockerProvisionState: f.string({ column: 'docker_provision_state' }).optional(),
-      platformReport: f.text({ column: 'platform_report' }).optional(),
-      codesysState: f.string({ column: 'codesys_state' }).optional(),
-      progressPercent: f.integer({ column: 'progress_percent' }).optional(),
       progressStep: f.string({ column: 'progress_step' }).optional(),
-      progressDetail: f.text({ column: 'progress_detail' }).optional(),
-      auditLog: f.text({ column: 'audit_log' }),
-      failureReason: f.text({ column: 'failure_reason' }).optional(),
       createdAt: f.string({ column: 'created_at' }),
       updatedAt: f.string({ column: 'updated_at' }),
       /** Encrypted private key of the temporary root login a running or retryable setup uses. */
@@ -181,17 +170,15 @@ export const wagoTables = {
     },
     { physicalName: 'plugin_wago_commissioning_sessions' },
   ),
-  /** New enrolments only. Never serialize this row or its encrypted envelope. */
+  /** How Attraccess reaches a controller. Never serialize this row or its encrypted envelope. */
   managedAccess: table(
     {
       sessionId: f.integer({ column: 'session_id' }),
       controllerId: f.integer({ column: 'controller_id' }).optional(),
       host: f.string(),
       fingerprint: f.string(),
-      token: f.string(),
       state: f.string(),
       encryptedCredentials: f.text({ column: 'encrypted_credentials' }),
-      keyFingerprint: f.string({ column: 'key_fingerprint' }),
     },
     {
       physicalName: 'plugin_wago_managed_access',
@@ -199,14 +186,7 @@ export const wagoTables = {
       indexes: [{ name: 'wago_managed_controller', fields: ['controllerId'] }],
     },
   ),
-  runtimeUpdates: table(
-    {
-      controllerId: f.integer({ column: 'controller_id' }),
-      metadata: f.text().optional(),
-    },
-    { physicalName: 'plugin_wago_runtime_updates', primaryKey: ['controllerId'] },
-  ),
-  /** Shared by commissioning, managed SSH and updates; keyed by pinned device identity. */
+  /** Shared by setup, removal and changes; keyed by pinned device identity. */
   deviceOperations: table(
     {
       fingerprint: f.string(),
@@ -215,54 +195,18 @@ export const wagoTables = {
     },
     { physicalName: 'plugin_wago_device_operations', primaryKey: ['fingerprint'] },
   ),
-  /** Never return this row from an API. */
-  management: table(
+  /** What an update or a connection change is doing, or how it failed. One row per controller and kind. */
+  controllerChanges: table(
     {
       controllerId: f.integer({ column: 'controller_id' }),
-      metadataJson: f.text({ column: 'metadata_json' }).optional(),
-      encryptedPrivateKey: f.text({ column: 'encrypted_private_key' }).optional(),
-      leaseOwner: f.string({ column: 'lease_owner' }).optional(),
-      leaseUntil: f.timestamp({ column: 'lease_until' }).optional(),
-    },
-    { physicalName: 'plugin_wago_management', primaryKey: ['controllerId'] },
-  ),
-  /** Never expose this recovery record through an API. */
-  credentialRotations: table(
-    {
-      controllerId: f.integer({ column: 'controller_id' }),
-      revision: f.integer(),
-      credentialEpoch: f.string({ column: 'credential_epoch' }),
-      phase: f.string(),
-      mqttServerId: f.integer({ column: 'mqtt_server_id' }),
-      /** The operational prefix the rotation was issued for. */
-      prefix: f.text(),
-      token: f.string(),
-      encryptedCredentials: f.text({ column: 'encrypted_credentials' }).optional(),
-    },
-    {
-      physicalName: 'plugin_wago_credential_rotations',
-      primaryKey: ['controllerId'],
-      foreignKeys: [
-        { fields: ['controllerId'], references: 'controllers', referencedFields: ['id'], onDelete: 'cascade' },
-      ],
-    },
-  ),
-  /** Durable roll-forward intent. Only an explicit public projection may leave the backend. */
-  networkChanges: table(
-    {
-      controllerId: f.integer({ column: 'controller_id' }),
-      sessionId: f.integer({ column: 'session_id' }),
-      fingerprint: f.string(),
-      targetHost: f.string({ column: 'target_host' }),
-      mqttServerId: f.integer({ column: 'mqtt_server_id' }).optional(),
-      phase: f.string(),
-      failure: f.text().optional(),
-      encryptedPayload: f.text({ column: 'encrypted_payload' }).optional(),
+      kind: f.string(),
+      state: f.string(),
+      /** JSON document of the change. */
+      metadata: f.text(),
       updatedAt: f.string({ column: 'updated_at' }),
     },
     {
-      physicalName: 'plugin_wago_network_changes',
-      primaryKey: ['controllerId'],
+      primaryKey: ['controllerId', 'kind'],
       foreignKeys: [
         { fields: ['controllerId'], references: 'controllers', referencedFields: ['id'], onDelete: 'cascade' },
       ],
@@ -328,11 +272,99 @@ const {
   stepStartedAt: _stepStartedAt,
   failure: _failure,
   createdDevice: _createdDevice,
-  ...baselineSessionFields
+  ...keptSessionFields
 } = wagoTables.commissioningSessions.fields;
 
+/** Columns of the baseline that storage version 6 removes, per table. */
+export const wagoRemovedFields = {
+  commissioningSessions: {
+    dockerProvisionState: f.string({ column: 'docker_provision_state' }).optional(),
+    platformReport: f.text({ column: 'platform_report' }).optional(),
+    codesysState: f.string({ column: 'codesys_state' }).optional(),
+    progressPercent: f.integer({ column: 'progress_percent' }).optional(),
+    progressDetail: f.text({ column: 'progress_detail' }).optional(),
+    auditLog: f.text({ column: 'audit_log' }),
+    failureReason: f.text({ column: 'failure_reason' }).optional(),
+  },
+  managedAccess: {
+    token: f.string(),
+    keyFingerprint: f.string({ column: 'key_fingerprint' }),
+  },
+  configurationDrafts: {
+    reviewedHash: f.string({ column: 'reviewed_hash' }).optional(),
+  },
+  configurationRevisions: {
+    rejectionAcknowledgedAt: f.string({ column: 'rejection_acknowledged_at' }).optional(),
+    rejectionAcknowledgedBy: f.integer({ column: 'rejection_acknowledged_by' }).optional(),
+  },
+};
+
+const withRemoved = <T extends { fields: object }>(definition: T, removed: object) => ({
+  ...definition,
+  fields: { ...definition.fields, ...removed },
+});
+
+const { controllerChanges: _controllerChanges, ...keptTables } = wagoTables;
+
+const cascadesWithController = [
+  { fields: ['controllerId'], references: 'controllers', referencedFields: ['id'], onDelete: 'cascade' as const },
+];
+
+/** Tables of the baseline that storage version 6 removes. */
+const removedTables = {
+  runtimeUpdates: table(
+    {
+      controllerId: f.integer({ column: 'controller_id' }),
+      metadata: f.text().optional(),
+    },
+    { physicalName: 'plugin_wago_runtime_updates', primaryKey: ['controllerId'] },
+  ),
+  credentialRotations: table(
+    {
+      controllerId: f.integer({ column: 'controller_id' }),
+      revision: f.integer(),
+      credentialEpoch: f.string({ column: 'credential_epoch' }),
+      phase: f.string(),
+      mqttServerId: f.integer({ column: 'mqtt_server_id' }),
+      prefix: f.text(),
+      token: f.string(),
+      encryptedCredentials: f.text({ column: 'encrypted_credentials' }).optional(),
+    },
+    {
+      physicalName: 'plugin_wago_credential_rotations',
+      primaryKey: ['controllerId'],
+      foreignKeys: cascadesWithController,
+    },
+  ),
+  networkChanges: table(
+    {
+      controllerId: f.integer({ column: 'controller_id' }),
+      sessionId: f.integer({ column: 'session_id' }),
+      fingerprint: f.string(),
+      targetHost: f.string({ column: 'target_host' }),
+      mqttServerId: f.integer({ column: 'mqtt_server_id' }).optional(),
+      phase: f.string(),
+      failure: f.text().optional(),
+      encryptedPayload: f.text({ column: 'encrypted_payload' }).optional(),
+      updatedAt: f.string({ column: 'updated_at' }),
+    },
+    {
+      physicalName: 'plugin_wago_network_changes',
+      primaryKey: ['controllerId'],
+      foreignKeys: cascadesWithController,
+    },
+  ),
+};
+
+/** The names of the tables storage version 6 removes. */
+export const wagoRemovedTables = ['runtimeUpdates', 'management', 'credentialRotations', 'networkChanges'];
+
 export const wagoBaselineTables = {
-  ...wagoTables,
+  ...keptTables,
+  ...removedTables,
+  configurationDrafts: withRemoved(wagoTables.configurationDrafts, wagoRemovedFields.configurationDrafts),
+  configurationRevisions: withRemoved(wagoTables.configurationRevisions, wagoRemovedFields.configurationRevisions),
+  managedAccess: withRemoved(wagoTables.managedAccess, wagoRemovedFields.managedAccess),
   controllers: {
     ...wagoTables.controllers,
     fields: {
@@ -340,7 +372,10 @@ export const wagoBaselineTables = {
       lastSequence: f.integer({ column: 'last_sequence' }).withDefault(0),
     },
   },
-  commissioningSessions: { ...wagoTables.commissioningSessions, fields: baselineSessionFields },
+  commissioningSessions: withRemoved(
+    { ...wagoTables.commissioningSessions, fields: keptSessionFields },
+    wagoRemovedFields.commissioningSessions,
+  ),
   deviceOperations: table(
     {
       fingerprint: f.string(),

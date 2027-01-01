@@ -9,16 +9,9 @@ import {
 
 import { PluginContext } from '@attraccess/plugins-backend-sdk';
 
-import {
-  PLUGIN_CONTEXT,
-  ENROLLMENT_RETRY_MS,
-  MAX_PENDING_CONFIGURATION_REPORTS,
-  type WagoRemovalOptions,
-} from './model';
+import { PLUGIN_CONTEXT, ENROLLMENT_RETRY_MS, MAX_PENDING_CONFIGURATION_REPORTS } from './model';
 
 import { staleAfterMs } from './presence';
-
-import { manualRevocationConfirmed } from './removal';
 
 import { WagoController } from './entity';
 
@@ -30,7 +23,7 @@ import { WagoConfigurationRevision } from '../configuration/revision.entity';
 
 import { WagoControllerSummary } from './model';
 
-import { freshness } from '../diagnostics/store';
+import { freshness } from '../devices/live/envelope';
 
 import {
   CONFIGURATION_PROTOCOL_VERSION,
@@ -43,8 +36,6 @@ import {
 import { parseConfigurationReport } from '../configuration/model';
 
 import { requireRuntimeSupport } from '../configuration/channel-enabled';
-
-import { runtimePolicyFields } from './runtime-policy-fields';
 
 import { WagoSubscriptions } from './subscriptions';
 
@@ -130,7 +121,6 @@ export class WagoService extends WagoSubscriptions implements OnApplicationBoots
   protected async revokeEnrollment(
     enrollment: WagoEnrollment,
     assertOwned: () => Promise<void> = async () => undefined,
-    options: WagoRemovalOptions = {},
   ): Promise<void> {
     if (!enrollment.revokedAt) {
       await assertOwned();
@@ -140,8 +130,7 @@ export class WagoService extends WagoSubscriptions implements OnApplicationBoots
         username: enrollment.identity,
         vhost: '/',
       });
-      const credential = { mqttServerId: enrollment.mqttServerId, username: enrollment.identity };
-      if (manual && !manualRevocationConfirmed(options, credential))
+      if (manual)
         throw new ConflictException(`Manual credential revocation is required: ${manual.instructions.join(' ')}`);
       await assertOwned();
       enrollment.revokedAt = new Date().toISOString();
@@ -226,13 +215,13 @@ export class WagoService extends WagoSubscriptions implements OnApplicationBoots
 
   protected connectivity(controller: WagoController): WagoControllerSummary['connectivity'] {
     if (controller.trustState === 'untrusted') return 'untrusted';
-    const heartbeatAt = this.diagnostics.heartbeatAt(controller.id) ?? controller.lastHeartbeatAt;
+    const heartbeatAt = this.values.heartbeatAt(controller.id) ?? controller.lastHeartbeatAt;
     if (
-      this.diagnostics.connectionLost(controller.id) ||
+      this.values.connectionLost(controller.id) ||
       freshness(heartbeatAt, Date.now(), staleAfterMs(controller.capabilities)) !== 'fresh'
     )
       return 'stale';
-    return this.runtimeGate(controller.id) ?? 'online';
+    return 'online';
   }
 
   protected async publishRevision(
@@ -245,17 +234,14 @@ export class WagoService extends WagoSubscriptions implements OnApplicationBoots
       capabilities: JSON.parse(controller.capabilities) as string[],
     });
     if (incompatibility) throw new ConflictException(`Cannot publish configuration: ${incompatibility}`);
-    // Rechecks publications and rollbacks at dispatch; the snapshot is never altered. The runtime policy
-    // replay in `setRuntimePolicy` publishes without this method and applies the same gate itself.
+    // Rechecks publications at dispatch; the snapshot is never altered.
     requireRuntimeSupport(JSON.parse(revision.snapshot), controller.capabilities);
     const settings = await this.getSettings();
-    const runtimePolicy = this.runtimePolicies.get(controller.id);
     await this.context.mqtt.publish(
       controller.mqttServerId,
       configurationDesiredTopic(settings.operationalPrefix ?? 'attraccess/wago', controller.hardwareId),
       JSON.stringify({
         protocolVersion: CONFIGURATION_PROTOCOL_VERSION,
-        ...runtimePolicyFields(runtimePolicy),
         revision: revision.revision,
         contentHash: revision.contentHash,
         snapshot: JSON.parse(revision.snapshot),

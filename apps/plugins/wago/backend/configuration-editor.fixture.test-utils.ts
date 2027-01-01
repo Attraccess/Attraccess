@@ -100,14 +100,8 @@ export function fixture({ capabilities = FIXTURE_CAPABILITIES }: { capabilities?
   };
 }
 
-export async function rollback(service: WagoService, revision: number, force = false) {
-  const preview = await service.previewRevision(1, revision);
-  return service.rollback(
-    1,
-    revision,
-    force,
-    preview.revision.contentHash,
-    preview.current?.contentHash ?? null,
-    preview.draftHash,
-  );
+/** Restores an earlier version and applies it, as the History tab followed by Apply does. */
+export async function restore(service: WagoService, revision: number) {
+  await service.restoreRevision(1, revision);
+  return service.applyDraft(1, { force: true });
 }

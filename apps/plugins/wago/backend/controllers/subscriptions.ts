@@ -14,9 +14,7 @@ import {
   heartbeatTopic,
 } from '../protocol/index';
 
-import { freshness } from '../diagnostics/store';
-
-import { canonicalEnvelope, sourceTime, validEnvelope } from '../diagnostics/envelope';
+import { canonicalEnvelope, freshness, sourceTime } from '../devices/live/envelope';
 
 import { hash, isValidHardwareId } from './model';
 import { MAX_STORED_SEQUENCE } from '../storage';
@@ -50,19 +48,11 @@ export abstract class WagoSubscriptions extends WagoControllerEnrollment {
     )
       return;
     const now = new Date().toISOString();
-    const canTrackDiagnostics = this.diagnostics.canTrack(controller.id);
-    const admitted = this.diagnostics.ingest(controller.id, 'heartbeat', payload);
-    // Rejected legacy packets must not refresh checkpoints or overwrite runtime metadata either.
-    if (canTrackDiagnostics && !admitted) return;
-    const heartbeatAt = admitted
-      ? this.diagnostics.heartbeatAt(controller.id)
-      : typeof rawHeartbeat.timestamp === 'string'
-        ? rawHeartbeat.timestamp
-        : undefined;
-    if (canonical && !acceptedCanonicalHeartbeat(rawHeartbeat, heartbeatAt, controller.lastHeartbeatAt)) return;
-    // Connectivity is process-local between bounded persistence checkpoints.
-    if (canonical && (admitted || !canTrackDiagnostics))
-      this.reportRuntimeStatus(controller.id, heartbeat, rawHeartbeat);
+    // A rejected packet must not refresh checkpoints or overwrite runtime metadata either.
+    if (!this.values.ingest(controller.id, 'heartbeat', payload)) return;
+    const heartbeatAt = this.values.heartbeatAt(controller.id);
+    // An older canonical heartbeat than the persisted one is not a sign of life.
+    if (canonical && (sourceTime(heartbeatAt) ?? 0) < (sourceTime(controller.lastHeartbeatAt) ?? 0)) return;
     // Avoid a database write for every permanent heartbeat.
     if (
       controller.lastHeartbeatAt &&
@@ -93,23 +83,6 @@ export abstract class WagoSubscriptions extends WagoControllerEnrollment {
     return { heartbeat, rawHeartbeat };
   }
 
-  protected reportRuntimeStatus(
-    controllerId: number,
-    heartbeat: WagoHeartbeat,
-    rawHeartbeat: Record<string, unknown>,
-  ): void {
-    if (typeof rawHeartbeat.streamId !== 'string' || typeof rawHeartbeat.timestamp !== 'string') return;
-    this.runtimeStatusHandler?.(controllerId, {
-      imageId: heartbeat.runtimeImageId ?? '',
-      runtimeVersion: heartbeat.runtimeVersion,
-      streamId: rawHeartbeat.streamId,
-      timestamp: Date.parse(rawHeartbeat.timestamp),
-      receivedAt: Date.now(),
-      sequence: rawHeartbeat.sequence as number,
-      ...(heartbeat.runtimePolicyToken ? { runtimePolicyToken: heartbeat.runtimePolicyToken } : {}),
-    });
-  }
-
   /** Persist a heartbeat checkpoint. Canonical heartbeats record their source
    * time; legacy heartbeats advance the sequence and use receipt time.
    */
@@ -124,7 +97,7 @@ export abstract class WagoSubscriptions extends WagoControllerEnrollment {
     controller.runtimeVersion = heartbeat.runtimeVersion;
     controller.capabilities = JSON.stringify(heartbeat.capabilities);
     if (!canonical) {
-      const legacySequence = this.diagnostics.read(controller.id).legacyHeartbeatSequence;
+      const legacySequence = this.values.read(controller.id).legacyHeartbeatSequence;
       if (typeof legacySequence === 'number' && legacySequence <= MAX_STORED_SEQUENCE)
         controller.lastSequence = String(legacySequence);
       controller.lastHeartbeatAt = now;
@@ -310,7 +283,6 @@ export abstract class WagoSubscriptions extends WagoControllerEnrollment {
               const hardwareId = configurationReportedHardwareId(settings.operationalPrefix, message.topic);
               const controller = hardwareId ? controllersByHardwareId.get(hardwareId) : undefined;
               if (controller && !this.networkSubscriptions.has(controller.id)) {
-                this.diagnostics.ingest(controller.id, 'configuration/reported', message.payload);
                 this.enqueueConfigurationReport(controller.id, message.payload);
               }
             },
@@ -322,7 +294,6 @@ export abstract class WagoSubscriptions extends WagoControllerEnrollment {
             const hardwareId = acknowledgementHardwareId(settings.operationalPrefix, message.topic);
             const controller = hardwareId ? controllersByHardwareId.get(hardwareId) : undefined;
             if (controller && !this.networkSubscriptions.has(controller.id)) {
-              this.diagnostics.ingest(controller.id, 'acknowledgements', message.payload);
               this.onCommandAcknowledgement(controller.id, message.payload);
             }
           }),
@@ -339,7 +310,7 @@ export abstract class WagoSubscriptions extends WagoControllerEnrollment {
                 `${settings.operationalPrefix}/v1/controllers/${controller.hardwareId}/${suffix}`,
                 (message) => {
                   if (this.isActiveSubscriptionGeneration(generation) && !this.networkSubscriptions.has(controller.id))
-                    this.diagnostics.ingest(controller.id, suffix, message.payload);
+                    this.values.ingest(controller.id, suffix, message.payload);
                   // MQTT may deliver a retained snapshot before the generation swap completes.
                   else if (!this.destroyed && suffix === 'state' && message.payload.length <= 65_536)
                     retainedStates.set(controller.id, Buffer.from(message.payload));
@@ -399,7 +370,7 @@ export abstract class WagoSubscriptions extends WagoControllerEnrollment {
       subscriptions.forEach((subscription) => subscription.unsubscribe()),
     );
     this.networkSubscriptions.clear();
-    retainedStates.forEach((payload, controllerId) => this.diagnostics.ingest(controllerId, 'state', payload));
+    retainedStates.forEach((payload, controllerId) => this.values.ingest(controllerId, 'state', payload));
     this.unsubscribe();
     this.subscriptions.push(...replacements);
     this.controllersChanged();
@@ -466,19 +437,6 @@ export abstract class WagoSubscriptions extends WagoControllerEnrollment {
     this.subscriptionRebuild = rebuild.catch(() => undefined);
     return rebuild;
   }
-}
-
-/** A full bounded diagnostic cache must not disable permanent heartbeat checkpoints.
- * Other canonical rejections remain invalid and never use receipt time as liveness.
- */
-function acceptedCanonicalHeartbeat(
-  rawHeartbeat: Record<string, unknown>,
-  heartbeatAt: string | undefined,
-  lastHeartbeatAt: string | null | undefined,
-): boolean {
-  if (!validEnvelope(rawHeartbeat, Date.now()) || !heartbeatAt) return false;
-  const persistedHeartbeatAt = sourceTime(lastHeartbeatAt);
-  return persistedHeartbeatAt === null || (sourceTime(heartbeatAt) ?? 0) >= persistedHeartbeatAt;
 }
 
 function heartbeatMetadataChanged(controller: WagoController, heartbeat: WagoHeartbeat): boolean {

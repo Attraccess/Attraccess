@@ -1,0 +1,57 @@
+/** What a connection change needs from the request, and the MQTT login it gives the controller. */
+import { BadRequestException, ConflictException } from '@nestjs/common';
+import type { PluginContext } from '@attraccess/plugins-backend-sdk';
+import { isPrivateIpv4 } from '../../shared/private-address';
+import type { WagoController } from '../controllers/entity';
+import { controllerMqttIdentity } from '../controllers/removal';
+import type { WagoService } from '../controllers/service';
+import { commandTopic, configurationDesiredTopic, normalizeOperationalPrefix } from '../protocol/index';
+import { connectionEnvironment } from '../setup/environment';
+import type { ConnectionSettings } from './device-scripts';
+import type { ConnectionChangeRecord } from './model';
+
+export async function provisionConnection(
+  context: PluginContext,
+  wago: WagoService,
+  { hardwareId }: WagoController,
+  { renewed }: ConnectionChangeRecord,
+  broker: NonNullable<Awaited<ReturnType<PluginContext['getMqttServerConfig']>>>,
+): Promise<ConnectionSettings> {
+  const identity = controllerMqttIdentity(hardwareId);
+  const prefix = normalizeOperationalPrefix((await wago.getSettings()).operationalPrefix);
+  const credential = await context
+    .getMqttCredentialProvisioning()
+    .provision({
+      mqttServerId: broker.id,
+      identity,
+      username: identity,
+      vhost: '/',
+      topicPolicy: {
+        publish: [`${prefix}/v1/controllers/${hardwareId}/#`],
+        subscribe: [configurationDesiredTopic(prefix, hardwareId), commandTopic(prefix, hardwareId)],
+      },
+    })
+    .catch(() => null);
+  if (!credential || !('password' in credential))
+    throw new ConflictException('The MQTT server could not create a login for the controller.');
+  const { lines, caPem } = connectionEnvironment(broker, { username: identity, password: credential.password });
+  const own = 'WAGO_MQTT_USE_ENV_CREDENTIALS=true';
+  return {
+    environment: [...lines, own],
+    caPem: caPem ?? null,
+    ...(renewed ? { override: [...lines.filter((line) => /^WAGO_MQTT_(USERNAME|PASSWORD)=/.test(line)), own] } : {}),
+  };
+}
+
+export function connectionInput(body: unknown): { address: string; mqttServerId: number } {
+  const input = (body ?? {}) as Record<string, unknown>;
+  if (
+    Object.keys(input).some((key) => key !== 'address' && key !== 'mqttServerId') ||
+    typeof input.address !== 'string' ||
+    !isPrivateIpv4(input.address) ||
+    !Number.isSafeInteger(input.mqttServerId) ||
+    (input.mqttServerId as number) <= 0
+  )
+    throw new BadRequestException('Enter the IP address of the controller and an MQTT server.');
+  return { address: input.address, mqttServerId: input.mqttServerId as number };
+}
