@@ -120,6 +120,28 @@ export class SettingsStoreService {
     }
   }
 
+  /**
+   * {@link withLockedSecrets} for one plain setting: `change` gets the value as stored now and returns the new one
+   * (null removes it). The cache of the setting is dropped after the commit.
+   */
+  async changeLockedPlainSetting(
+    lock: SettingsLock,
+    parent: string,
+    key: string,
+    change: (value: string | null) => string | null,
+  ): Promise<void> {
+    if (!this.rows.withLock) throw new Error('These settings rows cannot take a lock');
+    try {
+      await this.rows.withLock(lock, async (rows) => {
+        const next = this.normalizeString(change(await rows.findValue(parent, key)));
+        if (next) await rows.upsertValue(parent, key, next);
+        else await rows.remove(parent, key);
+      });
+    } finally {
+      this.forget(parent, key);
+    }
+  }
+
   /** Drops the cached value, so the next read sees what another API node stored. */
   forget(parent: string, key: string): void {
     this.cache.delete(this.getCacheKey(parent, key));

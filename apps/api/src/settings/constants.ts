@@ -33,6 +33,8 @@ export const APP_KEYS = {
   /** JSON array of the license keys (encrypted). */
   licenseKeys: 'license_keys',
   defaultLanguage: 'default_language',
+  /** JSON array of the licensed modules an administrator switched off (plain). */
+  disabledLicenseModules: 'disabled_license_modules',
   /**
    * JSON array of TEST license keys (plain, not encrypted: they are worthless), written only by `pnpm serve --license`
    * (scripts/dev/dev-license.mts) and read only by development builds (src/license/test-licenses.gate.ts).

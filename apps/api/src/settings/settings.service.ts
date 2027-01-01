@@ -44,12 +44,14 @@ import { EventEmitter2 } from '@nestjs/event-emitter';
 import type { LicenseKeyCheck, StoredLicenseCheck } from './license-key-check';
 import {
   changeStoredLicenseKeys,
+  forgetLicenseSettings,
   readManagedLicenseKeyState,
   readDevelopmentLicenseKeySetting,
   readStoredLicenseKeys,
   writeManagedLicenseKeyState,
   type ManagedLicenseKeyState,
 } from './license-key-storage';
+import { changeLicenseModuleSwitch, readDisabledLicenseModules } from './license-module-storage';
 import { SETUP_ACCOUNT_STATS, SetupAccountStats } from './settings-rows.port';
 import { ServerSettingsService } from './server-settings.service';
 import { SettingsStoreService } from './settings-store.service';
@@ -70,17 +72,12 @@ import { randomBytes } from 'crypto';
 import { MetricsTogglesDto } from './dto/metrics-toggles.dto';
 
 import { UpdateMetricsTogglesDto } from './dto/update-metrics-toggles.dto';
-
 import { AuthRateLimitSettingsDto } from './dto/auth-rate-limit-settings.dto';
-
 import { MessagingRateLimitSettingsDto } from './dto/messaging-rate-limit-settings.dto';
-
 import { UpdateAuthRateLimitSettingsDto } from './dto/update-auth-rate-limit-settings.dto';
-
 import { UpdateMessagingRateLimitSettingsDto } from './dto/update-messaging-rate-limit-settings.dto';
 
 import { ResourceVisibilitySettingsDto } from './dto/resource-visibility-settings.dto';
-
 import { UpdateResourceVisibilitySettingsDto } from './dto/update-resource-visibility-settings.dto';
 
 export function parsePositiveInt(raw: string | null, fallback: number): number {
@@ -166,16 +163,19 @@ export class SettingsService {
     return readStoredLicenseKeys(this.settingsStore);
   }
 
-  /** Drops the cached license keys, manual and managed, so the next read sees what another API node stored. */
+  /** The licensed modules an administrator switched off. */
+  async getDisabledLicenseModules(): Promise<string[]> {
+    return readDisabledLicenseModules(this.settingsStore);
+  }
+
+  /** Switches one licensed module on or off; returns whether it was on before. */
+  async setLicenseModuleEnabled(module: string, enabled: boolean): Promise<boolean> {
+    return changeLicenseModuleSwitch(this.settingsStore, module, enabled);
+  }
+
+  /** Drops the cached license keys and module switches, so the next read sees what another API node stored. */
   forgetCachedLicenseKeys(): void {
-    for (const key of [
-      APP_KEYS.licenseKeys,
-      APP_KEYS.licenseKey,
-      APP_KEYS.managedLicenseKeys,
-      APP_KEYS.developmentLicenseKeys,
-    ]) {
-      this.settingsStore.forget(APP_PARENT, key);
-    }
+    forgetLicenseSettings(this.settingsStore);
   }
 
   /** The keys the license server manages (never touched by the manual key administration). */

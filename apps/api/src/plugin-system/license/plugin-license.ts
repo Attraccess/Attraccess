@@ -14,14 +14,19 @@ export const PluginLicenseDeclarationSchema = z
 export type PluginLicenseDeclaration = z.infer<typeof PluginLicenseDeclarationSchema>;
 
 /** What the host knows about the license at startup. `null` means it could not be determined. */
-export type PluginLicenseSnapshot = { valid: boolean; modules: string[] } | null;
+export type PluginLicenseSnapshot = { valid: boolean; modules: string[]; disabledModules?: string[] } | null;
 
 export function isLicenseGated(license: PluginLicenseDeclaration | undefined): boolean {
   return Boolean(license?.required || license?.modules?.length);
 }
 
 /** How the license falls short of a plugin's declaration: the modules it lacks (empty when only `required` fails). */
-export type PluginLicenseShortfall = { missingModules: string[]; message: string };
+export type PluginLicenseShortfall = {
+  missingModules: string[];
+  /** Those of `missingModules` that the license grants but an administrator switched off. */
+  disabledModules: string[];
+  message: string;
+};
 
 /**
  * Returns how the license fails the declaration, or null when it satisfies it (or nothing is declared). An unknown
@@ -36,15 +41,22 @@ export function licenseShortfall(
   const modules = license?.modules ?? [];
   if (modules.length > 0) {
     const missing = snapshot?.valid ? modules.filter((module) => !snapshot.modules.includes(module)) : modules;
-    return missing.length > 0
-      ? {
-          missingModules: missing,
-          message: `Requires license ${missing.length === 1 ? 'module' : 'modules'}: ${missing.join(', ')}`,
-        }
-      : null;
+    if (missing.length === 0) return null;
+    const disabled = missing.filter((module) => snapshot?.disabledModules?.includes(module));
+    const noun = (list: string[]) => (list.length === 1 ? 'module' : 'modules');
+    return {
+      missingModules: missing,
+      disabledModules: disabled,
+      message:
+        disabled.length === missing.length
+          ? `License ${noun(missing)} switched off in the settings: ${missing.join(', ')}`
+          : `Requires license ${noun(missing)}: ${missing.join(', ')}`,
+    };
   }
 
-  return snapshot?.valid ? null : { missingModules: [], message: 'Requires a valid Attraccess license' };
+  return snapshot?.valid
+    ? null
+    : { missingModules: [], disabledModules: [], message: 'Requires a valid Attraccess license' };
 }
 
 /** Returns why the license does not satisfy the declaration, or null when it does (or nothing is declared). */

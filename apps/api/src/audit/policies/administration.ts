@@ -3,6 +3,7 @@ import { EmailTemplateType, NETWORK_RESTRICTION_HEADER_NAME_PATTERN } from '@att
 import { valid, validRange } from 'semver';
 import type { AuthenticationMethod } from '@attraccess/application-models';
 import { DEVICE_PIN_SYSTEM_ACTIONS, type DevicePinAuditAction, devicePinRules } from './device-pin';
+import { licenseKeyFields, licenseModuleFields, managedLicenseKeyFields } from './license-fields';
 import { AUDIT_DOMAIN_NAME, isAuthenticationMethod } from './projection';
 import { PLUGIN_FAILURE_PHASES } from '../../plugin-system/runtime/boot-guard';
 
@@ -112,6 +113,7 @@ export const SETTING_KEYS = [
   'app.defaultLanguage',
   'app.licenseKeyConfigured',
   'app.licenseKeyChanged',
+  'app.disabledLicenseModules',
   'smtp.service',
   'smtp.host',
   'smtp.port',
@@ -218,21 +220,6 @@ export const pkg = {
   checkState: enumeration('up-to-date', 'available', 'blocked', 'failed'),
 };
 
-// Never the key itself: its fingerprint and kind only.
-const licenseKeyFields: Record<string, Check> = {
-  settingKey: enumeration('app.licenseKeys'),
-  licenseKeyId: (v: unknown) => typeof v === 'string' && /^[0-9a-f]{12}$/.test(v),
-  licenseKeyKind: enumeration('nonProfit', 'commercial'),
-};
-
-// A key the license server added or removed: the license's id and the key's fingerprint, never the key.
-const managedLicenseKeyFields: Record<string, Check> = {
-  ...licenseKeyFields,
-  settingKey: enumeration('app.managedLicenseKeys'),
-  licenseId: (v: unknown) => typeof v === 'string' && v.length > 0 && v.length <= 100,
-  origin: enumeration('license-server'),
-};
-
 export const rules: Record<string, { subject: string; fields: Record<string, Check> }> = {
   'settings.updated': { subject: 'setting', fields: settings },
   'settings.api_key.generated': {
@@ -243,6 +230,7 @@ export const rules: Record<string, { subject: string; fields: Record<string, Che
     subject: 'setting',
     fields: { settingKey: enumeration('metrics.apiKeyConfigured'), configured: flag },
   },
+  'settings.license_module.changed': { subject: 'setting', fields: licenseModuleFields },
   'settings.license_key.added': { subject: 'setting', fields: licenseKeyFields },
   'settings.license_key.removed': { subject: 'setting', fields: licenseKeyFields },
   'settings.managed_license_key.added': { subject: 'setting', fields: managedLicenseKeyFields },
@@ -409,6 +397,7 @@ export type AdministrationAuditAction =
   | 'settings.updated'
   | 'settings.api_key.generated'
   | 'settings.api_key.deleted'
+  | 'settings.license_module.changed'
   | 'settings.license_key.added'
   | 'settings.license_key.removed'
   | 'settings.managed_license_key.added'

@@ -29,7 +29,11 @@ export class PluginLicenseWatcher {
     let snapshot: PluginLicenseSnapshot;
     try {
       const data = await this.moduleRef.get(LicenseService, { strict: false }).getLicenseData();
-      snapshot = { valid: data.valid, modules: data.valid ? data.modules : [] };
+      snapshot = {
+        valid: data.valid,
+        modules: data.valid ? data.modules : [],
+        disabledModules: data.disabledModules,
+      };
       // AppModule.onModuleInit aborts startup when keys are stored and none of them verifies. Restarting into that
       // would take the API down, so keep running and let the admin correct the keys; the next startup applies them.
       // Removing every key is different: startup skips the check, so a restart is safe and unloads the plugins that
