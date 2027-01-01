@@ -1,6 +1,7 @@
 import { BadRequestException, ConflictException, Logger } from '@nestjs/common';
 import { ResourceMeteringSessionStatus, ResourceFlowNodeType } from '@attraccess/application-models';
 import type { ResourceMeterRecord, ResourceMeteringSessionRecord } from '@attraccess/application-models';
+import { licenseStub } from '../../license/license-stub.test-fixture';
 import { MeteringCatalog } from './metering-catalog';
 import { MeteringSegments } from './metering-segments';
 import { MeteringSettlement } from './metering-settlement';
@@ -112,7 +113,14 @@ describe('Metering services on a fake metering store', () => {
 
   describe('settlement', () => {
     const settlement = (waiveSession: jest.Mock, audit: { record: jest.Mock }) =>
-      new MeteringSettlement(store({ waiveSession }), {} as never, audit as never, {} as never, new Logger('test'));
+      new MeteringSettlement(
+        store({ waiveSession }),
+        {} as never,
+        audit as never,
+        {} as never,
+        new Logger('test'),
+        licenseStub().service,
+      );
 
     it('audits the waiver with the credits it gives up', async () => {
       const audit = { record: jest.fn().mockResolvedValue({}) };

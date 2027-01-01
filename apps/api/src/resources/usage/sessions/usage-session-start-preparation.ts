@@ -21,8 +21,7 @@ import { hookPrincipal } from '../pre-start/hook-principal';
 
 import { StartBlockedException } from '../pre-start/start-confirmation.errors';
 
-import { isBillingLicensed, unbilledPricing } from '../../../billing/billing-license';
-import { LicenseService } from '../../../license/license.service';
+import { unbilledPricing } from '../../../billing/billing-license';
 import { BillingService } from '../../../billing/charges/billing.service';
 
 import { ProjectsService } from '../../../projects/projects.service';
@@ -75,7 +74,6 @@ export class UsageSessionStartPreparation {
     private readonly billingService: BillingService,
     private readonly projectsService: ProjectsService,
     private readonly resourceFormsService: ResourceFormsService,
-    private readonly licenseService: LicenseService,
     // Optional: without the plugin system (unit-test modules) no capacity hook exists.
     @Optional() private readonly pluginHooks?: ReaderUiHooksService,
     @Optional() private readonly settings?: SettingsService,
@@ -99,7 +97,7 @@ export class UsageSessionStartPreparation {
     // connection while this one holds the lifecycle lock would starve the pool under parallel starts.
     const projectId =
       dto.projectId === undefined ? undefined : (await this.projectsService.findOneById(user.id, dto.projectId)).id;
-    const billing = await isBillingLicensed(this.licenseService);
+    const billing = await this.lifecycle.isBillingAvailable();
     return this.lifecycle
       .transaction(async (scope) => {
         const sessionLimit = await this.lifecycle.getSessionLimit(scope, resourceId);
@@ -313,7 +311,7 @@ export class UsageSessionStartPreparation {
     const resource = await this.sessions.findResource(resourceId);
     if (!resource) throw new ResourceNotFoundException(resourceId);
     // Without billing no meter is billed, so none can refuse a start.
-    if (resource.type !== ResourceType.Machine || !(await isBillingLicensed(this.licenseService))) return [];
+    if (resource.type !== ResourceType.Machine || !(await this.lifecycle.isBillingAvailable())) return [];
     return this.lifecycle.findMeterStartRefusals(resourceId);
   }
 

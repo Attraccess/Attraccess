@@ -72,12 +72,8 @@ export class MeteringSettlement {
     protected readonly liveNotifications: LiveNotificationsService,
     protected readonly logger: Logger,
     /** Late corrections wait while billing is missing; they stay pending and can be settled once it is back. */
-    private readonly license?: LicenseService,
+    private readonly license: LicenseService,
   ) {}
-
-  private async billingAvailable(): Promise<boolean> {
-    return !this.license || isBillingLicensed(this.license);
-  }
 
   async waive(resourceId: number, sessionId: string, initiatorId: number): Promise<ResourceMeteringSessionRecord> {
     const session = await this.store.waiveSession(resourceId, sessionId, new Date());
@@ -136,7 +132,7 @@ export class MeteringSettlement {
    * billed once, by the part it belongs to, and the session can only differ from an unsplit one by rounding.
    */
   async settleLate(sessionId: string, operationId: string, initiatorId: number): Promise<void> {
-    if (!(await this.billingAvailable())) return;
+    if (!(await isBillingLicensed(this.license))) return;
     await this.unitOfWork.run(async (scope) => {
       const session = await this.requireSession(sessionId, scope);
       if (session.status !== ResourceMeteringSessionStatus.Pending) return;
@@ -351,7 +347,7 @@ export class MeteringSettlement {
 
   /** The bill of an ended usage is completed and immutable: its share goes onto a correction, once. */
   async settleSegmentedLate(sessionId: string, initiatorId?: number): Promise<void> {
-    if (!(await this.billingAvailable())) return;
+    if (!(await isBillingLicensed(this.license))) return;
     await this.unitOfWork.run(async (scope) => {
       const session = await this.requireSession(sessionId, scope);
       if (session.status !== ResourceMeteringSessionStatus.Pending) return;
@@ -521,6 +517,16 @@ export class MeteringSettlement {
     );
   }
 
+  /** What a session consumed of a meter it may have shared, over its closed segments: its operations carry the counter. */
+  private async segmentedConsumption(context: TransactionContext, { usageId, meterId }: ResourceMeteringSessionRecord) {
+    const usage = await this.requireBillableUsage(usageId, context);
+    const segments = await this.store.findUsageSegments(meterId, usage, context);
+    return sessionShare(
+      segments.filter(({ status }) => status === 'closed'),
+      usageId,
+    ).quantity.toString();
+  }
+
   /** The readings of a session that is not billed are recorded, with nothing left to charge later. */
   private async recordUnbilled(
     context: TransactionContext,
@@ -535,7 +541,10 @@ export class MeteringSettlement {
       session.id,
       {
         status: ResourceMeteringSessionStatus.Settled,
-        consumedValue: operation?.totalValue ?? session.latestValue ?? '0',
+        consumedValue:
+          session.accounting === 'segmented'
+            ? await this.segmentedConsumption(context, session)
+            : (operation?.totalValue ?? session.latestValue ?? '0'),
         chargeCredits: 0,
         finalOperationId: operation?.id ?? null,
         failureReason: null,

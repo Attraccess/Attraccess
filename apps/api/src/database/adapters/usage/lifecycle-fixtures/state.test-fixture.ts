@@ -13,6 +13,7 @@ import type { DataSource } from 'typeorm';
 import { withoutIntegrityTriggers } from '../integrity-triggers.test-fixture';
 import { ResourceUsageService } from '../../../../resources/usage/sessions/resource-usage.service';
 import { ResourceOperatingIntervalService } from '../../../../resources/operating-intervals/resource-operating-interval.service';
+import type { licenseStub } from '../../../../license/license-stub.test-fixture';
 import { ExternalEffectFailureError } from '../../../../resources/flows/errors/external-effect-failure.error';
 export function createUsageLifecyclePersistenceAroundExternalFlowsFixture() {
   let source: DataSource;
@@ -44,6 +45,7 @@ export function createUsageLifecyclePersistenceAroundExternalFlowsFixture() {
   let maintenance: { hasActiveMaintenance: jest.Mock; canManageMaintenance: jest.Mock };
   let health: { isResourceUnhealthy: jest.Mock };
   let introducers: { canMaintain: jest.Mock; isIntroducer: jest.Mock };
+  let license: ReturnType<typeof licenseStub>;
 
   const draftItem = {
     name: 'Energy',
@@ -238,6 +240,12 @@ export function createUsageLifecyclePersistenceAroundExternalFlowsFixture() {
     },
     get draftItem() {
       return draftItem;
+    },
+    get license() {
+      return license;
+    },
+    set license(value: typeof license) {
+      license = value;
     },
     get maintenance() {
       return maintenance;

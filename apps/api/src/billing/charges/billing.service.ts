@@ -111,8 +111,8 @@ export class BillingService {
    * Whether the usage has a bill. Every running usage that started with billing has its pending one, so a running usage
    * without a bill started while billing was missing.
    */
-  public async hasUsageBill(usageId: number, context: BillingTransactionContext): Promise<boolean> {
-    return (await this.ledgerStore.findUsageTransaction(usageId, context)) !== null;
+  public hasUsageBill(usageId: number, context: BillingTransactionContext): Promise<boolean> {
+    return this.ledgerStore.hasUsageTransaction(usageId, context);
   }
 
   /** Removes the pending bill of a usage that ends without being charged because billing is missing. */

@@ -16,6 +16,7 @@ import { UsageSessionStartPreparation } from '../usage-session-start-preparation
 import { UsageSessionStarts } from '../usage-session-starts';
 import { UsageSessionExtensions } from '../../session-duration/usage-session-extensions';
 import { InMemoryDesiredStateStore } from '../../../../devices/testing/desired-state-store.test-fixture';
+import { licenseStub } from '../../../../license/license-stub.test-fixture';
 import { usagePersistenceFor } from '../../../../database/adapters/usage/usage-persistence.test-fixture';
 
 /**
@@ -48,7 +49,7 @@ export function composeResourceUsageService(
   audit: unknown,
   valkeyClient: unknown,
   metering?: unknown,
-  license: unknown = { verifyLicense: () => Promise.resolve() },
+  license: unknown = licenseStub().service,
   maintenanceRequests?: unknown,
 ): ResourceUsageService {
   const { unitOfWork, store, deadlines, endFailures } = usagePersistenceFor({ usage: resourceUsageRepository });
@@ -107,7 +108,6 @@ export function composeResourceUsageService(
     billingService as never,
     projectsService as never,
     resourceFormsService as never,
-    license as never,
   );
   const ends = new UsageSessionEnds(
     lifecycle,
@@ -148,7 +148,6 @@ export function composeResourceUsageService(
     lifecycle,
     projectChanges,
     billingService as never,
-    license as never,
     resourceFormsService as never,
     audit as never,
     notifications,

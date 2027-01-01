@@ -1,6 +1,6 @@
 import type { ResourceMaintenanceRecord } from '@attraccess/application-models';
 
-import { Inject, Injectable, Logger, BadRequestException, NotFoundException, Optional } from '@nestjs/common';
+import { Inject, Injectable, Logger, BadRequestException, NotFoundException } from '@nestjs/common';
 
 import { EventEmitter2 } from '@nestjs/event-emitter';
 
@@ -41,8 +41,7 @@ export class ResourceMaintenanceService {
     protected readonly rbacService: RbacService,
     @Inject(UNIT_OF_WORK)
     protected readonly unitOfWork: UnitOfWork,
-    @Optional()
-    protected readonly licenseService?: LicenseService,
+    protected readonly licenseService: LicenseService,
   ) {}
 
   protected readonly logger = new Logger(ResourceMaintenanceService.name);
@@ -51,8 +50,8 @@ export class ResourceMaintenanceService {
    * Without the maintenance module the stored maintenances block nothing and show nowhere. They stay as they are and
    * apply again once the module is back.
    */
-  async isAvailable(): Promise<boolean> {
-    return this.licenseService ? isMaintenanceLicensed(this.licenseService) : true;
+  isAvailable(): Promise<boolean> {
+    return isMaintenanceLicensed(this.licenseService);
   }
 
   /**

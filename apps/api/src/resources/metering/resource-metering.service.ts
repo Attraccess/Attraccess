@@ -75,8 +75,8 @@ export class ResourceMeteringService implements OnModuleInit {
     protected readonly flows: ResourceFlowsExecutorService,
     @Inject(AUDIT_RECORDER) protected readonly audit: AuditRecorder,
     liveNotifications: LiveNotificationsService,
+    license: LicenseService,
     @Optional() events?: EventEmitter2,
-    @Optional() license?: LicenseService,
   ) {
     this.catalog = new MeteringCatalog(this.store);
     this.readings = new MeteringReadings(this.store, this.unitOfWork, this.freshAfter, announceResourceData(events));

@@ -385,9 +385,9 @@ export class MeteringSegments {
 
   /**
    * The owner of a session switches its project: one reading closes the segment `session` is in, and `successor`
-   * takes its place in the next one. A billed meter that cannot be read refuses the switch and leaves `session` as
-   * it was. When a tracking-only meter cannot be read, `successor` takes that place in the open segment instead, so
-   * what is still unread is counted after the switch.
+   * takes its place in the next one. A meter that is billed after the switch and cannot be read refuses the switch and
+   * leaves `session` as it was. When a meter that only records from then on cannot be read, `successor` takes that
+   * place in the open segment instead, so what is still unread is counted after the switch.
    */
   async handOver(
     session: ResourceMeteringSessionRecord,
@@ -415,7 +415,8 @@ export class MeteringSegments {
       sleep,
     );
     if (final.status === 'ready') return final;
-    if (session.creditsPerUnit > 0) {
+    // The rate of the part to come, as in `handOverMeters`: the two differ where billing was missing for one of them.
+    if (successor.creditsPerUnit > 0) {
       await this.store.deleteSession(next.id);
     } else {
       // One person, one share: with both parts in the segment, the others would get less of it than without a switch.

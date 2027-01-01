@@ -3,7 +3,7 @@ import { isBillingLicensed } from '../billing-license';
 import { billingTransactionAuditEvent } from '../../audit/policies/billing';
 import { BillingTransactionRecord, BillingTransactionStatus } from '@attraccess/application-models';
 
-import { BadRequestException, Injectable, Optional, Logger, Inject } from '@nestjs/common';
+import { BadRequestException, Injectable, Logger, Inject } from '@nestjs/common';
 
 import { NotFoundError, SumUp } from '@sumup/sdk';
 
@@ -66,7 +66,7 @@ export class SumUpService {
     protected readonly cronTimer: CronTimer,
     protected readonly externalCallTimer: ExternalCallTimer,
     @Inject(AUDIT_RECORDER) protected readonly auditService: AuditRecorder,
-    @Optional() protected readonly licenseService?: LicenseService,
+    protected readonly licenseService: LicenseService,
   ) {}
 
   protected readonly logger = new Logger(SumUpService.name);
@@ -296,14 +296,7 @@ export class SumUpService {
   private async moveTopUp(transactionId: number, from: BillingTransactionStatus, to: BillingTransactionStatus) {
     const updated = await this.ledgerStore.updateTransactionStatus(transactionId, from, to);
     if (!updated) return false;
-    // A top-up begun before billing went missing is still settled, but nobody is told about it.
-    if (!this.licenseService || (await isBillingLicensed(this.licenseService))) {
-      bestEffortPush(
-        this.liveNotificationsService.notifyTransactionUpdate(updated),
-        this.logger,
-        `transaction ${updated.id}`,
-      );
-    }
+    // First: the status is stored, so nothing after it may keep the audit entry from being written.
     void this.auditService.record(
       billingTransactionAuditEvent({
         transactionId: updated.id,
@@ -314,7 +307,15 @@ export class SumUpService {
         source: 'sumup-topup',
       }),
     );
+    bestEffortPush(this.publishTopUp(updated), this.logger, `transaction ${updated.id}`);
     return true;
+  }
+
+  /** A top-up begun before billing went missing is still settled, but nobody is told about it. */
+  private async publishTopUp(updated: BillingTransactionRecord): Promise<void> {
+    if (await isBillingLicensed(this.licenseService)) {
+      await this.liveNotificationsService.notifyTransactionUpdate(updated);
+    }
   }
 
   /**

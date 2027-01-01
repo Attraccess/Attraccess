@@ -270,10 +270,11 @@ export class UsageLifecycle {
   async applyLifecycleDrafts(context: TransactionScope, attempt: UsageLifecycleAttempt): Promise<void> {
     try {
       // Billing items of a session that has no bill (it started without billing) are dropped.
-      const billingItems: typeof attempt.billingItems = [];
-      for (const item of attempt.billingItems) {
-        if (await this.billingService.hasUsageBill(item.usageId, context)) billingItems.push(item);
+      const billed = new Map<number, boolean>();
+      for (const { usageId } of attempt.billingItems) {
+        if (!billed.has(usageId)) billed.set(usageId, await this.billingService.hasUsageBill(usageId, context));
       }
+      const billingItems = attempt.billingItems.filter((item) => billed.get(item.usageId));
       await this.sessions.applyAttemptDrafts({ ...attempt, billingItems }, context);
     } catch (error) {
       if (error instanceof MissingBillingTransactionError || error instanceof FormImageUnavailableError) {

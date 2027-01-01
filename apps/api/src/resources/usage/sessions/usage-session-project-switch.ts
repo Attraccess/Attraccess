@@ -13,8 +13,7 @@ import type {
 import { Inject, Injectable } from '@nestjs/common';
 
 import { AUDIT_RECORDER, AuditRecorder } from '../../../audit/recorder/audit-event';
-import { isBillingLicensed, unbilledPricing } from '../../../billing/billing-license';
-import { LicenseService } from '../../../license/license.service';
+import { unbilledPricing } from '../../../billing/billing-license';
 import { BillingService } from '../../../billing/charges/billing.service';
 import type { TransactionScope } from '../../../database/unit-of-work';
 import { ResourceFormsService } from '../../forms/forms.service';
@@ -55,7 +54,6 @@ export class UsageSessionProjectSwitch {
     private readonly lifecycle: UsageLifecycle,
     private readonly changes: UsageSessionProjectChanges,
     private readonly billingService: BillingService,
-    private readonly licenseService: LicenseService,
     private readonly resourceFormsService: ResourceFormsService,
     @Inject(AUDIT_RECORDER) private readonly audit: AuditRecorder,
     private readonly notifications: UsageSessionNotifications,
@@ -77,7 +75,7 @@ export class UsageSessionProjectSwitch {
     { attemptId, auditOrigin, projectId }: ProjectChangeRun,
   ): Promise<UsageSession> {
     // Before any transaction, like the other reads that use a connection of their own.
-    const billing = await isBillingLicensed(this.licenseService);
+    const billing = await this.lifecycle.isBillingAvailable();
     const prepared = await this.prepare(resourceId, user, dto, projectId, attemptId, billing);
     const { previous, continuation, switchTime, formSubmissions } = prepared;
 

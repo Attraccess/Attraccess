@@ -36,6 +36,49 @@ export interface BillingConnection {
   mail: { sendResourceUsageBillingSummaryEmail: jest.Mock };
 }
 
+/** The real billing adapters and service on a connection. */
+export function createBillingConnection(source: DataSource): BillingConnection {
+  const unitOfWork = unitOfWorkFor(source);
+  const contexts = new TransactionContextResolver(source, unitOfWork);
+  const audited: BillingConnection['audited'] = [];
+  // Stands in for the audit store: when handed a transaction it writes a row that must commit or roll back with it.
+  const audit: AuditRecorder = {
+    record: async (event, scope) => {
+      audited.push({ operationId: event.operationId, inTransaction: Boolean(scope) });
+      await contexts
+        .manager(scope)
+        .getRepository(Setting)
+        .insert({ parent: 'audit-probe', key: `${event.operationId}-${audited.length}`, value: event.action });
+      return {} as never;
+    },
+  };
+  const ledger = new TypeOrmBillingLedgerStore(
+    source.getRepository(BillingTransaction),
+    source.getRepository(User),
+    audit,
+    contexts,
+  );
+  const configuration = new TypeOrmBillingConfigurationStore(
+    source.getRepository(Setting),
+    source.getRepository(ResourceBillingConfiguration),
+    contexts,
+  );
+  const credentials = new TypeOrmSumUpCredentialStore(source.getRepository(Setting), contexts);
+  const mail = { sendResourceUsageBillingSummaryEmail: jest.fn().mockResolvedValue(undefined) };
+  const service = new BillingService(
+    ledger,
+    configuration,
+    new LiveNotificationsService(ledger),
+    { getNodes: async () => [], getGlobalNodesOfFlowsWith: async () => [] } as never,
+    mail as never,
+    { emit: jest.fn() } as never,
+    { billingTransactionsTotal: { inc: jest.fn() }, billingTransactionAmount: { observe: jest.fn() } } as never,
+    audit,
+    unitOfWork,
+  );
+  return { source, unitOfWork, ledger, configuration, credentials, service, audited, mail };
+}
+
 /**
  * A PostgreSQL database built by the released migration track that any number of independent connections (own pools,
  * own unit of work) can open, so concurrency guarantees are tested across connections and not on one shared handle.
@@ -53,48 +96,7 @@ export async function createBillingDatabase() {
 
   const first = await openSource();
 
-  const connect = async (existing?: DataSource): Promise<BillingConnection> => {
-    const source = existing ?? (await openSource());
-    const unitOfWork = unitOfWorkFor(source);
-    const contexts = new TransactionContextResolver(source, unitOfWork);
-    const audited: BillingConnection['audited'] = [];
-    // Stands in for the audit store: when handed a transaction it writes a row that must commit or roll back with it.
-    const audit: AuditRecorder = {
-      record: async (event, scope) => {
-        audited.push({ operationId: event.operationId, inTransaction: Boolean(scope) });
-        await contexts
-          .manager(scope)
-          .getRepository(Setting)
-          .insert({ parent: 'audit-probe', key: `${event.operationId}-${audited.length}`, value: event.action });
-        return {} as never;
-      },
-    };
-    const ledger = new TypeOrmBillingLedgerStore(
-      source.getRepository(BillingTransaction),
-      source.getRepository(User),
-      audit,
-      contexts,
-    );
-    const configuration = new TypeOrmBillingConfigurationStore(
-      source.getRepository(Setting),
-      source.getRepository(ResourceBillingConfiguration),
-      contexts,
-    );
-    const credentials = new TypeOrmSumUpCredentialStore(source.getRepository(Setting), contexts);
-    const mail = { sendResourceUsageBillingSummaryEmail: jest.fn().mockResolvedValue(undefined) };
-    const service = new BillingService(
-      ledger,
-      configuration,
-      new LiveNotificationsService(ledger),
-      { getNodes: async () => [] } as never,
-      mail as never,
-      { emit: jest.fn() } as never,
-      { billingTransactionsTotal: { inc: jest.fn() }, billingTransactionAmount: { observe: jest.fn() } } as never,
-      audit,
-      unitOfWork,
-    );
-    return { source, unitOfWork, ledger, configuration, credentials, service, audited, mail };
-  };
+  const connect = async (existing?: DataSource) => createBillingConnection(existing ?? (await openSource()));
 
   const seed = async (source: DataSource, name = 'member') => {
     const user = await source.getRepository(User).save({ username: name, email: `${name}@example.test` });

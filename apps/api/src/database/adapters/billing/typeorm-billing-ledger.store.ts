@@ -37,6 +37,21 @@ import { findRelations } from '../find-options';
 /** The line the billing factor adds to a bill; it is no charge of its own. */
 const BILLING_FACTOR_ITEM = 'BILLING_FACTOR';
 
+/**
+ * SQL: the usage `part` has a price or a bill. One with neither started while billing was missing, so the parts after
+ * it are not rounded with it.
+ */
+const MAY_BE_BILLED = `NOT (
+  "part"."creditsPerUsage" IS NOT DISTINCT FROM 0
+  AND "part"."sessionDurationCreditsPerMinute" IS NOT DISTINCT FROM 0
+  AND "part"."operatingDurationCreditsPerMinute" IS NOT DISTINCT FROM 0
+  AND NOT EXISTS (
+    SELECT 1 FROM jsonb_array_elements(COALESCE("part"."meterRates", '[]'::jsonb)) "meter"
+    WHERE ("meter"->>'creditsPerUnit')::numeric > 0
+  )
+  AND NOT EXISTS (SELECT 1 FROM "billing_transaction" "own" WHERE "own"."resourceUsageId" = "part"."id")
+)`;
+
 const DETAIL_RELATIONS = ['initiator', 'resourceUsage', 'resourceUsage.resource', 'refundOf', 'items'];
 
 @Injectable()
@@ -134,25 +149,15 @@ export class TypeOrmBillingLedgerStore implements BillingLedgerStore {
       .manager(context)
       .query(
         `WITH RECURSIVE "chain" AS (
-           SELECT "id", "previousUsageId", "startTime", "attributedOperatingDurationInMinutes",
-                  "projectSwitchCharging", 1 AS "depth"
-           FROM "resource_usage" WHERE "id" = $1
+           SELECT "part"."id", "part"."previousUsageId", "part"."startTime",
+                  "part"."attributedOperatingDurationInMinutes", "part"."projectSwitchCharging", 1 AS "depth"
+           FROM "resource_usage" "part" WHERE "part"."id" = $1 AND ${MAY_BE_BILLED}
            UNION ALL
            SELECT "part"."id", "part"."previousUsageId", "part"."startTime",
                   "part"."attributedOperatingDurationInMinutes", "part"."projectSwitchCharging", "chain"."depth" + 1
            FROM "resource_usage" "part"
            JOIN "chain" ON "part"."id" = "chain"."previousUsageId"
-           WHERE "chain"."projectSwitchCharging" = $2
-             -- A part without any price (billing was missing when it started) is not rounded with.
-             AND NOT (
-               "part"."creditsPerUsage" IS NOT DISTINCT FROM 0
-               AND "part"."sessionDurationCreditsPerMinute" IS NOT DISTINCT FROM 0
-               AND "part"."operatingDurationCreditsPerMinute" IS NOT DISTINCT FROM 0
-               AND NOT EXISTS (
-                 SELECT 1 FROM jsonb_array_elements(COALESCE("part"."meterRates", '[]'::jsonb)) "meter"
-                 WHERE ("meter"->>'creditsPerUnit')::numeric > 0
-               )
-             )
+           WHERE "chain"."projectSwitchCharging" = $2 AND ${MAY_BE_BILLED}
          )
          SELECT "chain"."startTime", "chain"."attributedOperatingDurationInMinutes", "chain"."projectSwitchCharging",
            (SELECT COALESCE(SUM("item"."unitPrice" * "item"."quantity"), 0)::text
@@ -202,6 +207,10 @@ export class TypeOrmBillingLedgerStore implements BillingLedgerStore {
       relations: { items: true },
     });
     return row ? toTransactionRecord(row) : null;
+  }
+
+  hasUsageTransaction(usageId: number, context?: BillingTransactionContext): Promise<boolean> {
+    return this.contexts.manager(context).existsBy(BillingTransaction, { resourceUsageId: usageId });
   }
 
   async insertTransaction(
