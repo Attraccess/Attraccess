@@ -33,7 +33,7 @@ describe('the checks before a controller is erased', () => {
   });
 
   it('refuses a controller whose SSH access cannot be secured', () => {
-    expect(run(`command() { test "$3" != setsid && test "$2" != setsid; }\n${SSH_ACCESS_PREFLIGHT}`)).toBe(
+    expect(run(`command() { test "$3" != passwd && test "$2" != passwd; }\n${SSH_ACCESS_PREFLIGHT}`)).toBe(
       'controller-tools',
     );
   });

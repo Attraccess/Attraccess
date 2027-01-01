@@ -56,7 +56,7 @@ set -e
 test "$checked" = 0 || fail ${code}`;
 
 /** What securing SSH access at the end of a setup needs. */
-export const SSH_ACCESS_PREFLIGHT = `command -v passwd setsid
+export const SSH_ACCESS_PREFLIGHT = `command -v passwd
 test -f /etc/dropbear/dropbear.conf`;
 
 /** Read-only checks on an untouched controller: identity, rights, tools, storage and the MQTT server. */

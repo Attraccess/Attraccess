@@ -10,7 +10,7 @@ home=$(awk -F: '$1 == "root" { print $6; exit }' "$root/etc/passwd")
 test -n "$home" && test -d "$root$home" || fail login-rights
 keys="$root$home/.ssh/authorized_keys"
 policy="$root/etc/dropbear/dropbear.conf"
-test -f "$policy" && test -x "$root/etc/init.d/dropbear" && command -v setsid >/dev/null || fail controller-tools
+test -f "$policy" && test -x "$root/etc/init.d/dropbear" || fail controller-tools
 
 mkdir -p "$root$home/.ssh"
 chmod 0700 "$root$home/.ssh"
@@ -24,5 +24,8 @@ printf '%s\n%s\n' "$password" "$password" | passwd root >/dev/null 2>&1
 chmod 0644 "$policy.next"
 mv "$policy.next" "$policy"
 sync
-# Detached and last: the restart ends this session.
-setsid nohup sh -c "sleep 2; $root/etc/init.d/dropbear restart" </dev/null >/dev/null 2>&1 &
+# Detached and last: the restart ends this session. Not every firmware has setsid.
+detach=
+if command -v setsid >/dev/null 2>&1; then detach=setsid; fi
+# shellcheck disable=SC2086 # empty means no extra word
+nohup $detach sh -c "sleep 2; $root/etc/init.d/dropbear restart" </dev/null >/dev/null 2>&1 &
