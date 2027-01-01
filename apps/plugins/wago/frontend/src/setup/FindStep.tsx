@@ -1,12 +1,14 @@
 import { Button, SelectableCardList, StatusAlert } from '@attraccess/plugins-frontend-ui';
-import { Form, Input, Label, Spinner, TextField, Description, FieldError } from '@heroui/react';
+import { Form } from '@heroui/react';
 import { useEffect, useRef, useState } from 'react';
 import { isPrivateIpv4 } from '../../../shared/private-address';
 import { useDiscoveryQuery } from '../api/queries';
 import { useWagoTranslations } from '../i18n';
+import { AddressField } from './AddressField';
 import { ControllerPicture } from './ControllerPicture';
 import { NothingFound } from './NothingFound';
 import { RangeForm } from './RangeForm';
+import { SearchStatus } from './SearchStatus';
 import { UnfinishedSetups } from './UnfinishedSetups';
 
 interface FindStepProps {
@@ -22,7 +24,6 @@ export function FindStep({ takeFocus, onSelect, onOpen, onCancel }: FindStepProp
   const { t } = useWagoTranslations();
   const [range, setRange] = useState('');
   const [address, setAddress] = useState<string | null>(null);
-  const [left, setLeft] = useState(false);
   const [selected, setSelected] = useState<string | null>(null);
   const discovery = useDiscoveryQuery(range);
   const found = discovery.data?.controllers ?? [];
@@ -59,15 +60,7 @@ export function FindStep({ takeFocus, onSelect, onOpen, onCancel }: FindStepProp
         tabIndex={-1}
         className={nothing ? 'wg:sr-only' : 'wg:flex wg:items-center wg:gap-3 wg:outline-none'}
       >
-        {searching && (
-          <>
-            <Spinner size="sm" aria-hidden />
-            {t('setup.find.searching')}
-          </>
-        )}
-        {searched && found.length === 0 && t('setup.none.title')}
-        {searched && found.length === 1 && t('setup.find.found.one')}
-        {searched && found.length > 1 && t('setup.find.found.many', { count: found.length })}
+        <SearchStatus searching={searching} found={searched ? found.length : null} />
       </div>
       {nothing ? (
         <NothingFound onEnterAddress={() => setAddress('')} onSearchAgain={searchAgain} />
@@ -117,22 +110,7 @@ export function FindStep({ takeFocus, onSelect, onOpen, onCancel }: FindStepProp
           if (target) onSelect(target);
         }}
       >
-        {address !== null && (
-          <TextField
-            autoFocus
-            className="wg:max-w-sm"
-            value={address}
-            onChange={setAddress}
-            onBlur={() => setLeft(true)}
-            onKeyDown={(event) => event.key === 'Enter' && setLeft(true)}
-            isInvalid={!!typed && !isPrivateIpv4(typed) && (left || typed.length > 6)}
-          >
-            <Label>{t('setup.find.address')}</Label>
-            <Input />
-            <Description>{t('setup.find.addressHint')}</Description>
-            <FieldError>{t('setup.find.addressError')}</FieldError>
-          </TextField>
-        )}
+        {address !== null && <AddressField value={address} onChange={setAddress} />}
         {!nothing && (
           <div className="wg:flex wg:flex-wrap wg:gap-2">
             {address === null && (
