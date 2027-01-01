@@ -1,400 +1,244 @@
 import '@testing-library/jest-dom/vitest';
 import React from 'react';
-import { render, screen, waitFor, act } from '@testing-library/react';
+import { useTranslationState } from '@attraccess/plugins-frontend-ui';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { VerifyEmail } from './index';
-import { MemoryRouter, Routes, Route } from 'react-router-dom';
-import { QueryClient, QueryClientProvider, useMutation } from '@tanstack/react-query';
-import { ToastProvider } from '../../components/toastProvider';
+import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import { onlineManager, QueryClient, QueryClientProvider, useMutation, useQuery } from '@tanstack/react-query';
 import { Providers } from '@attraccess/ui';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { VerifyEmail } from './index';
+import { refusal } from '../../test-utils/linkPage';
 import en from './en.json';
 import de from './de.json';
-import { viewportHeightClasses } from '../../test-utils/helpers';
 
-const verifyMutateMock = vi.fn();
-const resendMutateMock = vi.fn();
-const locale = vi.hoisted(() => ({ current: 'en' }));
-const pending = vi.hoisted(() => ({ verify: false, resend: false }));
-const mutationMode = vi.hoisted(() => ({ reactive: false }));
-let verifyOnError: ((error: unknown) => void) | undefined;
-let verifyOnSuccess: (() => void) | undefined;
-let resendOnSuccess: (() => void) | undefined;
-let resendOnError: ((error: unknown) => void) | undefined;
+const api = vi.hoisted(() => ({ verify: vi.fn(), resend: vi.fn(), signedIn: false }));
 
-vi.mock('@attraccess/plugins-frontend-ui', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@attraccess/plugins-frontend-ui')>()),
-  ...(await (async () => {
-    const actual = await vi.importActual<typeof import('@attraccess/plugins-frontend-ui')>(
-      '@attraccess/plugins-frontend-ui',
-    );
-    return {
-      ...actual,
-      useTranslations: (locales: Record<string, Record<string, unknown>>) => {
-        const translations = locales[locale.current];
-        const lookup = (key: string) =>
-          key
-            .split('.')
-            .reduce<unknown>(
-              (value, part) =>
-                value && typeof value === 'object' ? (value as Record<string, unknown>)[part] : undefined,
-              translations,
-            );
-        const t = (key: string, data: Record<string, unknown> = {}) =>
-          String(lookup(key) ?? key).replace(/{{(\w+)}}/g, (_match, name: string) => String(data[name]));
-        const tExists = (key: string) => lookup(key) !== undefined;
-        return { t, tExists };
-      },
-    };
-  })()),
+vi.mock('../../hooks/useAuth', () => ({ useAuth: () => ({ isAuthenticated: api.signedIn }) }));
+vi.mock('@attraccess/react-query-client', async (original) => ({
+  ...(await original<typeof import('@attraccess/react-query-client')>()),
+  useVerifyEmail: (_key: unknown, options: object) => useMutation({ mutationFn: api.verify, ...options }),
+  useResendVerificationEmail: (_key: unknown, options: object) => useMutation({ mutationFn: api.resend, ...options }),
 }));
 
-vi.mock('@attraccess/react-query-client', () => ({
-  useVerifyEmail: (_mutationKey: unknown, options: { onSuccess?: () => void; onError?: (e: unknown) => void }) => {
-    verifyOnSuccess = options?.onSuccess;
-    verifyOnError = options?.onError;
-    const mutation = useMutation({
-      mutationFn: async (variables: { requestBody: { token: string; email: string } }) => verifyMutateMock(variables),
-      ...options,
-    });
-    return mutationMode.reactive ? mutation : { mutate: verifyMutateMock, isPending: pending.verify };
-  },
-  useResendVerificationEmail: (
-    _mutationKey: unknown,
-    options: { onSuccess?: () => void; onError?: (e: unknown) => void },
-  ) => {
-    resendOnSuccess = options?.onSuccess;
-    resendOnError = options?.onError;
-    return { mutate: resendMutateMock, isPending: pending.resend };
-  },
-  useGetCurrentKey: 'useGetCurrentKey',
-  ApiError: class ApiError extends Error {},
-}));
+const DEAD = 'This link no longer works';
+const SETUP_KEY = ['GetFirstTimeSetupStatus'];
 
-function renderWithRoute(initialEntry: string, strict = false) {
-  const queryClient = new QueryClient({
-    defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
+/** Stands for the sign-in page, which redirects to the setup wizard on the setup status it finds. */
+function SignInPage() {
+  const { data } = useQuery({
+    queryKey: SETUP_KEY,
+    queryFn: () => new Promise<{ available: boolean }>(() => undefined),
+    staleTime: Infinity,
   });
-  const content = (
-    <QueryClientProvider client={queryClient}>
-      <MemoryRouter initialEntries={[initialEntry]}>
-        <Providers>
-          <ToastProvider>
-            <Routes>
-              <Route path="/verify-email" element={<VerifyEmail />} />
-              <Route path="/" element={<h1>Sign-in destination</h1>} />
-            </Routes>
-          </ToastProvider>
-        </Providers>
-      </MemoryRouter>
-    </QueryClientProvider>
-  );
-  return render(strict ? <React.StrictMode>{content}</React.StrictMode> : content);
+  return <h1>{data?.available ? 'setup wizard' : 'sign-in page'}</h1>;
 }
 
+function open(search = 'email=alex%40example.test&token=secret') {
+  const queryClient = new QueryClient({ defaultOptions: { mutations: { retry: false } } });
+  queryClient.setQueryData(SETUP_KEY, { available: true });
+  render(
+    <React.StrictMode>
+      <QueryClientProvider client={queryClient}>
+        <MemoryRouter initialEntries={[`/verify-email?${search}`]}>
+          <Providers>
+            <Routes>
+              <Route path="/verify-email" element={<VerifyEmail />} />
+              <Route path="/" element={<SignInPage />} />
+            </Routes>
+          </Providers>
+        </MemoryRouter>
+      </QueryClientProvider>
+    </React.StrictMode>,
+  );
+}
+
+const heading = () => screen.getAllByRole('heading', { level: 1 }).map((h1) => h1.textContent);
+
+beforeEach(() => {
+  api.verify.mockReset().mockResolvedValue({ message: 'ok' });
+  api.resend.mockReset().mockResolvedValue({ message: 'OK' });
+  api.signedIn = false;
+});
+
+afterEach(() => {
+  useTranslationState.getState().setLanguage('en');
+  onlineManager.setOnline(true);
+  cleanup();
+});
+
 describe('VerifyEmail', () => {
-  beforeEach(() => {
-    mutationMode.reactive = false;
-    verifyMutateMock.mockReset();
-    resendMutateMock.mockReset();
-    verifyOnError = undefined;
-    verifyOnSuccess = undefined;
-    resendOnSuccess = undefined;
-    locale.current = 'en';
-    pending.verify = false;
-    pending.resend = false;
+  it('confirms once on opening and leads to the sign-in page, not to a cached setup wizard', async () => {
+    open();
+
+    await userEvent.setup().click(await screen.findByRole('button', { name: 'Go to sign in' }));
+
+    expect(screen.getByRole('heading', { name: 'sign-in page' })).toBeInTheDocument();
+    expect(api.verify).toHaveBeenCalledTimes(1);
+    expect(api.verify.mock.calls[0][0]).toEqual({ body: { token: 'secret', email: 'alex@example.test' } });
   });
 
-  it('keeps explicit retry available after a failed initial verification in StrictMode', async () => {
-    mutationMode.reactive = true;
-    verifyMutateMock.mockRejectedValue(new Error('expired'));
-    const user = userEvent.setup();
-    renderWithRoute('/verify-email?email=test%40example.com&token=expired', true);
+  it('leads to the sign-in page also when the answer to the confirmation got lost', async () => {
+    api.verify.mockRejectedValue(new TypeError('Failed to fetch'));
+    open();
 
-    const retry = await screen.findByRole('button', { name: 'Verify email again' });
-    await waitFor(() => expect(retry).toBeEnabled());
-    expect(verifyMutateMock).toHaveBeenCalledTimes(1);
+    await userEvent.setup().click(await screen.findByRole('button', { name: 'Go to sign in' }));
 
-    await user.click(retry);
-    await waitFor(() => expect(retry).toBeEnabled());
-    expect(verifyMutateMock).toHaveBeenCalledTimes(2);
-    expect(verifyMutateMock).toHaveBeenLastCalledWith({ body: { token: 'expired', email: 'test@example.com' } });
+    expect(screen.getByRole('heading', { name: 'sign-in page' })).toBeInTheDocument();
   });
 
-  it('calls verifyEmail mutation with token and email from URL params', async () => {
-    renderWithRoute('/verify-email?email=test%40example.com&token=abc123');
+  it.each(['UserEmailInvalidVerificationTokenException', 'UserEmailVerificationTokenExpiredException'])(
+    'shows the common display without a retry after %s',
+    async (message) => {
+      api.verify.mockRejectedValue(refusal(401, message));
+      open();
 
-    await waitFor(() =>
-      expect(verifyMutateMock).toHaveBeenCalledWith({ body: { token: 'abc123', email: 'test@example.com' } }),
-    );
-  });
-
-  it('shows success card after successful verification', async () => {
-    renderWithRoute('/verify-email?email=test%40example.com&token=abc123');
-    act(() => verifyOnSuccess?.());
-
-    await waitFor(() => {
-      expect(screen.getByText(en.success.title)).toBeInTheDocument();
+      expect(await screen.findByText(en.deadLink.advice)).toBeInTheDocument();
+      expect(heading()).toEqual([DEAD]);
       expect(screen.getByRole('button', { name: 'Go to sign in' })).toBeInTheDocument();
-    });
-  });
+      expect(screen.getByLabelText(en.resend.emailLabel)).toHaveValue('alex@example.test');
+      expect(screen.queryByRole('button', { name: 'Try again' })).not.toBeInTheDocument();
+      expect(document.body).not.toHaveTextContent(/verification failed/i);
 
-  it('renders the success state without a viewport-height wrapper so the page can scroll', async () => {
-    const { container } = renderWithRoute('/verify-email?email=test%40example.com&token=abc123');
-    act(() => verifyOnSuccess?.());
-
-    await screen.findByRole('button', { name: 'Go to sign in' });
-    expect(viewportHeightClasses(container)).toEqual([]);
-  });
-
-  it('renders the error state without a viewport-height wrapper so the page can scroll', async () => {
-    const { container } = renderWithRoute('/verify-email?email=test%40example.com&token=expired');
-    act(() => verifyOnError?.(new Error('expired')));
-
-    await screen.findByText(en.error.title);
-    expect(viewportHeightClasses(container)).toEqual([]);
-  });
-
-  it('shows error card and resend form when verification fails', async () => {
-    renderWithRoute('/verify-email?email=test%40example.com&token=expired');
-    act(() => verifyOnError?.(new Error('expired')));
-
-    await waitFor(() => {
-      expect(screen.getByText(en.error.title)).toBeInTheDocument();
-      expect(screen.getByText(en.resend.prompt)).toBeInTheDocument();
-      expect(screen.getByTestId('resend-email-input')).toBeInTheDocument();
-      expect(screen.getByRole('button', { name: 'Resend verification email' })).toBeInTheDocument();
-    });
-  });
-
-  it('does not automatically repeat a failed verification and retries only on button press', async () => {
-    const user = userEvent.setup();
-    renderWithRoute('/verify-email?email=test%40example.com&token=expired');
-    await waitFor(() => expect(verifyMutateMock).toHaveBeenCalledTimes(1));
-
-    act(() => verifyOnError?.(new Error('expired')));
-
-    await waitFor(() => {
-      expect(screen.getByRole('button', { name: 'Verify email again' })).toBeEnabled();
-    });
-    expect(verifyMutateMock).toHaveBeenCalledTimes(1);
-
-    await user.click(screen.getByRole('button', { name: 'Verify email again' }));
-    expect(verifyMutateMock).toHaveBeenCalledTimes(2);
-    expect(verifyMutateMock).toHaveBeenLastCalledWith({ body: { token: 'expired', email: 'test@example.com' } });
-  });
-
-  it.each([
-    ['en', 'Go to sign in', 'Back to sign in'],
-    ['de', 'Zur Anmeldung', 'Zurück zur Anmeldung'],
-  ] as const)(
-    'navigates from %s verification success and failure to sign in',
-    async (language, successLabel, errorLabel) => {
-      locale.current = language;
-      const user = userEvent.setup();
-      const successView = renderWithRoute('/verify-email?email=test%40example.com&token=abc123');
-      act(() => verifyOnSuccess?.());
-      await user.click(await screen.findByRole('button', { name: successLabel }));
-      expect(screen.getByRole('heading', { name: 'Sign-in destination' })).toBeInTheDocument();
-      successView.unmount();
-
-      renderWithRoute('/verify-email?email=test%40example.com&token=expired');
-      act(() => verifyOnError?.(new Error('expired')));
-      await user.click(await screen.findByRole('button', { name: errorLabel }));
-      expect(screen.getByRole('heading', { name: 'Sign-in destination' })).toBeInTheDocument();
+      await userEvent.setup().click(screen.getByRole('button', { name: en.resend.button }));
+      expect(await screen.findByRole('status')).toHaveTextContent(en.resend.successMessage);
+      expect(api.resend.mock.calls[0][0]).toEqual({ body: { email: 'alex@example.test' } });
     },
   );
 
-  it('pre-fills email from URL in the resend input', async () => {
-    renderWithRoute('/verify-email?email=prefilled%40example.com&token=bad');
-    act(() => verifyOnError?.(new Error('bad')));
+  it.each(['', 'email=alex%40example.test', 'token=secret'])(
+    'shows the incomplete link "%s" without a request',
+    (search) => {
+      open(search);
 
-    await waitFor(() => {
-      expect(screen.getByLabelText(en.resend.emailLabel)).toHaveValue('prefilled@example.com');
-    });
-  });
-
-  it('calls resend mutation when resend button is clicked', async () => {
-    const user = userEvent.setup();
-    renderWithRoute('/verify-email?email=test%40example.com&token=bad');
-    act(() => verifyOnError?.(new Error('bad')));
-
-    await waitFor(() => {
-      expect(screen.getByTestId('resend-verification-button')).toBeInTheDocument();
-    });
-
-    await user.click(screen.getByTestId('resend-verification-button'));
-
-    expect(resendMutateMock).toHaveBeenCalledWith({ body: { email: 'test@example.com' } });
-  });
-
-  it.each([
-    ['en', 'Link requested', 'If an account with that email exists'],
-    ['de', 'Link angefordert', 'Wenn ein Konto mit dieser E-Mail-Adresse existiert'],
-  ] as const)('answers a resend neutrally in %s', async (language, title, message) => {
-    locale.current = language;
-    const user = userEvent.setup();
-    renderWithRoute('/verify-email?email=test%40example.com&token=bad');
-    act(() => verifyOnError?.(new Error('bad')));
-
-    await waitFor(() => {
-      expect(screen.getByTestId('resend-verification-button')).toBeInTheDocument();
-    });
-
-    await user.click(screen.getByTestId('resend-verification-button'));
-    act(() => resendOnSuccess?.());
-
-    await waitFor(() => {
-      expect(screen.getByRole('status')).toHaveTextContent(title);
-      expect(screen.getByRole('status')).toHaveTextContent(message);
-    });
-  });
-
-  it.each([
-    ['en', 'Too many attempts. Please wait 42 seconds before trying again.'],
-    ['de', 'Zu viele Versuche. Bitte warten Sie 42 Sekunden, bevor Sie es erneut versuchen.'],
-  ] as const)('translates the rate limit of a resend in %s', async (language, message) => {
-    locale.current = language;
-    renderWithRoute('/verify-email');
-    await screen.findByTestId('resend-verification-button');
-
-    const error = Object.assign(new Error('x'), { body: { message: 'TooManyAuthAttempts', retryAfterSeconds: 42 } });
-    act(() => resendOnError?.(error));
-
-    expect(screen.getByText(message)).toBeInTheDocument();
-  });
-
-  it.each(['/verify-email', '/verify-email?email=test%40example.com', '/verify-email?token=abc'])(
-    'shows the invalid-link error instead of loading forever for %s',
-    async (url) => {
-      renderWithRoute(url);
-
-      await waitFor(() => {
-        expect(screen.getByText(en.apiErrors.invalidLink)).toBeInTheDocument();
-      });
-      expect(verifyMutateMock).not.toHaveBeenCalled();
+      expect(heading()).toEqual([DEAD]);
+      expect(api.verify).not.toHaveBeenCalled();
     },
   );
 
-  it('offers no verify retry for an incomplete link and shows a failed resend error next to it', async () => {
+  it('only sends a new link to a valid address, and shows a failed request beside the field', async () => {
+    api.resend.mockRejectedValue(refusal(429, 'TooManyAuthAttempts', { retryAfterSeconds: 42 }));
+    open('');
     const user = userEvent.setup();
-    renderWithRoute('/verify-email');
-
-    await waitFor(() => {
-      expect(screen.getByText(en.apiErrors.invalidLink)).toBeInTheDocument();
-    });
-    expect(screen.queryByRole('button', { name: 'Verify email again' })).toBeNull();
-
-    act(() => resendOnError?.(new Error('down')));
-    expect(screen.getByText(en.apiErrors.unexpectedError)).toBeInTheDocument();
-    expect(screen.getByText(en.apiErrors.invalidLink)).toBeInTheDocument();
-
-    await user.type(screen.getByTestId('resend-email-input'), 'a');
-    expect(screen.queryByText(en.apiErrors.unexpectedError)).toBeNull();
-
-    act(() => resendOnSuccess?.());
-    expect(screen.getByText(en.resend.successTitle)).toBeInTheDocument();
-    expect(screen.queryByText(en.apiErrors.unexpectedError)).toBeNull();
-  });
-
-  it('renders German verification and resend controls with descriptive names', async () => {
-    locale.current = 'de';
-    renderWithRoute('/verify-email?email=test%40example.com&token=bad');
-    act(() => verifyOnError?.(new Error('bad')));
-
-    await waitFor(() => {
-      expect(screen.getByRole('button', { name: 'E-Mail erneut verifizieren' })).toBeInTheDocument();
-      expect(screen.getByRole('button', { name: 'Zurück zur Anmeldung' })).toBeInTheDocument();
-      expect(screen.getByLabelText(de.resend.emailLabel)).toBeInTheDocument();
-      expect(screen.getByRole('button', { name: 'Verifizierungsmail erneut senden' })).toBeInTheDocument();
-    });
-  });
-
-  it('allows editing the prefilled resend address and gates invalid input', async () => {
-    const user = userEvent.setup();
-    renderWithRoute('/verify-email?email=test%40example.com&token=bad');
-    act(() => verifyOnError?.(new Error('bad')));
-    const input = await screen.findByLabelText(en.resend.emailLabel);
-    const resend = screen.getByRole('button', { name: 'Resend verification email' });
-
-    await user.clear(input);
-    expect(input).toHaveValue('');
-    expect(resend).toBeDisabled();
-    await user.type(input, 'invalid');
-    expect(input).toHaveValue('invalid');
-    expect(resend).toBeDisabled();
-    await user.clear(input);
-    await user.type(input, 'replacement@example.com');
-    await user.click(resend);
-    expect(resendMutateMock).toHaveBeenCalledWith({ body: { email: 'replacement@example.com' } });
-  });
-
-  it('disables resend button when email format is invalid', async () => {
-    renderWithRoute('/verify-email?email=not-an-email&token=bad');
-    act(() => verifyOnError?.(new Error('bad')));
-
-    await waitFor(() => {
-      expect(screen.getByTestId('resend-verification-button')).toBeInTheDocument();
-    });
-
-    expect(screen.getByTestId('resend-verification-button')).toBeDisabled();
-  });
-
-  it('trims surrounding whitespace before submitting the resend request', async () => {
-    const user = userEvent.setup();
-    renderWithRoute('/verify-email?email=%20%20spaced%40example.com%20%20&token=bad');
-    act(() => verifyOnError?.(new Error('bad')));
-
-    await waitFor(() => {
-      expect(screen.getByTestId('resend-verification-button')).toBeInTheDocument();
-    });
-
-    await user.click(screen.getByTestId('resend-verification-button'));
-
-    expect(resendMutateMock).toHaveBeenCalledWith({ body: { email: 'spaced@example.com' } });
-  });
-
-  it('hides resend form and shows success alert after resend succeeds (replaces form)', async () => {
-    const user = userEvent.setup();
-    renderWithRoute('/verify-email?email=test%40example.com&token=bad');
-    act(() => verifyOnError?.(new Error('bad')));
-
-    await waitFor(() => {
-      expect(screen.getByTestId('resend-verification-button')).toBeInTheDocument();
-    });
-
-    expect(screen.queryByTestId('resend-success-alert')).not.toBeInTheDocument();
-
-    await user.click(screen.getByTestId('resend-verification-button'));
-    act(() => resendOnSuccess?.());
-
-    await waitFor(() => {
-      expect(screen.getByTestId('resend-success-alert')).toBeInTheDocument();
-      expect(screen.queryByTestId('resend-verification-button')).not.toBeInTheDocument();
-    });
-  });
-
-  it.each([
-    ['en', 'Resend verification email'],
-    ['de', 'Verifizierungsmail erneut senden'],
-  ] as const)('keeps the %s resend action named while pending', async (language, label) => {
-    locale.current = language;
-    pending.resend = true;
-    renderWithRoute('/verify-email?email=test%40example.com&token=bad');
-    act(() => verifyOnError?.(new Error('bad')));
-
-    const button = await screen.findByRole('button', { name: label });
+    const button = screen.getByRole('button', { name: en.resend.button });
     expect(button).toBeDisabled();
+
+    await user.type(screen.getByLabelText(en.resend.emailLabel), ' alex@example.test ');
+    await user.click(button);
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('wait 42 seconds');
+    expect(api.resend.mock.calls[0][0]).toEqual({ body: { email: 'alex@example.test' } });
+    expect(heading()).toEqual([DEAD]);
   });
 
-  it.each(['en', 'de'] as const)('shows the verification pending state in %s', async (language) => {
-    locale.current = language;
-    pending.verify = true;
-    renderWithRoute('/verify-email?email=test%40example.com&token=abc123');
+  it.each([
+    ['a network error', new TypeError('Failed to fetch'), /server could not be reached/],
+    ['a server error', refusal(500, 'Internal'), /server could not be reached/],
+    ['the rate limit', refusal(429, 'TooManyAuthAttempts', { retryAfterSeconds: 42 }), /wait 42 seconds/],
+    ['a refused website', refusal(403, 'This website is not approved to make changes'), /at its usual address/],
+  ])('offers to try the same link again after %s', async (_case, error, message) => {
+    api.verify.mockRejectedValueOnce(error);
+    open();
 
-    expect(await screen.findByText(language === 'en' ? 'Loading...' : 'Wird geladen…')).toBeInTheDocument();
-    await waitFor(() =>
-      expect(verifyMutateMock).toHaveBeenCalledWith({ body: { token: 'abc123', email: 'test@example.com' } }),
-    );
+    expect(await screen.findByText(message)).toBeInTheDocument();
+    expect(heading()).toEqual([en.title]);
+
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Try again' }));
+    expect(await screen.findByText(en.success.message)).toBeInTheDocument();
+    expect(api.verify).toHaveBeenCalledTimes(2);
+  });
+
+  it('sends the new link on Enter, once, and moves the focus to the answer', async () => {
+    open('');
+    const user = userEvent.setup();
+
+    await user.type(screen.getByLabelText(en.resend.emailLabel), 'alex@example.test{Enter}{Enter}');
+
+    const answer = await screen.findByRole('status');
+    expect(api.resend).toHaveBeenCalledTimes(1);
+    expect(answer.parentElement).toHaveFocus();
+  });
+
+  it('sends one request when the form is submitted twice before the next render', async () => {
+    api.resend.mockReturnValue(new Promise(() => undefined));
+    api.verify.mockRejectedValue(refusal(401, 'UserEmailInvalidVerificationTokenException'));
+    open();
+    const form = (await screen.findByLabelText(en.resend.emailLabel)).closest('form') as HTMLFormElement;
+
+    act(() => {
+      fireEvent.submit(form);
+      fireEvent.submit(form);
+    });
+
+    await waitFor(() => expect(api.resend).toHaveBeenCalled());
+    expect(api.resend).toHaveBeenCalledTimes(1);
+  });
+
+  it('sends nothing to a cut-off address from the link until it is corrected', async () => {
+    open('email=alex%40exam');
+    const user = userEvent.setup();
+    const field = screen.getByLabelText(en.resend.emailLabel);
+    expect(field).toHaveValue('alex@exam');
+    expect(screen.getByRole('button', { name: en.resend.button })).toBeDisabled();
+
+    await user.type(field, '{Enter}');
+    expect(api.resend).not.toHaveBeenCalled();
+
+    await user.type(field, 'ple.test{Enter}');
+    expect(api.resend.mock.calls[0][0]).toEqual({ body: { email: 'alex@example.test' } });
+  });
+
+  it('takes the failure away when the address is edited', async () => {
+    api.resend.mockRejectedValue(refusal(500, 'Internal'));
+    open('email=alex%40example.test');
+    const user = userEvent.setup();
+    await user.type(screen.getByLabelText(en.resend.emailLabel), '{Enter}');
+    expect(await screen.findByRole('alert')).toBeInTheDocument();
+
+    await user.type(screen.getByLabelText(en.resend.emailLabel), 'x');
+
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
+  it('does not blame the server for an address it refuses', async () => {
+    api.resend.mockRejectedValue(refusal(400, 'email must be an email'));
+    open('');
+
+    await userEvent.setup().type(screen.getByLabelText(en.resend.emailLabel), 'a@b.c{Enter}');
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(/was not accepted/);
+    expect(screen.getByRole('alert')).not.toHaveTextContent(/could not be reached/);
+  });
+
+  it('names no waiting time when a 429 comes without one', async () => {
+    api.verify.mockRejectedValue(refusal(429, 'Too Many Requests'));
+    open();
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Please wait a while before trying again.');
+  });
+
+  it('tries while offline instead of spinning until the browser is back', async () => {
+    onlineManager.setOnline(false);
+    api.verify.mockRejectedValue(new TypeError('Failed to fetch'));
+    open();
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(/server could not be reached/);
+    expect(screen.getByRole('heading', { level: 1 })).toHaveFocus();
+  });
+
+  it('does not tell a signed-in visitor to sign in', async () => {
+    api.signedIn = true;
+    open();
+
+    expect(await screen.findByText(en.success.messageSignedIn)).toBeInTheDocument();
+    expect(screen.queryByText(en.success.message)).not.toBeInTheDocument();
+  });
+
+  it('speaks German', async () => {
+    useTranslationState.getState().setLanguage('de');
+    open();
+
+    expect(await screen.findByText(de.success.message)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Zur Anmeldung' })).toBeInTheDocument();
   });
 });

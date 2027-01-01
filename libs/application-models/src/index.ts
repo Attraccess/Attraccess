@@ -99,3 +99,4 @@ export * from './lib/scada';
 export * from './lib/list-sort';
 export * from './lib/user-summary';
 export * from './lib/simple-flow';
+export * from './lib/smtp-failure';

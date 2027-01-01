@@ -1,22 +1,20 @@
 import { StatusAlert } from '@attraccess/plugins-frontend-ui';
-import { Label, ProgressBar } from '@heroui/react';
 import { useEffect, useState } from 'react';
-import { getRootRecoveryPassword, restoreManagedAccess, retryManagedAccess, retryRuntimeUpdate } from '../api/client';
+import { getRootRecoveryPassword, retryManagedAccess, retryRuntimeUpdate, type WagoController } from '../api/client';
 import { useWagoTranslations } from '../i18n';
-import runtimeMessages from '../managed-runtime.en.json';
 import { RuntimeRecoveryControls, type RuntimeRecoveryAction } from './RuntimeRecoveryControls';
 import { RuntimeUpdateDetailsAlert } from './RuntimeUpdateDetailsAlert';
 import { RuntimeUpdatePhaseLabel } from './RuntimeUpdatePhaseLabel';
 import { RuntimeUpdateProgress } from './RuntimeUpdateProgress';
 import { RuntimeUpdateSummary } from './RuntimeUpdateSummary';
 import { useRuntimeFailureMessages } from './useRuntimeFailureMessages';
-import { useRuntimeStatus, type ManagedAccessTarget } from './useRuntimeStatus';
+import { useRuntimeStatus } from './useRuntimeStatus';
 
-export function RuntimeUpdateDetails({ target }: { target: ManagedAccessTarget }) {
-  const { t, tBackendMessage } = useWagoTranslations();
+export function RuntimeUpdateDetails({ controller }: { controller: WagoController }) {
+  const { t } = useWagoTranslations();
   const { failureMessage, errorMessage } = useRuntimeFailureMessages();
-  const controllerId = 'controller' in target ? target.controller.id : null;
-  const query = useRuntimeStatus(target);
+  const controllerId = controller.id;
+  const query = useRuntimeStatus(controller);
   const status = query.data;
   // Recovery state stays here: a status-query error unmounts RuntimeRecoveryControls, but a running
   // restore or retry must stay pending and its failure must still show once the status returns.
@@ -38,9 +36,6 @@ export function RuntimeUpdateDetails({ target }: { target: ManagedAccessTarget }
     }
   }, [query.isError, lifetime]);
 
-  const setupMessage = (reason: string) =>
-    t(`runtimeManagement.setup.${Object.hasOwn(runtimeMessages.setup, reason) ? reason : 'unknown'}`);
-
   const action = async (kind: RuntimeRecoveryAction) => {
     const sessionId = status?.sessionId;
     if (!sessionId) return;
@@ -53,8 +48,7 @@ export function RuntimeUpdateDetails({ target }: { target: ManagedAccessTarget }
         if (lifetime.active && lifetime.recoveryExpanded && lifetime.recoveryGeneration === generation)
           setPassword(result.password);
       } else {
-        if (kind === 'runtime' && controllerId) await retryRuntimeUpdate(controllerId);
-        else if (kind === 'restore') await restoreManagedAccess(sessionId);
+        if (kind === 'runtime') await retryRuntimeUpdate(controllerId);
         else await retryManagedAccess(sessionId);
         if (lifetime.active) await query.refetch();
       }
@@ -64,14 +58,13 @@ export function RuntimeUpdateDetails({ target }: { target: ManagedAccessTarget }
       if (lifetime.active) setPending(false);
     }
   };
-  const summary =
-    'controller' in target ? (
-      <RuntimeUpdateSummary
-        controller={target.controller}
-        status={query.isError ? undefined : status}
-        unavailable={query.isError}
-      />
-    ) : null;
+  const summary = (
+    <RuntimeUpdateSummary
+      controller={controller}
+      status={query.isError ? undefined : status}
+      unavailable={query.isError}
+    />
+  );
 
   if (query.isError)
     return (
@@ -84,7 +77,7 @@ export function RuntimeUpdateDetails({ target }: { target: ManagedAccessTarget }
         </StatusAlert>
       </>
     );
-  if (!status) return summary ?? <p role="status">{t('runtimeManagement.loading')}</p>;
+  if (!status) return summary;
   if (status.management === 'reenrol_required')
     return (
       <>
@@ -101,37 +94,16 @@ export function RuntimeUpdateDetails({ target }: { target: ManagedAccessTarget }
       <p>
         {t('runtimeManagement.managementLabel')} <strong>{t(`runtimeManagement.states.${status.management}`)}</strong>
       </p>
-      {status.management === 'verified' &&
-        status.managementSetup &&
-        (status.managementSetup.state === 'running' ? (
-          <ProgressBar isIndeterminate size="sm">
-            <Label>{setupMessage(status.managementSetup.reason)}</Label>
-            <ProgressBar.Track>
-              <ProgressBar.Fill />
-            </ProgressBar.Track>
-          </ProgressBar>
-        ) : (
-          <p role="status">{setupMessage(status.managementSetup.reason)}</p>
-        ))}
-      {status.managementFailure && (
-        <StatusAlert status="warning" title={t('runtimeManagement.lastSetupFailure')}>
-          {tBackendMessage(status.managementFailure)}
-        </StatusAlert>
-      )}
       {status.blocker && <p role="alert">{failureMessage(status.blocker)}</p>}
       <p>
         {t('runtimeManagement.updateLabel')}{' '}
         <strong>
-          <RuntimeUpdatePhaseLabel
-            status={status}
-            connectivity={'controller' in target ? target.controller.connectivity : undefined}
-          />
+          <RuntimeUpdatePhaseLabel status={status} connectivity={controller.connectivity} />
         </strong>
       </p>
       {status.update && <RuntimeUpdateProgress update={status.update} />}
       <RuntimeRecoveryControls
         status={status}
-        controllerId={controllerId}
         password={password}
         pending={pending}
         onAction={(kind) => void action(kind)}

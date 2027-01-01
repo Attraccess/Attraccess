@@ -181,6 +181,7 @@ it('shows the auto-logoff countdown and explicit sign-out only for authenticated
   );
   expect(state.countdown).toHaveBeenLastCalledWith(null);
   expect(screen.queryByRole('button', { name: 'signOut' })).toBeNull();
+  expect(screen.getAllByRole('button', { name: 'Theme' })).toHaveLength(1);
   expect(screen.getByText('Screensaver enabled')).toBeTruthy();
   expect(screen.queryByRole('progressbar')).toBeNull();
 });

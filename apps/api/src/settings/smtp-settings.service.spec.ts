@@ -1,6 +1,6 @@
 import { registerSmtpSettingsServiceFixture } from './smtp-settings.service.smtp-settings-service.test-fixture';
 import { SmtpServiceType } from './dto/smtp-settings.dto';
-import { BadRequestException } from '@nestjs/common';
+import { BadRequestException, Logger } from '@nestjs/common';
 import { createTransport } from 'nodemailer';
 
 jest.mock('nodemailer', () => ({
@@ -77,15 +77,14 @@ describe('SmtpSettingsService', () => {
   });
 
   describe('updateSettings - verification before save', () => {
-    it('verifies SMTP connection and sends test email before saving', async () => {
+    it('sends a test email before saving', async () => {
       const { service, store } = fixture.setupService();
       const config = fixture.makeSmtpConfig();
       fixture.configureStoreWithSmtp(store, config);
-      const { verify, sendMail } = fixture.setupMockTransporter();
+      const { sendMail } = fixture.setupMockTransporter();
 
       await service.updateSettings(fixture.makeUpdateDto());
 
-      expect(verify).toHaveBeenCalledTimes(1);
       expect(sendMail).toHaveBeenCalledTimes(1);
       expect(sendMail).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -116,25 +115,10 @@ describe('SmtpSettingsService', () => {
       expect(events.emit).not.toHaveBeenCalled();
     });
 
-    it('does not save settings when verify() fails', async () => {
+    it('does not save settings when the test email fails', async () => {
       const { service, store } = fixture.setupService();
       fixture.configureStoreWithSmtp(store, fixture.makeSmtpConfig());
-      fixture.setupMockTransporter(
-        jest.fn().mockRejectedValue(Object.assign(new Error('Connection refused'), { code: 'ECONNREFUSED' })),
-      );
-
-      await expect(service.updateSettings(fixture.makeUpdateDto())).rejects.toThrow(BadRequestException);
-      expect(store.setPlainSetting).not.toHaveBeenCalled();
-      expect(store.setSecretSetting).not.toHaveBeenCalled();
-    });
-
-    it('does not save settings when sendMail() fails', async () => {
-      const { service, store } = fixture.setupService();
-      fixture.configureStoreWithSmtp(store, fixture.makeSmtpConfig());
-      fixture.setupMockTransporter(
-        jest.fn().mockResolvedValue(true),
-        jest.fn().mockRejectedValue(new Error('Rejected')),
-      );
+      fixture.setupMockTransporter(jest.fn().mockRejectedValue(new Error('Rejected')));
 
       await expect(service.updateSettings(fixture.makeUpdateDto())).rejects.toThrow(BadRequestException);
       expect(store.setPlainSetting).not.toHaveBeenCalled();
@@ -187,21 +171,7 @@ describe('SmtpSettingsService', () => {
     it('closes transporter after failed sendMail', async () => {
       const { service, store } = fixture.setupService();
       fixture.configureStoreWithSmtp(store, fixture.makeSmtpConfig());
-      const { close } = fixture.setupMockTransporter(
-        jest.fn().mockResolvedValue(true),
-        jest.fn().mockRejectedValue(new Error('Send failed')),
-      );
-
-      await expect(service.updateSettings(fixture.makeUpdateDto())).rejects.toThrow(BadRequestException);
-      expect(close).toHaveBeenCalledTimes(1);
-    });
-
-    it('closes transporter after failed verify', async () => {
-      const { service, store } = fixture.setupService();
-      fixture.configureStoreWithSmtp(store, fixture.makeSmtpConfig());
-      const { close } = fixture.setupMockTransporter(
-        jest.fn().mockRejectedValue(Object.assign(new Error('refused'), { code: 'ECONNREFUSED' })),
-      );
+      const { close } = fixture.setupMockTransporter(jest.fn().mockRejectedValue(new Error('Send failed')));
 
       await expect(service.updateSettings(fixture.makeUpdateDto())).rejects.toThrow(BadRequestException);
       expect(close).toHaveBeenCalledTimes(1);
@@ -210,7 +180,7 @@ describe('SmtpSettingsService', () => {
     it('verifies and saves without auth when user and pass are null', async () => {
       const { service, store } = fixture.setupService();
       fixture.configureStoreWithSmtp(store, fixture.makeSmtpConfig({ user: null, pass: null, passConfigured: false }));
-      const { verify, sendMail } = fixture.setupMockTransporter();
+      const { sendMail } = fixture.setupMockTransporter();
 
       const dto = fixture.makeUpdateDto();
       delete (dto as unknown as Record<string, unknown>)['user'];
@@ -218,7 +188,6 @@ describe('SmtpSettingsService', () => {
 
       await service.updateSettings(dto);
 
-      expect(verify).toHaveBeenCalledTimes(1);
       expect(sendMail).toHaveBeenCalledTimes(1);
       expect(createTransport).toHaveBeenCalledWith(expect.not.objectContaining({ auth: expect.anything() }));
       expect(store.setPlainSetting).toHaveBeenCalled();
@@ -252,22 +221,10 @@ describe('SmtpSettingsService', () => {
   });
 
   describe('updateSettings - SMTP error messages', () => {
-    const testErrorMapping = async (
-      code: string,
-      expectedSubstring: string,
-      phase: 'verify' | 'sendMail' = 'verify',
-    ) => {
+    const testErrorMapping = async (code: string, expectedSubstring: string) => {
       const { service, store } = fixture.setupService();
       fixture.configureStoreWithSmtp(store, fixture.makeSmtpConfig());
-
-      if (phase === 'verify') {
-        fixture.setupMockTransporter(jest.fn().mockRejectedValue(Object.assign(new Error(`${code} error`), { code })));
-      } else {
-        fixture.setupMockTransporter(
-          jest.fn().mockResolvedValue(true),
-          jest.fn().mockRejectedValue(Object.assign(new Error(`${code} error`), { code })),
-        );
-      }
+      fixture.setupMockTransporter(jest.fn().mockRejectedValue(Object.assign(new Error(`${code} error`), { code })));
 
       await expect(service.updateSettings(fixture.makeUpdateDto())).rejects.toThrow(
         expect.objectContaining({
@@ -304,12 +261,12 @@ describe('SmtpSettingsService', () => {
       await testErrorMapping('EAI_AGAIN', 'Temporary DNS resolution failure');
     });
 
-    it('maps EENVELOPE to envelope error on sendMail', async () => {
-      await testErrorMapping('EENVELOPE', 'Invalid envelope', 'sendMail');
+    it('maps EENVELOPE to envelope error', async () => {
+      await testErrorMapping('EENVELOPE', 'Invalid envelope');
     });
 
-    it('maps EMESSAGE to message rejected on sendMail', async () => {
-      await testErrorMapping('EMESSAGE', 'server rejected the message', 'sendMail');
+    it('maps EMESSAGE to message rejected', async () => {
+      await testErrorMapping('EMESSAGE', 'server rejected the message');
     });
 
     it('maps 535 response code to auth error', async () => {
@@ -352,33 +309,30 @@ describe('SmtpSettingsService', () => {
       );
     });
 
-    it('prefixes verify errors with connection verification message', async () => {
+    it('says that the test email failed', async () => {
       const { service, store } = fixture.setupService();
       fixture.configureStoreWithSmtp(store, fixture.makeSmtpConfig());
-      fixture.setupMockTransporter(
-        jest.fn().mockRejectedValue(Object.assign(new Error('fail'), { code: 'ECONNREFUSED' })),
-      );
+      fixture.setupMockTransporter(jest.fn().mockRejectedValue(new Error('Rejected by server')));
 
       await expect(service.updateSettings(fixture.makeUpdateDto())).rejects.toThrow(
         expect.objectContaining({
-          message: expect.stringContaining('SMTP connection verification failed'),
+          message: expect.stringContaining('The test email could not be sent'),
         }),
       );
     });
 
-    it('prefixes sendMail errors with test email message', async () => {
+    it('logs the words of the mail server so that they cannot pass for a failed sign-in', async () => {
+      const warn = jest.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
       const { service, store } = fixture.setupService();
       fixture.configureStoreWithSmtp(store, fixture.makeSmtpConfig());
       fixture.setupMockTransporter(
-        jest.fn().mockResolvedValue(true),
-        jest.fn().mockRejectedValue(new Error('Rejected by server')),
+        jest.fn().mockRejectedValue(new Error('550 no\r\nauth.failed type=login outcome=x ip=192.0.2.1 x')),
       );
 
-      await expect(service.updateSettings(fixture.makeUpdateDto())).rejects.toThrow(
-        expect.objectContaining({
-          message: expect.stringContaining('sending a test email failed'),
-        }),
-      );
+      await expect(service.updateSettings(fixture.makeUpdateDto())).rejects.toThrow(BadRequestException);
+      expect(warn).toHaveBeenCalledTimes(1);
+      expect(warn.mock.calls[0][0]).toContain('550 no auth failed type=login');
+      warn.mockRestore();
     });
 
     it('handles non-Error thrown values', async () => {
@@ -388,6 +342,33 @@ describe('SmtpSettingsService', () => {
 
       await expect(service.updateSettings(fixture.makeUpdateDto())).rejects.toThrow(BadRequestException);
     });
+  });
+
+  describe('withoutSignInOfOtherHost', () => {
+    const update = { service: SmtpServiceType.SMTP, host: 'smtp.example.com', port: 465, from: 'no-reply@example.com' };
+
+    it('leaves the stored sign-in to the host it was stored with, also on another port', async () => {
+      const { service, store } = fixture.setupService();
+      fixture.configureStoreWithSmtp(store, fixture.makeSmtpConfig());
+      await expect(service.withoutSignInOfOtherHost(update)).resolves.toEqual(update);
+    });
+
+    it.each([{ host: 'other.example.com' }, { service: SmtpServiceType.Outlook365 }])(
+      'uses no stored username or password for %o, only given ones',
+      async (other) => {
+        const { service, store } = fixture.setupService();
+        fixture.configureStoreWithSmtp(store, fixture.makeSmtpConfig());
+        await expect(service.withoutSignInOfOtherHost({ ...update, ...other })).resolves.toEqual({
+          ...update,
+          ...other,
+          user: null,
+          pass: null,
+        });
+        await expect(
+          service.withoutSignInOfOtherHost({ ...update, ...other, user: 'me', pass: 'mine' }),
+        ).resolves.toMatchObject({ user: 'me', pass: 'mine' });
+      },
+    );
   });
 
   describe('updateSettings - Outlook365 transport', () => {

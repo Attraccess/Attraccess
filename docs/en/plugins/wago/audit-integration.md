@@ -123,7 +123,6 @@ currently retained history.
 
 | Route                                                   | Action                             | Success boundary                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
 | ------------------------------------------------------- | ---------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `POST controllers/:id/claim`                            | `wago.claim`                       | Existing `claim` service resolves after credential dispatch; does not assert controller acknowledgement.                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
 | `DELETE controllers/:id`                                | `wago.unclaim`                     | Existing `remove` resolves after revocation/removal. With `?force=true` the action is `wago.forced_unclaim`; a normal removal succeeds only after the device cleanup. Later commissioning-history cleanup failure does not erase successful unclaim.                                                                                                                                                                                                                                                                                                        |
 | `POST controllers/:id/removal/manual-revocation`        | `wago.manual_revocation_confirmed` | Body `{ credentialsRevoked: true, credentials: [{ mqttServerId, username }], force?: boolean }`; any other body is `400`. The same removal as `DELETE`, with the operator's confirmation that the listed broker credentials were revoked by hand. It covers exactly those credentials: if removal needs another one revoked by hand, it answers `409` and changes nothing. Records this action instead of `unclaim`/`forced_unclaim`, with the detail `removal`: `cleanup` or `force`. Automatic providers still revoke their credentials. Not an MCP tool. |
 | `POST controllers/:id/configuration/publish`            | `wago.publication`                 | Existing publication resolves; completion includes returned `revision`. Does not assert controller application.                                                                                                                                                                                                                                                                                                                                                                                                                                             |
@@ -168,15 +167,15 @@ Repeated attempt/finish calls on the same handle emit at most one attempt and
 one terminal event; the first terminal call wins. Finishing implicitly awaits
 the attempt. The handle is process-local, not persisted correlation state.
 
-| Operation owner                       | Action and required integration data                                                                                                                                                                                                                                                                                                                                                                              |
-| ------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Commissioning automatic claim         | Call `claim` lifecycle around the actual automatic claim, carrying the authenticated initiating principal through the session/job. The existing service-internal call bypasses the HTTP claim hook. Never synthesize an actor from controller data.                                                                                                                                                               |
-| Credential rotation/manual enrollment | `credential_rotation` / `manual_credential_fallback`; begin with persisted controller ID and authenticated principal, finish only after actual rotation/fallback completion. A `Promise<void>` operation needs no completion projector. Never pass provisioned credentials or manual instructions.                                                                                                                |
-| Forced publication                    | `forced_publication`, recorded only when the publication had flow impacts that the user confirmed; otherwise the action is `publication`. The operation returns `WagoRevisionAuditResult` (`{ revision: number }`).                                                                                                                                                                                               |
-| Rejection acknowledgement             | `rejection_acknowledgement`; begin with `{ revision }`, finish when the operator acknowledgement is persisted. This is an authenticated operator action, not a raw MQTT rejection/telemetry callback.                                                                                                                                                                                                             |
-| Preset apply/reapply                  | Select `preset_application` or `preset_reapplication` from actual persisted provenance under the configuration lock. Return `WagoPresetAuditResult` (`presetId`, `channelId`, `before`, `after`) and project those fields.                                                                                                                                                                                        |
-| Hardware Profile create/change        | `profile_creation` / `profile_change`; return `WagoProfileAuditResult` (`profileId: string`, `profileVersion: number`, `before`, `after`). Capture identity from the validated profile embedded in `snapshot.modbus.profiles` at the owning configuration draft/publication persistence boundary, not a separate profile record or a local preview.                                                               |
-| Manual command                        | `manual_command`; allocate the real command UUID before `begin`, pass `{ channelId, operation, commandId }`, and finish with a result from `WagoManualCommandAuditResult`. For dispatch-only semantics use `dispatched`; for acknowledgement semantics wait for `acknowledged`, `rejected`, `timeout`, or `transport_failure`. The last three finish as `failed`. Never record command values or broker payloads. |
+| Operation owner                | Action and required integration data                                                                                                                                                                                                                                                                                                                                                                              |
+| ------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Controller setup               | The setup runs the `claim` lifecycle around its claim, against the real controller ID and with the person who started the setup, whose principal is stored with the setup record. There is no HTTP route for a claim. Never synthesize an actor from controller data.                                                                                                                                             |
+| Credential rotation            | `credential_rotation`; begin with persisted controller ID and authenticated principal, finish only after actual rotation completion. A `Promise<void>` operation needs no completion projector. Never pass provisioned credentials or manual instructions.                                                                                                                                                        |
+| Forced publication             | `forced_publication`, recorded only when the publication had flow impacts that the user confirmed; otherwise the action is `publication`. The operation returns `WagoRevisionAuditResult` (`{ revision: number }`).                                                                                                                                                                                               |
+| Rejection acknowledgement      | `rejection_acknowledgement`; begin with `{ revision }`, finish when the operator acknowledgement is persisted. This is an authenticated operator action, not a raw MQTT rejection/telemetry callback.                                                                                                                                                                                                             |
+| Preset apply/reapply           | Select `preset_application` or `preset_reapplication` from actual persisted provenance under the configuration lock. Return `WagoPresetAuditResult` (`presetId`, `channelId`, `before`, `after`) and project those fields.                                                                                                                                                                                        |
+| Hardware Profile create/change | `profile_creation` / `profile_change`; return `WagoProfileAuditResult` (`profileId: string`, `profileVersion: number`, `before`, `after`). Capture identity from the validated profile embedded in `snapshot.modbus.profiles` at the owning configuration draft/publication persistence boundary, not a separate profile record or a local preview.                                                               |
+| Manual command                 | `manual_command`; allocate the real command UUID before `begin`, pass `{ channelId, operation, commandId }`, and finish with a result from `WagoManualCommandAuditResult`. For dispatch-only semantics use `dispatched`; for acknowledgement semantics wait for `acknowledged`, `rejected`, `timeout`, or `transport_failure`. The last three finish as `failed`. Never record command values or broker payloads. |
 
 `before` and `after` use `WagoAuditSummary`: only `physicalPointCount` and
 `logicalChannelCount`. Compute both within the owner’s mutation lock from the
@@ -233,24 +232,22 @@ validation under the configuration lock. Rollback emits one lifecycle with sourc
 and resulting revision. Validated custom Modbus profile creates/changes are audited
 at explicit draft persistence. Rejection acknowledgement emits its lifecycle after
 validation under the configuration lock; an already acknowledged revision is a
-no-op. Rotation, manual-credential-fallback completion and manual-command HTTP
-operations remain absent on integration `491054ab`. Flow-node commands are not
+no-op. Credential rotation and manual commands record their own lifecycle with the
+authenticated HTTP principal. Flow-node commands are not
 automatically classified as manual commands.
 
-### Commissioning stack composition
+### Setup and removal
 
-Commissioning PR #1817 at `f136365b` emits through the same host bridge. Its
-`auditCommissioning` helper uses `wago.commissioning` subjects (the persisted
-session ID) for `wago.commissioning.install`, `recover`, `security_inspect`,
-`security_review`, `security_apply`, `security_recover`, `platform_inspect`,
-`platform_activate` and `platform_recover`. Details are empty.
-Automatic claim instead emits `wago.claim` against the real `wago.controller` ID.
-The authenticated initiating principal is persisted in commissioning sessions;
-legacy sessions without a valid initiator must not invent one.
+The controller setup emits through the same host bridge with the subject type `wago.commissioning` (the setup record's
+ID): `wago.commissioning.setup` when a setup starts, succeeds or fails, and `wago.commissioning.setup_stop` when it is
+stopped. Details are empty. Registering the controller emits the `wago.claim` lifecycle against the real
+`wago.controller` ID, with the person who started the setup. Its success means that the permanent MQTT login was sent to
+the controller, not that the controller confirmed it. The authenticated initiating principal is stored with the setup
+record; a record without a valid initiator must not invent one.
 
-That commissioning stack predates the composed configuration hooks. The integrator
-must preserve the integration branch's HTTP claim and locked configuration hooks,
-not replace them with the commissioning branch's older controller/service snapshot.
+Entries written by earlier releases (`wago.commissioning.install`, `recover`, `security_*`, `platform_*` and
+`wago.manual_credential_fallback`) stay readable. Nothing records `wago.manual_credential_fallback` any more.
+
 For unclaim, the controller route puts the audit wrapper around the whole removal,
 including the cleanup of the CC100, so a removal that stops during that cleanup is
 recorded as failed. A normal removal records `unclaim`; `?force=true` records
@@ -264,7 +261,7 @@ let removed = false;
 let cleanupFailure: { error: unknown } | undefined;
 await this.audit.run(wagoAuditPrincipal(request), id, action, details, async () => {
   try {
-    await this.commissioning.removeControllerSafely(
+    await this.lock.remove(
       id,
       async (assertOwned, removalOptions) => {
         const hardwareId = await this.wago.remove(id, assertOwned, removalOptions);
@@ -282,22 +279,15 @@ await this.audit.run(wagoAuditPrincipal(request), id, action, details, async () 
 if (cleanupFailure) throw cleanupFailure.error;
 ```
 
-`removeControllerSafely` keeps the commissioning ownership checks and the controller
+`WagoDeviceLock.remove` keeps the ownership checks and the controller
 lock and does not audit itself, so every removal is audited once. Once the
 registration is deleted the removal counts as successful: a later failure while
-tidying up commissioning records is returned to the caller but does not turn the
-audit event into a failure. Compose
-the commissioning principal migration with its owner stack; do not transplant or
-duplicate it in the core audit migration. Automatic claim needs exactly one
-lifecycle, not both the commissioning helper and another `WagoAudit` wrapper.
+tidying up setup records is returned to the caller but does not turn the
+audit event into a failure.
 
 ### Remaining owner hooks
 
-- Credential owner: expose an authenticated manual-fallback completion or rotation
-  operation, resolve the real persisted controller ID, and wrap actual completion
-  with `manual_credential_fallback` or `credential_rotation`. Enrollment IDs are not
-  controller IDs. Returning credentials or instructions is not completed fallback.
-- Command owner: add an explicitly authenticated manual command entry point. Pass
+- Command owner: for an explicitly authenticated manual command entry point, pass
   the initiating principal to execution, allocate the real command UUID before
   `begin`, then use `attempt` and exactly one `finish` at dispatch/acknowledgement or
   failure. Map timeout, rejection and transport/shutdown failure to the existing

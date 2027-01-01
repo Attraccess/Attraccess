@@ -123,7 +123,6 @@ die aktuell aufbewahrte Historie.
 
 | Route                                                   | Aktion                             | Erfolgsgrenze                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
 | ------------------------------------------------------- | ---------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `POST controllers/:id/claim`                            | `wago.claim`                       | Der vorhandene Dienst `claim` schließt nach dem Versand der Zugangsdaten ab; bestätigt nicht den Empfang durch den Controller.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
 | `DELETE controllers/:id`                                | `wago.unclaim`                     | Der vorhandene Dienst `remove` schließt nach Widerruf/Entfernung ab. Mit `?force=true` heißt die Aktion `wago.forced_unclaim`; das normale Entfernen gelingt erst nach dem Aufräumen des Geräts. Ein späterer Fehler beim Bereinigen der Inbetriebnahme-Historie löscht ein erfolgreiches Unclaim nicht.                                                                                                                                                                                                                                                                                                                           |
 | `POST controllers/:id/removal/manual-revocation`        | `wago.manual_revocation_confirmed` | Body `{ credentialsRevoked: true, credentials: [{ mqttServerId, username }], force?: boolean }`; jeder andere Body ergibt `400`. Dasselbe Entfernen wie `DELETE`, mit der Bestätigung des Betreibers, die aufgeführten Broker-Zugangsdaten von Hand widerrufen zu haben. Sie gilt genau für diese Zugangsdaten: Braucht das Entfernen weitere Zugangsdaten, die von Hand zu widerrufen sind, antwortet es mit `409` und ändert nichts. Protokolliert diese Aktion statt `unclaim`/`forced_unclaim`, mit dem Detail `removal`: `cleanup` oder `force`. Automatische Provider widerrufen ihre Zugangsdaten weiterhin. Kein MCP-Tool. |
 | `POST controllers/:id/configuration/publish`            | `wago.publication`                 | Die vorhandene Veröffentlichung schließt ab; der Abschluss enthält die zurückgegebene `revision`. Bestätigt nicht die Anwendung durch den Controller.                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
@@ -167,15 +166,15 @@ Wiederholte attempt-/finish-Aufrufe auf demselben Handle geben höchstens ein At
 und ein Abschlussereignis aus; der erste Abschlussaufruf gewinnt. Finish wartet implizit auf
 das Attempt. Das Handle ist prozesslokal, kein persistierter Korrelationszustand.
 
-| Verantwortlicher für den Vorgang            | Aktion und erforderliche Integrationsdaten                                                                                                                                                                                                                                                                                                                                                                                                                              |
-| ------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Automatisches Claim der Inbetriebnahme      | Rufen Sie den Lebenszyklus `claim` um das tatsächliche automatische Claim auf und führen Sie den authentifizierten auslösenden Principal durch Sitzung/Job mit. Der vorhandene dienstinterne Aufruf umgeht den HTTP-Claim-Hook. Synthetisieren Sie nie einen Akteur aus Controller-Daten.                                                                                                                                                                               |
-| Zugangsdatenrotation/manuelle Registrierung | `credential_rotation` / `manual_credential_fallback`; mit der persistierten Controller-ID und dem authentifizierten Principal beginnen, erst nach tatsächlichem Abschluss der Rotation bzw. des Fallbacks abschließen. Ein `Promise<void>`-Vorgang braucht keinen Abschluss-Projektor. Übergeben Sie nie bereitgestellte Zugangsdaten oder manuelle Anweisungen.                                                                                                        |
-| Erzwungene Veröffentlichung                 | `forced_publication`, nur protokolliert, wenn die Veröffentlichung Flow-Auswirkungen hatte, die der Benutzer bestätigt hat; sonst lautet die Aktion `publication`. Der Vorgang gibt `WagoRevisionAuditResult` (`{ revision: number }`) zurück.                                                                                                                                                                                                                          |
-| Bestätigung einer Ablehnung                 | `rejection_acknowledgement`; mit `{ revision }` beginnen, abschließen, wenn die Bestätigung durch den Bediener persistiert ist. Dies ist eine authentifizierte Bedieneraktion, kein roher MQTT-Rejection-/Telemetrie-Callback.                                                                                                                                                                                                                                          |
-| Vorlage anwenden/erneut anwenden            | Wählen Sie `preset_application` oder `preset_reapplication` anhand der tatsächlich persistierten Herkunft unter der Konfigurationssperre. Geben Sie `WagoPresetAuditResult` (`presetId`, `channelId`, `before`, `after`) zurück und projizieren Sie diese Felder.                                                                                                                                                                                                       |
-| Hardwareprofil erstellen/ändern             | `profile_creation` / `profile_change`; geben Sie `WagoProfileAuditResult` (`profileId: string`, `profileVersion: number`, `before`, `after`) zurück. Erfassen Sie die Identität aus dem validierten Profil, das in `snapshot.modbus.profiles` eingebettet ist, an der Persistenzgrenze des zuständigen Konfigurationsentwurfs bzw. der Veröffentlichung, nicht aus einem separaten Profildatensatz oder einer lokalen Vorschau.                                         |
-| Manueller Befehl                            | `manual_command`; weisen Sie die echte Befehls-UUID vor `begin` zu, übergeben Sie `{ channelId, operation, commandId }` und schließen Sie mit einem Ergebnis aus `WagoManualCommandAuditResult` ab. Für reine Dispatch-Semantik verwenden Sie `dispatched`; für Bestätigungssemantik warten Sie auf `acknowledged`, `rejected`, `timeout` oder `transport_failure`. Die letzten drei schließen als `failed` ab. Zeichnen Sie nie Befehlswerte oder Broker-Payloads auf. |
+| Verantwortlicher für den Vorgang | Aktion und erforderliche Integrationsdaten                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| -------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Einrichtung einer Steuerung      | Die Einrichtung führt den Lebenszyklus `claim` um ihr Claim aus, gegen die echte Controller-ID und mit der Person, die die Einrichtung gestartet hat; deren Principal ist im Einrichtungsdatensatz gespeichert. Eine HTTP-Route für ein Claim gibt es nicht. Synthetisieren Sie nie einen Akteur aus Controller-Daten.                                                                                                                                                  |
+| Zugangsdatenrotation             | `credential_rotation`; mit der persistierten Controller-ID und dem authentifizierten Principal beginnen, erst nach tatsächlichem Abschluss der Rotation abschließen. Ein `Promise<void>`-Vorgang braucht keinen Abschluss-Projektor. Übergeben Sie nie bereitgestellte Zugangsdaten oder manuelle Anweisungen.                                                                                                                                                          |
+| Erzwungene Veröffentlichung      | `forced_publication`, nur protokolliert, wenn die Veröffentlichung Flow-Auswirkungen hatte, die der Benutzer bestätigt hat; sonst lautet die Aktion `publication`. Der Vorgang gibt `WagoRevisionAuditResult` (`{ revision: number }`) zurück.                                                                                                                                                                                                                          |
+| Bestätigung einer Ablehnung      | `rejection_acknowledgement`; mit `{ revision }` beginnen, abschließen, wenn die Bestätigung durch den Bediener persistiert ist. Dies ist eine authentifizierte Bedieneraktion, kein roher MQTT-Rejection-/Telemetrie-Callback.                                                                                                                                                                                                                                          |
+| Vorlage anwenden/erneut anwenden | Wählen Sie `preset_application` oder `preset_reapplication` anhand der tatsächlich persistierten Herkunft unter der Konfigurationssperre. Geben Sie `WagoPresetAuditResult` (`presetId`, `channelId`, `before`, `after`) zurück und projizieren Sie diese Felder.                                                                                                                                                                                                       |
+| Hardwareprofil erstellen/ändern  | `profile_creation` / `profile_change`; geben Sie `WagoProfileAuditResult` (`profileId: string`, `profileVersion: number`, `before`, `after`) zurück. Erfassen Sie die Identität aus dem validierten Profil, das in `snapshot.modbus.profiles` eingebettet ist, an der Persistenzgrenze des zuständigen Konfigurationsentwurfs bzw. der Veröffentlichung, nicht aus einem separaten Profildatensatz oder einer lokalen Vorschau.                                         |
+| Manueller Befehl                 | `manual_command`; weisen Sie die echte Befehls-UUID vor `begin` zu, übergeben Sie `{ channelId, operation, commandId }` und schließen Sie mit einem Ergebnis aus `WagoManualCommandAuditResult` ab. Für reine Dispatch-Semantik verwenden Sie `dispatched`; für Bestätigungssemantik warten Sie auf `acknowledged`, `rejected`, `timeout` oder `transport_failure`. Die letzten drei schließen als `failed` ab. Zeichnen Sie nie Befehlswerte oder Broker-Payloads auf. |
 
 `before` und `after` verwenden `WagoAuditSummary`: nur `physicalPointCount` und
 `logicalChannelCount`. Berechnen Sie beide innerhalb der Änderungssperre des Verantwortlichen aus den
@@ -231,24 +230,23 @@ validierung unter der Konfigurationssperre. Das Rollback gibt einen Lebenszyklus
 und resultierender Revision aus. Validierte Erstellungen/Änderungen eigener Modbus-Profile werden
 bei der ausdrücklichen Persistenz des Entwurfs auditiert. Die Bestätigung einer Ablehnung gibt ihren Lebenszyklus nach der Validierung
 unter der Konfigurationssperre aus; eine bereits bestätigte Revision ist
-ein No-Op. Rotation, Abschluss des manuellen Zugangsdaten-Fallbacks und HTTP-Operationen für manuelle Befehle
-fehlen weiterhin im Integrationsstand `491054ab`. Flow-Knoten-Befehle werden nicht
+ein No-Op. Die Rotation von Zugangsdaten und manuelle Befehle zeichnen einen eigenen Lebenszyklus mit dem
+authentifizierten HTTP-Principal auf. Flow-Knoten-Befehle werden nicht
 automatisch als manuelle Befehle eingestuft.
 
-### Zusammensetzung des Inbetriebnahme-Stacks
+### Einrichtung und Entfernen
 
-Der Inbetriebnahme-PR #1817 bei `f136365b` gibt über dieselbe Host-Bridge aus. Sein
-Helfer `auditCommissioning` verwendet `wago.commissioning`-Ziele (die persistierte
-Sitzungs-ID) für `wago.commissioning.install`, `recover`, `security_inspect`,
-`security_review`, `security_apply`, `security_recover`, `platform_inspect`,
-`platform_activate` und `platform_recover`. Die Details sind leer.
-Das automatische Claim gibt stattdessen `wago.claim` gegen die echte `wago.controller`-ID aus.
-Der authentifizierte auslösende Principal wird in den Inbetriebnahme-Sitzungen persistiert;
-Legacy-Sitzungen ohne gültigen Auslöser dürfen keinen erfinden.
+Die Einrichtung einer Steuerung gibt über dieselbe Host-Bridge mit dem Zieltyp `wago.commissioning` (der ID des
+Einrichtungsdatensatzes) aus: `wago.commissioning.setup`, wenn eine Einrichtung beginnt, gelingt oder fehlschlägt, und
+`wago.commissioning.setup_stop`, wenn sie abgebrochen wird. Die Details sind leer. Die Registrierung der Steuerung gibt
+den Lebenszyklus `wago.claim` gegen die echte `wago.controller`-ID aus, mit der Person, die die Einrichtung gestartet
+hat. Sein Erfolg bedeutet, dass die permanenten MQTT-Zugangsdaten an die Steuerung gesendet wurden, nicht, dass sie den
+Empfang bestätigt hat. Der authentifizierte auslösende Principal wird mit dem Einrichtungsdatensatz gespeichert; ein
+Datensatz ohne gültigen Auslöser darf keinen erfinden.
 
-Dieser Inbetriebnahme-Stack ist älter als die zusammengesetzten Konfigurations-Hooks. Der Integrator
-muss die HTTP-Claim- und sperrgeschützten Konfigurations-Hooks des Integrationszweigs erhalten
-und nicht durch den älteren Controller-/Dienst-Schnappschuss des Inbetriebnahme-Zweigs ersetzen.
+Einträge früherer Releases (`wago.commissioning.install`, `recover`, `security_*`, `platform_*` und
+`wago.manual_credential_fallback`) bleiben lesbar. `wago.manual_credential_fallback` wird nicht mehr aufgezeichnet.
+
 Beim Unclaim legt die Controller-Route den Audit-Wrapper um das gesamte Entfernen,
 einschließlich des Aufräumens des CC100. Ein Entfernen, das bei diesem Aufräumen abbricht,
 wird daher als fehlgeschlagen protokolliert. Ein normales Entfernen protokolliert `unclaim`;
@@ -262,7 +260,7 @@ let removed = false;
 let cleanupFailure: { error: unknown } | undefined;
 await this.audit.run(wagoAuditPrincipal(request), id, action, details, async () => {
   try {
-    await this.commissioning.removeControllerSafely(
+    await this.lock.remove(
       id,
       async (assertOwned, removalOptions) => {
         const hardwareId = await this.wago.remove(id, assertOwned, removalOptions);
@@ -280,22 +278,15 @@ await this.audit.run(wagoAuditPrincipal(request), id, action, details, async () 
 if (cleanupFailure) throw cleanupFailure.error;
 ```
 
-`removeControllerSafely` behält die Besitzprüfungen der Inbetriebnahme und die Steuerungssperre
+`WagoDeviceLock.remove` behält die Besitzprüfungen und die Steuerungssperre
 bei und protokolliert selbst nichts, sodass jedes Entfernen genau einmal protokolliert wird.
 Sobald die Registrierung gelöscht ist, gilt das Entfernen als erfolgreich: Ein späterer Fehler
-beim Bereinigen der Inbetriebnahme-Einträge wird an den Aufrufer zurückgegeben, macht das
-Audit-Ereignis aber nicht zu einem Fehlschlag. Setzen Sie
-die Principal-Migration der Inbetriebnahme mit ihrem Verantwortlichen-Stack zusammen; übertragen oder
-duplizieren Sie sie nicht in die Core-Audit-Migration. Das automatische Claim braucht genau einen
-Lebenszyklus, nicht sowohl den Inbetriebnahme-Helfer als auch einen weiteren `WagoAudit`-Wrapper.
+beim Bereinigen der Einrichtungsdatensätze wird an den Aufrufer zurückgegeben, macht das
+Audit-Ereignis aber nicht zu einem Fehlschlag.
 
 ### Verbleibende Hooks der Verantwortlichen
 
-- Verantwortlicher für Zugangsdaten: Stellen Sie einen authentifizierten Abschluss des manuellen Fallbacks oder eine Rotations-
-  operation bereit, ermitteln Sie die echte persistierte Controller-ID und umschließen Sie den tatsächlichen Abschluss
-  mit `manual_credential_fallback` oder `credential_rotation`. Registrierungs-IDs sind keine
-  Controller-IDs. Das Zurückgeben von Zugangsdaten oder Anweisungen ist kein abgeschlossener Fallback.
-- Verantwortlicher für Befehle: Fügen Sie einen ausdrücklich authentifizierten Einstiegspunkt für manuelle Befehle hinzu. Geben Sie
+- Verantwortlicher für Befehle: Geben Sie bei einem ausdrücklich authentifizierten Einstiegspunkt für manuelle Befehle
   den auslösenden Principal an die Ausführung weiter, weisen Sie die echte Befehls-UUID vor
   `begin` zu und verwenden Sie dann `attempt` und genau ein `finish` bei Dispatch/Bestätigung oder
   Fehler. Bilden Sie Timeout, Ablehnung und Transport-/Shutdown-Fehler auf die vorhandenen

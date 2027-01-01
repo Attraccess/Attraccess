@@ -1,6 +1,7 @@
 import { useId } from 'react';
 import { Button, I18nTransComponent, useTranslations } from '@attraccess/plugins-frontend-ui';
 import { COMMUNITY_LICENSE_KEY, LICENSE_URL } from '../../../../components/CommunityLicenseButton';
+import { ApiErrorAlert } from '../../../../components/ApiErrorAlert';
 import { useSaveSetupLicense } from './useSaveSetupLicense';
 import en from './en.json';
 import de from './de.json';
@@ -11,12 +12,13 @@ const SUMMARY = ['free', 'size', 'commercial', 'trial', 'sharing', 'plugins'] as
 interface CommunityLicenseProps {
   onSuccess: () => void;
   onBack: () => void;
+  onSetupClosed: () => void;
 }
 
 /** Private hobby use and small, proven non-profits: agreeing to the terms stores the license at once. */
-export function CommunityLicense({ onSuccess, onBack }: Readonly<CommunityLicenseProps>) {
+export function CommunityLicense({ onSuccess, onBack, onSetupClosed }: Readonly<CommunityLicenseProps>) {
   const { t } = useTranslations({ en, de });
-  const { save, isSaving } = useSaveSetupLicense(onSuccess);
+  const { save, isSaving, error } = useSaveSetupLicense(onSuccess, onSetupClosed);
   const summaryTitleId = useId();
 
   return (
@@ -43,6 +45,7 @@ export function CommunityLicense({ onSuccess, onBack }: Readonly<CommunityLicens
           }}
         />
       </p>
+      {!!error && <ApiErrorAlert error={error} />}
       <div className="flex flex-wrap gap-2">
         <Button
           variant="primary"

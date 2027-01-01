@@ -1,18 +1,15 @@
 import { PluginContext } from '@attraccess/plugins-backend-sdk';
 import { createHash } from 'node:crypto';
 import { BuildRuntimeArtifact } from '../../artifacts/build';
-import { WagoCommissioningReadiness } from '../../../commissioning/readiness/readiness';
+import { WagoCommissioningReadiness } from '../../readiness/readiness';
 import type { WagoCommissioningSessionRow } from '../../../storage';
 import type { WagoTestStorage } from '../../../storage/testing';
-import { commissioningVerification } from '../../../commissioning/sessions/verification';
-import { initializeCutover } from '../../../wago-cutover.setup.test-fixture';
 import { managedHostHelper } from './helper';
 import { MANAGED_HELPER_PROTOCOL, signInstaller } from './installer';
 import { WagoManagedRuntimeService } from '../service';
 import { required, resetTestFixture, seedClaimedController, storedEnvelope } from '../setup.test-fixture';
 import { managedSsh } from '../transport/ssh';
 import { WagoRuntimeArtifactsService } from '../../artifacts/service';
-import { RuntimeUpdateError } from '../../update/coordinator';
 import { WagoService } from '../../../controllers/service';
 
 const artifact: BuildRuntimeArtifact = {
@@ -42,11 +39,15 @@ jest.mock('../../../controllers/service', () => ({ WagoService: class {} }));
 
 jest.mock('../../artifacts/service', () => ({ WagoRuntimeArtifactsService: class {} }));
 
-jest.mock('../../../commissioning/readiness/readiness', () => ({ WagoCommissioningReadiness: class {} }));
+jest.mock('../../readiness/readiness', () => ({ WagoCommissioningReadiness: class {} }));
 
 jest.mock('../transport/ssh', () => ({ ...jest.requireActual('../transport/ssh'), managedSsh: jest.fn() }));
 
-jest.mock('../../../commissioning/sessions/verification', () => ({ commissioningVerification: jest.fn() }));
+jest.mock('../root-login', () => {
+  // One fixture answers both questions: does root get in, and may it still get in.
+  const probe = jest.fn();
+  return { rootLoginAccepted: probe, rootLoginOpen: probe, runAsRoot: jest.fn() };
+});
 
 describe('managed cutover and reboot evidence', () => {
   let store: WagoTestStorage;
@@ -135,276 +136,110 @@ describe('managed cutover and reboot evidence', () => {
     },
   };
 
+  /** A controller whose setup has its managed access verified, with SSH still open. */
+  async function enrolled() {
+    await seedClaimedController(store);
+    await service.enrol(session(), async () => 'OK\n', new AbortController().signal);
+    await store.tables.managedAccess.update({ sessionId: 1 }, { controllerId: 1 });
+  }
+
+  const commands = () => jest.mocked(managedSsh).mock.calls.map((call) => call[2].split(' ')[0]);
+
+  /** A controller answering the SSH-policy commands; root login stops working once the policy is cut over. */
+  function controller(
+    accessStatus: string,
+    override: (command: string) => Promise<string> | undefined = () => undefined,
+  ) {
+    let boot = 1;
+    rootProbe.mockResolvedValue(accessStatus === 'open');
+    jest.mocked(managedSsh).mockClear();
+    jest.mocked(managedSsh).mockImplementation(async (_access, _key, header) => {
+      const [command, argument] = header.split(' ');
+      const answer = override(command);
+      if (answer) return answer;
+      if (command === 'access-status') return `${accessStatus}\n`;
+      if (command === 'access-cutover') rootProbe.mockResolvedValue(false);
+      if (command === 'access-boot') return `00000000-0000-4000-8000-00000000000${boot}\n`;
+      if (command === 'access-reboot') boot = 2;
+      return command === 'proof' ? `OK ${argument}\n` : 'OK\n';
+    });
+  }
+
+  const secure = () => service.secure(1, new AbortController().signal);
+  const accessState = async () => required(await store.tables.managedAccess.get(1)).state;
+
+  it('commits the hardened SSH policy only after it held across a reboot', async () => {
+    await enrolled();
+    controller('open');
+    await secure();
+    expect(commands().indexOf('access-cutover')).toBeLessThan(commands().indexOf('access-reboot'));
+    expect(commands().indexOf('access-reboot')).toBeLessThan(commands().indexOf('access-commit'));
+    expect(commands().filter((command) => command === 'access-boot')).toHaveLength(2);
+    expect(await accessState()).toBe('managed');
+  }, 20_000);
+
+  it('only proves the policy of a controller that already committed it', async () => {
+    await enrolled();
+    controller('committed');
+    await secure();
+    expect(commands()).toEqual(['access-status', 'proof', 'access-policy', 'proof']);
+    expect(await accessState()).toBe('managed');
+  });
+
+  it('rolls back an SSH change nobody confirmed and fails', async () => {
+    await enrolled();
+    controller('cutover');
+    await expect(secure()).rejects.toThrow('rolled back');
+    expect(commands()).toEqual(['access-status', 'access-restore']);
+    expect(await accessState()).not.toBe('managed');
+  });
+
+  it('does not change the SSH policy without a working root login to recover with', async () => {
+    await enrolled();
+    controller('open');
+    rootProbe.mockResolvedValue(false);
+    await expect(secure()).rejects.toThrow('Root recovery path is unverified');
+    expect(commands()).not.toContain('access-cutover');
+  });
+
   it.each([
-    'committed',
-    'open',
-    'new-server-runtime',
-    'retiring',
-    'slow-preparation',
-    'slow-cutover',
-    'acceptance-failed',
-    'slow-policy',
-    'bootstrap-acceptance',
-    'stuck-cutover',
-  ] as const)(
-    'reconciles %s cutover with reboot proof before a new commit',
-    async (remoteStatus) => {
-      const current = await initializeCutover(scope, remoteStatus);
-      const now = Date.now();
-      service['heartbeats'].set(1, {
-        imageId: artifact.imageId,
-        streamId: 'boot-new',
-        timestamp: now,
-        receivedAt: now,
-      });
-      service['readiness'].observe = jest.fn(() => ({
-        timestamp: now,
-        streamId: 'boot-new',
-        sequence: 1,
-        revision: 1,
-        contentHash: 'a'.repeat(64),
-        connected: true,
-        configurationAccepted: true,
-        hardwareAvailable: true,
-        ready: true,
-      }));
-      jest.mocked(commissioningVerification).mockResolvedValue({
-        controllerId: 1,
-        permanentConnection: true,
-        enrollmentRevoked: true,
-        configurationApplied: true,
-        hardwareReadiness: 'ready',
-        managementHardening: 'unverified',
-        physicalQualification: 'required',
-        ready: false,
-      });
-      if (remoteStatus === 'retiring') {
-        const operations = service['operations'];
-        const acquire = operations.acquire.bind(operations);
-        jest.spyOn(operations, 'acquire').mockImplementation(async (...args) => {
-          await store.tables.managedAccess.update({ sessionId: 1 }, { state: 'retiring' });
-          return acquire(...args);
-        });
-        jest.mocked(managedSsh).mockClear();
-        expect(await service['completeEnrolment'](current)).toBe(false);
-        expect(jest.mocked(managedSsh)).not.toHaveBeenCalled();
-        expect((await service.sessionStatus(1)).management).toBe('retiring');
-        return;
-      }
-      const open =
-        remoteStatus === 'new-server-runtime' ||
-        remoteStatus === 'open' ||
-        remoteStatus === 'slow-preparation' ||
-        remoteStatus === 'slow-cutover' ||
-        remoteStatus === 'acceptance-failed' ||
-        remoteStatus === 'slow-policy' ||
-        remoteStatus === 'bootstrap-acceptance';
-      rootProbe.mockResolvedValue(open);
-      const bootstrapAcceptance = jest.fn(async (_host, _fingerprint, _password, _token, guard) => {
-        await guard.assertOwned();
-        expect(guard.signal.aborted).toBe(false);
-      });
-      if (remoteStatus === 'bootstrap-acceptance') service.registerPreparationAcceptance(bootstrapAcceptance);
-      let preparationStarted!: () => void;
-      let cutoverStarted!: () => void;
-      let rebootStarted!: () => void;
-      let policyStarted!: () => void;
-      const preparing = new Promise<void>((resolve) => {
-        preparationStarted = resolve;
-      });
-      const cuttingOver = new Promise<void>((resolve) => {
-        cutoverStarted = resolve;
-      });
-      const rebooting = new Promise<void>((resolve) => {
-        rebootStarted = resolve;
-      });
-      const checkingPolicy = new Promise<void>((resolve) => {
-        policyStarted = resolve;
-      });
-      let slowStepAborted = false;
-      let boot = '00000000-0000-4000-8000-000000000001\n';
-      jest.mocked(managedSsh).mockImplementation(async (_access, _key, header, signal) => {
-        if (header.startsWith('access-status '))
-          return (open ? 'open' : remoteStatus === 'stuck-cutover' ? 'cutover' : remoteStatus) + '\n';
-        if (remoteStatus === 'stuck-cutover' && header.startsWith('access-restore '))
-          throw new RuntimeUpdateError('lock_tools');
-        if (remoteStatus === 'slow-preparation' && header.startsWith('access-key-commit ')) {
-          preparationStarted();
-          await new Promise((resolve) => setTimeout(resolve, 200_000));
-          slowStepAborted = signal.aborted;
-          signal.throwIfAborted();
-        }
-        if (remoteStatus === 'slow-policy' && header.startsWith('access-policy ')) {
-          policyStarted();
-          await new Promise((resolve) => setTimeout(resolve, 200_000));
-          signal.throwIfAborted();
-        }
-        if (remoteStatus === 'acceptance-failed' && header.startsWith('commissioning-accept '))
-          throw new Error('internal detail with a secret must not be persisted');
-        if (header.startsWith('access-cutover ')) {
-          expect(await service.status(1)).toMatchObject({
-            managementSetup: { state: 'running', reason: 'ssh_cutover' },
-          });
-          rootProbe.mockResolvedValue(false);
-          cutoverStarted();
-          if (remoteStatus === 'slow-cutover') {
-            await new Promise((resolve) => setTimeout(resolve, 200_000));
-            slowStepAborted = signal.aborted;
-            signal.throwIfAborted();
-          }
-        }
-        if (header.startsWith('access-boot ')) return boot;
-        if (header.startsWith('access-reboot ')) {
-          expect(await service.status(1)).toMatchObject({
-            managementSetup: { state: 'running', reason: 'reboot' },
-          });
-          boot = '00000000-0000-4000-8000-000000000002\n';
-          rebootStarted();
-        }
-        return header.startsWith('proof ') ? `OK ${header.split(' ')[1]}\n` : 'OK\n';
-      });
-      if (remoteStatus === 'new-server-runtime') {
-        const oldImage = `sha256:${'0'.repeat(64)}`;
-        const heartbeat = service['heartbeats'].get(1);
-        if (!heartbeat) throw new Error('Missing enrollment heartbeat');
-        heartbeat.imageId = oldImage;
-        const publishPolicy = jest.fn(async (_id: number, desired: string, observed: string) => {
-          service['readiness'].observe = jest.fn(() => ({
-            timestamp: now,
-            streamId: 'boot-new',
-            sequence: 1,
-            revision: 1,
-            contentHash: 'a'.repeat(64),
-            connected: true,
-            configurationAccepted: true,
-            hardwareAvailable: true,
-            ready: desired === observed,
-          }));
-        });
-        service['wago'].setRuntimePolicy = publishPolicy;
-        service['wago'].blockRuntime = jest.fn();
-        await service['refreshRuntimePolicy'](1);
-        expect(publishPolicy).toHaveBeenLastCalledWith(1, oldImage, oldImage, undefined);
-        expect(service['wago'].blockRuntime).toHaveBeenCalledWith(1);
-      }
-      if (remoteStatus === 'stuck-cutover') {
-        expect(await service['completeEnrolment'](current)).toBe(false);
-        expect(await service.status(1)).toMatchObject({
-          management: 'recovery_required',
-          managementFailure: expect.stringContaining('Automatic SSH setup failed (rollback).'),
-        });
-        expect(required(await store.tables.commissioningSessions.get(1)).failureReason).toContain(
-          'lock option unsupported',
-        );
-        expect(jest.mocked(managedSsh).mock.calls.some((call) => call[2].startsWith('access-commit '))).toBe(false);
-        return;
-      }
-      if (remoteStatus === 'acceptance-failed') {
-        expect(await service['completeEnrolment'](current)).toBe(false);
-        const failure = required(await store.tables.commissioningSessions.get(1)).failureReason;
-        expect(failure).toContain('Automatic SSH setup failed (acceptance).');
-        expect(failure).toContain('retained transaction records');
-        expect(failure).not.toContain('secret');
-        expect(await service.status(1)).toMatchObject({
-          management: 'recovery_required',
-          managementFailure: failure,
-        });
-        expect(jest.mocked(managedSsh).mock.calls.some((call) => call[2].startsWith('access-cutover '))).toBe(false);
-        // A transient offline status probe on the next scan must not replace
-        // the useful failure from the last audited setup attempt.
-        jest.mocked(managedSsh).mockRejectedValue(new RuntimeUpdateError('offline'));
-        expect(await service['completeEnrolment'](current)).toBe(false);
-        expect(required(await store.tables.commissioningSessions.get(1)).failureReason).toBe(failure);
-        jest.mocked(managedSsh).mockRejectedValue(new RuntimeUpdateError('host_identity'));
-        expect(await service['completeEnrolment'](current)).toBe(false);
-        expect(required(await store.tables.commissioningSessions.get(1)).failureReason).toContain(
-          'SSH host key differs',
-        );
-        return;
-      }
-      if (remoteStatus === 'slow-policy') {
-        jest.useFakeTimers({ doNotFake: ['nextTick', 'setImmediate'] });
-        try {
-          const completion = service['completeEnrolment'](current);
-          await cuttingOver;
-          await jest.advanceTimersByTimeAsync(3000);
-          await checkingPolicy;
-          await jest.advanceTimersByTimeAsync(200_000);
-          expect(await completion).toBe(false);
-          expect(await service.status(1)).toMatchObject({
-            management: 'recovery_required',
-            managementFailure: expect.stringContaining('Automatic SSH setup failed (policy).'),
-          });
-          expect(jest.mocked(managedSsh).mock.calls.some((call) => call[2].startsWith('access-commit '))).toBe(false);
-        } finally {
-          jest.useRealTimers();
-        }
-        return;
-      }
-      if (remoteStatus === 'slow-preparation' || remoteStatus === 'slow-cutover') {
-        // A legitimate supervisor gate can hold install.lock for up to 300s.
-        // Waiting for it must not consume the later SSH rollback window.
-        jest.useFakeTimers({ doNotFake: ['nextTick', 'setImmediate'] });
-        try {
-          const completion = service['completeEnrolment'](current);
-          await (remoteStatus === 'slow-preparation' ? preparing : cuttingOver);
-          await jest.advanceTimersByTimeAsync(200_000);
-          if (slowStepAborted) {
-            expect(await completion).toBe(true);
-            return;
-          }
-          await cuttingOver;
-          await jest.advanceTimersByTimeAsync(3000);
-          await rebooting;
-          await jest.advanceTimersByTimeAsync(1000);
-          expect(await completion).toBe(true);
-        } finally {
-          jest.useRealTimers();
-        }
-      } else expect(await service['completeEnrolment'](current)).toBe(true);
-      if (remoteStatus === 'bootstrap-acceptance') {
-        expect(bootstrapAcceptance).toHaveBeenCalledTimes(1);
-        expect(bootstrapAcceptance.mock.calls[0].slice(0, 2)).toEqual([
-          session().targetHost,
-          session().hostKeyFingerprint,
-        ]);
-        expect(bootstrapAcceptance.mock.calls[0][3]).toBe('a'.repeat(32));
-        expect(jest.mocked(managedSsh).mock.calls.some((call) => call[2].startsWith('commissioning-accept '))).toBe(
-          false,
-        );
-      }
-      expect(await service.status(1)).not.toHaveProperty('managementSetup');
-      expect(required(await store.tables.managedAccess.get(1))).toMatchObject({
-        state: 'managed',
-      });
-      expect(required(await store.tables.commissioningSessions.get(1))).toMatchObject({
-        state: 'completed',
-        deliveryToken: null,
-      });
-      if (remoteStatus === 'new-server-runtime') {
-        // A newer server runtime does not stop the installed one: only its switch-over will ask for the new image.
-        await service['refreshRuntimePolicy'](1);
-        expect(service['wago'].setRuntimePolicy).toHaveBeenLastCalledWith(
-          1,
-          `sha256:${'0'.repeat(64)}`,
-          `sha256:${'0'.repeat(64)}`,
-          undefined,
-        );
-      }
-      const commands = jest.mocked(managedSsh).mock.calls.map((call) => call[2].split(' ')[0]);
-      if (remoteStatus === 'committed') expect(commands).not.toContain('access-cutover');
-      else {
-        expect(commands.indexOf('access-reboot')).toBeLessThan(commands.indexOf('access-commit'));
-        expect(commands.filter((command) => command === 'access-boot')).toHaveLength(2);
-      }
-      const securityEvents = audit.mock.calls
-        .map((call) => call[0])
-        .filter((event) => event.action === 'wago.commissioning.security_apply');
-      expect(securityEvents.map((event) => event.outcome)).toEqual(['attempted', 'succeeded']);
-      expect(securityEvents[0].operationId).toBe(securityEvents[1].operationId);
+    ['the policy is not the hardened one', 'access-policy', 'Managed SSH policy is unverified'],
+    ['the boot identity is unreadable', 'access-boot', 'Controller boot identity unavailable'],
+  ])(
+    'never commits when %s',
+    async (_case, broken, message) => {
+      await enrolled();
+      controller('open', (command) => (command === broken ? Promise.resolve('FAILED\n') : undefined));
+      await expect(secure()).rejects.toThrow(message);
+      expect(commands()).not.toContain('access-commit');
+      expect(await accessState()).not.toBe('managed');
     },
-    15_000,
+    20_000,
   );
+
+  it.each(['pending', 'retiring', 'retired'])('refuses %s access before contacting the controller', async (state) => {
+    await enrolled();
+    await store.tables.managedAccess.update({ sessionId: 1 }, { state: state as never });
+    jest.mocked(managedSsh).mockClear();
+    await expect(secure()).rejects.toThrow('No managed access to secure');
+    expect(managedSsh).not.toHaveBeenCalled();
+  });
+
+  it('keeps the installed image as the required one under a newer server runtime', async () => {
+    await enrolled();
+    await store.tables.managedAccess.update({ sessionId: 1 }, { state: 'managed' });
+    const oldImage = `sha256:${'0'.repeat(64)}`;
+    service['heartbeats'].set(1, {
+      imageId: oldImage,
+      streamId: 'boot',
+      timestamp: Date.now(),
+      receivedAt: Date.now(),
+    });
+    const policy = jest.fn();
+    service['wago'].setRuntimePolicy = policy;
+    await service.confirmRuntime(1);
+    expect(policy).toHaveBeenLastCalledWith(1, oldImage, oldImage, undefined);
+  });
 
   it.each(['fresh', 'stale', 'missing'] as const)(
     'updates with the bound SSH identity and a %s prior heartbeat after server restart',
@@ -414,15 +249,14 @@ describe('managed cutover and reboot evidence', () => {
       const current = await seedClaimedController(store);
       for (const [id, state] of [
         [1, 'completed'],
-        [2, 'awaiting_confirmation'],
+        [2, 'stopped'],
       ] as const)
         await store.tables.commissioningSessions.insert({
           ...session(id),
           hardwareId: current.hardwareId,
           mqttServerId: 7,
           firmwareBaseline: '31',
-          // 'awaiting_confirmation' is deliberately outside the session vocabulary.
-          state: state as never,
+          state,
           initiatingPrincipal: JSON.stringify(principal),
           auditLog: '[]',
           createdAt: now,

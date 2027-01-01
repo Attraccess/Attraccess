@@ -22,7 +22,7 @@ import { CHANNEL_DISABLED_IMPACT_MESSAGE } from '../../backend/configuration/edi
 import type { Freshness, WagoDiagnostics } from './../../diagnostics-types';
 import type { ModbusConnection, ModbusProfile, RegisterFormat } from '../../modbus/model';
 import { BUILTIN_MODBUS_PROFILES, duplicateProfile } from '../../modbus/model';
-import type { CommissioningVerification, WagoConfigurationSnapshot } from './api/client';
+import type { WagoConfigurationSnapshot } from './api/client';
 import type { Channel } from './configuration/model';
 import { changeLabel, emptyConfiguration, readableChangeValue } from './configuration/model';
 import {
@@ -58,24 +58,6 @@ function leaves(record: Record<string, unknown>, prefix = ''): Record<string, st
 }
 
 {
-  it('explains cleanup lock contention in the selected language, including partial cleanup', () => {
-    const { result } = renderHook(() => useWagoTranslations());
-    const reason =
-      'The runtime monitor or another operation did not release the controller lock within 310 seconds. Wait a few minutes and retry cleanup. Do not delete the lock file.';
-    const message = `Installation cleanup failed (busy). ${reason}`;
-    expect(result.current.tBackendMessage(message)).toBe(message);
-    act(() => useTranslationState.getState().setLanguage('de'));
-    expect(result.current.tBackendMessage(message)).toContain('Steuerungssperre');
-    expect(result.current.tBackendMessage(message)).toContain('310 Sekunden');
-    expect(
-      result.current.tBackendMessage(
-        `${message} Runtime cleanup completed; retry cleanup to finish controller preparation and credential revocation.`,
-      ),
-    ).toContain('Die Laufzeit wurde bereinigt');
-  });
-}
-
-{
   it('all official plugins follow the core language before mounting and switch without remounting', () => {
     useTranslationState.getState().setLanguage('de');
     const { result } = renderHook(() => ({
@@ -83,11 +65,11 @@ function leaves(record: Record<string, unknown>, prefix = ''): Record<string, st
       shelly: useShellyTranslations(),
       rabbitmq: useRabbitmqTranslations(),
     }));
-    expect(result.current.wago.t('deviceUi.add.name')).toBe('WAGO-CC100-Controller');
+    expect(result.current.wago.t('deviceUi.add.name')).toBe('WAGO-Steuerung');
     expect(result.current.shelly.t('devices.table')).toBe('Shelly-Geräte');
     expect(result.current.rabbitmq.t('users.title')).toBe('RabbitMQ-Benutzer');
     act(() => useTranslationState.getState().setLanguage('en'));
-    expect(result.current.wago.t('deviceUi.add.name')).toBe('WAGO CC100 controller');
+    expect(result.current.wago.t('deviceUi.add.name')).toBe('WAGO controller');
     expect(result.current.shelly.t('devices.table')).toBe('Shelly devices');
     expect(result.current.rabbitmq.t('users.title')).toBe('RabbitMQ users');
   });
@@ -116,14 +98,9 @@ function leaves(record: Record<string, unknown>, prefix = ''): Record<string, st
   it('translates retained backend messages, statuses and builtin names while preserving custom names and diagnostics', () => {
     const { result } = renderHook(() => useWagoTranslations());
     act(() => useTranslationState.getState().setLanguage('de'));
-    expect(result.current.tBackendMessage('Confirm controller identity')).toBe('Identität der Steuerung bestätigen');
-    expect(result.current.tBackendMessage('Uploading runtime bundle: 42%.')).toBe(
-      'Laufzeitpaket wird hochgeladen: 42 %.',
-    );
     expect(result.current.tBackendMessage('unique non-empty ID required')).toBe(
       'Eindeutige, nicht leere ID erforderlich',
     );
-    expect(result.current.tBackendMessage('key_enrolled')).toBe('Schlüssel registriert');
     expect(result.current.tBackendMessage('off (runtime default)')).toBe('Aus (Standard der Laufzeitumgebung)');
     expect(result.current.tBackendMessage('not applicable')).toBe('Nicht zutreffend');
     expect(result.current.tBackendMessage('logical channel input-42 does not exist in this snapshot')).toBe(
@@ -142,8 +119,6 @@ function leaves(record: Record<string, unknown>, prefix = ''): Record<string, st
     expect(result.current.t('remove.question', { name: 'R&D <Workshop>' })).toBe(
       'R&D <Workshop> aus Attraccess entfernen?',
     );
-    act(() => useTranslationState.getState().setLanguage('en'));
-    expect(result.current.tBackendMessage('Confirm controller identity')).toBe('Confirm controller identity');
   });
 }
 
@@ -221,25 +196,20 @@ function leaves(record: Record<string, unknown>, prefix = ''): Record<string, st
 }
 
 {
-  it('translates every diagnostic freshness, acknowledgement and commissioning readiness status', () => {
+  it('translates every diagnostic freshness, and acknowledgement status', () => {
     const statuses = {
       missing: 'Fehlend',
       invalid: 'Ungültig',
       future: 'In der Zukunft',
       stale: 'Veraltet',
       fresh: 'Aktuell',
-      unverified: 'Nicht verifiziert',
-      ready: 'Bereit',
-      not_ready: 'Nicht bereit',
       accepted: 'Akzeptiert',
       duplicate: 'Duplikat',
       rejected: 'Abgelehnt',
       'dispatch-failed': 'Versand fehlgeschlagen',
       timeout: 'Zeitüberschreitung',
     } satisfies Record<
-      | Freshness
-      | CommissioningVerification['hardwareReadiness']
-      | NonNullable<WagoDiagnostics['channels'][number]['acknowledgement']>['status'],
+      Freshness | NonNullable<WagoDiagnostics['channels'][number]['acknowledgement']>['status'],
       string
     >;
     const { result } = renderHook(() => useWagoTranslations());
@@ -626,53 +596,12 @@ it('has an English and German catalog entry for every literal WAGO translation k
 
 {
   it.each([
-    'Not enough free storage on the CC100 for this runtime. Free space and retry.',
-    'The CC100 is busy with a runtime operation. Retry installation shortly; no preparation was started.',
-    'Controller preflight could not be read. Check the explicit SSH credential and supported firmware tools.',
-    'Controller preparation failed. Check the runtime release, staging storage and required tools. CODESYS must be stopped and permanently disabled before IO or runtime startup. Clean up any retained preparation attempt before retrying.',
-    'Controller preparation cleanup remains unverified. Clean up any runtime transaction first, then retry preparation cleanup. The recovery token is retained; previous workloads are not restored.',
-    'Delivery failed. Controller recovery may be required; check access and runtime prerequisites.',
-    'Automatic MQTT credential provisioning is unavailable for this server. Check its MQTT settings.',
-    'Commissioning SSH host-key scan failed.',
-    'Delivery failed; bootstrap credential revocation requires attention.',
-    'Installation cleanup or credential revocation failed; finish the retained recovery before retrying delivery.',
-    'Automatic claim failed.',
-    'Commissioning verifier is unavailable; credential revocation requires attention.',
-    'Controller preparation was interrupted. Clean up the retained attempt before retrying.',
-    'Commissioning was interrupted.',
-    'Controller preparation failed. Check staging storage and required tools. CODESYS must be stopped and permanently disabled before IO or runtime startup. Clean up any retained preparation attempt before retrying.',
-    'Runtime prerequisites failed. Check vendor Docker, exclusive onboard IO, available storage and required firmware tools.',
-    'Controller UTC inspection or synchronization failed. Enrollment is blocked; retry with fresh install consent and SSH credentials. Check the application UTC clock and the clock tool on the controller. Clock changes are not rolled back by cleanup.',
-    'Enrollment or runtime delivery failed. Clean up the retained installation before retrying; previous workloads will not be restored.',
-    'Application UTC changed or controller clock verification expired before enrollment. No new enrollment credential was issued; retry with fresh install consent.',
-  ])('switches the persisted commissioning failure: %s', (failure) => {
-    const { result } = renderHook(() => useWagoTranslations());
-    expect(result.current.tBackendMessage(failure)).toBe(failure);
-    act(() => useTranslationState.getState().setLanguage('de'));
-    expect(result.current.tExists(failure)).toBe(true);
-    expect(result.current.tBackendMessage(failure)).not.toBe(failure);
-    expect(result.current.tBackendMessage('unknown failure <controller>')).toBe('unknown failure <controller>');
-  });
-}
-
-{
-  it.each([
-    'Controller UTC could not be confirmed. Enrolment was not restarted.',
-    'Only a delivered runtime with an expired enrolment can be enrolled again.',
-    'The runtime release changed after this controller was installed. Enrolment was not restarted; clean up the installation and start the commissioning again.',
     'The controller configuration changed. Reload the page and try again.',
     'The controller runtime is being checked or replaced; try again when the controller is online again.',
     'The controller must be online to rotate its credentials. Try again when it is online.',
-    'Claim interrupted; it will be retried automatically',
-    'No action is needed. Attraccess repeats the claim automatically until the enrollment credential expires.',
     'Another controller operation is active. Retry after it finishes.',
     'Finish the pending MQTT/address change before another controller operation.',
     'MQTT/address change is incomplete. Check its status and retry the saved operation.',
-    'Clean up the retained runtime installation before deleting this session.',
-    'Clean up the retained controller preparation before deleting this session.',
-    'Retain this session for audited managed SSH recovery. Re-enrolment creates a fresh management identity.',
-    'Recover the saved management access before deleting this session.',
-    'Commissioning enrollment removal failed.',
     'Controller is busy',
     'Controller is busy; retry after its current operation finishes',
     'This controller was set up by an older Attraccess version and has no automatic SSH access, so its credentials cannot be rotated. Remove it (use Force delete if removal stops) and commission it again.',
@@ -710,15 +639,9 @@ it('has an English and German catalog entry for every literal WAGO translation k
 }
 
 {
-  it('translates runtime failures and protocol compatibility while preserving their identifiers and measurements', () => {
+  it('translates protocol compatibility failures while preserving their identifiers and measurements', () => {
     const { result } = renderHook(() => useWagoTranslations());
-    const runtime =
-      'Runtime delivery failed: local-timeout, SSH exit unknown, 301s elapsed. Runtime supervisor launch unverified: readiness. Use reviewed recovery before retrying.';
-    expect(result.current.tBackendMessage(runtime)).toBe(runtime);
     act(() => useTranslationState.getState().setLanguage('de'));
-    expect(result.current.tBackendMessage(runtime)).toBe(
-      'Laufzeitbereitstellung fehlgeschlagen: Lokales Zeitlimit überschritten, SSH-Exitcode unknown, 301 s vergangen. Start der Laufzeitüberwachung nicht verifiziert: Bereitschaft. Verwenden Sie vor dem erneuten Versuch die geprüfte Wiederherstellung.',
-    );
     expect(
       result.current.tBackendMessage(
         'Protocol version "vendor.v2" is invalid; install a CC100 runtime using protocol 1.x.',
@@ -736,65 +659,6 @@ it('has an English and German catalog entry for every literal WAGO translation k
     ).toBe(
       'Der Steuerung fehlen erforderliche Fähigkeiten: digital-output.v1, diagnostics.v2. Aktualisieren Sie die CC100-Laufzeitumgebung.',
     );
-  });
-}
-
-{
-  it('translates every commissioning scan, identity and SSH failure, keeping addresses, models and versions', async () => {
-    const { WAGO_SSH_FAILURE_MESSAGES } = await import('../../backend/commissioning/delivery/ssh-errors');
-    const replacement = await import('../../backend/commissioning/delivery/host-key-replacement');
-    const { CONTROLLER_IDENTITY_UNREADABLE, FIRMWARE_BASELINE_UNSUPPORTED, firmwareMismatchMessage } =
-      await import('../../backend/commissioning/controller-support');
-    const { IDENTITY_REFUSAL_NEXT_STEP } = await import('../../backend/commissioning/identity-refusal');
-    const unrecognisedModel =
-      "Controller model could not be recognised (model 'CC100-751-9412', compatible 'wago,x'). Attraccess commissions WAGO CC100 751-9301, 751-9401, 751-9402, 751-9403 and 751-9404 only.";
-    const { result } = renderHook(() => useWagoTranslations());
-    const messages = [
-      ...Object.values(WAGO_SSH_FAILURE_MESSAGES),
-      CONTROLLER_IDENTITY_UNREADABLE,
-      FIRMWARE_BASELINE_UNSUPPORTED,
-      IDENTITY_REFUSAL_NEXT_STEP,
-      replacement.HOST_KEY_REPLACEMENT_STEP,
-      replacement.HOST_KEY_REPLACEMENT_DETAIL,
-      replacement.HOST_KEY_REPLACED_STEP,
-      replacement.HOST_KEY_REPLACED_DETAIL,
-      replacement.HOST_KEY_REPLACEMENT_FAILED,
-      replacement.HOST_KEY_REPLACEMENT_MISMATCH,
-      replacement.PLACEHOLDER_IDENTITY_DETAIL,
-      replacement.PLACEHOLDER_TRUSTED_INVENTORY_REFUSAL,
-      replacement.PLATFORM_ON_FACTORY_KEY_REFUSAL,
-      unrecognisedModel,
-      'The controller at 192.168.8.190 did not answer on SSH port 22 (no route or timed out). Check its power, cable and IP address.',
-      'The controller at 192.168.8.190 refused the connection on port 22: SSH is disabled or not running. Enable SSH on the controller (WBM › Ports and Services › SSH) and try again.',
-      "Something answered on port 22 at 192.168.8.190, but it is not an SSH server. Check the controller's IP address.",
-      'The controller offers no SSH host key Attraccess accepts (offered: DSS, RSA-1024). Supported: Ed25519, ECDSA, RSA ≥ 2048 bits.',
-      firmwareMismatchMessage('751-9403', '04.06.03(28)'),
-      firmwareMismatchMessage('751-9401', '04.09.01(31)'),
-      firmwareMismatchMessage('751-9402', '04.10.06(32)'),
-      "Controller model could not be recognised (model 'CC100-751-9999', compatible 'wago,unknown'). Attraccess commissions WAGO CC100 751-9301, 751-9401, 751-9402 and 751-9403 only.",
-      'The bundled CC100 runtime does not support the 751-9403. Update Attraccess to a release whose runtime supports this model.',
-      'WAGO CC100 751-9401 on firmware 04.09.01(31).',
-    ];
-    for (const message of messages) expect(result.current.tBackendMessage(message)).toBe(message);
-    act(() => useTranslationState.getState().setLanguage('de'));
-    const german = messages.map((message) => result.current.tBackendMessage(message));
-    german.forEach((text, index) => expect(text, messages[index]).not.toBe(messages[index]));
-    // The supported list is a parameter: a new variant keeps the German text, with its own conjunction.
-    expect(result.current.tBackendMessage(unrecognisedModel)).toBe(
-      "Das Steuerungsmodell wurde nicht erkannt (Modell 'CC100-751-9412', compatible 'wago,x'). Attraccess nimmt nur WAGO CC100 751-9301, 751-9401, 751-9402, 751-9403 und 751-9404 in Betrieb.",
-    );
-    expect(german.slice(-10)).toEqual([
-      expect.stringContaining('192.168.8.190'),
-      expect.stringContaining('192.168.8.190'),
-      expect.stringContaining('192.168.8.190'),
-      expect.stringContaining('DSS, RSA-1024'),
-      expect.stringMatching(/751-9403.*04\.06\.03\(28\).*04\.09\.01\(31\) oder 04\.10\.06\(32\)/),
-      expect.stringContaining('751-9401'),
-      expect.stringMatching(/751-9402.*04\.10\.06\(32\).*04\.10\.06\(32\)/),
-      expect.stringMatching(/CC100-751-9999.*wago,unknown/),
-      expect.stringContaining('751-9403'),
-      expect.stringMatching(/751-9401.*04\.09\.01\(31\)/),
-    ]);
   });
 }
 

@@ -9,49 +9,37 @@ remanente SPS-Daten (Retain-Daten), andere Workloads oder deren Host-Einstellung
 keine Sicherungskopie davon und stellt sie nicht wieder her. Die [frühere Entscheidung zur
 Bewahrung](plugins/wago/fw31-support.md) bleibt als Historie bestehen.
 
-## Geführte Bereitstellung
+## Geführte Einrichtung
 
-Die bestehende Bereitstellungsanfrage enthält `confirmInstall: true` und frische temporäre
-SSH-Zugangsdaten. Eine einzige Bestätigung der Folgen autorisiert die destruktive Vorbereitung;
-es gibt kein separates Gate für Workload-Bewahrung, Docker oder ein obligatorisches WBM.
+Die [Einrichtung](plugins/wago/cc100-commissioning.md) ist eine bestätigte Aktion: **Löschen und einrichten**. Bevor
+sich an der Steuerung etwas ändert, prüft der Server:
 
-Die Bereitstellung prüft die gepinnte SSH-Identität, die Offline-Prüfsumme der Laufzeit und die Broker-Anforderungen
-und bereitet dann den Controller unter seiner Operationssperre vor:
+- die Identität des CC100: ein unterstützter `751-9301`, `751-9401`, `751-9402` oder `751-9403` mit Firmware
+  `04.09.01(31)` oder `04.10.06(32)`. Device-Tree-`model` und das DEVCONF-Suffix des ersten `compatible`-Eintrags
+  müssen ein bekanntes Paar bilden (siehe
+  [unterstützte Controller-Varianten](plugins/wago/cc100-commissioning.md#unterstützte-controller-varianten)).
+  `/etc/os-release` wird als Text gelesen; BSP `VERSION_ID="2024.12.0"` allein genügt nicht.
+- Administratorrechte, die Werkzeuge des Herstellers, die Kontowerkzeuge für den verwalteten SSH-Zugang und freien
+  Speicher;
+- das Laufzeit-Bundle des Servers, die Einstellungen des MQTT-Servers und dass die Steuerung diesen erreicht.
 
-1. Die Bereitstellung prüft die Identität des CC100 (ein unterstützter `751-9301`, `751-9401`, `751-9402` oder `751-9403`
-   mit Firmware `04.09.01(31)` oder `04.10.06(32)`), die erforderlichen von der Firmware installierten Werkzeuge
-   und die erwarteten Ergebnisse der Hersteller-Getter.
-   Device-Tree-`model` und das DEVCONF-Suffix des ersten `compatible`-Eintrags müssen ein bekanntes Paar bilden;
-   alles andere wird hier abgelehnt, bevor sich auf dem Controller etwas ändert
-   (siehe [unterstützte Controller-Varianten](plugins/wago/cc100-commissioning.md#unterstützte-controller-varianten)).
-   Sie liest `/etc/os-release` als Text und lehnt doppelte/widersprüchliche Felder ab.
-   BSP `VERSION_ID="2024.12.0"` allein genügt nicht.
-2. Sie stoppt CODESYS immer und deaktiviert es dauerhaft, einschließlich einer aktiven SPS oder einer
-   gestoppten SPS, die beim Booten aktiviert ist. Sie prüft Prozess- und Boot-Zustand, bevor E/A gewährt wird.
-   Ein Fehler stoppt die Inbetriebnahme vor der Registrierung oder dem Start der Laufzeit.
-3. Sie bereitet die von der Firmware installierte Hersteller-Docker-Laufzeit vor und aktiviert sie bei Bedarf.
-   Sie zieht nie eine Ersatz-Engine oder ein Ersatz-Image aus einer externen Registry.
-   Nicht unterstützte Pakete, fehlende Werkzeuge und mehrdeutige Dienstzustände schlagen geschlossen fehl (fail closed).
-4. Sie richtet einen dauerhaften Zugriff ein, der auf die erforderlichen digitalen Register beschränkt ist, und prüft
-   die Ausgangs-Eigentümerschaft und die Berechtigungen des Laufzeit-Kontos erneut.
-5. Sie schließt die eingeschränkte Registrierung und die sperrgeschützte Laufzeit-Bereitstellung ab und wartet dann
-   auf die dauerhafte Erkennung und die unabhängige Bereitschaftsprüfung.
+Danach führt er unter einer Operationssperre Folgendes aus:
 
-`codesysState=disabled` wird nur nach erfolgreich verifizierter Vorbereitung festgehalten.
-Fehler bei der Vorbereitung führen zu `delivery_failed`; Zugangsdaten und Einwilligung werden nicht
-wiederverwendet. Ein erneuter Versuch erfordert frische Zugangsdaten und die Freigabe der destruktiven Installation.
-Die Prüfung der Voraussetzungen bleibt rein lesend und optional; gespeicherte Berichte
-autorisieren die Vorbereitung nie ohne die aktuelle Anfrage und ihre serverseitigen Prüfungen.
+1. Er entfernt, was eine frühere Einrichtung oder Verwaltung hinterlassen hat, und ersetzt die Werks-Hostschlüssel von
+   WAGO.
+2. Er stoppt CODESYS und deaktiviert es dauerhaft, auch eine gestoppte SPS, die beim Booten aktiviert ist, und prüft
+   Prozess- und Boot-Zustand, bevor E/A gewährt wird.
+3. Er bereitet die von der Firmware installierte Docker-Laufzeit des Herstellers vor und aktiviert sie bei Bedarf. Er
+   zieht weder Engine noch Image aus einer externen Registry; nicht unterstützte Pakete, fehlende Werkzeuge und
+   mehrdeutige Dienstzustände schlagen geschlossen fehl.
+4. Er richtet dauerhaften Zugriff nur auf die erforderlichen digitalen Register ein und prüft Ausgangs-Eigentümerschaft
+   und Berechtigungen des Laufzeit-Kontos erneut.
+5. Er überträgt die Laufzeit mit eingeschränkten Registrierungs-Zugangsdaten, legt den verwalteten Zugang an,
+   registriert die Steuerung und wartet auf ihre Live-Werte.
 
-Der aktuelle Pfad erfordert lokale Docker-Client-/Daemon-Binärdateien und die Docker-/Laufzeit-Werkzeuge der Firmware.
-Ein `install-vendor-runtime`-Bericht wählt den Hersteller-Befehl `config_docker install`; unter FW31 prüft dieser nur
-den Aktivierungszustand und lädt nichts herunter oder entpackt nichts.
-Sein Install-Status-Getter ist kein Inventar von Binärdateien/Versionen. Fehlende Binärdateien/Werkzeuge bleiben nicht unterstützt.
-Ein laufender, beim Booten aktivierter Docker-Daemon wird nicht bedingungslos deaktiviert oder
-neu installiert. Vor der Herstellerinstallation/-aktivierung prüft die Vorbereitung unabhängig
-das Boot-Medium und lehnt ein leeres Ergebnis oder `sd-card` ab. Sie verifiziert, dass das
-ausführbare `S99_docker` auf `/etc/init.d/dockerd` auflöst, der Aktivierungs-Getter
-`active` zurückgibt und der Daemon Docker `25.0.4` meldet.
+Jeder Schritt lässt sich wiederholen. **Erneut versuchen** und das Fortsetzen nach einem Neustart von Attraccess führen
+denselben Versuch von vorne aus, der die Steuerung zuerst in den bekannten Zustand bringt. Das eingegebene Passwort wird
+nie gespeichert: Ein temporärer Schlüssel von Attraccess ersetzt es, bis der verwaltete Zugang übernimmt.
 
 ## Hardware- und Neustart-Grenze
 
@@ -106,14 +94,10 @@ Nach dieser Sperre aktiviert weder der Hook-Start noch ein Neustart des Controll
 Der Hook-`start` beendet sich derzeit mit `0`, ohne zu starten, wenn die Freigabe fehlt; das
 ist ein deaktivierter No-op, kein erfolgreicher Start der Laufzeit.
 
-Beheben Sie die Ursache und nutzen Sie die bestehende
-[Bereinigungs-/Wiederinbetriebnahme-Route des Assistenten](plugins/wago/cc100-commissioning.md#wiederherstellung-nach-dauerhaft-gesperrter-eindämmung).
-Bei aktuellen geführten Sitzungen bietet die Oberfläche die Bereinigung nur bei erhaltener Laufzeit-
-Eigentümerschaft an; `/recover` gleicht sein Journal mit Token und die Zugangsdaten ab. Eine nicht registrierte
-Sitzung kann dann die Bereitstellung wiederholen, während eine registrierte Sitzung die Entfernung der Registrierung
-und eine neue Sitzung erfordert. Nur eine frische freigegebene Installation erzeugt die Freigabe neu.
-Es gibt keine Schaltfläche zum erneuten Aktivieren und keinen Schritt zum Bearbeiten der Markierung. Fehlende Eigentümerschaft oder eine fehlgeschlagene
-Bereinigung bleibt ein Blocker. Die
+Beheben Sie die Ursache und
+[entfernen Sie die Steuerung und richten sie neu ein](plugins/wago/cc100-commissioning.md#wiederherstellung-nach-dauerhaft-gesperrter-eindämmung).
+Nur eine Installation erzeugt die Freigabe neu. Es gibt keine Schaltfläche zum erneuten Aktivieren und keinen Schritt
+zum Bearbeiten der Markierung. Die
 [Ablösung durch die Sicherheitsentscheidung vom 2026-09-06](plugins/wago/fw31-support.md#sicherheits-nachtrag-vom-2026-09-06)
 hält die ersetzte vorläufige Neustartrichtlinie fest.
 
@@ -168,64 +152,17 @@ WAGO `ledserverd` belässt RUN auf `STATIC_OFF`, sobald CODESYS deaktiviert ist,
 Laufzeit. Die LED ist kosmetisch: Fehlende Dateien oder Berechtigungen deaktivieren sie lediglich,
 und sie ist keine Sicherheitsanzeige.
 
-## Berichte, Bereinigung und Sicherheit
+## Bereinigung und Sicherheit
 
-Der Bericht der Version 1 enthält genau acht mit einem Zeilenumbruch abgeschlossene Felder:
+Das Entfernen einer Steuerung, **Einrichtung abbrechen** und der nächste Einrichtungsversuch stoppen und entfernen die
+Laufzeit und prüfen, dass der Container weg ist. Ein fehlender oder nicht erreichbarer Docker-Daemon oder eine
+fehlgeschlagene Docker-Abfrage ist kein Beweis für einen gestoppten Schreiber; der Versuch schlägt dann fehl und kann
+wiederholt werden. Keine dieser Aktionen stellt vorhandene SPS-Programme, Workloads, Daten oder Docker-Host-Einstellungen
+wieder her oder aktiviert CODESYS erneut.
 
-```text
-version=1
-platform=supported
-hardware=accessible
-exclusivity=clear
-docker=running
-configDocker=present
-provision=none
-qualification=required
-```
-
-Aktuelle Bereitstellungszustände umfassen `prepare-controller` und `install-vendor-runtime`. Die
-unterstützte Vorbereitung kann `codesys-active`, `codesys-boot-enabled` und `uid10001-access-denied`
-auflösen; diese Beobachtungen sind keine bedingungslosen Blocker der Oberfläche. Nicht unterstützte
-Firmware/Komponenten, fehlende Register, unbekannte Eigentümerschaft und unabhängige Ausgangs-Schreiber
-bleiben Blocker. Historische Berichte mit `qualification=required` und alte Bereitstellungszustände
-bleiben lesbar. `software-supported` bedeutet, dass der Bericht einen Vorbereitungspfad über die
-erwarteten Hersteller-Werkzeuge/Getter gefunden hat; es ist keine Byte-/Build-Prüfung des gesamten
-FW31-Abhängigkeitssatzes. Ein bereits laufender Daemon ohne Vorbereitungspfad kann wie oben weiterhin
-`qualification=required` melden. Unvollständige oder unbekannte Berichtsfelder sind keine leere Workload.
-
-Der Plattform-Aktivierungsendpunkt behält den bestehenden Vertrag
-`reviewedDockerActivation: true` für ausdrücklich geprüfte destruktive
-Vorbereitung bei. Die geführte Oberfläche nutzt die einzelne Bereitstellungsaktion. Vom Server ausgestellte
-Eigentümer-Token und Vorbereitungszustände werden vor der Remote-Änderung persistiert;
-Timeouts bleiben unbestimmt, bis sie ausdrücklich abgeglichen werden. Clients liefern
-keine Skripte, internen Token oder vertrauenswürdigen Prüfberichte.
-
-**Fehlgeschlagene Installation bereinigen** nutzt den bestehenden Wiederherstellungsendpunkt mit frischen
-SSH-Zugangsdaten und ausdrücklicher Bereinigungsfreigabe. Es gleicht die Laufzeit-
-Installation, die Zugangsdaten und das Vorbereitungsjournal ab. **Steuerungsvorbereitung
-bereinigen** behandelt Fehler, die nur die Vorbereitung betreffen; die Bereinigung der Laufzeit hat Vorrang,
-wenn die Laufzeitinstallation begonnen hat. Keine der beiden Aktionen stellt vorhandene SPS-Programme,
-Workloads, Daten oder Docker-Host-Einstellungen wieder her, noch aktiviert sie CODESYS erneut. Fremde oder
-inkonsistente Integritätseinträge bleiben Fehler. Ein vor dem
-Upload gespeichertes Bereitstellungs-Token kann ein fehlendes Laufzeitjournal über die passende destruktive
-Vorbereitungs-Eigentümerschaft abgleichen. Für Vorbereitungsfehler vor der Veröffentlichung des Remote-Journals
-gibt es einen ausdrücklichen Bereinigungspfad; dauerhafte Quittungen mit Token machen Wiederholungen bei verlorener Antwort und
-bei Koordinator-Speicherfehlern wiederholbar. Das Fehlen eines Journals ist keine Aussage, dass
-frühere Workloads wiederhergestellt wurden. Ältere Journale behalten ihre Integritätsprüfungen.
-Bei einer journalisierten Installation verifiziert die Bereinigung, dass der Neustart deaktiviert und der eigene
-Container gestoppt oder nicht vorhanden ist, bevor der Erfolg festgehalten wird. Das Entfernen der Laufzeit
-verifiziert anschließend ebenfalls die Abwesenheit. Ein fehlender/nicht erreichbarer Daemon oder eine fehlgeschlagene Docker-Abfrage
-ist kein Beweis für einen gestoppten Schreiber; der Fehler und die Wiederherstellungs-Eigentümerschaft bleiben erhalten.
-
-Gepinntes SSH, Prüfungen von Laufzeit-Prüfsumme/Manifest, TLS und der Widerruf der Registrierung bleiben erzwungen.
-Die Registrierung des Management-Schlüssels und **Gespeicherten Zugriff wiederherstellen** behalten ihren eigenen
-Sicherheits-/Wiederherstellungsvertrag. Die vollständige Management-Härtung bleibt nicht unterstützt, wo
-ihre Herstellerabhängigkeit und die Anforderungen an eine aussperrungssichere Wiederherstellung nicht erfüllt sind; dieser
-Status ändert nichts daran, dass die unterstützte Docker-/E/A-Vorbereitung verfügbar ist.
-
-Der Start des Containers, die Bereinigung oder `codesysState=disabled` allein ist kein Abschluss.
-Verlangen Sie einen frischen dauerhaften Heartbeat, den Widerruf der Registrierung, die passende angewendete
-Konfiguration und die aktuelle Laufzeit-`state.readiness`.
+Gepinntes SSH, Prüfungen von Laufzeit-Prüfsumme und Manifest, TLS und der Widerruf der Registrierung bleiben erzwungen.
+Der Start des Containers allein ist kein Abschluss: Die Einrichtung wartet auf einen frischen dauerhaften Heartbeat und
+Live-Werte.
 
 ## Herstellerreferenzen
 

@@ -9,9 +9,8 @@ Every CC100 variant Attraccess commissions (`751-9301`, `751-9401`, `751-9402`, 
 [supported controller variants](plugins/wago/cc100-commissioning.md#supported-controller-variants))
 must run firmware **04.09.01(31)** or **04.10.06(32)**. The same rule applies to all
 variants, not one per variant. Both firmwares ship the same `/etc/os-release`; only
-`/etc/REVISIONS` tells them apart. Delivery refuses any other firmware and names the
-version it found and the ones it accepts; update the controller, restart it and
-start a new commissioning session. The server setting `WAGO_CC100_FIRMWARE_BASELINE`
+`/etc/REVISIONS` tells them apart. The setup refuses any other firmware before it changes
+anything; update the controller, restart it and try again. The server setting `WAGO_CC100_FIRMWARE_BASELINE`
 stays `31`: it names the oldest accepted firmware generation, and firmware 32 is
 accepted under it.
 
@@ -37,10 +36,10 @@ and independent output writers still fail closed. See the current
 [platform contract](plugins/wago/commissioning-platform.md) and
 [operator walkthrough](plugins/wago/cc100-commissioning.md).
 
-Cleanup reconciles the failed installation and its credentials; it does not undo the destructive takeover
-or re-enable CODESYS. Integrity journals, pinned SSH, checksum-checked offline artifacts, TLS enrollment,
-fresh credentials/consent on retry, and management-access recovery remain required. Full management
-hardening is separate; a successful installation does not provide it.
+**Try again** and **Stop setup** remove the failed installation and its credentials; they do not undo the destructive
+takeover or re-enable CODESYS. Integrity journals, pinned SSH, checksum-checked offline artifacts, TLS enrollment and a
+new one-time MQTT login for each attempt remain required. As its last step, the setup ends SSH login with a password and
+leaves only its managed access.
 
 The sections below remain as decision history and are not instructions for the current operator workflow. Source compatibility checks remain necessary; the product decision does not mean that arbitrary
 firmware or unknown component versions are supported.
@@ -58,11 +57,9 @@ container stop remains a failure with recovery ownership retained.
 The later spec correction also supersedes the intermediate instruction to invoke the boot hook after any
 supervisor failure. Ordinary daemon-only restart permits checked startup only while enablement remains
 present. Containment removes that enablement; hook `start` currently exits `0` without restarting, and
-reboot does not clear the latch. Current guided sessions retain the tokened [wizard
-cleanup/recommissioning route](plugins/wago/cc100-commissioning.md#recover-after-latched-containment):
-cleanup, then retry an unclaimed installation or remove the claimed registration and commission anew.
-Only installation recreates enablement; there is no manual marker creation and no UI/API re-enable
-operation. Missing recovery ownership or unverified cleanup remains a blocker.
+reboot does not clear the latch. To recover, [remove the controller and set it up
+again](plugins/wago/cc100-commissioning.md#recover-after-latched-containment); only an installation recreates
+enablement, and there is no manual marker or re-enable operation.
 
 The host guard rejects UID/GID 10001 account/group collisions, unrelated processes
 using that identity, unverified namespace mappings and unowned writable DOUT
@@ -83,7 +80,7 @@ container privileges, exact digital-register mounts and competing-container chec
 Both a running CODESYS process and its saved `S98_runtime` boot link block
 installation without changing PLC data.
 
-The management UI supports additive keys for an existing non-root OpenSSH account
+The management UI of earlier releases supported additive keys for an existing non-root OpenSSH account
 or a **Dropbear 2025.88** (firmware 31) or **2025.89** (firmware 32) peer identified on the same successfully authenticated,
 pinned SSH connection. OpenSSH's identification record is parsed in memory and
 discarded; absent, duplicate or conflicting records remain unknown. Root process

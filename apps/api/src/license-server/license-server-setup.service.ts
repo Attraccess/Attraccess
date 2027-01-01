@@ -1,4 +1,5 @@
-import { ForbiddenException, Injectable, ServiceUnavailableException } from '@nestjs/common';
+import { Injectable, ServiceUnavailableException } from '@nestjs/common';
+import { assertFirstTimeSetupAvailable } from '../settings/first-time-setup-guard';
 import { SettingsService } from '../settings/settings.service';
 import { LicenseServerSyncService } from './license-server-sync.service';
 import { LicenseServerSetupStatusDto } from './license-server-setup.dto';
@@ -18,13 +19,13 @@ export class LicenseServerSetupService {
   ) {}
 
   async getStatus(): Promise<LicenseServerSetupStatusDto> {
-    await this.assertSetupAvailable();
+    await assertFirstTimeSetupAvailable(this.settings);
     return this.publicStatus();
   }
 
   /** Asks the license server for a license now. A request too soon after the last one only gets the current state. */
   async check(): Promise<LicenseServerSetupStatusDto> {
-    await this.assertSetupAvailable();
+    await assertFirstTimeSetupAvailable(this.settings);
     if (this.checking || Date.now() - this.lastCheckAt < SETUP_CHECK_SPACING_MS) return this.publicStatus();
     this.checking = true;
     this.lastCheckAt = Date.now();
@@ -47,11 +48,5 @@ export class LicenseServerSetupService {
       connection === 'registering' && !instanceId && lastErrorCode !== null && lastErrorCode !== 'unauthorized';
     // An instance that registered before the server was switched off keeps its ID, but no license can arrive for it.
     return { enabled, instanceId: enabled ? instanceId : null, connection: isFailedRetry ? 'unreachable' : connection };
-  }
-
-  private async assertSetupAvailable(): Promise<void> {
-    if (!(await this.settings.isFirstTimeSetupAvailable())) {
-      throw new ForbiddenException('First-time setup is no longer available');
-    }
   }
 }

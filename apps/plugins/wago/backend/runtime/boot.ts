@@ -154,10 +154,10 @@ done
 # hardwareOwnership below checks host writers immediately before granting IO;
 # the complete post-grant preflight checks them again before starting a writer.
 # Do not add a third identical scan before those two required boundaries.
-${checks(testRoot, true, false)}
+${checks(testRoot, false)}
 [ "$exclusivity" = clear ] || fail "$exclusivity"
 ${hardwareOwnership()}
-${wagoHardwareDeploymentPreflightScript(testRoot, true, profile)}
+${wagoHardwareDeploymentPreflightScript(testRoot, profile)}
 test "$(docker inspect --format '{{.HostConfig.RestartPolicy.Name}}' attraccess-wago)" = no || fail 'Invalid runtime restart policy'
 running=$(docker inspect --format '{{.State.Running}}' attraccess-wago) || fail 'Cannot observe runtime'
 case "$running" in

@@ -36,7 +36,7 @@ Das Passwort wird nie wieder angezeigt. Lassen Sie das Feld leer, um das gespeic
 
 Scheitern E-Mails mehrfach, erhalten alle mit **Systemeinstellungen verwalten** eine [Systemwarnung](settings/system-alerts.md) in der App. Sie verschwindet nach der nächsten erfolgreichen E-Mail oder wenn Sie die Einstellungen neu speichern.
 
-Die Meldungen selbst sind auf Englisch:
+Scheitert das Speichern unter **Einstellungen** > **E-Mail**, nennt die Meldung den Grund. Sie ist auf Englisch. Die [Ersteinrichtung](setup/first-time-setup.md) erklärt dieselben Probleme selbst auf Deutsch und kann vorher eine Test-E-Mail senden.
 
 | Meldung                              | Was Sie prüfen                                                |
 | ------------------------------------ | ------------------------------------------------------------- |

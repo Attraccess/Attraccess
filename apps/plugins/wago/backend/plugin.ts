@@ -2,13 +2,16 @@ import type { PluginBackendModule, PluginContext } from '@attraccess/plugins-bac
 import { DynamicModule } from '@nestjs/common';
 import { WagoControllerApi } from './controllers/controller';
 import { WagoService } from './controllers/service';
-import { WagoCommissioningService } from './commissioning/service';
+import { WagoDeviceLock } from './controllers/device-lock';
+import { WagoSetupController } from './setup/controller';
+import { EMAIL_TEMPLATES, NOTIFICATION_CATEGORIES } from './setup/notify';
+import { WagoSetupService } from './setup/service';
 import { WagoCredentialRotationService } from './credentials/service';
 import { WagoRuntimeArtifactsService } from './runtime/artifacts/service';
 import { WagoArtifactsController } from './runtime/artifacts/controller';
 import { WagoDiagnosticsController } from './diagnostics/service';
 import { WagoDiagnosticsService } from './diagnostics/service';
-import { WagoCommissioningReadiness } from './commissioning/readiness/readiness';
+import { WagoCommissioningReadiness } from './runtime/readiness/readiness';
 import { WagoControllersDirectory } from './devices/controllers-directory';
 import { WagoDeviceProvider } from './devices/device-provider.service';
 import { WagoLiveState } from './devices/live/live-state.service';
@@ -26,13 +29,22 @@ class WagoPluginModule {}
 const plugin: PluginBackendModule = {
   storage: wagoStorage,
   auditDomains: [WAGO_AUDIT_DOMAIN],
+  notificationCategories: NOTIFICATION_CATEGORIES,
+  emailTemplates: EMAIL_TEMPLATES,
   register(context: PluginContext): DynamicModule {
     return {
       module: WagoPluginModule,
-      controllers: [WagoControllerApi, WagoArtifactsController, WagoDiagnosticsController, WagoUpdatesController],
+      controllers: [
+        WagoControllerApi,
+        WagoArtifactsController,
+        WagoDiagnosticsController,
+        WagoUpdatesController,
+        WagoSetupController,
+      ],
       providers: [
         { provide: PLUGIN_CONTEXT, useValue: context },
         WagoService,
+        WagoDeviceLock,
         WagoLiveState,
         WagoRuntimeArtifactsService,
         WagoCommissioningReadiness,
@@ -40,7 +52,7 @@ const plugin: PluginBackendModule = {
         WagoControllersDirectory,
         WagoDeviceProvider,
         WagoManagedRuntimeService,
-        WagoCommissioningService,
+        WagoSetupService,
         WagoCredentialRotationService,
         WagoNetworkChangeService,
         WagoLiveUpdatesService,

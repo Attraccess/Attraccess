@@ -36,6 +36,7 @@ import { AuditQueryService } from './audit-query.service';
 import { AuditPhotosService } from './photos/audit-photos.service';
 import { PluginAuditHost } from './plugin-audit-host';
 import { AUDIT_RECORDER } from './recorder/audit-event';
+import { FirstTimeSetupMailService } from '../settings/first-time-setup-mail.service';
 import { SettingsAdministrationService } from '../settings/settings-administration.service';
 import { AuditModule } from './audit.module';
 import { AUDIT_METRICS } from '../metrics/definitions/tokens';
@@ -57,6 +58,7 @@ describe('durable audit (PostgreSQL)', () => {
         { provide: AuditQueryService, useValue: fixture.query },
         { provide: AuditPhotosService, useValue: {} },
         SettingsAdministrationService,
+        { provide: FirstTimeSetupMailService, useValue: {} },
         { provide: SettingsService, useValue: settings },
         {
           provide: SessionService,

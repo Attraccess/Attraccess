@@ -4,6 +4,7 @@ import { ToggleButton } from '@heroui/react';
 import { StarIcon } from 'lucide-react';
 import { useTranslations } from '@attraccess/plugins-frontend-ui';
 import { DashboardPinItemType, DashboardPinOperationKind } from '@attraccess/react-query-client';
+import { useAuth } from '../../hooks/useAuth';
 import { useToastMessage } from '../../components/toastProvider';
 import { DashboardPinItem, pagePin, pinKey, useDashboardPins, useUpdateDashboardPins } from './pins';
 import { usePinnablePages } from './pinnablePagesContext';
@@ -49,13 +50,15 @@ export function DashboardPinToggle({ item }: Readonly<{ item: DashboardPinItem }
 
 /**
  * The host's PageHeader accessory: the pin toggle for the item of the current page, when that item can be pinned.
- * Pages are pinnable when they are permitted sidebar pages; kiosk, external and dashboard paths never are.
+ * Pages are pinnable when they are permitted sidebar pages; kiosk, external and dashboard paths never are. Visitors who
+ * are not signed in have no dashboard to pin to.
  */
 export function DashboardPinHeaderAccessory() {
+  const { isAuthenticated } = useAuth();
   const target = useContext(DashboardPinTargetContext);
   const { pathname } = useLocation();
   const { pages } = usePinnablePages();
   const item = target ?? (pages.some((page) => page.path === pathname) ? pagePin(pathname) : null);
 
-  return item ? <DashboardPinToggle item={item} /> : null;
+  return isAuthenticated && item ? <DashboardPinToggle item={item} /> : null;
 }

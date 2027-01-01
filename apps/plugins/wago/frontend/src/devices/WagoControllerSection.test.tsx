@@ -4,14 +4,14 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-libra
 import type { ReactNode } from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { CommissioningSession, WagoController } from '../api/client';
+import type { SetupView } from '../../../shared/setup';
+import type { WagoController } from '../api/client';
 import {
   controller,
   createQueryClient,
   resetWagoApi,
   revealPassword,
-  session,
-  verified,
+  setup,
   wagoApi as api,
 } from './wagoController.test-fixture';
 import { WagoControllerSection } from './WagoControllerSection';
@@ -25,23 +25,6 @@ vi.mock('react-router-dom', async (importOriginal) => ({
   useNavigate: () => navigate,
 }));
 vi.mock('../diagnostics/diagnostics', () => ({ useWagoDiagnostics: () => ({ data: undefined }) }));
-vi.mock('../commissioning/CommissioningModal', () => ({
-  CommissioningModal: ({
-    isOpen,
-    session,
-    onConfigure,
-  }: {
-    isOpen: boolean;
-    session: CommissioningSession | null;
-    onConfigure: (id: number) => void;
-  }) =>
-    isOpen ? (
-      <div role="region" aria-label="Commissioning">
-        <p>Commissioning {session?.state}</p>
-        <button onClick={() => onConfigure(1)}>Finish commissioning</button>
-      </div>
-    ) : null,
-}));
 
 let client: QueryClient;
 beforeEach(() => {
@@ -66,9 +49,9 @@ function Providers({ children }: { children: ReactNode }) {
 }
 
 /** The Settings card of the controller, as the device page renders it. */
-async function mount(row: WagoController = controller, sessions: CommissioningSession[] = [session]) {
+async function mount(row: WagoController = controller, setups: SetupView[] = []) {
   api.listControllers.mockResolvedValue([row]);
-  api.listCommissioningSessions.mockResolvedValue(sessions);
+  api.listSetups.mockResolvedValue(setups);
   const view = render(
     <Providers>
       <WagoControllerSection deviceId={String(row.id)} />
@@ -78,12 +61,11 @@ async function mount(row: WagoController = controller, sessions: CommissioningSe
   return view;
 }
 
-const refreshRuntimeStatus = () => client.invalidateQueries({ queryKey: ['wago', 'runtime-update', 1, null] });
+const refreshRuntimeStatus = () => client.invalidateQueries({ queryKey: ['wago', 'runtime-update', 1] });
 
 describe('the controller card', () => {
   it('waits for the controller list and says when the controller is gone or the list failed', async () => {
     api.listControllers.mockReturnValue(new Promise(() => undefined));
-    api.listCommissioningSessions.mockResolvedValue([]);
     const { unmount } = render(
       <Providers>
         <WagoControllerSection deviceId="1" />
@@ -110,32 +92,56 @@ describe('the controller card', () => {
     expect(await screen.findByText('Controller list unavailable')).toBeTruthy();
   });
 
-  it('hides "Setup progress" once enrollment is verified, keeping the runtime information', async () => {
+  it('shows the controller as set up and keeps the runtime information', async () => {
     await mount();
-    expect(await screen.findByText('Setup complete')).toBeTruthy();
-    expect(screen.queryByRole('button', { name: 'Setup progress' })).toBeNull();
+    expect(await screen.findByText('Online')).toBeTruthy();
+    expect(screen.queryByText('The setup of this controller is not finished')).toBeNull();
     expect(screen.getByText('Enrolled')).toBeTruthy();
     expect(screen.getByText('fixture')).toBeTruthy();
   });
 
-  it('opens the setup progress while enrollment is still being checked and follows the live setup', async () => {
-    api.getCommissioningVerification.mockResolvedValue({ ...verified, enrollmentRevoked: false });
+  it('shows the address and the system firmware when they are known', async () => {
     await mount();
-    fireEvent.click(await screen.findByRole('button', { name: 'Setup progress' }));
-    expect(screen.getByText('Commissioning awaiting_verification')).toBeTruthy();
-    api.listCommissioningSessions.mockResolvedValue([{ ...session, state: 'completed' }]);
-    await client.invalidateQueries({ queryKey: ['wago', 'commissioning-sessions'] });
-    expect(await screen.findByText('Commissioning completed')).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: 'Finish commissioning' }));
-    expect(navigate).toHaveBeenCalledWith('/devices/wago/1/configuration');
-    expect(screen.queryByRole('region', { name: 'Commissioning' })).toBeNull();
+    await waitFor(() => expect(api.getRuntimeUpdateStatus).toHaveBeenCalled());
+    expect(screen.queryByText('IP address')).toBeNull();
+    expect(screen.queryByText('WAGO firmware baseline')).toBeNull();
+    api.getRuntimeUpdateStatus.mockResolvedValue({
+      management: 'managed',
+      sessionId: 7,
+      address: '192.168.1.20',
+      firmware: '32',
+      update: null,
+      physicalQualification: 'unverified',
+    });
+    await act(refreshRuntimeStatus);
+    expect((await screen.findByText('IP address')).nextSibling?.textContent).toBe('192.168.1.20');
+    expect(screen.getByText('WAGO firmware baseline').nextSibling?.textContent).toBe('32');
+  });
+
+  it('leads back to a failed setup of the controller to try it again', async () => {
+    api.getRuntimeUpdateStatus.mockResolvedValue({ management: 'managed', sessionId: 7, update: null });
+    await mount(controller, [setup]);
+    expect(await screen.findByText('The setup of this controller is not finished')).toBeTruthy();
+    expect(screen.getByText('Setup pending')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    expect(navigate).toHaveBeenCalledWith('/devices/new/wago?setup=7');
+  });
+
+  it('opens a running setup and ignores the setup of another controller', async () => {
+    await mount(controller, [{ ...setup, state: 'running' }]);
+    fireEvent.click(await screen.findByRole('button', { name: 'Show setup' }));
+    expect(navigate).toHaveBeenCalledWith('/devices/new/wago?setup=7');
+    cleanup();
+    client.clear();
+    await mount(controller, [{ ...setup, controllerId: 2 }]);
+    expect(screen.queryByText('The setup of this controller is not finished')).toBeNull();
   });
 
   it('explains the destructive re-enrollment required for legacy controllers', async () => {
     await mount();
-    await screen.findByText('Setup complete');
+    await screen.findByText('Online');
     expect(await screen.findByText('Re-enrollment required')).toBeTruthy();
-    expect(screen.getByText(/wipes applications, data and configuration/)).toBeTruthy();
+    expect(screen.getByText(/erases applications, data and configuration/)).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Runtime updates' })).toBeNull();
   });
 
@@ -144,56 +150,8 @@ describe('the controller card', () => {
     await mount();
     await screen.findByText(/update access key is verified/i);
     expect(screen.queryByText(/Resume commissioning/i)).toBeNull();
-    expect(screen.getByText(/automatically/i)).toBeTruthy();
+    expect(screen.getByText(/Finish the setup of this controller/)).toBeTruthy();
     expect(screen.queryByText(/needs attention/)).toBeNull();
-  });
-
-  it('shows the saved SSH setup failure in the selected language', async () => {
-    api.getRuntimeUpdateStatus.mockResolvedValue({
-      management: 'recovery_required',
-      sessionId: 7,
-      update: null,
-      managementFailure:
-        'Automatic SSH setup failed (key_commit). The update access key could not be confirmed on the controller. Another installation or supervisor check may still be running. Keep the controller connected and retry update access setup.',
-    });
-    await mount();
-    expect(await screen.findByText(/Another installation or supervisor check may still be running/)).toBeTruthy();
-    expect(screen.getByText('Needs attention')).toBeTruthy();
-    act(() => useTranslationState.getState().setLanguage('de'));
-    expect(
-      screen.getByText(/Möglicherweise läuft noch eine Installation oder eine Prüfung der Laufzeitüberwachung/),
-    ).toBeTruthy();
-  });
-
-  it('points to the Configuration tab for the configuration prerequisite and shows automatic SSH progress', async () => {
-    const status = {
-      management: 'verified',
-      sessionId: 7,
-      update: null,
-      managementSetup: { state: 'waiting', reason: 'configuration' },
-    };
-    api.getRuntimeUpdateStatus.mockResolvedValue(status);
-    await mount();
-    expect(await screen.findByText(/Open the Configuration tab, review and publish/)).toBeTruthy();
-    expect(screen.queryByRole('progressbar')).toBeNull();
-    act(() => useTranslationState.getState().setLanguage('de'));
-    expect(screen.getByText(/Öffnen Sie den Tab „Konfiguration“, prüfen und veröffentlichen Sie/)).toBeTruthy();
-    expect(screen.queryByText(/Setze die Inbetriebnahme fort/)).toBeNull();
-    act(() => useTranslationState.getState().setLanguage('en'));
-    api.getRuntimeUpdateStatus.mockResolvedValue({
-      ...status,
-      managementSetup: { state: 'running', reason: 'reboot' },
-    });
-    await refreshRuntimeStatus();
-    expect(
-      await screen.findByRole('progressbar', { name: 'Rebooting the CC100 and checking secure update access…' }),
-    ).toBeTruthy();
-    expect(screen.queryByText(/Open the Configuration tab/)).toBeNull();
-    api.getRuntimeUpdateStatus.mockResolvedValue({ management: 'managed', sessionId: 7, update: null });
-    await refreshRuntimeStatus();
-    await waitFor(() => expect(screen.queryByRole('progressbar')).toBeNull());
-    expect(screen.queryByText(/The update access key is verified/)).toBeNull();
-    expect(api.getRootRecoveryPassword).not.toHaveBeenCalled();
   });
 
   it('shows the specific runtime blocker when reconciliation has no update record', async () => {
@@ -207,15 +165,11 @@ describe('the controller card', () => {
     expect(await screen.findByText(/missing or invalid CC100 runtime assets/)).toBeTruthy();
   });
 
-  it('shows a controller warning about an incompatible runtime and a saved setup failure', async () => {
-    await mount({ ...controller, compatibilityError: 'Commissioning was interrupted.' }, [
-      { ...session, failureReason: 'Commissioning was interrupted.' },
-    ]);
-    expect(await screen.findAllByText('Commissioning was interrupted.')).toHaveLength(2);
-    const count = api.getCommissioningVerification.mock.calls.length;
+  it('shows a warning about an incompatible runtime in the selected language', async () => {
+    await mount({ ...controller, compatibilityError: 'Controller is busy' });
+    expect(await screen.findByText('Controller is busy')).toBeTruthy();
     act(() => useTranslationState.getState().setLanguage('de'));
-    expect(screen.getAllByText(/Die Inbetriebnahme wurde unterbrochen/)).toHaveLength(2);
-    expect(api.getCommissioningVerification.mock.calls.length).toBe(count);
+    expect(screen.queryByText('Controller is busy')).toBeNull();
   });
 });
 
@@ -344,8 +298,7 @@ describe('runtime updates', () => {
     });
     await mount({ ...controller, connectivity: 'runtime_update' });
     expect(await screen.findAllByText('Software update')).not.toHaveLength(0);
-    expect(screen.getByText('Software update pending')).toBeTruthy();
-    expect(screen.queryByText('Setup complete')).toBeNull();
+    expect(screen.queryByText('Online')).toBeNull();
   });
 
   it('shows startup software verification without announcing or queuing an update', async () => {
@@ -426,36 +379,6 @@ describe('runtime updates', () => {
   });
 });
 
-describe('enrollment verification', () => {
-  it('does not infer enrollment verification from an online enrolled controller', async () => {
-    api.getCommissioningVerification.mockResolvedValue({ ...verified, enrollmentRevoked: false });
-    api.getRuntimeUpdateStatus.mockResolvedValue({ management: 'managed', sessionId: 7, update: null });
-    await mount();
-    expect(await screen.findByText('Checking setup')).toBeTruthy();
-    expect(screen.queryByText('Setup complete')).toBeNull();
-    expect(await screen.findByText('Setup pending')).toBeTruthy();
-  });
-
-  it('keeps configuration pending separate from verified enrollment', async () => {
-    api.getCommissioningVerification.mockResolvedValue({
-      ...verified,
-      configurationApplied: false,
-      hardwareReadiness: 'not_ready',
-    });
-    await mount();
-    expect(await screen.findByText('Configuration pending')).toBeTruthy();
-  });
-
-  it('withdraws cached success when verification polling fails', async () => {
-    await mount();
-    await screen.findByText('Setup complete');
-    api.getCommissioningVerification.mockRejectedValue(new Error('offline'));
-    await client.invalidateQueries({ queryKey: ['wago', 'commissioning-verification', 7] });
-    expect(await screen.findAllByText('Status unavailable')).not.toHaveLength(0);
-    expect(screen.queryByText('Setup complete')).toBeNull();
-  });
-});
-
 describe('recovery secrets', () => {
   it('shows durable update failure and requests recovery secrets only on the explicit audited action', async () => {
     api.getRuntimeUpdateStatus.mockResolvedValue({
@@ -466,7 +389,7 @@ describe('recovery secrets', () => {
     });
     api.getRootRecoveryPassword.mockResolvedValue({ password: 'fixture-recovery-secret' });
     await mount();
-    await screen.findByText('Setup complete');
+    await screen.findByText('Online');
     expect(await screen.findByText(/Last failure: readiness/)).toBeTruthy();
     expect(api.getRootRecoveryPassword).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole('button', { name: 'Recovery tools' }));

@@ -5,7 +5,7 @@ import { resolve } from 'node:path';
 import { loadBuiltPlugin } from '../../scripts/built-plugin.test-utils';
 import { HostModule } from './host-module.test-fixture';
 
-it('resolves the packaged commissioning and managed-runtime providers to the same Wago service', async () => {
+it('resolves the packaged setup and managed-runtime providers to the same Wago service', async () => {
   let module: TestingModule | undefined;
   try {
     // Bundled re-exports must not evaluate decorator side effects before their service token is assigned.
@@ -21,10 +21,10 @@ it('resolves the packaged commissioning and managed-runtime providers to the sam
     };
     const wago = provider('WagoService');
     const managed = provider('WagoManagedRuntimeService');
-    const commissioning = provider('WagoCommissioningService');
+    const setups = provider('WagoSetupService');
     expect(Reflect.get(managed, 'wago')).toBe(wago);
-    expect(Reflect.get(commissioning, 'wago')).toBe(wago);
-    expect(Reflect.get(commissioning, 'managedRuntime')).toBe(managed);
+    expect(Reflect.get(setups, 'wago')).toBe(wago);
+    expect(Reflect.get(setups, 'managed')).toBe(managed);
   } finally {
     await module?.close();
   }

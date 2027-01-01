@@ -1,23 +1,8 @@
 import { useEffect, useState } from 'react';
+import { isEditable, isViewportShrunk } from '../../../utils/onScreenKeyboard';
 
-// More than a browser toolbar or the accessory bar of a hardware keyboard takes.
-const KEYBOARD_MIN_HEIGHT = 150;
 // Longer than the keyboard takes to slide away. Only then does a viewport that stays short not count as a keyboard.
 const CLOSING_KEYBOARD_GRACE_MS = 1000;
-const NON_TEXT_INPUTS = ['button', 'checkbox', 'color', 'file', 'image', 'radio', 'range', 'reset', 'submit'];
-
-function isEditable(element: Element | null) {
-  if (element instanceof HTMLInputElement) return !element.readOnly && !NON_TEXT_INPUTS.includes(element.type);
-  if (element instanceof HTMLTextAreaElement) return !element.readOnly;
-  return element instanceof HTMLElement && (element.isContentEditable || element.contentEditable === 'true');
-}
-
-function isViewportShrunk() {
-  const viewport = window.visualViewport;
-  // The keyboard shrinks the visual viewport but not the layout viewport. Multiplying by the scale keeps
-  // pinch-zoom from looking like a keyboard.
-  return !!viewport && document.documentElement.clientHeight - viewport.height * viewport.scale > KEYBOARD_MIN_HEIGHT;
-}
 
 /** Whether the on-screen keyboard is currently open. */
 export function useOnScreenKeyboard(): boolean {

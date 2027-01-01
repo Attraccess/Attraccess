@@ -1,21 +1,22 @@
 {
-  "title": "Reset Password",
+  "title": "Reset password",
   "inputs": {
     "password": "Password",
-    "confirmPassword": "Confirm Password"
+    "confirmPassword": "Confirm password"
   },
-  "submit": "Reset Password",
+  "submit": "Reset password",
   "success": {
-    "title": "Reset Password",
-    "message": "Password reset successfully",
-    "goToLogin": "Go to sign in"
+    "title": "Password changed",
+    "message": "You can now sign in with your new password."
   },
-  "error": {
-    "title": "Reset Password",
-    "message": "Password could not be reset",
-    "passwordsDoNotMatch": {
-      "title": "Reset Password",
-      "description": "Passwords do not match"
-    }
+  "blocked": {
+    "title": "Password reset is blocked",
+    "message": "An administrator recovered the two-factor authentication of this account. For 7 days after that, the password cannot be reset by email. Try again after that time, or ask an administrator."
+  },
+  "deadLink": {
+    "advice": "Request a new link to choose a password.",
+    "requestNew": "Request a new link",
+    "adviceSignedIn": "You are signed in. You can change your password on your account page.",
+    "account": "Go to account page"
   }
 }

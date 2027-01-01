@@ -34,6 +34,18 @@ export function isNetworkRestrictedError(error: unknown): boolean {
   return body?.code === NETWORK_RESTRICTED_ERROR_CODE || body?.message === NETWORK_RESTRICTED_ERROR_CODE;
 }
 
+export const SETUP_COMPLETE_MESSAGE = 'First-time setup is already complete';
+export const SETUP_UNAVAILABLE_MESSAGE = 'First-time setup is no longer available';
+
+/** What the API answers once the first-time setup may not create an account or store a setting any more. */
+export function isSetupClosedError(error: unknown): boolean {
+  const { status } = (error ?? {}) as { status?: number };
+  return (
+    status === 403 &&
+    [SETUP_COMPLETE_MESSAGE, SETUP_UNAVAILABLE_MESSAGE].includes(getApiErrorMessage(error as ApiError))
+  );
+}
+
 /** The machine-readable `code` some server errors carry next to their message. */
 export function getApiErrorCode(error: ApiError | Error): string | undefined {
   const code = ((error as ApiError).body as { code?: unknown } | undefined)?.code;

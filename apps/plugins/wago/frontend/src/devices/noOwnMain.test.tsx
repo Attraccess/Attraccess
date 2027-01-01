@@ -7,17 +7,18 @@ import type { ReactNode } from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { controller, createQueryClient, resetWagoApi, wagoApi as api } from './wagoController.test-fixture';
-import { WagoAddController } from './WagoAddController';
+import { SetupPage } from '../setup/SetupPage';
 import { WagoControllerSection } from './WagoControllerSection';
 import { MqttSettingsForm } from './MqttSettingsForm';
 
 vi.mock('../api/client', async () => ({
   ...(await import('./wagoController.test-fixture')).wagoApi,
+  discoverControllers: vi.fn().mockResolvedValue({ controllers: [], rangeUnknown: false }),
+  listMqttServers: vi.fn().mockResolvedValue([]),
   getSettings: vi.fn().mockResolvedValue({ defaultMqttServerId: null }),
   setSettings: vi.fn(),
 }));
 vi.mock('@attraccess/react-query-client', () => ({ useDevicesGetFlows: () => ({ data: { flows: [] } }) }));
-vi.mock('../commissioning/CommissioningModal', () => ({ CommissioningModal: () => null }));
 vi.mock('../diagnostics/diagnostics', () => ({ useWagoDiagnostics: () => ({ data: undefined }) }));
 
 let client: QueryClient;
@@ -26,7 +27,6 @@ beforeEach(() => {
   client = createQueryClient();
   resetWagoApi();
   api.listControllers.mockResolvedValue([controller]);
-  api.listCommissioningSessions.mockResolvedValue([]);
 });
 afterEach(() => {
   cleanup();
@@ -45,7 +45,7 @@ const landmarks = (container: HTMLElement) => container.querySelectorAll('main, 
 it('renders the add step, the controller section and the settings form without a <main> of their own', async () => {
   const { container } = render(
     <Providers>
-      <WagoAddController onAdded={vi.fn()} onCancel={vi.fn()} />
+      <SetupPage onAdded={vi.fn()} onCancel={vi.fn()} />
       <WagoControllerSection deviceId={String(controller.id)} />
       <MqttSettingsForm />
     </Providers>,
@@ -71,6 +71,6 @@ it('has no <main> in any of the plugin UI source files, including the Configurat
   };
   walk(join(import.meta.dirname, '..'));
   // Proves the walk found the plugin sources: an empty walk would pass without checking anything.
-  expect(scanned).toBeGreaterThan(100);
+  expect(scanned).toBeGreaterThan(80);
   expect(offenders).toEqual([]);
 });

@@ -67,6 +67,21 @@ console.log(fs.existsSync(root+'/docker-root')?fs.readFileSync(root+'/docker-roo
   });
   afterEach(() => fixture.dispose());
 
+  it('counts what a setup is about to delete as free space', () => {
+    // One filesystem holds both copies of the bundle; the leftover closes the gap.
+    let short = 2 * b + reserve - 1024;
+    layout([1, 1, 1, 2], [short, short, short, 848 * 1024]);
+    fixture.file('tmp/attraccess-wago-runtime.tar', 'x'.repeat(2 * mib));
+    const precheck = () => fixture.run(runtimeBundleStagingCapacityPreflightScript(bytes, fixture.root, true));
+
+    expect(runStaging().status).not.toBe(0);
+    expect(precheck()).toMatchObject({ status: 0 });
+    // Another filesystem's leftovers free nothing here.
+    short = b + reserve - 1024;
+    layout([1, 3, 1, 2], [short, 848 * 1024, short, 848 * 1024]);
+    expect(precheck().status).not.toBe(0);
+  });
+
   it('budgets one update archive and Docker reserve only on their actual filesystems', () => {
     layout([1, 2, 3, 4], [0, 0, b + reserve, 3 * b + reserve]);
     const update = () => fixture.run(runtimeUpdateCapacityPreflightScript(bytes, fixture.root));

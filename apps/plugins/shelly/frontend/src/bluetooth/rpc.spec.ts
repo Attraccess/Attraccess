@@ -298,3 +298,17 @@ describe('digest auth', () => {
     await expect(rpcFor(fake).call('Sys.GetConfig')).rejects.toMatchObject({ kind: 'authRequired' });
   });
 });
+
+describe('a GATT operation the device never confirms', () => {
+  const never = () => new Promise<never>(() => undefined);
+
+  it.each(['write', 'read'] as const)('times out a %s and refuses further calls on the link', async (operation) => {
+    const { channel } = createFakeShelly(() => ({ result: null }));
+    if (operation === 'write') channel.txControl.writeValue = never;
+    else channel.rxControl.readValue = never;
+    const rpc = new ShellyBleRpc(channel, { timeoutMs: 20 });
+
+    await expect(rpc.call('Shelly.GetDeviceInfo')).rejects.toMatchObject({ kind: 'timeout' });
+    await expect(rpc.call('Shelly.GetDeviceInfo')).rejects.toMatchObject({ kind: 'linkLost' });
+  });
+});
