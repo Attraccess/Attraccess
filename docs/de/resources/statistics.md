@@ -13,7 +13,7 @@ Die Filter sind eine Zeile von Schaltflächen unter der Überschrift. Jede Schal
 | Filter               | Wirkung                                                                                     |
 | -------------------- | ------------------------------------------------------------------------------------------- |
 | **Zeitraum**         | Die Sitzungen, die darin beginnen                                                           |
-| **Personen**         | Alle oder die ausgewählten. **Nur ich** wählt Sie selbst aus. Nur mit Berechtigung          |
+| **Personen**         | Alle Personen oder die ausgewählten. **Nur ich** wählt Sie selbst aus. Nur mit Berechtigung |
 | **Ressourcen**       | Alle oder die ausgewählten. Die Liste enthält die Ressourcen, die Sie sehen können          |
 | **Ressourcengruppe** | Die Ressourcen einer Gruppe. Zusammen mit **Ressourcen** muss eine Sitzung zu beidem passen |
 | **Sitzungsdauer**    | Blendet sehr lange Sitzungen aus, zum Beispiel solche, die niemand beendet hat              |
@@ -26,14 +26,14 @@ Für die längsten 3D-Drucke wählen Sie unter **Ressourcengruppe** die Gruppe I
 
 ## Gespeicherte Ansichten
 
-Filter, die Sie häufig nutzen, speichern Sie unter **Gespeicherte Ansichten** mit **Als neue Ansicht speichern…**. Eine Ansicht behält Zeitraum, Personen, Ressourcen, Ressourcengruppe und Sitzungsdauer, aber nicht **Namen ausblenden**. Ein Zeitraum wie **Letzter Monat** wandert mit: Er meint immer den Monat vor dem Tag, an dem Sie die Ansicht öffnen. Ein benutzerdefinierter Zeitraum behält seine Daten. Sie können bis zu 50 Ansichten speichern, und nur Sie sehen sie.
+Filter, die Sie häufig nutzen, speichern Sie unter **Gespeicherte Ansichten** mit **Als neue Ansicht speichern…**. Eine Ansicht behält Zeitraum, Personen, Ressourcen, Ressourcengruppe und Sitzungsdauer, aber nicht **Namen ausblenden**. Ein Zeitraum wie **Letzter Monat** wandert mit: Er meint immer den Monat vor dem Tag, an dem Sie die Ansicht öffnen. Ein benutzerdefinierter Zeitraum bleibt genau so, wie Sie ihn gewählt haben. Sie können bis zu 50 Ansichten speichern, und nur Sie sehen sie.
 
 Die Schaltfläche zeigt den Namen der geöffneten Ansicht; ist dafür kein Platz, ist nur ihr Symbol hervorgehoben. Ändern Sie einen Filter, gilt die Ansicht als geändert, und **Änderungen speichern** übernimmt die neuen Filter. Im Menü **⋮** einer Ansicht benennen Sie sie um oder löschen sie.
 
 - **Startansicht:** Mit **Als Startansicht verwenden** öffnet sich **Statistik** mit dieser Ansicht, zum Beispiel aus der Seitenleiste. Ein Link, der schon Filter enthält, zeigt diese Filter, und **Zurücksetzen** zeigt den Standard.
 - **Dashboard:** Solange eine Ansicht geöffnet ist, heftet der **Stern** oben die Ansicht an Ihr [Dashboard](end-user/dashboard.md) an, nicht die ganze Seite.
 - **Gelöschte Einträge:** Wird eine Person, Ressource oder Gruppe einer Ansicht gelöscht oder für Sie ausgeblendet, bleibt sie in der Ansicht und schränkt die Zahlen weiterhin ein. Die Seite weist darauf hin.
-- **Ohne Berechtigung:** Verlieren Sie **Ressourcen-Berichte exportieren**, zeigt eine Ansicht mit Personen nur Ihre eigenen Zahlen.
+- **Ohne Berechtigung:** Verlieren Sie **Ressourcen-Berichte exportieren**, zeigt eine Ansicht mit Personen nur Ihre eigenen Zahlen. Sie können sie umbenennen oder löschen, aber keine anderen Filter darin speichern.
 
 ## Eine Auswahl weitergeben
 

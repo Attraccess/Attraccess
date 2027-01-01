@@ -33,7 +33,7 @@ The button shows the name of the open view; where there is no room for it, only 
 - **Start view:** choose **Use as start view** to open **Statistics** with this view, for example from the sidebar. A link that already names filters shows those filters, and **Reset** shows the standard.
 - **Dashboard:** while a view is open, the **star** at the top pins the view to your [dashboard](end-user/dashboard.md) instead of the whole page.
 - **Deleted entries:** if a person, resource or group in a view is deleted or hidden from you, it stays in the view and keeps limiting the figures. The page says so.
-- **Without permission:** if you lose **Export Resource Reports**, a view that names people shows only your own figures.
+- **Without permission:** if you lose **Export Resource Reports**, a view that names people shows only your own figures. You can rename or delete it, but not save other filters in it.
 
 ## Sharing a selection
 
