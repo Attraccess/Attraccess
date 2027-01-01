@@ -1,7 +1,8 @@
 import { ArrowRight } from 'lucide-react';
 import { FieldError, Input, Label, TextField } from '@heroui/react';
 import { UsernameInput, USERNAME_RULES, useUsernameValidation } from '../../components/UsernameInput/index';
-import { PasswordField } from '../../components/PasswordField/index';
+import { FALLBACK_PUBLIC_POLICY, PasswordField } from '../../components/PasswordField/index';
+import { checkPasswordLocally } from '../../components/PasswordPolicyHints';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Button, useTranslations } from '@attraccess/plugins-frontend-ui';
 import en from './registrationForm.en.json';
@@ -15,7 +16,7 @@ import {
 import { useQueryClient } from '@tanstack/react-query';
 import API_ERROR_TRANSLATIONS_DE from '../../global-translations/api-errors.de.json';
 import API_ERROR_TRANSLATIONS_EN from '../../global-translations/api-errors.en.json';
-import { PublicPasswordPolicy, validatePassword } from '@attraccess/shared';
+import type { PublicPasswordPolicy } from '@attraccess/shared';
 import { useAfterPress } from '../../hooks/useAfterPress';
 import { isValidEmail } from '../../utils/email';
 import { RegistrationConfirmation } from './RegistrationConfirmation';
@@ -25,17 +26,6 @@ import { RegistrationFailure, toRegistrationFailure } from './registrationFailur
 export interface RegisterFormProps {
   onHasAccount: () => void;
 }
-
-export const FALLBACK_POLICY: PublicPasswordPolicy = {
-  minLength: 12,
-  maxLength: 128,
-  allowAllUnicode: true,
-  requireUppercase: false,
-  requireLowercase: false,
-  requireDigit: false,
-  requireSpecial: false,
-  minZxcvbnScore: 3,
-};
 
 export function RegistrationForm({ onHasAccount }: RegisterFormProps) {
   const { t } = useTranslations({
@@ -88,7 +78,7 @@ export function RegistrationForm({ onHasAccount }: RegisterFormProps) {
 
   const { data: policyData } = useGetPublicPasswordPolicy();
   const policy = useMemo<PublicPasswordPolicy>(
-    () => (policyData as PublicPasswordPolicy | undefined) ?? FALLBACK_POLICY,
+    () => (policyData as PublicPasswordPolicy | undefined) ?? FALLBACK_PUBLIC_POLICY,
     [policyData],
   );
 
@@ -125,17 +115,7 @@ export function RegistrationForm({ onHasAccount }: RegisterFormProps) {
   const usernameError = failure?.at === 'username' ? failure.key : undefined;
 
   const localPolicyResult = useMemo(
-    () =>
-      validatePassword(
-        password,
-        {
-          ...policy,
-          checkHIBP: false,
-          checkCommonPasswords: false,
-          historySize: 0,
-        },
-        { username: trimmedUsername, email: trimmedEmail },
-      ),
+    () => checkPasswordLocally(password, policy, { username: trimmedUsername, email: trimmedEmail }),
     [password, policy, trimmedUsername, trimmedEmail],
   );
 

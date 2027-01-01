@@ -98,7 +98,8 @@ vi.mock('@attraccess/react-query-client', () => ({
   AuthenticationType: { LOCAL_PASSWORD: 'LOCAL_PASSWORD' },
 }));
 
-vi.mock('../../components/PasswordPolicyHints', () => ({
+vi.mock('../../components/PasswordPolicyHints', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../../components/PasswordPolicyHints')>()),
   PasswordPolicyHints: ({ serverErrors }: { serverErrors?: { code: string }[] }) => (
     <div data-testid="policy-hints">{serverErrors?.map((error) => error.code).join()}</div>
   ),
@@ -328,6 +329,15 @@ describe('RegistrationForm', () => {
       expect(screen.getByLabelText('Email address')).toBeValid();
       expect(screen.getByTestId('policy-hints')).toBeEmptyDOMElement();
       expect(scrollIntoView).not.toHaveBeenCalled();
+    });
+
+    it('can be sent again after an answer that no longer counted', async () => {
+      const user = userEvent.setup();
+      await submit(user);
+      await user.type(screen.getByLabelText('Email address'), 'x');
+      fail(400, { message: 'Email already exists' });
+      await user.click(screen.getByRole('button', { name: 'Create account' }));
+      expect(mutateMock).toHaveBeenCalledTimes(2);
     });
 
     it.each(['Password', 'First name (optional)'])(
