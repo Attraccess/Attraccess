@@ -209,7 +209,6 @@ it('has an English and German catalog entry for every literal WAGO translation k
     'Another controller operation is active. Retry after it finishes.',
     'Another operation is running on this controller. Try again when it finishes.',
     'Set the controller up again first.',
-    'MQTT server 7 not found',
     'Removal stopped while connecting to the controller. The controller is still registered. Retry the removal, or use Force delete (the CC100 may then need a factory reset).',
   ])('translates the refusal: %s', (message) => {
     const { result } = renderHook(() => useWagoTranslations());
@@ -236,7 +235,8 @@ it('has an English and German catalog entry for every literal WAGO translation k
     ['select DO1–DO4 or DI1–DI8', 'Wählen Sie DO1–DO4 oder DI1–DI8'],
     ['select DIO1–DIO4 or DI1–DI8', 'Wählen Sie DIO1–DIO4 oder DI1–DI8'],
     ['DIO2 requires an output channel', 'DIO2 benötigt einen Kanal für Ausgang'],
-  ])('translates the variant terminal validation message %s', (message, german) => {
+    ['MQTT server 7 not found', 'MQTT-Server 7 nicht gefunden'],
+  ])('translates the message with a value in it %s', (message, german) => {
     const { result } = renderHook(() => useWagoTranslations());
     expect(result.current.tBackendMessage(message)).toBe(message);
     act(() => useTranslationState.getState().setLanguage('de'));
