@@ -1,5 +1,8 @@
 import { useCallback, useEffect, useRef } from 'react';
 
+/** How long a tap may take from lifting the finger to its click. Not every tap ends in one. */
+const TAP_CLICK_TIMEOUT_MS = 400;
+
 /**
  * Runs something at once, or after the mouse press or tap in progress. For a message that appears when a field loses
  * the focus: shown while the button that took the focus is still held down, it would push the button away from the
@@ -12,9 +15,11 @@ export function useAfterPress(): (action: () => void) => void {
   useEffect(() => {
     let timer: number | undefined;
     const press = ({ button }: PointerEvent) => {
+      window.clearTimeout(timer);
       isPressed.current = button === 0;
     };
-    const release = () => {
+    const end = () => {
+      window.clearTimeout(timer);
       isPressed.current = false;
       // The click follows the release, so the layout must stay as it is a moment longer.
       timer = window.setTimeout(() => {
@@ -22,17 +27,31 @@ export function useAfterPress(): (action: () => void) => void {
         waiting.current = null;
       });
     };
+    const release = ({ pointerType }: PointerEvent) => {
+      if (pointerType !== 'touch') {
+        end();
+        return;
+      }
+      // A tap moves the focus only after the finger is lifted, just before its click.
+      window.clearTimeout(timer);
+      timer = window.setTimeout(end, TAP_CLICK_TIMEOUT_MS);
+    };
+    const click = () => {
+      if (isPressed.current) end();
+    };
     window.addEventListener('pointerdown', press, true);
     window.addEventListener('pointerup', release, true);
-    window.addEventListener('pointercancel', release, true);
+    window.addEventListener('click', click, true);
+    window.addEventListener('pointercancel', end, true);
     // Ctrl+click on a Mac: the menu swallows the release.
-    window.addEventListener('contextmenu', release, true);
+    window.addEventListener('contextmenu', end, true);
     return () => {
       window.clearTimeout(timer);
       window.removeEventListener('pointerdown', press, true);
       window.removeEventListener('pointerup', release, true);
-      window.removeEventListener('pointercancel', release, true);
-      window.removeEventListener('contextmenu', release, true);
+      window.removeEventListener('click', click, true);
+      window.removeEventListener('pointercancel', end, true);
+      window.removeEventListener('contextmenu', end, true);
     };
   }, []);
 

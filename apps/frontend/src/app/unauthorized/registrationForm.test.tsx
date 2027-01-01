@@ -1,6 +1,6 @@
 import '@testing-library/jest-dom/vitest';
 import React from 'react';
-import { act, cleanup, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { RegistrationForm } from './registrationForm';
@@ -207,6 +207,21 @@ describe('RegistrationForm', () => {
     expect(mutateMock).toHaveBeenCalledWith({
       body: expect.objectContaining({ firstName: 'Ada', lastName: 'Lovelace' }),
     });
+  });
+
+  it('sends the account once when the button is pressed twice before the form shows the request', async () => {
+    const user = userEvent.setup();
+    renderForm();
+    await user.type(screen.getByLabelText('Username'), 'jane');
+    await user.type(screen.getByLabelText('Email address'), 'jane@example.org');
+    await user.type(screen.getByLabelText('Password'), 'correct-horse-battery-staple-42');
+    await user.type(screen.getByLabelText('Confirm your password'), 'correct-horse-battery-staple-42');
+    await user.dblClick(screen.getByRole('button', { name: 'Create account' }));
+    expect(mutateMock).toHaveBeenCalledTimes(1);
+
+    act(() => createAccountOptions.current?.onError?.(new Error('offline')));
+    await user.click(screen.getByRole('button', { name: 'Create account' }));
+    expect(mutateMock).toHaveBeenCalledTimes(2);
   });
 
   async function register(user: ReturnType<typeof userEvent.setup>) {
@@ -447,6 +462,34 @@ describe('RegistrationForm', () => {
       expect(screen.getByLabelText('Email address')).not.toHaveFocus();
       expect(screen.queryByText(en.invalidEmail)).toBeNull();
       await user.pointer({ keys: '[/MouseLeft]', target: button });
+      expect(await screen.findByText(en.invalidEmail)).toBeInTheDocument();
+    });
+
+    // On a touch screen the focus moves between lifting the finger and the click.
+    it('waits for the click of a tap before the message moves the tapped button', async () => {
+      const user = userEvent.setup();
+      renderForm();
+      const email = screen.getByLabelText('Email address');
+      await user.type(email, 'jane@example');
+      const button = screen.getAllByRole('button', { name: 'Show password' })[0];
+      fireEvent.pointerDown(button, { button: 0, pointerType: 'touch' });
+      fireEvent.pointerUp(button, { button: 0, pointerType: 'touch' });
+      await act(() => new Promise((resolve) => setTimeout(resolve, 20)));
+      act(() => email.blur());
+      expect(screen.queryByText(en.invalidEmail)).toBeNull();
+      fireEvent.click(button);
+      expect(await screen.findByText(en.invalidEmail)).toBeInTheDocument();
+    });
+
+    it('shows the message after a tap that never becomes a click', async () => {
+      const user = userEvent.setup();
+      renderForm();
+      const email = screen.getByLabelText('Email address');
+      await user.type(email, 'jane@example');
+      fireEvent.pointerDown(document.body, { button: 0, pointerType: 'touch' });
+      fireEvent.pointerUp(document.body, { button: 0, pointerType: 'touch' });
+      act(() => email.blur());
+      expect(screen.queryByText(en.invalidEmail)).toBeNull();
       expect(await screen.findByText(en.invalidEmail)).toBeInTheDocument();
     });
 

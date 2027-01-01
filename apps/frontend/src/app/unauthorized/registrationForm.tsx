@@ -55,6 +55,8 @@ export function RegistrationForm({ onHasAccount }: RegisterFormProps) {
   // What the request was sent with: the fields stay editable while it runs.
   const submitted = useRef<{ email: string; username: string; password: string } | null>(null);
   const hasTypedSinceSubmit = useRef(false);
+  // Set at once, unlike isPending: a double tap on the button must not send the account twice.
+  const isSubmitting = useRef(false);
 
   const [username, setUsername] = useState<string>('');
   const [email, setEmail] = useState<string>('');
@@ -152,12 +154,14 @@ export function RegistrationForm({ onHasAccount }: RegisterFormProps) {
     // Offline, the request fails at once and says so, instead of waiting for a connection without a word.
     networkMode: 'always',
     onSuccess: () => {
+      isSubmitting.current = false;
       queryClient.invalidateQueries({
         queryKey: [useFindManyKey],
       });
       setRegistered(submitted.current);
     },
     onError: (error) => {
+      isSubmitting.current = false;
       const next = toRegistrationFailure(error);
       // The fields stay editable while the request runs. An answer about an older value says nothing about the new one,
       // and whoever is typing keeps the focus.
@@ -177,9 +181,10 @@ export function RegistrationForm({ onHasAccount }: RegisterFormProps) {
   const handleSubmit: React.FormEventHandler = useCallback(
     async (event) => {
       event.preventDefault();
-      if (!canSubmit) {
+      if (!canSubmit || isSubmitting.current) {
         return;
       }
+      isSubmitting.current = true;
       setFailure(null);
       hasTypedSinceSubmit.current = false;
       submitted.current = { email: trimmedEmail, username: trimmedUsername, password };
