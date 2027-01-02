@@ -44,9 +44,12 @@ export function RootPasswordButton({ controllerId }: { controllerId: number }) {
         </>
       )}
       {failed && (
-        <StatusAlert status="danger" role="alert">
-          {t('management.password.failed')}
-        </StatusAlert>
+        // Below the button row, which it would otherwise split.
+        <div className="wg:basis-full wg:order-last">
+          <StatusAlert status="danger" role="alert">
+            {t('management.password.failed')}
+          </StatusAlert>
+        </div>
       )}
     </>
   );
