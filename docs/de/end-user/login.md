@@ -35,7 +35,7 @@ Nutzen Sie die Zwei-Faktor-Authentifizierung, fragt Attraccess nach dem Passwort
 
 Der Code ändert sich alle 30 Sekunden. Wird er abgelehnt, warten Sie auf den nächsten.
 
-Speichert Ihr Passwortmanager auch den Code, kann er ihn zusammen mit Benutzername und Passwort ausfüllen. Der Code erscheint dann unter dem Passwort, und **Anmelden** schickt alles auf einmal ab.
+Speichert Ihr Passwortmanager auch den Code, kann er ihn zusammen mit Benutzername und Passwort eintragen. Der Code erscheint dann unter dem Passwort, und **Anmelden** schickt alles auf einmal ab.
 
 ### Mit einem Wiederherstellungscode anmelden
 

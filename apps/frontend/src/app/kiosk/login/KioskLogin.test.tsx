@@ -43,6 +43,8 @@ it('opens "Forgot password" in place, with the typed address and the focus, and 
   await user.type(screen.getByLabelText('Email or username'), 'jane@example.org');
   expect(screen.queryByRole('link')).toBeNull();
   expect(screen.queryByText('or')).toBeNull();
+  // Password managers can fill the authenticator code here too.
+  expect(document.querySelector('input[name="twoFactorCode"]')).toHaveAttribute('tabindex', '-1');
 
   await user.click(screen.getByRole('button', { name: 'Forgot password?' }));
 

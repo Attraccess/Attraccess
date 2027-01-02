@@ -66,15 +66,21 @@ export function LoginForm({ onForgotPassword, notices, alternatives, signup }: R
     setTwoFactorCode('');
     setCodeFilled(false);
   }, []);
-  // A filled code belongs to one account. Someone typing another name drops it; a password manager filling the
-  // fields sends no `inputType`, so its fill order does not matter.
+  // A filled code belongs to one account: someone editing the name drops it. Password managers send no `inputType` and
+  // browsers' own autofill at most `insertReplacementText`, so the order in which they fill the fields does not matter.
   const dropCodeOnTyping = useCallback(
     (event: React.FormEvent<HTMLInputElement>) => {
       const { inputType } = event.nativeEvent as InputEvent;
-      if (/^(insertText|insertFromPaste|delete)/.test(inputType ?? '')) clearTwoFactorCode();
+      if (inputType && inputType !== 'insertReplacementText') clearTwoFactorCode();
     },
     [clearTwoFactorCode],
   );
+  const leaveTwoFactorStep = useCallback(() => {
+    setChallengeCredentials(null);
+    clearTwoFactorCode();
+    setRecoveryCode('');
+    setUseRecoveryCode(false);
+  }, [clearTwoFactorCode]);
   // Set when the user completes the code, so the next render submits it once without a click.
   const autoSubmitCode = useRef(false);
   const changeTwoFactorCode = useCallback(
@@ -127,13 +133,10 @@ export function LoginForm({ onForgotPassword, notices, alternatives, signup }: R
 
   const changeCredentials = useCallback(() => {
     if (isPending || submitting.current) return;
-    setChallengeCredentials(null);
-    clearTwoFactorCode();
-    setRecoveryCode('');
-    setUseRecoveryCode(false);
+    leaveTwoFactorStep();
     reset();
     focusIdentifier.current = true;
-  }, [isPending, reset, clearTwoFactorCode]);
+  }, [isPending, reset, leaveTwoFactorStep]);
 
   const handleSubmit: React.FormEventHandler<HTMLFormElement> = useCallback(
     (event) => {
@@ -204,17 +207,13 @@ export function LoginForm({ onForgotPassword, notices, alternatives, signup }: R
                 'LOCAL_LOGIN_FOR_SSO_FORBIDDEN',
               ].includes(message ?? '')
             ) {
-              setChallengeCredentials(null);
-              clearTwoFactorCode();
+              leaveTwoFactorStep();
             }
           },
           onSuccess: () => {
-            setChallengeCredentials(null);
+            leaveTwoFactorStep();
             setIdentifier('');
             setPasswordValue('');
-            clearTwoFactorCode();
-            setRecoveryCode('');
-            setUseRecoveryCode(false);
           },
           onSettled: () => {
             submitting.current = false;
@@ -233,6 +232,7 @@ export function LoginForm({ onForgotPassword, notices, alternatives, signup }: R
       setIdentifier,
       fillTwoFactorCode,
       clearTwoFactorCode,
+      leaveTwoFactorStep,
     ],
   );
 
@@ -253,7 +253,7 @@ export function LoginForm({ onForgotPassword, notices, alternatives, signup }: R
         <p role="status" className="sr-only">
           {focusStayedIn === 'username' && usernameMissing && t('required.username')}
           {focusStayedIn === 'password' && passwordMissing && t('required.password')}
-          {!challengeCredentials && codeFilled && t('twoFactorFilled')}
+          {!challengeCredentials && codeIsComplete && ` ${t('twoFactorFilled')}`}
         </p>
         {errorNotice && (
           <LoginErrorAlert
@@ -328,7 +328,6 @@ export function LoginForm({ onForgotPassword, notices, alternatives, signup }: R
               data-cy="login-form-filled-two-factor-input"
             />
           )}
-          {/* Its left side stays empty: the concealed code field floats there. */}
           <div className="flex justify-end">
             {onForgotPassword ? (
               <SignedOutLink
