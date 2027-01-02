@@ -546,6 +546,18 @@ void testFirmwareUpdateLocales(Renderer &renderer)
     expect(std::string(lv_label_get_text(title)) == "Softwareaktualisierung",
            "Production firmware update title refreshes to German");
     renderer.capture("firmware-update-german");
+
+    screen.showFailed();
+    screen.setProgress(68);
+    screen.setAvailableVersion("2.0.0");
+    expect(std::string(lv_label_get_text(title)) == "Aktualisierung fehlgeschlagen",
+           "An aborted update stays visible while progress is still reported");
+    expect(std::string(lv_label_get_text(version)) == "Der Attractap wird jetzt neu gestartet.",
+           "An aborted update announces the restart");
+    renderer.capture("firmware-update-failed-german");
+    FirmwareI18n::refreshTree(guard.root, "en");
+    expect(std::string(lv_label_get_text(title)) == "Update failed", "The aborted update translates to English");
+    renderer.capture("firmware-update-failed-english");
 }
 
 template void testCard<EnrollmentScreen>(Renderer &, const std::string &, const char *, const char *);

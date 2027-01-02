@@ -19,6 +19,8 @@ public:
 
     void setAvailableVersion(std::string version);
     void setProgress(int percent);
+    // The update was aborted and the reader restarts in a few seconds: stays until then, whatever progress follows.
+    void showFailed();
 
 private:
     Logger logger;
@@ -28,4 +30,7 @@ private:
     lv_obj_t *progressBar = nullptr;
     std::string availableVersionCache;
     int progressPercent = 0;
+    bool failed = false;
+
+    void renderFailed();
 };

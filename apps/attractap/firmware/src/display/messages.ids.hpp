@@ -163,6 +163,7 @@ enum class Message {
     LoadingAlt,
     Status,
     SoftwareUpdate,
+    SoftwareUpdateFailed,
     OpenSettings,
     ConfigureNetworkSettingsToConnectToTheServer,
     PageUOfU,
