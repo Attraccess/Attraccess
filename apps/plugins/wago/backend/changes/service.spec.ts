@@ -228,6 +228,17 @@ describe('updates and connection changes', () => {
     runScript.mockImplementation(answer);
   });
 
+  it('refuses a server it cannot publish to, before anything on the controller changes', async () => {
+    controller.status = 'idle';
+    world.wago.retainLatestConfiguration.mockRejectedValueOnce(new Error('Timeout connecting to MQTT server 2'));
+    await expect(change({ address: '10.0.0.7', mqttServerId: 2 })).rejects.toThrow(
+      'Attraccess cannot reach this MQTT server.',
+    );
+    expect(world.provision).not.toHaveBeenCalled();
+    expect(launched()).toBe(false);
+    await expect(service.management(id)).resolves.toMatchObject({ mqttServerId: 1, connection: { state: 'idle' } });
+  });
+
   it('says which server the controller came back from', async () => {
     const { runScript } = jest.requireMock('../ssh/session') as { runScript: jest.Mock };
     const answer = runScript.getMockImplementation() as (...args: unknown[]) => Promise<string>;

@@ -22,7 +22,6 @@ import { WagoService } from '../controllers/service';
 import { WagoRuntimeArtifactsService } from '../runtime/artifacts/service';
 import { BUSY, setupLock, withControllerLock, type ControllerLock } from '../runtime/device-operations';
 import { wagoRuntimeBootScript } from '../runtime/boot';
-import { assertCommissioningBroker } from '../setup/broker-check';
 import { releaseProfile } from '../setup/check';
 import { storedPrincipal } from '../setup/audit';
 import { ControllerCommandError, runScript, type ScriptOptions, type SshTarget } from '../ssh/session';
@@ -37,7 +36,7 @@ import {
   type RuntimeBundle,
   type SwitchStatus,
 } from './device-scripts';
-import { connectionInput, provisionConnection, sharesLogins } from './connection';
+import { connectionBroker, connectionInput, provisionConnection, sharesLogins } from './connection';
 import type { ChangeKind, ConnectionChangeRecord, UpdateChange } from './model';
 
 const SCAN_EVERY_MS = 30_000;
@@ -411,9 +410,7 @@ export class WagoChangeService implements OnApplicationBootstrap, OnModuleDestro
         await this.audit(controllerId, 'wago.network_change', value, 'succeeded');
         return;
       }
-      const broker = await this.context.getMqttServerConfig(mqttServerId);
-      if (!broker) throw new NotFoundException(`MQTT server ${mqttServerId} not found`);
-      assertCommissioningBroker(broker);
+      const broker = await connectionBroker(this.context, this.wago, target.controller, mqttServerId);
       value.renewed ||= await sharesLogins(this.context, previous, broker);
       const status = await this.status(lock, login);
       if (status.state === 'running') throw new ConflictException(BUSY_MESSAGE);

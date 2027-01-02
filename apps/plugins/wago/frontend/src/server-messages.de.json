@@ -310,6 +310,7 @@
   "This server has no runtime to install.": "Auf diesem Server gibt es keine Laufzeit zum Installieren.",
   "The audit log is unavailable.": "Das Audit-Protokoll ist nicht verfügbar.",
   "The MQTT server could not create a login for the controller.": "Der MQTT-Server konnte keinen Zugang für die Steuerung anlegen.",
+  "Attraccess cannot reach this MQTT server.": "Attraccess kann diesen MQTT-Server nicht erreichen.",
   "Enter the IP address of the controller and an MQTT server.": "Geben Sie die IP-Adresse der Steuerung und einen MQTT-Server an.",
   "controller not found": "Steuerung nicht gefunden",
   "MQTT server {{id}} not found": "MQTT-Server {{id}} nicht gefunden",

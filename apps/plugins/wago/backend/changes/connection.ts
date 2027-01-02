@@ -1,5 +1,5 @@
 /** What a connection change needs from the request, and the MQTT login it gives the controller. */
-import { BadRequestException, ConflictException } from '@nestjs/common';
+import { BadRequestException, ConflictException, NotFoundException } from '@nestjs/common';
 import type { PluginContext } from '@attraccess/plugins-backend-sdk';
 import { isPrivateIpv4 } from '../../shared/private-address';
 import type { WagoController } from '../controllers/entity';
@@ -7,6 +7,7 @@ import { sharesCredentialDestination } from '../controllers/credential-destinati
 import { controllerMqttIdentity } from '../controllers/removal';
 import type { WagoService } from '../controllers/service';
 import { commandTopic, configurationDesiredTopic, normalizeOperationalPrefix } from '../protocol/index';
+import { assertCommissioningBroker } from '../setup/broker-check';
 import { connectionEnvironment } from '../setup/environment';
 import type { ConnectionSettings } from './device-scripts';
 import type { ConnectionChangeRecord } from './model';
@@ -24,6 +25,26 @@ export async function sharesLogins(
   return !!previous && (await sharesCredentialDestination(previous, next).catch(() => false));
 }
 
+/**
+ * The MQTT server the controller moves to, ready before anything on the controller changes: checked, and keeping the
+ * controller's current configuration. It may still keep an older one, which the controller would run.
+ */
+export async function connectionBroker(
+  context: PluginContext,
+  wago: WagoService,
+  controller: WagoController,
+  mqttServerId: number,
+) {
+  const broker = await context.getMqttServerConfig(mqttServerId);
+  if (!broker) throw new NotFoundException(`MQTT server ${mqttServerId} not found`);
+  assertCommissioningBroker(broker);
+  // A server Attraccess cannot publish to could not be confirmed either.
+  await wago.retainLatestConfiguration(controller, broker.id).catch(() => {
+    throw new ConflictException('Attraccess cannot reach this MQTT server.');
+  });
+  return broker;
+}
+
 export async function provisionConnection(
   context: PluginContext,
   wago: WagoService,
@@ -33,7 +54,6 @@ export async function provisionConnection(
 ): Promise<ConnectionSettings> {
   const { hardwareId } = controller;
   // Before the controller subscribes there: the server may still keep an older configuration for it.
-  await wago.retainLatestConfiguration(controller, broker.id);
   const identity = controllerMqttIdentity(hardwareId);
   const prefix = normalizeOperationalPrefix((await wago.getSettings()).operationalPrefix);
   const credential = await context
