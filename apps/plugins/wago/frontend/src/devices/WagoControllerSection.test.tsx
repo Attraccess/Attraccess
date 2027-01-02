@@ -78,6 +78,7 @@ describe('the controller card', () => {
       await screen.findByText(/did not start\. Version 0\.4\.6 is running again and the controller works\./),
     ).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Details for support' })).toBeTruthy();
+    expect(screen.getAllByRole('button', { name: 'Set up again' })).toHaveLength(1);
     fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
     await waitFor(() => expect(api.retryControllerSoftware).toHaveBeenCalledWith(1));
   });

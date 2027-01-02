@@ -35,6 +35,8 @@ export function WagoControllerSection({ deviceId }: WagoControllerSectionProps) 
     );
   const setup = setups.find((candidate) => candidate.controllerId === controller.id);
   const ready = management?.access === 'ready';
+  // The failed-update panel has its own "Set up again" next to "Try again".
+  const failedUpdate = ready && management.software.state === 'failed' && !!management.software.failure;
   const setUpAgain = () => {
     const params = new URLSearchParams({
       again: String(controller.id),
@@ -67,7 +69,7 @@ export function WagoControllerSection({ deviceId }: WagoControllerSectionProps) 
             {t('management.connection.change')}
           </Button>
         )}
-        {claimed && !setup && (
+        {claimed && !setup && !failedUpdate && (
           <Button variant={management?.access === 'setup-required' ? 'primary' : 'secondary'} onPress={setUpAgain}>
             {t('management.setUpAgain')}
           </Button>
