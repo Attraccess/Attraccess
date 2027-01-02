@@ -330,14 +330,13 @@ describe('updates and connection changes', () => {
         ['the stored access is refused', () => void world.access.open.mockResolvedValue(null)],
       ])('are tried again with growing pauses and then shown as failed when %s', async (_case, arrange) => {
         arrange();
-        let tries = 0;
         world.access.open.mockClear();
         for (let minute = 0; minute < 120; minute += 0.5) {
           const { software } = await scanned();
           if (software.failure) break;
           jest.setSystemTime(Date.now() + 30_000);
         }
-        tries = world.access.open.mock.calls.length;
+        const tries = world.access.open.mock.calls.length;
         expect(tries).toBe(8);
         await expect(service.management(id)).resolves.toMatchObject({
           software: { state: 'failed', failure: { reason: 'prepare', details: expect.any(String) } },
