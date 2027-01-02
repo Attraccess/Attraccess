@@ -23,9 +23,10 @@ Der Reader ist ein schlanker Client. Kartenschlüssel, Berechtigungen und die Te
 | `attractap_touch`    | `wifi`     | Attractap Touch     | PN532       | Touchdisplay 480 × 480, Piepser  |
 | `attractap_touch_v2` | `wifi`     | Attractap Touch V2  | PN532       | Wie oben, dazu Ausschalten       |
 | `attractap_lite`     | `ethernet` | Attractap Lite      | PN532       | Ring aus 24 WS2812-LEDs, Piepser |
+| `attractap_touch_p4` | `wifi_lan` | Attractap Touch P4  | PN532       | Wie Touch, dazu Ring aus 16 LEDs |
 | `attractap_bridge`   | `gl_s10`   | BLE Bridge (GL-S10) | Keiner      | Drei LEDs                        |
 
-- Die Varianten liegen in `apps/attractap/firmware/variants/`. Das API-Image enthält von jeder einen Build und bietet einem Reader nur den an, der zu seinem Namen und seiner Variante passt.
+- Die Varianten liegen in `apps/attractap/firmware/variants/`. Das API-Image enthält von jeder ausgelieferten Variante einen Build (`attractap_touch_p4` wird noch nicht ausgeliefert) und bietet einem Reader nur den an, der zu seinem Namen und seiner Variante passt.
 - Weicht die Version von der mitgelieferten ab, sendet der Server das Image über die eigene Verbindung des Readers.
 - Beim Verbinden meldet ein Reader seine **Capabilities** (zum Beispiel `nfc`, `resourceSelection`, `sessionDuration`, `projectSwitch`). Der Server bietet nur an, was der Reader meldet.
 - Die Demo-Varianten laufen mit einem lokalen Mock ohne Server.

@@ -23,9 +23,10 @@ The reader is a thin client. Card keys, permissions and texts of plugin screens 
 | `attractap_touch`    | `wifi`     | Attractap Touch     | PN532       | 480 × 480 touch display, beeper |
 | `attractap_touch_v2` | `wifi`     | Attractap Touch V2  | PN532       | As above, plus power off        |
 | `attractap_lite`     | `ethernet` | Attractap Lite      | PN532       | Ring of 24 WS2812 LEDs, beeper  |
+| `attractap_touch_p4` | `wifi_lan` | Attractap Touch P4  | PN532       | As Touch, plus ring of 16 LEDs  |
 | `attractap_bridge`   | `gl_s10`   | BLE Bridge (GL-S10) | None        | Three LEDs                      |
 
-- The variants live in `apps/attractap/firmware/variants/`. The API image contains one build of each and offers a reader only the one that matches its name and variant.
+- The variants live in `apps/attractap/firmware/variants/`. The API image contains one build of each shipped variant (`attractap_touch_p4` is not shipped yet) and offers a reader only the one that matches its name and variant.
 - If the version differs from the bundled one, the server sends the image over the reader's own connection.
 - When it connects, a reader reports its **capabilities** (for example `nfc`, `resourceSelection`, `sessionDuration`, `projectSwitch`). The server only offers what the reader reports.
 - The demo variants run a local mock without a server.
