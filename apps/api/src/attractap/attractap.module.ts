@@ -23,6 +23,8 @@ import { AttractapFirmwareHandler } from './websockets/handlers/firmware/firmwar
 import { LegacyFirmwareUpdateService } from './websockets/legacy-firmware-update.service';
 import { AttractapCrashReportHandler } from './websockets/handlers/crash-report/crash-report.handler';
 import { IdentityCheckService } from './identity-check/identity-check.service';
+import { ConnectionHelpController } from './connection-help/connection-help.controller';
+import { ReaderSiteTestService } from './connection-help/site-test.service';
 import { IdentityCheckController } from './identity-check/identity-check.controller';
 import { AttractapCardHandler } from './websockets/handlers/card/card.handler';
 import { AttractapFormsHandler } from './websockets/handlers/forms/forms.handler';
@@ -231,6 +233,7 @@ import { ResourceListVisibilityModule } from '../resources/visibility/resource-l
     ReaderStartGate,
     ReaderBleDriver,
     IdentityCheckService,
+    ReaderSiteTestService,
     // Plugin BLE through readers: PluginBleService looks the transport up under this host-only token.
     { provide: BLE_TRANSPORT_DRIVER, useExisting: ReaderBleDriver },
   ],
@@ -245,6 +248,7 @@ import { ResourceListVisibilityModule } from '../resources/visibility/resource-l
     SecureConversionController,
     ReaderUiAdminController,
     IdentityCheckController,
+    ConnectionHelpController,
   ],
 })
 export class AttractapModule {}

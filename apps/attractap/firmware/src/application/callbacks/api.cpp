@@ -417,17 +417,9 @@ void Application::setupDisplayCallbacks()
       [this]() { this->ioExpander.powerOff(); });
 #endif
 
-  Display::initScreen.setOnOpenSettingsCallback([this]() {
-#ifdef DEMO_MODE
-    Display::transitionToScreen(&Display::demoSettingsScreen);
-#else
-    this->state = APPLICATION_STATE_CONFIGURATION_REQUIRED;
-    this->settingsOpenedByUser = true;
-    this->api.disableConnectionAttempts();
-    Display::connectionConfigurationScreen.enablePinLock();
-    Display::transitionToScreen(&Display::connectionConfigurationScreen);
-#endif
-  });
+  Display::initScreen.setOnOpenSettingsCallback([this]() { this->openConnectionSettings(); });
+
+  this->setupConnectionProblemScreen();
 
   // Hidden maintenance drawer (pull down from the top edge)
   Display::setDrawerAvailableCallback([this]() {
@@ -435,17 +427,7 @@ void Application::setupDisplayCallbacks()
            !this->waitingForResourceRefresh && !this->hasPendingFormRequest && !this->uiStepOpen &&
            this->state != APPLICATION_STATE_SUPERVISION && this->state != APPLICATION_STATE_MASS_INTRODUCTION;
   });
-  Display::setOnOpenSettingsCallback([this]() {
-#ifdef DEMO_MODE
-    Display::transitionToScreen(&Display::demoSettingsScreen);
-#else
-    this->state = APPLICATION_STATE_CONFIGURATION_REQUIRED;
-    this->settingsOpenedByUser = true;
-    this->api.disableConnectionAttempts();
-    Display::connectionConfigurationScreen.enablePinLock();
-    Display::transitionToScreen(&Display::connectionConfigurationScreen);
-#endif
-  });
+  Display::setOnOpenSettingsCallback([this]() { this->openConnectionSettings(); });
 
 #ifdef DEMO_MODE
   Display::demoSettingsScreen.setStartScanCallback([this]() {

@@ -47,13 +47,32 @@ int main()
         require(renewing.poll(true, 40000 + ConnectWatchdog::REBOOT_AFTER_MS, false) == Action::Reboot,
                 "never rebooted while the renewed link stayed dead");
 
-        // An advancing certificate sweep re-arms the whole watchdog (ATT-714).
-        ConnectWatchdog sweeping;
-        sweeping.poll(true, 5000, false);
-        require(sweeping.poll(true, 5000 + ConnectWatchdog::REBOOT_AFTER_MS - 1, true) == Action::None,
-                "an advancing sweep did not re-arm the watchdog");
-        require(sweeping.poll(true, 5000 + ConnectWatchdog::REBOOT_AFTER_MS, false) == Action::None,
-                "the re-armed watchdog counted from the old start");
+        // The server's network answers (an HTTP error, a certificate error): a restart cannot help (ATT-2064).
+        ConnectWatchdog answering;
+        for (uint32_t now = 5000; now < 15 * 60 * 1000; now += 5000)
+            require(answering.poll(true, now, true) == Action::None, "acted although the network works");
+        require(answering.poll(true, 15 * 60 * 1000 + ConnectWatchdog::RENEW_LINK_AFTER_MS, false) == Action::RenewLink,
+                "the watchdog did not start counting when the answers stopped");
+
+        // An answer proves that the association works: when it stops again, it is renewed again before any restart.
+        ConnectWatchdog flapping;
+        flapping.poll(true, 1000, false);
+        require(flapping.poll(true, 1000 + ConnectWatchdog::RENEW_LINK_AFTER_MS, false) == Action::RenewLink, "did not renew");
+        flapping.poll(true, 60000, true);
+        require(flapping.poll(true, 60000 + ConnectWatchdog::RENEW_LINK_AFTER_MS, false) == Action::RenewLink,
+                "did not renew the link again after it had worked");
+
+        // The restart did not help: the next one waits for an hour of uptime.
+        ConnectWatchdog rebooted;
+        rebooted.setRebootedInOutage(true);
+        rebooted.poll(true, 5000, false);
+        require(rebooted.poll(true, 5000 + ConnectWatchdog::RENEW_LINK_AFTER_MS, false) == Action::RenewLink, "did not renew");
+        require(rebooted.poll(true, ConnectWatchdog::REBOOT_AGAIN_AFTER_MS - 1, false) == Action::None, "rebooted again within the hour");
+        require(rebooted.poll(true, ConnectWatchdog::REBOOT_AGAIN_AFTER_MS, false) == Action::Reboot, "never rebooted again");
+        rebooted.setRebootedInOutage(false);
+        rebooted.poll(false, 4000000, false);
+        rebooted.poll(true, 4000001, false);
+        require(rebooted.poll(true, 4000001 + ConnectWatchdog::REBOOT_AFTER_MS, false) == Action::Reboot, "a new outage gets its own restart");
 
         // millis() of 0 must not look like "not waiting".
         ConnectWatchdog zero;

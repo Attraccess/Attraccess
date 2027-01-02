@@ -1,4 +1,6 @@
 #include "host_websocket.hpp"
+#include "host_connection_check.hpp"
+#include "connection_help/connection_help.hpp"
 #include <curl/curl.h>
 #include <array>
 #include <algorithm>
@@ -55,12 +57,15 @@ void HostWebsocket::run()
         if (connected != CURLE_OK)
         {
             if (!stopRequested.load())
+            {
                 publishError(curl_easy_strerror(connected));
+                judgeFailedConnection(connection, connected, url, stopRequested);
+            }
             curl_easy_cleanup(connection);
             curl_slist_free_all(headers);
-            for (auto slept = 0ms; slept < reconnectDelay && !stopRequested.load(); slept += 100ms)
+            for (auto slept = 0ms; slept < reconnectDelay && !stopRequested.load() && !retryRequested.load(); slept += 100ms)
                 std::this_thread::sleep_for(100ms);
-            reconnectDelay = std::min(reconnectDelay * 2, 30s);
+            reconnectDelay = retryRequested.exchange(false) ? 1s : std::min(reconnectDelay * 2, 30s);
             continue;
         }
 
@@ -134,6 +139,7 @@ void HostWebsocket::run()
             }
             if ((frame->flags & (CURLWS_PING | CURLWS_PONG)) != 0)
                 continue;
+            ConnectionHelp::serverAnswered();
             if (inbound.empty())
                 inboundIsText = isWebsocketFrame(frame);
             if (received > MaxInboundMessageBytes - inbound.size())
@@ -159,8 +165,8 @@ void HostWebsocket::run()
         publishState(State::Disconnected);
         if (wasConnected.exchange(false))
             publishConnection(false);
-        for (auto slept = 0ms; slept < reconnectDelay && !stopRequested.load(); slept += 100ms)
+        for (auto slept = 0ms; slept < reconnectDelay && !stopRequested.load() && !retryRequested.load(); slept += 100ms)
             std::this_thread::sleep_for(100ms);
-        reconnectDelay = std::min(reconnectDelay * 2, 30s);
+        reconnectDelay = retryRequested.exchange(false) ? 1s : std::min(reconnectDelay * 2, 30s);
     }
 }

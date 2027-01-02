@@ -43,11 +43,12 @@ vi.mock('@attraccess/plugins-frontend-ui', async (importOriginal) => ({
 }));
 
 // Reader currently points at a DIFFERENT server than the browser -> mismatch.
+const reported = vi.hoisted(() => ({ status: 'disconnected', diagnosis: undefined as object | undefined }));
 vi.mock('../Auth', () => ({
   useAttractapSerialComm: () => ({
     configuration: {
       apiStatus: {
-        status: 'disconnected',
+        ...reported,
         hostname: 'old.example.com',
         port: 80,
         deviceId: 'dev-1',
@@ -68,6 +69,18 @@ describe('AttractapSerialConfiguratorApi', () => {
   beforeEach(() => {
     sendAuthedCommand.mockClear();
     fetchConfiguration.mockClear();
+    Object.assign(reported, { status: 'disconnected', diagnosis: undefined });
+  });
+
+  it.each([
+    ['disconnected', undefined, false],
+    ['error_failed', undefined, true],
+    ['connecting_tcp', { cause: 'none' }, false],
+    ['connecting_tcp', { cause: 'address' }, true],
+  ])('leads to the connection help when the reader has a problem (%s, %o)', (status, diagnosis, shown) => {
+    Object.assign(reported, { status, diagnosis });
+    renderApi();
+    expect(screen.queryAllByRole('link', { name: 'connectionHelp' })).toHaveLength(shown ? 1 : 0);
   });
 
   it('applies the current browser server (not an empty payload) when pressing apply', async () => {

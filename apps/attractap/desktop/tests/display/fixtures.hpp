@@ -160,6 +160,7 @@ void testResourceDetails(SdlDisplay &display, const std::filesystem::path &scree
 void testSessionScreens(SdlDisplay &display, const std::filesystem::path &screenshots);
 void testStatusScreens(SdlDisplay &display, const std::filesystem::path &screenshots);
 void testConfirmScreen(SdlDisplay &display, const std::filesystem::path &screenshots);
+void testConnectionProblem(SdlDisplay &display, const std::filesystem::path &screenshots);
 void testPendingApproval(SdlDisplay &display, const std::filesystem::path &screenshots);
 void testReaderUiFixtures(SdlDisplay &display, const std::filesystem::path &screenshots);
 void testReaderUiTextWrapping();

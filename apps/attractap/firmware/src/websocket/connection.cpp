@@ -14,28 +14,24 @@
 #define BOOT_DIAG_NAMESPACE "bootdiag"
 #define BOOT_DIAG_REBOOT_REASON_KEY "rebootreason"
 
+// Runs on the ws_conn task only, which is the only one that creates, restarts and destroys the client: each of them can
+// take longer than the main loop may pause.
 void Websocket::connectWebSocket()
 {
-    // Runs on the ws_conn task only. Hold the lifecycle mutex for the whole
-    // attempt so disableConnectionAttempts() cannot destroy the client handle
-    // mid-connect.
-    if (connect_lifecycle_mutex)
+    if (this->teardownRequested)
     {
-        xSemaphoreTake(connect_lifecycle_mutex, portMAX_DELAY);
+        destroyClient();
+        setState(INIT);
+        this->teardownRequested = false;
     }
-    this->connectWebSocketLocked();
-    if (connect_lifecycle_mutex)
-    {
-        xSemaphoreGive(connect_lifecycle_mutex);
-    }
-}
-
-void Websocket::connectWebSocketLocked()
-{
     if (!connectionAttemptsEnabled)
     {
         return;
     }
+
+    applyAddressChange();
+    judgeFailedAttempt();
+    applyRetryRequest();
 
     if (!shouldReconnect())
     {
@@ -91,11 +87,11 @@ void Websocket::connectWebSocketLocked()
 
     bool configMatchesClient =
         _clientSubprotocol == subprotocol &&
-        _lastApiConfig.hostname == apiConfig.hostname &&
-        _lastApiConfig.port == apiConfig.port &&
-        _lastApiConfig.useSSL == apiConfig.useSSL &&
+        _lastApiConfig == apiConfig &&
         _clientCertIndex == certIndex;
 
+    // The previous client may still run. What it reports from here on belongs neither to this attempt nor to this server.
+    this->clientRetired = true;
     _lastApiConfig = apiConfig;
     setState(CONNECTING);
 
@@ -107,7 +103,8 @@ void Websocket::connectWebSocketLocked()
     {
         logger.info("connectWebSocket: reusing existing client (stop+start)");
         esp_websocket_client_stop(existingClient);
-        esp_err_t restartRet = esp_websocket_client_start(existingClient);
+        beginAttempt();
+        esp_err_t restartRet = startClient(existingClient);
         if (restartRet == ESP_OK)
         {
             logger.info("connectWebSocket: WebSocket restarted");
@@ -117,14 +114,8 @@ void Websocket::connectWebSocketLocked()
         logger.error((std::string("Failed to restart WebSocket client: ") + esp_err_to_name(restartRet)).c_str());
     }
 
-    lockWsClient();
-    esp_websocket_client_handle_t oldClient = ws_client;
-    ws_client = nullptr;
-    unlockWsClient();
-    if (oldClient)
-    {
-        esp_websocket_client_destroy(oldClient);
-    }
+    destroyClient();
+    beginAttempt();
 
     std::string protocol = (apiConfig.useSSL) ? "wss" : "ws";
     std::string wsUrl = protocol + "://" + serverHostname + ":" + std::to_string(serverPort) + "/api/attractap/websocket";
@@ -188,7 +179,7 @@ void Websocket::connectWebSocketLocked()
     esp_websocket_register_events(newClient, WEBSOCKET_EVENT_ANY, websocket_event_handler, this);
 
     // Start connection
-    esp_err_t ret = esp_websocket_client_start(newClient);
+    esp_err_t ret = startClient(newClient);
     if (ret != ESP_OK)
     {
         esp_websocket_client_destroy(newClient);
@@ -204,9 +195,37 @@ void Websocket::connectWebSocketLocked()
     logger.info("connectWebSocket: WebSocket started");
 }
 
-// Deliberate-reboot reason handed to the crash reporter across the SW reset (see
-// api_diag.cpp). Lives in the same NVS namespace as the boot diagnostics record
-// so the API layer can pick it up and attach it to the uploaded crash report.
+// esp_websocket_client 1.5.0 clears its "stopped" flag after creating the task. An attempt that is already over by then
+// (unknown name, refused connection) loses the flag, and the next stop() or destroy() waits for it forever. So the task
+// waits at its first event (WEBSOCKET_EVENT_BEGIN) until start() has returned. Fixed in 1.8.0.
+esp_err_t Websocket::startClient(esp_websocket_client_handle_t client)
+{
+    std::lock_guard<std::mutex> lock(this->clientStartMutex);
+    return esp_websocket_client_start(client);
+}
+
+void Websocket::beginAttempt()
+{
+    this->attemptOpened = false;
+    this->attemptAnswered = false;
+    this->attemptError = {};
+    this->clientRetired = false;
+}
+
+void Websocket::destroyClient()
+{
+    lockWsClient();
+    esp_websocket_client_handle_t oldClient = ws_client;
+    ws_client = nullptr;
+    unlockWsClient();
+    if (oldClient)
+    {
+        // An attempt that is still running ends here; its failure says nothing about the next client.
+        this->clientRetired = true;
+        esp_websocket_client_destroy(oldClient);
+        this->clientRetired = false;
+    }
+}
 
 void Websocket::websocket_event_handler(void *handler_args, esp_event_base_t base, int32_t event_id, void *event_data)
 {
@@ -216,9 +235,15 @@ void Websocket::websocket_event_handler(void *handler_args, esp_event_base_t bas
 
 void Websocket::processWebSocketEvent(esp_event_base_t base, int32_t event_id, void *event_data)
 {
-    esp_websocket_event_data_t *data = (esp_websocket_event_data_t *)event_data;
+    if (event_id == WEBSOCKET_EVENT_BEGIN)
+    {
+        std::lock_guard<std::mutex> started(this->clientStartMutex);
+        return;
+    }
+    // Switched off: what this client still reports until the connect task has destroyed it does not count.
+    if (this->teardownRequested || this->clientRetired) return;
 
-    AttraccessApiConfig apiConfig = Settings::getAttraccessApiConfig();
+    esp_websocket_event_data_t *data = (esp_websocket_event_data_t *)event_data;
 
     switch (event_id)
     {
@@ -227,12 +252,14 @@ void Websocket::processWebSocketEvent(esp_event_base_t base, int32_t event_id, v
         this->lastInboundFrameTime = millis();
         this->consecutiveConnectFailures = 0;
         // Only an SSL connect proves anything about the certificate; locking on a
-        // plain connect would pin index 0 and skip the sweep after a switch to SSL.
-        if (apiConfig.useSSL)
+        // plain connect would pin index 0 and skip the sweep after a switch to SSL. It counts for the server this
+        // client connected to: the settings may name another one by now.
+        if (this->_lastApiConfig.useSSL)
         {
-            this->_certManager.markSuccess(apiConfig.hostname + ":" + std::to_string(apiConfig.port));
+            this->_certManager.markSuccess(this->_lastApiConfig.hostname + ":" + std::to_string(this->_lastApiConfig.port));
         }
-        resetReconnectBackoff();
+        this->certificateSearching = false;
+        this->attemptOpened = true;
         setState(CONNECTED);
         break;
 
@@ -242,6 +269,7 @@ void Websocket::processWebSocketEvent(esp_event_base_t base, int32_t event_id, v
         {
             recordNetworkQualityEvent(this->reconnectEventTimes, this->reconnectEventNextIndex);
         }
+        if (!this->attemptAnswered) noteFailedAttempt(nullptr);
         setState(INIT);
         break;
 
@@ -252,19 +280,8 @@ void Websocket::processWebSocketEvent(esp_event_base_t base, int32_t event_id, v
         {
             recordNetworkQualityEvent(this->reconnectEventTimes, this->reconnectEventNextIndex);
         }
-        if (apiConfig.useSSL && !this->_certManager.markFailure())
-        {
-            // Still iterating the certificate list: retry fast so a working cert near
-            // the end of the list is reached within minutes, not hours.
-            this->nextRetryDelayMs = this->CERT_ITERATION_INTERVAL_MS;
-        }
-        else
-        {
-            // A full certificate sweep failed (or non-SSL connect failed): the server
-            // is likely unreachable, so back off exponentially to curb reconnect churn.
-            growReconnectBackoff();
-            this->nextRetryDelayMs = this->reconnectBackoffMs;
-        }
+        if (this->attemptAnswered) noteLostConnection();
+        else noteFailedAttempt(data);
         setState(INIT);
         break;
     }
@@ -292,6 +309,7 @@ void Websocket::processWebSocketEvent(esp_event_base_t base, int32_t event_id, v
             }
         }
         this->lastInboundFrameTime = nowMs;
+        noteInboundFrame(static_cast<uint8_t>(data->op_code));
         if (data->op_code == 0x01)
         { // Text frame
             if (this->messageCallbackRaw)
@@ -316,20 +334,23 @@ void Websocket::processWebSocketEvent(esp_event_base_t base, int32_t event_id, v
 
     case WEBSOCKET_EVENT_ERROR:
         logger.error("WebSocket error");
+        noteAttemptError(data);
         if (data && data->error_handle.error_type == WEBSOCKET_ERROR_TYPE_PONG_TIMEOUT)
         {
             recordNetworkQualityEvent(this->pongTimeoutEventTimes, this->pongTimeoutEventNextIndex);
         }
-        if (this->_state == CONNECTED || this->_state == CONNECTING)
+        // DISCONNECTED always follows with the details of a failed attempt; going to INIT here would let the connect
+        // task start the next attempt before they are in.
+        if (this->_state == CONNECTED)
         {
             recordNetworkQualityEvent(this->reconnectEventTimes, this->reconnectEventNextIndex);
+            setState(INIT);
         }
-        setState(INIT);
         break;
 
     default:
         // esp_websocket_client >=1.5.0 emits benign lifecycle events we don't act on
-        // (BEFORE_CONNECT=5, BEGIN=6, FINISH=7). They are not errors, so keep them at
+        // (BEFORE_CONNECT=5, FINISH=7). They are not errors, so keep them at
         // debug to avoid crying wolf in production (ERROR-only) log builds.
         logger.debugf("Unhandled websocket event: %d", (int)event_id);
         break;
@@ -364,11 +385,12 @@ void Websocket::publishConnectionStatus()
             this->_certManager.getCurrentCertIndex(),
             this->_certManager.getCertCount(),
             this->_certManager.getRememberedFailureCount(),
-            this->_certManager.isLocked());
+            this->_certManager.isLocked(),
+            this->certificateSearching);
     }
     else
     {
-        State::setWebsocketCertProgress("", 0, 0, 0, false);
+        State::setWebsocketCertProgress("", 0, 0, 0, false, false);
     }
 
     // Seconds until the next reconnect attempt (0 while connected or due now).

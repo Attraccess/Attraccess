@@ -5,7 +5,21 @@
 
 #include "application.hpp"
 #include "../bt_setup/bt_setup.hpp"
+#include "../connection_help/connection_help.hpp"
 #include "../led/led_bt_setup.hpp"
+#include "../rfid/reader_module.hpp"
+
+// How often the ring blinks red for what is wrong (ATT-2064), 0 for nothing. The pairing colours the admin compares and
+// a firmware update keep the ring, and so does a browser connected over Bluetooth.
+uint8_t Application::problemBlinks(LedController::LedState shown) const {
+  using connection_help::Cause;
+  if (shown == LedController::LED_STATE_FIRMWARE_UPDATE || bt_setup::linked()) return 0;
+  const Cause cause = ConnectionHelp::shown();
+  if (cause != Cause::None) return connection_help::blinkCount(cause);
+  if (shown != LedController::LED_STATE_ENROLLMENT_PENDING && ReaderModule::missing())
+    return connection_help::blinkCount(Cause::ReaderModule);
+  return 0;
+}
 
 void Application::updateLedState() {
   LedController::LedState ledState;
@@ -48,17 +62,13 @@ void Application::updateLedState() {
                                     : LedBtSetup::Base::Other;
   if (LedBtSetup::shows(base, bt_setup::isOpen())) ledState = LedController::LED_STATE_BT_SETUP;
   this->led.setState(ledState);
+  this->led.setProblem(this->problemBlinks(ledState), bt_setup::isOpen() && !bt_setup::linked());
 
   // Flash the result of a pairing request exactly once.
   const uint8_t outcome = State::consumeEnrollmentOutcome();
   if (outcome == State::ENROLLMENT_OUTCOME_ACCEPTED) {
     this->led.triggerSuccess();
   } else if (outcome == State::ENROLLMENT_OUTCOME_FAILED) {
-    this->led.triggerError();
-  }
-  // A paired reader's secure session failed (server not verifiable, or repeated handshake
-  // failures): the error flash, once per failed attempt; the ring keeps connecting meanwhile.
-  if (State::consumeSessionProblemNotice()) {
     this->led.triggerError();
   }
   // A card the server did not verify: the error flash, as for a wrong-key card on firmware 1.x.

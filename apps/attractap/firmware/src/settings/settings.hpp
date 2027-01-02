@@ -6,9 +6,13 @@
 #include "kvstore.hpp"
 #include "../logger/logger.hpp"
 
+// The PIN of a device that has none yet.
+inline constexpr const char *NO_PIN = "0000";
+
 struct DeviceConfig
 {
-    std::string passCode = "0000";
+    std::string passCode = NO_PIN;
+    bool hasPin() const { return passCode != NO_PIN; }
     bool beeperEnabled = true;
     uint8_t ledBrightness = 255;
 };
@@ -24,6 +28,8 @@ struct AttraccessApiConfig
     std::string hostname = "";
     uint16_t port = 0;
     bool useSSL = false;
+
+    bool operator==(const AttraccessApiConfig &) const = default;
 };
 
 class Settings

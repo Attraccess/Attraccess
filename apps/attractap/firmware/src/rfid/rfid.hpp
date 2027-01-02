@@ -7,6 +7,7 @@
 #include "../state/state.hpp"
 #include "../utils.hpp"
 #include <functional>
+#include "reader_module.hpp"
 #include "rfid_contract.hpp"
 #include "freertos/FreeRTOS.h"
 #include "freertos/semphr.h"
@@ -83,8 +84,12 @@ private:
     bool reselectCard();
 
     uint32_t lastHardwareCheckMs = 0;
-    void checkHardware(bool logHardwareInfo = false);
-    static const uint32_t hardwareCheckIntervalMs = 10000;
+    uint32_t hardwareCheckTookMs = 0;
+    ReaderModule::Check module;
+    bool moduleConfigured = false;
+    // Asks the module for its version when that is due, or `now`.
+    void checkHardware(bool now = false);
+    bool configureModule();
 
     // Serializes every PN532 conversation (detection polling and relayed card
     // commands, both on the main loop today). Recursive because the detection

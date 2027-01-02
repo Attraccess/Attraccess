@@ -27,6 +27,7 @@ PLACEMENT = {
     "test_crash_upload.py": {0},  # ~165 s, plain profile only
     "test_z_billing.py": {0},  # ~85 s
     "test_pairing.py": {0},  # ~60 s besides the checks above
+    "test_connection_help.py": {0},  # skips behind the API relay, so in CI
     # Touch V1: the card radio flows, and the plain update.
     "test_nfc_cards.py": {1},  # ~280 s
     "test_nfc_flows.py": {1},  # ~390 s

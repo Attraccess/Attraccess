@@ -90,11 +90,11 @@ The bridge is then in the list of readers as **Bluetooth bridge**. **Allow plugi
 
 ## Button
 
-| Press the button on the case | What happens                                                                                |
-| ---------------------------- | ------------------------------------------------------------------------------------------- |
-| Briefly                      | The bridge restarts                                                                         |
-| 3 seconds                    | Opens the Bluetooth setup for 10 minutes, if the bridge is not paired yet                   |
-| 10 seconds                   | **Deletes everything:** network, server, pairing and PIN. Then set it up and pair it again. |
+| Press the button on the case | What happens                                                                                                                                                            |
+| ---------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Briefly                      | The bridge restarts                                                                                                                                                     |
+| 3 seconds                    | Opens Bluetooth for 10 minutes: for the setup, or for the [connection help](attractap/connection-help.md#help-over-bluetooth) if the bridge is paired but not connected |
+| 10 seconds                   | **Deletes everything:** network, server, pairing and PIN. Then set it up and pair it again.                                                                             |
 
 ## Security
 

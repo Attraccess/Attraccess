@@ -37,6 +37,13 @@ it('explains the USB fallback instead of connecting when Web Bluetooth is missin
   expect(state.connectBluetooth).not.toHaveBeenCalled();
 });
 
+it('says how a paired device opens its Bluetooth in the connection help', () => {
+  render(<ConnectScreen purpose="help" />);
+  expect(screen.getByText(/tap "Help over Bluetooth" on its error screen/)).toBeTruthy();
+  expect(screen.getByRole('button', { name: 'Connect over Bluetooth' })).toBeTruthy();
+  expect(screen.queryByText(/Installing firmware/)).toBeNull();
+});
+
 it('connects over Bluetooth and stays silent when the picker is cancelled', async () => {
   state.connectBluetooth.mockResolvedValueOnce(false);
   render(<ConnectScreen />);

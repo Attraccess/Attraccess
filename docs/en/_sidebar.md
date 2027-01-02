@@ -82,6 +82,7 @@
   - [BLE Bridge](attractap/ble-bridge.md)
   - [Setup](attractap/setup.md)
   - [Reader Pairing](attractap/pairing.md)
+  - [Connection Help](attractap/connection-help.md)
   - [RFID Cards](attractap/rfid-cards.md)
   - [Firmware Updates](attractap/firmware-updates.md)
   - [Reader Security](attractap/reader-security.md)

@@ -1,9 +1,9 @@
-import { Alert, AlertContent, AlertDescription, AlertTitle, Input, Label, TextField, cn } from '@heroui/react';
+import { Alert, AlertContent, AlertDescription, AlertTitle, Input, Label, Link, TextField, cn } from '@heroui/react';
 import { AlertStatusIcon, Button, LabeledSwitch, PageHeader, useTranslations } from '@attraccess/plugins-frontend-ui';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { getBaseUrl } from '../../../../../api/index';
 import { PairingDialog } from '../../../pairing/PairingDialog';
 import { useAttractapSerialComm, type ApiStatusData } from '../Auth/index';
+import { currentServer, isSameServer } from './currentServer';
 import de from './de.json';
 import en from './en.json';
 
@@ -18,6 +18,12 @@ const TRANSIENT_STATUSES: ReadonlySet<ApiStatusData['status']> = new Set([
   'authenticating',
   'pending_approval',
 ]);
+/** The reader names a fault itself, or its last attempt failed (older firmware). */
+function hasProblem({ status, diagnosis }: ApiStatusData): boolean {
+  if (status === 'authenticated') return false;
+  return status.startsWith('error_') || (diagnosis !== undefined && diagnosis.cause !== 'none');
+}
+
 const STATUS_POLL_INTERVAL_MS = 3000;
 const MIN_STATUS_POLL_INTERVAL_MS = 500;
 
@@ -81,22 +87,7 @@ export function AttractapSerialConfiguratorApi({
     refreshStatusQuietly();
   }, [refreshStatusQuietly]);
 
-  const apiConnectionData = useMemo(() => {
-    const baseUrl = getBaseUrl();
-    const url = new URL(baseUrl);
-
-    const hostname = url.hostname;
-    let port = url.port;
-    if (!port.trim()) {
-      port = url.protocol === 'https:' ? '443' : '80';
-    }
-
-    return {
-      hostname,
-      port: Number(port),
-      useSSL: url.protocol === 'https:',
-    };
-  }, []);
+  const apiConnectionData = useMemo(() => currentServer(), []);
 
   const [manualHostname, setManualHostname] = useState(apiConnectionData.hostname);
   const [manualPort, setManualPort] = useState(String(apiConnectionData.port));
@@ -116,17 +107,7 @@ export function AttractapSerialConfiguratorApi({
     setManualUseSSL(statusUseSSL);
   }, [statusHostname, statusPort, statusUseSSL]);
 
-  const apiDataMatchesServer = useMemo(() => {
-    if (!status) {
-      return null;
-    }
-
-    return (
-      status.hostname === apiConnectionData.hostname &&
-      status.port === apiConnectionData.port &&
-      status.useSSL === apiConnectionData.useSSL
-    );
-  }, [status, apiConnectionData]);
+  const apiDataMatchesServer = status ? isSameServer(status, apiConnectionData) : null;
 
   const handleOpenDeviceSettings = useCallback(() => {
     if (!status) {
@@ -231,6 +212,12 @@ export function AttractapSerialConfiguratorApi({
           </Button>
         )}
       </Alert>
+
+      {status && hasProblem(status) && (
+        <Link href="/attractap/connection-help" className="self-start" data-cy="attractap-api-connection-help">
+          {t('connectionHelp')}
+        </Link>
+      )}
 
       {apiDataMatchesServer === false && (
         <Alert status="warning">

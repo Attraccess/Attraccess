@@ -4,6 +4,7 @@
 #include "esp_heap_caps.h"
 #include "esp_system.h"
 #include "../psram_task.hpp"
+#include "../bt_setup/bt_setup.hpp"
 #include "../settings/kvstore.hpp"
 #include "../network/wifi/wifi.hpp"
 #include <cstdlib>
@@ -15,6 +16,7 @@
 // so the API layer can pick it up and attach it to the uploaded crash report.
 #define BOOT_DIAG_NAMESPACE "bootdiag"
 #define BOOT_DIAG_REBOOT_REASON_KEY "rebootreason"
+#define BOOT_DIAG_OUTAGE_REBOOT_KEY "outagereboot"
 
 void Websocket::setup()
 {
@@ -22,10 +24,6 @@ void Websocket::setup()
     if (!ws_client_mutex)
     {
         ws_client_mutex = xSemaphoreCreateMutex();
-    }
-    if (!connect_lifecycle_mutex)
-    {
-        connect_lifecycle_mutex = xSemaphoreCreateMutex();
     }
     if (!network_quality_mutex)
     {
@@ -52,6 +50,15 @@ void Websocket::setup()
         logger.error("Websocket setup: could not start the connect task; the reader cannot connect");
     }
     this->_certManager.begin();
+
+    KVStore prefs;
+    if (prefs.begin(BOOT_DIAG_NAMESPACE, true))
+    {
+        this->rebootedInOutage = prefs.getBool(BOOT_DIAG_OUTAGE_REBOOT_KEY, false);
+        prefs.end();
+    }
+    this->connectWatchdog.setRebootedInOutage(this->rebootedInOutage);
+    if (this->rebootedInOutage) ConnectionHelp::resumeOutage();
 }
 
 void Websocket::connectTaskEntry(void *arg)
@@ -119,8 +126,10 @@ void Websocket::loop()
     }
 
     AttraccessApiConfig apiConfig = Settings::getAttraccessApiConfig();
-    this->checkConnectWatchdog(apiConfig);
-    bool apiConfigChanged = _lastApiConfig.hostname != apiConfig.hostname || _lastApiConfig.port != apiConfig.port || _lastApiConfig.useSSL != apiConfig.useSSL;
+    // A restart would take the Bluetooth window from whoever is fixing the connection through it.
+    if (bt_setup::inUse()) this->connectWatchdog.pause();
+    else this->checkConnectWatchdog(apiConfig);
+    bool apiConfigChanged = _lastApiConfig != apiConfig;
     if (apiConfigChanged)
     {
         requestConnect();
@@ -135,6 +144,7 @@ void Websocket::loop()
     case CONNECTING:
         break;
     case CONNECTED:
+        if (this->rebootedInOutage && this->attemptAnswered) this->setRebootedInOutage(false);
         sendPongProbe(nowMs);
         // The websocket task writes lastInboundFrameTime unlocked, possibly after the clock was read here.
         // A frame arriving in between carries a later time; as an unsigned difference that wrapped into
@@ -249,27 +259,10 @@ void Websocket::disableConnectionAttempts()
 {
     this->connectionAttemptsEnabled = false;
 
-    // Wait for any in-flight connect attempt on the ws_conn task to finish
-    // before tearing the client down (it re-checks connectionAttemptsEnabled
-    // under this mutex, so no new attempt can start).
-    if (connect_lifecycle_mutex)
-    {
-        xSemaphoreTake(connect_lifecycle_mutex, portMAX_DELAY);
-    }
-
-    lockWsClient();
-    esp_websocket_client_handle_t oldClient = ws_client;
-    ws_client = nullptr;
-    unlockWsClient();
-    if (oldClient)
-    {
-        esp_websocket_client_destroy(oldClient);
-    }
-
-    if (connect_lifecycle_mutex)
-    {
-        xSemaphoreGive(connect_lifecycle_mutex);
-    }
+    // The main loop must not wait for a running attempt: one to a server that does not answer takes longer than the task
+    // watchdog allows. The connect task destroys the client once it is free.
+    this->teardownRequested = true;
+    requestConnect();
 
     drainTxQueue();
 
@@ -297,7 +290,8 @@ void Websocket::handleConnectFailure(const char *reason)
                         (unsigned)heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL));
     setState(INIT);
 
-    if (this->consecutiveConnectFailures >= MAX_CONSECUTIVE_CONNECT_FAILURES)
+    // Bluetooth takes memory too: once its window has closed, the next failure restarts the reader if it still must.
+    if (this->consecutiveConnectFailures >= MAX_CONSECUTIVE_CONNECT_FAILURES && !bt_setup::inUse())
     {
         this->logger.error("WebSocket client could not be started repeatedly (heap likely fragmented); rebooting to recover");
 
@@ -319,19 +313,17 @@ void Websocket::handleConnectFailure(const char *reason)
 // Last line of defense against any connect-loop the device cannot escape on its
 // own (wedged TLS stack, exhausted socket state, ...): if network and server
 // config are present but no connection could be established for a whole
-// watchdog period, reboot into a clean slate. An advancing certificate sweep
-// re-arms the watchdog: the sweep position is RAM-only and a full sweep takes
-// longer than one watchdog period, so rebooting mid-sweep would restart it at
-// index 0 forever and certs late in the list would never be reached. Only a
-// locked certificate (index frozen) or a truly stuck attempt lets it fire.
+// watchdog period, reboot into a clean slate. Any answer from the server's side
+// (an HTTP error, a certificate that does not verify) re-arms it: the network
+// works, so a restart cannot help, and it would throw away the certificate search
+// and the error on the screen. Only one restart per outage (ATT-2064).
 void Websocket::checkConnectWatchdog(const AttraccessApiConfig &apiConfig)
 {
     bool waitingForConnection = _state != CONNECTED && !apiConfig.hostname.empty() && apiConfig.port != 0;
-    int certIndex = this->_certManager.getCurrentCertIndex();
-    bool sweepAdvanced = certIndex != this->connectWatchdogCertIndex;
-    this->connectWatchdogCertIndex = certIndex;
+    const uint32_t nowMs = millis();
+    const bool answering = this->networkWorks && nowMs - this->networkWorksSeenMs < NETWORK_WORKS_FOR_MS;
 
-    switch (this->connectWatchdog.poll(waitingForConnection, millis(), sweepAdvanced))
+    switch (this->connectWatchdog.poll(waitingForConnection, nowMs, answering))
     {
     case ConnectWatchdog::Action::None:
         return;
@@ -357,9 +349,20 @@ void Websocket::checkConnectWatchdog(const AttraccessApiConfig &apiConfig)
         prefs.putString(BOOT_DIAG_REBOOT_REASON_KEY, "WEBSOCKET_CONNECT_TIMEOUT");
         prefs.end();
     }
+    this->setRebootedInOutage(true);
 
     delay(200);
     esp_restart();
+}
+
+void Websocket::setRebootedInOutage(bool rebooted)
+{
+    this->rebootedInOutage = rebooted;
+    this->connectWatchdog.setRebootedInOutage(rebooted);
+    KVStore prefs;
+    if (!prefs.begin(BOOT_DIAG_NAMESPACE, false)) return;
+    prefs.putBool(BOOT_DIAG_OUTAGE_REBOOT_KEY, rebooted);
+    prefs.end();
 }
 
 void Websocket::resetCertificateTrust()

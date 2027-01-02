@@ -1,12 +1,12 @@
 import { pairedReadersOnly } from '../cardWriting';
 import { isReaderStale } from '../readerStaleness';
-import { CpuIcon, LogsIcon } from 'lucide-react';
+import { CpuIcon, LifeBuoyIcon, LogsIcon } from 'lucide-react';
 import { AttractapEditor } from '../AttractapEditor/AttractapEditor';
 import { ReadersToPair } from '../pairing/ReadersToPair';
 import { AttractapHardwareSetup } from '../HardwareSetup/index';
 import { WebSerialConsole } from '../HardwareSetup/WebSerialConsole/index';
 import { useEffect, useMemo, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
 import {
   PageAction,
@@ -58,6 +58,7 @@ export function AttractapReadersPage() {
   const { data: readersToPair } = useGetReadersToPair({}, undefined, { refetchInterval: 5000 });
 
   const toast = useToastMessage();
+  const navigate = useNavigate();
   const queryClient = useQueryClient();
 
   const { mutateAsync: deleteReader } = useDeleteReader(undefined, {
@@ -131,6 +132,13 @@ export function AttractapReadersPage() {
                 title={t('page.title')}
                 actions={
                   [
+                    {
+                      key: 'connection-help',
+                      label: t('page.actions.openConnectionHelp'),
+                      icon: <LifeBuoyIcon className="w-4 h-4" />,
+                      onPress: () => navigate('/attractap/connection-help'),
+                      dataCy: 'attractap-list-open-connection-help-button',
+                    },
                     {
                       key: 'serial-console',
                       label: t('page.actions.openSerialConsole'),

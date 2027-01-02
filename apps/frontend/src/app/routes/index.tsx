@@ -1,12 +1,10 @@
 import { PluginLiveUpdatesIdentityProvider, RouteConfig } from '@attraccess/plugins-frontend-sdk';
 import { Spinner } from '@heroui/react';
 import { Suspense, lazy, useMemo } from 'react';
-import { Navigate } from 'react-router-dom';
 import { PluginRouteBoundary } from '../../components/pluginRouteBoundary';
 import AccountPage from '../account/index';
-import { AttractapDiagnosticsPage } from '../attractap/AttractapDiagnosticsPage/index';
-import { AttractapList } from '../attractap/AttractapList/index';
-import { RfidCardList, UserRfidCardsPage } from '../attractap/RfidCardList/index';
+import { UserRfidCardsPage } from '../attractap/RfidCardList/index';
+import { attractapRoutes } from '../attractap/routes';
 import { BalenaPage } from '../balena/index';
 import { BillingAdministrationPage } from '../billing/administration/index';
 import { SumUpPage } from '../billing/administration/sumup/index';
@@ -305,26 +303,7 @@ const coreRoutes: RouteConfig[] = [
     element: <UserRfidCardsPage />,
     authRequired: 'users.rfid-cards.manage',
   },
-  {
-    path: '/attractap',
-    element: <Navigate to="/attractap/nfc-cards" replace />,
-    authRequired: true,
-  },
-  {
-    path: '/attractap/nfc-cards',
-    element: <RfidCardList />,
-    authRequired: true,
-  },
-  {
-    path: '/attractap/readers',
-    element: <AttractapList />,
-    authRequired: 'resources.update',
-  },
-  {
-    path: '/attractap/readers/:readerId/diagnostics',
-    element: <AttractapDiagnosticsPage />,
-    authRequired: 'resources.update',
-  },
+  ...attractapRoutes,
   {
     path: '/billing',
     element: <BillingDashboardPage />,

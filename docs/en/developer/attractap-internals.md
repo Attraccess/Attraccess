@@ -127,12 +127,16 @@ rm /dev/shm/recovery-key-plain.pem           # /dev/shm is in memory, so nothing
 
 ## Bluetooth
 
-- **Setup:** Bluetooth LE Secure Connections, only while the reader is not paired. The window lasts 10 minutes. A connection that is not encrypted within 30 seconds or sends nothing for 5 minutes is dropped. No pairing is stored. After 5 wrong PINs the reader refuses PIN commands.
+- **Setup:** Bluetooth LE Secure Connections. An unpaired reader opens it by itself; a paired Touch or bridge only by its button, while it has no server session, with a PIN set, and with an allow-list (`bt_setup::helpCommandAllowed`): PIN check, network status, Wi-Fi scan and credentials, API status and configuration. Everything else answers `NOT_ALLOWED`. The window lasts 10 minutes. A connection that is not encrypted within 30 seconds or sends nothing for 5 minutes is dropped. No pairing is stored. After 5 wrong PINs the reader refuses PIN commands; on a paired device only a power cycle or a new server session clears that count; the reader's own restarts keep it.
 - **Plugins** use the radio of a reader or bridge through `context.ble`, one connection at a time. API, permissions and error codes such as `READER_BUSY`: [Bluetooth transport for plugins](plugins/ble-transport.md).
 - **The bridge** runs on a classic ESP32 with 4 MB flash, without the secure profile. Version 1 of the GL-S10 has a LAN8720, version 2 an IP101 Ethernet chip; with the IP101, ESP-IDF can lose packets.
 
 ## Diagnostics
 
+- **Connection diagnosis** (firmware 2.35.0 and later): `api.status.get` over USB or Bluetooth also returns `firmwareVersion`, `firmwareName` and `diagnosis`. Older firmware leaves them out. `diagnosis.cause` is what the reader shows, `diagnosis.lastCause` its last failed attempt: `none`, `network`, `address`, `unreachable`, `proxy-websocket`, `server-down`, `ssl-mismatch`, `certificate`, `server-untrusted` or `session-failed`. These codes are stable, and each is the anchor of its section in the [connection help](attractap/connection-help.md). Next to them: `searchingCertificate`, `readerModuleMissing`, and the raw `httpStatus`, `transportError` (ESP-TLS), `tlsError` and `certificateFlags` (mbedTLS) and `socketError` (errno).
+- **Refused WebSocket:** 502 to 504 and 520 to 526 mean that Attraccess is down, and a redirect to https or a TLS port that the SSL setting is wrong. After any other answer than 101, the reader asks for `/api/info` at the same address. If Attraccess answers, the proxy is the cause, otherwise the address. Only a real certificate error moves it on to the next of its certificate authorities (`tools/trusted-cas.pem`).
+- **Watchdog:** a reader restarts itself only while nothing answers at all, after 90 seconds and then at most once per hour until it has connected.
+- **Site test:** `POST /api/attractap/connection-help/site-test` tests the configured Application URL from the server, and no other address.
 - After a crash a reader uploads the reason, its memory state and a core dump. You find them under **⋮** > **Diagnostics** in the list of readers.
 - Metrics of the connections: [Metrics reference](monitoring/metrics-reference.md).
 - Measurements and tuning: [Firmware performance](developer/attractap-firmware-performance.md).

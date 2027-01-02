@@ -1,6 +1,8 @@
 #pragma once
 
 #include <atomic>
+#include <mutex>
+#include <optional>
 #include <string>
 #include "freertos/FreeRTOS.h"
 #include "freertos/semphr.h"
@@ -10,6 +12,8 @@
 #include "../settings/settings.hpp"
 #include <functional>
 #include "../state/state.hpp"
+#include "../connection_help/attempt.hpp"
+#include "../connection_help/connection_help.hpp"
 #include "../logger/logger.hpp"
 #include "certManager/AdaptiveCertManager.hpp"
 #include "../api/reader_transport.hpp"
@@ -46,6 +50,11 @@ public:
     // full CA list again (device settings "reset certificate" button).
     void resetCertificateTrust() override;
 
+    // The user asks for an attempt right now: no back-off, and a fresh certificate search when the certificate was
+    // the problem.
+    void retryNow() override;
+    void attemptNow() override { attemptRequested = true; }
+
     // Secure reader link (src/api/security/reader_link): subprotocol, binary frames, open/close.
     void setSubprotocol(const std::string &subprotocol) override;
     bool sendBinary(const uint8_t *data, size_t length) override;
@@ -68,7 +77,11 @@ private:
 
     AdaptiveCertManager _certManager;
 
-    bool connectionAttemptsEnabled = true;
+    std::atomic<bool> connectionAttemptsEnabled{true};
+    // disableConnectionAttempts() asks the connect task to destroy the client.
+    std::atomic<bool> teardownRequested{false};
+    // The client belongs to an attempt that is over: what it still reports does not count.
+    std::atomic<bool> clientRetired{false};
 
     void updateInfoFromAppState();
     void publishConnectionStatus();
@@ -81,7 +94,33 @@ private:
     uint32_t averageRecentPongRtt(uint32_t nowMs) const;
     int32_t recentPongRttTrend(uint32_t nowMs) const;
     void connectWebSocket();
-    void connectWebSocketLocked();
+    std::mutex clientStartMutex;
+    esp_err_t startClient(esp_websocket_client_handle_t client);
+    void destroyClient();
+    void beginAttempt();
+
+    // Failed attempts (failed_attempt.cpp). The WebSocket task notes one, the connect task judges it.
+    void noteAttemptError(const esp_websocket_event_data_t *data);
+    void noteFailedAttempt(const esp_websocket_event_data_t *data);
+    void noteLostConnection();
+    void noteInboundFrame(uint8_t opcode);
+    void judgeFailedAttempt();
+    void applyRetryRequest();
+    void applyAddressChange();
+    // The address the back-off belongs to.
+    std::string backoffAddress;
+    std::mutex failedAttemptMutex;
+    std::optional<connection_help::Attempt> failedAttempt;
+    // This attempt: the client reported "connected", and the server really spoke WebSocket.
+    std::atomic<bool> attemptOpened{false};
+    std::atomic<bool> attemptAnswered{false};
+    esp_websocket_error_codes_t attemptError = {};
+    std::atomic<bool> retryRequested{false};
+    std::atomic<bool> attemptRequested{false};
+    std::atomic<bool> certificateSearching{false};
+    // The last attempt reached something that answered, and when that was.
+    std::atomic<bool> networkWorks{false};
+    std::atomic<uint32_t> networkWorksSeenMs{0};
     bool shouldReconnect();
     uint32_t lastReconnectAttemptTime = 0;
 
@@ -102,12 +141,9 @@ private:
     static void connectTaskEntry(void *arg);
     void connectTaskLoop();
     void requestConnect();
-    // Serializes connectWebSocket (connect task) against the client teardown in
-    // disableConnectionAttempts (main loop) so the client handle cannot be
-    // destroyed mid-connect.
-    SemaphoreHandle_t connect_lifecycle_mutex = nullptr;
 
-    const uint32_t CERT_ITERATION_INTERVAL_MS = 10000;
+    // Between two certificates of a search: 20 of them, with a TLS handshake each, take about two minutes.
+    const uint32_t CERT_SEARCH_PAUSE_MS = 1500;
     const uint32_t RECONNECT_BACKOFF_BASE_MS = 10000;
     const uint32_t RECONNECT_BACKOFF_MAX_MS = 60000;
     uint32_t reconnectBackoffMs = 10000;
@@ -135,10 +171,11 @@ private:
     // Renews the Wi-Fi association, then reboots, when no connection could be
     // established even though network and server config are present (ATT-714, ATT-1366).
     ConnectWatchdog connectWatchdog;
-    // Cert index seen at the last watchdog check: an advancing sweep re-arms the
-    // watchdog, since a full sweep (certs x attempts x retry interval) takes far
-    // longer than one watchdog period and the sweep position only lives in RAM.
-    int connectWatchdogCertIndex = 0;
+    // An answer older than this no longer proves that the network works: the attempts themselves hang.
+    static constexpr uint32_t NETWORK_WORKS_FOR_MS = 180000;
+    // The watchdog restarted the reader in this outage (kept in NVS until a connection comes up).
+    bool rebootedInOutage = false;
+    void setRebootedInOutage(bool rebooted);
     void checkConnectWatchdog(const AttraccessApiConfig &apiConfig);
 
     uint32_t lastInboundFrameTime = 0;

@@ -52,6 +52,8 @@
       "inputs": [
         "default",
         "^production",
+        "{workspaceRoot}/apps/attractap/firmware/src/connection_help/cause.hpp",
+        "{workspaceRoot}/apps/attractap/firmware/src/display/messages.catalog.connection-help.hpp",
         {
           "externalDependencies": ["vitest"]
         }

@@ -18,6 +18,7 @@
 #endif
 #include "../logger/logger.hpp"
 #include "../platform.hpp"
+#include "../rfid/reader_module.hpp"
 #include "../serial/serialCommandHandler.hpp"
 
 namespace TestHooks
@@ -479,6 +480,18 @@ namespace TestHooks
                 sampleHeap();
             }
             reply(topic, doc);
+            return true;
+        }
+
+        if (topic == "rfid.module.hide")
+        {
+            if (!payload["hidden"].is<bool>())
+            {
+                replyError(topic, "INVALID_PAYLOAD");
+                return true;
+            }
+            ReaderModule::hideForTest(payload["hidden"]);
+            replySuccess(topic);
             return true;
         }
 

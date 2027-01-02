@@ -2,6 +2,7 @@
 
 #include "led.hpp"
 #include "led_bt_setup.hpp"
+#include "led_problem.hpp"
 #include "../bt_setup/bt_setup.hpp"
 #include "../platform.hpp"
 #include "../settings/settings.hpp"
@@ -52,6 +53,18 @@ void LedController::setState(LedState state)
         return; // the confirm window ends it (endConfirmWait or expiry)
     }
     _state = state;
+    _firmwarePatternSet = false;
+}
+
+void LedController::setProblem(uint8_t blinks, bool setupOpen)
+{
+    _problemWithSetup = setupOpen;
+    if (_problemBlinks == blinks)
+    {
+        return;
+    }
+    _problemSinceMs = millis(); // the first round is a whole one
+    _problemBlinks = blinks;
     _firmwarePatternSet = false;
 }
 
@@ -198,6 +211,16 @@ void LedController::loop()
             break;
         }
 
+        _strip.show();
+        return;
+    }
+
+    if (const uint8_t blinks = _problemBlinks)
+    {
+        const LedProblem::Light light = LedProblem::light(now - _problemSinceMs, blinks, _problemWithSetup);
+        setAll(light == LedProblem::Light::Red    ? _strip.Color(255, 0, 0)
+               : light == LedProblem::Light::Blue ? _strip.Color(0, 0, 255)
+                                                  : 0);
         _strip.show();
         return;
     }

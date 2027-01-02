@@ -29,6 +29,6 @@
     "invalid": "PIN muss 4-stellig sein.",
     "mismatch": "PINs stimmen nicht überein.",
     "auth": "Ungültige PIN. Bitte versuchen Sie es erneut.",
-    "tooManyAttempts": "Zu viele falsche PINs per Bluetooth. Trennen Sie das Gerät kurz vom Strom oder drücken Sie seine Bluetooth-Taste bzw. -Schaltfläche, um es erneut zu versuchen."
+    "tooManyAttempts": "Zu viele falsche PINs per Bluetooth. Trennen Sie das Gerät kurz vom Strom, um es erneut zu versuchen. Ist es noch nicht gekoppelt, hilft auch seine Bluetooth-Taste oder -Schaltfläche."
   }
 }

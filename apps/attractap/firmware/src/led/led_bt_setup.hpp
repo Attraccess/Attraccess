@@ -31,12 +31,18 @@ namespace LedBtSetup
     constexpr uint32_t PULSE_GAP_MS = 100;
     constexpr uint8_t DIM_LEVEL = 24;
 
+    constexpr uint32_t PULSES_MS = 2 * PULSE_MS + PULSE_GAP_MS;
+
+    // The two short pulses, `t` after they began.
+    constexpr bool isPulse(uint32_t t)
+    {
+        return t < PULSE_MS || (t >= PULSE_MS + PULSE_GAP_MS && t < PULSES_MS);
+    }
+
     // Brightness (0..255) of the blue ring at `nowMs`.
     inline uint8_t level(uint32_t nowMs, bool linked)
     {
         if (linked) return 255;
-        const uint32_t t = nowMs % PERIOD_MS;
-        const bool pulse = t < PULSE_MS || (t >= PULSE_MS + PULSE_GAP_MS && t < 2 * PULSE_MS + PULSE_GAP_MS);
-        return pulse ? 255 : DIM_LEVEL;
+        return isPulse(nowMs % PERIOD_MS) ? 255 : DIM_LEVEL;
     }
 }
