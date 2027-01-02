@@ -144,6 +144,17 @@ it('refreshes only the API status, without a Wi-Fi scan or the loading flag', as
   state.send.mockRejectedValueOnce(new Error('Disconnected'));
   await act(async () => expect(result.current.refreshApiStatus()).rejects.toThrow('Disconnected'));
 });
+it('reads the status without a Wi-Fi scan, also before the whole configuration', async () => {
+  const { result } = renderHook(() => useAttractapSerialComm(), { wrapper });
+  state.send.mockResolvedValueOnce('{"wifi_connected":false}').mockResolvedValueOnce('{"status":"disconnected"}');
+  await act(() => result.current.refreshStatus());
+  expect(state.send).toHaveBeenCalledTimes(2);
+  expect(result.current.configuration).toEqual({
+    networkStatus: { wifi_connected: false },
+    apiStatus: { status: 'disconnected' },
+    wifiNetworks: [],
+  });
+});
 it('initializes after device startup and cancels initialization on unmount', async () => {
   vi.useFakeTimers();
   state.send.mockResolvedValue('{"pinIsSet":true}');

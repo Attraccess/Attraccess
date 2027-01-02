@@ -18,6 +18,8 @@
     "bluetooth": {
       "hint": "Already flashed and not paired yet? Set it up without a cable while its Bluetooth setup is open. An Attractap Touch opens it for 10 minutes after it starts, or with the \"Bluetooth setup\" button on its screen. An Attractap Lite opens it for 10 minutes after power-up (its ring pulses blue twice). A BLE Bridge opens it when you hold its button for 3 seconds (the Bluetooth LED double-flashes; holding it for 10 seconds resets the bridge). If the device is already paired but not connected to the server, a Touch opens it with \"Help over Bluetooth\" on its error screen, and a BLE Bridge with its button as well.",
       "button": "Set up over Bluetooth",
+      "helpHint": "Touch: tap \"Help over Bluetooth\" on its error screen. BLE Bridge: hold its button for 3 seconds. Lite: only before it is paired. Then connect within 10 minutes.",
+      "helpButton": "Connect over Bluetooth",
       "unavailable": {
         "title": "Bluetooth setup is not available in this browser",
         "description": "Setting up over Bluetooth needs Web Bluetooth, which Chrome and Edge offer on a computer and Chrome offers on Android (over HTTPS). Open this page there, or connect the device via USB, which also needs Chrome or Edge on a computer."

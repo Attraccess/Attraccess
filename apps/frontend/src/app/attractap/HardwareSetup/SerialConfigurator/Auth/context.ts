@@ -78,6 +78,8 @@ export type AttractapSerialCommContextValue = {
   fetchConfiguration: () => Promise<AttractapConfiguration>;
   /** Re-reads only the API status (no Wi-Fi scan) and merges it into the loaded configuration. */
   refreshApiStatus: () => Promise<ApiStatusData>;
+  /** Reads the network and API status without the slow Wi-Fi scan; works before the first fetchConfiguration too. */
+  refreshStatus: () => Promise<void>;
   sendAuthedCommand: <T = unknown>(
     topic: string,
     payload?: Record<string, unknown>,

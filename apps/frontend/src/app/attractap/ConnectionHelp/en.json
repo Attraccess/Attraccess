@@ -7,18 +7,17 @@
     "checkReader": "Next: check the Attractap",
     "showResult": "Show result",
     "restart": "Start again",
-    "toReaders": "Back to the Attractaps",
     "learnMore": "Read more in the documentation",
     "copy": "Copy result for support"
   },
   "copied": "Result copied",
   "copyFailed": "The result could not be copied",
   "site": {
-    "title": "Test this site",
+    "title": "Test Attraccess",
     "description": "Checks whether an Attractap can connect to this Attraccess. You do not need an Attractap for this.",
     "run": "Start test",
     "again": "Test again",
-    "running": "Testing the site ...",
+    "running": "Testing Attraccess ...",
     "differentAddress": {
       "title": "This page and the Application URL have different addresses",
       "text": "You opened {{browser}}, but the Application URL in the settings is {{application}}. Attractaps need an address they can reach themselves. Check which of the two is set on your Attractap."
@@ -29,7 +28,7 @@
     },
     "serverFailed": "The server could not run its part of the test. Try again in a minute.",
     "ok": {
-      "title": "No fault found on this site",
+      "title": "No fault found in Attraccess",
       "text": "The Attractap itself may still be unable to reach the server from its own network. Check the Attractap next."
     },
     "untested": {
@@ -83,7 +82,7 @@
         "text": "Works in every browser and without a cable."
       }
     },
-    "securedHint": "An Attractap with secure boot has no USB connection. Use Bluetooth (\"Help over Bluetooth\" on its error screen), or say what it shows.",
+    "securedHint": "A secured Attractap has no USB connection. Use Bluetooth, or say what it shows.",
     "loading": "Reading the Attractap ...",
     "readFailed": "The Attractap does not answer. Unplug it for a moment and connect again.",
     "server": "Server address",
@@ -120,7 +119,13 @@
       "text": "On the Attractap: {{reader}}. This page: {{current}}.",
       "apply": "Apply current server"
     },
-    "applyFailed": "The address could not be saved on the Attractap. Try again."
+    "applyFailed": "The address could not be saved on the Attractap. Try again.",
+    "notSet": "Not set",
+    "noServer": {
+      "title": "No server is set on the Attractap",
+      "text": "It does not know yet which Attraccess it belongs to. This page: {{current}}."
+    },
+    "loopback": "You opened this page at {{host}}. An Attractap cannot use that address. Open Attraccess at its normal address first."
   },
   "signs": {
     "kind": "What kind of device is it?",
@@ -150,7 +155,7 @@
       "server-untrusted": "\"Different server\"",
       "session-failed": "\"Secure connection fails\"",
       "reader-module": "\"Card reader module not found\"",
-      "searching": "It stays on \"Searching for certificate\" or \"Connecting\"",
+      "searching": "It stays on \"Searching for certificate\" or \"Connecting to API\"",
       "dark": "Nothing: it stays dark",
       "restarting": "It restarts again and again",
       "blink1": "The ring blinks red once, then pauses",
@@ -158,7 +163,10 @@
       "blink3": "The ring blinks red three times, then pauses",
       "blink4": "The ring blinks red four times, then pauses",
       "blink5": "The ring blinks red five times, then pauses",
-      "bridgeOffline": "It has power but stays offline"
+      "bridgeOffline": "It has power but stays offline",
+      "wifi": "It stays on \"Connecting to Wi-Fi\"",
+      "old-session": "\"Secure connection failed\"",
+      "old-untrusted": "\"Server could not be verified\""
     }
   },
   "result": {
@@ -181,28 +189,29 @@
     },
     "siteFine": {
       "title": "No fault found",
-      "text": "The site passes its test. If an Attractap still does not connect, check that Attractap in step 2."
+      "text": "Attraccess passes its test. If an Attractap still does not connect, check that Attractap in step 2."
     },
     "siteIncomplete": {
       "title": "No fault found, but not everything could be tested",
-      "text": "The server could not test the site completely. If an Attractap does not connect, check that Attractap in step 2."
+      "text": "The server could not test its address completely. If an Attractap does not connect, check that Attractap in step 2."
     },
     "unchecked": {
       "title": "Nothing has been checked yet",
-      "text": "Test the site in step 1 or check an Attractap in step 2."
+      "text": "Test Attraccess in step 1 or check an Attractap in step 2."
     },
-    "several": "This can have several causes. Go through them from top to bottom."
+    "several": "This can have several causes. Go through them from top to bottom.",
+    "possible": "Possible cause {{number}}: {{title}}"
   },
   "causes": {
     "network": {
       "title": "The Attractap has no network",
       "text": "It is not connected to a Wi-Fi or a network cable.",
-      "steps": "Check the Wi-Fi name and password on the Attractap. Upper and lower case matter.\nAttractaps use 2.4 GHz Wi-Fi. Make sure your Wi-Fi offers it.\nCheck the signal where the Attractap hangs, or the network cable."
+      "steps": "Check the Wi-Fi name and password: on a Touch under \"Settings\", on a Lite or BLE Bridge by connecting it in step 2. Upper and lower case matter.\nAttractaps use 2.4 GHz Wi-Fi. Make sure your Wi-Fi offers it.\nCheck the signal where the Attractap hangs, or the network cable."
     },
     "address": {
       "title": "The server address is wrong",
       "text": "Attraccess does not answer at the address that is set.",
-      "steps": "Compare the address on the Attractap with the one you use in the browser: name, port and SSL.\nUse a name or address that works in the Attractap's network. \"localhost\" never does.\nCorrect it in the Attractap's settings, or connect it in step 2 and choose \"Apply current server\".\nDid the site test find this? Then correct the Application URL in the settings under General."
+      "steps": "Compare the address set on the Attractap with the one you use in the browser: name, port and SSL.\nUse a name or address that works in the Attractap's network. \"localhost\" never does.\nCorrect it on a Touch under \"Settings\". Or connect any Attractap in step 2 and choose \"Apply current server\".\nDid the test in step 1 find this? Then correct the Application URL in the settings under General."
     },
     "unreachable": {
       "title": "The server does not answer",
@@ -212,7 +221,7 @@
     "proxy-websocket": {
       "title": "The proxy does not forward WebSockets",
       "text": "Attraccess answers, but the proxy in front of it does not let the Attractap's permanent connection through.",
-      "steps": "Turn on WebSockets in the proxy. In Nginx Proxy Manager this is the switch \"Websockets Support\".\nWith plain nginx add the lines for \"Upgrade\" and \"Connection\" from the documentation.\nReload the proxy, then test the site again."
+      "steps": "Turn on WebSockets in the proxy. In Nginx Proxy Manager this is the switch \"Websockets Support\".\nWith plain nginx add the lines for \"Upgrade\" and \"Connection\" from the documentation.\nReload the proxy, then test again in step 1."
     },
     "server-down": {
       "title": "Attraccess is not running",
@@ -222,17 +231,17 @@
     "ssl-mismatch": {
       "title": "The SSL setting does not match",
       "text": "The Attractap and the server disagree on whether the connection is encrypted.",
-      "steps": "If the server's address starts with https, turn \"Use SSL\" on in the Attractap's settings and use the https port, usually 443.\nIf it starts with http, turn it off and use the http port.\nDid the site test find this? Then correct the Application URL in the settings under General."
+      "steps": "Does the address of Attraccess start with https? Then the Attractap needs \"Use SSL\" on and the https port, usually 443.\nDoes it start with http? Then it needs \"Use SSL\" off and the http port.\nChange this on a Touch under \"Settings\". Or connect any Attractap in step 2 and choose \"Apply current server\".\nDid the test in step 1 find this? Then correct the Application URL in the settings under General."
     },
     "certificate": {
       "title": "The Attractap does not trust the certificate",
-      "text": "The server's certificate is self-signed, incomplete, expired, made out to another name or from an authority the Attractap does not know.",
-      "steps": "Use a certificate from a public authority such as Let's Encrypt.\nGive the proxy the full chain (\"fullchain.pem\"), not only the certificate itself.\nUse exactly the name the certificate is made out to."
+      "text": "The server's certificate is self-signed, incomplete, made out to another name or from an authority the Attractap does not know. The test in step 1 tells you which.",
+      "steps": "Has it expired? Then renew it.\nUse a certificate from a public authority such as Let's Encrypt.\nGive the proxy the full chain (\"fullchain.pem\"), not only the certificate itself.\nUse exactly the name the certificate is made out to."
     },
     "server-untrusted": {
       "title": "The Attractap is paired with another server",
       "text": "A different Attraccess answers than the one the Attractap was paired with.",
-      "steps": "Check that the address leads to the right Attraccess.\nIf you moved to a new installation on purpose, remove the pairing in the old one first. Then set the new address and pair the Attractap again."
+      "steps": "Check that the address leads to the right Attraccess.\nIf you moved to a new installation on purpose, remove the pairing in the old one first. Then set the new address and pair the Attractap again.\nIs the old installation gone? Then the Attractap must be erased over USB before it can be paired again. Ask our support for help."
     },
     "session-failed": {
       "title": "The secure connection fails",
@@ -247,7 +256,7 @@
     "older-firmware": {
       "title": "The firmware is too old to name the cause",
       "text": "Older versions show \"Searching for certificate\" for many faults. Most often the proxy does not forward WebSockets.",
-      "steps": "Test the site in step 1 and fix what it finds.\nThen update the firmware over USB. Newer versions name the cause."
+      "steps": "Test Attraccess in step 1 and fix what it finds.\nThen update the firmware over USB. Newer versions name the cause."
     },
     "dark": {
       "title": "The Attractap has no power",

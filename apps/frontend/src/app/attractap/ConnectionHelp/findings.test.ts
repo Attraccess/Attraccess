@@ -42,6 +42,7 @@ const status = (overrides: Partial<ApiStatusData> = {}): ApiStatusData => ({
 });
 const manual = (sign: string): ReaderFinding => ({
   source: 'manual',
+  kind: 'lite',
   sign,
   causes: [...SIGNS.touch, ...SIGNS.lite].find(({ id }) => id === sign)?.causes ?? [],
 });
@@ -133,12 +134,27 @@ describe('the texts and the firmware', () => {
     expect(codes.filter((code) => code !== 'none')).toEqual(HELP_CAUSES.filter((cause) => !own.includes(cause)));
   });
 
+  it('count the blinks of the Lite as the firmware does', () => {
+    const cases = firmware('connection_help/cause.hpp').split('blinkCount(')[1].split('default')[0];
+    for (const [, labels, count] of cases.matchAll(/((?:\s*case Cause::\w+:)+) return (\d);/g)) {
+      const causes = [...labels.matchAll(/Cause::(\w+)/g)].map(([, name]) =>
+        name.replace(/(?<=[a-z])([A-Z])/g, '-$1').toLowerCase(),
+      );
+      const sign = SIGNS.lite.find(({ id }) => id === `blink${count}`);
+      expect([...(sign?.causes ?? [])].sort()).toEqual(causes.sort());
+    }
+    expect(SIGNS.lite.filter(({ id }) => id.startsWith('blink'))).toHaveLength(
+      [...cases.matchAll(/ return [1-9];/g)].length,
+    );
+  });
+
   it('quote the titles on the screen of the Touch', () => {
     const titles = [
       ...firmware('display/messages.catalog.connection-help.hpp').matchAll(
         /Message::Help\w+Title, "([^"]+)", "([^"]+)"/g,
       ),
     ];
+    expect(titles).toHaveLength(10);
     const quoted = (texts: Record<string, string>) =>
       HELP_CAUSES.slice(0, titles.length).map((cause) => texts[cause].replace(/^["„]|["“]$/g, ''));
     expect(quoted(de.signs.items)).toEqual(titles.map(([, german]) => german));
@@ -147,6 +163,37 @@ describe('the texts and the firmware', () => {
 });
 
 describe('supportReport', () => {
+  const report = (input: Partial<Parameters<typeof supportReport>[0]>) =>
+    supportReport({
+      baseUrl: 'https://lab.example.test',
+      version: '9.9.9',
+      site: null,
+      reader: null,
+      result: 'no cause (unclear)',
+      ...input,
+    });
+
+  it('says what was not checked, with the version all the same', () => {
+    expect(report({})).toBe(
+      [
+        'Attractap connection help',
+        'Opened at: https://lab.example.test',
+        'Attraccess version: 9.9.9',
+        'Site test: not run',
+        'Reader: not checked',
+        'Result: no cause (unclear)',
+      ].join('\n'),
+    );
+  });
+
+  it.each(['192.168.7.9/app', '192.168.7.9.', 'u@192.168.7.9', '192.168.7.9:3000', 'fd00::7', '192-168-7-9.nip.io'])(
+    'hides the IP address in "%s", typed on the reader',
+    (hostname) => {
+      const reader: ReaderFinding = { source: 'device', connected: false, causes: [], status: status({ hostname }) };
+      expect(report({ reader })).not.toMatch(/192|fd00/);
+    },
+  );
+
   it('holds what support needs', () => {
     const finding = site('proxy-websocket', false);
     finding.server?.checks.push({
@@ -165,7 +212,7 @@ describe('supportReport', () => {
         diagnosis: { ...diagnosis, cause: 'proxy-websocket' },
       }),
     };
-    expect(supportReport('https://lab.example.test', finding, reader, ['proxy-websocket'])).toBe(
+    expect(report({ site: finding, reader, result: 'proxy-websocket' })).toBe(
       [
         'Attractap connection help',
         'Opened at: https://lab.example.test',
@@ -192,9 +239,9 @@ describe('supportReport', () => {
     };
     const finding = site(null);
     if (finding.server) finding.server.applicationUrl = 'http://[fd00::7]:3000';
-    const report = supportReport('http://192.168.7.9:3000', finding, reader, []);
-    expect(report).toContain('Opened at: http://(IP address):3000');
-    expect(report).toContain('Application URL: http://(IP address):3000');
-    expect(report).not.toMatch(/192\.168|fd00|424242|99887/);
+    const text = report({ baseUrl: 'http://192.168.7.9:3000', site: finding, reader });
+    expect(text).toContain('Opened at: http://(IP address):3000');
+    expect(text).toContain('Application URL: http://(IP address):3000');
+    expect(text).not.toMatch(/192\.168|fd00|424242|99887/);
   });
 });

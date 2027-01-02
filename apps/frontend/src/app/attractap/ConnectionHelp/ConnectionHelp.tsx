@@ -1,5 +1,5 @@
 import { Button, PageHeader } from '@attraccess/plugins-frontend-ui';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { ReaderFinding, SiteFinding } from './findings';
 import { HelpResult } from './HelpResult';
 import { ReaderCheck } from './ReaderCheck';
@@ -17,6 +17,15 @@ export function ConnectionHelp() {
   const [reader, setReader] = useState<ReaderFinding | null>(null);
   const [isReaderOpen, setIsReaderOpen] = useState(false);
   const step = STEPS[index];
+  const heading = useRef<HTMLHeadingElement>(null);
+  const shownIndex = useRef(index);
+
+  // The button that was pressed may be gone: go on reading at the new step.
+  useEffect(() => {
+    if (shownIndex.current === index) return;
+    shownIndex.current = index;
+    heading.current?.focus();
+  }, [index]);
 
   const next = () => {
     setIsReaderOpen(true);
@@ -36,7 +45,9 @@ export function ConnectionHelp() {
       <section className="flex max-w-3xl flex-col gap-4">
         <div>
           <p className="text-sm text-muted">{t('step', { step: index + 1 })}</p>
-          <h2 className="text-lg font-semibold">{t(`${step}.title`)}</h2>
+          <h2 ref={heading} tabIndex={-1} className="text-lg font-semibold outline-none">
+            {t(`${step}.title`)}
+          </h2>
         </div>
         {step === 'site' && <SiteTest finding={site} onFinding={setSite} />}
         {isReaderOpen && (
@@ -55,11 +66,12 @@ export function ConnectionHelp() {
             <span />
           )}
           {step === 'result' ? (
-            <Button variant="secondary" onPress={restart}>
+            <Button key="restart" variant="secondary" onPress={restart}>
               {t('actions.restart')}
             </Button>
           ) : (
             <Button
+              key="next"
               variant={step === 'site' && !site ? 'secondary' : 'primary'}
               onPress={next}
               data-cy="connection-help-next"

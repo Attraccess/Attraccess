@@ -7,18 +7,17 @@
     "checkReader": "Weiter: Attractap prüfen",
     "showResult": "Ergebnis zeigen",
     "restart": "Neu beginnen",
-    "toReaders": "Zurück zu den Attractaps",
     "learnMore": "Mehr dazu in der Dokumentation",
     "copy": "Ergebnis für den Support kopieren"
   },
   "copied": "Ergebnis kopiert",
   "copyFailed": "Das Ergebnis konnte nicht kopiert werden",
   "site": {
-    "title": "Diese Seite testen",
+    "title": "Attraccess testen",
     "description": "Prüft, ob sich ein Attractap mit diesem Attraccess verbinden kann. Sie brauchen dafür keinen Attractap.",
     "run": "Test starten",
     "again": "Erneut testen",
-    "running": "Die Seite wird getestet ...",
+    "running": "Attraccess wird getestet ...",
     "differentAddress": {
       "title": "Diese Seite und die Anwendungs-URL haben verschiedene Adressen",
       "text": "Sie haben {{browser}} geöffnet, in den Einstellungen steht als Anwendungs-URL aber {{application}}. Attractaps brauchen eine Adresse, die sie selbst erreichen. Prüfen Sie, welche der beiden auf Ihrem Attractap eingestellt ist."
@@ -29,7 +28,7 @@
     },
     "serverFailed": "Der Server konnte seinen Teil des Tests nicht ausführen. Versuchen Sie es in einer Minute erneut.",
     "ok": {
-      "title": "Kein Fehler auf dieser Seite gefunden",
+      "title": "Kein Fehler an Attraccess gefunden",
       "text": "Trotzdem kann es sein, dass der Attractap den Server aus seinem eigenen Netzwerk nicht erreicht. Prüfen Sie als Nächstes den Attractap."
     },
     "untested": {
@@ -83,7 +82,7 @@
         "text": "Geht in jedem Browser und ohne Kabel."
       }
     },
-    "securedHint": "Ein Attractap mit Secure Boot hat keine USB-Verbindung. Nutzen Sie Bluetooth („Hilfe per Bluetooth“ auf seinem Fehlerbildschirm) oder geben Sie an, was er zeigt.",
+    "securedHint": "Ein gesicherter Attractap hat keine USB-Verbindung. Nutzen Sie Bluetooth oder geben Sie an, was er zeigt.",
     "loading": "Der Attractap wird ausgelesen ...",
     "readFailed": "Der Attractap antwortet nicht. Trennen Sie ihn kurz vom Strom und verbinden Sie ihn erneut.",
     "server": "Serveradresse",
@@ -120,7 +119,13 @@
       "text": "Auf dem Attractap: {{reader}}. Diese Seite: {{current}}.",
       "apply": "Aktuellen Server anwenden"
     },
-    "applyFailed": "Die Adresse konnte nicht auf dem Attractap gespeichert werden. Versuchen Sie es erneut."
+    "applyFailed": "Die Adresse konnte nicht auf dem Attractap gespeichert werden. Versuchen Sie es erneut.",
+    "notSet": "Nicht eingestellt",
+    "noServer": {
+      "title": "Auf dem Attractap ist kein Server eingestellt",
+      "text": "Er weiß noch nicht, zu welchem Attraccess er gehört. Diese Seite: {{current}}."
+    },
+    "loopback": "Sie haben diese Seite unter {{host}} geöffnet. Diese Adresse kann ein Attractap nicht verwenden. Öffnen Sie Attraccess zuerst unter seiner normalen Adresse."
   },
   "signs": {
     "kind": "Was für ein Gerät ist es?",
@@ -146,11 +151,11 @@
       "proxy-websocket": "„Proxy-Einstellung fehlt“",
       "server-down": "„Attraccess läuft nicht“",
       "ssl-mismatch": "„SSL-Einstellung passt nicht“",
-      "certificate": "„Zertifikat ungültig“",
+      "certificate": "„Zertifikat nicht vertrauenswürdig“",
       "server-untrusted": "„Anderer Server“",
       "session-failed": "„Sichere Verbindung scheitert“",
       "reader-module": "„Kartenleser-Modul fehlt“",
-      "searching": "Es bleibt bei „suche Zertifikat“ oder „Verbinde“ stehen",
+      "searching": "Es bleibt bei „suche Zertifikat“ oder „verbinde API“ stehen",
       "dark": "Nichts: Es bleibt dunkel",
       "restarting": "Es startet immer wieder neu",
       "blink1": "Der Ring blinkt einmal rot, dann Pause",
@@ -158,7 +163,10 @@
       "blink3": "Der Ring blinkt dreimal rot, dann Pause",
       "blink4": "Der Ring blinkt viermal rot, dann Pause",
       "blink5": "Der Ring blinkt fünfmal rot, dann Pause",
-      "bridgeOffline": "Es hat Strom, bleibt aber offline"
+      "bridgeOffline": "Es hat Strom, bleibt aber offline",
+      "wifi": "Es bleibt bei „verbinde WLAN“ stehen",
+      "old-session": "„Sichere Verbindung fehlgeschlagen“",
+      "old-untrusted": "„Server konnte nicht überprüft werden“"
     }
   },
   "result": {
@@ -181,28 +189,29 @@
     },
     "siteFine": {
       "title": "Kein Fehler gefunden",
-      "text": "Die Seite besteht ihren Test. Verbindet sich ein Attractap trotzdem nicht, prüfen Sie ihn in Schritt 2."
+      "text": "Der Test hat keinen Fehler gefunden. Verbindet sich ein Attractap trotzdem nicht, prüfen Sie ihn in Schritt 2."
     },
     "siteIncomplete": {
       "title": "Kein Fehler gefunden, aber nicht alles war testbar",
-      "text": "Der Server konnte die Seite nicht vollständig testen. Verbindet sich ein Attractap nicht, prüfen Sie ihn in Schritt 2."
+      "text": "Der Server konnte seine Adresse nicht vollständig testen. Verbindet sich ein Attractap nicht, prüfen Sie ihn in Schritt 2."
     },
     "unchecked": {
       "title": "Es wurde noch nichts geprüft",
-      "text": "Testen Sie die Seite in Schritt 1 oder prüfen Sie einen Attractap in Schritt 2."
+      "text": "Testen Sie Attraccess in Schritt 1 oder prüfen Sie einen Attractap in Schritt 2."
     },
-    "several": "Das kann mehrere Ursachen haben. Gehen Sie sie von oben nach unten durch."
+    "several": "Das kann mehrere Ursachen haben. Gehen Sie sie von oben nach unten durch.",
+    "possible": "Mögliche Ursache {{number}}: {{title}}"
   },
   "causes": {
     "network": {
       "title": "Der Attractap hat kein Netzwerk",
       "text": "Er ist weder mit einem WLAN noch mit einem Netzwerkkabel verbunden.",
-      "steps": "Prüfen Sie auf dem Attractap Name und Passwort des WLANs. Groß- und Kleinschreibung zählt.\nAttractaps nutzen WLAN mit 2,4 GHz. Ihr WLAN muss das anbieten.\nPrüfen Sie den Empfang am Ort des Attractaps oder das Netzwerkkabel."
+      "steps": "Prüfen Sie Name und Passwort des WLANs: am Touch unter „Einstellungen“, bei Lite und BLE Bridge, indem Sie sie in Schritt 2 verbinden. Groß- und Kleinschreibung zählt.\nAttractaps nutzen WLAN mit 2,4 GHz. Ihr WLAN muss das anbieten.\nPrüfen Sie den Empfang am Ort des Attractaps oder das Netzwerkkabel."
     },
     "address": {
       "title": "Die Serveradresse ist falsch",
       "text": "Unter der eingestellten Adresse antwortet kein Attraccess.",
-      "steps": "Vergleichen Sie die Adresse auf dem Attractap mit der im Browser: Name, Port und SSL.\nVerwenden Sie einen Namen oder eine Adresse, die im Netzwerk des Attractaps funktioniert. „localhost“ geht nie.\nKorrigieren Sie sie in den Einstellungen des Attractaps. Oder verbinden Sie ihn in Schritt 2 und wählen Sie „Aktuellen Server anwenden“.\nHat der Test der Seite das gefunden? Dann korrigieren Sie die Anwendungs-URL in den Einstellungen unter Allgemein."
+      "steps": "Vergleichen Sie die auf dem Attractap eingestellte Adresse mit der im Browser: Name, Port und SSL.\nVerwenden Sie einen Namen oder eine Adresse, die im Netzwerk des Attractaps funktioniert. „localhost“ geht nie.\nKorrigieren Sie sie am Touch unter „Einstellungen“. Oder verbinden Sie den Attractap in Schritt 2 und wählen Sie „Aktuellen Server anwenden“.\nHat der Test in Schritt 1 das gefunden? Dann korrigieren Sie die Anwendungs-URL in den Einstellungen unter Allgemein."
     },
     "unreachable": {
       "title": "Der Server antwortet nicht",
@@ -212,7 +221,7 @@
     "proxy-websocket": {
       "title": "Der Proxy leitet keine WebSockets weiter",
       "text": "Attraccess antwortet, aber der Proxy davor lässt die dauerhafte Verbindung des Attractaps nicht durch.",
-      "steps": "Schalten Sie WebSockets im Proxy ein. Im Nginx Proxy Manager ist das der Schalter „Websockets Support“.\nBei einfachem nginx ergänzen Sie die Zeilen für „Upgrade“ und „Connection“ aus der Dokumentation.\nLaden Sie den Proxy neu und testen Sie die Seite erneut."
+      "steps": "Schalten Sie WebSockets im Proxy ein. Im Nginx Proxy Manager ist das der Schalter „Websockets Support“.\nBei einfachem nginx ergänzen Sie die Zeilen für „Upgrade“ und „Connection“ aus der Dokumentation.\nLaden Sie den Proxy neu und testen Sie in Schritt 1 erneut."
     },
     "server-down": {
       "title": "Attraccess läuft nicht",
@@ -222,17 +231,17 @@
     "ssl-mismatch": {
       "title": "Die SSL-Einstellung passt nicht",
       "text": "Attractap und Server sind sich nicht einig, ob die Verbindung verschlüsselt ist.",
-      "steps": "Beginnt die Adresse des Servers mit https, schalten Sie „SSL verwenden“ in den Einstellungen des Attractaps ein und nehmen Sie den https-Port, meist 443.\nBeginnt sie mit http, schalten Sie es aus und nehmen Sie den http-Port.\nHat der Test der Seite das gefunden? Dann korrigieren Sie die Anwendungs-URL in den Einstellungen unter Allgemein."
+      "steps": "Beginnt die Adresse von Attraccess mit https? Dann braucht der Attractap „SSL verwenden“ eingeschaltet und den https-Port, meist 443.\nBeginnt sie mit http? Dann braucht er „SSL verwenden“ ausgeschaltet und den http-Port.\nÄndern Sie das am Touch unter „Einstellungen“. Oder verbinden Sie den Attractap in Schritt 2 und wählen Sie „Aktuellen Server anwenden“.\nHat der Test in Schritt 1 das gefunden? Dann korrigieren Sie die Anwendungs-URL in den Einstellungen unter Allgemein."
     },
     "certificate": {
       "title": "Der Attractap vertraut dem Zertifikat nicht",
-      "text": "Das Zertifikat des Servers ist selbst signiert, unvollständig, abgelaufen, auf einen anderen Namen ausgestellt oder von einer Stelle, die der Attractap nicht kennt.",
-      "steps": "Verwenden Sie ein Zertifikat einer öffentlichen Stelle wie Let's Encrypt.\nGeben Sie dem Proxy die vollständige Kette („fullchain.pem“), nicht nur das Zertifikat selbst.\nVerwenden Sie genau den Namen, auf den das Zertifikat ausgestellt ist."
+      "text": "Das Zertifikat des Servers ist selbst signiert, unvollständig, auf einen anderen Namen ausgestellt oder von einer Stelle, die der Attractap nicht kennt. Was davon, sagt Ihnen der Test in Schritt 1.",
+      "steps": "Ist es abgelaufen? Dann erneuern Sie es.\nVerwenden Sie ein Zertifikat einer öffentlichen Stelle wie Let's Encrypt.\nGeben Sie dem Proxy die vollständige Kette („fullchain.pem“), nicht nur das Zertifikat selbst.\nVerwenden Sie genau den Namen, auf den das Zertifikat ausgestellt ist."
     },
     "server-untrusted": {
       "title": "Der Attractap ist mit einem anderen Server gekoppelt",
       "text": "Es antwortet ein anderes Attraccess als das, mit dem der Attractap gekoppelt wurde.",
-      "steps": "Prüfen Sie, ob die Adresse zum richtigen Attraccess führt.\nSind Sie absichtlich auf eine neue Installation umgezogen, entfernen Sie zuerst in der alten die Kopplung. Stellen Sie dann die neue Adresse ein und koppeln Sie den Attractap neu."
+      "steps": "Prüfen Sie, ob die Adresse zum richtigen Attraccess führt.\nSind Sie absichtlich auf eine neue Installation umgezogen, entfernen Sie zuerst in der alten die Kopplung. Stellen Sie dann die neue Adresse ein und koppeln Sie den Attractap neu.\nGibt es die alte Installation nicht mehr? Dann muss der Attractap per USB gelöscht werden, bevor er sich neu koppeln lässt. Fragen Sie dafür unseren Support."
     },
     "session-failed": {
       "title": "Die sichere Verbindung scheitert",
@@ -247,7 +256,7 @@
     "older-firmware": {
       "title": "Die Firmware ist zu alt, um die Ursache zu nennen",
       "text": "Ältere Versionen zeigen bei vielen Fehlern „suche Zertifikat“. Meist leitet der Proxy keine WebSockets weiter.",
-      "steps": "Testen Sie die Seite in Schritt 1 und beheben Sie, was der Test findet.\nAktualisieren Sie danach die Firmware per USB. Neuere Versionen nennen die Ursache."
+      "steps": "Testen Sie Attraccess in Schritt 1 und beheben Sie, was der Test findet.\nAktualisieren Sie danach die Firmware per USB. Neuere Versionen nennen die Ursache."
     },
     "dark": {
       "title": "Der Attractap hat keinen Strom",

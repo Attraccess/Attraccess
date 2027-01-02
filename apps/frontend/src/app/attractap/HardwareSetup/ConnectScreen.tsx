@@ -11,13 +11,15 @@ import en from './en.json';
 type BluetoothNotice = 'unavailable' | 'blocked' | 'failed' | null;
 
 interface Props {
+  /** `help`: for a device that has its firmware and may be paired (the connection help). */
+  purpose?: 'setup' | 'help';
   /** The reader or bridge closed Bluetooth after it was approved; say so instead of starting blank. */
   closedAfterPairing?: boolean;
   /** The Bluetooth link dropped during setup; explain instead of starting blank. */
   bluetoothLost?: boolean;
 }
 
-export function ConnectScreen({ closedAfterPairing = false, bluetoothLost = false }: Props) {
+export function ConnectScreen({ purpose = 'setup', closedAfterPairing = false, bluetoothLost = false }: Props) {
   const { t } = useTranslations({ de, en });
   const [isConnectingUsb, setIsConnectingUsb] = useState(false);
   const [usbFailed, setUsbFailed] = useState(false);
@@ -84,7 +86,7 @@ export function ConnectScreen({ closedAfterPairing = false, bluetoothLost = fals
       <div className="flex flex-col gap-2">
         <h3 className="text-lg font-semibold">{t('connect.title')}</h3>
         <p className="max-w-md text-sm text-muted">{t('connect.description')}</p>
-        <p className="max-w-md text-sm text-muted">{t('connect.bleBridgeHint')}</p>
+        {purpose === 'setup' && <p className="max-w-md text-sm text-muted">{t('connect.bleBridgeHint')}</p>}
       </div>
       <Button variant="primary" onPress={connectUsb} isPending={isConnectingUsb} className="w-full max-w-xs">
         {t('connect.button.label')}
@@ -92,7 +94,9 @@ export function ConnectScreen({ closedAfterPairing = false, bluetoothLost = fals
 
       <Separator className="max-w-xs" />
 
-      <p className="max-w-md text-sm text-muted">{t('connect.bluetooth.hint')}</p>
+      <p className="max-w-md text-sm text-muted">
+        {t(purpose === 'help' ? 'connect.bluetooth.helpHint' : 'connect.bluetooth.hint')}
+      </p>
       <Button
         variant="secondary"
         onPress={connectBluetooth}
@@ -101,7 +105,7 @@ export function ConnectScreen({ closedAfterPairing = false, bluetoothLost = fals
         data-cy="attractap-setup-connect-bluetooth"
       >
         <BluetoothIcon className="w-4 h-4" />
-        {t('connect.bluetooth.button')}
+        {t(purpose === 'help' ? 'connect.bluetooth.helpButton' : 'connect.bluetooth.button')}
       </Button>
 
       <StatusDialog

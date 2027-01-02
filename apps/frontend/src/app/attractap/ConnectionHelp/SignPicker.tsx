@@ -50,7 +50,7 @@ export function SignPicker({ selectedSign, onFinding }: Readonly<SignPickerProps
             getItemDataCy={({ id }) => `connection-help-sign-${id}`}
             onSelectionChange={(id) => {
               const sign = SIGNS[kind].find((candidate) => candidate.id === id);
-              onFinding(sign ? { source: 'manual', sign: sign.id, causes: sign.causes } : null);
+              onFinding(sign ? { source: 'manual', kind, sign: sign.id, causes: sign.causes } : null);
             }}
             renderItem={({ id }) => <span>{t(`signs.items.${id}`)}</span>}
           />

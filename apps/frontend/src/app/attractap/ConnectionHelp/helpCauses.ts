@@ -43,6 +43,10 @@ export const SIGNS: Record<ReaderKind, readonly Sign[]> = {
   touch: [
     ...TOUCH_TITLES.map((cause) => ({ id: cause, causes: [cause] })),
     { id: 'searching', causes: ['older-firmware'] },
+    // What the connecting screen can say before the error screen comes, and all that older firmware says.
+    { id: 'wifi', causes: ['network'] },
+    { id: 'old-session', causes: ['session-failed'] },
+    { id: 'old-untrusted', causes: ['server-untrusted'] },
     ...NO_PICTURE,
   ],
   lite: [
@@ -54,7 +58,10 @@ export const SIGNS: Record<ReaderKind, readonly Sign[]> = {
     ...NO_PICTURE,
   ],
   bridge: [
-    { id: 'bridgeOffline', causes: ['network', 'unreachable', 'proxy-websocket', 'certificate'] },
+    {
+      id: 'bridgeOffline',
+      causes: ['network', 'address', 'unreachable', 'proxy-websocket', 'server-down', 'ssl-mismatch', 'certificate'],
+    },
     ...NO_PICTURE,
   ],
 };

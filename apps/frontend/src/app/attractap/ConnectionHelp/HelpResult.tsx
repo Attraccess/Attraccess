@@ -1,4 +1,5 @@
 import { Button, StatusAlert } from '@attraccess/plugins-frontend-ui';
+import { useGetCurrentVersion } from '@attraccess/react-query-client';
 import { CopyIcon } from 'lucide-react';
 import { getBaseUrl } from '../../../api';
 import { copyText } from '../../../components/licenseRequest/copyText';
@@ -27,9 +28,20 @@ interface HelpResultProps {
 export function HelpResult({ site, reader }: Readonly<HelpResultProps>) {
   const { t } = useConnectionHelpTranslations();
   const copyToClipboard = useCopyToClipboard({ title: t('copyFailed') }, copyText);
+  const { data: info } = useGetCurrentVersion();
   const causes = conclude(site, reader);
   const verdict = verdictWithoutCause(site, reader);
-  const copy = () => copyToClipboard(supportReport(getBaseUrl(), site, reader, causes), { title: t('copied') });
+  const copy = () =>
+    copyToClipboard(
+      supportReport({
+        baseUrl: getBaseUrl(),
+        version: info?.version,
+        site,
+        reader,
+        result: causes.join(', ') || `no cause (${verdict})`,
+      }),
+      { title: t('copied') },
+    );
 
   return (
     <div className="flex flex-col gap-6">
@@ -43,8 +55,8 @@ export function HelpResult({ site, reader }: Readonly<HelpResultProps>) {
         </StatusAlert>
       )}
       {causes.length > 1 && <p>{t('result.several')}</p>}
-      {causes.map((cause) => (
-        <CauseExplanation key={cause} cause={cause} />
+      {causes.map((cause, index) => (
+        <CauseExplanation key={cause} cause={cause} number={causes.length > 1 ? index + 1 : undefined} />
       ))}
       <Button variant="secondary" onPress={copy} className="self-start" data-cy="connection-help-copy">
         <CopyIcon className="w-4 h-4" />

@@ -55,7 +55,7 @@ export function ReaderCheck({ finding, onFinding }: Readonly<ReaderCheckProps>) 
       {method === 'connect' && !connection.kind && (
         <>
           <p className="text-sm text-muted">{t('reader.securedHint')}</p>
-          <ConnectScreen bluetoothLost={connection.bluetoothLost} />
+          <ConnectScreen purpose="help" bluetoothLost={connection.bluetoothLost} />
         </>
       )}
       {method === 'connect' && connection.kind && (

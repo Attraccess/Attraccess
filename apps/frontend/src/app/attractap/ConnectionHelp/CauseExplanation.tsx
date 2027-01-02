@@ -4,12 +4,22 @@ import { installedDocsPath } from '../../../utils/docsLinks';
 import type { HelpCause } from './helpCauses';
 import { useConnectionHelpTranslations } from './useConnectionHelpTranslations';
 
+interface CauseExplanationProps {
+  cause: HelpCause;
+  /** The place in a list of causes of which only one is true. */
+  number?: number;
+}
+
 /** One cause in plain language: what is wrong, what to do in order, and the matching section of the documentation. */
-export function CauseExplanation({ cause }: Readonly<{ cause: HelpCause }>) {
+export function CauseExplanation({ cause, number }: Readonly<CauseExplanationProps>) {
   const { t, language } = useConnectionHelpTranslations();
+  const title = t(`causes.${cause}.title`);
   return (
     <section className="flex flex-col gap-3" data-cy={`connection-help-cause-${cause}`}>
-      <StatusAlert status="danger" title={t(`causes.${cause}.title`)}>
+      <StatusAlert
+        status={number ? 'warning' : 'danger'}
+        title={number ? t('result.possible', { number, title }) : title}
+      >
         {t(`causes.${cause}.text`)}
       </StatusAlert>
       <ol className="list-decimal space-y-2 ps-6">

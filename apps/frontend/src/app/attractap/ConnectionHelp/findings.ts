@@ -1,7 +1,7 @@
 import type { ReaderSiteTestDto } from '@attraccess/react-query-client';
 import type { ApiStatusData } from '../HardwareSetup/SerialConfigurator/Auth/context';
 import { currentServer, isSameServer } from '../HardwareSetup/SerialConfigurator/Api/currentServer';
-import { toHelpCause, type HelpCause } from './helpCauses';
+import { toHelpCause, type HelpCause, type ReaderKind } from './helpCauses';
 
 /** The outcome of "Test this site". */
 export interface SiteFinding {
@@ -14,10 +14,12 @@ export interface SiteFinding {
 /** What is known about the reader: read from it over USB or Bluetooth, or chosen by hand. */
 export type ReaderFinding =
   | { source: 'device'; status: ApiStatusData; connected: boolean; causes: readonly HelpCause[] }
-  | { source: 'manual'; sign: string; causes: readonly HelpCause[] };
+  | { source: 'manual'; kind: ReaderKind; sign: string; causes: readonly HelpCause[] };
 
 export function siteCause({ browserWebSocket, server }: SiteFinding): HelpCause | null {
-  return toHelpCause(server?.cause) ?? (browserWebSocket ? null : 'proxy-websocket');
+  // Typed, not looked up: a cause the server adds must get its texts here.
+  const fromServer: HelpCause | undefined = server?.cause ? (`${server.cause}` as const) : undefined;
+  return fromServer ?? (browserWebSocket ? null : 'proxy-websocket');
 }
 
 /** Whether every part of the site test ran, so that "no fault found" holds for the whole site. */
