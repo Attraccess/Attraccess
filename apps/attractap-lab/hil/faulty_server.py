@@ -16,6 +16,7 @@ from attractap_lab import lab_tls
 
 FORWARD = "forward"  # a correct reverse proxy
 NO_UPGRADE = "no-upgrade"  # plain nginx without the Upgrade and Connection headers
+NO_SUBPROTOCOL = "no-subprotocol"  # a proxy that drops the header the secure session needs
 SERVER_DOWN = "server-down"  # the proxy answers, Attraccess behind it does not
 OTHER_SERVER = "other-server"  # some other web server
 HTTPS_REDIRECT = "https-redirect"  # port 80 of a server that only wants HTTPS
@@ -89,6 +90,8 @@ class FaultyServer:
             if self.mode == NO_UPGRADE:
                 request = re.sub(rb"(?im)^(upgrade|connection):[^\r\n]*\r\n", b"", request)
                 request = request.replace(b"\r\n\r\n", b"\r\nConnection: close\r\n\r\n", 1)
+            elif self.mode == NO_SUBPROTOCOL:
+                request = re.sub(rb"(?im)^sec-websocket-protocol:[^\r\n]*\r\n", b"", request)
             self._forward(client, request)
         except OSError:  # includes a TLS handshake the reader refused
             pass

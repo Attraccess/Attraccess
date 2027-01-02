@@ -124,10 +124,10 @@ def here(hooks):
 def test_proxy_without_websockets(lab, server, here):
     """The customer's fault: it never looks like a certificate search, and the reader connects once it is repaired."""
     server.mode = faulty_server.NO_UPGRADE
-    mark = lab.use(here, server.port)
+    lab.use(here, server.port)
     seen = lab.expect_problem("proxy-websocket")
     assert seen["httpStatus"] in (200, 404), seen
-    assert "Searching for certificate" not in lab.console.since(mark)
+    assert not seen["searchingCertificate"], seen
     mark = lab.console.mark()
     server.mode = faulty_server.FORWARD
     print(f"connected by itself after {lab.expect_session(mark):.0f} s")
@@ -263,7 +263,7 @@ def test_bluetooth_help_on_a_paired_reader(lab, server, here):
     mark = lab.console.mark()
     server.tls = faulty_server.self_signed("another.example")
     lab.use(here, server.port, True)
-    lab.expect_problem("certificate")
+    lab.expect_problem("certificate", timeout=200)
     assert not re.search(opened, lab.console.since(mark)), "a paired reader opened Bluetooth by itself"
     lab.hooks.tap_text(next(text for text in texts(lab.hooks) if text in BLUETOOTH))
     lab.console.expect(opened, mark, 15)
@@ -277,6 +277,32 @@ def test_bluetooth_help_on_a_paired_reader(lab, server, here):
     mark = lab.go_home()
     lab.expect_session(mark)
     lab.console.expect("Bluetooth setup closed", mark, 30)
+
+
+def test_bluetooth_help_outlasts_an_unreachable_server(lab, here):
+    """The restart after 90 s without any answer waits while somebody uses the Bluetooth window."""
+    with socket.create_server(("0.0.0.0", 0)) as free:
+        port = free.getsockname()[1]
+    mark = lab.use(here, port)
+    lab.expect_problem("unreachable", timeout=120)
+    lab.hooks.tap_text(next(text for text in texts(lab.hooks) if text in BLUETOOTH))
+    lab.console.expect("Bluetooth setup open as", mark, 15)
+    time.sleep(120)
+    assert "ESP-ROM" not in lab.console.since(mark) and not lab.console.lost, "the reader restarted with Bluetooth open"
+    lab.expect_problem("unreachable")
+    mark = lab.go_home()
+    lab.expect_session(mark)
+    lab.console.expect("Bluetooth setup closed", mark, 30)
+
+
+def test_new_address_forgets_the_old_servers_session_error(lab, server, here):
+    """After "secure connection fails" at one server, the next address shows its own fault at once."""
+    server.mode = faulty_server.NO_SUBPROTOCOL
+    lab.use(here, server.port)
+    lab.expect_problem("session-failed", timeout=120)
+    lab.use("attraccess.invalid", 443, True)
+    seen = lab.expect_problem("address")
+    assert seen["lastCause"] == "address", seen
 
 
 def restarted(target, reader, mark):
@@ -309,7 +335,7 @@ def test_missing_card_reader_module(lab, target, reader, api, admin):
             except TimeoutError:
                 pass
             time.sleep(1)
-        assert restarts <= 1, restarts
+        assert restarts == 1, restarts
         lab.hooks.screenshot().save(lab.artifacts / "connection-help-reader-module.png")
         time.sleep(30)
         assert lab.hooks.screen() == SCREEN
