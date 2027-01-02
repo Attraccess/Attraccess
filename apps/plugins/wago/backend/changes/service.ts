@@ -243,7 +243,7 @@ export class WagoChangeService implements OnApplicationBootstrap, OnModuleDestro
           // After the start, the request is answered and this only reaches the log.
           reject(error);
           if (!this.shutdown.signal.aborted)
-            this.context.logger.warn(`WAGO controller ${controllerId}: a running change could not be followed.`);
+            this.context.logger.warn(`WAGO controller ${controllerId}: a change could not be started or followed.`);
         })
         .finally(() => {
           this.shutdown.signal.removeEventListener('abort', stop);
