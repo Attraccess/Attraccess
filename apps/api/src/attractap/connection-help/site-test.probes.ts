@@ -82,8 +82,9 @@ export async function checkCertificate(
   const reader = await greet(target, readerCas, signal);
   const [leaf] = reader.chain;
   const now = Date.now();
-  if (reader.chain.some((certificate) => Date.parse(certificate.validTo) < now)) return 'expired';
-  if (reader.chain.some((certificate) => Date.parse(certificate.validFrom) > now)) return 'not_yet_valid';
+  // A chain that verifies may still come with an old certificate nobody needs.
+  if (reader.error && reader.chain.some(({ validTo }) => Date.parse(validTo) < now)) return 'expired';
+  if (reader.error && reader.chain.some(({ validFrom }) => Date.parse(validFrom) > now)) return 'not_yet_valid';
   if (leaf && !certificateCoversHost(leaf, target.host)) return 'wrong_name';
   if (!reader.error) return null;
   const browser = await greet(target, tls.rootCertificates, signal);

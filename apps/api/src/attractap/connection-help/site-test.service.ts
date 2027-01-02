@@ -2,8 +2,8 @@ import { Injectable } from '@nestjs/common';
 import * as dns from 'dns';
 import { isIP } from 'net';
 import { join } from 'path';
+import { firstReachable, LookupSlots, within } from '../../common/net/connection-steps';
 import { resolveAppVersion } from '../../config/app.config';
-import { firstReachable, within } from '../../mqtt/servers/mqtt-connection-test.network';
 import { SettingsService } from '../../settings/settings.service';
 import { certificateHost } from '../../tls/certificate-host';
 import {
@@ -31,6 +31,13 @@ interface Outcome {
 const OK: Outcome = { status: 'ok' };
 const NOT_TESTED: Outcome = { status: 'not_tested' };
 
+/** The Application URL, when a reader could be given it at all. */
+function usableUrl(applicationUrl: string | null): URL | null {
+  if (!applicationUrl || !URL.canParse(applicationUrl)) return null;
+  const url = new URL(applicationUrl);
+  return /^https?:$/.test(url.protocol) ? url : null;
+}
+
 function isLoopback(host: string): boolean {
   return host === 'localhost' || host.endsWith('.localhost') || host === '::1' || /^127\./.test(host);
 }
@@ -47,6 +54,8 @@ function isServerDown(status: number): boolean {
 @Injectable()
 export class ReaderSiteTestService {
   private running?: Promise<ReaderSiteTestDto>;
+  /** A lookup outlives the step that gave up on it, so the next test must not start another one. */
+  private readonly lookups = new LookupSlots(1);
 
   constructor(private readonly settings: SettingsService) {}
 
@@ -62,14 +71,14 @@ export class ReaderSiteTestService {
   }
 
   private async test(): Promise<ReaderSiteTestDto> {
-    const applicationUrl = await this.settings.getUrl();
-    const host = certificateHost(applicationUrl ?? undefined);
+    const url = usableUrl(await this.settings.getUrl());
+    const host = certificateHost(url?.href);
     const results = new Map<SiteTestCheckName, Outcome>();
-    if (applicationUrl && host) await this.testAddress(new URL(applicationUrl), host, results);
+    if (url && host) await this.testAddress(url, host, results);
     const outcomes = SITE_TEST_CHECKS.map((check) => ({ check, ...(results.get(check) ?? NOT_TESTED) }));
     return {
       version: resolveAppVersion(),
-      applicationUrl: applicationUrl ? new URL(applicationUrl).origin : null,
+      applicationUrl: url?.origin ?? null,
       cause: outcomes.find(({ cause }) => cause)?.cause ?? null,
       checks: outcomes.map(({ check, status, finding = null, httpStatus = null }): ReaderSiteTestCheckDto => ({
         check,
@@ -87,8 +96,7 @@ export class ReaderSiteTestService {
     let addresses = [host];
     if (!isIP(host)) {
       try {
-        const found = await within(SITE_TEST_STEP_MS, () => dns.promises.lookup(host, { all: true }));
-        addresses = found.map(({ address }) => address);
+        addresses = await this.lookUp(host);
       } catch {
         // The server may use another name server than the readers, so this proves nothing.
         results.set('address', { status: 'not_tested', finding: 'dns_failed' });
@@ -115,6 +123,13 @@ export class ReaderSiteTestService {
     results.set('certificate', certificate);
     if (certificate.cause === 'ssl-mismatch' || certificate.finding === 'tls_failed') return;
     results.set('websocket', await this.testWebSocket(target));
+  }
+
+  private async lookUp(host: string): Promise<string[]> {
+    const slot = this.lookups.take();
+    if (!slot) throw new Error('The lookup of an earlier test still runs');
+    const found = await within(SITE_TEST_STEP_MS, () => slot.occupy(dns.promises.lookup(host, { all: true })));
+    return found.map(({ address }) => address);
   }
 
   private async testCertificate(target: SiteTarget): Promise<Outcome> {

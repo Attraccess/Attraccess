@@ -5,14 +5,18 @@ import * as dns from 'dns';
 import { readFileSync } from 'fs';
 import * as http from 'http';
 import * as https from 'https';
-import type { AddressInfo } from 'net';
+import * as net from 'net';
 import { join } from 'path';
+import * as tls from 'tls';
 import { WebSocketServer } from 'ws';
 import { closedPort } from '../../mqtt/servers/mqtt-test-broker.test-fixture';
 import type { SettingsService } from '../../settings/settings.service';
 import { readerWebSocketOptions } from '../websockets/websocket-transport-options';
-import { ReaderSiteTestService } from './site-test.service';
+import { ReaderSiteTestService, SITE_TEST_STEP_MS } from './site-test.service';
 import { readTrustedCas } from './trusted-cas';
+
+// The public authorities are a fixed list in Node; a test adds its own.
+jest.mock('tls', () => ({ ...jest.requireActual('tls'), rootCertificates: [] }));
 
 const HOST = 'attraccess.example.test';
 const ALGORITHM = { name: 'ECDSA', namedCurve: 'P-256', hash: 'SHA-256' } as const;
@@ -30,18 +34,19 @@ interface IssueOptions {
   issuer?: Issued;
   ca?: boolean;
   host?: string;
+  notBefore?: Date;
   notAfter?: Date;
   issuerPublished?: boolean;
 }
 
 let serial = 1;
-async function issue({ name, issuer, ca, host, notAfter, issuerPublished }: IssueOptions): Promise<Issued> {
+async function issue({ name, issuer, ca, host, notBefore, notAfter, issuerPublished }: IssueOptions): Promise<Issued> {
   const keys = (await webcrypto.subtle.generateKey(ALGORITHM, true, ['sign', 'verify'])) as CryptoKeyPair;
   const certificate = await x509.X509CertificateGenerator.create({
     serialNumber: `0${serial++ % 9}`,
     subject: `CN=${name}`,
     issuer: issuer?.certificate.subject ?? `CN=${name}`,
-    notBefore: new Date(Date.now() - 2 * DAY),
+    notBefore: notBefore ?? new Date(Date.now() - 2 * DAY),
     notAfter: notAfter ?? new Date(Date.now() + DAY),
     signingAlgorithm: ALGORITHM,
     publicKey: keys.publicKey,
@@ -66,7 +71,7 @@ async function tlsOptions(...chain: Issued[]): Promise<https.ServerOptions> {
 }
 
 describe('ReaderSiteTestService', () => {
-  const servers: Array<http.Server | https.Server> = [];
+  const servers: net.Server[] = [];
   let root: Issued;
   let pairingConnections = 0;
   let pairingMessages = 0;
@@ -83,16 +88,16 @@ describe('ReaderSiteTestService', () => {
     jest.restoreAllMocks();
     await Promise.all(
       servers.splice(0).map((server) => {
-        server.closeAllConnections();
+        if (server instanceof http.Server || server instanceof https.Server) server.closeAllConnections();
         return new Promise((resolve) => server.close(resolve));
       }),
     );
   });
 
-  async function start(server: http.Server | https.Server): Promise<number> {
+  async function start(server: net.Server): Promise<number> {
     servers.push(server);
     await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
-    return (server.address() as AddressInfo).port;
+    return (server.address() as net.AddressInfo).port;
   }
 
   const attraccess: http.RequestListener = (request, response) => {
@@ -158,6 +163,7 @@ describe('ReaderSiteTestService', () => {
   it.each([
     ['another web server', 404, {}, 'address', 'other_server'],
     ['a proxy without Attraccess behind it', 502, {}, 'server-down', 'server_down'],
+    ['a CDN that cannot reach the server', 521, {}, 'server-down', 'server_down'],
     ['a redirect to https', 301, { location: `https://${HOST}/` }, 'ssl-mismatch', 'redirect_to_https'],
   ])('recognizes %s', async (_, status, headers, cause, finding) => {
     const port = await startPlain((_request, response) => response.writeHead(status, headers).end('<html>'));
@@ -207,6 +213,24 @@ describe('ReaderSiteTestService', () => {
       );
     });
 
+    it('finds a certificate that is not valid yet', async () => {
+      const notBefore = new Date(Date.now() + DAY / 2);
+      const leaf = await issue({ name: HOST, host: HOST, issuer: root, notBefore });
+      expect(await certificateOf(leaf)).toEqual(fault('not_yet_valid'));
+    });
+
+    it('finds an authority that browsers trust and readers do not', async () => {
+      const known = await issue({ name: 'Public Root', ca: true });
+      const publicRoots = tls.rootCertificates as string[];
+      publicRoots.push(known.certificate.toString('pem'));
+      try {
+        const leaf = await issue({ name: HOST, host: HOST, issuer: known });
+        expect(await certificateOf(leaf, known)).toEqual(fault('not_trusted_by_reader'));
+      } finally {
+        publicRoots.pop();
+      }
+    });
+
     it('finds an authority nobody knows', async () => {
       const own = await issue({ name: 'Own Root', ca: true });
       const leaf = await issue({ name: HOST, host: HOST, issuer: own });
@@ -221,6 +245,19 @@ describe('ReaderSiteTestService', () => {
     const leaf = await issue({ name: HOST, host: HOST, issuer: root });
     const secure = await run(`http://${HOST}:${await startAttraccess(await tlsOptions(leaf))}`);
     expect([secure.cause, secure.by.websocket.finding]).toEqual(['ssl-mismatch', 'https_port']);
+  });
+
+  it('recognizes a port that speaks neither https nor http', async () => {
+    const port = await start(
+      net.createServer((socket) =>
+        socket
+          .on('error', () => undefined)
+          .resume()
+          .end('SSH-2.0-x\r\n'),
+      ),
+    );
+    const result = await run(`https://${HOST}:${port}`);
+    expect([result.cause, result.by.certificate.finding]).toEqual(['address', 'tls_failed']);
   });
 
   it('does not call an address broken that only this server cannot reach', async () => {
@@ -242,10 +279,29 @@ describe('ReaderSiteTestService', () => {
     expect(result.by.websocket.status).toBe('ok');
   });
 
-  it('tests nothing without an Application URL', async () => {
-    const result = await run(null);
-    expect(result).toMatchObject({ applicationUrl: null, cause: null });
-    expect(result.checks.every(({ status }) => status === 'not_tested')).toBe(true);
+  it.each([null, 'attraccess.example.test', 'localhost:3000'])(
+    'tests nothing with the Application URL %s',
+    async (url) => {
+      const result = await run(url);
+      expect(result).toMatchObject({ applicationUrl: null, cause: null });
+      expect(result.checks.every(({ status }) => status === 'not_tested')).toBe(true);
+    },
+  );
+
+  it('starts no second lookup while an abandoned one still holds its thread', async () => {
+    const service = new ReaderSiteTestService({ getUrl: async () => `http://${HOST}` } as unknown as SettingsService);
+    const lookup = jest.spyOn(dns.promises, 'lookup').mockReturnValue(new Promise(() => undefined) as never);
+    jest.useFakeTimers();
+    try {
+      const first = service.run();
+      await jest.advanceTimersByTimeAsync(SITE_TEST_STEP_MS);
+      await first;
+      const { checks } = await service.run();
+      expect(checks[0]).toMatchObject({ status: 'not_tested', finding: 'dns_failed' });
+      expect(lookup).toHaveBeenCalledTimes(1);
+    } finally {
+      jest.useRealTimers();
+    }
   });
 
   it('runs one test at a time', async () => {
