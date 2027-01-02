@@ -19,7 +19,7 @@ regression alarm, not a proof the reader never runs out; ``busy-day``
 Raise a floor when a change gives the headroom back; lower one only with a
 measured reason, in the same commit.
 
-Seen (free / largest block), measured 2027-01-02 on firmware 2.34.1, which moved the three
+Seen (free / largest block), measured 2027-01-02 on 2.34.1, a build of 2.34.0 that moved the three
 resource lists (about 40 KB) from static internal RAM to PSRAM. ``wss://`` is ``HIL_WSS=1`` with TLS 1.3:
 
     workload        plain               secure-lab          secure-lab, wss://
@@ -29,6 +29,9 @@ resource lists (about 40 KB) from static internal RAM to PSRAM. ``wss://`` is ``
     ota             120,895 / 32,768    115,171 / 38,912    103,159 / 31,744
     busy-day        114,783 / 40,960    109,559 / 36,864     97,023 / 31,744
     documentation   not measured        111,563 / 31,744    not measured
+
+It ships as 2.35.1 together with the connection help of 2.35.0. That version was measured once per
+reader: up to 6 KB less free memory in single workloads, far above every floor.
 
 Just before, on 2.34.0, static data had grown by about 25 KB since 2.6.1 and the secure-lab update over
 ``wss://`` went down to 62,675 (with heap tracing), below its floor. Workloads that are not in this table, and
