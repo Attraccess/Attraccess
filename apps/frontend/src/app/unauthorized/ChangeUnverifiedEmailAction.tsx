@@ -1,7 +1,8 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Alert, AlertContent, AlertDescription, AlertTitle } from '@heroui/react';
-import { Button, useTranslations } from '@attraccess/plugins-frontend-ui';
+import { useTranslations } from '@attraccess/plugins-frontend-ui';
 import { ChangeUnverifiedEmailForm } from './ChangeUnverifiedEmailForm';
+import { SignedOutLink } from './SignedOutLink';
 import en from './changeUnverifiedEmailForm.en.json';
 import de from './changeUnverifiedEmailForm.de.json';
 
@@ -12,7 +13,7 @@ interface ChangeUnverifiedEmailActionProps {
   onChanged?: (newEmail: string) => void;
 }
 
-/** The "Change email address" button that opens the inline form and reports the outcome. */
+/** The "Change email address" link that opens the inline form and reports the outcome. */
 export function ChangeUnverifiedEmailAction({
   identifier,
   password,
@@ -24,10 +25,10 @@ export function ChangeUnverifiedEmailAction({
   const containerRef = useRef<HTMLDivElement>(null);
   const wasOpen = useRef(false);
 
-  // The form unmounts with focus inside it; hand focus back to the button that opened it.
+  // The form unmounts with focus inside it; hand focus back to the link that opened it.
   useEffect(() => {
     if (wasOpen.current && !isOpen) {
-      containerRef.current?.querySelector<HTMLButtonElement>('[data-testid="change-email-open-button"]')?.focus();
+      containerRef.current?.querySelector<HTMLElement>('[data-testid="change-email-open-button"]')?.focus();
     }
     wasOpen.current = isOpen;
   }, [isOpen]);
@@ -55,14 +56,11 @@ export function ChangeUnverifiedEmailAction({
           }}
         />
       ) : (
-        <Button
-          variant="secondary"
-          className="w-full"
-          onPress={() => setIsOpen(true)}
-          data-testid="change-email-open-button"
-        >
-          {t('openButton')}
-        </Button>
+        <p className="text-center">
+          <SignedOutLink onPress={() => setIsOpen(true)} data-testid="change-email-open-button">
+            {t('openButton')}
+          </SignedOutLink>
+        </p>
       )}
     </div>
   );

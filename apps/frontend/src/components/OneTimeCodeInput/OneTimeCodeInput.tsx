@@ -25,6 +25,12 @@ export interface OneTimeCodeInputProps {
   pasteTransformer?: (pasted: string) => string;
   /** The code has no look-alike words to correct: turn off browser spell checking and autofill. */
   isPlainCode?: boolean;
+  /**
+   * Nobody sees or reaches the field, but a password manager can still fill it. It floats in the gap above its place,
+   * which needs the spacing of `space-y-6`. Bitwarden fills a code field only when it is at least 10x10 px, not clipped,
+   * not transparent and the topmost element at its centre, so `hidden`, `sr-only` or `opacity-0` would switch it off.
+   */
+  isConcealed?: boolean;
   'data-cy'?: string;
 }
 
@@ -48,6 +54,7 @@ export const OneTimeCodeInput: React.FC<OneTimeCodeInputProps> = ({
   normalize,
   pasteTransformer,
   isPlainCode,
+  isConcealed,
   'data-cy': dataCy,
 }) => {
   const generatedId = useId();
@@ -96,13 +103,24 @@ export const OneTimeCodeInput: React.FC<OneTimeCodeInputProps> = ({
       : undefined;
 
   return (
-    <div ref={containerRef} className="flex flex-col gap-1.5" onPasteCapture={handlePasteCapture}>
+    <div
+      ref={containerRef}
+      // The input itself draws nothing (its text and background are transparent), so hiding the label and the boxes
+      // is enough. The same input stays when the field is shown, so a fill in progress is not broken. Its size is in px:
+      // it must not grow with the text size and cover what stands around it.
+      className={isConcealed ? 'absolute -mt-5 size-[16px] overflow-hidden' : 'flex flex-col gap-1.5'}
+      aria-hidden={isConcealed || undefined}
+      onPasteCapture={handlePasteCapture}
+      // A press on the empty spot must not put the cursor in a field nobody sees. A manager focuses it by script.
+      onMouseDown={isConcealed ? (event) => event.preventDefault() : undefined}
+    >
       {label && (
-        <Label htmlFor={inputId} isDisabled={isDisabled}>
+        <Label htmlFor={inputId} isDisabled={isDisabled} className={isConcealed ? 'hidden' : undefined}>
           {label}
         </Label>
       )}
       <InputOTP
+        className={isConcealed ? 'h-full' : undefined}
         id={inputId}
         name={name}
         // Normalize to keep InputOTP consistently controlled (never undefined).
@@ -117,12 +135,13 @@ export const OneTimeCodeInput: React.FC<OneTimeCodeInputProps> = ({
         pasteTransformer={pasteTransformer}
         isDisabled={isDisabled}
         autoFocus={autoFocus}
+        tabIndex={isConcealed ? -1 : undefined}
         data-cy={dataCy}
       >
         {groups.map((slots, group) => (
           <React.Fragment key={slots[0]}>
             {group > 0 && <InputOTP.Separator />}
-            <InputOTP.Group>
+            <InputOTP.Group className={isConcealed ? 'invisible' : undefined}>
               {slots.map((index) => (
                 <InputOTP.Slot key={index} index={index} />
               ))}

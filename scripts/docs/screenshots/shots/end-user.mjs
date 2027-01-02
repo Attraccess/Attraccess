@@ -156,7 +156,7 @@ export default [
       await button(page, t('Anmelden', 'Sign in')).click();
       await page.getByText(t('Geben Sie den sechsstelligen Code', 'Enter the six-digit code')).waitFor();
     },
-    clip: '[data-cy="login-form"]',
+    clip: '[data-cy="sign-in"]',
   },
   // Dashboard
   {

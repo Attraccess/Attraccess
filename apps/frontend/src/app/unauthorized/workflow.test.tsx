@@ -3,10 +3,8 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-libra
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Unauthorized } from './unauthorized';
-import { SSOLogin } from './ssoLogin';
+import { AlternativeSignIn } from './AlternativeSignIn';
 import type { LoginForm } from './loginForm';
-import type { RegistrationForm } from './registrationForm';
-import type { PasswordResetForm } from './password-reset/passwordResetForm';
 const state = vi.hoisted(() => ({
   setup: false,
   checking: false,
@@ -22,6 +20,7 @@ vi.mock('@attraccess/react-query-client', () => ({
   SsoProviderType: { OIDC: 'OIDC', SAML: 'SAML' },
   useGetFirstTimeSetupStatus: () => ({ data: { available: state.setup }, isLoading: state.checking }),
   useGetAllSsoProviders: () => ({ data: state.providers, isLoading: state.loading }),
+  useIsLocalSignupEnabled: () => ({ data: { value: true }, isError: false, refetch: vi.fn() }),
   useLinkUserToExternalAccount: (_mutationKey: unknown, options: typeof state.callbacks) => {
     state.callbacks = options;
     return { mutate: state.link, isPending: false };
@@ -40,24 +39,10 @@ vi.mock('./unauthorized-layout/layout', () => ({
   UnauthorizedLayout: ({ children }: { children: ReactNode }) => <main>{children}</main>,
 }));
 vi.mock('./loginForm', () => ({
-  LoginForm: ({ onNeedsAccount, onForgotPassword }: ComponentProps<typeof LoginForm>) => (
+  LoginForm: ({ notices, alternatives }: ComponentProps<typeof LoginForm>) => (
     <div>
-      Local login<button onClick={onNeedsAccount}>Register</button>
-      <button onClick={onForgotPassword}>Reset password</button>
-    </div>
-  ),
-}));
-vi.mock('./registrationForm', () => ({
-  RegistrationForm: ({ onHasAccount }: ComponentProps<typeof RegistrationForm>) => (
-    <div>
-      Registration<button onClick={onHasAccount}>Return to login</button>
-    </div>
-  ),
-}));
-vi.mock('./password-reset/passwordResetForm', () => ({
-  PasswordResetForm: ({ onGoBack }: ComponentProps<typeof PasswordResetForm>) => (
-    <div>
-      Password reset<button onClick={onGoBack}>Return to login</button>
+      {notices}
+      Local login{alternatives}
     </div>
   ),
 }));
@@ -77,24 +62,12 @@ function mount(path = '/', onlySso = false) {
   return render(
     <MemoryRouter initialEntries={[path]}>
       <Routes>
-        <Route path="/" element={onlySso ? <SSOLogin /> : <Unauthorized />} />
+        <Route path="/" element={onlySso ? <AlternativeSignIn /> : <Unauthorized />} />
         <Route path="/first-time-setup" element={<p>Setup wizard</p>} />
       </Routes>
     </MemoryRouter>,
   );
 }
-it('switches between login, registration and reset while limiting passkey login to the login screen', () => {
-  mount();
-  expect(screen.getByText('Passkey login')).toBeTruthy();
-  fireEvent.click(screen.getByText('Register'));
-  expect(screen.getByText('Registration')).toBeTruthy();
-  expect(screen.queryByText('Passkey login')).toBeNull();
-  fireEvent.click(screen.getByText('Return to login'));
-  fireEvent.click(screen.getByText('Reset password'));
-  expect(screen.getByText('Password reset')).toBeTruthy();
-  fireEvent.click(screen.getByText('Return to login'));
-  expect(screen.getByText('Local login')).toBeTruthy();
-});
 it('waits for setup status before redirecting to first-time setup', async () => {
   state.setup = true;
   state.checking = true;
@@ -106,22 +79,24 @@ it('waits for setup status before redirecting to first-time setup', async () => 
   expect(await screen.findByText('Setup wizard')).toBeTruthy();
 });
 it('renders provider links only after providers finish loading', () => {
-  state.providers = [{ id: 7, name: 'Company', type: 'OIDC' }];
+  // While the providers load there is no data yet.
+  state.providers = undefined;
   state.loading = true;
   const view = mount('/', true);
   expect(screen.queryByRole('link')).toBeNull();
   view.unmount();
+  state.providers = [{ id: 7, name: 'Company', type: 'OIDC' }];
   state.loading = false;
   mount('/', true);
-  expect(screen.getByRole('link', { name: 'Login with Company' })).toHaveAttribute('href', 'http://localhost/linked');
-  expect(state.callbackUrl).toHaveBeenCalledWith(7, 'OIDC');
+  expect(screen.getByRole('link', { name: 'Sign in with Company' })).toHaveAttribute('href', 'http://localhost/linked');
+  expect(state.callbackUrl).toHaveBeenCalledWith(7, 'OIDC', undefined);
 });
 it('decodes an account-link token, submits its password and redirects only on success', async () => {
   const token =
     btoa(JSON.stringify({ email: 'alex@example.test', providerId: 7, providerType: 'SAML' })).replace(/=/g, '') +
     '.signature';
   state.providers = [{ id: 7, name: 'Company', type: 'SAML' }];
-  mount(`/?accountLinking=required&ssoLinkToken=${encodeURIComponent(token)}`, true);
+  mount(`/?accountLinking=required&ssoLinkToken=${encodeURIComponent(token)}`);
   expect(await screen.findByRole('dialog')).toHaveTextContent('alex@example.test');
   expect(state.callbackUrl).toHaveBeenCalledWith(7, 'SAML', expect.any(String));
   fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'test-password' } });
@@ -153,7 +128,7 @@ it('sends one request per submit so a double click cannot burn a second password
   const token =
     btoa(JSON.stringify({ email: 'alex@example.test', providerId: 7, providerType: 'OIDC' })) + '.signature';
   state.providers = [{ id: 7, name: 'Company', type: 'OIDC' }];
-  mount(`/?accountLinking=required&ssoLinkToken=${encodeURIComponent(token)}`, true);
+  mount(`/?accountLinking=required&ssoLinkToken=${encodeURIComponent(token)}`);
   const button = await screen.findByRole('button', { name: 'Link account' });
   fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'test-password' } });
   fireEvent.click(button);
@@ -165,11 +140,11 @@ it('sends one request per submit so a double click cannot burn a second password
 });
 it('survives malformed tokens, favors an explicit email, and refuses a missing token', async () => {
   state.providers = [{ id: 7, name: 'Company', type: 'OIDC' }];
-  let view = mount('/?accountLinking=required&email=explicit%40example.test&ssoLinkToken=invalid', true);
+  let view = mount('/?accountLinking=required&email=explicit%40example.test&ssoLinkToken=invalid');
   expect(await screen.findByRole('dialog')).toHaveTextContent('explicit@example.test');
   expect(state.callbackUrl).toHaveBeenCalledWith(-1, 'OIDC', expect.any(String));
   view.unmount();
-  view = mount('/?accountLinking=required', true);
+  view = mount('/?accountLinking=required');
   const linkButton = await screen.findByRole('button', { name: 'Link account' });
   expect(linkButton).toBeDisabled();
   fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'test-password' } });
@@ -193,7 +168,7 @@ describe('account-link modal errors and exits', () => {
   const mountLinking = async () => {
     state.providers = [{ id: 7, name: 'Company', type: 'OIDC' }];
     window.history.replaceState({}, '', `/?accountLinking=required&ssoLinkToken=${encodeURIComponent(token)}`);
-    mount(`/?accountLinking=required&ssoLinkToken=${encodeURIComponent(token)}`, true);
+    mount(`/?accountLinking=required&ssoLinkToken=${encodeURIComponent(token)}`);
     await screen.findByRole('dialog');
   };
   const fail = (body: Record<string, unknown>) =>

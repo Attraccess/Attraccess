@@ -21,7 +21,7 @@ You can do all this on a computer, on your phone, or with your card at the reade
 
 | I want to …                                     | Page                                               |
 | ----------------------------------------------- | -------------------------------------------------- |
-| sign in, create an account, reset my password   | [Logging In](end-user/login.md)                    |
+| sign in, create an account, reset my password   | [Signing In](end-user/login.md)                    |
 | find, start and end a machine                   | [Using Resources](end-user/using-resources.md)     |
 | use my card at the machine                      | [Using the Reader](attractap/using-the-reader.md)  |
 | write to an introducer, choose my notifications | [Messages and Notifications](end-user/messages.md) |

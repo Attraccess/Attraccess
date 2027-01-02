@@ -68,7 +68,7 @@ describe('PasskeyLogin – error reporting', () => {
     await clickSignIn();
 
     await waitFor(() => expect(errorAlert()).toHaveTextContent('Email not verified'));
-    expect(errorAlert()).not.toHaveTextContent('Passkey sign in failed');
+    expect(errorAlert()).not.toHaveTextContent('Passkey sign-in failed');
     // Nothing is rendered below the passkey button, so the copy must not send the user there.
     expect(errorAlert()).not.toHaveTextContent('below');
     expect(errorAlert()).toHaveTextContent('sign in with your password to request a new one');
@@ -104,7 +104,7 @@ describe('PasskeyLogin – error reporting', () => {
 
     await clickSignIn();
 
-    await waitFor(() => expect(errorAlert()).toHaveTextContent('Passkey sign in failed'));
+    await waitFor(() => expect(errorAlert()).toHaveTextContent('Passkey sign-in failed'));
   });
 
   it('stays silent when the user dismisses the system prompt', async () => {

@@ -32,11 +32,12 @@ export function PasskeyLogin() {
   });
   const queryClient = useQueryClient();
   const [isPending, setIsPending] = useState(false);
-  const [error, setError] = useState<{ title: string; description: string } | null>(null);
+  // As it was thrown: the text follows when the language is changed.
+  const [failure, setFailure] = useState<unknown>(null);
 
   const signIn = useCallback(async () => {
     setIsPending(true);
-    setError(null);
+    setFailure(null);
 
     try {
       const { options } = await getPasskeyAuthenticationOptions({ throwOnError: true }).then(({ data }) => data);
@@ -52,28 +53,25 @@ export function PasskeyLogin() {
       await restoreAuthentication(queryClient);
     } catch (caught) {
       if (isPasskeyPromptDismissed(caught)) return;
-      const { key } = getTranslationKeyForApiError({
-        error: caught as ApiError,
-        t,
-        tExists,
-        baseTranslationKey: 'api',
-        fallbackKey: 'generic',
-      });
-      setError({
-        title: t(key + '.title'),
-        description: t(key + '.description', {
-          error: caught,
-          wait: formatRetryWait(getRetryAfterSeconds(caught as ApiError)),
-        }),
-      });
+      setFailure(caught);
     } finally {
       setIsPending(false);
     }
-  }, [queryClient, t, tExists]);
+  }, [queryClient]);
 
   if (!browserSupportsWebAuthn()) {
     return null;
   }
+
+  const errorKey =
+    failure &&
+    getTranslationKeyForApiError({
+      error: failure as ApiError,
+      t,
+      tExists,
+      baseTranslationKey: 'api',
+      fallbackKey: 'generic',
+    }).key;
 
   return (
     <div className="space-y-3">
@@ -89,11 +87,16 @@ export function PasskeyLogin() {
         {isPending ? t('signingIn') : t('signInButton')}
       </Button>
 
-      {error && (
+      {errorKey && (
         <Alert status="danger" role="alert" data-cy="passkey-login-error-alert">
           <AlertContent>
-            <AlertTitle>{error.title}</AlertTitle>
-            <AlertDescription>{error.description}</AlertDescription>
+            <AlertTitle>{t(`${errorKey}.title`)}</AlertTitle>
+            <AlertDescription>
+              {t(`${errorKey}.description`, {
+                error: failure,
+                wait: formatRetryWait(getRetryAfterSeconds(failure as ApiError)),
+              })}
+            </AlertDescription>
           </AlertContent>
         </Alert>
       )}

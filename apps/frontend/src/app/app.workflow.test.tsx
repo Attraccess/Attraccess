@@ -4,6 +4,7 @@ import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { App } from './app';
 import { hideSystemAlerts, useHiddenSystemAlerts } from '../components/SystemAlertBanner/useHiddenSystemAlerts';
+import { useSignInMemory } from './unauthorized/useSignInMemory';
 const state = vi.hoisted(() => ({
   authenticated: false,
   setup: false,
@@ -72,12 +73,13 @@ vi.mock('./billing/sessionSummary', () => ({
 vi.mock('./mass-introduction/MassIntroductionRedeemModal', () => ({ MassIntroductionRedeemModal: () => null }));
 vi.mock('../components/themeToggle', () => ({ ThemeToggle: () => <button>Theme</button> }));
 vi.mock('../components/bootScreen', () => ({ BootScreen: () => <p>Starting app</p> }));
-vi.mock('./unauthorized/unauthorized', () => ({ Unauthorized: () => <p>Sign in</p> }));
+vi.mock('./unauthorized/unauthorized', () => ({
+  Unauthorized: ({ view }: { view?: string }) => <p>{view ? `Signed-out page: ${view}` : 'Sign in'}</p>,
+}));
 vi.mock('./unauthorized/unauthorized-layout/layout', () => ({
   UnauthorizedLayout: ({ children }: PropsWithChildren) => <div data-testid="unauthorized-layout">{children}</div>,
 }));
 vi.mock('./verify-email', () => ({ VerifyEmail: () => <p>Verify email page</p> }));
-vi.mock('./forgot-password/ForgotPassword', () => ({ ForgotPassword: () => <p>Forgot password page</p> }));
 vi.mock('./reset-password/resetPassword', () => ({ ResetPassword: () => null }));
 vi.mock('./accept-invitation', () => ({ AcceptInvitation: () => null }));
 vi.mock('./two-factor-gate', () => ({ TwoFactorGate: ({ children }: PropsWithChildren) => children }));
@@ -162,11 +164,14 @@ it('renders /verify-email inside the unauthorized layout so its actions stay scr
   );
   expect(screen.getByTestId('unauthorized-layout')).toContainElement(screen.getByText('Verify email page'));
 });
-it('opens "Forgot password" at the address the pages behind email links lead to', () => {
+it.each([
+  ['/register', 'register'],
+  ['/forgot-password', 'forgotPassword'],
+])('opens %s as a page of its own for visitors', (path, view) => {
   state.initialized = true;
   state.status = 'unauthenticated';
-  renderApp('/forgot-password');
-  expect(screen.getByText('Forgot password page')).toBeInTheDocument();
+  renderApp(path);
+  expect(screen.getByText(`Signed-out page: ${view}`)).toBeInTheDocument();
 });
 it('refreshes queries during two-factor setup, and only for touch devices', () => {
   state.authenticated = true;
@@ -374,4 +379,20 @@ it('forgets hidden system alerts when the user signs out', () => {
   view.rerender(page());
 
   expect(hidden.result.current.hasHidden).toBe(false);
+});
+
+it('forgets the identifier typed at sign-in once someone is signed in, however they signed in', () => {
+  state.initialized = true;
+  useSignInMemory.setState({ identifier: 'jane@example.org' });
+  const tree = () => (
+    <MemoryRouter>
+      <App />
+    </MemoryRouter>
+  );
+  const view = render(tree());
+  expect(useSignInMemory.getState().identifier).toBe('jane@example.org');
+
+  state.authenticated = true;
+  view.rerender(tree());
+  expect(useSignInMemory.getState().identifier).toBe('');
 });

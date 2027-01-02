@@ -70,6 +70,7 @@ vi.mock('./KioskScreensaver', () => ({
   KioskScreensaver: ({ enabled }: { enabled: boolean }) => (enabled ? <div>Screensaver enabled</div> : null),
 }));
 vi.mock('../../components/themeToggle', () => ({ ThemeToggle: () => <button>Theme</button> }));
+vi.mock('../../components/LanguageSwitch', () => ({ LanguageSwitch: () => <button>Language</button> }));
 vi.mock('@attraccess/react-query-client', () => ({
   useGetOneResourceById: () => ({ data: state.resource, isLoading: state.loading }),
   useGetCompanionDeviceResources: (...args: unknown[]) => {
@@ -183,6 +184,8 @@ it('shows the auto-logoff countdown and explicit sign-out only for authenticated
   expect(state.countdown).toHaveBeenLastCalledWith(null);
   expect(screen.queryByRole('button', { name: 'signOut' })).toBeNull();
   expect(screen.getAllByRole('button', { name: 'Theme' })).toHaveLength(1);
+  // Signed out there is a language switch next to it; signed in the account's language applies.
+  expect(screen.queryAllByRole('button', { name: /^Language/ })).toHaveLength(state.authenticated ? 0 : 1);
   expect(screen.getByText('Screensaver enabled')).toBeTruthy();
   expect(screen.queryByRole('progressbar')).toBeNull();
 });

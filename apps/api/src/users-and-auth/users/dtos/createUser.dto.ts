@@ -57,6 +57,17 @@ export class CreateUserDto {
 
   @ApiProperty({
     description:
+      'Language of the page the account is created on. Stored for the account and used for its verification email, ' +
+      'instead of the Accept-Language header.',
+    enum: ['en', 'de'],
+    required: false,
+  })
+  @IsOptional()
+  @IsIn(['en', 'de'])
+  locale?: 'en' | 'de';
+
+  @ApiProperty({
+    description:
       'When true, replaces the existing first-time-setup admin if setup is incomplete (exactly one user exists with an unverified email). Ignored otherwise.',
     example: false,
     required: false,

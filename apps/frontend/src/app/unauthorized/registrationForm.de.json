@@ -1,6 +1,5 @@
 {
   "title": "Bereit zum Gestalten?",
-  "subtitle": "Erstellen Sie ein Konto, um Zeit an unseren 3D-Druckern, Lasercuttern und anderen Maschinen zu buchen.",
   "hasAccount": "Haben Sie bereits ein Konto?",
   "signInButton": "Anmelden",
   "username": "Benutzername",
@@ -30,5 +29,12 @@
   "validationError": {
     "passwordsDoNotMatch": "Die Passwörter stimmen nicht überein"
   },
-  "passwordConfirmationError": "Die Passwörter stimmen nicht überein"
+  "passwordConfirmationError": "Die Passwörter stimmen nicht überein",
+  "loading": "Registrierung wird geladen",
+  "loadError": {
+    "title": "Die Registrierung konnte nicht geladen werden",
+    "description": "Prüfen Sie Ihre Verbindung und versuchen Sie es erneut.",
+    "retry": "Erneut versuchen",
+    "back": "Zurück zur Anmeldung"
+  }
 }

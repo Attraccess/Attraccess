@@ -31,7 +31,7 @@ The page of the machine says why:
 
 ## I cannot sign in
 
-- **Forgot your password?** Select **Forgot password?** on the sign-in page. See [Logging In](end-user/login.md#forgot-your-password)
+- **Forgot your password?** Select **Forgot password?** on the sign-in page. See [Signing In](end-user/login.md#forgot-your-password)
 - **No phone for the code?** Use a [recovery code](end-user/login.md#sign-in-with-a-recovery-code)
 - **Email address not verified?** Open the link in the email from Attraccess, or select **Resend verification email**
 - **Too many attempts?** Wait a few minutes and try again, or ask an administrator to unlock your account
