@@ -21,6 +21,7 @@ import type { EntityManager } from 'typeorm';
  *   two keys, `hashtext(<plugin name>)` second)
  * - 584_601: MCP OAuth client registration (`adapters/mcp/typeorm-mcp-oauth.store.ts`, one key)
  * - 584_701: license key changes (`SETTINGS_LOCK` below, `adapters/settings/typeorm-settings-rows.ts`, one key)
+ * - 584_702: license module switches (`SETTINGS_LOCK` below, one key)
  * - 584_801: PIN events per PC or iPad (`adapters/companion/typeorm-pin-event.store.ts`, two keys, the device id second)
  * - 584_585: core migrations at startup, the SQLite import included (`postgres/postgres-advisory-lock.ts`,
  *   session-level, one key)
@@ -56,4 +57,6 @@ export async function lockResource(
 export const SETTINGS_LOCK = {
   /** Read, change and write of the manual license key list. */
   licenseKeys: 584_701,
+  /** Read, change and write of the switched-off license modules. */
+  licenseModules: 584_702,
 } as const;

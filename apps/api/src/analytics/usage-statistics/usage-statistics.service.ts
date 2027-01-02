@@ -1,4 +1,6 @@
 import { Inject, Injectable } from '@nestjs/common';
+import { LicenseService } from '../../license/license.service';
+import { isMaintenanceLicensed } from '../../resources/maintenances/maintenance-license';
 import type { UserSummary } from '@attraccess/application-models';
 import { communityComparison, MIN_COMPARISON_DURATION_MS } from './community-comparison';
 import type {
@@ -20,7 +22,10 @@ const MS_PER_DAY = 24 * 60 * 60_000;
 
 @Injectable()
 export class UsageStatisticsService {
-  public constructor(@Inject(USAGE_STATISTICS_READER) private readonly reader: UsageStatisticsReader) {}
+  public constructor(
+    @Inject(USAGE_STATISTICS_READER) private readonly reader: UsageStatisticsReader,
+    private readonly license: LicenseService,
+  ) {}
 
   /**
    * The figures of the selected people, of everybody without `userIds`. The caller decides who may ask for whom. With
@@ -53,7 +58,7 @@ export class UsageStatisticsService {
       this.reader.findFigures(previousScope),
       selected ? null : this.reader.countNewcomers(scope),
       this.reader.countIntroductionsGiven(scope),
-      this.reader.countMaintenancesCompleted(scope),
+      this.countMaintenances(scope),
       compared === undefined ? null : this.reader.findUserFigures({ start, end }),
     ]);
     const supervised = new Map(breakdown.supervised.map(({ userId, sessions }) => [userId, sessions]));
@@ -124,6 +129,14 @@ export class UsageStatisticsService {
         resourceName: names.get(resource.resourceId) ?? '',
       })),
     };
+  }
+
+  /** Finished maintenances show only while the maintenance module is there. */
+  private async countMaintenances(
+    scope: Parameters<UsageStatisticsReader['countMaintenancesCompleted']>[0],
+  ): ReturnType<UsageStatisticsReader['countMaintenancesCompleted']> {
+    if (!(await isMaintenanceLicensed(this.license))) return new Map();
+    return this.reader.countMaintenancesCompleted(scope);
   }
 }
 

@@ -96,40 +96,6 @@ export interface WagoPresetApplication {
   feedbackChannelId?: string;
 }
 
-export function presetChannel(
-  application: WagoPresetApplication,
-): WagoConfigurationSnapshot['logicalChannels'][number] {
-  const base = {
-    id: application.channelId,
-    physicalPointId: application.physicalPointId,
-    profile: application.presetId,
-    disconnectPolicy: { mode: application.presetId === 'generic-monitored-input' ? 'hold' : 'immediate' } as const,
-  };
-  switch (application.presetId) {
-    case 'metered-switched-load':
-      return { ...base, capabilities: ['output', 'measurement'], measurement: { unit: 'watt', scale: 1, offset: 0 } };
-    case 'pulsed-lock-bank':
-      return { ...base, capabilities: ['output', 'pulse'], pulse: { durationMs: 500 } };
-    case 'guarded-enable-request':
-      if (!application.guardChannelId) throw new Error('guarded enable requests require a guard channel');
-      return {
-        ...base,
-        capabilities: ['output', 'guard'],
-        guard: { channelId: application.guardChannelId, when: 'on' as const },
-      };
-    case 'generic-monitored-input':
-      return { ...base, capabilities: ['input'] };
-    case 'generic-digital-output':
-      return {
-        ...base,
-        capabilities: application.feedbackChannelId ? ['output', 'feedback'] : ['output'],
-        ...(application.feedbackChannelId
-          ? { feedback: { channelId: application.feedbackChannelId, expected: 'match' as const, timeoutMs: 1_000 } }
-          : {}),
-      };
-  }
-}
-
 export function record(
   value: unknown,
   path: string,
@@ -286,20 +252,6 @@ export function addId(value: unknown, path: string, ids: Set<string>, errors: Co
   ids.add(value);
 }
 
-export function applyPreset(
-  snapshot: WagoConfigurationSnapshot,
-  application: WagoPresetApplication,
-): WagoConfigurationSnapshot {
-  const preset = application && WAGO_PRESETS.find((item) => item.id === application.presetId);
-  if (!preset) throw new Error('unknown WAGO preset');
-  const channel = presetChannel(application);
-  const existingIndex = snapshot.logicalChannels.findIndex((item) => item.id === application.channelId);
-  const logicalChannels = [...snapshot.logicalChannels];
-  if (existingIndex === -1) logicalChannels.push(channel);
-  else logicalChannels[existingIndex] = channel;
-  return { ...snapshot, logicalChannels };
-}
-
 export function canonicalSnapshot(snapshot: unknown): string {
   if (!snapshot || typeof snapshot !== 'object' || Array.isArray(snapshot))
     throw new Error('configuration snapshot must be an object');
@@ -340,22 +292,6 @@ export function configurationHash(snapshot: unknown): string {
 
 export function isRecord(value: unknown): value is Record<string, unknown> {
   return Boolean(value) && typeof value === 'object' && !Array.isArray(value);
-}
-
-export function diffValue(path: string, previous: unknown, current: unknown, changes: ConfigurationDiff[]): void {
-  if (Object.is(previous, current)) return;
-  if (Array.isArray(previous) && Array.isArray(current)) {
-    const length = Math.max(previous.length, current.length);
-    for (let index = 0; index < length; index += 1)
-      diffValue(`${path}[${index}]`, previous[index], current[index], changes);
-    return;
-  }
-  if (isRecord(previous) && isRecord(current)) {
-    const keys = new Set([...Object.keys(previous), ...Object.keys(current)]);
-    for (const key of [...keys].sort()) diffValue(`${path}.${key}`, previous[key], current[key], changes);
-    return;
-  }
-  changes.push({ path, previous, current });
 }
 
 export function enumValue(
@@ -424,18 +360,6 @@ export function parseConfigurationReport(value: unknown): WagoConfigurationRepor
   const errors = report.errors ?? [];
   if (!Array.isArray(errors) || !errors.every(isConfigurationValidationError)) return null;
   return { revision: report.revision as number, contentHash: report.contentHash, errors };
-}
-
-export function configurationDiff(previous: unknown, current: unknown): ConfigurationDiff[] {
-  const changes: ConfigurationDiff[] = [];
-  diffValue('$', previous, current, changes);
-  return changes;
-}
-
-export interface ConfigurationDiff {
-  path: string;
-  previous: unknown;
-  current: unknown;
 }
 
 export function validatePulse(

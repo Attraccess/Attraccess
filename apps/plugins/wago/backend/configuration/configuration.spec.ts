@@ -1,11 +1,4 @@
-import {
-  canonicalSnapshot,
-  configurationDiff,
-  configurationHash,
-  applyPreset,
-  parseConfigurationReport,
-  validateSnapshot,
-} from './model';
+import { canonicalSnapshot, configurationHash, parseConfigurationReport, validateSnapshot } from './model';
 // eslint-disable-next-line @nx/enforce-module-boundaries
 import { validateSnapshot as validateRuntimeSnapshot } from '../../cc100-runtime/src/runtime/configuration/validation';
 
@@ -63,15 +56,6 @@ describe('WAGO configuration snapshots', () => {
     expect(canonicalSnapshot({ b: 1, a: 2 })).toBe('{"a":2,"b":1}');
   });
 
-  it('returns field-level changes between configuration snapshots', () => {
-    expect(
-      configurationDiff(
-        { version: 1, physicalPoints: [], logicalChannels: [] },
-        { version: 1, physicalPoints: [], logicalChannels: [{ id: 'output-a' }] },
-      ),
-    ).toEqual([{ path: '$.logicalChannels[0]', previous: undefined, current: { id: 'output-a' } }]);
-  });
-
   it('accepts only structured controller rejection errors', () => {
     expect(
       parseConfigurationReport({
@@ -122,27 +106,6 @@ describe('WAGO configuration snapshots', () => {
         expect.objectContaining({ path: 'logicalChannels', code: 'required_field' }),
       ]),
     );
-  });
-
-  it('builds editable presets with explicit disconnect defaults', () => {
-    const base = {
-      version: 1 as const,
-      physicalPoints: [{ id: 'point-a', hardwareProfile: '751-9301' as const, channel: 0 }],
-      logicalChannels: [],
-    };
-    const output = applyPreset(base, { presetId: 'pulsed-lock-bank', channelId: 'lock-a', physicalPointId: 'point-a' });
-    const input = applyPreset(base, {
-      presetId: 'generic-monitored-input',
-      channelId: 'input-a',
-      physicalPointId: 'point-a',
-    });
-
-    expect(output.logicalChannels[0]).toMatchObject({
-      capabilities: ['output', 'pulse'],
-      disconnectPolicy: { mode: 'immediate' },
-      pulse: { durationMs: 500 },
-    });
-    expect(input.logicalChannels[0]).toMatchObject({ capabilities: ['input'], disconnectPolicy: { mode: 'hold' } });
   });
 
   it('validates feedback mismatch declarations as declarative configuration', () => {

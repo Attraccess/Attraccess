@@ -1,22 +1,12 @@
 {
   "controllers": {
-    "heartbeat": "Last seen",
-    "never": "Not seen yet",
     "enrolling": "Setting up",
-    "unavailable": "Status unavailable",
     "status": "Status",
-    "registration": "Enrollment",
     "setupPending": "Setup pending",
     "attention": "Needs attention",
-    "hardwareId": "Device ID",
-    "controllerModel": "Controller model",
+    "controllerModel": "Model",
     "controllerModelValue": "WAGO CC100 {{model}}",
-    "address": "IP address",
-    "systemFirmware": "WAGO firmware baseline"
-  },
-  "trust": {
-    "claimed": "Enrolled",
-    "untrusted": "Not enrolled"
+    "controllerModelFirmware": "WAGO CC100 {{model}}, firmware {{firmware}}"
   },
   "connectivity": {
     "untrusted": "Not enrolled",
@@ -24,8 +14,6 @@
     "offline": "Offline",
     "stale": "Not responding",
     "unknown": "Status unknown",
-    "runtime_check": "Checking software",
-    "runtime_update": "Software update",
     "disconnected": "Disconnected"
   },
   "settings": {
@@ -39,28 +27,17 @@
   "remove": {
     "title": "Remove controller",
     "question": "Remove {{name}} from Attraccess?",
-    "description": "Attraccess first cleans up the CC100. All outputs are switched off. Attraccess removes the runtime, its image and credentials and the managed SSH access, and restores factory SSH with the stock root password. The IP address and Docker stay as they are; CODESYS is not re-enabled. Then the broker access, the registration and its configuration revisions are deleted. Afterwards anyone on the network can log in with the factory password; change it or keep the CC100 on a protected network. Note the configuration first; it cannot be restored. The CC100 must be reachable and this can take several minutes. If a step fails, the registration is kept and you can retry or force delete. The CC100 may already be partly cleaned up and stop working.",
-    "unmanagedDescription": "Attraccess has no managed SSH access to this CC100, so it cannot clean it up: removing stops with an error and the registration is kept. Use Force delete to delete the registration without touching the device.",
+    "description": "Attraccess first cleans up the CC100. All outputs are switched off. Attraccess removes the runtime, its image and credentials and its own SSH key, and restores factory SSH with the stock root password. The IP address and Docker stay as they are; CODESYS is not re-enabled. Then the MQTT login, the registration and its configuration versions are deleted. Afterwards anyone on the network can log in with the factory password; change it or keep the CC100 on a protected network. Note the configuration first; it cannot be restored. The CC100 must be reachable and this can take several minutes. If a step fails, the registration is kept and you can retry or force delete. The CC100 may already be partly cleaned up and stop working.",
     "error": "Could not remove the controller.",
     "keep": "Keep controller",
     "unclaimedDescription": "This removes the registration of a controller that was never claimed. Nothing is changed on the CC100.",
     "force": "Force delete",
     "forceTitle": "Delete without cleaning up the CC100?",
-    "forceDescription": "This deletes {{name}} from Attraccess without touching the CC100. The device may still have the runtime, its managed SSH access and the changed root password, so it may need a factory reset before it can be commissioned again. The configuration revisions are deleted. Attraccess keeps its stored access only to set this CC100 up again; the root password can no longer be shown.",
-    "manualTitle": "Revoke the MQTT credentials by hand",
-    "manualWarning": "Attraccess cannot revoke this controller's MQTT credentials automatically. Before you continue, remove or disable each MQTT user below and its ACLs on the broker:",
-    "manualCredential": "MQTT user \"{{username}}\" in vhost \"{{vhost}}\" on {{server}}",
-    "manualConfirm": "I revoked the credentials",
-    "manualRequired": "Confirm that you revoked the credentials first."
+    "forceDescription": "This deletes {{name}} from Attraccess without touching the CC100. The device may still have the runtime, the Attraccess SSH key and the changed root password, so it may need a factory reset before it can be set up again. The configuration versions are deleted.",
+    "leftoverTitle": "Delete these MQTT logins by hand"
   },
   "configuration": {
-    "invalidController": "Invalid controller.",
-    "empty": "No configuration changes.",
-    "before": "Before:",
-    "after": "After:",
-    "metadata": "Names and presets",
-    "nameFor": "Name for {{name}}",
-    "presetApplication": "Preset application"
+    "invalidController": "Invalid controller."
   },
   "common": {
     "cancel": "Cancel",

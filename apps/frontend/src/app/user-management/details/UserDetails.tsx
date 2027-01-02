@@ -10,6 +10,7 @@ import { useLastQueryError } from '../../../api/useLastQueryError';
 import { useAuth } from '../../../hooks/useAuth';
 import { useMinWidth } from '../../../hooks/useIsDesktop';
 import { isSsoLinkedUser } from '../../../components/userNameForm/isSsoLinkedUser';
+import { useIsSsoAccount } from '../../../components/userNameForm/useIsSsoAccount';
 import { UserNotFound } from './UserNotFound';
 import { UserLoadError } from './UserLoadError';
 import { AccountLockoutNotice } from './components/AccountLockoutNotice';
@@ -47,6 +48,7 @@ export function UserDetails({ id, roleIdToAssign }: { id: number; roleIdToAssign
   // Kept through a retry, which clears `error` while it runs.
   const loadError = useLastQueryError(userError, user !== undefined, id);
   const ssoProviders = useSsoProviders();
+  const isSsoAccount = useIsSsoAccount(user);
   // Here and not in the SSO topic, which disappears with the link on narrow screens.
   useKeepFocus(user && isSsoLinkedUser(user));
 
@@ -76,7 +78,6 @@ export function UserDetails({ id, roleIdToAssign }: { id: number; roleIdToAssign
   }
 
   const variant = isSidePanel ? 'line' : 'tile';
-  const isLinked = isSsoLinkedUser(user);
   const mayManageAccess = hasPermission('resources.access.manage') || hasPermission('resources.update');
   const topics = {
     roles: <RolesTopic userId={id} variant={variant} providersById={providersById} roleIdToAssign={roleIdToAssign} />,
@@ -107,7 +108,7 @@ export function UserDetails({ id, roleIdToAssign }: { id: number; roleIdToAssign
   // On a phone the most frequent tasks come first; a linked user's SSO tile takes the place of the password tile.
   const order: (keyof typeof topics)[] = isSidePanel
     ? ['roles', 'password', 'twoFactor', 'sso', 'rfidCards', 'profile', 'statistics', 'account']
-    : [isLinked ? 'sso' : 'password', 'rfidCards', 'roles', 'twoFactor', 'profile', 'account'];
+    : [isSsoAccount ? 'sso' : 'password', 'rfidCards', 'roles', 'twoFactor', 'profile', 'account'];
 
   let layout = 'flex flex-col gap-6';
   if (isSidePanel) {

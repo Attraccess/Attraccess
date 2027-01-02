@@ -4,12 +4,12 @@ import { loadLatestAppliedRevisions } from '../configuration/latest-applied';
 import type { WagoConfigurationSnapshot } from '../configuration/model';
 import { PLUGIN_CONTEXT } from '../controllers/model';
 import { WagoService } from '../controllers/service';
-import { diagnosticReferences } from '../diagnostics/service';
 import { openWagoStorage, type WagoConfigurationRevisionRow, type WagoControllerRow } from '../storage';
 import { controllerAttention } from './attention';
 import { CC100_PRODUCT } from './cc100-picture';
 import { describeController, partsOf } from './description';
 import { findWagoFlowNodes, type WagoFlowNode } from './flow-nodes';
+import { flowReferences } from './flow-references';
 import { controllerHealth } from './health';
 import { WagoLiveState } from './live/live-state.service';
 
@@ -70,7 +70,7 @@ export class WagoControllersDirectory {
     return controllers.map((controller) => {
       const { id } = controller;
       const revision = revisions.get(id) ?? null;
-      const health = controllerHealth(id, this.live, this.wago);
+      const health = controllerHealth(id, this.live);
       const attention = this.attentionOf(controller, revision, rejected.has(id), nodes.get(id) ?? []);
       return { ...describeController(controller, revision, health, attention), picture: { product: CC100_PRODUCT } };
     });
@@ -82,14 +82,13 @@ export class WagoControllersDirectory {
     rejected: boolean,
     nodes: readonly WagoFlowNode[],
   ): DeviceAttention[] {
-    const { faults } = this.wago.diagnostics.read(id);
     return controllerAttention(
       {
         controllerId: id,
         incompatible: !!compatibilityError,
         configuration: { rejected, appliedRevision: revision?.revision ?? null },
-        faults: Object.entries(faults).map(([channelId, { code }]) => ({ channelId, code })),
-        references: diagnosticReferences(nodes, channelsOf(revision)),
+        faults: this.wago.values.faults(id),
+        references: flowReferences(nodes, channelsOf(revision)),
       },
       partsOf(revision, controllerModel),
     );

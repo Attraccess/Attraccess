@@ -1,9 +1,7 @@
 {
-  "prompt": "Didn't receive the verification email or link expired? Enter your email to get a new one.",
-  "emailLabel": "Email address",
   "button": "Resend verification email",
   "confirmationButton": "Resend email",
   "successTitle": "Link requested",
-  "successMessage": "If an account with that email exists and is not yet verified, a new verification link is on its way. After several requests, please wait a while and use the newest link you received.",
-  "successMessageKnownAddress": "If the account for {{email}} is not activated yet, a new activation link is on its way. After several requests, please wait a while and use the newest link you received."
+  "successMessageKnownAddress": "If the account for {{email}} is not activated yet, a new activation link is on its way. After several requests, please wait a while and use the newest link you received.",
+  "successMessageAccountAddress": "A new activation link is on its way to the address of your account. After several requests, please wait a while and use the newest link you received."
 }

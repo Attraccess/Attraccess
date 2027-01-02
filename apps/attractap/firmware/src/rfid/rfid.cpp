@@ -2,8 +2,36 @@
 #include <functional>
 #include "../platform.hpp"
 #include "esp_system.h"
+#include "esp_attr.h"
 #include <cstring>
 #include <string>
+
+namespace
+{
+    // The reader restarted because the module did not answer. Survives that restart; a power cycle clears it.
+    constexpr uint32_t RESTARTED_FOR_MODULE = 0x504E3532;
+    RTC_NOINIT_ATTR uint32_t rtcRestartedForModule;
+    bool restartedForModule() { return rtcRestartedForModule == RESTARTED_FOR_MODULE; }
+
+#ifdef ATTRACTAP_TEST_HOOKS
+    // The lab's stand-in for an unplugged module (rfid.module.hide), kept over the restart it causes.
+    constexpr uint32_t MODULE_HIDDEN = 0x48494445;
+    RTC_NOINIT_ATTR uint32_t rtcModuleHidden;
+    bool moduleHiddenByTest() { return rtcModuleHidden == MODULE_HIDDEN; }
+#else
+    bool moduleHiddenByTest() { return false; }
+#endif
+}
+
+#ifdef ATTRACTAP_TEST_HOOKS
+void ReaderModule::hideForTest(bool hidden) { rtcModuleHidden = hidden ? MODULE_HIDDEN : 0; }
+#endif
+
+void ReaderModule::restartReader()
+{
+    rtcRestartedForModule = RESTARTED_FOR_MODULE;
+    esp_restart();
+}
 
 void NFC::lock()
 {
@@ -40,18 +68,6 @@ void NFC::setup()
 
     this->logger.info("Checking hardware");
     this->checkHardware(true);
-
-    // configure board to read RFID tags
-    bool samConfigSuccess = false;
-    {
-        I2CBusGuard busGuard;
-        samConfigSuccess = this->pn532.SAMConfig();
-    }
-    if (!samConfigSuccess)
-    {
-        this->logger.error("SAMConfig failed");
-        return;
-    }
 }
 
 void NFC::enableCardDetection()
@@ -81,6 +97,13 @@ bool NFC::suspend()
 {
     LockGuard guard(*this);
     if (this->rfFieldOff) return true;
+    // A module that is not there has no field to turn off, and must not keep the reader from updating.
+    if (ReaderModule::missing())
+    {
+        this->suspended = true;
+        this->cardDetectionEnabled = false;
+        return true;
+    }
     this->suspended = true;
     this->cardDetectionEnabled = false;
     this->resetCardPresence();
@@ -126,7 +149,7 @@ void NFC::setCardRemovalCallback(std::function<void(uint32_t presentationTimeMs)
 bool NFC::transceive(const uint8_t *apdu, uint8_t apduLength, uint8_t *response, uint8_t *responseLength)
 {
     LockGuard guard(*this);
-    if (this->suspended || apdu == nullptr || response == nullptr || responseLength == nullptr)
+    if (this->suspended || !this->module.answers() || apdu == nullptr || response == nullptr || responseLength == nullptr)
     {
         return false;
     }
@@ -154,7 +177,8 @@ void NFC::loop()
     LockGuard guard(*this);
     if (this->suspended) return;
     this->checkHardware();
-    this->handleCardDetection();
+    // Nothing may wait for a module that does not answer.
+    if (this->module.answers()) this->handleCardDetection();
 }
 
 void NFC::handleCardDetection()
@@ -277,7 +301,7 @@ bool NFC::waitForCard(uint32_t timeoutMs)
                                            // card type)
 
     LockGuard guard(*this);
-    if (this->suspended) return false;
+    if (this->suspended || !this->module.answers()) return false;
     I2CBusGuard busGuard;
 
     // Wait for an NTAG242 card.  When one is found 'uid' will be populated with
@@ -295,38 +319,53 @@ bool NFC::waitForCard(uint32_t timeoutMs)
     return true;
 }
 
-void NFC::checkHardware(bool logHardwareInfo)
+bool NFC::configureModule()
 {
-    uint32_t now = millis();
-    if (now - this->lastHardwareCheckMs < NFC::hardwareCheckIntervalMs)
+    // configure board to read RFID tags
+    I2CBusGuard busGuard;
+    return this->pn532.SAMConfig();
+}
+
+void NFC::checkHardware(bool now)
+{
+    if (!now && millis() - this->lastHardwareCheckMs < this->module.interval(ReaderModule::missing(), this->hardwareCheckTookMs))
     {
         return;
     }
-    this->lastHardwareCheckMs = now;
+    this->lastHardwareCheckMs = millis();
 
-    uint32_t versiondata = 0;
+    uint32_t version = 0;
+    if (!moduleHiddenByTest())
     {
         I2CBusGuard busGuard;
-        versiondata = this->pn532.getFirmwareVersion();
+        version = this->pn532.getFirmwareVersion();
     }
-    if (!versiondata)
+    this->hardwareCheckTookMs = millis() - this->lastHardwareCheckMs;
+    const bool hadFailed = !this->module.answers();
+    switch (this->module.onTry(version != 0, restartedForModule()))
     {
-        this->logger.error("Didn't find PN53x board");
-        while (1)
+    case ReaderModule::Next::Working:
+        if (!this->moduleConfigured || hadFailed)
         {
-            this->logger.error("PN53x board not found, restarting in 5 seconds");
-            delay(5000);
-            esp_restart();
+            this->logger.infof("Found PN53x chip 0x%02X, firmware %u.%u", (unsigned)(version >> 24) & 0xFF,
+                               (unsigned)(version >> 16) & 0xFF, (unsigned)(version >> 8) & 0xFF);
+            this->moduleConfigured = this->configureModule();
+            if (!this->moduleConfigured) this->logger.error("SAMConfig failed");
+            this->resetCardPresence();
         }
+        rtcRestartedForModule = 0;
+        ReaderModule::isMissing = false;
+        break;
+    case ReaderModule::Next::TrySoon:
+        this->logger.error("PN53x board not found, trying again");
+        break;
+    case ReaderModule::Next::Restart:
+        this->logger.error("PN53x board not found, restarting once");
+        ReaderModule::restartReader();
+        break;
+    case ReaderModule::Next::Missing:
+        if (!ReaderModule::missing()) this->logger.error("PN53x board not found after a restart: running without card reader");
+        ReaderModule::isMissing = true;
+        break;
     }
-
-    if (!logHardwareInfo)
-    {
-        return;
-    }
-
-    // Got ok data, print it out!
-    this->logger.info("Found chip PN53x");
-    this->logger.info((std::to_string((versiondata >> 24) & 0xFF) + " HEX").c_str());
-    this->logger.info(("Firmware ver. " + std::to_string((versiondata >> 16) & 0xFF) + "." + std::to_string((versiondata >> 8) & 0xFF)).c_str());
 }

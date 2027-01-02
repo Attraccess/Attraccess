@@ -192,6 +192,19 @@ describe('Monitoring configuration consistency', () => {
     });
   });
 
+  it('keeps the alerts about readers quiet while the Attractap module is missing', () => {
+    const rules = loadYaml('grafana/provisioning/alerting/rules.yaml');
+    const readerAlerts = [...rules.matchAll(/^\s+expr: '(.*)'$/gm)]
+      .map(([, expr]) => expr)
+      .filter((expr) => /attraccess_(attractap_devices_connected|reader_ui_open_alerts)\b/.test(expr));
+    expect(readerAlerts).toHaveLength(2);
+    for (const expr of readerAlerts) {
+      expect(expr).toMatch(
+        / unless on\(\) \(max\(attraccess_attractap_module_available\{job="attraccess"\}\) == 0\) or vector\(0\)$/,
+      );
+    }
+  });
+
   describe('System Health landing dashboard', () => {
     const health = dashboards.find((d) => d.file === 'attraccess-system-health.json');
 

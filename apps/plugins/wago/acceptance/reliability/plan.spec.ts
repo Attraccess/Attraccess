@@ -69,7 +69,6 @@ describe('reliability plan', () => {
         'out-of-order',
         'oversized-messages',
         'rejected-configuration',
-        'credential-rotation',
       ]),
     );
     expect(FAILURES).toHaveLength(new Set(FAILURES).size);
@@ -136,8 +135,8 @@ describe('short-mode verdict', () => {
     [
       'a failed injection check',
       {},
-      [recovered({ failure: 'credential-rotation', injectionVerified: false, detail: 'rotation failed' })],
-      'credential-rotation: injection check failed (rotation failed)',
+      [recovered({ failure: 'oversized-messages', injectionVerified: false, detail: 'drop not counted' })],
+      'oversized-messages: injection check failed (drop not counted)',
     ],
   ])('reports %s without failing the gate', (_name, patch, failures, note) => {
     expect(shortModeFailures({ ...clean, ...patch }, failures)).toEqual([]);

@@ -3,7 +3,7 @@ import { FieldError, Input, Label, TextField } from '@heroui/react';
 import { UsernameInput, USERNAME_RULES, useUsernameValidation } from '../../components/UsernameInput/index';
 import { FALLBACK_PUBLIC_POLICY, PasswordField } from '../../components/PasswordField/index';
 import { checkPasswordLocally } from '../../components/PasswordPolicyHints';
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Button, useTranslations } from '@attraccess/plugins-frontend-ui';
 import en from './registrationForm.en.json';
 import de from './registrationForm.de.json';
@@ -22,13 +22,17 @@ import { isValidEmail } from '../../utils/email';
 import { RegistrationConfirmation } from './RegistrationConfirmation';
 import { RegistrationErrorAlert } from './RegistrationErrorAlert';
 import { RegistrationFailure, toRegistrationFailure } from './registrationFailure';
+import { SignedOutLink } from './SignedOutLink';
+import { useReturnPath } from './useReturnPath';
 
 export interface RegisterFormProps {
-  onHasAccount: () => void;
+  /** The other ways to create an account, below the button. */
+  alternatives?: ReactNode;
 }
 
-export function RegistrationForm({ onHasAccount }: RegisterFormProps) {
-  const { t } = useTranslations({
+export function RegistrationForm({ alternatives }: Readonly<RegisterFormProps>) {
+  const returnTo = useReturnPath();
+  const { t, language } = useTranslations({
     en: {
       ...en,
       api: API_ERROR_TRANSLATIONS_EN,
@@ -174,33 +178,35 @@ export function RegistrationForm({ onHasAccount }: RegisterFormProps) {
           password,
           email: trimmedEmail,
           strategy: AuthenticationType.LOCAL_PASSWORD,
+          // The account and its confirmation email are in the language this page is shown in.
+          locale: language,
           ...(firstName.trim() ? { firstName: firstName.trim() } : {}),
           ...(lastName.trim() ? { lastName: lastName.trim() } : {}),
         },
       });
     },
-    [canSubmit, createUserMutate, password, trimmedEmail, trimmedUsername, firstName, lastName],
+    [canSubmit, createUserMutate, password, trimmedEmail, trimmedUsername, firstName, lastName, language],
   );
 
   if (registered) {
-    return <RegistrationConfirmation {...registered} onBackToSignIn={onHasAccount} />;
+    return <RegistrationConfirmation {...registered} />;
   }
 
   return (
-    <>
+    <div className="space-y-6">
       <div>
-        <h2 className="text-3xl font-bold">{t('title')}</h2>
-        <p className="mt-2 text-gray-600 dark:text-gray-300">
+        <h1 className="text-3xl font-bold">{t('title')}</h1>
+        <p className="mt-2 text-muted">
           {t('hasAccount')}{' '}
-          <Button variant="secondary" onPress={onHasAccount} data-cy="registration-form-sign-in-button">
+          <SignedOutLink to={returnTo} data-cy="registration-form-sign-in-button">
             {t('signInButton')}
-          </Button>
+          </SignedOutLink>
         </p>
       </div>
 
       {/* noValidate: every rule is explained at its field, and a shown server error must not block the next attempt. */}
       <form
-        className="mt-8 space-y-6"
+        className="space-y-6"
         noValidate
         onSubmit={handleSubmit}
         onInput={() => {
@@ -312,6 +318,7 @@ export function RegistrationForm({ onHasAccount }: RegisterFormProps) {
           <ArrowRight className="group-hover:translate-x-1 transition-transform" />
         </Button>
       </form>
-    </>
+      {alternatives}
+    </div>
   );
 }

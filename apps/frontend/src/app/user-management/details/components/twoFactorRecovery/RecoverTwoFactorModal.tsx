@@ -28,6 +28,7 @@ import {
   useRecoverUserTwoFactor,
 } from '@attraccess/react-query-client';
 import { Button, StandardModal, useDateTimeFormatter, useTranslations } from '@attraccess/plugins-frontend-ui';
+import { useModuleLicense } from '../../../../../components/licenseRefusal/useModuleLicense';
 import API_ERROR_TRANSLATIONS_EN from '../../../../../global-translations/api-errors.en.json';
 import API_ERROR_TRANSLATIONS_DE from '../../../../../global-translations/api-errors.de.json';
 import { getApiErrorCode, getApiErrorMessage } from '../../../../../utils/apiError';
@@ -38,6 +39,7 @@ import { useInvalidateRecoveryOverview } from './useInvalidateRecoveryOverview';
 import en from './en.json';
 import de from './de.json';
 
+const METHODS = [TwoFactorRecoveryMethod.IN_PERSON, TwoFactorRecoveryMethod.CARD_TAP];
 const MIN_REASON = 10;
 const MAX_REASON = 500;
 
@@ -65,7 +67,11 @@ export function RecoverTwoFactorModal({ userId, overview, onClose, onResult }: R
   const [cardCheckKey, setCardCheckKey] = useState(0);
 
   const inPersonOnly = !!overview.inPersonOnlyUntil;
-  const { data: options } = useListTwoFactorIdentityCheckReaders({ path: { userId } }, undefined, { retry: false });
+  const hasReaders = useModuleLicense('attractap').status === 'licensed';
+  const { data: options } = useListTwoFactorIdentityCheckReaders({ path: { userId } }, undefined, {
+    retry: false,
+    enabled: hasReaders,
+  });
   // Card tap stays visible when it cannot be used, with the reason, so an administrator knows why it is not offered.
   const cardUnavailableReason = inPersonOnly ? 'inPersonOnly' : options && !options.eligible ? 'noAesCard' : null;
   const cardAvailable = !cardUnavailableReason && !!options?.eligible;
@@ -127,7 +133,7 @@ export function RecoverTwoFactorModal({ userId, overview, onClose, onResult }: R
             <AlertTriangleIcon size={16} />
           </AlertIndicator>
           <AlertContent>
-            <AlertDescription>{t('modal.warning')}</AlertDescription>
+            <AlertDescription>{t(hasReaders ? 'modal.warning' : 'modal.warningWithoutReaders')}</AlertDescription>
           </AlertContent>
         </Alert>
         {replaces && (
@@ -158,7 +164,7 @@ export function RecoverTwoFactorModal({ userId, overview, onClose, onResult }: R
           data-cy="two-factor-recovery-method"
         >
           <Label>{t('modal.methodLabel')}</Label>
-          {[TwoFactorRecoveryMethod.IN_PERSON, TwoFactorRecoveryMethod.CARD_TAP].map((option) => (
+          {METHODS.filter((option) => hasReaders || option !== TwoFactorRecoveryMethod.CARD_TAP).map((option) => (
             <Radio
               key={option}
               value={option}

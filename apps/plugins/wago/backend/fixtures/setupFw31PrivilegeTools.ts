@@ -13,7 +13,7 @@ export function setupFw31PrivilegeTools({
     'bin/timeout',
     `
 const args=process.argv.slice(2);
-if(args[0]!=='-k'||args[1]!=='5'||!['10','30','45','300','310'].includes(args[2]))process.exit(99);
+if(args[0]!=='-k'||args[1]!=='5'||!['10','30','45','60','300','310'].includes(args[2]))process.exit(99);
 if(process.env.FAULT==='gate-timeout'&&args[3].endsWith('/S99_zz_attraccess_wago'))process.exit(124);
 if(process.env.FAULT==='lock-wait-expired'&&args[3]==='flock')process.exit(124);
 const root=process.env.FIXTURE_ROOT;

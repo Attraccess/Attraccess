@@ -1,5 +1,6 @@
 {
   "title": "API",
+  "connectionHelp": "Warum verbindet er sich nicht? Verbindungshilfe öffnen",
   "actions": {
     "refreshStatus": "Status aktualisieren"
   },

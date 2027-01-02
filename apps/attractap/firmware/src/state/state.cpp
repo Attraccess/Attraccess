@@ -28,6 +28,7 @@ int State::websocket_cert_index = 0;
 int State::websocket_cert_count = 0;
 int State::websocket_remembered_retry_count = 0;
 bool State::websocket_cert_locked = false;
+bool State::websocket_cert_searching = false;
 int State::websocket_next_attempt_seconds = 0;
 bool State::enrollment_pending = false;
 bool State::enrollment_lite = false;
@@ -43,7 +44,7 @@ uint8_t State::enrollment_outcome = State::ENROLLMENT_OUTCOME_NONE;
 uint8_t State::enrollment_outcome_unconsumed = State::ENROLLMENT_OUTCOME_NONE;
 bool State::pairing_removed = false;
 State::SessionProblem State::session_problem = State::SESSION_PROBLEM_NONE;
-bool State::session_problem_notice = false;
+uint32_t State::session_problem_reports = 0;
 uint32_t State::pairing_removed_at = 0;
 bool State::api_authenticated = false;
 std::string State::api_device_name = "";
@@ -65,7 +66,7 @@ void State::setWebsocketPhase(WebsocketPhase phase)
     websocket_phase = phase;
 }
 
-void State::setWebsocketCertProgress(std::string certName, int certIndex, int certCount, int rememberedRetryCount, bool certLocked)
+void State::setWebsocketCertProgress(std::string certName, int certIndex, int certCount, int rememberedRetryCount, bool certLocked, bool certSearching)
 {
     StateLock lock(state_mutex);
     websocket_cert_name = certName;
@@ -73,6 +74,7 @@ void State::setWebsocketCertProgress(std::string certName, int certIndex, int ce
     websocket_cert_count = certCount;
     websocket_remembered_retry_count = rememberedRetryCount;
     websocket_cert_locked = certLocked;
+    websocket_cert_searching = certSearching;
 }
 
 void State::setWebsocketNextAttemptSeconds(int seconds)
@@ -95,6 +97,7 @@ State::WebsocketState State::getWebsocketState()
     state.certCount = websocket_cert_count;
     state.rememberedRetryCount = websocket_remembered_retry_count;
     state.certLocked = websocket_cert_locked;
+    state.certSearching = websocket_cert_searching;
     state.secondsUntilNextAttempt = websocket_next_attempt_seconds;
 
     return state;
@@ -240,10 +243,7 @@ void State::setSessionProblem(SessionProblem problem)
 {
     StateLock lock(state_mutex);
     session_problem = problem;
-    if (problem != SESSION_PROBLEM_NONE)
-    {
-        session_problem_notice = true;
-    }
+    if (problem != SESSION_PROBLEM_NONE) session_problem_reports++;
 }
 
 State::SessionProblem State::getSessionProblem()
@@ -252,12 +252,10 @@ State::SessionProblem State::getSessionProblem()
     return session_problem;
 }
 
-bool State::consumeSessionProblemNotice()
+uint32_t State::getSessionProblemReports()
 {
     StateLock lock(state_mutex);
-    const bool notice = session_problem_notice;
-    session_problem_notice = false;
-    return notice;
+    return session_problem_reports;
 }
 
 void State::setUserLanguage(bool authenticated, std::string language)

@@ -11,6 +11,10 @@ const state = vi.hoisted(() => ({
   details: undefined as { resourceUsage: { resource: { name: string } } } | undefined,
   detailsEnabled: false,
 }));
+vi.mock('../../../components/licenseRefusal/useModuleLicense', () => ({
+  useModuleLicense: () => ({ status: 'licensed', refusal: null }),
+}));
+
 vi.mock('../../../hooks/useAuth', () => ({ useAuth: () => ({ user: { id: 7 } }) }));
 vi.mock('../dashboard/summary/live-updates', () => ({
   useLiveTransactionUpdates: ({ onUpdate }: { onUpdate: typeof state.update }) => {

@@ -48,7 +48,7 @@ Open the saved provider again and copy the addresses under **Setup instructions*
 ### 3. Test
 
 1. Sign out, or open a private browser window.
-2. Click **Login with ...** on the sign-in page. Always start in Attraccess: starting from an app tile of your service is refused.
+2. Click **Sign in with ...** on the sign-in page. Always start in Attraccess: starting from an app tile of your service is refused.
 3. Sign in at your service. You come back to Attraccess signed in.
 
 Next, [give roles through groups](user-management/sso-overview.md#permission-mapping).

@@ -1,7 +1,7 @@
 import { IncomingMessage } from 'http';
 import { processOffsetMinutes } from './reader-time-zone';
 import { WebSocket } from 'ws';
-import { LicenseModuleType } from '../../license/license.service';
+import { LicenseError, LicenseModuleType } from '../../license/license.service';
 import { PAIRING_SUBPROTOCOL, SESSION_SUBPROTOCOL } from '../security/session-framing';
 import { makeStringLVGLReady, sanitizeForLVGL } from './websocket-lvgl';
 import { registerAttractapGatewayFixture } from './websocket.gateway.attractap-gateway.test-fixture';
@@ -118,6 +118,25 @@ describe('AttractapGateway', () => {
       expect(registeredSocket.state.verifiedUserId).toBeNull();
       // Nothing asks the reader to authenticate: the certificate was the identity.
       expect(mockClient.send).not.toHaveBeenCalled();
+      expect(mockClient.close).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      ['closes a reader whose module went missing during the handshake', new LicenseError('switched off'), 1],
+      ['keeps a reader when the check after the handshake fails', new Error('database is away'), 0],
+    ])('%s', async (_case, error, closed) => {
+      const client = { protocol: SESSION_SUBPROTOCOL, close: jest.fn(), on: jest.fn() } as unknown as WebSocket;
+      const { accept } = fixture.gateway['readerSessionService'] as unknown as { accept: jest.Mock };
+      accept.mockImplementationOnce(async (socket: unknown, _session: unknown, onReady: (s: unknown) => void) => {
+        fixture.licenseService.verifyLicense.mockRejectedValue(error);
+        onReady(socket);
+      });
+
+      await fixture.gateway.handleConnection(client);
+
+      // It was registered: nothing but the second check can have closed it.
+      expect(fixture.websocketService.sockets.size).toBe(1);
+      expect(client.close).toHaveBeenCalledTimes(closed);
     });
   });
 

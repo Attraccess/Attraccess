@@ -3,7 +3,7 @@ import { AuthenticationType, useGetOneUserById } from '@attraccess/react-query-c
 import { useTranslations } from '@attraccess/plugins-frontend-ui';
 import { LockIcon } from 'lucide-react';
 import { useAuth } from '../../../../../hooks/useAuth';
-import { isSsoLinkedUser } from '../../../../../components/userNameForm/isSsoLinkedUser';
+import { useIsSsoAccount } from '../../../../../components/userNameForm/useIsSsoAccount';
 import { OwnAccountLink } from '../ownAccountLink';
 import { SetPasswordForm } from '../setPasswordForm';
 import { UserSheet } from '../UserSheet';
@@ -17,10 +17,10 @@ export function PasswordTopic({ userId, variant }: Readonly<{ userId: number; va
   const { user: me, hasPermission } = useAuth();
   const { data: user } = useGetOneUserById({ path: { id: userId } });
   const [isOpen, setIsOpen] = useState(false);
+  const isSso = useIsSsoAccount(user);
   if (!user) return null;
 
   const isSelf = me?.id === userId;
-  const isSso = isSsoLinkedUser(user);
   const isSet = (user.authenticationDetails ?? []).some((detail) => detail.type === AuthenticationType.LOCAL_PASSWORD);
   const mayChange = !isSso && (isSelf || hasPermission('users.update'));
 

@@ -21,11 +21,20 @@ export interface RunResult {
   stopped: 'timeout' | 'aborted' | 'output-limit' | 'missing' | null;
 }
 
+/** What a local command gets of the server's environment: none of its secrets. */
+function inheritedEnvironment(): Record<string, string> {
+  const names = Object.keys(process.env).filter((name) => /^(PATH|HOME|LANG|LC_[A-Z_]+|TMPDIR)$/.test(name));
+  return Object.fromEntries(names.map((name) => [name, process.env[name] ?? '']));
+}
+
 /** Runs one local command and reports how it ended. It never throws for a failed command. */
 export function run(command: string, args: string[], options: RunOptions): Promise<RunResult> {
   const limit = options.maxOutputBytes ?? 65_536;
   return new Promise((resolve) => {
-    const child = spawn(command, args, { env: { ...process.env, ...options.env }, stdio: ['pipe', 'pipe', 'pipe'] });
+    const child = spawn(command, args, {
+      env: { ...inheritedEnvironment(), ...options.env },
+      stdio: ['pipe', 'pipe', 'pipe'],
+    });
     const stdout: Buffer[] = [];
     let size = 0;
     let stderr = '';

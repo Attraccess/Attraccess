@@ -11,7 +11,6 @@ export const FAILURES = [
   'out-of-order',
   'oversized-messages',
   'rejected-configuration',
-  'credential-rotation',
 ] as const;
 export type Failure = (typeof FAILURES)[number];
 
@@ -19,8 +18,6 @@ export type Failure = (typeof FAILURES)[number];
 export const RECOVERY_LIMIT_MS = 180_000;
 export const BROKER_OUTAGE_MS = 30_000;
 
-/** Shared by the host seed and the controller farm: every simulated controller is claimed with this epoch. */
-export const CREDENTIAL_EPOCH = '6b6b0b0e-3d0c-4d2a-9b7b-5f0f0b0b0b0b';
 export const hardwareId = (index: number) => `rel-${index}`;
 
 export const SHORT_MODE = {
@@ -67,7 +64,7 @@ export type FailureResult = {
   stateMatches: boolean;
   stateDetail?: string;
   /**
-   * The failure-specific check (rotation completed, oversized drop counted, rejection reported, ...).
+   * The failure-specific check (oversized drop counted, rejection reported, ...).
    * Reported only, never gating. Null when the failure has no such check.
    */
   injectionVerified: boolean | null;

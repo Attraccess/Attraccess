@@ -717,7 +717,7 @@ describe('PluginsSection', () => {
     ];
     renderWithQuery(<PluginsSection />);
 
-    expect(screen.getByText('Requires license modules: wago, reservations')).toBeInTheDocument();
+    expect(screen.getByText('Requires license modules: WAGO, Reservations')).toBeInTheDocument();
   });
 
   it('names a valid license when a plugin needs no specific module', () => {

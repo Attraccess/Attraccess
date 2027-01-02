@@ -75,6 +75,9 @@ vi.mock('../../../components/toastProvider', () => ({
 vi.mock('../../../hooks/useAuth', () => ({
   useAuth: () => ({ hasPermission: (permission: string) => mocks.permissions.includes(permission) }),
 }));
+vi.mock('../../../components/licenseRefusal/useModuleLicense', () => ({
+  useModuleLicense: () => ({ status: 'licensed', refusal: null }),
+}));
 vi.mock('./scada/ScadaFeedSection', () => ({
   ScadaFeedSection: () => <input aria-label="SCADA draft" data-testid="scada-feed" />,
 }));

@@ -12,6 +12,8 @@
 #include <unistd.h>
 #include <string>
 
+#include "../connection_help/connection_help.hpp"
+#include "../rfid/reader_module.hpp"
 #include "../settings/reader_credentials.hpp"
 #include "../settings/settings.hpp"
 #include "../network/wifi/wifi.hpp"
@@ -148,7 +150,7 @@ void SerialCommandHandler::sendErrorResponse(const std::string &topic, const cha
 
 bool SerialCommandHandler::pinIsSet()
 {
-    return Settings::getDeviceConfig().passCode != "0000";
+    return Settings::getDeviceConfig().hasPin();
 }
 
 bool SerialCommandHandler::validateNewCode(const char *code)
@@ -255,6 +257,12 @@ const char *SerialCommandHandler::encryptionTypeToString(wifi_auth_mode_t mode)
 
 void SerialCommandHandler::handleCommand(const std::string &topic, const std::string &payload)
 {
+    if (replyChannel && !replyChannel->commandAllowed(topic))
+    {
+        sendErrorResponse(topic, "NOT_ALLOWED");
+        return;
+    }
+
     bool hasPin = pinIsSet();
 
     StaticJsonDocument<512> payloadDoc;
@@ -375,6 +383,22 @@ void SerialCommandHandler::handleCommand(const std::string &topic, const std::st
 #include "../utils.hpp"
 #include "../platform.hpp"
 
+// Why the reader is not connected (ATT-2064). `cause` is what the reader shows, `lastCause` the last failed attempt;
+// both are the stable codes of connection_help/cause.hpp, the numbers are for support.
+void SerialCommandHandler::addDiagnosis(JsonObject out)
+{
+    const ConnectionHelp::Snapshot help = ConnectionHelp::snapshot();
+    out["cause"] = connection_help::code(help.shown);
+    out["lastCause"] = connection_help::code(help.last);
+    out["searchingCertificate"] = State::getWebsocketState().certSearching;
+    out["readerModuleMissing"] = ReaderModule::missing();
+    out["httpStatus"] = help.details.httpStatus;
+    out["transportError"] = help.details.transportError;
+    out["tlsError"] = help.details.tlsError;
+    out["certificateFlags"] = help.details.certificateFlags;
+    out["socketError"] = help.details.socketError;
+}
+
 void SerialCommandHandler::handleAuthorizedCommand(const std::string &topic, JsonObject payloadObj)
 {
     if (topic == "network.status.get")
@@ -476,7 +500,7 @@ void SerialCommandHandler::handleAuthorizedCommand(const std::string &topic, Jso
             }
         }
 
-        DynamicJsonDocument resp(640);
+        DynamicJsonDocument resp(1024);
         resp["status"] = status;
         if (status == "pending_approval")
         {
@@ -498,6 +522,9 @@ void SerialCommandHandler::handleAuthorizedCommand(const std::string &topic, Jso
         resp["port"] = ws.port;
         resp["useSSL"] = ws.useSSL;
         resp["deviceId"] = std::to_string(CredentialStore::load().readerId);
+        resp["firmwareVersion"] = FIRMWARE_VERSION;
+        resp["firmwareName"] = FIRMWARE_NAME;
+        addDiagnosis(resp.createNestedObject("diagnosis"));
 
         std::string json;
         serializeJson(resp, json);

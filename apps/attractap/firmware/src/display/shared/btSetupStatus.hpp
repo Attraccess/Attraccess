@@ -15,12 +15,14 @@
 // The status of the Bluetooth setup (ATT-1371) on the screens of a reader that is not paired yet (the connecting
 // screen and the pairing code): "Bluetooth setup open · 09:41" over "Attractap Touch 71C8" while the window waits,
 // "Bluetooth setup: browser connected" while a browser is linked, hidden while no window is open. The name is what the user
-// picks in the browser's list. The owning screen calls update() from its loop and forget() when it deletes its tree.
+// picks in the browser's list. The connection error has its own text for the open window: what to open in Attraccess.
+// The owning screen calls update() from its loop and forget() when it deletes its tree.
 class BtSetupStatus
 {
 public:
-    lv_obj_t *create(lv_obj_t *parent)
+    lv_obj_t *create(lv_obj_t *parent, FirmwareI18n::Message open = FirmwareI18n::Message::BluetoothSetupOpen)
     {
+        openText = open;
         label = lv_label_create(parent);
         // Two short lines: the state with the countdown, then the device name (the catalog text breaks the line).
         lv_obj_set_style_text_font(label, &attractap_font_montserrat_latin1_16, LV_PART_MAIN);
@@ -60,13 +62,14 @@ public:
             FirmwareI18n::setLabel(label, FirmwareI18n::Message::BluetoothSetupLinked);
             return;
         }
-        FirmwareI18n::setLabel(label, FirmwareI18n::Text::format(FirmwareI18n::Message::BluetoothSetupOpen,
+        FirmwareI18n::setLabel(label, FirmwareI18n::Text::format(openText,
             {FirmwareI18n::Text::literal(bt_setup::countdown(remaining)) /* i18n-data: Supplied number, address, timestamp, duration or numeric progress; the enclosing UI message owns its caption. */,
              FirmwareI18n::Text::literal(bt_setup::name()) /* i18n-data: Device name advertised over Bluetooth; preserve exact contents. */}));
     }
 
 private:
     lv_obj_t *label = nullptr;
+    FirmwareI18n::Message openText = FirmwareI18n::Message::BluetoothSetupOpen; // {0}: time left, {1}: device name
     bool shownLinked = false;
     uint32_t shownSeconds = UINT32_MAX;
 };

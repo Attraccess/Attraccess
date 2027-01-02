@@ -5,7 +5,7 @@ import { useChangeUnverifiedEmail } from '@attraccess/react-query-client';
 import API_ERROR_TRANSLATIONS_DE from '../../global-translations/api-errors.de.json';
 import API_ERROR_TRANSLATIONS_EN from '../../global-translations/api-errors.en.json';
 import { isValidEmail } from '../../utils/email';
-import { ApiErrorNotice, toApiErrorNotice } from './apiErrorNotice';
+import { toApiErrorNotice } from './apiErrorNotice';
 import en from './changeUnverifiedEmailForm.en.json';
 import de from './changeUnverifiedEmailForm.de.json';
 
@@ -29,7 +29,9 @@ export function ChangeUnverifiedEmailForm({
     de: { ...de, api: API_ERROR_TRANSLATIONS_DE },
   });
   const [newEmail, setNewEmail] = useState('');
-  const [error, setError] = useState<ApiErrorNotice | null>(null);
+  // As the server sent it: the text follows when the language is changed.
+  const [failure, setFailure] = useState<unknown>(null);
+  const error = failure ? toApiErrorNotice(failure, t, tExists) : null;
   const trimmed = newEmail.trim();
   const isValid = isValidEmail(trimmed);
   // The address the request was sent with, not whatever the field holds when the answer arrives.
@@ -37,12 +39,12 @@ export function ChangeUnverifiedEmailForm({
 
   const change = useChangeUnverifiedEmail(undefined, {
     onSuccess: () => onChanged(submitted.current),
-    onError: (mutationError) => setError(toApiErrorNotice(mutationError, t, tExists)),
+    onError: setFailure,
   });
 
   const submit = () => {
     if (!isValid || change.isPending) return;
-    setError(null);
+    setFailure(null);
     submitted.current = trimmed;
     change.mutate({ body: { identifier, password, newEmail: trimmed } });
   };
@@ -53,7 +55,7 @@ export function ChangeUnverifiedEmailForm({
         value={newEmail}
         onChange={(value) => {
           setNewEmail(value);
-          setError(null);
+          setFailure(null);
         }}
         isInvalid={trimmed.length > 0 && !isValid}
         // Read-only, not disabled: a disabled field would drop the keyboard focus while the request runs.
@@ -88,16 +90,18 @@ export function ChangeUnverifiedEmailForm({
         </Alert>
       )}
       <div className="flex flex-wrap gap-2">
+        {/* Not primary: the page around this form already has its one main button. */}
         <Button
-          variant="primary"
+          variant="secondary"
           onPress={submit}
+          // Pending, not disabled: a disabled button would drop the keyboard focus.
           isPending={change.isPending}
-          isDisabled={!isValid || change.isPending}
+          isDisabled={!isValid}
           data-testid="change-email-submit"
         >
           {t('submit')}
         </Button>
-        <Button variant="secondary" onPress={onCancel} isDisabled={change.isPending} data-testid="change-email-cancel">
+        <Button variant="ghost" onPress={onCancel} isDisabled={change.isPending} data-testid="change-email-cancel">
           {t('cancel')}
         </Button>
       </div>

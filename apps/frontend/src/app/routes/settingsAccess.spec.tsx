@@ -18,7 +18,7 @@ vi.mock('../../hooks/useAuth', () => ({ useAuth: vi.fn() }));
 
 vi.mock('@attraccess/react-query-client', async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),
-  useGetLicenseInformation: () => ({ data: { modules: [] } }),
+  useGetLicenseInformation: () => ({ data: { valid: true, modules: ['sso', 'attractap'] } }),
   useMessagingGetUnreadCount: () => ({ data: { total: 0 } }),
 }));
 

@@ -1,7 +1,7 @@
 /** Setting up a controller: find it, check it, start, follow and stop. */
 import { Inject, Injectable, NotFoundException, OnApplicationBootstrap, OnModuleDestroy } from '@nestjs/common';
 import type { PluginAuditPrincipal, PluginContext } from '@attraccess/plugins-backend-sdk';
-import { randomBytes, randomUUID } from 'node:crypto';
+import { randomBytes } from 'node:crypto';
 import type {
   SetupCheck,
   SetupCredentials,
@@ -12,10 +12,10 @@ import type {
 } from '../../shared/setup';
 import { WagoService } from '../controllers/service';
 import { WagoRuntimeArtifactsService } from '../runtime/artifacts/service';
-import { setupLock, WagoDeviceOperations } from '../runtime/device-operations';
+import { BUSY, setupLock, withControllerLock } from '../runtime/device-operations';
 import type { CommissioningOperationGuard } from '../runtime/operation-guard';
-import { generateManagementKey, restoreManagementKey } from '../runtime/managed/key';
-import { WagoManagedRuntimeService } from '../runtime/managed/service';
+import { generateManagementKey, restoreManagementKey } from '../access/key';
+import { WagoAccessService, isReady } from '../access/access';
 import { openWagoStorage, type WagoCommissioningSessionRow, type WagoStorage } from '../storage';
 import { isPrivateIpv4 } from '../../shared/private-address';
 import { hardwareIdFor } from '../ssh/host-key-replacement';
@@ -28,7 +28,7 @@ import { enteredLogins, openRoot, runOn } from './login';
 import { SetupNotifier } from './notify';
 import { isWagoController } from './recognise';
 import { setupKeyOf, setupStep, setupView } from './records';
-import { HEARTBEAT_MS, LEASE_MS, SetupRunner } from './runner';
+import { SetupRunner } from './runner';
 import { blinkScript, installKeyScript } from './scripts';
 import { closeUnfinishedSetups } from './upgrade';
 
@@ -38,7 +38,9 @@ const BLINK_LIMIT_MS = 3 * 60_000;
 /** A heartbeat this recent shows that a secured controller still runs. */
 const RECENT_MS = 60_000;
 
-export type SetupRequest = SetupCredentials & { name: string; mqttServerId?: number };
+/** `controllerId`: the registered controller that is set up again. */
+export type SetupTarget = SetupCredentials & { mqttServerId?: number; controllerId?: number };
+export type SetupRequest = SetupTarget & { name: string };
 
 @Injectable()
 export class WagoSetupService implements OnApplicationBootstrap, OnModuleDestroy {
@@ -49,17 +51,13 @@ export class WagoSetupService implements OnApplicationBootstrap, OnModuleDestroy
   constructor(
     @Inject(Symbol.for('attraccess.plugin.context')) private readonly context: PluginContext,
     @Inject(WagoService) private readonly wago: WagoService,
-    @Inject(WagoManagedRuntimeService) private readonly managed: WagoManagedRuntimeService,
+    @Inject(WagoAccessService) private readonly access: WagoAccessService,
     @Inject(WagoRuntimeArtifactsService) private readonly artifacts: WagoRuntimeArtifactsService,
   ) {}
 
   private get services(): CheckServices {
-    const { context, storage, managed, wago, artifacts } = this;
-    return { context, storage, managed, wago, artifacts };
-  }
-
-  private get operations() {
-    return new WagoDeviceOperations(this.storage.deviceOperations);
+    const { context, storage, access, wago, artifacts } = this;
+    return { context, storage, access, wago, artifacts };
   }
 
   onApplicationBootstrap(): void {
@@ -111,7 +109,7 @@ export class WagoSetupService implements OnApplicationBootstrap, OnModuleDestroy
       // Access Attraccess kept is not used: it would have to open password login on the controller first.
       const login = await openRoot(
         { host: address, fingerprint, setupKey, passwords: enteredLogins(credentials) },
-        this.managed,
+        this.access,
         { signal, deadline: Date.now() + BLINK_LIMIT_MS, assertOwned: async () => signal.throwIfAborted() },
       );
       await runOn(login, blinkScript(), { timeoutMs: 60_000, signal });
@@ -137,32 +135,15 @@ export class WagoSetupService implements OnApplicationBootstrap, OnModuleDestroy
     });
   }
 
-  /** Runs `work` while no other request or setup touches the controller at this address, on any instance. */
+  /** Runs `work` while no other request or operation touches the controller at this address, on any instance. */
   private async exclusive<T>(address: string, work: (guard: CommissioningOperationGuard) => Promise<T>): Promise<T> {
-    const owner = randomUUID();
-    const lock = setupLock(address);
-    if (!(await this.operations.acquire(lock, owner, Date.now(), Date.now() + LEASE_MS)))
-      throw new SetupError('controller-busy');
-    const lost = new AbortController();
-    const signal = AbortSignal.any([lost.signal, AbortSignal.timeout(REQUEST_LIMIT_MS)]);
-    const heartbeat = setInterval(
-      () =>
-        void this.operations.renew(lock, owner, Date.now() + LEASE_MS).then(
-          (kept) => kept || lost.abort(),
-          () => undefined,
-        ),
-      HEARTBEAT_MS,
+    const result = await withControllerLock(
+      this.storage.deviceOperations,
+      { keys: [setupLock(address)], limitMs: REQUEST_LIMIT_MS },
+      work,
     );
-    const assertOwned = async () => {
-      signal.throwIfAborted();
-      await this.operations.assertOwned(lock, owner);
-    };
-    try {
-      return await work({ signal, deadline: Date.now() + REQUEST_LIMIT_MS, assertOwned });
-    } finally {
-      clearInterval(heartbeat);
-      await this.operations.release(lock, owner);
-    }
+    if (result === BUSY) throw new SetupError('controller-busy');
+    return result;
   }
 
   /** The earlier setup whose controller is not finished, and the key it may still accept. */
@@ -175,7 +156,7 @@ export class WagoSetupService implements OnApplicationBootstrap, OnModuleDestroy
     return { open, setupKey: setupKeyOf(this.context, open) };
   }
 
-  async check(credentials: SetupCredentials & { mqttServerId?: number }): Promise<SetupCheck> {
+  async check(credentials: SetupTarget): Promise<SetupCheck> {
     const { address } = credentials;
     try {
       return await this.exclusive(address, async (guard) => {
@@ -186,6 +167,7 @@ export class WagoSetupService implements OnApplicationBootstrap, OnModuleDestroy
           await this.unfinished(address),
           credentials.mqttServerId,
           guard,
+          credentials.controllerId,
         );
         return { ok: true, model: checked.model, firmware: checked.firmware };
       });
@@ -237,12 +219,12 @@ export class WagoSetupService implements OnApplicationBootstrap, OnModuleDestroy
     if (same) {
       await claimed(same.id, values);
       // The attempt starts from the beginning, so access that an earlier one secured is only a way in.
-      await managedAccess.update({ sessionId: same.id, state: 'managed' }, { state: 'recovery_required' });
+      await managedAccess.update({ sessionId: same.id, state: 'root-key' }, { state: 'hardening' });
       return this.load(same.id);
     }
     // Another controller answers at this address now: the earlier setup cannot go on here.
     if (open?.state === 'failed') await claimed(open.id, { state: 'stopped', updatedAt: now });
-    return commissioningSessions.insert({ ...values, auditLog: '[]', createdAt: now });
+    return commissioningSessions.insert({ ...values, createdAt: now });
   }
 
   /** A setup that failed after securing a controller that runs only has its last confirmation left. */
@@ -251,10 +233,10 @@ export class WagoSetupService implements OnApplicationBootstrap, OnModuleDestroy
     principal: PluginAuditPrincipal,
   ): Promise<WagoCommissioningSessionRow | null> {
     const access = await this.storage.managedAccess.get(open.id);
-    if (setupStep(open.progressStep) !== 'connect' || access?.state !== 'managed' || !access.controllerId) return null;
+    if (setupStep(open.progressStep) !== 'connect' || !isReady(access) || !access?.controllerId) return null;
     const controller = await this.storage.controllers.get(access.controllerId);
     if (controller?.trustState !== 'claimed') return null;
-    if (!(await this.managed.live(controller.id, Date.now() - RECENT_MS))) return null;
+    if (!this.wago.values.reportedSince(controller.id, Date.now() - RECENT_MS)) return null;
     const changed = await this.storage.commissioningSessions.update(
       { id: open.id, state: 'failed', updatedAt: open.updatedAt },
       {
@@ -283,8 +265,9 @@ export class WagoSetupService implements OnApplicationBootstrap, OnModuleDestroy
 
   /** Lets the temporary key in. From here on the setup needs no password. */
   private async installKey(saved: WagoCommissioningSessionRow, { login }: Checked, principal: PluginAuditPrincipal) {
-    if ('privateKey' in login.auth) return;
-    const { publicKey } = restoreManagementKey(this.context.secrets.decrypt(saved.setupKey ?? ''));
+    const setupKey = this.context.secrets.decrypt(saved.setupKey ?? '');
+    if ('privateKey' in login.auth && login.auth.privateKey === setupKey) return;
+    const { publicKey } = restoreManagementKey(setupKey);
     await runOn(login, installKeyScript(publicKey)).catch(async (error) => {
       await this.storage.commissioningSessions.update(
         { id: saved.id, state: 'running', stopRequestedAt: null },
@@ -331,6 +314,7 @@ export class WagoSetupService implements OnApplicationBootstrap, OnModuleDestroy
           unfinished,
           request.mqttServerId,
           guard,
+          request.controllerId,
         ).catch((error) => {
           const unproven = !logins.length && error instanceof SetupError && error.code === 'password-refused';
           throw unproven ? new SetupError('controller-changed') : error;

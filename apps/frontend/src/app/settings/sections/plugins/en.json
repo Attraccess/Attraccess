@@ -134,7 +134,13 @@
     "refused": "Refused",
     "refusedTitle": "Attraccess refused {{pluginName}}",
     "refusedDescription": "This plugin is damaged or not compatible with this Attraccess version (for example built for an older plugin SDK). It is never loaded, so it cannot be retried. Install a working, compatible version or remove it; removing keeps its stored data. The server reported:",
-    "remove": "Remove plugin"
+    "remove": "Remove plugin",
+    "moduleOff": "Switched off",
+    "moduleOffModules": {
+      "one": "License module switched off in the settings: {{modules}}",
+      "many": "License modules switched off in the settings: {{modules}}"
+    },
+    "moduleOffTooltip": "Not loaded: its module is switched off. Switch it on under Settings > License; the server restarts and loads it."
   },
   "noPermissions": "None requested",
   "updatePolicy": {

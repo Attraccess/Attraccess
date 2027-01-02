@@ -16,8 +16,10 @@
       "label": "Per USB verbinden"
     },
     "bluetooth": {
-      "hint": "Schon geflasht und noch nicht gekoppelt? Richten Sie das Gerät ohne Kabel ein, solange seine Bluetooth-Einrichtung offen ist. Ein Attractap Touch öffnet sie für 10 Minuten nach dem Start oder mit der Schaltfläche „Bluetooth-Einrichtung“ auf seinem Display. Ein Attractap Lite öffnet sie für 10 Minuten nach dem Einschalten (sein LED-Ring pulsiert doppelt blau). Eine BLE-Bridge öffnet sie, wenn Sie ihre Taste 3 Sekunden gedrückt halten (die Bluetooth-LED blinkt doppelt; 10 Sekunden setzen die Bridge zurück).",
+      "hint": "Schon geflasht und noch nicht gekoppelt? Richten Sie das Gerät ohne Kabel ein, solange seine Bluetooth-Einrichtung offen ist. Ein Attractap Touch öffnet sie für 10 Minuten nach dem Start oder mit der Schaltfläche „Bluetooth-Einrichtung“ auf seinem Display. Ein Attractap Lite öffnet sie für 10 Minuten nach dem Einschalten (sein LED-Ring pulsiert doppelt blau). Eine BLE-Bridge öffnet sie, wenn Sie ihre Taste 3 Sekunden gedrückt halten (die Bluetooth-LED blinkt doppelt; 10 Sekunden setzen die Bridge zurück). Ist das Gerät schon gekoppelt, aber ohne Verbindung zum Server, öffnet ein Touch sie mit „Hilfe per Bluetooth“ auf seinem Fehlerbildschirm und eine BLE-Bridge ebenfalls mit ihrer Taste.",
       "button": "Per Bluetooth einrichten",
+      "helpHint": "Touch: Tippen Sie auf seinem Fehlerbildschirm auf „Hilfe per Bluetooth“. BLE Bridge: Halten Sie ihre Taste 3 Sekunden. Lite: nur vor dem Koppeln. Verbinden Sie sich dann innerhalb von 10 Minuten.",
+      "helpButton": "Per Bluetooth verbinden",
       "unavailable": {
         "title": "Bluetooth-Einrichtung ist in diesem Browser nicht verfügbar",
         "description": "Die Einrichtung per Bluetooth braucht Web Bluetooth, das Chrome und Edge auf dem Computer und Chrome unter Android (über HTTPS) bieten. Öffnen Sie die Seite dort oder verbinden Sie das Gerät per USB; auch das braucht Chrome oder Edge auf einem Computer."
@@ -32,7 +34,7 @@
       },
       "lost": {
         "title": "Bluetooth-Verbindung getrennt",
-        "description": "Das Gerät hat die Verbindung getrennt: Es war außer Reichweite, wurde neu gestartet oder sein 10-minütiges Einrichtungsfenster ist abgelaufen. Noch nicht gespeicherte Einstellungen sind verloren. Ist es noch nicht gekoppelt, öffnen Sie seine Bluetooth-Einrichtung erneut (siehe oben) und verbinden Sie sich noch einmal."
+        "description": "Das Gerät hat die Verbindung getrennt: Es war außer Reichweite, wurde neu gestartet oder sein 10-minütiges Einrichtungsfenster ist abgelaufen. Noch nicht gespeicherte Einstellungen sind verloren. Öffnen Sie seine Bluetooth-Einrichtung erneut (siehe oben) und verbinden Sie sich noch einmal."
       },
       "closedAfterPairing": {
         "title": "Einrichtung abgeschlossen",

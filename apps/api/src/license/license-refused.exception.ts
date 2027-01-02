@@ -9,6 +9,8 @@ const DESCRIPTIONS: Record<LicenseRefusalCode, (error: LicenseError) => string> 
     'The license key is not valid or could not be checked, so the license blocks this action. Check the license keys in the settings.',
   [LicenseRefusalCode.ModuleMissing]: (error) =>
     `The license does not include the module(s) ${(error.modules ?? []).join(', ')}, so it blocks this action.`,
+  [LicenseRefusalCode.ModuleDisabled]: (error) =>
+    `The module(s) ${(error.modules ?? []).join(', ')} are switched off in the settings, so this action is not available.`,
   [LicenseRefusalCode.UsageLimitReached]: (error) =>
     `The license's limit of ${(error.usageLimits ?? []).join(', ')} is reached, so it blocks this action.`,
 };

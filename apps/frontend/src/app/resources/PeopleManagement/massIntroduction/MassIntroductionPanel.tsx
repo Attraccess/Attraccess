@@ -31,6 +31,7 @@ import { PeopleTarget } from '../types';
 import { MassIntroductionEndState, MassIntroductionSessionState, secondsUntil } from './useMassIntroductionSession';
 import en from './en.json';
 import de from './de.json';
+import { useModuleLicense } from '../../../../components/licenseRefusal/useModuleLicense';
 
 // The scan screen needs a display, and firmware 2.0.0 or later (card relay) or the server refuses the reader.
 const REQUIRED_READER_CAPABILITIES = { cardEnrollment: true, cardRelay: true };
@@ -90,27 +91,30 @@ interface SetupStepProps {
 
 function SetupStep({ target, setup, onSetupChange }: Readonly<SetupStepProps>) {
   const { t } = useTranslations({ en, de });
+  const hasReaders = useModuleLicense('attractap').status === 'licensed';
   // Only readers linked to the resource (or a resource of the group) may show the scan screen.
   const isResource = target.type === 'resource';
   const resourceReaders = useGetResourceAttractaps({ path: { resourceId: target.id } }, undefined, {
-    enabled: setup.useReader && isResource,
+    enabled: hasReaders && setup.useReader && isResource,
   });
   const groupReaders = useGetResourceGroupAttractaps({ path: { groupId: target.id } }, undefined, {
-    enabled: setup.useReader && !isResource,
+    enabled: hasReaders && setup.useReader && !isResource,
   });
   const linkedReaderIds = (isResource ? resourceReaders : groupReaders).data?.map((reader) => reader.id);
 
   return (
     <div className="flex flex-col gap-4">
       <Description>{t('setup.description')}</Description>
-      <LabeledSwitch
-        isSelected={setup.useReader}
-        onChange={(useReader) => onSetupChange({ ...setup, useReader })}
-        data-cy="mass-introduction-use-reader"
-      >
-        <Label>{t('setup.useReader')}</Label>
-      </LabeledSwitch>
-      {setup.useReader && (
+      {hasReaders && (
+        <LabeledSwitch
+          isSelected={setup.useReader}
+          onChange={(useReader) => onSetupChange({ ...setup, useReader })}
+          data-cy="mass-introduction-use-reader"
+        >
+          <Label>{t('setup.useReader')}</Label>
+        </LabeledSwitch>
+      )}
+      {hasReaders && setup.useReader && (
         <div className="flex flex-col gap-1">
           <AttractapSelect
             label={t('setup.readerLabel')}

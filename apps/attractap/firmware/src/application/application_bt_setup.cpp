@@ -1,5 +1,6 @@
 // Bluetooth setup on the readers (ATT-1371): an unpaired reader opens the setup window for 10 minutes after every
-// boot; a Touch also opens a new one with the "Bluetooth setup" button on its connecting screen. The window, the
+// boot; a Touch also opens a new one with the "Bluetooth setup" button on its connecting screen, and a paired one with
+// "Help over Bluetooth" on its connection error (ATT-2064). The window, the
 // GATT service and the command channel are the shared src/bt_setup, the same the BLE bridge uses.
 // FEATURE: application-bt-setup
 
@@ -21,7 +22,7 @@ void Application::tickBtSetup() {
   if (!this->btSetupStarted) {
     this->btSetupStarted = true;
     bt_setup::registerChannel();
-    switch (bt_setup::request(millis(), bt_setup::Trigger::Boot)) {
+    switch (bt_setup::request(millis(), bt_setup::Trigger::Boot, false)) {
     case bt_setup::Request::Opened:
       this->logger.info("Not paired yet: Bluetooth setup open for 10 minutes");
       break;
@@ -34,19 +35,20 @@ void Application::tickBtSetup() {
 #ifdef HAS_LVGL_DISPLAY
     // No PIN here: every setup command checks it.
     Display::initScreen.setOnBluetoothSetupCallback([]() { buttonPressed = true; });
+    Display::connectionProblemScreen.setOnBluetoothHelpCallback([]() { buttonPressed = true; });
 #endif
     return;
   }
 
-  if (buttonPressed.exchange(false) && bt_setup::request(millis(), bt_setup::Trigger::User) == bt_setup::Request::NoMemory) {
+  if (buttonPressed.exchange(false) &&
+      bt_setup::request(millis(), bt_setup::Trigger::User, State::getApiState().authenticated) == bt_setup::Request::NoMemory) {
 #ifdef HAS_LVGL_DISPLAY
     lv_lock();
     Display::initScreen.showBluetoothSetupError();
+    Display::connectionProblemScreen.showBluetoothError();
     lv_unlock();
 #endif
   }
-  // A paired reader with no window has nothing to watch: skip copying the API state every pass.
-  if (!bt_setup::isOpen() && !bt_setup::offerButton()) return;
   bt_setup::update(State::getApiState().authenticated, millis());
 #endif
 }

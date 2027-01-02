@@ -93,8 +93,17 @@
         "parallel": false
       }
     },
+    "lint-shell": {
+      "executor": "nx:run-commands",
+      "cache": false,
+      "// command": "CI runners have shellcheck, so a missing one fails there. Locally the check is skipped without it. Below warnings, shellcheck versions disagree.",
+      "options": {
+        "command": "if command -v shellcheck >/dev/null || [ -n \"$CI\" ]; then shellcheck --severity=warning apps/plugins/wago/backend/scripts/*.sh; else echo 'shellcheck is not installed: skipped here, CI runs it'; fi"
+      }
+    },
     "lint": {
       "executor": "nx:run-commands",
+      "dependsOn": ["lint-shell"],
       "options": {
         "command": "eslint apps/plugins/wago/backend apps/plugins/wago/frontend/src apps/plugins/wago/frontend/tests apps/plugins/wago/acceptance apps/plugins/wago/modbus apps/plugins/wago/shared apps/plugins/wago/cc100-runtime apps/plugins/wago/diagnostics-types.ts apps/plugins/wago/measurement-contract.ts apps/plugins/wago/channel-behavior.ts && node apps/plugins/wago/scripts/lint-module-boundaries.mjs"
       }

@@ -54,6 +54,8 @@ public:
     void disableConnectionAttempts() override { stop(); }
     void forceReconnect(const char *) override { enableConnectionAttempts(); }
     void resetCertificateTrust() override {}
+    void retryNow() override { retryRequested.store(true); }
+    void attemptNow() override { retryRequested.store(true); }
     void setSubprotocol(const std::string &subprotocol) override;
     bool sendBinary(const uint8_t *data, size_t length) override;
     void setRawBinaryCallback(std::function<bool(const uint8_t *, size_t)> callback) override;
@@ -90,5 +92,6 @@ private:
     std::shared_ptr<std::atomic_bool> callbackLifetime = std::make_shared<std::atomic_bool>(false);
     std::atomic_bool stopRequested{false};
     std::atomic_bool wasConnected{false};
+    std::atomic_bool retryRequested{false};
     std::thread worker;
 };

@@ -34,7 +34,9 @@ CENTRAL = Path(__file__).with_name("bt_central.py")
 OPEN_LINE = r'Bluetooth setup open as "(Attractap Touch [0-9A-F]{4})"'
 WINDOW_SECONDS = 600
 CLOSE_AFTER_PAIRED_SECONDS = 10
-# Wherever no API listens: the reader keeps connecting and shows its connecting screen with the button.
+# The button on the connecting screen, and on the error screen an unreachable server leads to after a few attempts.
+CAPTIONS = ("Bluetooth-Einrichtung", "Bluetooth setup", "Hilfe per Bluetooth", "Help over Bluetooth")
+# Wherever no API listens: the reader keeps connecting.
 UNREACHABLE_SERVER = {"hostname": "192.0.2.1", "port": 9, "useSSL": False}
 
 
@@ -62,6 +64,16 @@ def device_screenshot(hooks, artifacts, name):
         hooks.screenshot().save(artifacts / name)
     except Exception as error:  # noqa: BLE001 - evidence only
         print(f"device screenshot {name} failed: {error}")
+
+
+def setup_button(hooks, timeout=10):
+    """The caption of the button that opens the window, or None."""
+    deadline = time.monotonic() + timeout
+    while True:
+        found = next((caption for caption in CAPTIONS if hooks.find(caption)), None)
+        if found or time.monotonic() > deadline:
+            return found
+        time.sleep(0.5)
 
 
 def save(artifacts, name, data):
@@ -172,29 +184,28 @@ def test_bt_setup_times_out_and_the_button_opens_a_new_window(fresh_console, art
     match = console.expect(OPEN_LINE, 0, 90)
     opened_at = time.monotonic()
     name = match.group(1).decode()
-    # PIN and an unreachable server over the serial console: the reader stays on its connecting screen.
+    # PIN and an unreachable server over the serial console: the reader keeps trying.
     assert "error" not in console.command("auth.code.set", {"newCode": PIN}).lower()
     assert "error" not in console.command("api.configuration.set", {"authCode": PIN, **UNREACHABLE_SERVER}).lower()
     hooks = ReaderTestHooks(console.stream(), PIN)
     hooks.wait_for(screen="InitScreen", timeout=30)
     device_screenshot(hooks, artifacts, "bt-setup-connecting-device.png")
-    assert not hooks.find("Bluetooth-Einrichtung") and not hooks.find("Bluetooth setup"), "button while open"
+    assert not setup_button(hooks, 0), "button while open"
 
     mark = console.mark()
     console.expect(r"Bluetooth setup closed", 0, WINDOW_SECONDS + 60)
     lasted = time.monotonic() - opened_at
     assert WINDOW_SECONDS - 30 <= lasted <= WINDOW_SECONDS + 60, lasted
     assert not any(device["name"] == name for device in central("scan", "10", name))
-    caption = "Bluetooth-Einrichtung" if hooks.find("Bluetooth-Einrichtung") else "Bluetooth setup"
-    hooks.wait_for(caption, timeout=10)
+    caption = setup_button(hooks)
+    assert caption, "no button after the window closed"
     device_screenshot(hooks, artifacts, "bt-setup-button-device.png")
     screenshot("bt-setup-button")
 
     hooks.tap_text(caption)
     console.expect(OPEN_LINE, mark, 30)
     assert any(device["name"] == name for device in central("scan", "15", name))
-    hooks.wait_for(screen="InitScreen", timeout=5)
-    assert not hooks.find(caption)
+    assert not setup_button(hooks, 0)
     device_screenshot(hooks, artifacts, "bt-setup-reopened-device.png")
     screenshot("bt-setup-reopened")
     save(artifacts, "timeout", {"name": name, "windowSeconds": round(lasted)})

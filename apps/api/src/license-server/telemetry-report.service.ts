@@ -41,7 +41,8 @@ export class TelemetryReportService {
     const yesterday = new Date(today.getTime() - DAY_MS);
     const [facts, license, language] = await Promise.all([
       this.store.readFacts(yesterday, today),
-      this.licenseService.getLicenseData(),
+      // The granted modules, not the switches: the license server protocol is about the license.
+      this.licenseService.getGrantedLicenseData(),
       this.settings.getDefaultLanguage(),
     ]);
     return telemetryReportSchema.parse({

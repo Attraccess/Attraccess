@@ -8,94 +8,79 @@
 Sechs Szenarien für den Betrieb der WAGO-CC100-Integration. Sie verweisen auf die vorhandenen Verfahren, statt sie zu
 wiederholen.
 
-**Die Inbetriebnahme ist destruktiv, und es gibt kein Backup der Workloads.** Die Installation der Laufzeit ersetzt, was auf dem
-Controller liegt, und deaktiviert CODESYS dauerhaft. Weder ein Runbook hier noch irgendetwas in Attraccess erstellt eine Sicherungskopie früherer
-Anwendungen oder Daten eines Controllers oder stellt sie wieder her. Speichern Sie vor der Inbetriebnahme selbst, was Sie benötigen.
+**Die Einrichtung ist destruktiv, und es gibt kein Backup der Workloads.** Sie ersetzt, was auf dem Controller liegt, und deaktiviert CODESYS dauerhaft. Weder ein Runbook hier noch irgendetwas in Attraccess erstellt eine Sicherungskopie früherer Anwendungen oder Daten eines Controllers oder stellt sie wieder her. Speichern Sie vor der Einrichtung selbst, was Sie benötigen.
 
 ## 1. Attraccess-Konfiguration und Laufzeit wiederherstellen
 
 **Wann:** Der Attraccess-Server wurde aus einem Backup wiederhergestellt, umgezogen oder neu installiert, und die Controller sollen weiter funktionieren.
 
-**Bevor Sie beginnen:** Die Wiederherstellung des Servers benötigt das **[Hauptgeheimnis](settings/security.md#hauptgeheimnis) des Originals**. Stellen Sie
-daher das Speicherverzeichnis zusammen mit der Datenbank wieder her. Das Plugin verschlüsselt
-seine gespeicherten Geheimnisse (verwalteter SSH-Zugang, Netzwerkänderungs-Payloads, Wiederherstellungskopien der Zugangsdaten-Rotation) mit einem Schlüssel,
-der aus diesem Wert und der Plugin-ID abgeleitet wird (`apps/api/src/encryption/encryption.service.ts`,
-`getPluginEncryptionKey`). Mit einem anderen Hauptgeheimnis lassen sich diese Zeilen nicht entschlüsseln, und die betroffenen Controller müssen
-neu registriert werden. Andere Server-Secrets sind zum Lesen der WAGO-Daten nicht nötig.
+**Bevor Sie beginnen:** Die Wiederherstellung benötigt das **[Hauptgeheimnis](settings/security.md#hauptgeheimnis) des Originals**. Stellen Sie daher das Speicherverzeichnis zusammen mit der Datenbank wieder her. Das Plugin verschlüsselt seine gespeicherten SSH-Schlüssel und Root-Passwörter mit einem Schlüssel, der aus diesem Wert abgeleitet wird. Mit einem anderen Hauptgeheimnis lassen sie sich nicht lesen.
 
 1. Stellen Sie die Attraccess-Datenbank und die Dateien wieder her und starten Sie den Server. Zu den Dateien gehört das ursprüngliche Hauptgeheimnis (`secrets/`).
 2. Lassen Sie den in Attraccess konfigurierten MQTT-Servereintrag unverändert. Die Controller verbinden sich mit ihren gespeicherten Zugangsdaten wieder mit demselben Broker.
-3. Warten Sie auf Heartbeats. Der Server baut sein Bild aus Heartbeats und gehaltenem (retained) Zustand neu auf; die Controller behalten ihre akzeptierte Konfiguration, solange der Server ausfällt. Messwerte werden nicht gehalten: Ein unveränderter Messwert hat keinen Wert, bis der Controller ihn erneut veröffentlicht, innerhalb von etwa 30 s plus dem Abfrageintervall des Geräts ([Veröffentlichungstakt](plugins/wago/measurement-contract.md#veröffentlichungsrhythmus)).
-4. Vergleichen Sie unter **Konfiguration · WAGO** die angewendete Revision jedes Controllers mit der veröffentlichten. Veröffentlichen Sie nichts, solange sie nicht abweichen.
-5. Ein Controller, dessen verwalteter Zugang sich nicht entschlüsseln lässt: Das normale Entfernen bricht ab, verwenden Sie daher **Löschen erzwingen**. Der CC100 behält das erzeugte Root-Passwort, das Attraccess nicht mehr anzeigen kann: Setzen Sie ihn vor der erneuten Inbetriebnahme auf Werkseinstellungen zurück, siehe [Szenario 4](#_4-einen-controller-ersetzen).
-6. Prüfen Sie nach der Wiederherstellung in der [Diagnose](plugins/wago/diagnostics.md) auf veraltete Controller und auf die Zähler verworfener Nachrichten.
+3. Warten Sie auf Heartbeats. Die Controller behalten ihre akzeptierte Konfiguration, solange der Server ausfällt. Messwerte werden nicht gehalten: Ein unveränderter Messwert hat keinen Wert, bis der Controller ihn erneut veröffentlicht, innerhalb von etwa 30 s plus dem Abfrageintervall des Geräts ([Veröffentlichungstakt](plugins/wago/measurement-contract.md#veröffentlichungsrhythmus)).
+4. Vergleichen Sie den **Verlauf · WAGO** jedes Controllers mit dem, was auf ihm läuft. Wenden Sie nichts an, solange beides nicht abweicht.
+5. Ein Controller, dessen gespeicherter Zugang sich nicht lesen lässt: SSH lehnt dort Passwörter ab. Setzen Sie den Controller daher auf Werkseinstellungen zurück und wählen Sie dann **Erneut einrichten**.
+6. Prüfen Sie auf veraltete Controller und auf [verworfene Nachrichten](plugins/wago/diagnostics.md#verworfene-nachrichten).
 
-Vorhandenes Verfahren: [Wiederherstellung der Laufzeit](plugins/wago/cc100-runtime.md#wiederherstellung) (Container-Absturz, Neustart, ungültige Konfiguration).
+Vorhandenes Verfahren: [Wiederherstellung der Laufzeit](plugins/wago/cc100-runtime.md#wiederherstellung).
 
 ## 2. Kompromittierte Zugangsdaten
 
-**Wann:** Das Broker-Passwort, das Enrollment-Secret oder der SSH-Schlüssel eines Controllers ist möglicherweise offengelegt worden.
+**Wann:** Das MQTT-Passwort, das Enrollment-Secret oder der SSH-Schlüssel eines Controllers ist möglicherweise offengelegt worden.
 
-1. Rotieren Sie die Broker-Zugangsdaten des Controllers. Dafür gibt es in der Oberfläche keine Schaltfläche: Ein Ressourcenverwalter mit `resources.update` (Ressourcen bearbeiten) ruft `POST /api/wago/controllers/<id>/credentials/rotate` auf (`<id>` ist die numerische Attraccess-ID des Controllers) und übergibt den Body `{"confirm": true}` als ausdrückliche Zustimmung. Die Laufzeit muss `credential-rotation-v1` melden. Details: [Zugangsdaten-Rotation](plugins/wago/credential-rotation.md). Solange die ACL des Controllers nicht eingeschränkt ist (ATT-1057), können die offengelegten Zugangsdaten diesen Controller steuern und seine Konfiguration ersetzen ([Bedrohungsmodell](plugins/wago/threat-model.md#_2-mqtt-autorisierung)); rotieren Sie daher zuerst.
-2. Läuft die Rotation in ein Timeout, wiederholen Sie sie mit `{"confirm": true, "retry": true}`: Die gespeicherten Zugangsdaten und das Token werden wiederverwendet, der Broker wird nicht erneut rotiert.
-3. Meldet die Laufzeit die Fähigkeit nicht, aktualisieren Sie sie zuerst (Szenario 5). Eine von einer älteren Version beanspruchte Steuerung erhält das Nötige bei ihrer ersten Rotation über den verwalteten SSH-Zugang; dabei startet die Laufzeit einmal neu. Ohne verwalteten Zugang entfernen Sie die Steuerung und nehmen sie erneut in Betrieb; bricht das Entfernen ab, weil der verwaltete Zugang fehlt, verwenden Sie **Löschen erzwingen** (der CC100 muss dann eventuell auf Werkseinstellungen zurückgesetzt werden).
-4. Die Registrierungs-Zugangsdaten einer Einrichtung laufen nach 15 Minuten ab. **Einrichtung abbrechen** widerruft sie sofort.
-5. Ein offengelegter SSH-Verwaltungsschlüssel lässt sich nicht einzeln ersetzen: [Entfernen Sie den Controller](plugins/wago/cc100-runtime.md#einen-controller-entfernen) und richten Sie ihn erneut ein; dabei entsteht ein neuer Schlüssel.
-6. Rotieren Sie die Administrator-Zugangsdaten des Brokers selbst. Attraccess kann das nicht.
-7. Prüfen Sie den Audit-Verlauf: [Audit-Integration](plugins/wago/audit-integration.md).
-
-Das Bedrohungsmodell listet auf, was ein Angreifer mit den Zugangsdaten eines Controllers tun kann und was nicht:
-[Bedrohungsmodell](plugins/wago/threat-model.md#_2-mqtt-autorisierung).
+1. MQTT-Passwort: Öffnen Sie am Controller **Verbindung ändern** und speichern Sie mit demselben Server und derselben Adresse. Der Controller erhält ein neues Passwort und startet seine Software neu. Tun Sie das zuerst: Das offengelegte Login kann diesen Controller steuern und seine Konfiguration ersetzen ([Bedrohungsmodell](plugins/wago/threat-model.md#_2-mqtt-autorisierung)). Bei einem Controller, der **Erneut einrichten** benötigt, tun Sie stattdessen das.
+2. Prüfen Sie, ob ein Hinweis alte Logins nennt, und löschen Sie diese auf dem MQTT-Server.
+3. Enrollment-Secret: Es läuft nach 15 Minuten ab. **Einrichtung abbrechen** widerruft es sofort.
+4. SSH-Schlüssel: Wer ihn hat, hat Root-Zugriff auf diesen Controller. Wählen Sie **Erneut einrichten**: Das installiert einen neuen Schlüssel und löscht alle anderen SSH-Schlüssel von root. Schlüssel anderer Konten auf dem Controller bleiben: Prüfen Sie diese selbst.
+5. Rotieren Sie die Administrator-Zugangsdaten des Brokers selbst. Attraccess kann das nicht.
+6. Prüfen Sie den [Audit-Verlauf](plugins/wago/audit-integration.md).
 
 ## 3. Broker-Ausfall
 
 **Wann:** Der MQTT-Broker ist ausgefallen, nicht erreichbar oder wurde ersetzt.
 
-1. Rechnen Sie damit, dass Befehle wie bei einem Offline-Controller in ein Timeout laufen, und dass jeder Ausgang seiner Trennungsrichtlinie folgt (`hold`, `immediate`, `watchdog`). Das sind Betriebskontrollen, keine Sicherheitskontrollen.
-2. Stellen Sie den Broker mit den **gleichen Konten und Topic-Richtlinien** wieder her. Controller und Server verbinden sich von selbst neu.
+1. Rechnen Sie damit, dass Befehle in ein Timeout laufen und jeder Ausgang seiner Einstellung bei Verbindungsverlust folgt (`hold`, `immediate`, `watchdog`). Das sind Betriebskontrollen, keine Sicherheitskontrollen.
+2. Stellen Sie den Broker mit den **gleichen Konten und Topic-Berechtigungen** wieder her. Controller und Server verbinden sich von selbst neu.
 3. Prüfen Sie die physischen Ausgänge, bevor Sie den normalen Betrieb wieder aufnehmen.
-4. Prüfen Sie den gehaltenen (retained) Zustand und den letzten Heartbeat in der [Diagnose](plugins/wago/diagnostics.md).
-5. Wurde der Broker ersetzt und seine Konten sind weg, können sich die Controller nicht authentifizieren. Registrieren Sie jeden neu (Szenario 4).
+4. Prüfen Sie den letzten Heartbeat.
+5. Wurde der Broker ersetzt und seine Konten sind weg, können sich die Controller nicht anmelden. Ziehen Sie jeden mit **Verbindung ändern** auf den neuen MQTT-Server um oder richten Sie ihn erneut ein.
 6. Setzen Sie die maximale Nachrichtengröße des Brokers auf 2 MiB. Siehe [Produktivbetrieb und Kompatibilität](plugins/wago/production-support.md#broker-einstellungen).
 
-Vorhandenes Verfahren: [Broker-Verlust](plugins/wago/cc100-runtime.md#brokerverlust).
+Vorhandenes Verfahren: [Brokerverlust](plugins/wago/cc100-runtime.md#brokerverlust).
 
 ## 4. Einen Controller ersetzen
 
 **Wann:** Ein CC100 ist ausgefallen oder wird gegen ein anderes Gerät getauscht.
 
-1. Notieren Sie Namen, Kanalzuordnung und Konfiguration des alten Controllers, **bevor** Sie ihn entfernen. Das Entfernen löscht seine Konfigurationsrevisionen.
-2. Sichern Sie angeschlossene Anlagen ab und [entfernen Sie dann den alten Controller](plugins/wago/cc100-runtime.md#einen-controller-entfernen). Ein erreichbares Gerät wird aufgeräumt: Laufzeitumgebung, Image, Zugangsdaten und verwalteter SSH-Zugang werden entfernt und das Werks-Root-Passwort wird wiederhergestellt; IP-Adresse und Docker bleiben. Ist das Gerät defekt oder nicht erreichbar, bricht das Entfernen ab; nutzen Sie dann **Löschen erzwingen**. Das widerruft seinen MQTT-Zugang und lässt das Gerät unangetastet (vor einer Wiederverwendung kann ein Zurücksetzen auf Werkseinstellungen nötig sein).
-3. Nehmen Sie den neuen CC100 mit dem geführten Ablauf in Betrieb. Das ist **destruktiv**: Es ersetzt die Software und deaktiviert CODESYS, und Attraccess erstellt keine Sicherungskopie von dem, was auf dem Gerät ist.
-4. Kopieren Sie die bisherige Kanalkonfiguration auf den neuen Controller und veröffentlichen Sie sie als neue Revision. Prüfen Sie vorher die Auswirkungen auf Flows.
-5. Lehnt der neue Controller die Konfiguration mit `configuration_limit_exceeded` ab, verkleinern Sie sie und veröffentlichen Sie eine neue Revision. Ein neuer oder zurückgesetzter Controller hat keine gespeicherte akzeptierte Konfiguration und prüft deshalb bei jeder empfangenen Revision die Konfigurationsgrenzen, auch bei einer gehaltenen (retained) Revision, die vor Einführung dieser Grenzen veröffentlicht wurde. Ein Controller, der diese Revision bereits ausführt, überspringt die Prüfung nur, weil Revision und Hash der gespeicherten entsprechen. Beispiel: Zwei eingebaute 879-3020-Zähler mit allen 131 aktivierten Messwerten überschreiten die Grenze von 256 aktivierten Kanälen; klicken Sie in den Einstellungen jedes Zählers auf **Nur empfohlene Messwerte** und veröffentlichen Sie erneut.
+1. Notieren Sie Namen, Kanalzuordnung und Konfiguration des alten Controllers, **bevor** Sie ihn entfernen. Das Entfernen löscht seinen Konfigurationsverlauf.
+2. Sichern Sie angeschlossene Anlagen ab und [entfernen Sie dann den alten Controller](plugins/wago/cc100-runtime.md#einen-controller-entfernen). Ein erreichbares Gerät wird aufgeräumt und erhält das Werks-Login zurück. Ist das Gerät defekt oder nicht erreichbar, wählen Sie trotzdem zuerst **Entfernen**. Ist das fehlgeschlagen, bietet die Karte zusätzlich **Löschen erzwingen** an; das widerruft seinen MQTT-Zugang und lässt das Gerät unangetastet (vor einer Wiederverwendung kann ein Zurücksetzen auf Werkseinstellungen nötig sein).
+3. [Richten Sie](plugins/wago/cc100-commissioning.md) den neuen CC100 ein. Das ist **destruktiv**: Es ersetzt die Software und deaktiviert CODESYS, und Attraccess erstellt keine Sicherungskopie von dem, was auf dem Gerät ist.
+4. Übertragen Sie die bisherige Kanalkonfiguration auf den neuen Controller und wenden Sie sie an. Prüfen Sie vorher die betroffenen Flows.
+5. Lehnt der neue Controller die Konfiguration mit `configuration_limit_exceeded` ab, verkleinern Sie sie und wenden Sie sie erneut an. Ein neuer oder zurückgesetzter Controller hat keine gespeicherte akzeptierte Konfiguration und prüft deshalb bei jeder empfangenen Konfiguration die Grenzen. Beispiel: Zwei eingebaute 879-3020-Zähler mit allen 131 aktivierten Messwerten überschreiten die Grenze von 256 aktivierten Kanälen; klicken Sie in den Einstellungen jedes Zählers auf **Nur empfohlene Messwerte** und wenden Sie erneut an.
 6. Aktualisieren Sie Flows, die auf den alten Controller verweisen.
 7. Prüfen Sie die physischen Ausgänge, bevor Sie den Controller wieder in Betrieb nehmen.
 
 ## 5. Laufzeit-Upgrade und Rollback
 
-**Wann:** Eine neue Laufzeitversion erscheint oder ein Controller meldet eine Software-Abweichung.
+**Wann:** Eine neue Laufzeitversion erscheint oder ein Update ist fehlgeschlagen.
 
-**Nach einem Server-Update, das eine neue Laufzeit mitbringt:** Verwaltete CC100 aktualisieren sich einmal automatisch. Die
-installierte Laufzeit arbeitet bis zur Umschaltung weiter; danach folgen die Ausgänge ihren Trennungsrichtlinien, bis die
-neue Laufzeit bestätigt ist (`runtime-update-gate-v1`). **Nicht verwaltete CC100** (von Hand installiert oder vor den
-verwalteten Updates registriert) werden erst aktualisiert, wenn jemand sie von Hand aktualisiert.
+Attraccess [aktualisiert Controller von selbst](plugins/wago/cc100-runtime.md#software-updates). Startet die neue Version nicht und meldet sie sich nicht, geht der Controller von selbst auf die alte Version zurück.
 
-1. Verwalteter Controller: Lassen Sie den Abgleich laufen oder beobachten Sie den Status **Software-Update**. Höchstens zwei Updates laufen gleichzeitig.
-2. Ein fehlgeschlagenes Update wird auf den aufbewahrten Vorgänger zurückgesetzt. Prüfen Sie die Karte **Controller** auf dem Tab **Einstellungen** des Controllers auf den klassifizierten Grund.
-3. Von der Umschaltung bis zur Bestätigung des neuen Images durch den Server werden Befehle abgelehnt, und die Ausgänge folgen ihren Trennungsrichtlinien; fehlgeschlagene Abschaltungen halten die Bereitschaft auf „false“ und werden wiederholt.
-4. Nicht verwalteter Controller: Entfernen Sie ihn und nehmen Sie ihn mit dem geführten Ablauf erneut in Betrieb (er wird nicht automatisch migriert).
-5. Setzen Sie eine Konfiguration zurück, indem Sie den vorherigen Snapshot als neue Revision veröffentlichen. Bearbeiten Sie niemals `state.json`.
-6. Gemischte Versionen: Eine ältere Laufzeit arbeitet weiter mit einem neueren Server und umgekehrt; Verwerfungszähler erscheinen nur für Laufzeiten, die `bounded-messages-v1` melden.
-7. Aktualisieren Sie Laufzeiten älter als `0.3.0`, bevor Sie sich auf Ablehnungsberichte verlassen. Sie veröffentlichen Ablehnungsberichte beliebiger Größe, und der Server ignoriert jede Controller-Nachricht über 64 KiB oder mit mehr als 8 Verschachtelungsebenen. Eine sehr große Ablehnung einer solchen Laufzeit führt dazu, dass die Revision als veröffentlicht ohne Ablehnung angezeigt wird.
-8. Führen Sie kein Downgrade von Server oder Laufzeit auf eine Version ohne Unterstützung für deaktivierte Kanäle (`enabled`) durch, solange ein Kanal deaktiviert ist: Diese lehnt die gespeicherte Konfiguration ab („persisted configuration is invalid“). Veröffentlichen Sie vor einem Downgrade eine Revision, in der alle Kanäle aktiviert sind, zum Beispiel indem Sie auf eine Revision von vor der Deaktivierung von Messwerten zurücksetzen.
+1. Beobachten Sie den Software-Status in der Karte **Controller**. Höchstens zwei Updates laufen gleichzeitig.
+2. Prüfen Sie nach einem fehlgeschlagenen Update den Grund und ob bestätigt ist, dass die alte Version läuft. Konnte der Controller nicht zur alten Version zurückkehren, versucht er es bei seinem nächsten Start erneut: Schalten Sie ihn aus und wieder ein. Wählen Sie dann **Erneut versuchen** oder **Erneut einrichten**.
+3. Ein Controller, der **Erneut einrichten** benötigt, wird erst danach wieder aktualisiert.
+4. Um zu einer früheren Konfiguration zurückzukehren, wählen Sie im Verlauf **Wiederherstellen** und dann **Auf Controller anwenden**. Bearbeiten Sie niemals `state.json`.
+5. Gemischte Versionen: Eine ältere Laufzeit arbeitet weiter mit einem neueren Server und umgekehrt; Zähler verworfener Nachrichten erscheinen nur für Laufzeiten, die `bounded-messages-v1` melden.
+6. Laufzeiten älter als `0.3.0` veröffentlichen Ablehnungsberichte beliebiger Größe, und der Server ignoriert jede Controller-Nachricht über 64 KiB oder mit mehr als 8 Verschachtelungsebenen. Aktualisieren Sie einen solchen Controller, bevor Sie sich auf Ablehnungsberichte verlassen.
+7. Führen Sie kein Downgrade von Server oder Laufzeit auf eine Version ohne Unterstützung für deaktivierte Kanäle durch, solange ein Kanal deaktiviert ist: Diese lehnt die gespeicherte Konfiguration ab („persisted configuration is invalid“). Wenden Sie vor einem Downgrade eine Konfiguration an, in der alle Kanäle aktiviert sind.
 
 ## 6. Disaster Recovery
 
 **Wann:** Server, Broker und möglicherweise Controller gehen gemeinsam verloren.
 
 1. Bauen Sie in dieser Reihenfolge neu auf: Broker, Attraccess-Server (Datenbank und Speicherverzeichnis mit dem ursprünglichen Hauptgeheimnis wiederherstellen), dann Controller.
-2. Legen Sie die Broker-Konten und Topic-Richtlinien neu an. Ohne sie können sich Controller nicht authentifizieren; legen Sie sie über die Zugangsdaten-Rotation neu an, wenn der Controller erreichbar ist, andernfalls registrieren Sie ihn neu.
-3. Controller, die noch laufen, behalten ihre akzeptierte Konfiguration und wenden ihre Trennungsrichtlinie an, solange der Broker fehlt.
+2. Legen Sie die Broker-Konten und Topic-Berechtigungen neu an. Ohne sie können sich Controller nicht anmelden: Ziehen Sie sie mit **Verbindung ändern** um, wenn Attraccess sie erreicht, andernfalls richten Sie sie erneut ein.
+3. Controller, die noch laufen, behalten ihre akzeptierte Konfiguration und wenden ihre Einstellungen bei Verbindungsverlust an, solange der Broker fehlt.
 4. Ersetzen Sie einen verlorenen Controller (Szenario 4). Seine bisherige Workload lässt sich nicht wiederherstellen.
 5. Prüfen Sie vor der Wiederaufnahme des Betriebs jeden Ausgang und die angeschlossenen Anlagen.

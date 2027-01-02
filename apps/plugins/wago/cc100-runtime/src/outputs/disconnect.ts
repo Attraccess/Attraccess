@@ -39,7 +39,7 @@ export abstract class OutputDisconnectPolicies {
 
   protected abstract cancelFeedbackChecks(): void;
 
-  protected abstract finishPulses(): Promise<boolean>;
+  abstract finishPulses(): Promise<boolean>;
 
   protected abstract ignoreRejection(callback: () => Promise<unknown>): void;
 
@@ -98,22 +98,6 @@ export abstract class OutputDisconnectPolicies {
     if (stateSaveFailed) await this.options.saveState();
     else if (timed) await this.options.saveState().catch(() => undefined);
     return this.pendingShutoffs.size === 0;
-  }
-
-  /**
-   * A confirmed runtime update stops this process: pulses end now (their timers would not survive it), manual
-   * ownership and feedback checks end, and every output takes its disconnect value. False while a shutoff is
-   * outstanding.
-   */
-  async applySwitchOver(): Promise<boolean> {
-    this.cancelFeedbackChecks();
-    const state = this.options.getState();
-    const owned = Boolean(state.manualOutputChannelIds?.length);
-    state.manualOutputChannelIds = [];
-    const pulsesFinished = await this.finishPulses();
-    const applied = await this.applyDisconnectPolicies(false);
-    if (owned) await this.options.saveState();
-    return pulsesFinished && applied;
   }
 
   /**

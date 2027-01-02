@@ -10,6 +10,13 @@ import {
   type Transport,
   type ValidationError,
 } from './types';
+export type RuntimeReadiness = {
+  connected: boolean;
+  configurationAccepted: boolean;
+  hardwareAvailable: boolean;
+  ready: boolean;
+};
+
 export abstract class RuntimeContext {
   protected state: RuntimeState = { outputs: {}, commandIds: [], commandExpiries: {} };
 
@@ -19,15 +26,16 @@ export abstract class RuntimeContext {
 
   protected configurationPending = false;
 
-  /** The server has not confirmed the running image yet, or it requires another one: no commands, config or polling. */
-  protected runtimeUpdateRequired: boolean;
+  /** Set once the controller is being removed: its outputs stay off and the link policies no longer apply. */
+  protected decommissioning = false;
 
-  /** The server requires another image: this process is about to be replaced. */
-  protected runtimeImageMismatch = false;
-
+  /** A shutoff failed while the link was down and is still outstanding. */
   protected runtimeFailsafePending = false;
 
-  protected runtimePolicyToken = randomUUID();
+  /** No commands, configurations or polling: an output may not be in its safe state, or the controller is removed. */
+  protected get workBlocked(): boolean {
+    return this.decommissioning || this.runtimeFailsafePending;
+  }
 
   protected measurementsPending = false;
 
@@ -60,10 +68,6 @@ export abstract class RuntimeContext {
   protected heartbeatPublication?: Promise<void>;
 
   protected heartbeatRefreshRequested = false;
-
-  protected credentialUpdates = Promise.resolve();
-
-  protected credentialRotationSubscribed = false;
 
   protected sequence = 0;
 
@@ -110,22 +114,18 @@ export abstract class RuntimeContext {
       prefix: string;
       pairingCode: string;
       enrollmentSecret?: string;
-      /** Docker config identity supplied by the root-owned launch transaction. */
-      runtimeImageId?: string;
       store: StateStore;
       transport: Transport;
       device: DeviceAdapter;
-      reconnectCredentials?: (credentials: DiscoveryClaim) => Promise<void>;
       /** Shared with the transport owner, which counts the connections and registers each one's last will. */
       connectionIdentity?: ConnectionIdentity;
       /** Observes every evaluated readiness, including unchanged/unpublished ones. */
-      onReadiness?: (readiness: { connected: boolean; configurationAccepted: boolean; ready: boolean }) => void;
+      onReadiness?: (readiness: RuntimeReadiness) => void;
+      /** The broker acknowledged a heartbeat. */
+      onHeartbeat?: () => void;
     },
   ) {
     this.streamId = options.connectionIdentity?.streamId ?? randomUUID();
-    this.runtimeUpdateRequired = options.runtimeImageId !== undefined;
-    if (options.runtimeImageId !== undefined && !/^sha256:[a-f0-9]{64}$/.test(options.runtimeImageId))
-      throw new Error('Invalid runtime image identity');
     this.outputs = new OutputController({
       device: options.device,
       getSnapshot: () => this.state.accepted?.snapshot,
@@ -133,7 +133,7 @@ export abstract class RuntimeContext {
       saveState: () => this.saveState(),
       publishState: () => this.requestStatePublication(),
       publishFault: (channelId, error) => this.publishFault(channelId, error),
-      feedbackEnabled: () => !this.runtimeUpdateRequired && !this.runtimeFailsafePending,
+      feedbackEnabled: () => !this.workBlocked,
     });
   }
   /**
@@ -149,11 +149,6 @@ export abstract class RuntimeContext {
 
   abstract start(activateConnectionHandling?: () => Promise<void>): Promise<void>;
   abstract receiveClaim(credentials: DiscoveryClaim): Promise<void>;
-  abstract retryCredentialRotationSubscription(): Promise<void>;
-  abstract receiveCredentialRotation(payload: Buffer): Promise<void>;
-  protected abstract credentialRotationExpiry(input: Record<string, unknown>): number | undefined;
-  abstract acknowledgeCredentialRotation(authenticated: DiscoveryClaim): Promise<void>;
-  protected abstract credentialRotationTopic(): string;
   abstract receiveDiscoveryClaim(payload: Buffer): Promise<DiscoveryClaim | undefined>;
   abstract publishDiscoveryAnnouncement(sequence?: number): Promise<void>;
   abstract discoveryClaimTopic(): string;

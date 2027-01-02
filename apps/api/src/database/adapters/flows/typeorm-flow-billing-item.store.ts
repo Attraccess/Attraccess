@@ -1,7 +1,7 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { InjectDataSource } from '@nestjs/typeorm';
-import { DataSource, EntityManager } from 'typeorm';
-import { BillingTransaction, BillingTransactionItem } from '@attraccess/database-entities';
+import { DataSource, EntityManager, IsNull } from 'typeorm';
+import { BillingTransaction, BillingTransactionItem, ResourceUsage } from '@attraccess/database-entities';
 import { BillingTransactionStatus } from '@attraccess/application-models';
 import type { TransactionContext } from '../../transaction-context';
 import { ScopedUnitOfWork, UNIT_OF_WORK } from '../../unit-of-work';
@@ -32,7 +32,7 @@ export class TypeOrmFlowBillingItemStore implements FlowBillingItemStore {
         status: BillingTransactionStatus.Pending,
       },
     });
-    if (!billingTransaction) return false;
+    if (!billingTransaction) return this.isRunningWithoutBill(manager, usage.usageId);
 
     const { quantity, ...identity } = item;
     const dedupData = { billingTransactionId: billingTransaction.id, ...identity };
@@ -43,5 +43,14 @@ export class TypeOrmFlowBillingItemStore implements FlowBillingItemStore {
       await manager.save(BillingTransactionItem, { ...dedupData, quantity });
     }
     return true;
+  }
+
+  /**
+   * A running session without any bill started while billing was missing: it takes no billing items. One that ended
+   * says nothing: a free part loses its bill when it is settled, and the item belongs to the part after it.
+   */
+  private async isRunningWithoutBill(manager: EntityManager, usageId: number): Promise<boolean> {
+    const isRunning = await manager.existsBy(ResourceUsage, { id: usageId, endTime: IsNull() });
+    return isRunning && !(await manager.existsBy(BillingTransaction, { resourceUsageId: usageId }));
   }
 }

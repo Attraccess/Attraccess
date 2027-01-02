@@ -10,6 +10,7 @@ import {
 import { IntroductionHistoryAction, ResourceType, ResourceUsageAction } from '@attraccess/application-models';
 import type { DataSource } from 'typeorm';
 import { UsageStatisticsService } from '../../../analytics/usage-statistics/usage-statistics.service';
+import { licenseStub } from '../../../license/license-stub.test-fixture';
 import { closeTestDataSource, createTestDataSource } from '../../../test-utils/test-database';
 import { TypeOrmUsageStatisticsReader } from './typeorm-usage-statistics-reader';
 
@@ -62,7 +63,7 @@ describe('usage statistics on real PostgreSQL', () => {
       source.getRepository(User),
       source.getRepository(Resource),
     );
-    service = new UsageStatisticsService(reader);
+    service = new UsageStatisticsService(reader, licenseStub().service);
     await source.getRepository(User).save([
       { username: 'alice', email: 'alice@example.test', firstName: 'Alice', lastName: 'A' },
       { username: 'bob', email: 'bob@example.test' },

@@ -38,7 +38,7 @@ describe('WAGO storage version 4: CC100 variants (postgres)', () => {
     (await db.connect()).contexts('wago', storage).storage.open(plugin.storage as never) as never as Tables;
 
   it('backfills existing controllers and sessions with 751-9301 and leaves new rows unknown', async () => {
-    expect(head.migrations.at(-1)?.version).toBe(5);
+    expect(head.migrations.at(-1)?.version).toBe(6);
     await db.engine.migrate(version3);
     const before = await tablesOf(version3);
     const written = new Map<string, Row>();
@@ -50,13 +50,24 @@ describe('WAGO storage version 4: CC100 variants (postgres)', () => {
     const session = written.get('commissioningSessions') as Row;
     expect(controller).not.toHaveProperty('controllerModel');
 
-    expect(await db.engine.migrate(head)).toEqual({ pending: [4, 5], adopt: false });
+    expect(await db.engine.migrate(head)).toEqual({ pending: [4, 5, 6], adopt: false });
 
     const after = await tablesOf(head);
     expect(await after.controllers.find()).toEqual([{ ...controller, controllerModel: '751-9301' }]);
+    // Version 6 drops these; everything else of the session survives.
+    const dropped = [
+      'auditLog',
+      'codesysState',
+      'dockerProvisionState',
+      'failureReason',
+      'platformReport',
+      'progressDetail',
+      'progressPercent',
+    ];
+    const kept = Object.fromEntries(Object.entries(session).filter(([column]) => !dropped.includes(column)));
     expect(await after.commissioningSessions.find()).toEqual([
       {
-        ...session,
+        ...kept,
         controllerModel: '751-9301',
         hostKeyType: null,
         setupKey: null,
@@ -69,7 +80,7 @@ describe('WAGO storage version 4: CC100 variants (postgres)', () => {
     ]);
 
     const fresh = await after.commissioningSessions.insert({
-      ...session,
+      ...kept,
       id: undefined,
       hardwareId: 'cc100-new',
       controllerModel: null,

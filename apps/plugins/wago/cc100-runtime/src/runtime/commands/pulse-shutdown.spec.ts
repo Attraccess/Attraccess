@@ -215,4 +215,41 @@ describe('WagoRuntime', () => {
       jest.useRealTimers();
     }
   });
+
+  describe('when the process stops', () => {
+    // `hold` leaves the output alone when the link goes down: only the end of the pulse switches it off.
+    const snapshot: Snapshot = {
+      ...pulsedSnapshot,
+      logicalChannels: [
+        { ...pulsedSnapshot.logicalChannels[0], disconnectPolicy: { mode: 'hold' }, pulse: { durationMs: 60_000 } },
+      ],
+    };
+    beforeEach(async () => {
+      await transport.send(desired, { protocolVersion: 1, revision: 1, contentHash: hash(snapshot), snapshot });
+      await transport.send(commands, validCommand({ action: 'pulse' }));
+      expect(device.values.get('751-9301:0')).toBe(true);
+    });
+
+    it.each([
+      ['does not answer', () => new Promise<void>(() => undefined)],
+      ['refuses', () => Promise.reject(new Error('MQTT connection unavailable'))],
+    ])('ends a running pulse although the broker %s', async (_case, answer) => {
+      const publish = jest.spyOn(transport, 'publish').mockImplementation(answer);
+      await runtime.shutdown();
+      expect(device.values.get('751-9301:0')).toBe(false);
+      await new Promise((resolve) => setImmediate(resolve));
+      expect(publish).toHaveBeenCalledWith(expect.stringMatching(/\/state$/), expect.anything(), expect.anything());
+    });
+
+    it('waits for the end of the pulse although the disconnect policies failed', async () => {
+      const write = device.write.bind(device);
+      jest.spyOn(device, 'write').mockImplementation(async (...args) => {
+        await new Promise((resolve) => setTimeout(resolve, 20));
+        await write(...args);
+      });
+      jest.spyOn(runtime, 'setConnected').mockRejectedValue(new Error('read-only state volume'));
+      await expect(runtime.shutdown()).rejects.toThrow('read-only state volume');
+      expect(device.values.get('751-9301:0')).toBe(false);
+    });
+  });
 });

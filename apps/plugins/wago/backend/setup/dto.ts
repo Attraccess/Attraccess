@@ -26,6 +26,12 @@ export class WagoSetupLoginDto {
   @IsInt()
   @Min(1)
   mqttServerId?: number;
+
+  @ApiPropertyOptional({ type: Number, description: 'A registered controller that is set up again' })
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  controllerId?: number;
 }
 
 export class WagoSetupStartDto extends WagoSetupLoginDto {

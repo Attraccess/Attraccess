@@ -299,6 +299,7 @@ export class UsageSessionEnds {
         prepared.attempt.transitionTime,
         plan && isEndedByPerson(options) ? new Date(Date.now() + METER_RETRY_WINDOW_MS) : undefined,
       );
+      const billing = await this.lifecycle.isBillingAvailable(); // before the transaction
       const writeEnd = async (scope: TransactionScope, despitePlan: typeof plan) => {
         const attempt = await this.lifecycle.getLifecycleAttempt(scope, attemptId, resourceId);
         await this.lifecycle.applyLifecycleDrafts(scope, attempt);
@@ -307,6 +308,7 @@ export class UsageSessionEnds {
           prepared.activeSession.id,
           prepared.updateData,
           final,
+          billing,
           'Usage session changed while ending',
         );
         chargeTransactionId = settled.chargeTransactionId;
@@ -414,10 +416,8 @@ export class UsageSessionEnds {
       );
     } catch (error) {
       if (error instanceof SessionNoLongerDueError) return null;
-      // A manual stop that won the race leaves nothing to report.
       if (!(await this.findEndableSession(resourceId, usageId))) return null;
-      // Neither does a project change of the session that is under way and held this end up: the next run ends what
-      // it leaves running. Other failures are still reported.
+      // Nor does a manual stop that won the race, or a project change that held this end up (the next run ends the rest).
       if (heldUpByChange(error) && (await this.lifecycle.sessions.isSessionBeingSwitched(usageId))) return null;
       throw error;
     }

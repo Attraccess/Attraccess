@@ -9,6 +9,7 @@ import {
 import { Trash2 } from 'lucide-react';
 import type { ApiTokenSortField } from '@attraccess/react-query-client';
 import type { ApiToken } from './index';
+import { useShownPermissions } from '../../../components/permissionPicker/useShownPermissions';
 import en from './en.json';
 import de from './de.json';
 
@@ -23,9 +24,14 @@ export function useApiTokenColumns({
   onRevoke,
 }: ApiTokenColumnsOptions): ServerDataTableColumn<ApiToken, `${ApiTokenSortField}`>[] {
   const { t } = useTranslations({ en, de });
+  const isShown = useShownPermissions();
   return [
     { id: 'name', header: t('columns.name'), isRowHeader: true, sortable: true, cell: (token) => token.name },
-    { id: 'permissions', header: t('columns.permissions'), cell: (token) => token.permissionKeys.join(', ') },
+    {
+      id: 'permissions',
+      header: t('columns.permissions'),
+      cell: (token) => token.permissionKeys.filter(isShown).join(', '),
+    },
     {
       id: 'lastUsedAt',
       header: t('columns.lastUsed'),

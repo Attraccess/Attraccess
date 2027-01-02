@@ -1,8 +1,7 @@
-import type { WagoDiagnostics } from '../../diagnostics-types';
 import { controllerAttention } from './attention';
+import type { FlowReference as Reference } from './flow-references';
 
 type Diagnostics = Parameters<typeof controllerAttention>[0];
-type Reference = WagoDiagnostics['references'][number];
 
 const diagnostics = (changes: object = {}) =>
   ({

@@ -1,38 +1,19 @@
-import { Button, useTranslations } from '@attraccess/plugins-frontend-ui';
+import { useTranslations } from '@attraccess/plugins-frontend-ui';
 import en from './loginForm.en.json';
 import de from './loginForm.de.json';
 
-interface LoginFormHeaderProps {
-  onNeedsAccount: (() => void) | null;
-  isLocalSignupEnabled: boolean;
-}
-
-export function LoginFormHeader(props: Readonly<LoginFormHeaderProps>) {
-  const { onNeedsAccount, isLocalSignupEnabled } = props;
+/** The one heading of the sign-in page; in the two-factor step it says so, and who is signing in. */
+export function LoginFormHeader({ signingInAs }: Readonly<{ signingInAs?: string }>) {
   const { t } = useTranslations({ en, de });
 
+  if (signingInAs === undefined) return <h1 className="text-3xl font-bold">{t('title')}</h1>;
+
   return (
-    <div>
-      <h1 className="text-3xl font-bold">{t('title')}</h1>
-      {onNeedsAccount && (
-        // Invisible rather than absent while the setting is unknown: the row wraps on narrow screens, and the form
-        // must not move when the answer arrives.
-        <p
-          className={`mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-gray-600 dark:text-gray-300 ${
-            isLocalSignupEnabled ? '' : 'invisible'
-          }`}
-          aria-hidden={!isLocalSignupEnabled}
-        >
-          <span>{t('noAccount')}</span>
-          <Button
-            variant="secondary"
-            onPress={onNeedsAccount}
-            data-cy={isLocalSignupEnabled ? 'login-form-sign-up-button' : undefined}
-          >
-            {t('signUpButton')}
-          </Button>
-        </p>
-      )}
+    <div className="space-y-2">
+      <h1 className="text-3xl font-bold">{t('twoFactorTitle')}</h1>
+      <p className="text-muted">
+        {t('signingInAs')} <strong className="wrap-anywhere">{signingInAs}</strong>
+      </p>
     </div>
   );
 }

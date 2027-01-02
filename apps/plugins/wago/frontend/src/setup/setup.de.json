@@ -154,7 +154,7 @@
       "already-set-up": {
         "title": "Diese Steuerung ist bereits eingerichtet",
         "what": "Attraccess verwaltet die Steuerung unter dieser Adresse bereits.",
-        "fix": "Wenn sich ihre Adresse geändert hat, tragen Sie die neue Adresse in den Einstellungen der Steuerung ein. Um sie neu einzurichten, entfernen Sie sie zuerst aus Attraccess."
+        "fix": "Wenn sich ihre Adresse geändert hat, tragen Sie die neue Adresse in den Einstellungen der Steuerung ein. Um sie neu einzurichten, verwenden Sie dort „Erneut einrichten“."
       },
       "controller-changed": {
         "title": "Unter dieser Adresse antwortet eine andere Steuerung",

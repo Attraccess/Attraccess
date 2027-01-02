@@ -88,9 +88,8 @@ export default [
   { name: 'users-list', path: '/users' },
   {
     name: 'users-register',
-    path: '/',
+    path: '/register',
     as: null,
-    run: (page, { t }) => button(page, t('Konto erstellen', 'Create an account')).click(),
   },
   {
     name: 'users-invite',

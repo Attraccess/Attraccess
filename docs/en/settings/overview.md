@@ -12,7 +12,8 @@ You see only the sections you may open. Most need the permission **Manage System
 
 | Section                  | What you do there                                                                                                                                                            |
 | ------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **General**              | Addresses, language, [upload size](#address-uploads-and-image-cache), [license](#license), [who sees machines](#machine-list-visibility) and their use                       |
+| **General**              | Addresses, language, [upload size](#address-uploads-and-image-cache), [who sees machines](#machine-list-visibility) and their use                                            |
+| **License**              | [License keys, modules and the license server](#license)                                                                                                                     |
 | **Email**                | Connect a [mail server](setup/smtp-email.md) and edit the [email templates](setup/email-templates.md)                                                                        |
 | **Messaging**            | [Message limits](#messaging-limits-and-push-keys) and the keys for push notifications                                                                                        |
 | **About**                | Version, available update and key figures of this instance                                                                                                                   |
@@ -28,7 +29,7 @@ You see only the sections you may open. Most need the permission **Manage System
 Plugins can add sections of their own with the name of the plugin, for example **Matter**, **Shelly** or **WAGO**. There you find what concerns the whole plugin. Its devices are on the [device pages](devices/overview.md#the-device-page).
 
 > [!TIP]
-> A change waits until you press **Save** in the bar at the bottom of the page. A few things, such as the license, apply at once.
+> A change waits until you press **Save** in the bar at the bottom of the page. A few things, such as license keys and modules, apply at once.
 
 ## Application Settings
 
@@ -57,7 +58,32 @@ Only what Attraccess needs before it can open its database, and a few technical 
 
 ## License
 
+Open **Settings → License** for the license keys, the modules in use and the license server.
+
 Private hobby users and small non-profit organizations that meet the [conditions](getting-started/overview.md#licensing) use the free license. Everyone else, please contact us: [contact@attraccess.com](mailto:contact@attraccess.com).
+
+### Modules
+
+The **Modules** list has one switch for every module your license includes. Switch off what you do not use. A change applies at once, for everyone. Only a plugin module needs a restart of the server, which happens by itself. Before a module is switched off, Attraccess says what stops.
+
+A module that is missing behaves as if it had never existed. This is the same whether you switched it off, your license does not include it, the license expired or is not valid, or there is no key:
+
+- Its menu entries, pages, tabs, columns, permissions and email templates disappear, in the web interface and on the readers.
+- It blocks nothing and does nothing new.
+- Its data stays in the database and applies again when the module returns.
+
+| Module          | While it is missing                                                                                                                                                                                                                                              |
+| --------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Billing**     | Nothing is charged and no balance is checked. A session is only charged if billing was there when it started and when it ended; nothing is charged later. A [top-up](billing/overview.md) already started at SumUp is still credited.                            |
+| **Maintenance** | Resources in maintenance can be used, **including ones blocked because they are unsafe**. No schedule starts a maintenance. The [machine health](resources/overview.md) is separate and keeps working; its permission is then called **Manage resource health**. |
+| **SSO**         | Nobody can sign in with SSO. Linked people can use **Forgot password?** and sign in with a password. Disable accounts that must not get in. When SSO returns, the link applies again and the password sign-in is refused.                                        |
+| **Attractap**   | Readers are disconnected. Their pairing and the cards are kept, and they work again without pairing.                                                                                                                                                             |
+| **SCADA**       | The live feed stops.                                                                                                                                                                                                                                             |
+| **Balena**      | The Balena page with the reboot and shut down buttons disappears. The module only exists on balena devices.                                                                                                                                                      |
+| **Plugins**     | The plugin of the module (for example WAGO or Reservations) is unloaded with a restart of the server. Its data is kept.                                                                                                                                          |
+
+> [!WARNING]
+> An expired license has the same effects as a switched-off module. Resources in maintenance become usable, and SSO-linked people can set a password.
 
 ### License server
 

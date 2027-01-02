@@ -5,7 +5,7 @@ import { type Snapshot } from '../types';
 export abstract class RuntimeModbusOutputPolling extends RuntimeMeasurements {
   /** One acquisition per bus, across at most the 64 validated connections. */
   async pollModbusOutputs(): Promise<void> {
-    if (this.runtimeUpdateRequired || this.runtimeFailsafePending) return;
+    if (this.workBlocked) return;
     const accepted = this.state.accepted;
     const readOutput = this.options.device.readOutput?.bind(this.options.device);
     if (!this.connected || !accepted || !readOutput) return;

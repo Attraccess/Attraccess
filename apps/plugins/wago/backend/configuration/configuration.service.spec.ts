@@ -1,10 +1,7 @@
-import { configurationHash } from './model';
 import { revisionRow } from '../rows.test-utils';
 import type { WagoStorage } from '../storage';
 import { controller, createWagoServiceFixture } from '../wago-service.test-fixture';
 import { WagoService } from '../controllers/service';
-import { CHANNEL_ENABLED_CAPABILITY } from '../../shared/capabilities';
-import { CHANNEL_ENABLED_UNSUPPORTED_MESSAGE } from './channel-enabled';
 
 describe('WagoService configuration and commands', () => {
   const services: WagoService[] = [];
@@ -42,44 +39,6 @@ describe('WagoService configuration and commands', () => {
     await tables.configurationDrafts.delete({ controllerId: 1 });
     await tables.configurationDrafts.insert({ controllerId: 1, snapshot: '{}', updatedAt: 'now', ...draft } as never);
   }
-
-  it.each(['pending', 'rejected', 'published', 'applied'])(
-    'replays only published configuration when the latest revision is %s',
-    async (state) => {
-      const { context, service, tables } = await createService([{ ...controller(), trustState: 'claimed' }]);
-      await seedRevisions(tables, [{ revision: 1, state, snapshot: '{}' }]);
-      const image = `sha256:${'a'.repeat(64)}`;
-      await service.setRuntimePolicy(1, image, image, 'boot-token');
-      expect(context.mqtt.publish).toHaveBeenCalledTimes(['published', 'applied'].includes(state) ? 2 : 1);
-    },
-  );
-
-  it.each([
-    ['without', '["claim","heartbeat","configuration-v1"]', 1],
-    ['with', `["claim","heartbeat","configuration-v1","${CHANNEL_ENABLED_CAPABILITY}"]`, 2],
-  ])('replays disabled channels only to a runtime %s channel-enabled-v1', async (_name, capabilities, publishes) => {
-    const { context, service, tables } = await createService([
-      { ...controller(), trustState: 'claimed', capabilities },
-    ]);
-    await seedRevisions(tables, [
-      {
-        revision: 4,
-        state: 'applied',
-        contentHash: 'a'.repeat(64),
-        snapshot: JSON.stringify({ logicalChannels: [{ id: 'power', enabled: false }] }),
-      },
-    ]);
-    const image = `sha256:${'a'.repeat(64)}`;
-    await service.setRuntimePolicy(1, image, image, 'boot-token');
-    expect(context.mqtt.publish).toHaveBeenCalledTimes(publishes);
-    if (publishes === 1)
-      expect(context.logger.warn).toHaveBeenCalledWith(
-        `Not replaying WAGO configuration revision 4 to controller 1: ${CHANNEL_ENABLED_UNSUPPORTED_MESSAGE}`,
-      );
-    else expect(context.logger.warn).not.toHaveBeenCalled();
-    // The policy is still recorded, so the controller is not held in a runtime update.
-    expect(service.isRuntimeUpdateRequired(1)).toBe(false);
-  });
 
   it('consumes a pending acknowledgement rejection when command publication fails', async () => {
     const claimed = { ...controller(), trustState: 'claimed' as const };
@@ -121,12 +80,8 @@ describe('WagoService configuration and commands', () => {
     ]);
     (context.mqtt.publish as jest.Mock).mockImplementation(async () => {
       const command = JSON.parse((context.mqtt.publish as jest.Mock).mock.calls[0][2]) as { id: string };
-      const acknowledge = Reflect.get(service, 'onCommandAcknowledgement') as (
-        controllerId: number,
-        payload: Buffer,
-      ) => void;
-      acknowledge.call(
-        service,
+      const commands = service['commands'];
+      commands.acknowledge(
         claimed.id,
         Buffer.from(JSON.stringify({ id: command.id, status: 'rejected', error: 'command expired' })),
       );
@@ -157,13 +112,9 @@ describe('WagoService configuration and commands', () => {
     ]);
     (context.mqtt.publish as jest.Mock).mockImplementation(() => {
       const command = JSON.parse((context.mqtt.publish as jest.Mock).mock.calls[0][2]) as { id: string };
-      const acknowledge = Reflect.get(service, 'onCommandAcknowledgement') as (
-        controllerId: number,
-        payload: Buffer,
-      ) => void;
-      acknowledge.call(service, claimed.id, Buffer.from('null'));
-      acknowledge.call(
-        service,
+      const commands = service['commands'];
+      commands.acknowledge(claimed.id, Buffer.from('null'));
+      commands.acknowledge(
         claimed.id,
         Buffer.from(JSON.stringify({ id: command.id, status: 'rejected', error: 'command expired' })),
       );
@@ -197,13 +148,9 @@ describe('WagoService configuration and commands', () => {
         },
       ],
     });
-    await service.reviewDraft(claimed.id);
-    const revision = await service.publishDraft(claimed.id);
-
-    expect(revision).toMatchObject({
-      revision: 1,
-      state: 'published',
-      contentHash: expect.stringMatching(/^[a-f0-9]{64}$/),
+    await expect(service.applyDraft(claimed.id)).resolves.toMatchObject({
+      status: 'applied',
+      revision: { revision: 1, state: 'published', contentHash: expect.stringMatching(/^[a-f0-9]{64}$/) },
     });
     expect(context.mqtt.publish).toHaveBeenCalledWith(
       2,
@@ -220,11 +167,10 @@ describe('WagoService configuration and commands', () => {
     const snapshot = { version: 1, physicalPoints: [], logicalChannels: [] };
     await seedDraft(tables, {
       controllerId: claimed.id,
-      reviewedHash: configurationHash({ snapshot: JSON.stringify(snapshot), metadata: null }),
       snapshot: JSON.stringify(snapshot),
     });
 
-    await expect(service.publishDraft(claimed.id)).rejects.toThrow('configuration-v1');
+    await expect(service.applyDraft(claimed.id)).rejects.toThrow('configuration-v1');
   });
 
   it('records structured controller rejection without changing the published snapshot', async () => {
@@ -241,9 +187,7 @@ describe('WagoService configuration and commands', () => {
       reportedAt: null,
     };
     await seedRevisions(tables, [revision]);
-    const onConfigurationReported = (
-      Reflect.get(service, 'onConfigurationReported') as (controllerId: number, payload: Buffer) => Promise<void>
-    ).bind(service);
+    const onConfigurationReported = service['publications'].onConfigurationReported.bind(service['publications']);
 
     await onConfigurationReported(
       1,
@@ -269,9 +213,7 @@ describe('WagoService configuration and commands', () => {
       jest.spyOn(tables.configurationRevisions, method),
     );
     const report = { revision: 2, contentHash: 'a'.repeat(64), errors: [] };
-    const onConfigurationReported = (
-      Reflect.get(service, 'onConfigurationReported') as (controllerId: number, payload: Buffer) => Promise<void>
-    ).bind(service);
+    const onConfigurationReported = service['publications'].onConfigurationReported.bind(service['publications']);
     await onConfigurationReported(1, Buffer.from(JSON.stringify({ ...report, pad: 'x'.repeat(64 * 1024) })));
     await onConfigurationReported(
       1,
@@ -295,9 +237,7 @@ describe('WagoService configuration and commands', () => {
     };
     await seedRevisions(tables, [revision]);
     const writes = writesTo(tables.configurationRevisions);
-    const onConfigurationReported = (
-      Reflect.get(service, 'onConfigurationReported') as (controllerId: number, payload: Buffer) => Promise<void>
-    ).bind(service);
+    const onConfigurationReported = service['publications'].onConfigurationReported.bind(service['publications']);
 
     await onConfigurationReported(
       1,
@@ -316,9 +256,7 @@ describe('WagoService configuration and commands', () => {
 
   it('ignores controller rejections without field-level error details', async () => {
     const { context, service, tables } = await createService([{ ...controller(), trustState: 'claimed' as const }]);
-    const onConfigurationReported = (
-      Reflect.get(service, 'onConfigurationReported') as (controllerId: number, payload: Buffer) => Promise<void>
-    ).bind(service);
+    const onConfigurationReported = service['publications'].onConfigurationReported.bind(service['publications']);
 
     await onConfigurationReported(
       1,
@@ -344,12 +282,8 @@ describe('WagoService configuration and commands', () => {
     };
     await seedRevisions(tables, [revision]);
     const writes = writesTo(tables.configurationRevisions);
-    const withConfigurationLock = (
-      Reflect.get(service, 'withConfigurationLock') as <T>(id: number, operation: () => Promise<T>) => Promise<T>
-    ).bind(service);
-    const onConfigurationReported = (
-      Reflect.get(service, 'onConfigurationReported') as (controllerId: number, payload: Buffer) => Promise<void>
-    ).bind(service);
+    const withConfigurationLock = service['core'].configurationLocks.run.bind(service['core'].configurationLocks);
+    const onConfigurationReported = service['publications'].onConfigurationReported.bind(service['publications']);
     let releasePublish!: () => void;
     const publish = withConfigurationLock(1, () => new Promise<void>((resolve) => (releasePublish = resolve)));
     const report = onConfigurationReported(
@@ -370,10 +304,7 @@ describe('WagoService configuration and commands', () => {
     const { context, service } = await createService([first, second]);
     let releaseFirst!: () => void;
     const onConfigurationReported = jest
-      .spyOn(
-        service as unknown as { onConfigurationReported: WagoService['onConfigurationReported'] },
-        'onConfigurationReported',
-      )
+      .spyOn(service['publications'], 'onConfigurationReported')
       .mockImplementation((controllerId) =>
         controllerId === first.id ? new Promise<void>((resolve) => (releaseFirst = resolve)) : Promise.resolve(),
       );
@@ -407,15 +338,10 @@ describe('WagoService configuration and commands', () => {
     const { context, service } = await createService([claimed]);
     let releaseFirst!: () => void;
     const processed: Buffer[] = [];
-    jest
-      .spyOn(
-        service as unknown as { onConfigurationReported: WagoService['onConfigurationReported'] },
-        'onConfigurationReported',
-      )
-      .mockImplementation((_controllerId, payload) => {
-        processed.push(payload);
-        return processed.length === 1 ? new Promise<void>((resolve) => (releaseFirst = resolve)) : Promise.resolve();
-      });
+    jest.spyOn(service['publications'], 'onConfigurationReported').mockImplementation((_controllerId, payload) => {
+      processed.push(payload);
+      return processed.length === 1 ? new Promise<void>((resolve) => (releaseFirst = resolve)) : Promise.resolve();
+    });
 
     await service.onApplicationBootstrap();
 
@@ -442,15 +368,10 @@ describe('WagoService configuration and commands', () => {
     const { context, service } = await createService([claimed]);
     let releaseFirst!: () => void;
     const processed: Buffer[] = [];
-    jest
-      .spyOn(
-        service as unknown as { onConfigurationReported: WagoService['onConfigurationReported'] },
-        'onConfigurationReported',
-      )
-      .mockImplementation((_controllerId, payload) => {
-        processed.push(payload);
-        return processed.length === 1 ? new Promise<void>((resolve) => (releaseFirst = resolve)) : Promise.resolve();
-      });
+    jest.spyOn(service['publications'], 'onConfigurationReported').mockImplementation((_controllerId, payload) => {
+      processed.push(payload);
+      return processed.length === 1 ? new Promise<void>((resolve) => (releaseFirst = resolve)) : Promise.resolve();
+    });
 
     await service.onApplicationBootstrap();
 
@@ -489,15 +410,10 @@ describe('WagoService configuration and commands', () => {
     const { context, service } = await createService([claimed]);
     let releaseFirst!: () => void;
     const processed: Buffer[] = [];
-    jest
-      .spyOn(
-        service as unknown as { onConfigurationReported: WagoService['onConfigurationReported'] },
-        'onConfigurationReported',
-      )
-      .mockImplementation((_controllerId, payload) => {
-        processed.push(payload);
-        return processed.length === 1 ? new Promise<void>((resolve) => (releaseFirst = resolve)) : Promise.resolve();
-      });
+    jest.spyOn(service['publications'], 'onConfigurationReported').mockImplementation((_controllerId, payload) => {
+      processed.push(payload);
+      return processed.length === 1 ? new Promise<void>((resolve) => (releaseFirst = resolve)) : Promise.resolve();
+    });
 
     await service.onApplicationBootstrap();
 
@@ -548,6 +464,21 @@ describe('WagoService configuration and commands', () => {
     const [page] = (await service.revisionsFor(claimed.id)).revisions;
     expect(page).toMatchObject({ revision: 1, state: 'pending' });
     expect(page).not.toHaveProperty('snapshot');
+  });
+
+  it('marks the version the controller runs and adds the snapshot of rejected ones only', async () => {
+    const { service, tables } = await createService([{ ...controller(), trustState: 'claimed' }]);
+    await seedRevisions(tables, [
+      { revision: 1, state: 'applied' },
+      { revision: 2, state: 'applied' },
+      { revision: 3, state: 'rejected', snapshot: '{"rejected":true}' },
+    ]);
+    const { revisions } = await service.revisionsFor(1);
+    expect(revisions.map(({ revision, active, snapshot }) => ({ revision, active, snapshot }))).toEqual([
+      { revision: 3, active: false, snapshot: '{"rejected":true}' },
+      { revision: 2, active: true, snapshot: undefined },
+      { revision: 1, active: false, snapshot: undefined },
+    ]);
   });
 
   it('starts the editor from the last applied revision without creating a draft', async () => {

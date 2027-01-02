@@ -29,8 +29,6 @@ export type Dependencies = {
   claimedController: (id: number) => Promise<WagoControllerRow>;
   getSettings: () => Promise<{ operationalPrefix: string }>;
   appliedRevision: (controllerId: number) => Promise<WagoConfigurationRevision | null>;
-  onCommand?: (controllerId: number, channelId: string, id: string) => void;
-  onCommandFailure?: (id: string, status: 'dispatch-failed' | 'timeout') => void;
 };
 
 export type WagoCommandConfig = {
@@ -70,8 +68,6 @@ export class WagoCommandHandler {
   >();
 
   protected reject(id: string, error: Error): void {
-    if (error instanceof WagoCommandError && error.kind === 'acknowledgement-timeout')
-      this.dependencies.onCommandFailure?.(id, 'timeout');
     const pending = this.pending.get(id);
     if (!pending) return;
     this.pending.delete(id);
@@ -217,7 +213,6 @@ export class WagoCommandHandler {
       throw new WagoCommandError(`WAGO controller ${controllerId} has no MQTT server`, 'transport-dispatch');
     const settings = await this.dependencies.getSettings();
     const id = commandId;
-    this.dependencies.onCommand?.(controllerId, channelId, id);
     const command = JSON.stringify({
       id,
       expiresAt: new Date(Date.now() + acknowledgementTimeoutSeconds * 1000).toISOString(),
@@ -258,7 +253,6 @@ export class WagoCommandHandler {
       await Promise.race([sent, dispatchDeadline, acknowledgementFailure]);
     } catch (error) {
       if (isAcknowledgementFailure(error)) throw error.acknowledgementError;
-      this.dependencies.onCommandFailure?.(id, 'dispatch-failed');
       const dispatchError =
         error instanceof WagoCommandError
           ? error

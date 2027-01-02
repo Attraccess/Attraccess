@@ -1,0 +1,68 @@
+{
+  "software": {
+    "label": "Software",
+    "upToDate": "{{version}}, aktuell",
+    "updating": "Aktualisierung {{from}} → {{to}}",
+    "updatingHint": "Der Controller arbeitet weiter, bis die neue Version startet. Dann ist er einige Minuten nicht verfügbar.",
+    "unknown": "Unbekannt",
+    "failed": "{{version}}, Aktualisierung fehlgeschlagen"
+  },
+  "failure": {
+    "title": "Aktualisierung fehlgeschlagen",
+    "tryAgain": "Erneut versuchen",
+    "details": "Details für den Support",
+    "reasons": {
+      "prepare": "Die Aktualisierung konnte nicht vorbereitet werden.",
+      "start-failed": "Die neue Version ist nicht gestartet.",
+      "not-reported": "Die neue Version hat sich nicht gemeldet.",
+      "interrupted": "Die Aktualisierung wurde unterbrochen.",
+      "unconfirmed": "Der Controller war nach Beginn der Umstellung nicht erreichbar."
+    },
+    "restored": "Version {{version}} läuft wieder, und der Controller arbeitet.",
+    "restoredUnknownVersion": "Die vorherige Version läuft wieder, und der Controller arbeitet.",
+    "notRestored": "Es ist nicht bestätigt, welche Version läuft. Prüfen Sie den Controller.",
+    "time": "Zeitpunkt",
+    "versions": "Aktualisierung",
+    "reason": "Grund"
+  },
+  "connection": {
+    "label": "Verbindung",
+    "via": "{{address}} über „{{server}}“",
+    "unknown": "Unbekannt",
+    "changing": "Die Verbindung wird geändert…",
+    "change": "Verbindung ändern",
+    "address": "IP-Adresse",
+    "server": "MQTT-Server",
+    "restartNote": "Der Controller startet seine Software neu und ist einige Minuten nicht verfügbar.",
+    "save": "Speichern",
+    "failedTitle": "Verbindung nicht geändert",
+    "restored": "Der Controller konnte „{{target}}“ nicht erreichen. Er ist wieder mit „{{current}}“ verbunden.",
+    "notRestored": "Der Controller konnte „{{target}}“ nicht erreichen. Es ist nicht bestätigt, welchen MQTT-Server er jetzt verwendet. Prüfen Sie den Controller.",
+    "serversLoading": "Die MQTT-Server werden geladen…",
+    "serversFailed": "Die MQTT-Server konnten nicht geladen werden.",
+    "loginRestored": "Der Controller konnte sich nach der Änderung nicht bei „{{target}}“ anmelden. Er ist wieder damit verbunden.",
+    "loginNotRestored": "Der Controller konnte sich nach der Änderung nicht bei „{{target}}“ anmelden. Es ist nicht bestätigt, dass er wieder verbunden ist. Prüfen Sie den Controller.",
+    "interruptedRestored": "Die Änderung wurde unterbrochen, oder der Controller hat seine Software nicht gestartet. Er ist wieder mit „{{current}}“ verbunden.",
+    "interruptedNotRestored": "Die Änderung wurde unterbrochen, oder der Controller hat seine Software nicht gestartet. Es ist nicht bestätigt, welchen MQTT-Server er jetzt verwendet. Prüfen Sie den Controller."
+  },
+  "leftover": {
+    "title": "MQTT-Anmeldungen von Hand löschen",
+    "item": "„{{username}}“ auf „{{server}}“",
+    "hint": "Jede Anmeldung funktioniert auf dem MQTT-Server weiter, bis Sie sie löschen."
+  },
+  "setupRequired": {
+    "title": "Erneut einrichten",
+    "description": "Dieser Controller muss erneut eingerichtet werden, bevor Attraccess ihn aktualisieren oder seine Verbindung ändern kann. Name, Konfiguration und Flows bleiben erhalten."
+  },
+  "setUpAgain": "Erneut einrichten",
+  "password": {
+    "show": "Root-Passwort anzeigen",
+    "title": "Root-Passwort anzeigen?",
+    "message": "Das wird im Audit-Protokoll festgehalten.",
+    "label": "Root-Passwort",
+    "hide": "Root-Passwort ausblenden",
+    "failed": "Das Root-Passwort konnte nicht angezeigt werden."
+  },
+  "unavailable": "Software- und Verbindungsstatus nicht verfügbar",
+  "loading": "Software- und Verbindungsstatus werden geladen…"
+}

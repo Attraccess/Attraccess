@@ -217,6 +217,12 @@ export function AttractapSerialCommProvider({ children }: PropsWithChildren) {
     return apiStatus;
   }, [sendAuthedCommand]);
 
+  const refreshStatus = useCallback(async () => {
+    const networkStatus = await sendAuthedCommand<NetworkStatusData>('network.status.get', {});
+    const apiStatus = await sendAuthedCommand<ApiStatusData>('api.status.get', {});
+    setConfiguration((current) => ({ wifiNetworks: current?.wifiNetworks ?? [], networkStatus, apiStatus }));
+  }, [sendAuthedCommand]);
+
   const value = useMemo(
     () => ({
       authCode,
@@ -228,6 +234,7 @@ export function AttractapSerialCommProvider({ children }: PropsWithChildren) {
       refreshPinStatus,
       fetchConfiguration,
       refreshApiStatus,
+      refreshStatus,
       sendAuthedCommand,
     }),
     [
@@ -238,6 +245,7 @@ export function AttractapSerialCommProvider({ children }: PropsWithChildren) {
       refreshPinStatus,
       fetchConfiguration,
       refreshApiStatus,
+      refreshStatus,
       sendAuthedCommand,
     ],
   );

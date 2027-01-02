@@ -52,6 +52,19 @@ function parseKeyList(value: string): string[] {
   return [value];
 }
 
+/** Drops this node's cached license settings (keys and module switches) after another API node changed them. */
+export function forgetLicenseSettings(store: SettingsStoreService): void {
+  for (const key of [
+    APP_KEYS.licenseKeys,
+    APP_KEYS.licenseKey,
+    APP_KEYS.managedLicenseKeys,
+    APP_KEYS.developmentLicenseKeys,
+    APP_KEYS.disabledLicenseModules,
+  ]) {
+    store.forget(APP_PARENT, key);
+  }
+}
+
 /** The keys the license server manages, as the last applied key list left them. */
 export interface ManagedLicenseKeyState {
   instanceId: string;

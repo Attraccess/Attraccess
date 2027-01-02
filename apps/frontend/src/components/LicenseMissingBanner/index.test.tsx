@@ -41,7 +41,7 @@ const show = () =>
     <MemoryRouter>
       <Routes>
         <Route path="/" element={<LicenseMissingBanner />} />
-        <Route path="/settings/general" element={<div>License settings</div>} />
+        <Route path="/settings/license" element={<div>License settings</div>} />
       </Routes>
     </MemoryRouter>,
   );

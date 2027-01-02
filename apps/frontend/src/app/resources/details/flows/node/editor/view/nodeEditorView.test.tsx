@@ -25,6 +25,10 @@ const mocks = vi.hoisted(() => ({
   // The real modal, to check what names the dialog; the stand-in keeps the other tests free of its focus handling.
   realModal: false,
 }));
+vi.mock('../../../../../../../components/licenseRefusal/useModuleLicense', () => ({
+  useModuleLicense: () => ({ status: 'licensed', refusal: null }),
+}));
+
 vi.mock('@xyflow/react', () => ({ useNodeId: () => 'node', useNodesData: () => mocks.current }));
 vi.mock('../../../context/flowContext', () => ({ useFlowContext: () => mocks.flow }));
 vi.mock('@attraccess/react-query-client', async (importOriginal) => ({

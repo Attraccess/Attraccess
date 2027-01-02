@@ -1,5 +1,5 @@
 {
-  "title": "Password reset",
+  "title": "Forgot your password?",
   "goBackButton": "Back to sign in",
   "mainButton": "Send password reset link",
   "success": {
@@ -7,5 +7,6 @@
     "description": "If an account with a password exists for this address, you will receive an email with a link. Please also check your spam folder. After several requests, please wait a while and use the newest link you received."
   },
   "emailLabel": "Email address",
-  "invalidEmail": "Enter a valid email address."
+  "invalidEmail": "Enter a valid email address.",
+  "lead": "We will send you a link to choose a new one."
 }

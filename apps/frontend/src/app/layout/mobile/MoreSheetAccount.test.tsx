@@ -15,6 +15,8 @@ const state = vi.hoisted(() => ({
   canLogoutEverywhere: true,
 }));
 
+vi.mock('../../../hooks/useOffersCentralLogout', () => ({ useOffersCentralLogout: () => true }));
+
 vi.mock('../../../hooks/useAuth', () => ({
   useAuth: () => ({
     user: { id: 1, username: 'amaker', firstName: 'Alex', lastName: 'Maker' },

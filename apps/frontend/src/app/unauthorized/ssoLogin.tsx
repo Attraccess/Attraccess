@@ -2,14 +2,12 @@ import { useTranslations } from '@attraccess/plugins-frontend-ui';
 import { buttonVariants } from '@heroui/react';
 import de from './ssoLogin.de.json';
 import en from './ssoLogin.en.json';
-import { useMemo } from 'react';
-import { useLocation } from 'react-router-dom';
-import { useGetAllSsoProviders, SsoProvider } from '@attraccess/react-query-client';
-import { SSOLinkingRequiredModal } from './ssoLinkingRequiredModal';
+import { SsoProvider } from '@attraccess/react-query-client';
 import { useCallbackURL } from './use-sso-callback-url';
 
 interface SSOLoginButtonProps {
   provider: SsoProvider;
+  redirectTo?: string;
 }
 
 function SSOLoginButton(props: Readonly<SSOLoginButtonProps>) {
@@ -17,9 +15,9 @@ function SSOLoginButton(props: Readonly<SSOLoginButtonProps>) {
     de,
     en,
   });
-  const { provider } = props;
+  const { provider, redirectTo } = props;
 
-  const loginHref = useCallbackURL(provider.id, provider.type);
+  const loginHref = useCallbackURL(provider.id, provider.type, redirectTo);
 
   // One link that looks like a button: one Tab stop. Long names wrap, and a very long word breaks.
   return (
@@ -27,6 +25,7 @@ function SSOLoginButton(props: Readonly<SSOLoginButtonProps>) {
       href={loginHref}
       target="_self"
       className={buttonVariants({
+        variant: 'secondary',
         fullWidth: true,
         className: 'h-auto min-h-10 min-w-0 whitespace-normal py-2 text-center wrap-anywhere md:min-h-9',
       })}
@@ -37,32 +36,11 @@ function SSOLoginButton(props: Readonly<SSOLoginButtonProps>) {
   );
 }
 
-export function SSOLogin() {
-  const { isLoading, data: providers } = useGetAllSsoProviders();
-  const location = useLocation();
+interface SSOLoginProps {
+  providers: SsoProvider[];
+  redirectTo?: string;
+}
 
-  const query = useMemo(() => {
-    return new URLSearchParams(location.search);
-  }, [location]);
-
-  const ssoLinkingIsRequired = useMemo(() => {
-    return query.get('accountLinking') === 'required';
-  }, [query]);
-
-  if (providers?.length === 0 || isLoading) {
-    return null;
-  }
-
-  if ((providers ?? []).length === 0) {
-    return null;
-  }
-
-  return (
-    <>
-      <SSOLinkingRequiredModal show={ssoLinkingIsRequired} />
-      {providers?.map((provider) => (
-        <SSOLoginButton key={provider.id} provider={provider} />
-      ))}
-    </>
-  );
+export function SSOLogin({ providers, redirectTo }: Readonly<SSOLoginProps>) {
+  return providers.map((provider) => <SSOLoginButton key={provider.id} provider={provider} redirectTo={redirectTo} />);
 }

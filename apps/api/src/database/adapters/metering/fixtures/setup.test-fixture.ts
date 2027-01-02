@@ -25,6 +25,8 @@ import { EntityManagerResolver } from '../../entity-manager-resolver';
 import { unitOfWorkFor } from '../../shared-unit-of-work';
 import { TypeOrmMeteringStore } from '../typeorm-metering.store';
 import { ResourceMeteringService } from '../../../../resources/metering/resource-metering.service';
+import { licenseStub } from '../../../../license/license-stub.test-fixture';
+import { createBillingConnection } from '../../billing/billing-persistence.test-fixture';
 import type { FlowDefinedMeteringTestScope } from '../flow-defined-meters.persistence.spec';
 import { composeResourceUsageService } from '../../../../resources/usage/sessions/fixtures/compose.test-fixture';
 /** The metering port on a real connection, wired by hand with the connection's one unit of work. */
@@ -92,13 +94,16 @@ export async function resetTestFixture(scope: FlowDefinedMeteringTestScope) {
   };
   await scope.source.getRepository(ResourceMeter).save({ resourceId: 1, name: 'Energy (kWh)', creditsPerUnit: 30 });
   const { store, unitOfWork } = createMeteringPersistence(scope.source);
+  scope.license = licenseStub();
   scope.metering = new ResourceMeteringService(
     store,
     unitOfWork,
     scope.flows as never,
     scope.audit as never,
     scope.liveNotifications as never,
+    scope.license.service,
   );
+  const { service: realBilling } = createBillingConnection(scope.source);
   const billing = {
     getResourceBillingConfiguration: jest.fn(async () => ({
       creditsPerUsage: 0,
@@ -138,6 +143,8 @@ export async function resetTestFixture(scope: FlowDefinedMeteringTestScope) {
         }),
     ),
     notifyResourceUsageCharge: jest.fn().mockResolvedValue(undefined),
+    hasUsageBill: jest.fn(realBilling.hasUsageBill.bind(realBilling)),
+    discardUsageBill: jest.fn(realBilling.discardUsageBill.bind(realBilling)),
   };
   scope.usage = composeResourceUsageService(
     scope.source.getRepository(Resource),
@@ -171,6 +178,7 @@ export async function resetTestFixture(scope: FlowDefinedMeteringTestScope) {
     { record: jest.fn().mockResolvedValue(undefined) } as never,
     null,
     scope.metering,
+    scope.license.service,
   );
 }
 

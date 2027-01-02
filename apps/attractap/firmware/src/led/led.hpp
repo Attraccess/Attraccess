@@ -2,6 +2,7 @@
 
 #ifdef HAS_WS2812_LED
 
+#include <atomic>
 #include <cstdint>
 #include "freertos/FreeRTOS.h"
 #include "led_pattern.hpp"
@@ -34,6 +35,9 @@ public:
     // Colour indices (LedPattern, one per segment) to match while LED_STATE_ENROLLMENT_PENDING.
     // showPattern false (no current pattern: disconnected or stale): breathe white.
     void setEnrollmentPattern(bool showPattern, const uint8_t *pattern);
+    // Blinks red `blinks` times, pauses and repeats, in place of the state (led_problem.hpp); 0 ends it. With
+    // `setupOpen` two blue pulses follow each round: the Bluetooth setup waits for a browser.
+    void setProblem(uint8_t blinks, bool setupOpen);
     void triggerSuccess();
     void triggerError();
     void triggerIndicate();
@@ -61,6 +65,10 @@ private:
     uint32_t dim(uint32_t color, uint8_t factor);
 
     LedState _state = LED_STATE_INIT;
+    // Written by the application task, read by the LED task.
+    std::atomic<uint8_t> _problemBlinks{0};
+    std::atomic<bool> _problemWithSetup{false};
+    std::atomic<uint32_t> _problemSinceMs{0};
     uint32_t _lastUpdateMs = 0;
     uint16_t _phase = 0;
 

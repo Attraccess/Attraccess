@@ -7,9 +7,9 @@ import { createCipheriv, createDecipheriv, randomBytes } from 'node:crypto';
 import { mkdtemp, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { restoreManagementKey } from '../access/key';
 import { fw31IdentityOutput } from '../fixtures/fw31-identity';
 import type { ScriptOptions, SshTarget } from '../ssh/session';
-import type { WagoStorage } from '../storage';
 import { createWagoTestStorage } from '../storage/testing';
 
 export const ADDRESS = '10.99.0.7';
@@ -22,7 +22,11 @@ export const controllerState = () => ({
   keyInstalled: false,
   wago: true,
   fingerprint: FINGERPRINT,
-  /** The password Attraccess gave root while it set the controller up. */
+  /** Password login is off and Attraccess's permanent key is installed. */
+  secured: false,
+  /** The public half of that permanent key; every other key login is the setup's temporary one. */
+  permanentKey: '',
+  /** The password Attraccess gave root, once it secured the controller. */
   recovery: 'recovery-fixture-secret',
   /** Every password the controller was sent. */
   passwordsSeen: [] as string[],
@@ -37,13 +41,27 @@ export const controllerState = () => ({
 export const controller = controllerState();
 export const resetController = () => void Object.assign(controller, controllerState());
 
+/** Null for the placeholder keys some specs store: no controller knows them. */
+function publicHalf(privateKey: string): string | null {
+  try {
+    return restoreManagementKey(privateKey).publicKey;
+  } catch {
+    return null;
+  }
+}
+
 async function runScript(target: SshTarget, script: string, _options: ScriptOptions): Promise<string> {
   const { WagoSshError } = await import('../ssh/ssh-errors');
   const { ControllerCommandError } = await import('../ssh/session');
   if (controller.unreachable) throw new WagoSshError('unreachable');
   if ('password' in target.auth) controller.passwordsSeen.push(target.auth.password);
+  const permanent = 'privateKey' in target.auth && publicHalf(target.auth.privateKey) === controller.permanentKey;
   const allowed =
-    'privateKey' in target.auth ? controller.keyInstalled : controller.rootPasswords.includes(target.auth.password);
+    'privateKey' in target.auth
+      ? permanent
+        ? controller.secured
+        : controller.keyInstalled
+      : controller.rootPasswords.includes(target.auth.password);
   if (!allowed) throw new WagoSshError('authentication');
   controller.scripts.push(script);
   const failure = controller.failOn;
@@ -51,8 +69,18 @@ async function runScript(target: SshTarget, script: string, _options: ScriptOpti
     controller.failOn = null;
     throw new ControllerCommandError(failure.exitCode, failure.output);
   }
+  if (script.includes('echo PASSWORD_LOGIN=false')) {
+    controller.recovery = /^password='(.*)'$/m.exec(script)?.[1] ?? controller.recovery;
+    controller.permanentKey = /^public_key='(.*)'$/m.exec(script)?.[1] ?? '';
+    // Attraccess's own key replaces every other one, the setup's temporary key included (`scripts/harden.spec.ts`).
+    Object.assign(controller, { secured: true, keyInstalled: false, rootPasswords: [] });
+    return '';
+  }
   if (script.includes('>> "$keys"')) controller.keyInstalled = true;
-  else if (script.includes('mv "$keys.next" "$keys"')) controller.keyInstalled = false;
+  else if (script.includes('/ attraccess-setup$/d')) controller.keyInstalled = false;
+  // The reset turns password login on again and takes the permanent key away.
+  if (script.includes('/ attraccess-access$/d') && controller.secured)
+    Object.assign(controller, { secured: false, rootPasswords: [controller.recovery] });
   if (script.includes('| passwd root')) controller.rootPasswords = ['wago'];
   if (script.includes("printf 'IDENTITY")) return `IDENTITY\n${controller.identity}END_IDENTITY\n`;
   if (script.includes('uptime='))
@@ -78,37 +106,6 @@ export const recogniseMock = () => ({
   WAGO_WEB_PORTS: [443, 80],
   isWagoController: jest.fn(async () => controller.wago),
 });
-
-/** The managed SSH access of a fixture controller, kept in the given tables. */
-export function managedFixture(tables: WagoStorage, secrets: { encrypt(value: string): string }) {
-  return {
-    restoreBootstrapLogin: jest.fn(async (): Promise<string | null> => null),
-    enrol: jest.fn(async (row: { id: number; targetHost: string; hostKeyFingerprint: string; hardwareId: string }) => {
-      controller.rootPasswords = [controller.recovery];
-      await tables.managedAccess.insert({
-        sessionId: row.id,
-        controllerId: null,
-        host: row.targetHost,
-        fingerprint: row.hostKeyFingerprint,
-        state: 'verified',
-        token: 'fixture',
-        keyFingerprint: 'fixture',
-        encryptedCredentials: secrets.encrypt(
-          JSON.stringify({ recoveryPassword: controller.recovery, hardwareId: row.hardwareId }),
-        ),
-      } as never);
-    }),
-    bind: jest.fn(async (sessionId: number, controllerId: number) => {
-      await tables.managedAccess.update({ sessionId }, { controllerId });
-    }),
-    live: jest.fn(async () => controller.live),
-    secure: jest.fn(async (sessionId: number) => {
-      controller.rootPasswords = [];
-      await tables.managedAccess.update({ sessionId }, { state: 'managed' });
-    }),
-    confirmRuntime: jest.fn(async () => undefined),
-  };
-}
 
 export function setupWorld() {
   const storage = createWagoTestStorage();
@@ -182,9 +179,16 @@ export function setupWorld() {
       return true;
     }),
     refreshNetworkConnection: jest.fn(async () => undefined),
-    remove: jest.fn(async (id: number) => void (await tables.controllers.delete({ id }))),
+    remove: jest.fn(async (id: number) => {
+      await tables.controllers.delete({ id });
+      return [];
+    }),
+    values: { reportedSince: jest.fn((_controllerId: number, _since: number) => controller.live) },
   };
-  const managed = managedFixture(tables, secrets);
+  // Loaded here: at the top it would pull in the modules that `jest.mock` builds from this file.
+  const { WagoAccessService } = jest.requireActual<typeof import('../access/access')>('../access/access');
+  const access = new WagoAccessService(context as never);
+  const harden = jest.spyOn(access, 'harden');
   const release = {
     digest: 'c'.repeat(64),
     bytes: 1024,
@@ -199,7 +203,7 @@ export function setupWorld() {
       return { ...release, directory, path };
     }),
   };
-  return { storage, tables, context, wago, managed, artifacts, output, credentials };
+  return { storage, tables, context, wago, access, harden, artifacts, output, credentials };
 }
 
 export type SetupWorld = ReturnType<typeof setupWorld>;

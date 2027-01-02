@@ -13,7 +13,7 @@ import en from './en.json';
 import { Button, useTranslations } from '@attraccess/plugins-frontend-ui';
 import { useToastMessage } from '../../../../../components/toastProvider';
 import { useServerFormValues } from '../../../../../hooks/useServerFormValues';
-import { isSsoLinkedUser } from '../../../../../components/userNameForm/isSsoLinkedUser';
+import { useIsSsoAccount } from '../../../../../components/userNameForm/useIsSsoAccount';
 import { ApiError } from '@attraccess/react-query-client';
 
 interface Props {
@@ -38,7 +38,7 @@ export function ChangeUsernameForm({ userId, ...divProps }: Props & Omit<HTMLAtt
   });
   const { username } = values;
   // The server refuses to rename SSO users.
-  const isSsoManaged = isSsoLinkedUser(user);
+  const isSsoManaged = useIsSsoAccount(user);
 
   const { mutate, isPending } = useChangeUserUsername(undefined, {
     onSuccess: (saved, { body }) => {

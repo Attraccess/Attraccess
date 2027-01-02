@@ -1,6 +1,5 @@
 {
   "title": "Inputs & outputs",
-  "history": "Revision history",
   "onboard": "CC100 onboard I/O",
   "terminalHint": "Click a terminal to name or configure it. Unnamed terminals are unused.",
   "outputs": "Outputs",
@@ -63,7 +62,6 @@
   "manual": "manual",
   "flow": "flow",
   "unapplied": "Unapplied changes",
-  "unappliedHint": "Live controls continue to use the configuration currently applied on the controller.",
   "discard": "Discard",
   "discardConfirmTitle": "Discard unapplied changes?",
   "discardConfirmMessage": "All changes you have not applied to the controller are lost. The editor reloads the controller's current configuration.",
@@ -74,6 +72,11 @@
   "readError": "Could not read this configuration.",
   "loadError": "Could not load controller configuration.",
   "rejected": "The controller rejected this configuration. Correct the settings and apply again.",
+  "rejectionReason": {
+    "outputs_busy": "Turn off the outputs you are changing or removing, then apply again.",
+    "configuration_commit_failed": "The controller could not save the configuration."
+  },
+  "rejectionInHistory": "The reason is listed under “History”.",
   "conflict": "The saved configuration changed while you were editing.",
   "conflictHint": "Discard your edits to load the current controller settings before applying again.",
   "manualActive": {
@@ -86,18 +89,6 @@
   "done": "Done",
   "closeSettings": "Close settings",
   "cancel": "Cancel",
-  "applyTitle": "Apply configuration?",
-  "applyHint": "Current reported output levels are shown below. HIGH or LOW does not tell us whether the connected machine is running. Do you want to apply these changes?",
-  "high": "HIGH (on)",
-  "low": "LOW (off)",
-  "noAppliedOutputs": "No outputs are configured in the applied configuration.",
-  "flowImpactHint": {
-    "one": "These changes affect {{count}} configured channel. Applying requires confirming the impact on existing flows.",
-    "many": "These changes affect {{count}} configured channels. Applying requires confirming the impact on existing flows."
-  },
-  "noFlowUses": "no flow uses it",
-  "usedByFlows": "used by {{flows}}",
-  "globalFlow": "{{flow}} (global)",
   "commandResults": {
     "rejected": "The controller rejected the command. Refresh the applied configuration and try again.",
     "timeout": "The controller did not acknowledge the command in time. Check its connection before retrying.",
@@ -152,5 +143,16 @@
     "rs485": "RS-485",
     "can": "CAN",
     "dali": "DALI"
+  },
+  "flowsAffected": {
+    "one": "{{count}} flow uses what you changed",
+    "many": "{{count}} flows use what you changed"
+  },
+  "applyAnyway": "Apply anyway",
+  "quoted": "“{{name}}”",
+  "impact": {
+    "removed": "{{name}}: removed, used by {{flows}}",
+    "disabled": "{{name}}: disabled, used by {{flows}}",
+    "changed": "{{name}}: changed, used by {{flows}}"
   }
 }

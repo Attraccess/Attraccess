@@ -128,6 +128,6 @@ The code appears once and is valid for 30 minutes. This command skips the approv
 
 ## See Also
 
-- [Logging In](end-user/login.md)
+- [Signing In](end-user/login.md)
 - [My Account](end-user/account.md)
 - [Audit log](settings/audit-log.md): every recovery is recorded there

@@ -15,7 +15,7 @@ flowchart LR
 Der Feed nutzt **Sparkplug B**, einen offenen Industriestandard auf Basis von [MQTT](mqtt/overview.md), den Systeme wie WAGO VC Hub und Ignition direkt lesen. Er ist **nur lesend**: Ein SCADA-System kann in Attraccess nichts schalten.
 
 > [!NOTE]
-> Der Feed benötigt das Lizenzmodul `scada`. Die Non-Profit-Lizenz enthält es.
+> Der Feed benötigt das Lizenzmodul **SCADA** (`scada`). Die Non-Profit-Lizenz enthält es.
 
 ## Einrichtung
 
@@ -290,12 +290,12 @@ An Ressourcen-Geräten heißen die Metriken eines Plugins `Plugins/<pluginName>/
 
 Das WAGO-Plugin veröffentlicht ein Gerät `plugin-wago-cc100-<controllerId>` je Controller, der übernommen ist oder einen Namen hat:
 
-| Metrik           | Typ     | Bedeutung und Einheit                                                 |
-| ---------------- | ------- | --------------------------------------------------------------------- |
-| `Info/Name`      | String  | Name des Controllers                                                  |
-| `Online`         | Boolean | Verbindung ist `online`                                               |
-| `Connectivity`   | String  | `online`, `stale`, `untrusted`, `runtime_check` oder `runtime_update` |
-| `RuntimeVersion` | String  | Laufzeitversion auf dem Controller; nur vorhanden, solange bekannt    |
+| Metrik           | Typ     | Bedeutung und Einheit                                              |
+| ---------------- | ------- | ------------------------------------------------------------------ |
+| `Info/Name`      | String  | Name des Controllers                                               |
+| `Online`         | Boolean | Verbindung ist `online`                                            |
+| `Connectivity`   | String  | `online`, `stale` oder `untrusted`                                 |
+| `RuntimeVersion` | String  | Laufzeitversion auf dem Controller; nur vorhanden, solange bekannt |
 
 An jeder Ressource, deren Flows einen CC100 verwenden, ergänzt es `Plugins/wago/ControllerOnline` (Boolean): wahr, solange alle diese Controller online sind. Das Plugin aktualisiert die Werte alle paar Sekunden.
 

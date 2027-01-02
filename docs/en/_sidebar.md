@@ -2,7 +2,7 @@
 
 - **Using Attraccess**
   - [Overview](end-user/overview.md)
-  - [Logging In](end-user/login.md)
+  - [Signing In](end-user/login.md)
   - [My Account](end-user/account.md)
   - [Using Resources](end-user/using-resources.md)
   - [Messages & Notifications](end-user/messages.md)
@@ -82,6 +82,7 @@
   - [BLE Bridge](attractap/ble-bridge.md)
   - [Setup](attractap/setup.md)
   - [Reader Pairing](attractap/pairing.md)
+  - [Connection Help](attractap/connection-help.md)
   - [RFID Cards](attractap/rfid-cards.md)
   - [Firmware Updates](attractap/firmware-updates.md)
   - [Reader Security](attractap/reader-security.md)

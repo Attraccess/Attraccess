@@ -5,7 +5,7 @@ import type { DashboardWidgetSize, PluginDashboardWidget } from '@attraccess/plu
 import { useAuth } from '../../../hooks/useAuth';
 import { useLicensedModules } from '../../../components/licenseRefusal/useLicensedModules';
 import usePluginState from '../../plugins/plugin.state';
-import { useCanOpenPage } from './access';
+import { useCanOpenPage, useIsPageOfMissingModule } from './access';
 import { BUILT_IN_WIDGETS } from './builtInWidgets';
 import { pluginGalleryGroupId, pluginGroupTitle } from './groups';
 import { BUILT_IN_WIDGET_IDS } from './ids';
@@ -113,6 +113,7 @@ function useComputedDashboardWidgets(): DashboardWidgets {
   const { isSettled: isLicenseSettled } = useLicensedModules();
   const arePluginsInitialized = usePluginState((state) => state.isInitialized);
   const canOpen = useCanOpenPage();
+  const isPageHidden = useIsPageOfMissingModule();
   const { user, hasPermission } = useAuth();
   const userId = user?.id ?? 0;
   const pluginWidgets = usePluginWidgets();
@@ -146,9 +147,10 @@ function useComputedDashboardWidgets(): DashboardWidgets {
     return {
       widgets: [...builtIns, ...pluginWidgets],
       titleOf: (id: string) => (BUILT_IN_IDS.has(id) ? t(`${id}.title`) : pluginTitles.current.get(id)),
+      isHidden: (id: string) => BUILT_IN_WIDGETS.some((widget) => widget.id === id && isPageHidden(widget.page)),
       isReady: isLicenseSettled && arePluginsInitialized,
     };
-  }, [t, canOpen, hasPermission, userId, pluginWidgets, isLicenseSettled, arePluginsInitialized]);
+  }, [t, canOpen, isPageHidden, hasPermission, userId, pluginWidgets, isLicenseSettled, arePluginsInitialized]);
 }
 
 export function DashboardWidgetsProvider({ children }: PropsWithChildren) {

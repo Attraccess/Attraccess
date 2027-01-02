@@ -22,6 +22,7 @@ import API_ERROR_TRANSLATIONS_EN from '../../../../../global-translations/api-er
 import en from './translations/en.json';
 import de from './translations/de.json';
 import { type Phase, SupervisedStartBody } from './SupervisedStartBody';
+import { useModuleLicense } from '../../../../../components/licenseRefusal/useModuleLicense';
 
 /** The 30s supervisor-approval window, mirrored from the backend. */
 export const APPROVAL_TIMEOUT_SECONDS = 30;
@@ -67,17 +68,20 @@ export function SupervisedStartModal({
     [candidates, user?.id],
   );
 
-  const { data: allReaders } = useGetReaders();
+  const hasReaders = useModuleLicense('attractap').status === 'licensed';
+  const { data: allReaders } = useGetReaders({}, undefined, { enabled: hasReaders });
 
   const { resourceReaders, otherReaders } = useMemo(() => {
     // Supervision runs on the reader's screen and relays the introducer's card, like card writing:
     // the server refuses readers without a display or on firmware before 2.0.0.
-    const capable = pairedReadersOnly(allReaders).filter((reader) => cardWritingBlocker(reader) === null);
+    const capable = pairedReadersOnly(hasReaders ? (allReaders ?? []) : []).filter(
+      (reader) => cardWritingBlocker(reader) === null,
+    );
     return {
       resourceReaders: capable.filter((reader) => reader.resources?.some((r) => r.id === resourceId)),
       otherReaders: capable.filter((reader) => !reader.resources?.some((r) => r.id === resourceId)),
     };
-  }, [allReaders, resourceId]);
+  }, [allReaders, hasReaders, resourceId]);
 
   const { mutate: requestSupervisedSession } = useResourceUsageRequestSupervisedSession();
 
@@ -190,6 +194,7 @@ export function SupervisedStartModal({
           waitingAtReader={waitingAtReader}
           secondsLeft={secondsLeft}
           isLoadingCandidates={isLoadingCandidates}
+          hasReaders={hasReaders}
           supervisors={supervisors}
           resourceReaders={resourceReaders}
           otherReaders={otherReaders}

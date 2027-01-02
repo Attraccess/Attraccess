@@ -25,8 +25,8 @@ export function LoginErrorAlert({
   onEmailChanged,
 }: Readonly<LoginErrorAlertProps>) {
   const trimmedIdentifier = identifier.trim();
-  const [resendEmail, setResendEmail] = useState(isValidEmail(trimmedIdentifier) ? trimmedIdentifier : '');
-  const [changeCount, setChangeCount] = useState(0);
+  // Known when the account signed in with it, or after it was changed here; otherwise only the server knows it.
+  const [resendEmail, setResendEmail] = useState(isValidEmail(trimmedIdentifier) ? trimmedIdentifier : undefined);
 
   // Only the message is the live region: the actions below hold their own notices, which would otherwise be
   // announced twice, and controls that change inside an alert make screen readers repeat the whole card.
@@ -40,13 +40,16 @@ export function LoginErrorAlert({
         {isEmailNotVerified && (
           <>
             {/* Keyed so a resend notice does not outlive the address it was about. */}
-            <ResendVerificationAction key={changeCount} email={resendEmail} onEmailChange={setResendEmail} />
+            <ResendVerificationAction
+              key={resendEmail}
+              labelKey="button"
+              {...(resendEmail ? { email: resendEmail } : { credentials: { identifier: trimmedIdentifier, password } })}
+            />
             <ChangeUnverifiedEmailAction
               identifier={trimmedIdentifier}
               password={password}
               onChanged={(newEmail) => {
                 setResendEmail(newEmail);
-                setChangeCount((count) => count + 1);
                 onEmailChanged?.(newEmail);
               }}
             />

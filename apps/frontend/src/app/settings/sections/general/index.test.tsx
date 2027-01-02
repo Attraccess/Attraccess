@@ -18,6 +18,7 @@ vi.mock('@attraccess/react-query-client', () => ({
   UseGetSystemLanguageKeyFn: () => ['system-language'],
   UseGetLicenseInformationKeyFn: () => ['license-information'],
   UseListLicenseKeysKeyFn: () => ['license-keys'],
+  UseListLicenseModulesKeyFn: () => ['license-modules'],
   useUpdateSystemSettings: vi.fn(),
   useGetResourceVisibilitySettings: vi.fn(),
   UseGetResourceVisibilitySettingsKeyFn: () => ['visibility'],
@@ -40,10 +41,6 @@ vi.mock('@tanstack/react-query', () => ({
 vi.mock('../../../../components/toastProvider', () => ({
   useToastMessage: () => toast,
 }));
-// Have their own tests (LicenseKeys/index.test.tsx, LicenseServer/index.test.tsx); here only where they are mounted.
-vi.mock('./LicenseKeys', () => ({ LicenseKeys: () => <div data-testid="license-keys" /> }));
-vi.mock('./LicenseServer', () => ({ LicenseServer: () => <div data-testid="license-server-card" /> }));
-
 const saveSettings = vi.fn();
 const saveVisibility = vi.fn();
 
@@ -85,16 +82,6 @@ describe('GeneralSection', () => {
 
   const urlField = () => screen.getByLabelText('inputs.url.label');
   const saveBar = (container: HTMLElement) => container.querySelector('[data-slot="settings-save-bar"]');
-
-  it('shows the license keys and the license server card below the form, outside its save', () => {
-    const view = render(<GeneralSection />);
-    const form = view.container.querySelector('form');
-    for (const card of [screen.getByTestId('license-keys'), screen.getByTestId('license-server-card')]) {
-      expect(card).toBeInTheDocument();
-      expect(form).not.toContainElement(card);
-    }
-    view.unmount();
-  });
 
   it('saves a language-only edit and protects it during refetches', async () => {
     const view = render(<GeneralSection />);
@@ -285,6 +272,7 @@ describe('GeneralSection', () => {
     // Which license keys are valid depends on the application URL.
     expect(invalidateQueries).toHaveBeenCalledWith({ queryKey: ['license-keys'] });
     expect(invalidateQueries).toHaveBeenCalledWith({ queryKey: ['license-information'] });
+    expect(invalidateQueries).toHaveBeenCalledWith({ queryKey: ['license-modules'] });
     expect(saveBar(container)).toBeNull();
 
     vi.mocked(useGetSystemSettings).mockReturnValue({

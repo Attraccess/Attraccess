@@ -1,6 +1,6 @@
 import { AlertStatusIcon, StatusAlert } from '@attraccess/plugins-frontend-ui';
 import { Alert } from '@heroui/react';
-import { ConfigurationErrors } from '../../configuration/ConfigurationChanges';
+import { ConfigurationErrors } from '../../configuration/ConfigurationErrors';
 import { useWagoTranslations } from '../../i18n';
 import type { FrontPanelWorkingCopy } from './useFrontPanel';
 

@@ -14,6 +14,7 @@ import { extractPolicyErrors } from '../../utils/policyErrors';
 import { getApiErrorMessage } from '../../utils/apiError';
 import { DeadLinkNotice } from '../unauthorized/link-page/DeadLinkNotice';
 import { LinkPageHeading } from '../unauthorized/link-page/LinkPageHeading';
+import { FORGOT_PASSWORD_PATH } from '../unauthorized/returnPath';
 import { LinkPageProblem } from '../unauthorized/link-page/LinkPageProblem';
 import { LinkProblemAlert } from '../unauthorized/link-page/LinkProblemAlert';
 import { SignInButton } from '../unauthorized/link-page/SignInButton';
@@ -120,7 +121,7 @@ export function ResetPassword() {
         primaryAction={
           isAuthenticated
             ? { label: t('deadLink.account'), to: '/account' }
-            : { label: t('deadLink.requestNew'), to: '/forgot-password' }
+            : { label: t('deadLink.requestNew'), to: FORGOT_PASSWORD_PATH }
         }
       />
     );

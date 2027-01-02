@@ -11,7 +11,8 @@ type SessionEndSummary = Pick<StopResourceUsageSessionPayload, 'durationSeconds'
  * part, but the summary is about the whole of it: from the session start, with the charges of all parts.
  */
 export async function sessionEndSummary(
-  billingService: BillingService,
+  /** Null without billing: the summary then names no amount. */
+  billingService: BillingService | null,
   logger: Logger,
   usage: UsageSession | undefined,
   userId: number,
@@ -24,7 +25,7 @@ export async function sessionEndSummary(
       ? { durationSeconds: Math.max(0, Math.floor((end - start) / 1000)) }
       : {};
   // Only the card holder's own session tells them what it cost.
-  if (usage?.userId !== userId) return summary;
+  if (!billingService || usage?.userId !== userId) return summary;
   const billingSummary = await readerBillingSummary(billingService, logger, usage, userId);
   return billingSummary ? { ...summary, billingSummary } : summary;
 }

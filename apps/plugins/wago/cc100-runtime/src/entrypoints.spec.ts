@@ -25,8 +25,7 @@ const mockRuntime = {
   publishHeartbeat: jest.fn(async () => undefined),
   publishMeasurements: jest.fn(async () => undefined),
   pollInputs: jest.fn(async () => undefined),
-  acknowledgeCredentialRotation: jest.fn(async () => undefined),
-  retryCredentialRotationSubscription: jest.fn(async () => undefined),
+  restore: jest.fn(async () => undefined),
 };
 const mockDevice = { restore: jest.fn(), read: jest.fn(async () => true) };
 jest.mock('mqtt', () => ({
@@ -255,12 +254,10 @@ test('production entrypoint drains connection states during startup and handles 
   client.emit('close');
   await flush();
   expect(mockRuntime.start).toHaveBeenCalledTimes(1);
-  expect(mockRuntime.setConnected.mock.calls).toEqual([[true], [false]]);
+  expect(mockRuntime.setConnected.mock.calls).toEqual([[false], [true], [false]]);
   client.emit('connect');
   await flush();
-  expect(mockRuntime.retryCredentialRotationSubscription).toHaveBeenCalled();
   expect(mockRuntime.setConnected).toHaveBeenLastCalledWith(true);
-  expect(mockRuntime.acknowledgeCredentialRotation).toHaveBeenCalledWith(mockState.credentials);
 });
 
 test('production entrypoint retries interrupted startup after reconnect and installs telemetry timers once', async () => {
@@ -307,7 +304,6 @@ test('boots after an SSH MQTT refresh using permanent state credentials and the 
       prefix: 'attraccess/wago',
       credentialEpoch: '22222222-2222-4222-8222-222222222222',
     },
-    credentialRotation: { revision: 1, token: 'fresh-ssh-operation-token' },
   };
   await import('./main');
   await flush();
@@ -319,9 +315,6 @@ test('boots after an SSH MQTT refresh using permanent state credentials and the 
       password: 'refreshed-device-password',
     }),
   );
-  mockClients[0].emit('connect');
-  await flush();
-  expect(mockRuntime.acknowledgeCredentialRotation).toHaveBeenCalledWith(mockState.credentials);
 });
 
 test('production RTU profile routes Modbus devices and schedules their configured polling intervals', async () => {

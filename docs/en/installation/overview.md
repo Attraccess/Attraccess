@@ -75,7 +75,7 @@ More variables for balena devices are listed under [Environment Variables](insta
 
 ### Restart or shut down the device
 
-With a balena API token in the variable `MY_BALENA_API_TOKEN`, the page **Balena** in the menu has the buttons **Reboot** and **Shutdown**. The page needs a license with the module `balena`.
+With a balena API token in the variable `MY_BALENA_API_TOKEN`, the page **Balena** in the menu has the buttons **Reboot** and **Shutdown**. The page needs a license with the module **Balena** (`balena`).
 
 > [!WARNING]
 > After **Shutdown**, Attraccess stays off until someone switches the device on again on site.

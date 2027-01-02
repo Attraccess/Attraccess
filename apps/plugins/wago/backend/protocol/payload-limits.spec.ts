@@ -1,6 +1,6 @@
 import { WagoCommandHandler } from '../commands/handler';
 import { isClaimAcknowledgement } from '../controllers/model';
-import { WagoDiagnosticsStore } from '../diagnostics/store';
+import { WagoLiveStore } from '../devices/live/store';
 import {
   CONTROLLER_PAYLOAD_MAX_BYTES,
   CONTROLLER_PAYLOAD_MAX_DEPTH,
@@ -28,7 +28,7 @@ const entryPoints: Record<string, (payload: Buffer) => unknown> = {
   heartbeat: (payload) => parseHeartbeat(payload),
   'operational message': (payload) =>
     parseOperationalMessage('attraccess/wago', 'attraccess/wago/v1/controllers/cc100-1/state', payload),
-  'diagnostics ingest': (payload) => new WagoDiagnosticsStore(() => Date.now()).ingest(1, 'state', payload),
+  'live value ingest': (payload) => new WagoLiveStore().ingest(1, 'state', payload),
   'claim acknowledgement': (payload) => isClaimAcknowledgement(payload, 'token'),
   'command acknowledgement': (payload) => {
     const handler = Object.create(WagoCommandHandler.prototype) as WagoCommandHandler;

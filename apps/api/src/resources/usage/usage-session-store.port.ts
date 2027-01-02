@@ -41,6 +41,11 @@ export interface ContinuationDraft {
   startTime: Date;
   projectId: number | null;
   projectSwitchCharging: ProjectSwitchCharging;
+  /** Prices of its own, where billing was missing for this part or for the one that ends. */
+  pricing?: Pick<
+    PendingSessionDraft,
+    'sessionDurationCreditsPerMinute' | 'operatingDurationCreditsPerMinute' | 'creditsPerUsage' | 'meterRates'
+  >;
 }
 
 /** A door action is stored as an already ended session record. */

@@ -1,4 +1,5 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
+import { licenseStub } from '../../../../license/license-stub.test-fixture';
 import { AttractapSessionHandler } from './session.handler';
 
 // ATT-1421: ending a session whose project was switched ends its last part, but the card holder is told about the
@@ -13,6 +14,12 @@ describe('AttractapSessionHandler end summary of a switched session', () => {
     endTime: new Date('2026-11-28T10:06:24Z'),
   };
 
+  const license = licenseStub();
+  beforeEach(() => {
+    license.missing.clear();
+    license.failure = undefined;
+  });
+
   const createHandlerSetup = (usage: object, billingService: object) => {
     const socket = { id: 'sock-1', readerId: 42, state: { verifiedUserId: 1 }, sendMessage: jest.fn() };
     const handler: AttractapSessionHandler = Object.assign(Object.create(AttractapSessionHandler.prototype), {
@@ -26,6 +33,7 @@ describe('AttractapSessionHandler end summary of a switched session', () => {
       startGate: { afterStop: jest.fn() },
       endMaintenanceRequests: { fileAfterEnd: jest.fn() },
       billingService,
+      licenseService: license.service,
     });
     return { handler, socket };
   };
@@ -61,6 +69,25 @@ describe('AttractapSessionHandler end summary of a switched session', () => {
     });
 
     expect(payload).toEqual({ success: true, endedOwnSession: true, durationSeconds: 384 });
+  });
+
+  it.each([
+    ['is missing', () => license.missing.add('billing')],
+    ['cannot be checked', () => (license.failure = new Error('database is away'))],
+  ])('ends the session without naming an amount while billing %s', async (_case, unavailable) => {
+    unavailable();
+    const charges = {
+      getResourceUsageCharge: jest.fn().mockResolvedValue({ amount: -200 }),
+      getSwitchedSessionCharge: jest.fn().mockResolvedValue({ continues: false, sessionAmount: -2400 }),
+    };
+
+    for (const usage of [lastPart, { ...lastPart, previousUsageId: null, sessionStartTime: null }]) {
+      const payload = await stopPayload(usage, charges);
+      expect(payload).toMatchObject({ success: true, endedOwnSession: true, durationSeconds: expect.any(Number) });
+      expect(payload).not.toHaveProperty('billingSummary');
+    }
+    expect(charges.getResourceUsageCharge).not.toHaveBeenCalled();
+    expect(charges.getSwitchedSessionCharge).not.toHaveBeenCalled();
   });
 
   it('reads a session that was never switched like before', async () => {

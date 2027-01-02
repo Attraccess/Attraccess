@@ -29,12 +29,14 @@ import { useAllRoutes } from './routes/index';
 import { HostSessionStart } from './plugins/sessionStart/HostSessionStart';
 import { VerifyEmail } from './verify-email/index';
 import { ResetPassword } from './reset-password/resetPassword';
-import { ForgotPassword } from './forgot-password/ForgotPassword';
+import { SignedOutPage } from './unauthorized/SignedOutPage';
+import { FORGOT_PASSWORD_PATH, REGISTER_PATH } from './unauthorized/returnPath';
+import { useForgetSignInMemoryOnSignIn } from './unauthorized/useForgetSignInMemoryOnSignIn';
 import { UnauthorizedLayout } from './unauthorized/unauthorized-layout/layout';
 import { AcceptInvitation } from './accept-invitation/index';
 import { FormPhotoPage } from './form-photo/FormPhotoPage';
 import { FORM_PHOTO_ROUTE } from '@attraccess/application-models';
-import { NotFound } from './not-found/index';
+import { UnknownPage } from './not-found/UnknownPage';
 import { BootScreen } from '../components/bootScreen/index';
 import { CurrentUserLoadError } from '../components/currentUserLoadError/index';
 import { configureApiClient } from '../api/index';
@@ -163,7 +165,6 @@ export function AppRoutes() {
           </UnauthorizedLayout>
         }
       />
-      <Route path="/forgot-password" element={<ForgotPassword />} />
 
       {/* Bare pages size themselves (often 100dvh). This box is the visible height below the development-license
           banner and scrolls, so such a page never loses its bottom out of reach while the banner shows. */}
@@ -192,6 +193,8 @@ export function AppRoutes() {
         }
       >
         {layoutRouteElements}
+        <Route path={REGISTER_PATH} element={<SignedOutPage view="register" />} />
+        <Route path={FORGOT_PASSWORD_PATH} element={<SignedOutPage view="forgotPassword" />} />
         {/* Without this a logged-in operator on an unknown path matched nothing at all, so the
             layout route never rendered and the document came up blank (ATT-869). */}
         {/* Plugin pages exist only once plugins have loaded: until then an unknown path may still be one of them,
@@ -200,7 +203,7 @@ export function AppRoutes() {
           path="*"
           element={
             arePluginsInitialized ? (
-              <NotFound isAuthenticated={isAuthenticated} />
+              <UnknownPage isAuthenticated={isAuthenticated} />
             ) : (
               <div className="flex justify-center py-16" data-cy="plugins-loading">
                 <Spinner />
@@ -299,6 +302,7 @@ export function App() {
   useLocaleSync();
   useDateTimePreferencesSync();
   useForgetHiddenSystemAlertsOnSignOut();
+  useForgetSignInMemoryOnSignIn(authStatus === 'authenticated');
 
   configureApiClient();
 

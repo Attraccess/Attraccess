@@ -101,10 +101,10 @@ export abstract class RuntimeCommands extends RuntimeConfiguration {
       // The command is about to join its channel queue; one slow output must not hold a handling slot.
       slot?.release();
       const failure = await this.outputs.runForCommand(channel.id, async () => {
-        if (this.runtimeUpdateRequired || this.runtimeFailsafePending) {
+        if (this.workBlocked) {
           await this.releaseCommand(command.id);
           return {
-            error: 'Runtime update required; commands resume once the server has confirmed the runtime',
+            error: 'Commands are refused until every output is in its safe state',
             code: 'runtime_update',
           };
         }
@@ -141,8 +141,7 @@ export abstract class RuntimeCommands extends RuntimeConfiguration {
         }
         const admit = Object.assign(
           () => {
-            if (this.runtimeUpdateRequired || this.runtimeFailsafePending)
-              throw new WriteAdmissionError('runtime_update');
+            if (this.workBlocked) throw new WriteAdmissionError('runtime_update');
             if (Date.parse(expiresAt) <= Date.now()) throw new WriteAdmissionError('expired');
           },
           { expiresAt: Date.parse(expiresAt) },
@@ -190,9 +189,9 @@ export abstract class RuntimeCommands extends RuntimeConfiguration {
   protected commandAvailabilityFailure(): CommandFailure | undefined {
     if (this.configurationPending)
       return { error: 'configuration persistence is in progress', code: 'configuration_busy' };
-    if (this.runtimeUpdateRequired || this.runtimeFailsafePending)
+    if (this.workBlocked)
       return {
-        error: 'Runtime update required; commands resume once the server has confirmed the runtime',
+        error: 'Commands are refused until every output is in its safe state',
         code: 'runtime_update',
       };
     return undefined;

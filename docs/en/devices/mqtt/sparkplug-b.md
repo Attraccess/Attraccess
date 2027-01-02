@@ -15,7 +15,7 @@ flowchart LR
 The feed uses **Sparkplug B**, an open industrial standard on top of [MQTT](devices/mqtt/overview.md) that systems such as WAGO VC Hub and Ignition read directly. It is **read-only**: a SCADA system cannot switch anything in Attraccess.
 
 > [!NOTE]
-> The feed needs the license module `scada`. The non-profit license includes it.
+> The feed needs the license module **SCADA** (`scada`). The non-profit license includes it.
 
 ## Setup
 
@@ -290,12 +290,12 @@ On resource devices, a plugin's metrics are named `Plugins/<pluginName>/<metric>
 
 The WAGO plugin publishes one device `plugin-wago-cc100-<controllerId>` per controller that is claimed or has a name:
 
-| Metric           | Type    | Meaning and unit                                                    |
-| ---------------- | ------- | ------------------------------------------------------------------- |
-| `Info/Name`      | String  | Controller name                                                     |
-| `Online`         | Boolean | Connectivity is `online`                                            |
-| `Connectivity`   | String  | `online`, `stale`, `untrusted`, `runtime_check` or `runtime_update` |
-| `RuntimeVersion` | String  | Runtime version on the controller; only present while known         |
+| Metric           | Type    | Meaning and unit                                            |
+| ---------------- | ------- | ----------------------------------------------------------- |
+| `Info/Name`      | String  | Controller name                                             |
+| `Online`         | Boolean | Connectivity is `online`                                    |
+| `Connectivity`   | String  | `online`, `stale` or `untrusted`                            |
+| `RuntimeVersion` | String  | Runtime version on the controller; only present while known |
 
 On every resource whose flows use a CC100 it adds `Plugins/wago/ControllerOnline` (Boolean): true while all those controllers are online. The plugin updates these values every few seconds.
 

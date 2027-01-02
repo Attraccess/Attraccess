@@ -6,6 +6,8 @@ import { EventEmitter2 } from '@nestjs/event-emitter';
 
 import { MetricsService } from '../../metrics/metrics.service';
 
+import { LicenseService } from '../../license/license.service';
+import { isMaintenanceLicensed } from './maintenance-license';
 import { RbacService } from '../../users-and-auth/rbac/rbac.service';
 
 import { ListMaintenancesDto } from './dtos/listMaintenances.dto';
@@ -39,9 +41,18 @@ export class ResourceMaintenanceService {
     protected readonly rbacService: RbacService,
     @Inject(UNIT_OF_WORK)
     protected readonly unitOfWork: UnitOfWork,
+    protected readonly licenseService: LicenseService,
   ) {}
 
   protected readonly logger = new Logger(ResourceMaintenanceService.name);
+
+  /**
+   * Without the maintenance module the stored maintenances block nothing and show nowhere. They stay as they are and
+   * apply again once the module is back.
+   */
+  isAvailable(): Promise<boolean> {
+    return isMaintenanceLicensed(this.licenseService);
+  }
 
   /**
    * Find maintenances of a given resource with filtering and pagination
@@ -107,6 +118,7 @@ export class ResourceMaintenanceService {
     to: Date,
     now: Date = new Date(),
   ): Promise<ResourceMaintenanceRecord[]> {
+    if (!(await this.isAvailable())) return [];
     return this.store.findOverlapping(resourceId, from, to, now);
   }
 
@@ -115,16 +127,18 @@ export class ResourceMaintenanceService {
     context?: ResourcePersistenceContext,
   ): Promise<boolean> {
     const filter = typeof resourceIdOrFilter === 'number' ? { resourceId: resourceIdOrFilter } : resourceIdOrFilter;
-    return this.store.hasActive(filter, new Date(), context);
+    // The license is only looked up for a resource that has one: this runs inside usage transactions.
+    return (await this.store.hasActive(filter, new Date(), context)) && (await this.isAvailable());
   }
 
   async getActiveMaintenanceResourceIds(resourceIds: number[]): Promise<Set<number>> {
-    if (resourceIds.length === 0) return new Set();
+    if (resourceIds.length === 0 || !(await this.isAvailable())) return new Set();
     return this.store.activeResourceIds(resourceIds, new Date());
   }
 
   /** The active maintenances of the resources, earliest start first, with the users that created them. */
   async getActiveMaintenances(resourceIds: number[]): Promise<ResourceMaintenanceRecord[]> {
+    if (!(await this.isAvailable())) return [];
     return this.store.activeOf(resourceIds, new Date());
   }
 

@@ -24,6 +24,7 @@ const state = vi.hoisted(() => ({
   logoutEverywhere: vi.fn(),
   logoutPending: false,
   canLogoutEverywhere: false,
+  offersCentralLogout: true,
 }));
 
 // The bell and the alert icon read their data themselves; they are tested next to their components.
@@ -83,6 +84,10 @@ vi.mock('../../routes/index', () => ({
   ],
 }));
 
+vi.mock('../../../hooks/useOffersCentralLogout', () => ({
+  useOffersCentralLogout: () => state.offersCentralLogout,
+}));
+
 vi.mock('@attraccess/react-query-client', () => ({
   useGetLicenseInformation: () => ({ data: { modules: [] } }),
   useMessagingGetUnreadCount: () => ({ data: { total: 0 } }),
@@ -114,6 +119,7 @@ beforeEach(() => {
   state.logoutEverywhere.mockClear();
   state.logoutPending = false;
   state.canLogoutEverywhere = false;
+  state.offersCentralLogout = true;
 });
 
 afterEach(cleanup);
@@ -482,6 +488,15 @@ describe('user menu preferences', () => {
 });
 
 describe('account logout actions', () => {
+  it('offers no central logout without the SSO module', async () => {
+    state.offersCentralLogout = false;
+    const user = userEvent.setup();
+    renderSidebar();
+    await user.click(screen.getByRole('button', { name: 'User menu' }));
+    expect(screen.getByRole('menuitem', { name: 'Logout' })).toBeVisible();
+    expect(screen.queryByRole('menuitem', { name: /Logout everywhere/ })).toBeNull();
+  });
+
   it('explains disabled central logout and keeps local logout separate', async () => {
     const user = userEvent.setup();
     renderSidebar();

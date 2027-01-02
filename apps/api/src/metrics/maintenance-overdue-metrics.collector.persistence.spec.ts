@@ -1,4 +1,6 @@
+import type { ModuleRef } from '@nestjs/core';
 import type { DataSource } from 'typeorm';
+import { LicenseError } from '../license/license.service';
 import { Resource } from '@attraccess/database-entities';
 import { TypeOrmOverdueMaintenanceCountReader } from '../database/adapters/metrics/typeorm-metrics-readers';
 import { closeTestDataSource, createTestDataSource } from '../test-utils/test-database';
@@ -16,6 +18,7 @@ describe('MaintenanceOverdueMetricsCollector', () => {
   let refreshers: Array<() => Promise<void>>;
   let reader: TypeOrmOverdueMaintenanceCountReader;
   let collector: MaintenanceOverdueMetricsCollector;
+  let verifyLicense: jest.Mock;
 
   const inHours = (hours: number | null) => (hours === null ? null : new Date(Date.now() + hours * HOUR));
   const maintain = (resourceId: number, start: number, end: number | null, completed: number | null = null) =>
@@ -38,6 +41,7 @@ describe('MaintenanceOverdueMetricsCollector', () => {
        VALUES (1, 'Laser', 'machine', NULL), (2, 'Saw', 'machine', NULL), (3, 'Old mill', 'machine', now())`,
     );
     set = jest.fn();
+    verifyLicense = jest.fn().mockResolvedValue({});
     refreshers = [];
     reader = new TypeOrmOverdueMaintenanceCountReader(source.getRepository(Resource));
     collector = new MaintenanceOverdueMetricsCollector(
@@ -46,6 +50,7 @@ describe('MaintenanceOverdueMetricsCollector', () => {
         registerRefresher: (refresh: () => Promise<void>) => refreshers.push(refresh),
       } as unknown as MetricsService,
       reader,
+      { get: () => ({ verifyLicense }) } as unknown as ModuleRef,
     );
     collector.onModuleInit();
   });
@@ -64,6 +69,12 @@ describe('MaintenanceOverdueMetricsCollector', () => {
     expect(await collected()).toBe(2);
 
     await source.query(`UPDATE resource_maintenance SET "completedAt" = now()`);
+    expect(await collected()).toBe(0);
+  });
+
+  it('counts nothing while the maintenance module is missing', async () => {
+    await maintain(1, -5, -2);
+    verifyLicense.mockRejectedValue(new LicenseError('switched off'));
     expect(await collected()).toBe(0);
   });
 

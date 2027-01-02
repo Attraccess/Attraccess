@@ -13,12 +13,12 @@ import apiDe from '../../global-translations/api-errors.de.json';
 import apiEn from '../../global-translations/api-errors.en.json';
 
 const mutateMock = vi.fn();
-const onHasAccountMock = vi.fn();
 const locale = vi.hoisted(() => ({ current: 'en' }));
 const pending = vi.hoisted(() => ({ createAccount: false }));
 const resend = vi.hoisted(() => ({
   mutate: vi.fn(),
-  options: undefined as undefined | { onSuccess?: () => void; onError?: (error: unknown) => void },
+  options: undefined as
+    undefined | { onSuccess?: () => void; onError?: (error: unknown) => void; onSettled?: () => void },
 }));
 const change = vi.hoisted(() => ({
   mutate: vi.fn(),
@@ -51,12 +51,17 @@ vi.mock('@attraccess/plugins-frontend-ui', async (importOriginal) => ({
         );
       };
       const tExists = (key: string) => lookup(key) !== undefined;
-      return { t, tExists };
+      return {
+        language: locale.current,
+        t,
+        tExists,
+      };
     },
   }))()),
 }));
 
 vi.mock('@attraccess/react-query-client', () => ({
+  useResendVerificationEmailByCredentials: () => ({ mutate: vi.fn(), isPending: false }),
   useResendVerificationEmail: (_key: unknown, options: typeof resend.options) => {
     resend.options = options;
     return { mutate: resend.mutate, isPending: false };
@@ -105,14 +110,13 @@ vi.mock('../../components/PasswordPolicyHints', async (importOriginal) => ({
   ),
 }));
 
-function renderForm() {
-  return render(<RegistrationForm onHasAccount={onHasAccountMock} />, { wrapper: TestWrapper });
+function renderForm(alternatives?: React.ReactNode) {
+  return render(<RegistrationForm alternatives={alternatives} />, { wrapper: TestWrapper });
 }
 
 describe('RegistrationForm', () => {
   beforeEach(() => {
     mutateMock.mockReset();
-    onHasAccountMock.mockReset();
     locale.current = 'en';
     pending.createAccount = false;
     resend.mutate.mockReset();
@@ -124,7 +128,8 @@ describe('RegistrationForm', () => {
   it('shows username guidance text', async () => {
     renderForm();
 
-    expect(screen.getByRole('button', { name: 'Sign in' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Sign in' })).toHaveAttribute('href', '/');
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Ready to create?');
     expect(screen.getByRole('button', { name: 'Create account' })).toBeInTheDocument();
     expect(
       screen.getByText('3-32 characters. Allowed: letters, numbers, underscores, hyphens, and dots.'),
@@ -136,7 +141,7 @@ describe('RegistrationForm', () => {
     renderForm();
 
     expect(screen.getByText(labels.de.hasAccount)).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Anmelden' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Anmelden' })).toBeInTheDocument();
     expect(screen.getByLabelText(labels.de.username)).toBeInTheDocument();
     expect(screen.getByLabelText(labels.de.email)).toBeInTheDocument();
     expect(screen.getByLabelText(labels.de.password)).toBeInTheDocument();
@@ -189,8 +194,23 @@ describe('RegistrationForm', () => {
         password: 'correct-horse-battery-staple-42',
         email: 'test@example.com',
         strategy: 'LOCAL_PASSWORD',
+        // The confirmation email goes out in the language of the page.
+        locale: 'en',
       },
     });
+  });
+
+  it('registers in German when the page is German, whatever the browser says', async () => {
+    locale.current = 'de';
+    const user = userEvent.setup();
+    renderForm();
+    await user.type(screen.getByLabelText(de.username), 'jane');
+    await user.type(screen.getByLabelText(de.email), 'test@example.com');
+    await user.type(screen.getByLabelText(de.password), 'correct-horse-battery-staple-42');
+    await user.type(screen.getByLabelText(de.passwordConfirmation), 'correct-horse-battery-staple-42');
+    await user.click(screen.getByRole('button', { name: de.createAccountButton }));
+
+    expect(mutateMock).toHaveBeenCalledWith({ body: expect.objectContaining({ locale: 'de' }) });
   });
 
   it('sends optional first and last name, trimmed, only when set', async () => {
@@ -225,8 +245,8 @@ describe('RegistrationForm', () => {
     expect(mutateMock).toHaveBeenCalledTimes(2);
   });
 
-  async function register(user: ReturnType<typeof userEvent.setup>) {
-    renderForm();
+  async function register(user: ReturnType<typeof userEvent.setup>, alternatives?: React.ReactNode) {
+    renderForm(alternatives);
     await user.type(screen.getByLabelText('Username'), 'jane');
     await user.type(screen.getByLabelText('Email address'), 'jane@example.org');
     await user.type(screen.getByLabelText('Password'), 'correct-horse-battery-staple-42');
@@ -511,7 +531,7 @@ describe('RegistrationForm', () => {
       const user = userEvent.setup();
       await register(user);
 
-      const heading = screen.getByRole('heading', { level: 2, name: 'Check your email' });
+      const heading = screen.getByRole('heading', { level: 1, name: 'Check your email' });
       expect(heading).toHaveFocus();
       expect(screen.getByText('jane@example.org').tagName).toBe('STRONG');
       expect(screen.queryByRole('form')).toBeNull();
@@ -519,16 +539,26 @@ describe('RegistrationForm', () => {
       expect(screen.queryByText(/two-factor|2FA/i)).toBeNull();
       expect(sessionStorage.length).toBe(0);
       expect(localStorage.length).toBe(0);
-      for (const name of ['Resend email', 'Change email address', 'Back to sign in']) {
-        expect(screen.getByRole('button', { name })).toBeInTheDocument();
-      }
+      expect(screen.getByRole('button', { name: 'Resend email' })).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Change email address' })).toBeInTheDocument();
+      expect(screen.getByRole('link', { name: 'Back to sign in' })).toBeInTheDocument();
     });
 
-    it('goes to sign-in from "Back to sign in"', async () => {
+    it('no longer offers the other ways to create an account', async () => {
+      const user = userEvent.setup();
+      const first = renderForm(<p>Other ways</p>);
+      expect(screen.getByText('Other ways')).toBeInTheDocument();
+      first.unmount();
+
+      await register(user, <p>Other ways</p>);
+      expect(screen.getByRole('heading', { name: 'Check your email' })).toBeInTheDocument();
+      expect(screen.queryByText('Other ways')).toBeNull();
+    });
+
+    it('links back to sign-in from "Back to sign in"', async () => {
       const user = userEvent.setup();
       await register(user);
-      await user.click(screen.getByRole('button', { name: 'Back to sign in' }));
-      expect(onHasAccountMock).toHaveBeenCalledTimes(1);
+      expect(screen.getByRole('link', { name: 'Back to sign in' })).toHaveAttribute('href', '/');
     });
 
     it('resends to the shown address in one click and reports it as a status', async () => {
@@ -537,7 +567,10 @@ describe('RegistrationForm', () => {
       await user.click(screen.getByRole('button', { name: 'Resend email' }));
       expect(resend.mutate).toHaveBeenCalledWith({ body: { email: 'jane@example.org' } });
 
-      act(() => resend.options?.onSuccess?.());
+      act(() => {
+        resend.options?.onSuccess?.();
+        resend.options?.onSettled?.();
+      });
       expect(screen.getByRole('status')).toHaveTextContent('If the account for jane@example.org is not activated yet');
       expect(screen.getByRole('status')).toHaveTextContent('Link requested');
 
@@ -680,7 +713,7 @@ describe('RegistrationForm', () => {
       expect(screen.getByRole('heading', { name: 'Prüfen Sie Ihre E-Mails' })).toBeInTheDocument();
       expect(screen.getByRole('button', { name: 'E-Mail erneut senden' })).toBeInTheDocument();
       expect(screen.getByRole('button', { name: 'E-Mail-Adresse ändern' })).toBeInTheDocument();
-      expect(screen.getByRole('button', { name: 'Zurück zur Anmeldung' })).toBeInTheDocument();
+      expect(screen.getByRole('link', { name: 'Zurück zur Anmeldung' })).toBeInTheDocument();
     });
   });
 });

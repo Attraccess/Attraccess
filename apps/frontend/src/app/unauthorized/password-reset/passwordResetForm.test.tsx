@@ -5,6 +5,7 @@ import { act, fireEvent, render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { useTranslationState } from '@attraccess/plugins-frontend-ui';
 import { PasswordResetForm } from './passwordResetForm';
+import { useSignInMemory } from '../useSignInMemory';
 import { TestWrapper } from '../../../test-utils/wrappers';
 
 const state = vi.hoisted(() => ({ locale: 'en', pending: false }));
@@ -43,8 +44,11 @@ vi.mock('@attraccess/react-query-client', () => ({
   },
 }));
 
+beforeEach(() => useSignInMemory.setState({ identifier: '' }));
+
 describe('PasswordResetForm labels', () => {
   beforeEach(() => {
+    useSignInMemory.setState({ identifier: '' });
     requestResetMock.mockReset();
     goBackMock.mockReset();
     state.locale = 'en';
@@ -59,6 +63,9 @@ describe('PasswordResetForm labels', () => {
       language === 'en'
         ? { back: 'Back to sign in', email: 'Email address', submit: 'Send password reset link' }
         : { back: 'Zurück zur Anmeldung', email: 'E-Mail-Adresse', submit: 'Passwort-Reset-Link senden' };
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(
+      language === 'en' ? 'Forgot your password?' : 'Passwort vergessen?',
+    );
     expect(screen.getByRole('button', { name: expectedLabels.back })).toBeInTheDocument();
     expect(screen.getByLabelText(expectedLabels.email)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: expectedLabels.submit })).toBeInTheDocument();
@@ -159,5 +166,56 @@ describe('PasswordResetForm labels', () => {
     expect(screen.queryByRole('status')).not.toBeInTheDocument();
     act(() => resetOptions.onSuccess());
     expect(screen.queryByRole('status')).not.toBeInTheDocument();
+  });
+});
+
+describe('PasswordResetForm carried address', () => {
+  const field = () => screen.getByLabelText('Email address');
+  const show = () => render(<PasswordResetForm />, { wrapper: TestWrapper });
+
+  beforeEach(() => {
+    state.locale = 'en';
+    state.pending = false;
+  });
+
+  it('links back to sign-in when it has a page of its own', () => {
+    show();
+
+    expect(screen.getByRole('link', { name: 'Back to sign in' })).toHaveAttribute('href', '/');
+  });
+
+  it('starts with the address typed at sign-in and gives the corrected one back', async () => {
+    useSignInMemory.setState({ identifier: 'jnae@example.org' });
+    const user = userEvent.setup();
+    const view = show();
+    expect(field()).toHaveValue('jnae@example.org');
+
+    await user.clear(field());
+    await user.type(field(), 'jane@example.org');
+    view.unmount();
+
+    expect(useSignInMemory.getState().identifier).toBe('jane@example.org');
+  });
+
+  it('neither copies a username into the field nor loses it', async () => {
+    useSignInMemory.setState({ identifier: 'jane' });
+    const user = userEvent.setup();
+    const view = show();
+    expect(field()).toHaveValue('');
+
+    await user.type(field(), 'jane@example.org');
+    view.unmount();
+
+    expect(useSignInMemory.getState().identifier).toBe('jane');
+  });
+
+  it('keeps the address out of storage and the link', async () => {
+    const user = userEvent.setup();
+    const view = show();
+    await user.type(field(), 'jane@example.org');
+    view.unmount();
+
+    expect(JSON.stringify({ ...localStorage, ...sessionStorage, state: window.history.state })).not.toContain('jane@');
+    expect(window.location.href).not.toContain('jane');
   });
 });

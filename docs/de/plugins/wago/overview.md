@@ -16,7 +16,7 @@ im Browser in Betrieb, benennen seine Ein- und Ausgänge, lesen Modbus-Zähler u
 
 ## Voraussetzungen
 
-- Eine bezahlte Attraccess-Lizenz, die das Lizenzmodul **`wago`** enthält. Das WAGO-Plugin ist ein kommerzielles Add-on:
+- Eine bezahlte Attraccess-Lizenz, die das Lizenzmodul **WAGO** (`wago`) enthält. Das WAGO-Plugin ist ein kommerzielles Add-on:
   Die kostenlose Lizenz deckt es **nicht** ab. Wenden Sie sich bitte an uns:
   [contact@attraccess.com](mailto:contact@attraccess.com). Ohne das Modul wird das Plugin nicht geladen und erscheint in
   **Einstellungen → Plugins** als **Lizenz fehlt**. Siehe
@@ -42,8 +42,8 @@ im Browser in Betrieb, benennen seine Ein- und Ausgänge, lesen Modbus-Zähler u
   Filter **Herkunft** = **WAGO** listet die Controller (die alte Adresse `/wago` öffnet sie). **Gerät hinzufügen** →
   **WAGO-Steuerung** richtet einen Controller ein.
 - Die Geräteseite hat die Tabs **Übersicht** (Live-Werte, Testaktionen), **Einstellungen** (**Allgemein**, die Karte
-  **Controller** mit Details, Software, Netzwerk und Entfernen), **Flows**, **Konfiguration · WAGO** (die Frontplatte: Eingänge,
-  Ausgänge und Modbus-Geräte) und **Verlauf · WAGO** (Revisionen, Ablehnungen, Zurücksetzen). Der Standard-MQTT-Server für neue
+  **Controller** mit Status, Software, Verbindung und Entfernen), **Flows**, **Konfiguration · WAGO** (die Frontplatte: Eingänge,
+  Ausgänge und Modbus-Geräte) und **Verlauf · WAGO** (Versionen mit ihrem Ergebnis und **Wiederherstellen**). Der Standard-MQTT-Server für neue
   Controller ist ein Bereich **WAGO** unter **Einstellungen**.
 - Jeder beanspruchte Controller auf der Seite **Alle Geräte** und in den [Geräteknoten](flows/device-nodes.md) der
   Flows, mit einem Teil je Kanal. Siehe [Steuerungen in Flows](plugins/wago/cc100-runtime.md#steuerungen-in-flows).
@@ -52,21 +52,21 @@ Controller zeigen als [Bild](devices/overview.md#bilder-der-geräte) eine Abbild
 
 ## Hier beginnen
 
-| Seite                                                                     | Inhalt                                                              |
-| ------------------------------------------------------------------------- | ------------------------------------------------------------------- |
-| [Geführte CC100-Inbetriebnahme](plugins/wago/cc100-commissioning.md)      | Einen Controller Schritt für Schritt in Betrieb nehmen              |
-| [CC100-Docker-Laufzeit](plugins/wago/cc100-runtime.md)                    | Frontplatten-Konfiguration, Live-Steuerung, Laufzeit-Bereitstellung |
-| [Produktivbetrieb und Kompatibilität](plugins/wago/production-support.md) | Kompatibilität, Broker-Einstellungen, Grenzwerte                    |
-| [Wiederherstellungs-Runbooks](plugins/wago/recovery-runbooks.md)          | Kompromittierte Zugangsdaten, Broker-Ausfall, Controller-Austausch  |
-| [Bedrohungsmodell](plugins/wago/threat-model.md)                          | Akteure, Vertrauensgrenzen, Angriffsflächen                         |
-| [Sicherheitsgrenze](plugins/wago/safety-boundary.md)                      | Was die Integration nicht ist, mit Formulierungs-Checkliste         |
+| Seite                                                                     | Inhalt                                                             |
+| ------------------------------------------------------------------------- | ------------------------------------------------------------------ |
+| [Geführte CC100-Inbetriebnahme](plugins/wago/cc100-commissioning.md)      | Einen Controller Schritt für Schritt in Betrieb nehmen             |
+| [CC100-Docker-Laufzeit](plugins/wago/cc100-runtime.md)                    | Frontplatte, Software-Updates, Verbindung, SSH-Zugang              |
+| [Produktivbetrieb und Kompatibilität](plugins/wago/production-support.md) | Kompatibilität, Broker-Einstellungen, Grenzwerte                   |
+| [Wiederherstellungs-Runbooks](plugins/wago/recovery-runbooks.md)          | Kompromittierte Zugangsdaten, Broker-Ausfall, Controller-Austausch |
+| [Bedrohungsmodell](plugins/wago/threat-model.md)                          | Akteure, Vertrauensgrenzen, Angriffsflächen                        |
+| [Sicherheitsgrenze](plugins/wago/safety-boundary.md)                      | Was die Integration nicht ist, mit Formulierungs-Checkliste        |
 
 ## Referenzseiten
 
 - [Modbus RTU mit dem Zähler 879-3020](plugins/wago/879-3020-modbus-rtu.md)
 - [Messwert-Vertrag](plugins/wago/measurement-contract.md)
 - [Diagnose](plugins/wago/diagnostics.md)
-- [Rotation der Zugangsdaten](plugins/wago/credential-rotation.md)
+- [Zugangsdaten der Controller](plugins/wago/credential-rotation.md)
 - [Audit-Integration](plugins/wago/audit-integration.md)
 - [FW31-Unterstützungsgrenzen](plugins/wago/fw31-support.md)
 - [Software der Inbetriebnahme-Plattform](plugins/wago/commissioning-platform.md)

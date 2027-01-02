@@ -1,6 +1,7 @@
 #include "settings.hpp"
 #include "../state/language.hpp"
 #include "../state/state.hpp"
+#include <mutex>
 #include <string>
 
 #ifdef ATTRACTAP_HOST
@@ -14,6 +15,9 @@
 #ifndef ATTRACTAP_BEEPER_DEFAULT
 #define ATTRACTAP_BEEPER_DEFAULT 1
 #endif
+
+// The screen saves settings on its own task while the main loop and the WebSocket tasks read them.
+static std::mutex mutex;
 
 KVStore Settings::preferences;
 Logger Settings::logger("Settings");
@@ -40,7 +44,7 @@ void Settings::setup()
     // load settings from preferences
     preferences.begin("settings", true);
 
-    _deviceConfig.passCode = preferences.getString("device.passCode", "0000");
+    _deviceConfig.passCode = preferences.getString("device.passCode", NO_PIN);
     _deviceConfig.beeperEnabled = preferences.getBool("device.beeper", ATTRACTAP_BEEPER_DEFAULT != 0);
     _deviceConfig.ledBrightness = preferences.getUChar("device.ledBrt", 255);
 
@@ -64,11 +68,13 @@ void Settings::setup()
 
 DeviceConfig Settings::getDeviceConfig()
 {
+    std::lock_guard<std::mutex> lock(mutex);
     return _deviceConfig;
 }
 
 void Settings::setDevicePin(const std::string &passCode)
 {
+    std::lock_guard<std::mutex> lock(mutex);
     logger.info("Setting device pin...");
     _deviceConfig.passCode = passCode;
     preferences.begin("settings", false);
@@ -79,6 +85,7 @@ void Settings::setDevicePin(const std::string &passCode)
 
 void Settings::setBeeperEnabled(bool beeperEnabled)
 {
+    std::lock_guard<std::mutex> lock(mutex);
     logger.info("Saving device config...");
     _deviceConfig.beeperEnabled = beeperEnabled;
     preferences.begin("settings", false);
@@ -89,11 +96,13 @@ void Settings::setBeeperEnabled(bool beeperEnabled)
 
 uint8_t Settings::getLedBrightness()
 {
+    std::lock_guard<std::mutex> lock(mutex);
     return _deviceConfig.ledBrightness;
 }
 
 void Settings::setLedBrightness(uint8_t brightness)
 {
+    std::lock_guard<std::mutex> lock(mutex);
     logger.info("Saving LED brightness...");
     _deviceConfig.ledBrightness = brightness;
     preferences.begin("settings", false);
@@ -104,11 +113,13 @@ void Settings::setLedBrightness(uint8_t brightness)
 
 NetworkConfig Settings::getNetworkConfig()
 {
+    std::lock_guard<std::mutex> lock(mutex);
     return _networkConfig;
 }
 
 void Settings::saveNetworkConfig(const std::string &ssid, const std::string &password)
 {
+    std::lock_guard<std::mutex> lock(mutex);
     logger.info("Saving network config...");
     preferences.begin("settings", false);
 
@@ -123,11 +134,13 @@ void Settings::saveNetworkConfig(const std::string &ssid, const std::string &pas
 
 AttraccessApiConfig Settings::getAttraccessApiConfig()
 {
+    std::lock_guard<std::mutex> lock(mutex);
     return _attraccessApiConfig;
 }
 
 void Settings::saveAttraccessApiConfig(const std::string &hostname, uint16_t port, bool useSSL)
 {
+    std::lock_guard<std::mutex> lock(mutex);
     logger.info("Saving attraccess api config...");
     preferences.begin("settings", false);
 
@@ -145,6 +158,7 @@ void Settings::saveAttraccessApiConfig(const std::string &hostname, uint16_t por
 
 void Settings::saveDefaultLanguage(const std::string &language)
 {
+    std::lock_guard<std::mutex> lock(mutex);
     // Missing or malformed protocol fields must not erase a learned default.
     if ((language != "en" && language != "de") || language == _cachedDefaultLanguage) return;
     preferences.begin("settings", false);
@@ -156,6 +170,7 @@ void Settings::saveDefaultLanguage(const std::string &language)
 
 std::string Settings::getHostname()
 {
+    std::lock_guard<std::mutex> lock(mutex);
     if (_hostname.empty())
     {
         // Same range as Arduino random(1000, 9999): 1000..9998

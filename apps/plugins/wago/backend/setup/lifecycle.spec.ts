@@ -1,3 +1,4 @@
+import { WagoAccessService } from '../access/access';
 import { bootSetup, settled, startSetup, until } from './run.test-utils';
 import type { WagoSetupService } from './service';
 import {
@@ -46,7 +47,7 @@ describe('stopping, retrying and continuing a setup', () => {
   async function connecting() {
     controller.live = false;
     const id = await start();
-    await until(() => world.managed.live.mock.calls.length > 0, 'The wait for live values');
+    await until(() => world.wago.values.reportedSince.mock.calls.length > 0, 'The wait for live values');
     return id;
   }
 
@@ -79,11 +80,9 @@ describe('stopping, retrying and continuing a setup', () => {
       controllerId: id,
       host: over.host ?? ADDRESS,
       fingerprint: over.fingerprint ?? FINGERPRINT,
-      state: over.state ?? 'managed',
-      token: 'fixture',
-      keyFingerprint: 'fixture',
+      state: over.state ?? 'root-key',
       encryptedCredentials: world.context.secrets.encrypt(
-        JSON.stringify({ recoveryPassword: controller.recovery, hardwareId: 'cc100-registered' }),
+        JSON.stringify({ privateKey: 'gone', rootPassword: controller.recovery, hardwareId: 'cc100-registered' }),
       ),
     } as never);
     return id;
@@ -91,7 +90,7 @@ describe('stopping, retrying and continuing a setup', () => {
 
   it('takes back what a stopped setup installed and leaves the factory login', async () => {
     const id = await connecting();
-    expect(controller.rootPasswords).toEqual([controller.recovery]);
+    expect(controller.keyInstalled).toBe(true);
     await service.stop(id, OPERATOR);
     expect(await ended(id)).toMatchObject({ state: 'stopped', leftovers: false });
     expect(world.wago.revokeEnrollmentById).toHaveBeenCalled();
@@ -149,20 +148,20 @@ describe('stopping, retrying and continuing a setup', () => {
       failure: { code: 'controller-busy' },
     });
     expect((await ended(id)).state).toBe('stopped');
-    expect(world.managed.secure).not.toHaveBeenCalled();
+    expect(world.harden).not.toHaveBeenCalled();
   });
 
   it('lets only one of two instances run a setup, and the other take it over after a crash', async () => {
     const id = await connecting();
     const second = boot();
-    const calls = world.managed.enrol.mock.calls.length;
+    const calls = world.wago.createEnrollment.mock.calls.length;
     await new Promise((resolve) => setTimeout(resolve, 200));
-    expect(world.managed.enrol.mock.calls.length).toBe(calls);
+    expect(world.wago.createEnrollment.mock.calls.length).toBe(calls);
     // The first instance dies without a word: its lease runs out.
     service['runner']['active'].get(id)?.abort();
     service.onModuleDestroy();
     controller.live = true;
-    await world.tables.deviceOperations.update({ fingerprint: LOCK }, { leaseUntil: new Date(0) });
+    await world.tables.deviceOperations.update({ leaseUntil: { isNull: false } }, { leaseUntil: new Date(0) });
     await second['runner'].resume();
     expect(await settled(world, second, id)).toMatchObject({ state: 'done' });
   });
@@ -173,30 +172,38 @@ describe('stopping, retrying and continuing a setup', () => {
     expect(await ended(id)).toMatchObject({ state: 'stopped', leftovers: false });
   }, 30_000);
 
-  it('only repeats the last confirmation when the secured controller runs', async () => {
+  /** The setup fails after it has secured the controller. */
+  async function failedAfterSecuring() {
+    const harden = WagoAccessService.prototype.harden.bind(world.access);
+    world.harden.mockImplementationOnce(async (...args) => {
+      await harden(...args);
+      throw new Error('the connection was lost');
+    });
     const id = await start();
-    world.managed.confirmRuntime.mockRejectedValueOnce(new Error('policy not confirmed'));
     expect((await ended(id)).state).toBe('failed');
+    return id;
+  }
+
+  it('only waits for the live values when the secured controller runs', async () => {
+    const id = await failedAfterSecuring();
     controller.scripts = [];
     await expect(service.retry(id, OPERATOR)).resolves.toMatchObject({ ok: true });
     expect((await ended(id)).state).toBe('done');
     expect(controller.scripts).toEqual([]);
-    expect(world.managed.enrol).toHaveBeenCalledTimes(1);
+    expect(world.harden).toHaveBeenCalledTimes(1);
   });
 
   it('sets a secured controller up from the start when it no longer runs', async () => {
-    const id = await start();
-    world.managed.confirmRuntime.mockRejectedValueOnce(new Error('policy not confirmed'));
-    expect((await ended(id)).state).toBe('failed');
+    const id = await failedAfterSecuring();
     controller.live = false;
-    world.managed.restoreBootstrapLogin.mockImplementation(async () => {
-      controller.rootPasswords = [controller.recovery];
+    const claim = world.wago.claim.getMockImplementation() as (...args: unknown[]) => Promise<void>;
+    world.wago.claim.mockImplementationOnce(async (...args: unknown[]) => {
       controller.live = true;
-      return controller.recovery;
+      await claim(...args);
     });
     await expect(service.retry(id, OPERATOR)).resolves.toMatchObject({ ok: true });
     expect((await ended(id)).state).toBe('done');
-    expect(world.managed.enrol).toHaveBeenCalledTimes(2);
+    expect(world.harden).toHaveBeenCalledTimes(2);
   });
 
   it('gives up the old MQTT login of a controller it takes over before it issues a new one', async () => {
@@ -214,7 +221,7 @@ describe('stopping, retrying and continuing a setup', () => {
 
   it.each([
     ['at its address', {}],
-    ['with access that needs recovery', { state: 'recovery_required' }],
+    ['with access that needs recovery', { state: 'hardening' }],
     ['that got a new address', { host: '10.99.0.200' }],
   ])('refuses a registered controller %s before it changes anything', async (_case, over) => {
     await registered(over);
@@ -291,7 +298,7 @@ describe('stopping, retrying and continuing a setup', () => {
   });
 
   it('goes on when the enrollment of a former MQTT server cannot be revoked', async () => {
-    world.managed.enrol.mockRejectedValueOnce(new Error('not verified'));
+    world.harden.mockRejectedValueOnce(new Error('not verified'));
     const id = await start();
     expect((await ended(id)).state).toBe('failed');
     world.wago.revokeEnrollmentById.mockRejectedValue(new Error('MQTT server not found'));
@@ -308,11 +315,11 @@ describe('stopping, retrying and continuing a setup', () => {
   });
 
   it('leaves stored access of a controller that had this address before alone', async () => {
+    const kept = controller.recovery;
     await registered({ state: 'retired', fingerprint: OTHER_FINGERPRINT });
     expect((await ended(await start())).state).toBe('done');
     expect(await world.tables.managedAccess.get(900)).not.toBeNull();
-    expect(world.managed.restoreBootstrapLogin).not.toHaveBeenCalled();
-    expect(controller.passwordsSeen).not.toContain(controller.recovery);
+    expect(controller.passwordsSeen).not.toContain(kept);
   });
 
   it('completes although older records of the controller cannot be deleted', async () => {

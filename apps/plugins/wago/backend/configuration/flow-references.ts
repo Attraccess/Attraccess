@@ -1,51 +1,43 @@
 import { type PluginContext } from '@attraccess/plugins-backend-sdk';
 import type { WagoConfigurationSnapshot } from './model';
-import { configurationImpacts } from './editor';
 import { commandActionError } from '../../channel-behavior';
 import { findWagoFlowNodes } from '../devices/flow-nodes';
 
-const FAILING_COMMANDS_MESSAGE = "This channel's command nodes will fail until they are corrected.";
+export interface ConfigurationImpact {
+  channelId: string;
+  /** `changed`: a command node of a flow can no longer run on this channel. */
+  change: 'removed' | 'disabled' | 'changed';
+  /** The flows that break, each one once. */
+  flows: Array<{ resourceId: number | null; flowId: number | null; flowName: string | null }>;
+}
 
+/** The channels whose change would break a saved flow. Anything no flow depends on is not reported. */
 export async function configurationFlowImpacts(
   context: PluginContext,
   controllerId: number,
   previous: WagoConfigurationSnapshot | null,
   current: WagoConfigurationSnapshot,
-) {
-  const impacts = configurationImpacts(previous, current);
-  const affected = new Set(impacts.map((impact) => impact.channelId));
-  // A changed guard or feedback input also changes the behavior of its consumers.
-  for (const channel of previous?.logicalChannels ?? []) {
-    if (
-      !affected.has(channel.id) &&
-      ((channel.guard && affected.has(channel.guard.channelId)) ||
-        (channel.feedback && affected.has(channel.feedback.channelId)))
-    ) {
-      affected.add(channel.id);
-      impacts.push({ channelId: channel.id, message: 'An input used by this channel as a guard or feedback changed.' });
-    }
-  }
+): Promise<ConfigurationImpact[]> {
+  if (!previous) return [];
   const nodes = await findWagoFlowNodes(context, { controllerId });
-  // Command nodes follow their channel through any change that leaves it able to run their operation. Every base
-  // message and its suffixed form are keys in frontend/src/server-messages.de.json.
-  for (const impact of impacts) {
-    const next = current.logicalChannels.find((item) => item.id === impact.channelId);
-    const failing = nodes.some(
+  return previous.logicalChannels.flatMap((channel): ConfigurationImpact[] => {
+    const next = current.logicalChannels.find((item) => item.id === channel.id);
+    const change = !next ? 'removed' : next.enabled === false && channel.enabled !== false ? 'disabled' : 'changed';
+    const broken = nodes.filter(
       (node) =>
-        node.control && node.channelIds.includes(impact.channelId) && commandActionError(next, node.action) !== null,
+        node.channelIds.includes(channel.id) &&
+        (change !== 'changed' ||
+          (node.control &&
+            commandActionError(channel, node.action) === null &&
+            commandActionError(next, node.action) !== null)),
     );
-    if (failing) impact.message += ` ${FAILING_COMMANDS_MESSAGE}`;
-  }
-  return impacts.map((impact) => ({
-    ...impact,
-    references: nodes
-      .filter((node) => node.channelIds.includes(impact.channelId))
-      .map((node) => ({
-        resourceId: node.resourceId ?? null,
-        flowId: node.flowId ?? null,
-        flowName: node.flowName ?? null,
-        nodeId: node.id,
-        nodeType: node.type,
-      })),
-  }));
+    if (!broken.length) return [];
+    const flows = new Map(
+      broken.map(({ resourceId, flowId, flowName }) => [
+        JSON.stringify([resourceId ?? null, flowId ?? null]),
+        { resourceId: resourceId ?? null, flowId: flowId ?? null, flowName: flowName ?? null },
+      ]),
+    );
+    return [{ channelId: channel.id, change, flows: [...flows.values()] }];
+  });
 }

@@ -7,6 +7,7 @@
 #include "../platform.hpp"
 #include "../serial/serialCommandHandler.hpp"
 #include "../settings/reader_credentials.hpp"
+#include "../settings/settings.hpp"
 #include "bt_setup_logic.hpp"
 
 #include <atomic>
@@ -79,6 +80,10 @@ namespace bt_setup
         std::atomic<bool> windowOpen{false};
         // Until the first request read the credentials, the device counts as paired (no button).
         std::atomic<bool> paired{true};
+        // The open window belongs to a paired device: only helpCommandAllowed() (ATT-2064).
+        std::atomic<bool> helpOnly{false};
+        // update() saw the session already: only a new one clears the wrong PINs.
+        bool sessionSeen = false;
 
         // NimBLE belongs to the setup from the start of open() to the end of close().
         std::atomic<bool> owned{false};
@@ -107,9 +112,9 @@ namespace bt_setup
         std::mutex txMutex;
 
         // Wrong PINs (the main loop's). The count survives software restarts in RTC memory: an unpaired reader that
-        // keeps restarting itself (an unreachable server, every 90 s) opens a window at every boot, which must not
-        // hand out 5 new guesses each time. Only a power cycle or someone at the device (the Touch's button, the
-        // bridge's button) starts a fresh count.
+        // restarts itself (an unreachable server, a missing card reader module) opens a window at every boot, which must not
+        // hand out 5 new guesses each time. Only a power cycle, a session with the server, or someone at an unpaired
+        // device (the Touch's button, the bridge's button) starts a fresh count.
         PinGuard pinGuard;
         bool pinGuardRestored = false;
         std::atomic<bool> pinGuardReset{false};
@@ -120,6 +125,14 @@ namespace bt_setup
         void storePinGuard()
         {
             rtcPinGuardWrong = pinGuard.count();
+            rtcPinGuardMagic = PIN_GUARD_MAGIC;
+        }
+
+        // The main loop picks the flag up with the next PIN. The stored count goes at once: a restart may come first.
+        void forgetWrongPins()
+        {
+            pinGuardReset = true;
+            rtcPinGuardWrong = 0;
             rtcPinGuardMagic = PIN_GUARD_MAGIC;
         }
 
@@ -341,6 +354,8 @@ namespace bt_setup
                     logger.error("Setup reply lost");
             }
 
+            bool commandAllowed(const std::string &topic) override { return !helpOnly || helpCommandAllowed(topic); }
+
             bool pinAttemptAllowed() override
             {
                 if (!pinGuardRestored)
@@ -361,7 +376,7 @@ namespace bt_setup
                 pinGuard.rejected();
                 storePinGuard();
                 if (!pinGuard.allowed())
-                    logger.warn("Too many wrong PINs: PIN commands refused until a power cycle or the device's button");
+                    logger.warn("Too many wrong PINs: PIN commands refused");
             }
 
         private:
@@ -379,7 +394,7 @@ namespace bt_setup
             esp_read_mac(mac, ESP_MAC_BT);
             formatName(deviceName, sizeof deviceName, BT_SETUP_NAME_PREFIX, mac);
             forgetPartialInput();
-            if (trigger == Trigger::User) pinGuardReset = true;
+            if (openingForgetsWrongPins(trigger == Trigger::User, helpOnly)) forgetWrongPins();
 
             if (heap_caps_get_free_size(MALLOC_CAP_INTERNAL | MALLOC_CAP_DMA) < MIN_FREE_INTERNAL)
             {
@@ -471,12 +486,13 @@ namespace bt_setup
 
     void registerChannel() { SerialCommandHandler::setChannel(&setupChannel); }
 
-    Request request(uint32_t now, Trigger trigger)
+    Request request(uint32_t now, Trigger trigger, bool authenticated)
     {
-        const bool isPaired = CredentialStore::load().paired();
-        paired = isPaired;
-        if (window.request(isPaired, now) != SetupWindow::Change::Open)
-            return isPaired ? Request::Paired : Request::AlreadyOpen;
+        const Device device{CredentialStore::load().paired(), trigger == Trigger::User, authenticated, Settings::getDeviceConfig().hasPin()};
+        paired = device.paired;
+        if (window.isOpen()) return Request::AlreadyOpen;
+        if (window.request(device, now) != SetupWindow::Change::Open) return Request::Refused;
+        helpOnly = device.paired;
         if (!open(trigger))
         {
             window = SetupWindow();
@@ -489,6 +505,8 @@ namespace bt_setup
     void update(bool authenticated, uint32_t now)
     {
         if (authenticated) paired = true;
+        if (authenticated && !sessionSeen) forgetWrongPins();
+        sessionSeen = authenticated;
         if (window.update(authenticated, now) != SetupWindow::Change::Close)
         {
             dropStaleLink();
@@ -502,11 +520,15 @@ namespace bt_setup
 
     bool linked() { return running && connected; }
 
+    bool inUse() { return (windowOpen && helpOnly) || linked(); }
+
     uint32_t remainingMs(uint32_t now) { return window.remainingMs(now); }
 
     const char *name() { return deviceName; }
 
     bool offerButton() { return buttonVisible(paired, windowOpen); }
+
+    bool offerHelp() { return !windowOpen && mayOpen({paired, true, false, Settings::getDeviceConfig().hasPin()}); }
 
     bool active() { return owned; }
 }
@@ -516,13 +538,15 @@ namespace bt_setup
 namespace bt_setup
 {
     void registerChannel() {}
-    Request request(uint32_t, Trigger) { return Request::Unsupported; }
+    Request request(uint32_t, Trigger, bool) { return Request::Unsupported; }
     void update(bool, uint32_t) {}
     bool isOpen() { return false; }
     bool linked() { return false; }
+    bool inUse() { return false; }
     uint32_t remainingMs(uint32_t) { return 0; }
     const char *name() { return ""; }
     bool offerButton() { return false; }
+    bool offerHelp() { return false; }
     bool active() { return false; }
 }
 

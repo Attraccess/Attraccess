@@ -10,6 +10,7 @@ import { CreateUserDto } from './dtos/createUser.dto';
 import { UserDto, toUserAccountDto } from './dtos/user.dto';
 import { VerifyEmailDto } from './dtos/verifyEmail.dto';
 import { ChangeUnverifiedEmailDto } from './dtos/changeUnverifiedEmail.dto';
+import { AccountCredentialsDto } from './dtos/accountCredentials.dto';
 import { ResendVerificationEmailDto } from './dtos/resendVerificationEmail.dto';
 import { AcceptInvitationDto } from './dtos/acceptInvitation.dto';
 import { ResetPasswordDto } from './dtos/resetPassword.dto';
@@ -87,7 +88,7 @@ export class UsersRegistrationController {
   })
   async createOne(@Body() body: CreateUserDto, @Req() req: Request): Promise<UserDto> {
     const acceptLanguage = req.headers['accept-language'];
-    const locale = (acceptLanguage?.split(',')[0]?.split(';')[0] ?? '').trim() || undefined;
+    const locale = body.locale ?? ((acceptLanguage?.split(',')[0]?.split(';')[0] ?? '').trim() || undefined);
     const userAgent = req.headers['user-agent'];
     return toUserAccountDto(await this.registrationService.createOne(body, locale, { ipAddress: req.ip, userAgent }));
   }
@@ -149,6 +150,39 @@ export class UsersRegistrationController {
     return { message: 'OK' };
   }
 
+  @Post('resend-verification-email-by-credentials')
+  @HttpCode(200)
+  // The same counters as change-unverified-email: both check a password, and neither success wipes the IP's failures.
+  @AuthRateLimit('unverified_email_change', { clearFailuresOnSuccess: false })
+  @LimitMailRequests('linkRequest')
+  @ApiOperation({
+    summary: 'Resend the verification link of an account proven by its password',
+    operationId: 'resendVerificationEmailByCredentials',
+  })
+  @ApiResponse({
+    status: 200,
+    description: 'A new verification email was sent to the address of the account.',
+    schema: {
+      type: 'object',
+      properties: {
+        message: { type: 'string', example: 'OK' },
+      },
+    },
+  })
+  @ApiResponse({ status: 400, description: 'Invalid input data, or email is not configured on this server.' })
+  @ApiResponse({ status: 401, description: 'Unknown user or wrong password.' })
+  @ApiResponse({ status: 403, description: 'The account is already verified or disabled.' })
+  @ApiResponse({
+    status: 429,
+    description: 'Too many attempts or requests, or too many verification emails to this address.',
+  })
+  @ApiResponse({ status: 503, description: 'The verification email could not be sent.' })
+  async resendVerificationEmailByCredentials(@Body() body: AccountCredentialsDto, @Req() req: Request) {
+    const userAgent = req.headers['user-agent'];
+    await this.unverifiedEmailChangeService.resendVerificationEmail(body, { ipAddress: req.ip, userAgent });
+    return { message: 'OK' };
+  }
+
   @Post('change-unverified-email')
   @HttpCode(200)
   // A success must not wipe the IP's failures: one own unverified account would otherwise reset them at will.
@@ -176,7 +210,7 @@ export class UsersRegistrationController {
   @ApiResponse({
     status: 403,
     description:
-      'The account is already verified or protected by two-factor authentication, or the domain of the new email is not allowed.',
+      'The account is already verified, disabled or protected by two-factor authentication, or the domain of the new email is not allowed.',
   })
   @ApiResponse({
     status: 429,

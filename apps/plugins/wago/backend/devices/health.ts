@@ -1,5 +1,4 @@
 import type { DeviceHealth } from '@attraccess/plugins-backend-sdk';
-import type { WagoService } from '../controllers/service';
 import type { ControllerConnection } from './live/model';
 import type { WagoLiveState } from './live/live-state.service';
 
@@ -19,12 +18,9 @@ const BROKER_FAILED: Pick<DeviceHealth, 'state' | 'reason'> = { state: 'unreacha
 const SILENT: ReadonlySet<ControllerConnection> = new Set<ControllerConnection>(['unheard', 'offline', 'stale']);
 
 /** Values and events of a controller count only while this says `reachable`. */
-export function controllerHealth(controllerId: number, live: WagoLiveState, wago: WagoService): DeviceHealth {
+export function controllerHealth(controllerId: number, live: WagoLiveState): DeviceHealth {
   const connection = live.connection(controllerId);
   const since = connection === 'offline' || connection === 'stale' ? live.heardAt(controllerId) : null;
-  // A controller that is gone stays reported as gone, even while its runtime is not confirmed.
-  const gate = since === null ? wago.runtimeGate(controllerId) : null;
-  if (gate) return { state: 'unknown', reason: gate, since: null };
   const silent = SILENT.has(connection) && live.brokerFailed(controllerId);
   return { ...(silent ? BROKER_FAILED : BY_CONNECTION[connection]), since };
 }

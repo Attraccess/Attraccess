@@ -372,6 +372,10 @@ enum class Message {
     ManagerContacted, NoManagerToContact, TooManyMessages, ManagerNotContacted, ForceEnd, ForceEndTitle, ForceEndHint,
     ErrorNotAllowedToForceEnd, MachineMayStillBeOn, DespiteMaintenanceStarted, DespiteMaintenanceActive,
     DespiteMaintenanceRequested, DespiteRequestFailed,
+    HelpNetworkTitle, HelpNetworkWifi, HelpNetworkNoWifi, HelpAddressTitle, HelpAddress, HelpUnreachableTitle, HelpUnreachable,
+    HelpProxyTitle, HelpProxy, HelpServerDownTitle, HelpServerDown, HelpSslTitle, HelpSsl, HelpCertificateTitle,
+    HelpCertificate, HelpUntrustedTitle, HelpUntrusted, HelpSessionTitle, HelpSession, HelpModuleTitle, HelpModule, HelpTrying,
+    HelpOverBluetooth, HelpBluetoothOpen,
     Count
 };
 struct Entry { Message id; const char *de; const char *en; };

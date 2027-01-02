@@ -7,7 +7,9 @@ import { AttraccessLogo } from '@attraccess/ui';
 import { useAutoLogoff } from '../hooks/useAutoLogoff';
 import { KioskScreensaver } from '../KioskScreensaver';
 import { useAuth } from '../../../hooks/useAuth';
+import { useOffersCentralLogout } from '../../../hooks/useOffersCentralLogout';
 import { ThemeToggle } from '../../../components/themeToggle';
+import { LanguageSwitch } from '../../../components/LanguageSwitch';
 import de from './de.json';
 import en from './en.json';
 
@@ -56,6 +58,7 @@ export function KioskLayout({ children }: PropsWithChildren) {
     logoutProviderNotice,
   } = useAuth();
   const { t } = useTranslations({ en, de });
+  const offersCentralLogout = useOffersCentralLogout();
   const { remaining } = useAutoLogoff(isAuthenticated ? autoLogoffSeconds : null);
 
   return (
@@ -77,24 +80,29 @@ export function KioskLayout({ children }: PropsWithChildren) {
                   <LogOutIcon className="w-4 h-4" />
                   {logoutPending ? logoutPendingLabel : t('signOut')}
                 </Button>
-                <ConfirmableButton
-                  status="warning"
-                  label={logoutEverywhereLabel}
-                  icon={<LogOutIcon className="w-4 h-4" />}
-                  isDisabled={logoutPending || !canLogoutEverywhere}
-                  onConfirm={logoutEverywhere}
-                  buttonProps={{ variant: 'ghost', size: 'sm', 'aria-describedby': 'kiosk-central-logout-hint' }}
-                  confirm={{ title: logoutEverywhereConfirmTitle, message: logoutEverywhereConfirmMessage }}
-                />
+                {offersCentralLogout && (
+                  <ConfirmableButton
+                    status="warning"
+                    label={logoutEverywhereLabel}
+                    icon={<LogOutIcon className="w-4 h-4" />}
+                    isDisabled={logoutPending || !canLogoutEverywhere}
+                    onConfirm={logoutEverywhere}
+                    buttonProps={{ variant: 'ghost', size: 'sm', 'aria-describedby': 'kiosk-central-logout-hint' }}
+                    confirm={{ title: logoutEverywhereConfirmTitle, message: logoutEverywhereConfirmMessage }}
+                  />
+                )}
               </div>
-              <p id="kiosk-central-logout-hint" className="text-xs text-muted">
-                {canLogoutEverywhere ? logoutProviderNotice : logoutUnavailableReason}
-              </p>
+              {offersCentralLogout && (
+                <p id="kiosk-central-logout-hint" className="text-xs text-muted">
+                  {canLogoutEverywhere ? logoutProviderNotice : logoutUnavailableReason}
+                </p>
+              )}
             </div>
             <ThemeToggle />
           </div>
         ) : (
-          <div className="flex justify-end px-3 pb-3 pt-[calc(0.75rem+var(--page-top-inset))]">
+          <div className="flex justify-end gap-1 px-3 pb-3 pt-[calc(0.75rem+var(--page-top-inset))]">
+            <LanguageSwitch />
             <ThemeToggle />
           </div>
         )}

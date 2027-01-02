@@ -143,6 +143,11 @@ export class FakeBillingLedgerStore implements BillingLedgerStore {
     return Promise.resolve(found ? { ...found } : null);
   }
 
+  hasUsageTransaction(usageId: number, context?: BillingTransactionContext): Promise<boolean> {
+    this.contexts.push(context);
+    return Promise.resolve(this.transactions.some((t) => t.resourceUsageId === usageId));
+  }
+
   insertTransaction(
     input: NewBillingTransaction,
     options: { context?: BillingTransactionContext; audit?: BillingAuditFactory } = {},

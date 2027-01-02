@@ -37,6 +37,7 @@
         "{workspaceRoot}/{apps,libs,tools}/**/project.json",
         "{workspaceRoot}/{apps,libs,tools}/**/tsconfig*.json",
         "{workspaceRoot}/apps/attractap/firmware/tools/check-version*.mjs",
+        "{workspaceRoot}/apps/attractap/firmware/src/connection_help/cause.hpp",
         "{workspaceRoot}/tools/config-ui/entrypoint.sh",
         "{workspaceRoot}/package.json",
         "{workspaceRoot}/pnpm-lock.yaml",

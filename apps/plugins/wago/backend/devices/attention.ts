@@ -1,8 +1,6 @@
 import type { DeviceAttention, DevicePart, DeviceText } from '@attraccess/plugins-backend-sdk';
-import type { WagoDiagnostics } from '../../diagnostics-types';
 import { controllerPath } from './description';
-
-type Reference = WagoDiagnostics['references'][number];
+import type { FlowReference as Reference } from './flow-references';
 
 const FAULTS: Record<string, DeviceText> = {
   measurement_read_failed: {
@@ -50,9 +48,12 @@ function byChannel(references: readonly Reference[]): Map<string, Reference[]> {
 }
 
 /** What the notices of a controller are worked out from. */
-export interface AttentionFacts extends Pick<WagoDiagnostics, 'controllerId' | 'incompatible' | 'references'> {
-  configuration: Pick<WagoDiagnostics['configuration'], 'rejected' | 'appliedRevision'>;
-  faults: readonly Pick<WagoDiagnostics['faults'][number], 'channelId' | 'code'>[];
+export interface AttentionFacts {
+  controllerId: number;
+  incompatible: boolean;
+  references: readonly Reference[];
+  configuration: { rejected: boolean; appliedRevision: number | null };
+  faults: ReadonlyArray<{ channelId: string; code: string }>;
 }
 
 /** What an administrator should look at: the configuration, faults, and flows that do not fit it. */

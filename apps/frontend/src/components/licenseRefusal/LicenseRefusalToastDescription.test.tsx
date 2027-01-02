@@ -66,7 +66,7 @@ describe('license refusal message', () => {
     expect(text).toHaveTextContent(cause);
     expect(text).toHaveTextContent(fix);
     expect(text).not.toHaveTextContent(/try again|Forbidden|LICENSE_/i);
-    expect(screen.getByRole('link', { name: 'Open license settings' })).toHaveAttribute('href', '/settings/general');
+    expect(screen.getByRole('link', { name: 'Open license settings' })).toHaveAttribute('href', '/settings/license');
   });
 
   it.each([
@@ -113,6 +113,26 @@ describe('license refusal message', () => {
     cleanup();
     show(refusal(LicenseRefusalCode.UsageLimitReached), ['resources.create']);
     expect(message()).toHaveTextContent("The license's usage limit for this feature is reached");
+  });
+
+  it('names a switched-off module as the settings do and does not blame the license', () => {
+    act(() => useTranslationState.getState().setLanguage('de'));
+    show(refusal(LicenseRefusalCode.ModuleDisabled, { modules: ['billing'] }), ADMIN);
+    expect(screen.getByText('In den Einstellungen ausgeschaltet')).toBeInTheDocument();
+    expect(screen.queryByText('Von der Lizenz blockiert')).toBeNull();
+    expect(message()).toHaveTextContent(
+      'Das Modul „Zahlungen“ ist in den Einstellungen ausgeschaltet, deshalb ist diese Aktion nicht verfügbar. Schalten Sie es unter Einstellungen > Lizenz ein.',
+    );
+  });
+
+  it('reads as a sentence for several switched-off modules and for none', () => {
+    show(refusal(LicenseRefusalCode.ModuleDisabled, { modules: ['billing', 'sso'] }), ['resources.create']);
+    expect(message()).toHaveTextContent(
+      /^The module "Billing and SSO" is switched off in the settings, so this action is not available\.$/,
+    );
+    cleanup();
+    show(refusal(LicenseRefusalCode.ModuleDisabled), ['resources.create']);
+    expect(message()).toHaveTextContent('The module "unknown" is switched off');
   });
 
   it('speaks German (Sie-form) with translated limit names', () => {

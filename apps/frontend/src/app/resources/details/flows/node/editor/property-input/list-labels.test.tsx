@@ -7,6 +7,10 @@ import { SettingsReadOnlyContext } from './settingsReadOnlyContext';
 import en from '../../en.json';
 import de from '../../de.json';
 
+vi.mock('../../../../../../../components/licenseRefusal/useModuleLicense', () => ({
+  useModuleLicense: () => ({ status: 'licensed', refusal: null }),
+}));
+
 vi.mock('@attraccess/react-query-client', () => ({
   useGetBillingConfiguration: () => ({ data: { minorUnit: 2 } }),
 }));

@@ -37,6 +37,7 @@ import { InstantMaintenanceButton } from '../../../details/maintenance-managemen
 import { sessionStartOf } from '../../sessionDuration';
 import { useMaintenanceNow } from '../../../../../hooks/useMaintenanceNow';
 import { isMaintenanceActive } from '../../../../../utils/maintenanceState';
+import { useModuleLicense } from '../../../../../components/licenseRefusal/useModuleLicense';
 
 // A plugin's start-blocked answer may have changed (e.g. a booking began or ended). Only that one query depends on
 // it, so it must not refetch the session state of every viewer.
@@ -151,17 +152,26 @@ export function ResourceUsageSession({
   const isParallel = maxParallelSessions > 1 || activeSessionCount > 1;
 
   // Upcoming ones too, so the start controls give way to the maintenance notice the moment one starts.
-  const maintenancesRead = useFindMaintenances({
-    path: { resourceId },
-    query: { includeActive: true, includeUpcoming: true, includePast: false },
-  });
-  const maintenances = maintenancesRead.data;
+  // Without the module nothing is under maintenance and nothing is asked. A license that cannot be read keeps the
+  // read, and the API decides.
+  const maintenanceLicense = useModuleLicense('maintenance').status;
+  const hasMaintenance = maintenanceLicense === 'licensed' || maintenanceLicense === 'unknown';
+  const maintenancesRead = useFindMaintenances(
+    { path: { resourceId }, query: { includeActive: true, includeUpcoming: true, includePast: false } },
+    undefined,
+    { enabled: hasMaintenance },
+  );
+  const maintenances = hasMaintenance ? maintenancesRead.data : undefined;
   const now = useMaintenanceNow(maintenances?.data);
   const isUnderMaintenance = (maintenances?.data ?? []).some((maintenance) => isMaintenanceActive(maintenance, now));
 
   // Wait for the maintenance read too, so start controls never flash up on a resource under maintenance.
   const isLoading =
-    isFirstLoad(activeSessionRead) || isFirstLoad(accessRead) || isLoadingIntroducers || isFirstLoad(maintenancesRead);
+    isFirstLoad(activeSessionRead) ||
+    isFirstLoad(accessRead) ||
+    isLoadingIntroducers ||
+    maintenanceLicense === 'loading' ||
+    (hasMaintenance && isFirstLoad(maintenancesRead));
 
   const isIntroducer = useMemo(() => {
     return introducers?.some((introducer) => introducer.userId === user?.id);

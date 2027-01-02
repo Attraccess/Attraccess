@@ -106,5 +106,5 @@ Deleting is not possible while one of your sessions is running, or if you are th
 
 ## See also
 
-- [Logging In](end-user/login.md)
+- [Signing In](end-user/login.md)
 - [Messages and Notifications](end-user/messages.md)

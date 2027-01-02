@@ -33,12 +33,16 @@
         "manage": {
           "label": "Manage Resource Maintenance",
           "description": "Allows managing resource maintenance schedules and requests"
+        },
+        "healthOnly": {
+          "label": "Manage resource health",
+          "description": "Mark resources healthy and use them while they are out of order."
         }
       },
       "reports": {
         "export": {
           "label": "Export Resource Reports",
-          "description": "Shows the statistics of all members and opens the CSV export area: resource usage and hours reports; with billing.read and the billing license module also the billing transactions export (including user emails)"
+          "description": "Shows the statistics of all members and opens the CSV export area: resource usage and hours reports"
         }
       }
     },
@@ -113,7 +117,7 @@
     "billing": {
       "read": {
         "label": "Read Billing",
-        "description": "Allows reading billing information and transactions"
+        "description": "Allows reading billing information and transactions; together with Export Resource Reports also the billing transactions export (including user emails)"
       },
       "manage": {
         "label": "Manage Billing",

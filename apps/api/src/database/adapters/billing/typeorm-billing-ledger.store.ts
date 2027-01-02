@@ -37,6 +37,27 @@ import { findRelations } from '../find-options';
 /** The line the billing factor adds to a bill; it is no charge of its own. */
 const BILLING_FACTOR_ITEM = 'BILLING_FACTOR';
 
+/** SQL: the usage has a price. */
+const hasPrice = (usage: string) => `(
+  "${usage}"."creditsPerUsage" IS DISTINCT FROM 0
+  OR "${usage}"."sessionDurationCreditsPerMinute" IS DISTINCT FROM 0
+  OR "${usage}"."operatingDurationCreditsPerMinute" IS DISTINCT FROM 0
+  OR EXISTS (
+    SELECT 1 FROM jsonb_array_elements(COALESCE("${usage}"."meterRates", '[]'::jsonb)) "meter"
+    WHERE ("meter"->>'creditsPerUnit')::numeric > 0
+  )
+)`;
+
+/**
+ * SQL: the usage `part` has neither a price nor a bill. Before a part with a price it started while billing was
+ * missing, so the later parts are not rounded with it. Between free parts it is only free: a free part without billing
+ * items loses its bill when it is settled.
+ */
+const IS_UNBILLED = `(
+  NOT ${hasPrice('part')}
+  AND NOT EXISTS (SELECT 1 FROM "billing_transaction" "own" WHERE "own"."resourceUsageId" = "part"."id")
+)`;
+
 const DETAIL_RELATIONS = ['initiator', 'resourceUsage', 'resourceUsage.resource', 'refundOf', 'items'];
 
 @Injectable()
@@ -134,15 +155,20 @@ export class TypeOrmBillingLedgerStore implements BillingLedgerStore {
       .manager(context)
       .query(
         `WITH RECURSIVE "chain" AS (
-           SELECT "id", "previousUsageId", "startTime", "attributedOperatingDurationInMinutes",
-                  "projectSwitchCharging", 1 AS "depth"
-           FROM "resource_usage" WHERE "id" = $1
+           SELECT "part"."id", "part"."previousUsageId", "part"."startTime",
+                  "part"."attributedOperatingDurationInMinutes", "part"."projectSwitchCharging", 1 AS "depth",
+                  ${hasPrice('part')} AS "hasPrice"
+           FROM "resource_usage" "part"
+           WHERE "part"."id" = $1 AND NOT (${IS_UNBILLED} AND EXISTS (
+             SELECT 1 FROM "resource_usage" "next" WHERE "next"."previousUsageId" = $1 AND ${hasPrice('next')}
+           ))
            UNION ALL
            SELECT "part"."id", "part"."previousUsageId", "part"."startTime",
-                  "part"."attributedOperatingDurationInMinutes", "part"."projectSwitchCharging", "chain"."depth" + 1
+                  "part"."attributedOperatingDurationInMinutes", "part"."projectSwitchCharging", "chain"."depth" + 1,
+                  ${hasPrice('part')}
            FROM "resource_usage" "part"
            JOIN "chain" ON "part"."id" = "chain"."previousUsageId"
-           WHERE "chain"."projectSwitchCharging" = $2
+           WHERE "chain"."projectSwitchCharging" = $2 AND NOT (${IS_UNBILLED} AND "chain"."hasPrice")
          )
          SELECT "chain"."startTime", "chain"."attributedOperatingDurationInMinutes", "chain"."projectSwitchCharging",
            (SELECT COALESCE(SUM("item"."unitPrice" * "item"."quantity"), 0)::text
@@ -192,6 +218,10 @@ export class TypeOrmBillingLedgerStore implements BillingLedgerStore {
       relations: { items: true },
     });
     return row ? toTransactionRecord(row) : null;
+  }
+
+  hasUsageTransaction(usageId: number, context?: BillingTransactionContext): Promise<boolean> {
+    return this.contexts.manager(context).existsBy(BillingTransaction, { resourceUsageId: usageId });
   }
 
   async insertTransaction(

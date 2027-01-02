@@ -318,7 +318,7 @@ export async function sendResourceListToSockets(
     string,
     Promise<typeof resourceListPayload & { authenticatedUsername: string; authenticatedDisplayName: string }>
   >();
-  // Asked once per list, and only when somebody is signed in. A changed license reaches readers with their next list.
+  // Asked once per list, and only when somebody is signed in. A changed license sends every reader a new list.
   let maintenanceLicense: Promise<boolean> | undefined;
   let billing: ReturnType<typeof loadBilling> | undefined;
   const forUser = async (userId: number, offers: ReaderOffers) => {

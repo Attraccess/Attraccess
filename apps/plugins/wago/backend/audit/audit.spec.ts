@@ -156,10 +156,8 @@ describe('WAGO audit projection', () => {
   it('excludes unexpected fields at every level and allows only enum values and bounded identifiers', () => {
     const untrusted = {
       revision: 2,
-      sourceRevision: 1,
       profileId: 'custom-meter',
       profileVersion: 4,
-      presetId: 'generic-digital-output' as const,
       channelId: 'output-a',
       operation: 'set' as const,
       result: 'dispatched' as const,
@@ -172,10 +170,8 @@ describe('WAGO audit projection', () => {
     };
     expect(wagoAuditDetails(untrusted)).toEqual({
       revision: 2,
-      sourceRevision: 1,
       profileId: 'custom-meter',
       profileVersion: 4,
-      presetId: 'generic-digital-output',
       channelId: 'output-a',
       operation: 'set',
       result: 'dispatched',
@@ -190,7 +186,6 @@ describe('WAGO audit projection', () => {
           JSON.stringify({
             revision: -1,
             profileId: 3,
-            presetId: 'SECRET',
             operation: 'SECRET',
             result: 'SECRET',
             channelId: 'mqtt://SECRET',
@@ -232,12 +227,6 @@ describe('WAGO audit projection', () => {
     expect(wagoAuditDetails({ profileId } as never)).toEqual({});
   });
 
-  it('keeps only a known removal mode', () => {
-    expect(wagoAuditDetails({ removal: 'cleanup' })).toEqual({ removal: 'cleanup' });
-    expect(wagoAuditDetails({ removal: 'force' })).toEqual({ removal: 'force' });
-    expect(wagoAuditDetails({ removal: 'everything' } as never)).toEqual({});
-  });
-
   it.each([1, 1_000_000])('accepts profile version boundary %p', (profileVersion) => {
     expect(wagoAuditDetails({ profileVersion })).toEqual({ profileVersion });
   });
@@ -263,10 +252,7 @@ describe('WAGO audit projection', () => {
   });
 
   it('does not impose the profile version ceiling on configuration revisions', () => {
-    expect(wagoAuditDetails({ revision: Number.MAX_SAFE_INTEGER, sourceRevision: 1_000_001 })).toEqual({
-      revision: Number.MAX_SAFE_INTEGER,
-      sourceRevision: 1_000_001,
-    });
+    expect(wagoAuditDetails({ revision: Number.MAX_SAFE_INTEGER })).toEqual({ revision: Number.MAX_SAFE_INTEGER });
   });
 
   it('summarizes configuration shape without serializing points, channel values or telemetry', () => {

@@ -3,10 +3,10 @@
 > [!NOTE]
 > Only available when the **WAGO** plugin is installed. See [Installing Plugins](plugins/installing-plugins.md).
 
-As of **2026-09-06**, commissioning is destructive. Existing applications and
+Commissioning is destructive. Existing applications and
 workloads may stop working or be erased. Attraccess does not preserve, back up,
 or restore preexisting CODESYS applications, retained PLC data, other workloads,
-or their host settings. The [earlier preservation decision](plugins/wago/fw31-support.md) remains history.
+or their host settings.
 
 ## Guided setup
 
@@ -17,24 +17,25 @@ controller changes, the server checks:
   `04.10.06(32)`. The device-tree `model` and the DEVCONF suffix of the first `compatible` entry must form a known pair
   (see [supported controller variants](plugins/wago/cc100-commissioning.md#supported-controller-variants)).
   `/etc/os-release` is read as text; BSP `VERSION_ID="2024.12.0"` alone is insufficient.
-- administrator rights, the vendor tools, the account tools of managed SSH and free storage;
+- administrator rights, the vendor tools and free storage;
 - the runtime bundle of the server, the MQTT server settings and that the controller reaches that server.
 
 Then, under an operation lock, it:
 
-1. removes what an earlier setup or an earlier management left, and replaces WAGO's factory host keys;
+1. removes what an earlier setup left, and replaces WAGO's factory host keys;
 2. stops and permanently disables CODESYS, including a stopped PLC enabled at boot, and verifies process and boot state
    before granting I/O;
 3. prepares the firmware-installed vendor Docker runtime and activates it as needed. It pulls no engine or image from an
    external registry; unsupported packages, missing tools and ambiguous service states fail closed;
 4. establishes persistent access limited to the required digital registers and rechecks output ownership and
    runtime-account permissions;
-5. delivers the runtime with a restricted enrollment, creates managed access, registers the controller and waits for its
-   live values.
+5. delivers the runtime with a restricted enrollment, registers the controller and waits for its live values;
+6. installs Attraccess's SSH key for this controller as the only key of root, sets a random root password and turns SSH
+   login with a password off for all accounts.
 
 Every step can be repeated. **Try again** and continuing after a restart of Attraccess run the same attempt from the
 start, which brings the controller to the known state first. The entered password is never stored: a temporary key of
-Attraccess stands in for it until managed access takes over.
+Attraccess stands in for it until the controller's own key takes over.
 
 ## Hardware and reboot boundary
 
@@ -75,25 +76,18 @@ disablement, ownership and narrow register access before starting Attraccess.
 Docker's restart policy is `no`. A root-owned host supervisor permits at most five
 crash restarts per supervisor run, repeating the complete host gate before each
 start. It also checks the running writer on each cycle, with a two-second pause
-between cycles. Observation errors, conflicts and retry exhaustion disable runtime
-enablement and attempt bounded containment. Failed or unverifiable stopping remains
-a failure requiring recovery; it is never reported as successful containment.
+between cycles. A failed observation stops the writer but keeps the runtime
+enabled; after the stop is verified the supervisor waits 30 seconds and repeats the
+whole check. Failed or unverifiable stopping remains a failure requiring recovery;
+it is never reported as successful.
 Startup also requires a bounded acknowledgement from a supervisor holding its
 own lock; launching a background process alone is not a successful start receipt.
 
-A Docker-daemon restart does not itself start the container. While runtime
-enablement remains present, the supervisor or checked hook can resume it through
-the full gate and within its limits. A failed observation during a daemon outage
-can instead latch containment by removing `/etc/attraccess-wago/runtime-enabled`.
-After that latch, neither hook startup nor controller reboot re-enables the runtime.
-Hook `start` currently exits `0` without starting when enablement is absent; this
-is a disabled no-op, not a successful runtime start.
-
-Resolve the cause, then
-[remove the controller and set it up again](plugins/wago/cc100-commissioning.md#recover-after-latched-containment).
-Only an installation recreates enablement. There is no re-enable button or marker-edit step. The
-[2026-09-06 security supersession](plugins/wago/fw31-support.md#security-follow-up-on-2026-09-06)
-records the replaced intermediate restart policy.
+A Docker-daemon restart does not itself start the container; the supervisor or boot
+hook resumes it through the full check. Only an explicit stop, a replacement of the
+runtime or a removal turns the runtime off. Without that enablement the hook's
+`start` exits `0` without starting anything. To recover from a state you cannot fix,
+[set the controller up again](plugins/wago/cc100-commissioning.md#recover-after-latched-containment).
 
 Preflight verifies permissions as UID/GID 10001, without supplementary groups or
 capabilities, using compatible privilege tooling and no-new-privileges. It tests
@@ -126,7 +120,7 @@ restrictive permissions and file types. Boot publication uses a unique regular
 staging file in the validated boot directory. Unsafe existing paths are rejected.
 
 Docker commands select the controller's local Unix endpoint and discard inherited
-remote-context settings. They never target the developer machine's daemon.
+remote-context settings.
 
 ## RUN LED status
 
@@ -164,8 +158,4 @@ mapping. The official [CC100 firmware SDK](https://github.com/WAGO/cc100-firmwar
 provides the vendor Docker, runtime and boot scripts (that revision is FW30-V04.08.09).
 
 Vendor activation can change boot links, routing, firewall and storage; the
-vendor deactivate/remove actions are not general inverses. The destructive
-product decision removes the obligation to restore old workloads/settings. It
-does not remove component compatibility checks, durable operation ownership,
-postcondition verification or minimum I/O privileges. The
-[FW31 support record](plugins/wago/fw31-support.md) keeps the decision history.
+vendor deactivate/remove actions are not general inverses.

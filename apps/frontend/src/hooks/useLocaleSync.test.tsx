@@ -287,3 +287,17 @@ it('ignores a previous session save even after the same user logs back in', () =
   act(() => completeSave(0, { id: 1, locale: 'de' }));
   expect(queryClient.getQueryData(['current-user'])).toEqual({ id: 1, locale: 'en' });
 });
+
+it.each([
+  ['a saved account language wins over the choice made at sign-in and is not overwritten', 'de', 'de', 0],
+  ['an account without a saved language takes the choice made at sign-in', 'und', 'en', 1],
+])('%s', (_name, locale, expected, saves) => {
+  state.defaultLanguage = 'de';
+  const { rerender } = renderLocaleSync();
+  act(() => useTranslationState.getState().setLanguage('en'));
+  state.user = { id: 1, locale };
+  queryClient.setQueryData(['current-user'], state.user);
+  rerender();
+  expect(useTranslationState.getState().language).toBe(expected);
+  expect(state.mutate).toHaveBeenCalledTimes(saves);
+});

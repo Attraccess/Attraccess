@@ -26,7 +26,7 @@ export abstract class RuntimeStatePublication extends RuntimeModbusOutputPolling
         message: `Check firmware profile, DIN/DOUT mounts and runtime UID permissions: ${errorMessage(error)}`,
       });
     }
-    if (accepted && supported && !this.runtimeUpdateRequired && !this.runtimeFailsafePending) {
+    if (accepted && supported && !this.workBlocked) {
       const points = new Map(accepted.snapshot.physicalPoints.map((point) => [point.id, point]));
       for (const channel of accepted.snapshot.logicalChannels) {
         if (channel.enabled === false) continue;
@@ -132,14 +132,12 @@ export abstract class RuntimeStatePublication extends RuntimeModbusOutputPolling
         ),
       ),
       readiness: {
-        ...(this.runtimeUpdateRequired || this.runtimeFailsafePending ? { runtimeUpdate: true } : {}),
         configurationAccepted: Boolean(accepted),
         hardwareAvailable: !errors.some((error) => error.code !== 'modbus_read_failed'),
         // A peripheral bus fault remains a channel diagnostic, not a failure
         // of the controller/runtime proof used for commissioning and updates.
         ready:
-          !this.runtimeUpdateRequired &&
-          !this.runtimeFailsafePending &&
+          !this.workBlocked &&
           Boolean(accepted) &&
           !errors.some((error) => error.code !== 'modbus_read_failed') &&
           this.connected,

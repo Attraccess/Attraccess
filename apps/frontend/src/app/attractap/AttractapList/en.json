@@ -2,6 +2,7 @@
   "page": {
     "title": "Attractaps",
     "actions": {
+      "openConnectionHelp": "Connection help",
       "menu": "Hardware Setup",
       "openHardwareSetup": "Set up Attractap",
       "openSerialConsole": "Serial Console"

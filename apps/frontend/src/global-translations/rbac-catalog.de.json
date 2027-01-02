@@ -33,12 +33,16 @@
         "manage": {
           "label": "Ressourcen-Wartung verwalten",
           "description": "Erlaubt das Verwalten von Wartungsplänen und Wartungsanfragen"
+        },
+        "healthOnly": {
+          "label": "Ressourcenzustand verwalten",
+          "description": "Ressourcen wieder als gesund markieren und sie nutzen, während sie außer Betrieb sind."
         }
       },
       "reports": {
         "export": {
           "label": "Ressourcen-Berichte exportieren",
-          "description": "Zeigt die Statistik aller Mitglieder und öffnet den CSV-Export: Berichte zu Ressourcennutzung und -stunden; zusammen mit billing.read und dem Abrechnungs-Lizenzmodul auch den Export der Abrechnungstransaktionen (mit E-Mail-Adressen)"
+          "description": "Zeigt die Statistik aller Mitglieder und öffnet den CSV-Export: Berichte zu Ressourcennutzung und -stunden"
         }
       }
     },
@@ -113,7 +117,7 @@
     "billing": {
       "read": {
         "label": "Abrechnung lesen",
-        "description": "Erlaubt das Lesen von Abrechnungsinformationen und Transaktionen"
+        "description": "Erlaubt das Lesen von Abrechnungsinformationen und Transaktionen; zusammen mit „Ressourcen-Berichte exportieren“ auch den Export der Abrechnungstransaktionen (mit E-Mail-Adressen)"
       },
       "manage": {
         "label": "Abrechnung verwalten",

@@ -67,6 +67,7 @@ export { CREDENTIAL_CHANGED_EVENT };
 export class PairingService implements OnApplicationShutdown {
   private readonly logger = new Logger(PairingService.name);
   private readonly requests = new Map<string, PairingRequest>();
+  private readonly connections = new Set<WebSocket>();
   private readonly grants = new BootstrapGrants();
   private readonly approval: PairingApproval;
   /** Closes a pairing connection that has no request and sends no `hello` in time. */
@@ -92,6 +93,11 @@ export class PairingService implements OnApplicationShutdown {
     this.createdListeners.push(listener);
   }
 
+  /** Closes every pairing connection of this instance: the Attractap module is not available any more. */
+  public closeConnections(): void {
+    for (const ws of this.connections) ws.close(1008, 'license');
+  }
+
   public onApplicationShutdown(): void {
     for (const request of this.requests.values()) this.clearTimers(request);
   }
@@ -113,8 +119,10 @@ export class PairingService implements OnApplicationShutdown {
       ws.close(1008, 'license');
     });
     this.armHelloTimeout(ws);
+    this.connections.add(ws);
 
     ws.on('close', () => {
+      this.connections.delete(ws);
       this.clearHelloTimeout(ws);
       this.limits.forgetConnection(connectionId);
       if (current && !isTerminal(current)) void this.fail(current, 'reader-disconnected');

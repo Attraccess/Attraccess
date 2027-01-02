@@ -2,7 +2,7 @@
 
 <!-- llms-description: Wie Sie sich mit Passwort, Passkey, Firmenkonto oder Authenticator-Code anmelden, ein Konto erstellen und ein vergessenes Passwort zurücksetzen. -->
 
-Öffnen Sie die Adresse von Attraccess in Ihrem Browser; Sie erhalten sie von Ihrer Werkstatt. Welche Möglichkeiten zur Anmeldung Sie sehen, hängt davon ab, was Ihre Werkstatt anbietet.
+Öffnen Sie die Adresse von Attraccess in Ihrem Browser; Sie erhalten sie von Ihrer Werkstatt. Welche Möglichkeiten zur Anmeldung Sie sehen, hängt davon ab, was Ihre Werkstatt anbietet. Um die Seite in einer anderen Sprache zu lesen, wählen Sie oben rechts die Schaltfläche mit der Weltkugel (sie zeigt **EN** oder **DE**) und dann **English** oder **Deutsch**.
 
 | Die Anmeldeseite                                                                                                                                                                      | Der Code aus Ihrer Authenticator-App                                                                        |
 | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
@@ -28,12 +28,14 @@ Wählen Sie **Mit Passkey anmelden** und bestätigen Sie mit Fingerabdruck, Gesi
 
 ## Den Zwei-Faktor-Code eingeben
 
-Nutzen Sie die Zwei-Faktor-Authentifizierung, fragt Attraccess nach dem Passwort noch nach einem Code.
+Nutzen Sie die Zwei-Faktor-Authentifizierung, fragt Attraccess nach dem Passwort noch nach einem Code. Mit **Zurück zur Anmeldung** kommen Sie wieder zum ersten Schritt.
 
 1. Öffnen Sie die Authenticator-App auf Ihrem Smartphone
 2. Geben Sie die sechs Ziffern ein, die sie anzeigt. Nach der letzten richtigen Ziffer sind Sie angemeldet
 
 Der Code ändert sich alle 30 Sekunden. Wird er abgelehnt, warten Sie auf den nächsten.
+
+Speichert Ihr Passwortmanager auch den Code, kann er ihn zusammen mit Benutzername und Passwort eintragen. Der Code erscheint dann unter dem Passwort, und **Anmelden** schickt alles auf einmal ab.
 
 ### Mit einem Wiederherstellungscode anmelden
 
@@ -53,19 +55,21 @@ Jeder Code funktioniert einmal. Danach sagt Ihnen eine E-Mail, wie viele noch ü
 
 **Ohne Einladung:**
 
-1. Wählen Sie **Konto erstellen**
+1. Wählen Sie **Konto erstellen** unter der Schaltfläche **Anmelden**
 2. Füllen Sie die Felder aus und wählen Sie **Konto erstellen**
 3. Öffnen Sie die E-Mail von Attraccess und wählen Sie den Link darin
 4. Melden Sie sich an
 
+Die Registrierung hat eine eigene Adresse: die Adresse von Attraccess, gefolgt von `/register`. Sie können sie weitergeben oder als Lesezeichen speichern. Wird dort die Anmeldung mit Ihrem Firmen- oder Hochschulkonto angeboten, erstellt auch sie Ihr Konto.
+
 Fehlt **Konto erstellen**, legt Ihre Werkstatt die Konten selbst an. Fragen Sie das Werkstattpersonal.
 
-**Keine E-Mail?** Sehen Sie im Spam-Ordner nach oder wählen Sie **E-Mail erneut senden**. Haben Sie sich bei der Adresse vertippt, wählen Sie **E-Mail-Adresse ändern**: Sie erhalten einen neuen Link, der alte funktioniert dann nicht mehr.
+**Keine E-Mail?** Sehen Sie im Spam-Ordner nach oder wählen Sie **E-Mail erneut senden**. Melden Sie sich an, bevor Sie Ihre Adresse bestätigt haben, wählen Sie **Verifizierungs-E-Mail erneut senden**. Haben Sie sich bei der Adresse vertippt, wählen Sie **E-Mail-Adresse ändern**: Sie erhalten einen neuen Link, der alte funktioniert dann nicht mehr.
 
 ## Passwort vergessen
 
 1. Wählen Sie **Passwort vergessen?**
-2. Geben Sie Ihre E-Mail-Adresse ein und wählen Sie **Passwort-Reset-Link senden**
+2. Geben Sie Ihre E-Mail-Adresse ein und wählen Sie **Passwort-Reset-Link senden**. Haben Sie die Adresse schon auf der Anmeldeseite eingegeben, steht sie bereits im Feld
 3. Öffnen Sie den Link in der E-Mail. Er gilt 24 Stunden
 4. Wählen Sie ein neues Passwort
 

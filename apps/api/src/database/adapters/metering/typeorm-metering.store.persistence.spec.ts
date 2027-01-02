@@ -21,6 +21,7 @@ import {
   SupervisionMode,
 } from '@attraccess/application-models';
 import type { DataSource } from 'typeorm';
+import { licenseStub } from '../../../license/license-stub.test-fixture';
 import { MeteringReadings } from '../../../resources/metering/metering-readings';
 import { MeteringSegments } from '../../../resources/metering/metering-segments';
 import { MeteringSettlement } from '../../../resources/metering/metering-settlement';
@@ -66,9 +67,17 @@ describe('TypeOrmMeteringStore with two independent connections', () => {
   let b: Instance;
   let audit: { record: jest.Mock };
   let live: { notifyTransactionUpdate: jest.Mock };
+  const license = licenseStub();
 
   const settlementOn = (instance: Instance) =>
-    new MeteringSettlement(instance.store, instance.unitOfWork, audit as never, live as never, new Logger('test'));
+    new MeteringSettlement(
+      instance.store,
+      instance.unitOfWork,
+      audit as never,
+      live as never,
+      new Logger('test'),
+      license.service,
+    );
   const readingsOn = (instance: Instance) => new MeteringReadings(instance.store, instance.unitOfWork, new Map());
 
   /** A finished session of a meter shared with nobody else: its closed segment is only known to the segment table. */

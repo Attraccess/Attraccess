@@ -1,6 +1,6 @@
 # SSL Setup
 
-<!-- llms-description: How to give Attraccess an HTTPS address with Nginx Proxy Manager or Traefik, how to use your own certificate, and a self-signed one for tests. -->
+<!-- llms-description: How to give Attraccess an HTTPS address with Nginx Proxy Manager, nginx or Traefik, how to use your own certificate, and a self-signed one for tests. -->
 
 HTTPS encrypts the connection between the browser and Attraccess. Use it for everything except a first try: [single sign-on](user-management/sso-oidc.md), passkeys and the app on phones don't work without it.
 
@@ -40,6 +40,60 @@ You set it up in the browser. The [second file of our Docker Compose guide](inst
 
 > [!WARNING]
 > Port 81 is the administration of the proxy. Block it in the firewall for the internet.
+
+### nginx
+
+If a plain nginx already runs on your server, first get the certificate with [certbot](https://certbot.eff.org/) and its nginx plugin. certbot also renews it and reloads nginx each time:
+
+```bash
+sudo certbot certonly --nginx -d attraccess.your-domain.com --deploy-hook "systemctl reload nginx"
+```
+
+Then create this file and replace the domain.
+
+```nginx
+# /etc/nginx/conf.d/attraccess.conf
+map $http_upgrade $connection_upgrade {
+    default upgrade;
+    ''      close;
+}
+
+server {
+    listen 80;
+    server_name attraccess.your-domain.com;
+    return 301 https://$host$request_uri;
+}
+
+server {
+    listen 443 ssl;
+    server_name attraccess.your-domain.com;
+
+    ssl_certificate     /etc/letsencrypt/live/attraccess.your-domain.com/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/attraccess.your-domain.com/privkey.pem;
+
+    client_max_body_size 0;
+
+    location / {
+        proxy_pass http://127.0.0.1:3000;
+        proxy_http_version 1.1;
+        proxy_set_header Upgrade $http_upgrade;
+        proxy_set_header Connection $connection_upgrade;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_read_timeout 3600s;
+        proxy_send_timeout 3600s;
+    }
+}
+```
+
+1. Check it with `sudo nginx -t` and load it with `sudo systemctl reload nginx`.
+2. Attraccess must be reachable at port `3000` on the same server. If nginx itself runs in Docker, write `http://attraccess:3000` instead of `http://127.0.0.1:3000`. It must then be in the same Docker network as Attraccess, and the folder `/etc/letsencrypt` must be mounted into its container.
+3. Open your domain. The browser shows a lock.
+
+> [!IMPORTANT]
+> The lines with `Upgrade` and `Connection` forward WebSockets. Without them the website works, but live updates and [Attractap readers don't](attractap/connection-help.md#proxy-websocket). `fullchain.pem` matters as well: readers refuse an incomplete certificate.
 
 ### Traefik
 

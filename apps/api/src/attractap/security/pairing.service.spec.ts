@@ -287,6 +287,24 @@ describe('PairingService', () => {
     expect(service.list()).toEqual([]);
   });
 
+  it('closes open pairing connections when the module goes missing, so their code approves nothing any more', async () => {
+    const { client, code } = await announce();
+    const pending = await pendingOf();
+    const idle = new PairingClient(url);
+    clients.push(idle);
+    await idle.opened();
+    const closed = [client, idle].map(
+      ({ ws }) => new Promise<number>((resolve) => ws.once('close', (reason) => resolve(reason))),
+    );
+
+    service.closeConnections();
+
+    expect(await Promise.all(closed)).toEqual([1008, 1008]);
+    await waitFor(() => service.list()[0]?.state !== pending.state);
+    await expect(service.approve(pending.id, { code, mode: 'new' }, actor)).rejects.toThrow();
+    expect(readers.size).toBe(0);
+  });
+
   it('keeps an early hello until the license check passes', async () => {
     let release: () => void = () => undefined;
     admission = () => new Promise<void>((resolve) => (release = resolve));

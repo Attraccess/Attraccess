@@ -235,4 +235,11 @@ export class LoadedPluginManifest extends PluginManifest {
     example: ['wago'],
   })
   missingLicenseModules?: string[];
+  @ApiProperty({
+    description: 'Those of `missingLicenseModules` that an administrator switched off',
+    type: [String],
+    required: false,
+    example: ['wago'],
+  })
+  disabledLicenseModules?: string[];
 }

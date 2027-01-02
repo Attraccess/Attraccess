@@ -4,7 +4,7 @@
 #include <string>
 #include <vector>
 #include "../state/language.hpp"
-#include "messages.catalog.session-failure.hpp"
+#include "messages.catalog.connection-help.hpp"
 
 // Firmware-owned text is identified independently of its displayed wording.
 namespace FirmwareI18n {
@@ -31,6 +31,7 @@ inline const char *messageText(Message id, const std::string &locale) {
     constexpr size_t pluginScreensEnd = billingEnd + sizeof(pluginScreensCatalog) / sizeof(pluginScreensCatalog[0]);
     constexpr size_t sessionsEnd = pluginScreensEnd + sizeof(sessionsCatalog) / sizeof(sessionsCatalog[0]);
     constexpr size_t resourcePageEnd = sessionsEnd + sizeof(resourcePageCatalog) / sizeof(resourcePageCatalog[0]);
+    constexpr size_t sessionFailureEnd = resourcePageEnd + sizeof(sessionFailureCatalog) / sizeof(sessionFailureCatalog[0]);
     const auto &entry = index < mainEntries        ? catalog[index]
                         : index < cardRelayEnd     ? cardRelayCatalog[index - mainEntries]
                         : index < networkStatusEnd ? networkStatusCatalog[index - cardRelayEnd]
@@ -47,7 +48,8 @@ inline const char *messageText(Message id, const std::string &locale) {
                                                     : index < pluginScreensEnd ? pluginScreensCatalog[index - billingEnd]
                                                     : index < sessionsEnd ? sessionsCatalog[index - pluginScreensEnd]
                                                     : index < resourcePageEnd ? resourcePageCatalog[index - sessionsEnd]
-                                                    : sessionFailureCatalog[index - resourcePageEnd];
+                                                    : index < sessionFailureEnd ? sessionFailureCatalog[index - resourcePageEnd]
+                                                    : connectionHelpCatalog[index - sessionFailureEnd];
     return Language::text(entry.en, entry.de, locale);
 }
 

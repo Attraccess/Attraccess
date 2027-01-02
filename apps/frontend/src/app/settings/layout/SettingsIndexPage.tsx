@@ -1,5 +1,6 @@
 import {
   ActivityIcon,
+  BadgeCheckIcon,
   NfcIcon,
   FileClockIcon,
   InfoIcon,
@@ -21,6 +22,7 @@ import { SettingsDirectory, type SettingsDirectoryGroup } from '../../../compone
 
 const sectionIcons = {
   general: Settings2Icon,
+  license: BadgeCheckIcon,
   email: MailIcon,
   messaging: MessageSquareIcon,
   about: InfoIcon,

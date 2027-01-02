@@ -64,6 +64,7 @@ describe('a development build with TEST keys from `pnpm serve --license`', () =>
         keys: managed.map((key) => ({ lid: 'lid-m', key })),
       }),
       getDevelopmentLicenseKeys: jest.fn().mockResolvedValue(development),
+      getDisabledLicenseModules: jest.fn().mockResolvedValue([]),
       getUrl: jest.fn().mockResolvedValue(URL),
     };
     return new LicenseService(new ConfigService({ app: appConfig }), settings as never);

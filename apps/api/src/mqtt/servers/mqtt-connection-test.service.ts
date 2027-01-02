@@ -3,6 +3,7 @@ import { randomBytes } from 'node:crypto';
 import * as dns from 'node:dns';
 import * as net from 'node:net';
 import type { MqttServerRecord } from '@attraccess/application-models';
+import { firstReachable, LookupSlots, within } from '../../common/net/connection-steps';
 import { buildMqttConnectionSettings, type MqttConnectionTarget } from '../mqtt-connection-options';
 import { MqttClientIds } from '../mqtt-client-ids';
 import { clientIdSettings } from './client-id-settings';
@@ -14,15 +15,7 @@ import {
   MqttConnectionTestStepDto,
   TestMqttConnectionDto,
 } from './dtos/mqtt-connection-test.dto';
-import {
-  bareHost,
-  errorText,
-  firstReachable,
-  handshake,
-  LookupSlots,
-  mqttLogin,
-  within,
-} from './mqtt-connection-test.network';
+import { bareHost, errorText, handshake, mqttLogin } from './mqtt-connection-test.network';
 
 export const STEP_TIMEOUT_MS = 5_000;
 /** The whole test; four steps of at most 5 s each. */

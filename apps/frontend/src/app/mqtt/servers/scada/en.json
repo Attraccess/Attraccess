@@ -2,7 +2,6 @@
   "title": "SCADA feed (Sparkplug B)",
   "description": "Publishes the live state of all resources to this MQTT server as a Sparkplug B edge node, for SCADA systems such as WAGO VC Hub or Ignition.",
   "savedSeparately": "Saved separately from the server settings above.",
-  "notLicensed": "The SCADA feed is not included in this instance's license.",
   "enabled": "Publish the SCADA feed",
   "groupId": "Group ID",
   "groupIdDescription": "The Sparkplug group under which the SCADA system finds this instance.",
