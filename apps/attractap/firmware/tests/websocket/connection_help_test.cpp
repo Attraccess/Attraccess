@@ -1,10 +1,8 @@
 #include "connection_help/attempt.hpp"
 #include "connection_help/problem_policy.hpp"
 
-#include <fstream>
 #include <iostream>
 #include <set>
-#include <sstream>
 #include <stdexcept>
 
 using namespace connection_help;
@@ -200,36 +198,27 @@ static void policy()
     require(resumed.shown() == Cause::Unreachable, "the error did not come back after the restart");
 }
 
-// The QR code on the screen opens a section of the documentation: every cause needs its anchor in both languages.
-static void documentation(const std::string &docs)
+// The QR code opens a section of the documentation. scripts/docs/connection-help.test.mjs checks that each exists.
+static void causes()
 {
     std::set<std::string> codes;
     for (const Cause cause : ALL_CAUSES)
     {
         require(codes.insert(code(cause)).second && blinkCount(cause) >= 1 && blinkCount(cause) <= 5, std::string("bad cause ") + code(cause));
         for (const char *language : {"en", "de"})
-        {
-            const std::string path = docs + "/" + language + "/attractap/connection-help.md";
-            std::ifstream file(path);
-            require(file.good(), "missing " + path);
-            std::stringstream text;
-            text << file.rdbuf();
-            require(text.str().find(std::string(" :id=") + code(cause) + "\n") != std::string::npos,
-                    path + " has no section for " + code(cause));
             require(helpUrl(cause, language) ==
                         std::string("https://docs.attraccess.com/") + language + "/attractap/connection-help#" + code(cause), "help address");
-        }
     }
 }
 
-int main(int, char **argv)
+int main()
 {
     try
     {
         attempts();
         answers();
         policy();
-        documentation(argv[1]);
+        causes();
     }
     catch (const std::exception &error)
     {

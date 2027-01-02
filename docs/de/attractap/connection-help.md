@@ -11,7 +11,7 @@ Ihr Attractap verbindet sich nicht? Er sagt Ihnen, warum. Suchen Sie hier seine 
 | **Touch**                        | Der Titel auf seinem Fehlerbildschirm. Der QR-Code dort öffnet den passenden Abschnitt dieser Seite.  |
 | **Lite**                         | Zählen Sie, wie oft der Ring **rot** blinkt, bevor er pausiert. Siehe [unten](#blinkzahlen-des-lite). |
 | **BLE Bridge**                   | Sie hat keine eigene Meldung. Nutzen Sie die Verbindungshilfe in Attraccess.                          |
-| **Ältere Firmware** (vor 2.34.0) | Er bleibt bei „suche Zertifikat“ stehen. Siehe [Ältere Firmware](#older-firmware).                    |
+| **Ältere Firmware** (vor 2.35.0) | Er bleibt bei „suche Zertifikat“ stehen. Siehe [Ältere Firmware](#older-firmware).                    |
 
 **Verbindungshilfe in Attraccess:** Öffnen Sie **Geräte** > **Attractap (RFID-Terminal)** und klicken Sie auf **Verbindungshilfe**. Sie testet zuerst Ihren Server, ganz ohne Attractap. Danach liest sie die Ursache per USB oder Bluetooth aus Ihrem Attractap aus und kann sie oft gleich beheben. In Firefox und Safari wählen Sie stattdessen aus, was der Attractap zeigt.
 
@@ -122,7 +122,7 @@ Sobald das Modul wieder antwortet, macht der Attractap von selbst weiter.
 
 ## Ältere Firmware :id=older-firmware
 
-Vor Version 2.34.0 zeigt ein Touch bei fast jedem Fehler „suche Zertifikat“, auch wenn das Zertifikat in Ordnung ist. Meist ist die wahre Ursache [der Proxy](#proxy-websocket).
+Vor Version 2.35.0 zeigt ein Touch bei fast jedem Fehler „suche Zertifikat“, auch wenn das Zertifikat in Ordnung ist. Meist ist die wahre Ursache [der Proxy](#proxy-websocket).
 
 1. Öffnen Sie die Verbindungshilfe in Attraccess und klicken Sie auf **Test starten**. Beheben Sie, was sie findet.
 2. Aktualisieren Sie die Firmware [per USB](attractap/setup.md#schritt-1-pin-netzwerk-und-server-einstellen). Verbindet sich der Attractap wieder, aktualisiert er sich von selbst.
@@ -138,7 +138,7 @@ Der Attractap hat keinen Strom oder keine Firmware.
 ## Er startet immer wieder neu :id=restarting
 
 1. Verwenden Sie ein kurzes USB-Kabel und ein Netzteil mit mindestens 1 A. Ein schwaches Netzteil ist der häufigste Grund.
-2. Aktualisieren Sie die Firmware per USB. Vor Version 2.34.0 startet ein Attractap neu, wenn sein Kartenleser-Modul fehlt oder der Server nicht erreichbar ist.
+2. Aktualisieren Sie die Firmware per USB. Vor Version 2.35.0 startet ein Attractap neu, wenn sein Kartenleser-Modul fehlt oder der Server nicht erreichbar ist.
 3. Öffnen Sie **⋮** > **Diagnose** in der Liste der Reader. Dort steht, warum der Attractap neu gestartet ist.
 
 ## Hilfe per Bluetooth

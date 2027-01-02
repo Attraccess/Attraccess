@@ -11,7 +11,7 @@ Your Attractap does not connect? It tells you why. Find its message here and fol
 | **Touch**                          | The title on its error screen. The QR code there opens the right section of this page.            |
 | **Lite**                           | Count how often the ring blinks **red** before it pauses. See [below](#blink-counts-of-the-lite). |
 | **BLE Bridge**                     | It has no message of its own. Use the connection help in Attraccess.                              |
-| **Older firmware** (before 2.34.0) | It stays on "Searching for certificate". See [Older firmware](#older-firmware).                   |
+| **Older firmware** (before 2.35.0) | It stays on "Searching for certificate". See [Older firmware](#older-firmware).                   |
 
 **Connection help in Attraccess:** open **Devices** > **Attractap (RFID terminal)** and click **Connection help**. It tests your server first, without an Attractap. Then it reads the cause from your Attractap over USB or Bluetooth, and can often fix it at once. In Firefox and Safari, choose what the Attractap shows instead.
 
@@ -122,7 +122,7 @@ As soon as the module answers again, the Attractap goes on by itself.
 
 ## Older firmware :id=older-firmware
 
-Before version 2.34.0, a Touch shows "Searching for certificate" for almost every fault, even if the certificate is fine. Most often the real cause is [the proxy](#proxy-websocket).
+Before version 2.35.0, a Touch shows "Searching for certificate" for almost every fault, even if the certificate is fine. Most often the real cause is [the proxy](#proxy-websocket).
 
 1. Open the connection help in Attraccess and click **Start test**. Fix what it finds.
 2. Update the firmware [over USB](attractap/setup.md#step-1-give-the-reader-its-pin-network-and-server). If the Attractap connects again, it updates by itself.
@@ -138,7 +138,7 @@ The Attractap has no power or no firmware.
 ## It restarts again and again :id=restarting
 
 1. Use a short USB cable and a power supply with at least 1 A. A weak supply is the most common reason.
-2. Update the firmware over USB. Before version 2.34.0, an Attractap restarts when its card reader module is missing or the server is out of reach.
+2. Update the firmware over USB. Before version 2.35.0, an Attractap restarts when its card reader module is missing or the server is out of reach.
 3. Look at **⋮** > **Diagnostics** in the list of readers. It shows why the Attractap restarted.
 
 ## Help over Bluetooth
