@@ -47,6 +47,7 @@ describe('updates and connection changes', () => {
     const wago = {
       getSettings: jest.fn(async () => ({ operationalPrefix: 'attraccess/wago' })),
       retireLogin: jest.fn(async () => undefined),
+      retainLatestConfiguration: jest.fn(async () => undefined),
       refreshNetworkConnection: jest.fn(async () => undefined),
       values: { read: jest.fn(() => ({ heartbeatReceivedAt: Date.now() })) },
     };
@@ -219,6 +220,11 @@ describe('updates and connection changes', () => {
     await expect(ended()).resolves.toMatchObject({ mqttServerId: 2, connection: { state: 'idle' } });
     expect(world.wago.retireLogin).toHaveBeenCalledWith(id, 1);
     expect(launched()).toBe(true);
+    // The new server gets the controller's version before the controller can subscribe there.
+    expect(world.wago.retainLatestConfiguration).toHaveBeenCalledWith(expect.objectContaining({ id }), 2);
+    expect(world.wago.retainLatestConfiguration.mock.invocationCallOrder[0]).toBeLessThan(
+      world.provision.mock.invocationCallOrder[0],
+    );
     runScript.mockImplementation(answer);
   });
 

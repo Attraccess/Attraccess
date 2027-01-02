@@ -40,6 +40,14 @@ export type WagoApplyResult =
   | { status: 'invalid'; errors: ConfigurationValidationError[] }
   | { status: 'confirm'; impacts: ConfigurationImpact[] };
 
+const desiredMessage = ({ revision, contentHash, snapshot }: WagoConfigurationRevision): string =>
+  JSON.stringify({
+    protocolVersion: CONFIGURATION_PROTOCOL_VERSION,
+    revision,
+    contentHash,
+    snapshot: JSON.parse(snapshot),
+  });
+
 export class WagoPublications {
   private readonly reports = new Map<number, { pending: Map<number, Buffer>; processing: boolean }>();
 
@@ -163,6 +171,30 @@ export class WagoPublications {
     return revision ?? null;
   }
 
+  /**
+   * An MQTT server keeps what was last published to a controller, also from a removed registration or an earlier stay
+   * of the controller there, and the controller would run that. Replaces it with the latest published version, or
+   * clears it. Call this before the controller subscribes on the server.
+   */
+  async retainLatest(controller: Pick<WagoController, 'id' | 'hardwareId'>, mqttServerId: number): Promise<void> {
+    const [latest] = await this.core.tables.configurationRevisions.find({
+      where: { controllerId: controller.id, state: { in: ['published', 'applied', 'rejected'] } },
+      orderBy: [{ field: 'revision', direction: 'desc' }],
+      limit: 1,
+    });
+    await this.retain(controller.hardwareId, mqttServerId, latest ? desiredMessage(latest) : '');
+  }
+
+  private async retain(hardwareId: string, mqttServerId: number, message: string): Promise<void> {
+    const { operationalPrefix } = await this.settings.get();
+    await this.core.context.mqtt.publish(
+      mqttServerId,
+      configurationDesiredTopic(operationalPrefix ?? 'attraccess/wago', hardwareId),
+      message,
+      { qos: 1, retain: true },
+    );
+  }
+
   private async publishRevision(
     controller: WagoController,
     revision: WagoConfigurationRevision,
@@ -175,18 +207,7 @@ export class WagoPublications {
     if (incompatibility) throw new ConflictException(`Cannot publish configuration: ${incompatibility}`);
     // Rechecks publications at dispatch; the snapshot is never altered.
     requireRuntimeSupport(JSON.parse(revision.snapshot), controller.capabilities);
-    const settings = await this.settings.get();
-    await this.core.context.mqtt.publish(
-      controller.mqttServerId,
-      configurationDesiredTopic(settings.operationalPrefix ?? 'attraccess/wago', controller.hardwareId),
-      JSON.stringify({
-        protocolVersion: CONFIGURATION_PROTOCOL_VERSION,
-        revision: revision.revision,
-        contentHash: revision.contentHash,
-        snapshot: JSON.parse(revision.snapshot),
-      }),
-      { qos: 1, retain: true },
-    );
+    await this.retain(controller.hardwareId, controller.mqttServerId, desiredMessage(revision));
     // A report that already settled the revision (applied or rejected) is never moved back to published.
     const published = await this.core.tables.configurationRevisions.update(
       { id: revision.id, state: { in: ['pending', 'published'] } },

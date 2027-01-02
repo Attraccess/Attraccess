@@ -166,9 +166,9 @@ describe('WagoService enrollment and claim lifecycle', () => {
   });
 
   it.each([
-    ['clears the configuration a removed registration left retained, before the controller gets its login', 0],
-    ['keeps the retained configuration of a controller that is set up again', 1],
-  ])('%s', async (_name, revisions) => {
+    ['clears the configuration a removed registration left retained, before the controller gets its login', false],
+    ['retains the latest version of a controller that is set up again, before it gets its login', true],
+  ])('%s', async (_name, versioned) => {
     const candidate = { ...controller(), fingerprint: 'fingerprint' };
     const { service, context, tables } = await createService([candidate], [enrollmentRow()]);
     withBrokerConfig(context);
@@ -176,17 +176,32 @@ describe('WagoService enrollment and claim lifecycle', () => {
       provision: jest.fn().mockResolvedValue({ username: 'wago-controller-cc100-01', password: 'secret' }),
       revoke: jest.fn().mockResolvedValue(undefined),
     });
-    jest.spyOn(tables.configurationRevisions, 'count').mockResolvedValue(revisions);
+    // A version that never left the server is not one the controller had.
+    for (const [revision, state] of versioned
+      ? ([
+          [1, 'applied'],
+          [2, 'pending'],
+        ] as const)
+      : [])
+      await tables.configurationRevisions.insert({
+        controllerId: candidate.id,
+        revision,
+        snapshot: '{}',
+        contentHash: `hash-${revision}`,
+        state,
+        publishedAt: '2026-01-01T00:00:00.000Z',
+      });
 
     await service.claim(candidate.id, 'Controller', 'fingerprint');
 
-    const topics = (context.mqtt.publish as jest.Mock).mock.calls.map(([, topic]) => topic as string);
     const desired = 'attraccess/wago/v1/controllers/cc100-01/configuration/desired';
-    if (revisions) expect(topics).not.toContain(desired);
-    else {
-      expect(context.mqtt.publish).toHaveBeenCalledWith(2, desired, '', { qos: 1, retain: true });
-      expect(topics.indexOf(desired)).toBeLessThan(topics.findIndex(isClaim));
-    }
+    const calls = (context.mqtt.publish as jest.Mock).mock.calls;
+    const retained = calls.findIndex(([, topic]) => topic === desired);
+    expect(retained).toBeLessThan(calls.findIndex(([, topic]) => isClaim(topic)));
+    expect(calls[retained]).toEqual([2, desired, expect.any(String), { qos: 1, retain: true }]);
+    expect(calls[retained][2] ? JSON.parse(calls[retained][2]) : '').toEqual(
+      versioned ? { protocolVersion: 1, revision: 1, contentHash: 'hash-1', snapshot: {} } : '',
+    );
   });
 
   it('revokes bootstrap credentials only after the controller acknowledges durable claim storage', async () => {

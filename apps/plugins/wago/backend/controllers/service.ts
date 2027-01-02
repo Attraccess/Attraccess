@@ -85,6 +85,8 @@ export class WagoService implements OnApplicationBootstrap, OnModuleDestroy {
     this.enrollments.createEnrollment(...args);
   readonly revokeEnrollmentById: WagoEnrollments['revokeEnrollmentById'] = (...args) =>
     this.enrollments.revokeEnrollmentById(...args);
+  readonly retainLatestConfiguration: WagoPublications['retainLatest'] = (...args) =>
+    this.publications.retainLatest(...args);
   readonly claim: WagoClaims['claim'] = (...args) => this.claims.claim(...args);
   readonly remove: WagoClaims['remove'] = (...args) => this.claims.remove(...args);
   readonly releaseRegistration: WagoClaims['releaseRegistration'] = (...args) =>

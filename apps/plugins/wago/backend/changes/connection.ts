@@ -27,10 +27,13 @@ export async function sharesLogins(
 export async function provisionConnection(
   context: PluginContext,
   wago: WagoService,
-  { hardwareId }: WagoController,
+  controller: WagoController,
   { renewed }: ConnectionChangeRecord,
   broker: NonNullable<Awaited<ReturnType<PluginContext['getMqttServerConfig']>>>,
 ): Promise<ConnectionSettings> {
+  const { hardwareId } = controller;
+  // Before the controller subscribes there: the server may still keep an older configuration for it.
+  await wago.retainLatestConfiguration(controller, broker.id);
   const identity = controllerMqttIdentity(hardwareId);
   const prefix = normalizeOperationalPrefix((await wago.getSettings()).operationalPrefix);
   const credential = await context
