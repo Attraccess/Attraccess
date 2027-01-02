@@ -3,11 +3,10 @@
 > [!NOTE]
 > Nur verfügbar, wenn das Plugin **WAGO** installiert ist. Siehe [Plugins installieren](plugins/installing-plugins.md).
 
-Seit dem **2026-09-06** ist die Inbetriebnahme destruktiv. Vorhandene Anwendungen und Workloads können
+Die Inbetriebnahme ist destruktiv. Vorhandene Anwendungen und Workloads können
 aufhören zu funktionieren oder gelöscht werden. Attraccess bewahrt vorhandene CODESYS-Anwendungen,
 remanente SPS-Daten (Retain-Daten), andere Workloads oder deren Host-Einstellungen nicht auf, erstellt
-keine Sicherungskopie davon und stellt sie nicht wieder her. Die [frühere Entscheidung zur
-Bewahrung](plugins/wago/fw31-support.md) bleibt als Historie bestehen.
+keine Sicherungskopie davon und stellt sie nicht wieder her.
 
 ## Geführte Einrichtung
 
@@ -125,7 +124,7 @@ restriktive Berechtigungen und Dateitypen haben. Die Boot-Veröffentlichung verw
 Staging-Datei im validierten Boot-Verzeichnis. Unsichere vorhandene Pfade werden abgelehnt.
 
 Docker-Befehle wählen den lokalen Unix-Endpunkt des Controllers und verwerfen geerbte
-Remote-Kontext-Einstellungen. Sie zielen nie auf den Daemon des Entwicklerrechners.
+Remote-Kontext-Einstellungen.
 
 ## RUN-LED-Status
 
@@ -165,7 +164,4 @@ Das offizielle [CC100-Firmware-SDK](https://github.com/WAGO/cc100-firmware-sdk/t
 liefert die Docker-, Laufzeit- und Boot-Skripte des Herstellers (diese Revision ist FW30-V04.08.09).
 
 Die Herstelleraktivierung kann Boot-Links, Routing, Firewall und Speicher verändern; die
-Deaktivieren-/Entfernen-Aktionen des Herstellers sind keine allgemeinen Umkehrungen. Die destruktive
-Produktentscheidung entfernt die Pflicht, alte Workloads/Einstellungen wiederherzustellen. Sie
-entfernt weder Kompatibilitätsprüfungen der Komponenten, dauerhafte Operations-Eigentümerschaft,
-Verifikation der Nachbedingungen noch minimale E/A-Berechtigungen.
+Deaktivieren-/Entfernen-Aktionen des Herstellers sind keine allgemeinen Umkehrungen.

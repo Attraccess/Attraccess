@@ -53,7 +53,7 @@ Existing procedure: [broker loss](plugins/wago/cc100-runtime.md#broker-loss).
 **When:** a CC100 failed or is being swapped for another unit.
 
 1. Note the old controller's name, channel mapping and configuration **before** you remove it. Removal deletes its configuration history.
-2. Make connected equipment safe, then [remove the old controller](plugins/wago/cc100-runtime.md#remove-a-controller). A reachable unit is cleaned up and gets the factory login back. If the unit is dead or unreachable, use **Force delete**, which revokes its MQTT access and leaves the unit untouched (it may need a factory reset before reuse).
+2. Make connected equipment safe, then [remove the old controller](plugins/wago/cc100-runtime.md#remove-a-controller). A reachable unit is cleaned up and gets the factory login back. If the unit is dead or unreachable, choose **Remove** anyway. When it has failed, the card also offers **Force delete**, which revokes its MQTT access and leaves the unit untouched (it may need a factory reset before reuse).
 3. [Set up](plugins/wago/cc100-commissioning.md) the new CC100. This is **destructive**: it replaces the software and disables CODESYS, and nothing on the unit is backed up.
 4. Copy the previous channel configuration to the new controller and apply it. Check the affected flows first.
 5. If the new controller rejects the configuration with `configuration_limit_exceeded`, reduce it and apply again. A new or reset controller has no saved accepted configuration, so it checks the limits on every configuration it receives. Example: two built-in 879-3020 meters with all 131 readings enabled exceed the limit of 256 enabled channels; press **Recommended readings only** in each meter's settings and apply again.

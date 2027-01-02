@@ -19,7 +19,7 @@ security gaps.
 | Protocol             | `1.0.0`, major version 1                                                                                                                                                                                                                                   |
 | Hardware profile     | `cc100-751-9301-fw31-digital-rtu-v1`, used for all four supported variants (legacy `digital-v1` releases are digital-only)                                                                                                                                 |
 | Runtime capabilities | `claim`, `claim-expiry-v1`, `heartbeat`, `configuration-v1`, `commands`, `state`, `measurement`, `fault`, `acknowledgement`, `front-panel-v1`, `bounded-messages-v1`, `channel-enabled-v1`, `measurement-on-change-v1`, `heartbeat-10s-v1`, `last-will-v1` |
-| Attraccess host      | plugin SDK `attraccessVersion.min` `2.0.0-0` (`plugin.json`); no upper bound declared                                                                                                                                                                      |
+| Attraccess host      | plugin SDK `attraccessVersion.min` `2.1.0-beta.0` (`plugin.json`); no upper bound declared                                                                                                                                                                 |
 | Broker               | RabbitMQ 4 with the MQTT plugin                                                                                                                                                                                                                            |
 
 ### Modbus profiles

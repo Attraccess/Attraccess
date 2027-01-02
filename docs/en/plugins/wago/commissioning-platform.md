@@ -3,10 +3,10 @@
 > [!NOTE]
 > Only available when the **WAGO** plugin is installed. See [Installing Plugins](plugins/installing-plugins.md).
 
-As of **2026-09-06**, commissioning is destructive. Existing applications and
+Commissioning is destructive. Existing applications and
 workloads may stop working or be erased. Attraccess does not preserve, back up,
 or restore preexisting CODESYS applications, retained PLC data, other workloads,
-or their host settings. The [earlier preservation decision](plugins/wago/fw31-support.md) remains history.
+or their host settings.
 
 ## Guided setup
 
@@ -119,7 +119,7 @@ restrictive permissions and file types. Boot publication uses a unique regular
 staging file in the validated boot directory. Unsafe existing paths are rejected.
 
 Docker commands select the controller's local Unix endpoint and discard inherited
-remote-context settings. They never target the developer machine's daemon.
+remote-context settings.
 
 ## RUN LED status
 
@@ -157,7 +157,4 @@ mapping. The official [CC100 firmware SDK](https://github.com/WAGO/cc100-firmwar
 provides the vendor Docker, runtime and boot scripts (that revision is FW30-V04.08.09).
 
 Vendor activation can change boot links, routing, firewall and storage; the
-vendor deactivate/remove actions are not general inverses. The destructive
-product decision removes the obligation to restore old workloads/settings. It
-does not remove component compatibility checks, durable operation ownership,
-postcondition verification or minimum I/O privileges.
+vendor deactivate/remove actions are not general inverses.

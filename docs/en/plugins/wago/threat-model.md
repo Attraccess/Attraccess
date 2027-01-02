@@ -45,8 +45,8 @@ exhausts the server.
 
 **Current protections**
 
-- Only the setup claims a controller; no API route accepts a pairing code. The setup creates a random 256-bit code for each attempt and hands it to the runtime over the pinned SSH connection (`backend/setup/attempt.ts`). It must match the stored pairing-code hash, compared in constant time (`backend/controllers/service.ts` `matchesVerifier`, `backend/controllers/model.ts` `safeEqual`).
-- Enrollment secrets are stored as hashes, bound to server and `hardwareId`, expire, and are single use (`backend/controllers/service.ts` `validEnrollment`, `isActiveEnrollment`).
+- Only the setup claims a controller; no API route accepts a pairing code. The setup creates a random 256-bit code for each attempt and hands it to the runtime over the pinned SSH connection (`backend/setup/attempt.ts`). It must match the stored pairing-code hash, compared in constant time (`backend/controllers/claims.ts` `matchesVerifier`, `backend/controllers/model.ts` `safeEqual`).
+- Enrollment secrets are stored as hashes, bound to server and `hardwareId`, expire, and are single use (`backend/controllers/enrollment.ts` `validEnrollment`, `backend/controllers/enrollment.entity.ts` `isActiveEnrollment`).
 - The discovery account is limited to the controller's own discovery topics (`backend/controllers/enrollment.ts` `topicPolicy`).
 - The claim carries an acknowledgement token that the server compares in constant time (`backend/controllers/model.ts` `isClaimAcknowledgement`).
 - A claimed registration has a `credentialEpoch`; a claim without or with a different epoch cannot overwrite newer credentials (`cc100-runtime/src/runtime/identity/discovery.ts` `receiveDiscoveryClaim`).
@@ -92,7 +92,7 @@ controller's own subscriptions.
 
 ## 3. Protocol parsing
 
-**Assets:** server memory and event-loop time, the diagnostics store, the integrity of stored controller state.
+**Assets:** server memory and event-loop time, the live value store, the integrity of stored controller state.
 
 **Trust boundaries:** B3 into the server (heartbeats, state, measurements, faults, acknowledgements, configuration
 reports, claim acknowledgements) and B2 into the controller (commands, desired configuration, claims).
@@ -102,7 +102,7 @@ hide or replay state; fault text carrying secrets or log injection.
 
 **Current protections**
 
-- Every controller payload the server reads is decoded through one function (`backend/protocol/index.ts` `parseControllerJson`). It refuses a payload over 64 KiB before `toString`, so an oversized message is never decoded. It then refuses nesting deeper than 8 levels by scanning the decoded text before `JSON.parse`. The entry points are announcement, heartbeat, operational messages, diagnostics, command acknowledgements, claim acknowledgements, configuration reports and the readiness probe.
+- Every controller payload the server reads is decoded through one function (`backend/protocol/index.ts` `parseControllerJson`). It refuses a payload over 64 KiB before `toString`, so an oversized message is never decoded. It then refuses nesting deeper than 8 levels by scanning the decoded text before `JSON.parse`. The entry points are announcement, heartbeat, operational messages, command acknowledgements, claim acknowledgements, configuration reports and last will.
 - Timestamps, sequences and stream identifiers are validated, and streams are tracked so replays and out-of-order samples are not shown as current (`backend/protocol/index.ts` `parseOperationalMessage`, `backend/devices/live/store.ts`).
 - The live value store is bounded in channels per controller and in retired streams (`backend/devices/live/store.ts`).
 - On the controller, every subscription has a byte cap checked before decoding and at most 100 messages waiting. Messages are handled up to 100 at once per subscription. Desired configurations are decoded only inside the configuration update lock, so at most one decoded configuration is held; the others wait as raw payloads (up to about 200 MiB in the worst case, which needs publish rights on the desired topic). Drops are counted by reason (`oversized`, `overload`) and never answered (`cc100-runtime/src/transport/admission.ts` `SubscriptionAdmission`, `cc100-runtime/src/transport/mqtt.ts`).
@@ -114,7 +114,7 @@ hide or replay state; fault text carrying secrets or log injection.
 | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
 | Server entry points read payloads of any size.                                                                                                                                                                                                                   | fixed here                                                                                                               |
 | The controller handled unbounded concurrent messages and reports.                                                                                                                                                                                                | fixed here                                                                                                               |
-| Message-rate limiting per controller on the server is limited to what the diagnostics store bounds.                                                                                                                                                              | accepted risk (a flood costs bounded memory; broker-level rate limits are the operator's control)                        |
+| Message-rate limiting per controller on the server is limited to what the live value store bounds.                                                                                                                                                               | accepted risk (a flood costs bounded memory; broker-level rate limits are the operator's control)                        |
 | The admission limits are per subscription, not per client.                                                                                                                                                                                                       | accepted risk                                                                                                            |
 | Runtimes older than `0.3.0` publish rejection reports of any size. The server ignores any controller message over 64 KiB or nested deeper than 8 levels, so a very large rejection from an old runtime leaves the revision shown as published with no rejection. | accepted risk (update the runtime first, [runbook 5](plugins/wago/recovery-runbooks.md#_5-runtime-upgrade-and-rollback)) |
 
@@ -183,8 +183,8 @@ reads WAGO secrets; a plugin sends more than it declared.
 
 **Current protections**
 
-- Declared permissions (`plugin.json`: `PLUGIN_STORAGE`, `ACCESS_MQTT_SERVERS`, `TRIGGER_FLOWS`, `MANAGE_SECRETS`, `PUBLISH_SCADA_DATA`) are enforced by the host's guarded context.
-- Plugin secrets are encrypted with a key derived per plugin ID from the server secret (`apps/api/src/encryption/encryption.service.ts` `getPluginEncryptionKey`).
+- Declared permissions (`plugin.json`: `PLUGIN_STORAGE`, `ACCESS_MQTT_SERVERS`, `TRIGGER_FLOWS`, `MANAGE_SECRETS`, `PUBLISH_SCADA_DATA`, `SEND_NOTIFICATIONS`, `READ_USERS`) are enforced by the host's guarded context.
+- Plugin secrets are encrypted with a key derived per plugin ID from the server secret (`apps/api/src/encryption/encryption.service.ts` `encryptForPlugin`).
 - A lint rule and a module-boundary script keep the plugin from importing host internals or other plugins (`@nx/enforce-module-boundaries`, `scripts/lint-module-boundaries.mjs`).
 
 **Gaps**
@@ -241,7 +241,7 @@ trust.
 
 **Gaps**
 
-| Gap                                                                                                                                                      | Tag                                                                      |
-| -------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
-| The stored SSH key gives full root access to its controller. Whoever reads it from the server, together with the server secret, controls the controller. | accepted risk (one key per controller, encrypted; the server is trusted) |
-| The setup has no identity check (above).                                                                                                                 | accepted risk                                                            |
+| Gap                                                                                                                                                                                                                                                                                       | Tag                                                                      |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
+| The stored SSH key gives full root access to its controller. The private key alone is enough: whoever has it gets root on the controller, without a password or another secret. The server stores it encrypted with the plugin secrets, so reading it there also takes the server secret. | accepted risk (one key per controller, encrypted; the server is trusted) |
+| The setup has no identity check (above).                                                                                                                                                                                                                                                  | accepted risk                                                            |
