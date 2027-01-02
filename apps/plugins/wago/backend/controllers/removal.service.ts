@@ -4,7 +4,7 @@
  */
 import { ConflictException, Inject, Injectable, NotFoundException } from '@nestjs/common';
 import type { PluginContext } from '@attraccess/plugins-backend-sdk';
-import type { ControllerRemoval } from '../../shared/management';
+import { REMOVAL_BUSY, type ControllerRemoval } from '../../shared/management';
 import { FACTORY_PASSWORD, loginAccepted, WagoAccessService } from '../access/access';
 import { BUSY, setupLock, withControllerLock, type ControllerLock } from '../runtime/device-operations';
 import { resetScript } from '../setup/scripts';
@@ -15,7 +15,6 @@ import { controllerMqttIdentity } from './removal';
 import { WagoService } from './service';
 
 const LIMIT_MS = 20 * 60_000;
-const SETUP_RUNNING = 'This controller is being set up. Stop the setup first.';
 
 const failure = (step: string) =>
   new ConflictException(
@@ -42,7 +41,7 @@ export class WagoRemovalService {
       where: { hardwareId: controller.hardwareId },
       orderBy: [{ field: 'id', direction: 'desc' }],
     });
-    if (setups.some((setup) => setup.state === 'running')) throw new WagoControllerBusyError(SETUP_RUNNING);
+    if (setups.some((setup) => setup.state === 'running')) throw new WagoControllerBusyError(REMOVAL_BUSY.setup);
     const access = await this.access.latest(controllerId);
     const decommission = !force && controller.trustState === 'claimed';
     if (decommission && !access)
@@ -57,7 +56,7 @@ export class WagoRemovalService {
       async (lock) => {
         // A setup may have started before the lock was taken.
         if (await storage.commissioningSessions.count({ hardwareId: controller.hardwareId, state: 'running' }))
-          throw new WagoControllerBusyError(SETUP_RUNNING);
+          throw new WagoControllerBusyError(REMOVAL_BUSY.setup);
         // A stopped setup may have left an MQTT login it could not revoke then.
         if (controller.trustState !== 'claimed') await this.wago.releaseRegistration(controllerId, lock.assertOwned);
         if (decommission) await this.giveBack(access as WagoManagedAccessRow, lock);
@@ -79,8 +78,7 @@ export class WagoRemovalService {
         };
       },
     );
-    if (result === BUSY)
-      throw new WagoControllerBusyError('Another controller operation is active. Retry after it finishes.');
+    if (result === BUSY) throw new WagoControllerBusyError(REMOVAL_BUSY.operation);
     return result;
   }
 

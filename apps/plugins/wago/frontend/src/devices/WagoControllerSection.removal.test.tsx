@@ -7,6 +7,7 @@ import { MemoryRouter } from 'react-router-dom';
 import { ControllerRemovedPage } from '../controllers/ControllerRemovedPage';
 import { createQueryClient, resetWagoApi, wagoApi as api } from './wagoController.test-fixture';
 import { mountCard } from './controllerCard.test-fixture';
+import { REMOVAL_BUSY } from '../../../shared/management';
 
 const navigate = vi.hoisted(() => vi.fn());
 const useDevicesGetFlows = vi.hoisted(() => vi.fn());
@@ -101,6 +102,14 @@ describe('removal', () => {
     await mountCard(client);
     const confirm = await confirmRemoval();
     await within(confirm).findByText('Insufficient permissions');
+    expect(screen.queryByRole('button', { name: 'Force delete', hidden: true })).toBeNull();
+  });
+
+  it.each(Object.values(REMOVAL_BUSY))('does not offer force delete while the controller is busy: %s', async (busy) => {
+    api.removeController.mockRejectedValue(new PluginApiError(busy, 409));
+    await mountCard(client);
+    const confirm = await confirmRemoval();
+    await within(confirm).findByText(busy);
     expect(screen.queryByRole('button', { name: 'Force delete', hidden: true })).toBeNull();
   });
 });

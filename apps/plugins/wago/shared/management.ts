@@ -58,6 +58,12 @@ export interface ConnectionChange {
   mqttServerId: number;
 }
 
+/** Why a removal is refused for now. Nothing is broken then, so Force delete is not offered. */
+export const REMOVAL_BUSY = {
+  operation: 'Another controller operation is active. Retry after it finishes.',
+  setup: 'This controller is being set up. Stop the setup first.',
+} as const;
+
 /** Answer of `DELETE controllers/:id?force=`. */
 export interface ControllerRemoval {
   leftoverLogins: LeftoverLogin[];

@@ -1,14 +1,17 @@
 import { PluginApiError } from '@attraccess/plugins-frontend-sdk';
 import { ConfirmableButton, FlowsUsingDevice } from '@attraccess/plugins-frontend-ui';
 import { useRef, useState } from 'react';
-import type { LeftoverLogin } from '../../../shared/management';
+import { REMOVAL_BUSY, type LeftoverLogin } from '../../../shared/management';
 import type { WagoController } from '../api/client';
 import { useRemoveControllerMutation } from '../api/queries';
 import { useWagoTranslations } from '../i18n';
 import { RemovalDialogMessage, type RemovalDialogMessageHandle } from './RemovalDialogMessage';
 import { RemoveControllerMessage } from './RemoveControllerMessage';
 
-const isRefusal = (error: unknown) => error instanceof PluginApiError && [401, 403].includes(error.status);
+/** The user may not remove, or only has to wait: force delete would not help with either. */
+const isRefusal = (error: unknown) =>
+  error instanceof PluginApiError &&
+  ([401, 403].includes(error.status) || Object.values<string>(REMOVAL_BUSY).includes(error.message));
 
 interface ControllerRemoveActionsProps {
   controller: WagoController;
