@@ -318,6 +318,7 @@ public:
     // Clear the locked TLS certificate decision (device settings button).
     void resetCertificateTrust();
     void retryConnection() { transport.retryNow(); }
+    void attemptConnection() { transport.attemptNow(); }
 
     // Error callback for server responses carrying an error field.
     // For server errors, message is the raw code; the application localizes it.

@@ -148,7 +148,7 @@ void Application::loop() {
   this->cardRelay.loop(millis());
 
   this->api.loop();
-  ConnectionHelp::loop();
+  if (ConnectionHelp::loop()) this->api.attemptConnection();
 
 #ifdef HAS_LVGL_DISPLAY
   // processState mutates LVGL (screen transitions, status screens, screen setters);

@@ -44,6 +44,7 @@ public:
     // "Try again": the transport is told separately (IReaderTransport::retryNow).
     static void retry();
 
-    // Main loop: reads the connection state of State.
-    static void loop();
+    // Main loop: reads the connection state of State. True when the transport should try to connect at once
+    // (IReaderTransport::attemptNow).
+    static bool loop();
 };

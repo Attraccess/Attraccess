@@ -75,6 +75,8 @@ namespace bt_setup
     // The Touch's button may open a window (buttonVisible in bt_setup_logic.hpp): not paired as far as the last
     // request or an authenticated session tells, and no window open.
     bool offerButton();
+    // The same for "Help over Bluetooth" on a Touch without a connection: a paired one needs a PIN (mayOpen).
+    bool offerHelp();
     // NimBLE belongs to the setup (for the BLE proxy).
     bool active();
 }

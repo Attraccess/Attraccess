@@ -116,8 +116,14 @@ static void policy()
     fresh.tick(waiting, 100000);
     for (int i = 0; i < 4; ++i) fresh.onFailure(Cause::ServerDown, false);
     fresh.tick(waiting, 159000);
-    require(fresh.shown() == Cause::None, "shown within the first minute of an outage");
+    require(fresh.shown() == Cause::None && !fresh.takeAttemptRequest(), "shown within the first minute of an outage");
+    // Then one more attempt decides: the server may be back since the last one.
     fresh.tick(waiting, 160000);
+    require(fresh.shown() == Cause::None && fresh.takeAttemptRequest(), "no attempt at the end of the quiet minute");
+    fresh.tick(waiting, 161000);
+    require(fresh.shown() == Cause::None && !fresh.takeAttemptRequest(), "shown for failures of the quiet minute");
+    fresh.onFailure(Cause::ServerDown, false);
+    fresh.tick(waiting, 162000);
     require(fresh.shown() == Cause::ServerDown, "not shown after a minute");
 
     // No link: after a minute; gone as soon as the link is back.
@@ -158,6 +164,8 @@ static void policy()
     require(outage.shown() == Cause::None, "shown in the first minute");
     for (int i = 0; i < 5; ++i) outage.onFailure(Cause::Certificate, true);
     outage.tick(waiting, 61000);
+    outage.onFailure(Cause::Certificate, true);
+    outage.tick(waiting, 62000);
     require(outage.shown() == Cause::Certificate, "the next search hid the finished one");
 
     // "Try again": the error stays, and the very next answer counts.

@@ -61,7 +61,7 @@ ConnectionHelp::Snapshot ConnectionHelp::snapshot()
     return {policy.shown(), policy.last(), policy.retrying(), isReady, lastDetails};
 }
 
-void ConnectionHelp::loop()
+bool ConnectionHelp::loop()
 {
 #ifndef DEMO_MODE
     const State::NetworkState network = State::getNetworkState();
@@ -88,5 +88,8 @@ void ConnectionHelp::loop()
     // Without a server address there is nothing to explain yet: the setup screens lead on.
     if (server.hostname.empty()) policy = ProblemPolicy();
     else policy.tick(status, millis());
+    return policy.takeAttemptRequest();
+#else
+    return false;
 #endif
 }

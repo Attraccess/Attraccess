@@ -9,7 +9,8 @@ namespace connection_help
     /**
      * Decides which cause the reader shows, and when (ATT-2064). A single failed attempt shows nothing, and an outage
      * of a reader that was connected shows nothing for its first minute; what is shown stays until the reader is
-     * ready again or another cause is just as certain.
+     * ready again or another cause is just as certain. What failed early in that minute may be over by its end: then one
+     * more attempt has to fail as well.
      */
     class ProblemPolicy
     {
@@ -34,6 +35,7 @@ namespace connection_help
         void onFailure(Cause cause, bool searching)
         {
             if (cause == Cause::None) return;
+            stillFailing = true;
             if (searching)
             {
                 // A search that found nothing counts until something else is known: the next one runs behind it.
@@ -65,11 +67,20 @@ namespace connection_help
             equalFailures = 0;
         }
 
+        /** True once per outage, after its quiet minute: the transport should try now instead of at the end of its pause. */
+        bool takeAttemptRequest()
+        {
+            const bool wanted = attemptWanted;
+            attemptWanted = false;
+            return wanted;
+        }
+
         /** The watchdog restarted the reader during this outage: show the error again at once. */
         void resumeOutage() { resumed = true; }
 
         void tick(const Status &status, uint32_t nowMs)
         {
+            if (status.sessionReports != lastSessionReports) stillFailing = true;
             lastSessionReports = status.sessionReports;
             if (status.ready)
             {
@@ -99,8 +110,14 @@ namespace connection_help
             if (shownCause == Cause::Network) shownCause = Cause::None;
 
             if (isRetrying && status.sessionReports != retrySessionReports) retryAnswered = true;
+            if (!quietMinuteOver && nowMs - outageStartedMs >= OUTAGE_AFTER_MS)
+            {
+                quietMinuteOver = true;
+                stillFailing = false;
+                attemptWanted = wasReady;
+            }
             const Cause candidate = certain(status);
-            if (candidate != Cause::None && (!wasReady || retryAnswered || nowMs - outageStartedMs >= OUTAGE_AFTER_MS))
+            if (candidate != Cause::None && (!wasReady || retryAnswered || (quietMinuteOver && stillFailing)))
                 shownCause = candidate;
             if (isRetrying && (retryAnswered || nowMs - retryStartedMs >= RETRY_LIMIT_MS))
             {
@@ -141,6 +158,10 @@ namespace connection_help
         bool resumed = false;
         bool inOutage = false;
         uint32_t outageStartedMs = 0;
+        bool quietMinuteOver = false;
+        // A failure since then.
+        bool stillFailing = false;
+        bool attemptWanted = false;
         bool networkDown = false;
         uint32_t networkDownSinceMs = 0;
         bool isRetrying = false;

@@ -23,7 +23,7 @@ inline constexpr Entry connectionHelpCatalog[] = {
     {Message::HelpSslTitle, "SSL-Einstellung passt nicht", "Wrong SSL setting"},
     {Message::HelpSsl, "Der Schalter \"SSL verwenden\" passt nicht zum Server.\nÄndern Sie ihn in den Einstellungen.", "The \"Use SSL\" switch does not match the server.\nChange it in Settings."},
     {Message::HelpCertificateTitle, "Zertifikat ungültig", "Certificate not trusted"},
-    {Message::HelpCertificate, "Der Attractap vertraut dem Zertifikat des Servers nicht: selbst signiert, unvollständig, falscher Name oder unbekannter Aussteller.", "The Attractap does not trust the server's certificate: self-signed, incomplete, wrong name or unknown issuer."},
+    {Message::HelpCertificate, "Der Attractap vertraut dem Zertifikat nicht: selbst signiert, unvollständig oder falscher Name.\nPrüfen Sie das Zertifikat am Server.", "The Attractap does not trust the certificate: self-signed, incomplete or wrong name.\nCheck the certificate on the server."},
     {Message::HelpUntrustedTitle, "Anderer Server", "Different server"},
     {Message::HelpUntrusted, "Dieser Attractap ist mit einem anderen Attraccess gekoppelt.\nPrüfen Sie die Adresse oder koppeln Sie ihn neu.", "This Attractap is paired with another Attraccess.\nCheck the address, or pair it again."},
     {Message::HelpSessionTitle, "Sichere Verbindung scheitert", "Secure connection fails"},

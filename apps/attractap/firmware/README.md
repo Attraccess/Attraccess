@@ -322,7 +322,8 @@ nothing. GPIO0 stays the download button.
 
 **Bluetooth setup** (shared with the readers, see "Bluetooth setup (2.11.0)"). On a bridge without pairing
 credentials, releasing the button after 3 s opens a 10-minute window, advertised as `Attractap Bridge XXXX`. A
-bridge that is paired ignores the 3 s hold. If the proxy already holds NimBLE (a bridge unpaired at runtime), the
+paired bridge opens it only while it has no server session and a PIN is set, and then takes only the commands of
+`helpCommandAllowed()`. If the proxy already holds NimBLE (a bridge unpaired at runtime), the
 setup fails to open until a reboot.
 
 **Serial setup.** The Bluetooth setup is the alternative that needs no open case. The classic ESP32 has no USB-Serial-JTAG. The console and the Serial Configurator
@@ -623,8 +624,9 @@ sets the PIN, Wi-Fi and server address of a device that is not paired yet. Every
 has it (the condition of the BLE proxy, `ATTRACTAP_BT_SETUP`): Touch, Touch V2 (also the secure profile), Lite
 and the bridge. The demo variants, the park images and the desktop simulator get stubs.
 
-**Window** (`bt_setup_logic.hpp`, `SetupWindow`). It opens only while `CredentialStore::load().paired()` is
-false and stays open 10 minutes. It closes 10 s after the reader runs an authenticated session (so the web app
+**Window** (`bt_setup_logic.hpp`, `SetupWindow`). It opens while the device is not paired, or on a paired Touch
+or bridge when somebody at the device asks, it has no server session and a PIN is set (`mayOpen`). It stays open
+10 minutes. It closes 10 s after the reader runs an authenticated session (so the web app
 reads the new status first), when it times out, or with a reboot; nothing is persisted. A request while it is open
 changes nothing. Who opens it:
 
@@ -649,9 +651,9 @@ required) takes the bytes of Serial Configurator lines (`CMND <topic> <json>\n`,
 most 256 bytes; a longer one is dropped whole); TX `...a003` notifies the replies (`RESP <topic> <json>\n`, split
 into ATT MTU - 3 pieces). The lines run through `SerialCommandHandler` on the main loop with the serial PIN rules
 (`SerialCommandHandler::Channel`). A reply goes only to the link its command came from. After 5 wrong PINs the
-PIN-checked commands answer `TOO_MANY_PIN_ATTEMPTS` until a power cycle or a window opened at the device (the
-Touch's or the bridge's button, `Trigger::User`); the count lives in RTC memory, so the reader's own restarts (an
-unreachable server reboots it every 90 s, each boot opens a window) keep it (`PinGuard`; the console has no such
+PIN-checked commands answer `TOO_MANY_PIN_ATTEMPTS` until a power cycle, a new server session or, on an unpaired
+device only, a window opened at the device (the Touch's or the bridge's button, `Trigger::User`); the count lives in RTC memory, so the reader's own restarts (an
+unreachable server reboots it after 90 s, then at most hourly; each boot of an unpaired reader opens a window) keep it (`PinGuard`; the console has no such
 limit, it needs the cable). Pairing is LE Secure Connections, Just Works, without stored bonds. The host task
 stack (4 KB) stays in internal RAM. macOS asks the user to accept the pairing (a system prompt): the web app keeps
 retrying the first write for about 30 s, the OS's pairing timeout.
@@ -872,12 +874,12 @@ Pairing sequence:
    ring breathes white until the next round.
 
 After pairing (once the reader holds its certificate) the reader never erases its pinned CA or
-key because of an unauthenticated message. A TLS failure against the pinned CA shows "Server could
-not be verified" on the connecting screen (Lite: a red error flash per attempt) and retries every
+key because of an unauthenticated message. A TLS failure against the pinned CA shows the error screen
+"Different server" (Lite: two red blinks, repeated) and retries every
 30 s; the reader does not enroll again by itself. Two failed handshakes in a row (timeouts,
 errors, or a text frame from a server that did not speak TLS to the reader, as when a
-proxy strips `Sec-WebSocket-Protocol`) show "Secure connection failed. Check the server or proxy."
-(Lite: red error flash). Both messages clear when a session opens.
+proxy strips `Sec-WebSocket-Protocol`) show the error screen "Secure connection fails"
+(Lite: two red blinks, repeated). Both clear when a session opens.
 
 A reader that pinned a CA but never completed the first session (no certificate yet) handles an
 unverifiable server differently: after 3 such handshakes in a row it forgets the pinned CA (not
@@ -1504,8 +1506,8 @@ The Attractap Lite variant uses a WS2812 LED ring for status feedback. For a use
 
 ### LED Triggers
 
-| Trigger             | Color        | When used                                                        |
-| ------------------- | ------------ | ---------------------------------------------------------------- |
-| `triggerSuccess()`  | Green        | Auth succeeded; pairing accepted                                 |
-| `triggerError()`    | Red flash    | Auth failed; pairing failed; secure session failed (per attempt) |
-| `triggerIndicate()` | Yellow flash | Card held too long                                               |
+| Trigger             | Color        | When used                        |
+| ------------------- | ------------ | -------------------------------- |
+| `triggerSuccess()`  | Green        | Auth succeeded; pairing accepted |
+| `triggerError()`    | Red flash    | Auth failed; pairing failed      |
+| `triggerIndicate()` | Yellow flash | Card held too long               |

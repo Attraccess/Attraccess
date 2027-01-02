@@ -53,6 +53,7 @@ public:
     // The user asks for an attempt right now: no back-off, and a fresh certificate search when the certificate was
     // the problem.
     void retryNow() override;
+    void attemptNow() override { attemptRequested = true; }
 
     // Secure reader link (src/api/security/reader_link): subprotocol, binary frames, open/close.
     void setSubprotocol(const std::string &subprotocol) override;
@@ -106,6 +107,7 @@ private:
     std::atomic<bool> attemptAnswered{false};
     esp_websocket_error_codes_t attemptError = {};
     std::atomic<bool> retryRequested{false};
+    std::atomic<bool> attemptRequested{false};
     std::atomic<bool> certificateSearching{false};
     // The last attempt reached something that answered, and when that was.
     std::atomic<bool> networkWorks{false};

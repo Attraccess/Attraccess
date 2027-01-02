@@ -476,12 +476,13 @@ namespace bt_setup
         }
     }
 
+    static bool pinIsSet() { return Settings::getDeviceConfig().passCode != "0000"; }
+
     void registerChannel() { SerialCommandHandler::setChannel(&setupChannel); }
 
     Request request(uint32_t now, Trigger trigger, bool authenticated)
     {
-        const Device device{CredentialStore::load().paired(), trigger == Trigger::User, authenticated,
-                            Settings::getDeviceConfig().passCode != "0000"};
+        const Device device{CredentialStore::load().paired(), trigger == Trigger::User, authenticated, pinIsSet()};
         paired = device.paired;
         if (window.isOpen()) return Request::AlreadyOpen;
         if (window.request(device, now) != SetupWindow::Change::Open) return Request::Refused;
@@ -519,6 +520,8 @@ namespace bt_setup
 
     bool offerButton() { return buttonVisible(paired, windowOpen); }
 
+    bool offerHelp() { return !windowOpen && mayOpen({paired, true, false, pinIsSet()}); }
+
     bool active() { return owned; }
 }
 
@@ -534,6 +537,7 @@ namespace bt_setup
     uint32_t remainingMs(uint32_t) { return 0; }
     const char *name() { return ""; }
     bool offerButton() { return false; }
+    bool offerHelp() { return false; }
     bool active() { return false; }
 }
 

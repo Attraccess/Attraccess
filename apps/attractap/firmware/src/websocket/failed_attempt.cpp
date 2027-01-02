@@ -64,6 +64,8 @@ void Websocket::judgeFailedAttempt()
         failed.swap(this->failedAttempt);
     }
     if (!failed) return;
+    // This failure is the answer somebody waits for.
+    this->attemptRequested = false;
     const Attempt &attempt = *failed;
 
     Check check;
@@ -115,6 +117,7 @@ void Websocket::retryNow()
 
 void Websocket::applyRetryRequest()
 {
+    if (this->attemptRequested.exchange(false)) this->lastReconnectAttemptTime = millis() - this->nextRetryDelayMs;
     if (!this->retryRequested.exchange(false)) return;
     if (ConnectionHelp::snapshot().last == Cause::Certificate || ConnectionHelp::shown() == Cause::Certificate)
         this->_certManager.startFreshSearch();

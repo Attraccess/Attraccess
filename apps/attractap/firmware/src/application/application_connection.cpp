@@ -78,7 +78,7 @@ bool Application::showConnectionProblem() {
     content.useSSL = server.useSSL;
   }
   content.retrying = help.retrying || retry;
-  content.offerBluetooth = !bt_setup::isOpen();
+  content.offerBluetooth = bt_setup::offerHelp();
   Display::connectionProblemScreen.show(content);
   this->enterProblemScreen();
   return true;

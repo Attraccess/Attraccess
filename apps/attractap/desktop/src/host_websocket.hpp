@@ -55,6 +55,7 @@ public:
     void forceReconnect(const char *) override { enableConnectionAttempts(); }
     void resetCertificateTrust() override {}
     void retryNow() override { retryRequested.store(true); }
+    void attemptNow() override { retryRequested.store(true); }
     void setSubprotocol(const std::string &subprotocol) override;
     bool sendBinary(const uint8_t *data, size_t length) override;
     void setRawBinaryCallback(std::function<bool(const uint8_t *, size_t)> callback) override;

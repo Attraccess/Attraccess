@@ -86,6 +86,7 @@ public:
     uint32_t connectionId() const override { return socket.connectionId(); }
     void resetCertificateTrust() override { socket.resetCertificateTrust(); }
     void retryNow() override;
+    void attemptNow() override { socket.attemptNow(); }
 #ifdef ESP_PLATFORM
     void setBinaryDataCallback(std::function<void(esp_websocket_event_data_t)> callback) override;
 #endif

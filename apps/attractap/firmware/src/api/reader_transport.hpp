@@ -27,6 +27,8 @@ public:
     virtual void resetCertificateTrust() = 0;
     // Try to connect at once instead of waiting out the back-off ("Try again").
     virtual void retryNow() {}
+    // Ends the current pause early; the back-off and a certificate search go on as they were.
+    virtual void attemptNow() {}
 #ifdef ESP_PLATFORM
     virtual void setBinaryDataCallback(std::function<void(esp_websocket_event_data_t)> callback) = 0;
 #endif
