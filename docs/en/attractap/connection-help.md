@@ -13,7 +13,7 @@ Your Attractap does not connect? It tells you why. Find its message here and fol
 | **BLE Bridge**                     | It has no message of its own. Use the connection help in Attraccess.                              |
 | **Older firmware** (before 2.35.0) | It stays on "Searching for certificate". See [Older firmware](#older-firmware).                   |
 
-**Connection help in Attraccess:** open **Devices** > **Attractap (RFID terminal)** and click **Connection help**. It tests your server first, without an Attractap. Then it reads the cause from your Attractap over USB or Bluetooth, and can often fix it at once. In Firefox and Safari, choose what the Attractap shows instead.
+**Connection help in Attraccess:** open **Devices** > **Attractap (RFID terminal)** and click **Connection help**. It tests your server first, without an Attractap. Then it reads the cause from your Attractap over USB or Bluetooth, and can often fix it at once. In Firefox and Safari, choose what the Attractap shows instead. A [secured](attractap/reader-security.md) Attractap has no USB connection: use Bluetooth, or choose what it shows.
 
 ### Blink counts of the Lite
 
@@ -100,7 +100,8 @@ After you changed the certificate, tap **Try again**. The Attractap then goes th
 The Attractap is paired with another Attraccess than the one that answers. It refuses to talk to it, so that nobody can slip in a server of their own.
 
 1. Check that the address leads to the right Attraccess.
-2. Have you moved to a new installation? Then reset the pairing on the Attractap and [pair it again](attractap/pairing.md#remove-pairing-pair-again).
+2. Have you moved to a new installation? If the old one still runs, connect the Attractap to it again and [remove its pairing there](attractap/pairing.md#remove-pairing-pair-again). Then set the new address and pair it. On a BLE Bridge you can hold the button for 10 seconds instead; this deletes all its settings.
+3. Is the old installation gone? Then a Touch or Lite must be erased over USB before it can be paired again. Ask our support for help.
 
 ## Secure connection fails :id=session-failed
 

@@ -2,7 +2,7 @@
 
 <!-- llms-description: Warum sich ein Attractap-Reader nicht verbindet: jeder Fehlertitel und jedes rote Blinken erklärt, mit Ursache und den Schritten zur Lösung. -->
 
-Ihr Attractap verbindet sich nicht? Er sagt Ihnen, warum. Suchen Sie hier seine Meldung und gehen Sie die Schritte von oben nach unten durch. Danach müssen Sie ihn nicht neu starten: Er versucht es von selbst weiter und verbindet sich nach etwa einer Minute.
+Ihr Attractap verbindet sich nicht? Er sagt Ihnen, warum. Suchen Sie hier seine Meldung und gehen Sie die Schritte von oben nach unten durch. Danach müssen Sie ihn nicht neu starten: Er versucht es von selbst weiter und verbindet sich innerhalb von etwa einer Minute.
 
 ## Die Ursache finden
 
@@ -13,7 +13,7 @@ Ihr Attractap verbindet sich nicht? Er sagt Ihnen, warum. Suchen Sie hier seine 
 | **BLE Bridge**                   | Sie hat keine eigene Meldung. Nutzen Sie die Verbindungshilfe in Attraccess.                          |
 | **Ältere Firmware** (vor 2.35.0) | Er bleibt bei „suche Zertifikat“ stehen. Siehe [Ältere Firmware](#older-firmware).                    |
 
-**Verbindungshilfe in Attraccess:** Öffnen Sie **Geräte** > **Attractap (RFID-Terminal)** und klicken Sie auf **Verbindungshilfe**. Sie testet zuerst Ihren Server, ganz ohne Attractap. Danach liest sie die Ursache per USB oder Bluetooth aus Ihrem Attractap aus und kann sie oft gleich beheben. In Firefox und Safari wählen Sie stattdessen aus, was der Attractap zeigt.
+**Verbindungshilfe in Attraccess:** Öffnen Sie **Geräte** > **Attractap (RFID-Terminal)** und klicken Sie auf **Verbindungshilfe**. Sie testet zuerst Ihren Server, ganz ohne Attractap. Danach liest sie die Ursache per USB oder Bluetooth aus Ihrem Attractap aus und kann sie oft gleich beheben. In Firefox und Safari wählen Sie stattdessen aus, was der Attractap zeigt. Ein [gesicherter](attractap/reader-security.md) Attractap hat keine USB-Verbindung: Nutzen Sie Bluetooth, oder wählen Sie aus, was er zeigt.
 
 ### Blinkzahlen des Lite
 
@@ -100,7 +100,8 @@ Tippen Sie auf **Erneut versuchen**, nachdem Sie das Zertifikat geändert haben.
 Der Attractap ist mit einem anderen Attraccess gekoppelt als dem, das antwortet. Er spricht nicht mit ihm, damit ihm niemand einen eigenen Server unterschieben kann.
 
 1. Prüfen Sie, ob die Adresse zum richtigen Attraccess führt.
-2. Sind Sie auf eine neue Installation umgezogen? Dann setzen Sie die Kopplung auf dem Attractap zurück und [koppeln Sie ihn neu](attractap/pairing.md#kopplung-entfernen-erneut-koppeln).
+2. Sind Sie auf eine neue Installation umgezogen? Läuft die alte noch, verbinden Sie den Attractap wieder mit ihr und [entfernen Sie dort seine Kopplung](attractap/pairing.md#kopplung-entfernen-erneut-koppeln). Stellen Sie dann die neue Adresse ein und koppeln Sie ihn. Bei einer BLE Bridge können Sie stattdessen die Taste 10 Sekunden halten; das löscht alle ihre Einstellungen.
+3. Gibt es die alte Installation nicht mehr? Dann muss ein Touch oder Lite per USB gelöscht werden, bevor er sich neu koppeln lässt. Fragen Sie dafür unseren Support.
 
 ## Sichere Verbindung scheitert :id=session-failed
 

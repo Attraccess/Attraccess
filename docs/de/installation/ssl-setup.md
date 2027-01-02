@@ -43,7 +43,13 @@ Sie richten ihn im Browser ein. Die [zweite Datei unserer Docker-Compose-Anleitu
 
 ### nginx
 
-Läuft auf Ihrem Server schon ein einfaches nginx, legen Sie diese Datei an. Ersetzen Sie die Domain und holen Sie zuerst das Zertifikat, zum Beispiel mit [certbot](https://certbot.eff.org/).
+Läuft auf Ihrem Server schon ein einfaches nginx, holen Sie zuerst das Zertifikat mit [certbot](https://certbot.eff.org/) und dessen nginx-Plugin. certbot erneuert es auch und lädt nginx danach jedes Mal neu:
+
+```bash
+sudo certbot certonly --nginx -d attraccess.ihre-domain.de --deploy-hook "systemctl reload nginx"
+```
+
+Legen Sie dann diese Datei an und ersetzen Sie die Domain.
 
 ```nginx
 # /etc/nginx/conf.d/attraccess.conf
@@ -83,7 +89,7 @@ server {
 ```
 
 1. Prüfen Sie sie mit `sudo nginx -t` und laden Sie sie mit `sudo systemctl reload nginx`.
-2. Attraccess muss auf demselben Server unter Port `3000` erreichbar sein. Läuft nginx selbst in Docker, schreiben Sie `http://attraccess:3000` statt `http://127.0.0.1:3000`.
+2. Attraccess muss auf demselben Server unter Port `3000` erreichbar sein. Läuft nginx selbst in Docker, schreiben Sie `http://attraccess:3000` statt `http://127.0.0.1:3000`. Es muss dann im selben Docker-Netzwerk sein wie Attraccess, und der Ordner `/etc/letsencrypt` muss in seinen Container eingebunden sein.
 3. Öffnen Sie Ihre Domain. Der Browser zeigt ein Schloss.
 
 > [!IMPORTANT]
