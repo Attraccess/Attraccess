@@ -100,7 +100,7 @@ function connectRuntime(credentials?: DiscoveryClaim): void {
     },
     onHeartbeat: () => reported.heartbeatAcknowledged(),
   });
-  disconnectRuntime = () => runtime.setConnected(false);
+  disconnectRuntime = () => runtime.shutdown();
   decommissionRuntime = async () => {
     try {
       await runtime.decommission();

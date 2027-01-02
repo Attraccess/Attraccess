@@ -30,6 +30,15 @@ export class WagoRuntime extends RuntimeTelemetry {
     if (!(await this.outputs.applyDecommission())) throw new Error('An output could not be switched off for removal');
   }
 
+  /**
+   * The process stops and another one takes over: outputs follow their disconnect policies, and running pulses end now,
+   * because their timers end with the process.
+   */
+  public async shutdown(): Promise<void> {
+    const results = await Promise.allSettled([this.outputs.finishPulses(), this.setConnected(false)]);
+    for (const result of results) if (result.status === 'rejected') throw result.reason;
+  }
+
   private async ensureLoaded(): Promise<void> {
     if (!this.loaded) await (this.loading ??= this.load().finally(() => (this.loading = undefined)));
   }

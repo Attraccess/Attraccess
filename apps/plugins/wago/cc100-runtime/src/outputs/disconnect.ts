@@ -39,7 +39,7 @@ export abstract class OutputDisconnectPolicies {
 
   protected abstract cancelFeedbackChecks(): void;
 
-  protected abstract finishPulses(): Promise<boolean>;
+  abstract finishPulses(): Promise<boolean>;
 
   protected abstract ignoreRejection(callback: () => Promise<unknown>): void;
 
