@@ -30,12 +30,12 @@ Wählen Sie **Mit Passkey anmelden** und bestätigen Sie mit Fingerabdruck, Gesi
 
 Nutzen Sie die Zwei-Faktor-Authentifizierung, fragt Attraccess nach dem Passwort noch nach einem Code. Mit **Zurück zur Anmeldung** kommen Sie wieder zum ersten Schritt.
 
-Speichert Ihr Passwortmanager auch den Code, kann er ihn zusammen mit Benutzername und Passwort ausfüllen. Der Code erscheint dann unter dem Passwort, und **Anmelden** schickt alles auf einmal ab.
-
 1. Öffnen Sie die Authenticator-App auf Ihrem Smartphone
 2. Geben Sie die sechs Ziffern ein, die sie anzeigt. Nach der letzten richtigen Ziffer sind Sie angemeldet
 
 Der Code ändert sich alle 30 Sekunden. Wird er abgelehnt, warten Sie auf den nächsten.
+
+Speichert Ihr Passwortmanager auch den Code, kann er ihn zusammen mit Benutzername und Passwort ausfüllen. Der Code erscheint dann unter dem Passwort, und **Anmelden** schickt alles auf einmal ab.
 
 ### Mit einem Wiederherstellungscode anmelden
 
