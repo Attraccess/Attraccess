@@ -113,6 +113,8 @@ export const OneTimeCodeInput: React.FC<OneTimeCodeInputProps> = ({
       }
       aria-hidden={isConcealed || undefined}
       onPasteCapture={handlePasteCapture}
+      // A press on the empty spot must not put the cursor in a field nobody sees. A manager focuses it by script.
+      onMouseDown={isConcealed ? (event) => event.preventDefault() : undefined}
     >
       {label && (
         <Label htmlFor={inputId} isDisabled={isDisabled}>

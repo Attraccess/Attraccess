@@ -52,6 +52,15 @@ describe('LoginForm – code filled by a password manager', () => {
     expect(document.querySelectorAll('input[name="twoFactorCode"]')).toHaveLength(1);
   });
 
+  it('takes no focus from a press where the field is concealed', () => {
+    renderLogin();
+    const code = field('twoFactorCode');
+    // `false` means the press was cancelled, which is what keeps the focus away.
+    expect(fireEvent.mouseDown(code)).toBe(false);
+    fill('twoFactorCode', '012345');
+    expect(fireEvent.mouseDown(code)).toBe(true);
+  });
+
   it.each([
     ['username', 'password', 'twoFactorCode'],
     ['twoFactorCode', 'username', 'password'],
