@@ -29,7 +29,7 @@ Your Attractap does not connect? It tells you why. Find its message here and fol
 
 The Attractap is not connected to a Wi-Fi or a network cable.
 
-1. Check the name and password of the Wi-Fi in the settings of the Attractap. Upper and lower case matter.
+1. Check the name and password of the Wi-Fi. Upper and lower case matter. On a Touch they are under **Settings**. A Lite or a BLE Bridge has no display: connect it in the connection help and choose the Wi-Fi there.
 2. Attractaps use Wi-Fi with **2.4 GHz**. Make sure your Wi-Fi offers it.
 3. Check the signal where the Attractap hangs. Try it close to the router once.
 4. With a network cable: try another cable and another port.
@@ -40,7 +40,7 @@ Attraccess does not answer at the address that is set in the Attractap. Either t
 
 1. Compare the address on the Attractap with the one you use in the browser: name, port and SSL.
 2. `localhost` never works: for the Attractap, that is the Attractap itself. Use the name or address of the server.
-3. Correct it under **Settings** on the Attractap. Or connect the Attractap in the connection help and click **Apply current server**.
+3. Correct it on a Touch under **Settings**. Or connect any Attractap in the connection help and click **Apply current server**.
 
 ## Server does not answer :id=unreachable
 
@@ -79,11 +79,11 @@ The Attractap and the server disagree on whether the connection is encrypted.
 | `https://`                            | On      | `443`, or the number after the name in the address     |
 | `http://`                             | Off     | `80`, or the number after the name, for example `3000` |
 
-Change it on the Attractap under **Settings** > **API**. If your proxy redirects `http` to `https`, always use `https`.
+Change it on a Touch under **Settings** > **API**. Or connect any Attractap in the connection help and click **Apply current server**. If your proxy redirects `http` to `https`, always use `https`.
 
 ## Certificate not trusted :id=certificate
 
-The server has a certificate that the Attractap does not trust. Browsers are often more generous, so the website may work all the same. The connection help in Attraccess tells you which of these it is:
+The server has a certificate that the Attractap does not trust. Browsers are often more generous, so the website may work all the same. The Attractap cannot tell which of these it is. **Start test** in the connection help can:
 
 | Problem               | Solution                                                                                                                                                    |
 | --------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -93,7 +93,7 @@ The server has a certificate that the Attractap does not trust. Browsers are oft
 | **Expired**           | Renew it. With a proxy that does this by itself, check why it failed.                                                                                       |
 | **Unknown authority** | The Attractap knows the large public authorities, for example Let's Encrypt, DigiCert, Sectigo and GlobalSign. It does not know the authority of a company. |
 
-After you changed the certificate, tap **Try again**. The Attractap then goes through all the authorities it knows, which takes up to two minutes.
+After you changed the certificate, tap **Try again**, or unplug a Lite or a BLE Bridge for a moment. The Attractap then goes through all the authorities it knows, which takes up to two minutes.
 
 ## Different server :id=server-untrusted
 
@@ -123,7 +123,10 @@ As soon as the module answers again, the Attractap goes on by itself.
 
 ## Older firmware :id=older-firmware
 
-Before version 2.35.0, a Touch shows "Searching for certificate" for almost every fault, even if the certificate is fine. Most often the real cause is [the proxy](#proxy-websocket).
+Before version 2.35.0, a Touch shows "Searching for certificate" for almost every fault, even if the certificate is fine. Most often the real cause is [the proxy](#proxy-websocket). Two other messages are precise:
+
+- **"Secure connection failed":** see [Secure connection fails](#session-failed).
+- **"Server could not be verified":** see [Different server](#server-untrusted).
 
 1. Open the connection help in Attraccess and click **Start test**. Fix what it finds.
 2. Update the firmware [over USB](attractap/setup.md#step-1-give-the-reader-its-pin-network-and-server). If the Attractap connects again, it updates by itself.
@@ -152,7 +155,7 @@ You can read the cause without a cable and correct the Wi-Fi and the server addr
 | **BLE Bridge** | Hold its button for 3 seconds. This works only while it is not connected to Attraccess. |
 | **Lite**       | Only before it is paired. After that: count the blinks or use USB.                      |
 
-Then open the connection help in Attraccess with Chrome or Edge, and choose **Connect the Attractap**. You need the device PIN. The pairing stays as it is. [How this is protected](attractap/reader-security.md#setup-over-bluetooth).
+Then open the connection help in Attraccess with Chrome or Edge, and choose **Connect the Attractap**. You need the device PIN. Without a PIN set, a paired Attractap does not offer this help: use USB. The pairing stays as it is. [How this is protected](attractap/reader-security.md#setup-over-bluetooth).
 
 ## Ask for support
 

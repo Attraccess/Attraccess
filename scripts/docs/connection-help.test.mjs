@@ -11,9 +11,12 @@ test('every cause the reader shows has its section in both languages', () => {
     [...firmware.matchAll(/case (Cause::\w+): return "([a-z-]+)";/g)].map(([, cause, code]) => [cause, code]),
   );
   assert.ok(causes.length >= 10, 'found the causes');
+  // The sections the connection help in Attraccess adds (helpCauses.ts).
+  const own = ['older-firmware', 'dark', 'restarting'];
   for (const language of ['en', 'de']) {
     const file = `docs/${language}/attractap/connection-help.md`;
     const anchors = headingIds(fs.readFileSync(file, 'utf8'));
     for (const cause of causes) assert.ok(anchors.includes(codes.get(cause)), `${file} has no section for ${cause}`);
+    for (const id of own) assert.ok(anchors.includes(id), `${file} has no section for ${id}`);
   }
 });

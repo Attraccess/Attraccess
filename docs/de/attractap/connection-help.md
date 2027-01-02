@@ -21,7 +21,7 @@ Ihr Attractap verbindet sich nicht? Er sagt Ihnen, warum. Suchen Sie hier seine 
 | ------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Einmal**          | [Der Server antwortet nicht](#unreachable) oder [Attraccess läuft nicht](#server-down)                                                                                                                          |
 | **Zweimal**         | Eine Einstellung ist falsch: [Proxy](#proxy-websocket), [Serveradresse](#address) oder [SSL](#ssl-mismatch). Seltener: [sichere Verbindung scheitert](#session-failed) oder [anderer Server](#server-untrusted) |
-| **Dreimal**         | [Das Zertifikat ist ungültig](#certificate)                                                                                                                                                                     |
+| **Dreimal**         | [Das Zertifikat ist nicht vertrauenswürdig](#certificate)                                                                                                                                                       |
 | **Viermal**         | [Kein Netzwerk](#network)                                                                                                                                                                                       |
 | **Fünfmal**         | [Das Kartenleser-Modul fehlt](#reader-module)                                                                                                                                                                   |
 
@@ -29,7 +29,7 @@ Ihr Attractap verbindet sich nicht? Er sagt Ihnen, warum. Suchen Sie hier seine 
 
 Der Attractap ist weder mit einem WLAN noch mit einem Netzwerkkabel verbunden.
 
-1. Prüfen Sie Name und Passwort des WLANs in den Einstellungen des Attractaps. Groß- und Kleinschreibung zählt.
+1. Prüfen Sie Name und Passwort des WLANs. Groß- und Kleinschreibung zählt. Beim Touch stehen sie unter **Einstellungen**. Lite und BLE Bridge haben kein Display: Verbinden Sie sie in der Verbindungshilfe und wählen Sie dort das WLAN.
 2. Attractaps nutzen WLAN mit **2,4 GHz**. Ihr WLAN muss das anbieten.
 3. Prüfen Sie den Empfang am Ort des Attractaps. Probieren Sie ihn einmal nah am Router.
 4. Mit Netzwerkkabel: Probieren Sie ein anderes Kabel und einen anderen Anschluss.
@@ -40,7 +40,7 @@ Unter der Adresse, die im Attractap eingestellt ist, antwortet kein Attraccess. 
 
 1. Vergleichen Sie die Adresse auf dem Attractap mit der im Browser: Name, Port und SSL.
 2. `localhost` geht nie: Für den Attractap ist das er selbst. Verwenden Sie Name oder Adresse des Servers.
-3. Korrigieren Sie sie auf dem Attractap unter **Einstellungen**. Oder verbinden Sie den Attractap in der Verbindungshilfe und klicken Sie auf **Aktuellen Server anwenden**.
+3. Korrigieren Sie sie am Touch unter **Einstellungen**. Oder verbinden Sie den Attractap in der Verbindungshilfe und klicken Sie auf **Aktuellen Server anwenden**.
 
 ## Server antwortet nicht :id=unreachable
 
@@ -79,11 +79,11 @@ Attractap und Server sind sich nicht einig, ob die Verbindung verschlüsselt ist
 | `https://`                             | Ein           | `443` oder die Zahl hinter dem Namen in der Adresse      |
 | `http://`                              | Aus           | `80` oder die Zahl hinter dem Namen, zum Beispiel `3000` |
 
-Ändern Sie das auf dem Attractap unter **Einstellungen** > **API**. Leitet Ihr Proxy von `http` auf `https` um, nehmen Sie immer `https`.
+Ändern Sie das am Touch unter **Einstellungen** > **API**. Oder verbinden Sie den Attractap in der Verbindungshilfe und klicken Sie auf **Aktuellen Server anwenden**. Leitet Ihr Proxy von `http` auf `https` um, nehmen Sie immer `https`.
 
-## Zertifikat ungültig :id=certificate
+## Zertifikat nicht vertrauenswürdig :id=certificate
 
-Der Server hat ein Zertifikat, dem der Attractap nicht vertraut. Browser sind oft großzügiger, deshalb kann die Website trotzdem gehen. Die Verbindungshilfe in Attraccess sagt Ihnen, welcher dieser Fälle es ist:
+Der Server hat ein Zertifikat, dem der Attractap nicht vertraut. Browser sind oft großzügiger, deshalb kann die Website trotzdem gehen. Welcher dieser Fälle es ist, kann der Attractap nicht sagen. **Test starten** in der Verbindungshilfe zeigt es:
 
 | Problem                    | Lösung                                                                                                                                                           |
 | -------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -93,7 +93,7 @@ Der Server hat ein Zertifikat, dem der Attractap nicht vertraut. Browser sind of
 | **Abgelaufen**             | Erneuern Sie es. Macht Ihr Proxy das von selbst, prüfen Sie, warum es nicht geklappt hat.                                                                        |
 | **Unbekannter Aussteller** | Der Attractap kennt die großen öffentlichen Stellen, zum Beispiel Let's Encrypt, DigiCert, Sectigo und GlobalSign. Die eigene Stelle einer Firma kennt er nicht. |
 
-Tippen Sie auf **Erneut versuchen**, nachdem Sie das Zertifikat geändert haben. Der Attractap geht dann alle Stellen durch, die er kennt. Das dauert bis zu zwei Minuten.
+Tippen Sie auf **Erneut versuchen**, nachdem Sie das Zertifikat geändert haben. Lite und BLE Bridge trennen Sie stattdessen kurz vom Strom. Der Attractap geht dann alle Stellen durch, die er kennt. Das dauert bis zu zwei Minuten.
 
 ## Anderer Server :id=server-untrusted
 
@@ -123,7 +123,10 @@ Sobald das Modul wieder antwortet, macht der Attractap von selbst weiter.
 
 ## Ältere Firmware :id=older-firmware
 
-Vor Version 2.35.0 zeigt ein Touch bei fast jedem Fehler „suche Zertifikat“, auch wenn das Zertifikat in Ordnung ist. Meist ist die wahre Ursache [der Proxy](#proxy-websocket).
+Vor Version 2.35.0 zeigt ein Touch bei fast jedem Fehler „suche Zertifikat“, auch wenn das Zertifikat in Ordnung ist. Meist ist die wahre Ursache [der Proxy](#proxy-websocket). Zwei andere Meldungen stimmen:
+
+- **„Sichere Verbindung fehlgeschlagen“:** siehe [Sichere Verbindung scheitert](#session-failed).
+- **„Server konnte nicht überprüft werden“:** siehe [Anderer Server](#server-untrusted).
 
 1. Öffnen Sie die Verbindungshilfe in Attraccess und klicken Sie auf **Test starten**. Beheben Sie, was sie findet.
 2. Aktualisieren Sie die Firmware [per USB](attractap/setup.md#schritt-1-pin-netzwerk-und-server-einstellen). Verbindet sich der Attractap wieder, aktualisiert er sich von selbst.
@@ -152,7 +155,7 @@ Sie können die Ursache ohne Kabel auslesen und WLAN und Serveradresse korrigier
 | **BLE Bridge** | Halten Sie ihre Taste 3 Sekunden. Das geht nur, solange sie nicht mit Attraccess verbunden ist. |
 | **Lite**       | Nur vor dem Koppeln. Danach: Zählen Sie das Blinken oder nutzen Sie USB.                        |
 
-Öffnen Sie dann die Verbindungshilfe in Attraccess mit Chrome oder Edge und wählen Sie **Attractap verbinden**. Sie brauchen die Geräte-PIN. Die Kopplung bleibt bestehen. [So ist das geschützt](attractap/reader-security.md#einrichtung-per-bluetooth).
+Öffnen Sie dann die Verbindungshilfe in Attraccess mit Chrome oder Edge und wählen Sie **Attractap verbinden**. Sie brauchen die Geräte-PIN. Ohne PIN bietet ein gekoppelter Attractap diese Hilfe nicht an: Nutzen Sie USB. Die Kopplung bleibt bestehen. [So ist das geschützt](attractap/reader-security.md#einrichtung-per-bluetooth).
 
 ## Den Support fragen
 
