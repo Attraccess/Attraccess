@@ -55,4 +55,20 @@ describe('useLicensedModules', () => {
     expect(result.current.isSettled).toBe(true);
     expect(result.current.isModuleLicensed('billing')).toBe(false);
   });
+
+  it.each([
+    ['a module the license refuses', { data: { valid: true, modules: [], disabledModules: ['billing'] } }, true],
+    ['every module of an invalid key', { data: { valid: false, modules: ['billing'] } }, true],
+    ['no licensed module', { data: { valid: true, modules: ['billing'] } }, false],
+    [
+      'nothing while the license loads',
+      { data: undefined, isPending: true, failureCount: 0, isFetchedAfterMount: false, fetchStatus: 'fetching' },
+      false,
+    ],
+    ['nothing when the license failed to load', failed, false],
+  ])('calls %s missing', (_case, query, isMissing) => {
+    answer(query);
+    const { result } = renderHook(() => useLicensedModules());
+    expect(result.current.isModuleMissing('billing')).toBe(isMissing);
+  });
 });

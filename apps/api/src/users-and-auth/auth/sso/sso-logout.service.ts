@@ -15,6 +15,8 @@ import { trustedEndpoint } from './logout-endpoints';
 import { isValkeyUnavailableError } from '../../../valkey/valkey-unavailable';
 import { CentralLogoutResult, LogoutCapability, LogoutReturnResult } from './logout.types';
 import { serverSettings } from '../../../settings/server-settings';
+import { LicenseModuleType, LicenseService } from '../../../license/license.service';
+import { isModuleAvailable } from '../../../license/module-available';
 
 const TTL_MS = 300000;
 const receiptKey = (protocol: string, providerId: number, id: string) =>
@@ -33,6 +35,7 @@ export class SsoLogoutService {
     private readonly encryption: EncryptionService,
     private readonly oidc: OidcTokenVerifier,
     private readonly moduleRef: ModuleRef,
+    private readonly licenseService: LicenseService,
   ) {}
 
   async callbackURL(protocol: 'OIDC' | 'SAML', providerId: number): Promise<string> {
@@ -76,6 +79,10 @@ export class SsoLogoutService {
   async capability(context: SsoSessionContext | null): Promise<LogoutCapability> {
     if (!context) return { available: false, reason: 'local_session' };
     try {
+      // Without the SSO module nothing is sent to the provider: signing out ends the Attraccess session only.
+      if (!(await isModuleAvailable(this.licenseService, LicenseModuleType.SSO))) {
+        return { available: false, reason: 'provider_unavailable' };
+      }
       const provider = await this.providers.getProviderByTypeAndIdWithConfiguration(
         context.protocol as SSOProviderType,
         context.providerId,

@@ -21,6 +21,7 @@ import { hookPrincipal } from '../pre-start/hook-principal';
 
 import { StartBlockedException } from '../pre-start/start-confirmation.errors';
 
+import { unbilledPricing } from '../../../billing/billing-license';
 import { BillingService } from '../../../billing/charges/billing.service';
 
 import { ProjectsService } from '../../../projects/projects.service';
@@ -96,6 +97,7 @@ export class UsageSessionStartPreparation {
     // connection while this one holds the lifecycle lock would starve the pool under parallel starts.
     const projectId =
       dto.projectId === undefined ? undefined : (await this.projectsService.findOneById(user.id, dto.projectId)).id;
+    const billing = await this.lifecycle.isBillingAvailable();
     return this.lifecycle
       .transaction(async (scope) => {
         const sessionLimit = await this.lifecycle.getSessionLimit(scope, resourceId);
@@ -203,10 +205,14 @@ export class UsageSessionStartPreparation {
             userId: user.id,
             startTime,
             startNotes: dto.notes,
-            sessionDurationCreditsPerMinute: billingConfiguration.creditsPerMinute,
-            operatingDurationCreditsPerMinute: billingConfiguration.creditsPerOperatingMinute,
-            creditsPerUsage: billingConfiguration.creditsPerUsage,
-            meterRates,
+            ...(billing
+              ? {
+                  sessionDurationCreditsPerMinute: billingConfiguration.creditsPerMinute,
+                  operatingDurationCreditsPerMinute: billingConfiguration.creditsPerOperatingMinute,
+                  creditsPerUsage: billingConfiguration.creditsPerUsage,
+                  meterRates,
+                }
+              : unbilledPricing(meterRates)),
             ...(supervisorUserId === null ? {} : { supervisorUserId }),
             ...(projectId === undefined ? {} : { projectId }),
             ...(deadline.autoEndAt ? deadline : {}),
@@ -231,7 +237,7 @@ export class UsageSessionStartPreparation {
           });
         }
 
-        await this.billingService.validateResourceUsageStart(resourceId, createdSession, user, scope);
+        if (billing) await this.billingService.validateResourceUsageStart(resourceId, createdSession, user, scope);
         const attempt: UsageLifecycleAttempt = await this.sessions.saveAttempt(
           {
             id: attemptId,
@@ -257,6 +263,7 @@ export class UsageSessionStartPreparation {
           attempt,
           formSubmissions,
           activeSessions: activeSessionCounts,
+          billing,
         };
       })
       .finally(async () => {
@@ -303,7 +310,9 @@ export class UsageSessionStartPreparation {
   async findSetupRefusals(resourceId: number) {
     const resource = await this.sessions.findResource(resourceId);
     if (!resource) throw new ResourceNotFoundException(resourceId);
-    return resource.type === ResourceType.Machine ? this.lifecycle.findMeterStartRefusals(resourceId) : [];
+    // Without billing no meter is billed, so none can refuse a start.
+    if (resource.type !== ResourceType.Machine || !(await this.lifecycle.isBillingAvailable())) return [];
+    return this.lifecycle.findMeterStartRefusals(resourceId);
   }
 
   /**

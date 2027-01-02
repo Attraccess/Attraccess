@@ -368,6 +368,7 @@ export class MaintenanceScheduleEvaluatorService implements OnModuleDestroy {
   @Cron(CronExpression.EVERY_5_MINUTES)
   async runScheduledEvaluation(): Promise<void> {
     await this.cronTimer.time('maintenance_evaluator', async () => {
+      if (!(await this.maintenanceService.isAvailable())) return;
       await this.evaluateAll();
     });
   }
@@ -465,6 +466,8 @@ export class MaintenanceScheduleEvaluatorService implements OnModuleDestroy {
    * Evaluate all enabled schedules for a resource. If any triggers and there is no active maintenance, create one (first trigger wins).
    */
   async evaluateResource(resourceId: number): Promise<void> {
+    // Without the module no schedule is evaluated; on its return the cycles count as they do now.
+    if (!(await this.maintenanceService.isAvailable())) return;
     return this.evaluation.evaluateResource(resourceId);
   }
 

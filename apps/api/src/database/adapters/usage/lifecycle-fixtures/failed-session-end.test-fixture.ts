@@ -13,6 +13,7 @@ import { closeLifecycleFixture, resetTestFixture } from './setup.test-fixture';
 import { createUsageLifecyclePersistenceAroundExternalFlowsFixture } from './state.test-fixture';
 import { usagePersistenceFor } from '../usage-persistence.test-fixture';
 import { ExternalEffectFailureError } from '../../../../resources/flows/errors/external-effect-failure.error';
+import { licenseStub } from '../../../../license/license-stub.test-fixture';
 import { MaintenanceRequestService } from '../../../../resources/maintenances/maintenance-request.service';
 import { ResourceMaintenanceService } from '../../../../resources/maintenances/maintenance.service';
 import { FailedSessionEnds } from '../../../../resources/usage/sessions/failed-session-ends';
@@ -54,6 +55,7 @@ export function registerFailedSessionEndFixture() {
       { resourceMaintenanceTotal: { inc: jest.fn() } } as never,
       {} as never,
       unitOfWork,
+      licenseStub().service,
     );
     const requests = new MaintenanceRequestService(
       new TypeOrmMaintenanceRequestStore(scope.source, unitOfWork),

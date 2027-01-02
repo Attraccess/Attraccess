@@ -11,6 +11,10 @@ const mocks = vi.hoisted(() => ({
   resolve: { mutateAsync: () => Promise.reject(new Error('not dynamic')) },
   flow: { updateNodeData: () => undefined, resourceId: 1, owner: { kind: 'resource', resourceId: 1, flowId: 3 } },
 }));
+vi.mock('../../../../../../components/licenseRefusal/useModuleLicense', () => ({
+  useModuleLicense: () => ({ status: 'licensed', refusal: null }),
+}));
+
 vi.mock('@xyflow/react', () => ({ useNodeId: () => 'node', useNodesData: () => mocks.current }));
 vi.mock('../../context/flowContext', () => ({
   useFlowContext: () => mocks.flow,

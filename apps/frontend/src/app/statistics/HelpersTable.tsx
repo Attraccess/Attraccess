@@ -4,6 +4,7 @@ import { NarrowDetails } from './NarrowDetails';
 import { peopleTablePrefix } from './filterParams';
 import de from './de.json';
 import en from './en.json';
+import { useHelperKeys } from './useHelperKeys';
 
 interface HelpersTableProps {
   helpers: HelperStatisticsDto[];
@@ -16,6 +17,7 @@ interface HelpersTableProps {
 export function HelpersTable({ helpers, nameOf, hideNames, getRowHref }: Readonly<HelpersTableProps>) {
   const { t } = useTranslations({ de, en });
   const formatNumber = useNumberFormatter();
+  const keys = useHelperKeys();
 
   const columns: DataTableColumn<HelperStatisticsDto>[] = [
     {
@@ -30,15 +32,12 @@ export function HelpersTable({ helpers, nameOf, hideNames, getRowHref }: Readonl
           {nameOf(row.user)}
           <NarrowDetails
             className="@[28rem]:hidden"
-            items={(['introductions', 'supervisedSessions', 'maintenances'] as const).map((key) => [
-              t(`columns.${key}`),
-              formatNumber(row[key]),
-            ])}
+            items={keys.map((key) => [t(`columns.${key}`), formatNumber(row[key])])}
           />
         </>
       ),
     },
-    ...(['introductions', 'supervisedSessions', 'maintenances'] as const).map((key) => ({
+    ...keys.map((key) => ({
       id: key,
       className: 'hidden @[28rem]:table-cell',
       header: t(`columns.${key}`),
@@ -61,7 +60,7 @@ export function HelpersTable({ helpers, nameOf, hideNames, getRowHref }: Readonl
       search
       pageSize={10}
       urlPrefix={urlPrefix}
-      emptyMessage={t('helpers.empty')}
+      emptyMessage={t(keys.includes('maintenances') ? 'helpers.empty' : 'helpers.emptyWithoutMaintenance')}
       getRowHref={getRowHref && ((row) => getRowHref(row.user))}
       dependencies={[nameOf, getRowHref]}
       data-cy="statistics-helpers"

@@ -6,6 +6,7 @@ import { StatisticsSection } from './StatisticsSection';
 import { StatTile } from './StatTile';
 import de from './de.json';
 import en from './en.json';
+import { useHelperKeys } from './useHelperKeys';
 
 interface EngagementSectionProps {
   mode: SelectionMode;
@@ -21,15 +22,19 @@ export function EngagementSection(props: Readonly<EngagementSectionProps>) {
   const { mode, summary, ...table } = props;
   const { t } = useTranslations({ de, en });
   const formatNumber = useNumberFormatter();
+  const keys = useHelperKeys();
 
   return (
     <StatisticsSection
       title={t('helpers.title')}
-      description={t(mode === 'one' ? 'helpers.ownDescription' : 'helpers.description')}
+      description={t(
+        (mode === 'one' ? 'helpers.ownDescription' : 'helpers.description') +
+          (keys.includes('maintenances') ? '' : 'WithoutMaintenance'),
+      )}
     >
       {mode === 'one' ? (
         <div className="grid grid-cols-2 gap-4 lg:grid-cols-3" data-cy="statistics-engagement">
-          {(['introductions', 'supervisedSessions', 'maintenances'] as const).map((key) => (
+          {keys.map((key) => (
             <StatTile key={key} label={t(`columns.${key}`)} value={formatNumber(summary[key])} />
           ))}
         </div>

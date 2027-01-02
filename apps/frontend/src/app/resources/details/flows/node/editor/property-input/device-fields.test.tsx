@@ -7,6 +7,10 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { PropertyInput, type Property } from './index';
 import { isValueValid } from './schema-values';
 
+vi.mock('../../../../../../../components/licenseRefusal/useModuleLicense', () => ({
+  useModuleLicense: () => ({ status: 'licensed', refusal: null }),
+}));
+
 vi.mock('@attraccess/react-query-client', () => ({
   useGetBillingConfiguration: () => ({ data: { minorUnit: 2 } }),
 }));

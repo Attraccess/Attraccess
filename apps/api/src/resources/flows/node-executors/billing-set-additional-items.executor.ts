@@ -53,6 +53,8 @@ export class BillingSetAdditionalItemsExecutor implements NodeExecutor {
       unitPrice: data.unitPrice,
       quantity,
     };
+    // Without the billing module the node does nothing, also for a session that started with billing.
+    if (!(await this.resourceUsageService.isBillingAvailable())) return { payload: item };
     if (ctx.lifecycleAttemptId) {
       await this.resourceUsageService.stageLifecycleBillingItem(ctx.lifecycleAttemptId, resourceId, usageId, {
         ...item,

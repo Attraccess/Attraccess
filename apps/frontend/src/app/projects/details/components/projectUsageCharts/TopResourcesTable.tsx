@@ -5,6 +5,7 @@ import { dbCurrencyToUserCurrency } from '@attraccess/shared';
 import { HOURS_FORMAT } from '../../../../../utils/hours';
 import en from './en.json';
 import de from './de.json';
+import { useModuleLicense } from '../../../../../components/licenseRefusal/useModuleLicense';
 
 export interface TopResourceRow {
   resourceId: number;
@@ -24,6 +25,7 @@ interface TopResourcesTableProps {
 /** Not sortable: the rows follow the chart's ranking above it. */
 export function TopResourcesTable({ resources, currency }: Readonly<TopResourcesTableProps>) {
   const { t } = useTranslations({ en, de });
+  const hasBilling = useModuleLicense('billing').status === 'licensed';
   const formatNumber = useNumberFormatter();
   const formatHours = useNumberFormatter(HOURS_FORMAT);
 
@@ -62,7 +64,7 @@ export function TopResourcesTable({ resources, currency }: Readonly<TopResources
   return (
     <DataTable<TopResourceRow>
       aria-label={t('charts.topResources.table.ariaLabel')}
-      columns={columns}
+      columns={hasBilling ? columns : columns.filter((column) => column.id !== 'spend')}
       rows={resources}
       getRowId={(resource) => resource.resourceId}
       getRowHref={(resource) => `/resources/${resource.resourceId}`}

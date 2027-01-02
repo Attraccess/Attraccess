@@ -47,9 +47,13 @@ export function NotificationPreferencesForm() {
   const push = usePushNotifications();
   const { success: showSuccess, error: showError } = useToastMessage();
   const hasMaintenance = useModuleLicense('maintenance').status === 'licensed';
+  const hasReaders = useModuleLicense('attractap').status === 'licensed';
+  const hasSso = useModuleLicense('sso').status === 'licensed';
   const { hasPermission } = useAuth();
   // System alerts reach the people who can fix SSO, email or MQTT problems (administrators hold all of these).
-  const canFixSystem = SYSTEM_ALERT_PERMISSIONS.some((permission) => hasPermission(permission));
+  const canFixSystem = SYSTEM_ALERT_PERMISSIONS.some(
+    (permission) => hasPermission(permission) && (hasSso || permission !== 'system.sso.manage'),
+  );
   const isBulkUpdatingRef = useRef(false);
   const [isBulkUpdating, setIsBulkUpdating] = useState(false);
 
@@ -62,7 +66,7 @@ export function NotificationPreferencesForm() {
           NotificationCategory.RESOURCE_TAKEOVER,
           NotificationCategory.RESOURCE_SESSION_ENDING_SOON,
           NotificationCategory.RESOURCE_SESSION_ENDED,
-          NotificationCategory.NFC_CARDS,
+          ...(hasReaders ? [NotificationCategory.NFC_CARDS] : []),
           NotificationCategory.PROJECT_INVITATIONS,
           NotificationCategory.ACCESS_CHANGES,
           NotificationCategory.ACCOUNT_SECURITY,
@@ -78,7 +82,7 @@ export function NotificationPreferencesForm() {
       },
       ...(canFixSystem ? [{ id: 'admins', categories: [NotificationCategory.SYSTEM_ALERTS] }] : []),
     ],
-    [hasMaintenance, canFixSystem],
+    [hasMaintenance, hasReaders, canFixSystem],
   );
 
   const { data: preferences, isLoading } = useNotificationsGetPreferences();

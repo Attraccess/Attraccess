@@ -6,6 +6,7 @@ import { mcpOAuthRoutes } from './routes';
 import en from './en.json';
 import de from './de.json';
 
+const license = vi.hoisted(() => ({ isSettled: true, missing: new Set<string>() }));
 const state = vi.hoisted(() => ({
   query: new URLSearchParams(),
   consent: { data: undefined, isError: false, error: undefined } as {
@@ -39,6 +40,12 @@ vi.mock('../../hooks/useRbacCatalogTranslations', () => ({
     permissionDescription: (permission: { key: string }) => `about ${permission.key}`,
     permissionCategory: (category: string, permission?: { categoryLabel?: string | null }) =>
       `category ${permission?.categoryLabel ?? category}`,
+  }),
+}));
+vi.mock('../../components/licenseRefusal/useLicensedModules', () => ({
+  useLicensedModules: () => ({
+    isSettled: license.isSettled,
+    isModuleLicensed: (module: string) => !license.missing.has(module),
   }),
 }));
 // The picker has its own tests; here it is a list of checkboxes with the same props.
@@ -111,6 +118,8 @@ beforeEach(() => {
   Object.defineProperty(window, 'location', { value: { assign: state.leave }, writable: true });
   state.query = new URLSearchParams('request=mcp_rq_abc');
   state.consent = { data: view, isError: false };
+  license.isSettled = true;
+  license.missing.clear();
 });
 afterEach(cleanup);
 
@@ -156,6 +165,37 @@ it('preselects only requested permissions the user holds', () => {
   };
   render(<McpOAuthAuthorizePage />);
   expect(selected()).toEqual(['pick resources.read']);
+});
+
+it('neither offers, counts nor approves a requested permission whose module is missing', () => {
+  license.missing.add('billing');
+  state.consent = {
+    data: {
+      ...view,
+      requestedAll: true,
+      availablePermissions: [...view.availablePermissions, permission('billing.manage', 'billing')],
+      requestedPermissionKeys: ['resources.read', 'billing.manage'],
+      tools: [...view.tools, { name: 'bill', summary: 'Bill', requiredAll: ['billing.manage'], requiredAny: [] }],
+    },
+    isError: false,
+  };
+  render(<McpOAuthAuthorizePage />);
+  expect(screen.queryByLabelText('pick billing.manage')).toBeNull();
+  expect(screen.getByText('permissions.all:3')).toBeTruthy();
+  // getAllResources and readOrUpdate, not the billing tool.
+  expect(toolCount()).toBe('tools.title:2');
+  fireEvent.click(approveButton());
+  expect(state.approve).toHaveBeenCalledWith({
+    path: { requestId: 'mcp_rq_abc' },
+    body: { permissionKeys: ['resources.read'] },
+  });
+});
+
+it('waits for the license before it offers anything to approve', () => {
+  license.isSettled = false;
+  render(<McpOAuthAuthorizePage />);
+  expect(screen.queryAllByRole('checkbox')).toHaveLength(0);
+  expect(approveButton().disabled).toBe(true);
 });
 
 it('counts the tools the current selection enables and updates when it changes', () => {

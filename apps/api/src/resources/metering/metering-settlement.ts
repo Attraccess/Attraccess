@@ -13,6 +13,8 @@ import type { AuditRecorder } from '../../audit/recorder/audit-event';
 import type { TransactionContext } from '../../database/transaction-context';
 import { TransactionScope, UnitOfWork } from '../../database/unit-of-work';
 import { LiveNotificationsService } from '../../billing/live-notifications/live-notifications.service';
+import { isBillingLicensed } from '../../billing/billing-license';
+import type { LicenseService } from '../../license/license.service';
 
 import type { MeteringStore } from './metering-store.port';
 import {
@@ -69,6 +71,8 @@ export class MeteringSettlement {
     protected readonly audit: AuditRecorder,
     protected readonly liveNotifications: LiveNotificationsService,
     protected readonly logger: Logger,
+    /** Late corrections wait while billing is missing; they stay pending and can be settled once it is back. */
+    private readonly license: LicenseService,
   ) {}
 
   async waive(resourceId: number, sessionId: string, initiatorId: number): Promise<ResourceMeteringSessionRecord> {
@@ -128,6 +132,7 @@ export class MeteringSettlement {
    * billed once, by the part it belongs to, and the session can only differ from an unsplit one by rounding.
    */
   async settleLate(sessionId: string, operationId: string, initiatorId: number): Promise<void> {
+    if (!(await isBillingLicensed(this.license))) return;
     await this.unitOfWork.run(async (scope) => {
       const session = await this.requireSession(sessionId, scope);
       if (session.status !== ResourceMeteringSessionStatus.Pending) return;
@@ -342,6 +347,7 @@ export class MeteringSettlement {
 
   /** The bill of an ended usage is completed and immutable: its share goes onto a correction, once. */
   async settleSegmentedLate(sessionId: string, initiatorId?: number): Promise<void> {
+    if (!(await isBillingLicensed(this.license))) return;
     await this.unitOfWork.run(async (scope) => {
       const session = await this.requireSession(sessionId, scope);
       if (session.status !== ResourceMeteringSessionStatus.Pending) return;
@@ -511,9 +517,61 @@ export class MeteringSettlement {
     );
   }
 
+  /** What a session consumed of a meter it may have shared, over its closed segments: its operations carry the counter. */
+  private async segmentedConsumption(context: TransactionContext, { usageId, meterId }: ResourceMeteringSessionRecord) {
+    const usage = await this.requireBillableUsage(usageId, context);
+    const segments = await this.store.findUsageSegments(meterId, usage, context);
+    return sessionShare(
+      segments.filter(({ status }) => status === 'closed'),
+      usageId,
+    ).quantity.toString();
+  }
+
+  /** The readings of a session that is not billed are recorded, with nothing left to charge later. */
+  private async recordUnbilled(
+    context: TransactionContext,
+    session: ResourceMeteringSessionRecord,
+    final: MeterFinal | undefined,
+  ): Promise<void> {
+    const operation =
+      final?.status === 'ready'
+        ? await this.store.findCompletedFinalOperation(final.operationId, session.id, context)
+        : null;
+    await this.store.updateSession(
+      session.id,
+      {
+        status: ResourceMeteringSessionStatus.Settled,
+        consumedValue:
+          session.accounting === 'segmented'
+            ? await this.segmentedConsumption(context, session)
+            : (operation?.totalValue ?? session.latestValue ?? '0'),
+        chargeCredits: 0,
+        finalOperationId: operation?.id ?? null,
+        failureReason: null,
+        settledAt: new Date(),
+      },
+      context,
+    );
+  }
+
   /** Runs inside the transaction that ends the usage, before the bill is finalized. Idempotent. */
-  async settleInTransaction(context: TransactionContext, usageId: number, final: FinalCollection): Promise<void> {
+  async settleInTransaction(
+    context: TransactionContext,
+    usageId: number,
+    final: FinalCollection,
+    billed = true,
+  ): Promise<void> {
     const sessions = await this.store.findRunningSessionsOfUsage(usageId, context);
+    if (!billed) {
+      for (const session of sessions) {
+        await this.recordUnbilled(
+          context,
+          session,
+          final.status === 'collected' ? final.meters[session.id] : undefined,
+        );
+      }
+      return;
+    }
     for (const session of sessions) {
       const reading = final.status === 'collected' ? final.meters[session.id] : undefined;
       await this.settleSession(

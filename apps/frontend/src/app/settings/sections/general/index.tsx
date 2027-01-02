@@ -12,8 +12,6 @@ import {
   useGetSystemSettings,
   UseGetSystemSettingsKeyFn,
   UseGetSystemLanguageKeyFn,
-  UseGetLicenseInformationKeyFn,
-  UseListLicenseKeysKeyFn,
   SystemSettingsDto,
   UpdateServerSettingsDto,
   useUpdateResourceVisibilitySettings,
@@ -23,8 +21,7 @@ import { SettingsSection } from '../../components/SettingsSection';
 import { SettingsRow } from '../../components/SettingsRow';
 import { SettingsSaveBar } from '../../components/SettingsSaveBar';
 import { changedServerSettings } from '../../serverSettings';
-import { LicenseKeys } from './LicenseKeys';
-import { LicenseServer } from './LicenseServer';
+import { useRefreshLicenseQueries } from '../license/LicenseKeys/useRefreshLicenseQueries';
 import { ServerFields } from './ServerFields';
 import { serverFieldProblems } from './serverFieldProblems';
 import { useToastMessage } from '../../../../components/toastProvider';
@@ -94,6 +91,7 @@ export function GeneralSection() {
   });
   const toast = useToastMessage();
   const queryClient = useQueryClient();
+  const refreshLicenseQueries = useRefreshLicenseQueries();
 
   const { data: settings, isLoading } = useGetSystemSettings();
   // Stored and saved separately from the system settings. Its loading or failing must not hold up the rest
@@ -132,8 +130,7 @@ export function GeneralSection() {
       queryClient.setQueryData(UseGetSystemSettingsKeyFn(), data);
       queryClient.invalidateQueries({ queryKey: UseGetSystemLanguageKeyFn() });
       // Commercial keys are verified against the application URL, so a new one changes which of them are valid.
-      queryClient.invalidateQueries({ queryKey: UseListLicenseKeysKeyFn() });
-      queryClient.invalidateQueries({ queryKey: UseGetLicenseInformationKeyFn() });
+      void refreshLicenseQueries();
       setDraft(withoutKeys(['url', 'publicInternetUrl', 'defaultLanguage']));
       setServerDraft({});
     },
@@ -231,7 +228,6 @@ export function GeneralSection() {
 
   return (
     <SettingsSection title={t('title')} description={t('description')}>
-      {/* One group, so the key list is spaced like the rows above it and not like a section of its own. */}
       <div className="flex flex-col">
         {/* A real <form> so the fields' native constraints exist to be validated; submitting it (the
             Enter key) routes to the same guarded save the save bar uses. */}
@@ -359,10 +355,6 @@ export function GeneralSection() {
         ) : (
           <StatusAlert status="danger">{t('loadFailed')}</StatusAlert>
         )}
-
-        {/* Outside the form: the keys save on their own, and the dialog's submit must not save this page. */}
-        <LicenseKeys />
-        <LicenseServer />
       </div>
 
       <SettingsSaveBar

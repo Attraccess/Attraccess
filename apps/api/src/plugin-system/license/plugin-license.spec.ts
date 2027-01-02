@@ -4,6 +4,7 @@ import {
   parseManifestLicense,
   PluginLicenseDeclarationSchema,
   withRequiringPlugins,
+  licenseShortfall,
 } from './plugin-license';
 import { PluginManifestSchema } from '../runtime/manifest-schema';
 
@@ -97,5 +98,25 @@ describe('withRequiringPlugins', () => {
     ];
     expect([...withRequiringPlugins(plugins, new Set(['a']))].sort()).toEqual(['a', 'b', 'c']);
     expect(withRequiringPlugins(plugins, new Set())).toEqual(new Set());
+  });
+});
+
+describe('licenseShortfall with switched-off modules', () => {
+  const snapshot = { valid: true, modules: ['sso'], disabledModules: ['wago'] };
+
+  it('says a switched-off module is switched off, never that the license lacks it', () => {
+    expect(licenseShortfall({ modules: ['wago'] }, snapshot)).toEqual({
+      missingModules: ['wago'],
+      disabledModules: ['wago'],
+      message: 'License module switched off in the settings: wago',
+    });
+  });
+
+  it('asks for the license when any needed module is not granted', () => {
+    expect(licenseShortfall({ modules: ['wago', 'reservations'] }, snapshot)).toMatchObject({
+      missingModules: ['wago', 'reservations'],
+      disabledModules: ['wago'],
+      message: 'Requires license modules: wago, reservations',
+    });
   });
 });

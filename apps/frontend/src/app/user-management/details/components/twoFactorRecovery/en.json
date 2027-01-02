@@ -53,6 +53,7 @@
   "modal": {
     "title": "Recover two-factor sign-in",
     "warning": "Never act on an email or chat request alone. Check the person's identity in person or with a card tap.",
+    "warningWithoutReaders": "Never act on an email or chat request alone. Check the person's identity in person.",
     "replaces": {
       "pendingRequest": "This user has a recovery request that waits for approval until {{date}}. A new recovery replaces it.",
       "approvedRequest": "This user has an approved recovery request; its code can be issued until {{date}}. A new recovery replaces it.",

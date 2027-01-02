@@ -8,7 +8,7 @@ Attraccess erzeugt zwei nützliche Teile für Ihren 3D-Drucker: einen beschrifte
 
 ## RFID-Schlüsselanhänger
 
-Ein Anhänger von 60 × 40 × 2 mm mit einem Loch für den Schlüsselring und einer Aussparung für einen runden RFID-Sticker mit 25 mm.
+Ein Anhänger von 60 × 40 × 2 mm mit einem Loch für den Schlüsselring und einer Aussparung für einen runden RFID-Sticker mit 25 mm. Es gibt ihn nur, solange das Modul Attractap genutzt wird.
 
 1. Geben Sie eine **Beschriftung** ein, zum Beispiel einen Namen. Lange Texte werden verkleinert.
 2. Wählen Sie ein **Format**. **3MF** enthält bereits beide Farben.

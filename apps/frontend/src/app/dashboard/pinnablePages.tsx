@@ -16,6 +16,7 @@ import sidebarDe from '../layout/sidebar.de.json';
 import sidebarEn from '../layout/sidebar.en.json';
 import { PinnablePage, PinnablePages, PinnablePagesContext } from './pinnablePagesContext';
 import { UNLISTED_PINNABLE_PAGES } from './unlistedPinnablePages';
+import { useIsPageOfMissingModule } from './widgets/access';
 import { GALLERY_GROUP_BY_SIDEBAR_KEY, pluginGalleryGroupId } from './widgets/groups';
 
 const DASHBOARD_PATH = '/dashboard';
@@ -50,6 +51,7 @@ function builtInPages(items: (SidebarItem | SidebarItemGroup)[], prefix: string,
 function useComputedPinnablePages(): PinnablePages {
   const { t } = useTranslations({ en: sidebarEn, de: sidebarDe });
   const { isSettled: isLicenseSettled } = useLicensedModules();
+  const isHidden = useIsPageOfMissingModule();
   const licensedItems = useSidebarItems();
   const showNavItem = useShowNavItem();
   const { pluginNavItems } = usePluginSidebarContributions();
@@ -95,9 +97,10 @@ function useComputedPinnablePages(): PinnablePages {
     return {
       pages,
       titleOf: (path: string) => known.find((page) => page.path === path)?.title,
+      isHidden,
       isReady: isLicenseSettled && arePluginsInitialized,
     };
-  }, [t, isLicenseSettled, licensedItems, showNavItem, pluginNavItems, plugins, arePluginsInitialized]);
+  }, [t, isLicenseSettled, isHidden, licensedItems, showNavItem, pluginNavItems, plugins, arePluginsInitialized]);
 }
 
 export function PinnablePagesProvider({ children }: PropsWithChildren) {

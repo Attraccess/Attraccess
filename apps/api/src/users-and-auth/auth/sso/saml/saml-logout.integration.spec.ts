@@ -7,6 +7,7 @@ import { SSOProviderSAMLConfiguration } from '@attraccess/database-entities';
 import { SSOProviderType } from '@attraccess/application-models';
 import { SamlLogoutAdapter } from './saml-logout-adapter';
 import { SsoLogoutService } from '../sso-logout.service';
+import type { LicenseService } from '../../../../license/license.service';
 import { SSOService } from '../sso.service';
 import { SessionService } from '../../session.service';
 import { SessionStore } from '../../session-store/session-store';
@@ -112,6 +113,7 @@ describe('SAML Single Logout using real node-saml 5.1.0 signatures and XML', () 
       encryption,
       {} as OidcTokenVerifier,
       { get: () => encryption } as unknown as ModuleRef,
+      { verifyLicense: async () => ({}) } as unknown as LicenseService,
     );
   });
   function signedPost(xml: string): string {

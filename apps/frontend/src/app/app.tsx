@@ -34,7 +34,7 @@ import { UnauthorizedLayout } from './unauthorized/unauthorized-layout/layout';
 import { AcceptInvitation } from './accept-invitation/index';
 import { FormPhotoPage } from './form-photo/FormPhotoPage';
 import { FORM_PHOTO_ROUTE } from '@attraccess/application-models';
-import { NotFound } from './not-found/index';
+import { UnknownPage } from './not-found/UnknownPage';
 import { BootScreen } from '../components/bootScreen/index';
 import { CurrentUserLoadError } from '../components/currentUserLoadError/index';
 import { configureApiClient } from '../api/index';
@@ -200,7 +200,7 @@ export function AppRoutes() {
           path="*"
           element={
             arePluginsInitialized ? (
-              <NotFound isAuthenticated={isAuthenticated} />
+              <UnknownPage isAuthenticated={isAuthenticated} />
             ) : (
               <div className="flex justify-center py-16" data-cy="plugins-loading">
                 <Spinner />

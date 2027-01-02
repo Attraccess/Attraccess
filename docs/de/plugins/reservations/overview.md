@@ -46,7 +46,7 @@ Beantworten Sie die Frage zwei Tage vorher nicht, bleibt die Buchung einfach bes
 
 ## Was Sie brauchen
 
-- Eine bezahlte Lizenz mit dem Modul `reservations`. Die kostenlose Community-Lizenz enthält es nicht (siehe [Lizenz fehlt](plugins/installing-plugins.md#lizenz-fehlt)). Wenden Sie sich bitte an uns: [contact@attraccess.com](mailto:contact@attraccess.com).
+- Eine bezahlte Lizenz mit dem Modul **Reservierungen** (`reservations`). Die kostenlose Community-Lizenz enthält es nicht (siehe [Lizenz fehlt](plugins/installing-plugins.md#lizenz-fehlt)). Wenden Sie sich bitte an uns: [contact@attraccess.com](mailto:contact@attraccess.com).
 - Attraccess 2.1 oder neuer.
 - Für E-Mails: ein eingerichteter [E-Mail-Server](setup/smtp-email.md). Ohne ihn kommen Nachrichten trotzdem in der App und auf dem Handy an.
 

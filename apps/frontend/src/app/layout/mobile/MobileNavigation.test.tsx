@@ -71,6 +71,8 @@ vi.mock('../../routes/index', () => ({
     })),
 }));
 
+vi.mock('../../../hooks/useOffersCentralLogout', () => ({ useOffersCentralLogout: () => true }));
+
 vi.mock('@attraccess/react-query-client', () => ({
   useGetLicenseInformation: () => ({ data: { valid: true, modules: state.modules } }),
   useMessagingGetUnreadCount: () => ({ data: { total: state.unread } }),

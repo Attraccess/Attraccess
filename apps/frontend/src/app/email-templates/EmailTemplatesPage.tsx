@@ -14,6 +14,8 @@ import { useNavigate } from 'react-router-dom';
 import en from './en.json';
 import de from './de.json';
 import { useCallback, useMemo } from 'react';
+import { useLicensedModules } from '../../components/licenseRefusal/useLicensedModules';
+import { emailTemplateModule } from './emailTemplateModule';
 
 interface TemplateItem {
   key: string;
@@ -31,12 +33,17 @@ export function EmailTemplatesPage() {
   const templatesQuery = useEmailTemplateControllerFindAll();
   const { data: emailTemplates } = templatesQuery;
   const templatesState = useDataTableQuery(templatesQuery);
+  const { isModuleLicensed } = useLicensedModules();
 
   const editorPath = useCallback((type: string) => `${basePath}/templates/${type}`, [basePath]);
   const openEditor = useCallback((type: string) => navigate(editorPath(type)), [navigate, editorPath]);
 
   const tableItems = useMemo(() => {
-    const items: TemplateItem[] = (emailTemplates ?? []).map((item) => ({
+    const offered = (emailTemplates ?? []).filter((item) => {
+      const module = emailTemplateModule(item.type);
+      return !module || isModuleLicensed(module);
+    });
+    const items: TemplateItem[] = offered.map((item) => ({
       key: item.type,
       pluginName: item.plugin?.name,
       // Core templates are named by the app's own translations, plugin templates by the plugin's label.
@@ -49,7 +56,7 @@ export function EmailTemplatesPage() {
       .filter((item) => item.pluginName)
       .sort((a, b) => (a.pluginName as string).localeCompare(b.pluginName as string) || a.type.localeCompare(b.type));
     return [...core, ...fromPlugins];
-  }, [emailTemplates, t, language]);
+  }, [emailTemplates, t, language, isModuleLicensed]);
 
   const columns: DataTableColumn<TemplateItem>[] = [
     {

@@ -7,6 +7,7 @@ import {
 import type { InstalledNpmPluginDto, LoadedPluginManifest } from '@attraccess/react-query-client';
 import { Chip, TableCell, TableRow, Tooltip, TooltipContent, TooltipTrigger } from '@heroui/react';
 import { AlertTriangle, CheckCircle2, History, Info, KeyRound, Trash2 } from 'lucide-react';
+import { useModuleName } from '../../../../../components/licenseRefusal/useModuleName';
 import { PluginClassificationBadge } from '../PluginClassificationBadge';
 import type { FailedPlugin, MarketplaceDetailRequest, VersionPlugin } from '../types';
 import { InstalledFromFileBadge } from './InstalledFromFileBadge';
@@ -24,6 +25,11 @@ interface Props {
 
 export function PluginRow({ plugin, installed, onShowError, onShowDetails, onManageVersion, onDelete }: Props) {
   const { t } = usePluginsTranslations();
+  const moduleName = useModuleName();
+  const missingModules = plugin.missingLicenseModules ?? [];
+  // Every missing module is only switched off: the license covers the plugin.
+  const isSwitchedOff = missingModules.length > 0 && missingModules.length === plugin.disabledLicenseModules?.length;
+  const licenseNote = isSwitchedOff ? 'moduleOff' : 'licenseMissing';
   // Only a plugin installed from a registry has marketplace details; the row opens them like the ⋮ Details item.
   // Details and versions belong to the npm package, whose name can differ from the loaded plugin's.
   const showDetails = installed
@@ -47,10 +53,10 @@ export function PluginRow({ plugin, installed, onShowError, onShowDetails, onMan
         </div>
         {plugin.status === 'license_missing' ? (
           <p className="mt-1 text-xs text-muted" data-cy={`plugins-list-license-missing-${plugin.id}`}>
-            {plugin.missingLicenseModules?.length
-              ? t('status.licenseMissingModules', {
-                  count: plugin.missingLicenseModules.length,
-                  modules: plugin.missingLicenseModules.join(', '),
+            {missingModules.length
+              ? t(`status.${licenseNote}Modules`, {
+                  count: missingModules.length,
+                  modules: missingModules.map(moduleName).join(', '),
                 })
               : t('status.licenseMissingRequired')}
           </p>
@@ -128,11 +134,11 @@ export function PluginRow({ plugin, installed, onShowError, onShowDetails, onMan
               <Chip variant="soft" color="warning" data-cy={`plugins-list-status-${plugin.id}`}>
                 <span className="inline-flex items-center gap-1">
                   <KeyRound size={14} />
-                  {t('status.licenseMissing')}
+                  {t(`status.${licenseNote}`)}
                 </span>
               </Chip>
             </TooltipTrigger>
-            <TooltipContent>{t('status.licenseMissingTooltip')}</TooltipContent>
+            <TooltipContent>{t(`status.${licenseNote}Tooltip`)}</TooltipContent>
           </Tooltip>
         ) : plugin.status === 'loaded' ? (
           <Chip variant="soft" color="success" data-cy={`plugins-list-status-${plugin.id}`}>

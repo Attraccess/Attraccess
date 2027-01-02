@@ -17,6 +17,10 @@ const state = vi.hoisted(() => ({
   options: {} as { onSuccess: (resource: Resource) => void; onError: (error: unknown) => void },
 }));
 
+vi.mock('../../../components/licenseRefusal/useModuleLicense', () => ({
+  useModuleLicense: () => ({ status: 'licensed', refusal: null }),
+}));
+
 vi.mock('react-router-dom', () => ({ useParams: () => ({ id: '1' }), Navigate: () => null }));
 vi.mock('@attraccess/plugins-frontend-ui', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@attraccess/plugins-frontend-ui')>()),

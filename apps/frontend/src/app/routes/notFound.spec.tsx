@@ -1,9 +1,10 @@
 import '@testing-library/jest-dom/vitest';
-import { render, screen } from '@testing-library/react';
+import { cleanup, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { SystemPermission } from '@attraccess/shared';
+import { UseGetCurrentKeyFn } from '@attraccess/react-query-client';
 
 // The changelog page reads CHANGELOG.md from the repo root with `?raw`, which lives outside the
 // frontend's vite root and is therefore unreadable here. Nothing in this spec touches it.
@@ -24,11 +25,13 @@ vi.mock('../unauthorized/unauthorized', () => ({
   Unauthorized: () => <div data-cy="unauthorized" />,
 }));
 
+const state = vi.hoisted(() => ({ disabledModules: [] as string[] }));
+
 vi.mock('../../hooks/useAuth', () => ({ useAuth: vi.fn() }));
 
 vi.mock('@attraccess/react-query-client', async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),
-  useGetLicenseInformation: () => ({ data: { modules: [] } }),
+  useGetLicenseInformation: () => ({ data: { valid: true, modules: [], disabledModules: state.disabledModules } }),
   useMessagingGetUnreadCount: () => ({ data: { total: 0 } }),
   useGetOneUserById: () => ({ data: undefined }),
   useGetAllSsoProviders: () => ({ data: [] }),
@@ -50,9 +53,11 @@ function mockOperator(granted: SystemPermission[]) {
   } as unknown as ReturnType<typeof useAuth>);
 }
 
-function renderAt(path: string) {
+function renderAt(path: string, effectivePermissions: SystemPermission[] = []) {
+  const client = new QueryClient({ defaultOptions: { queries: { staleTime: Infinity } } });
+  client.setQueryData(UseGetCurrentKeyFn(), { id: 1, effectivePermissions });
   return render(
-    <QueryClientProvider client={new QueryClient()}>
+    <QueryClientProvider client={client}>
       <MemoryRouter initialEntries={[path]}>
         <AppRoutes />
       </MemoryRouter>
@@ -68,6 +73,7 @@ function byCy(value: string) {
 describe('not-found route', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    state.disabledModules = [];
     mockOperator(['system.settings.manage', 'users.read']);
     usePluginState.setState({ isInitialized: true });
   });
@@ -94,6 +100,36 @@ describe('not-found route', () => {
       expect(byCy('app-shell-sidebar')).toBeInTheDocument();
     },
   );
+
+  describe('below the path of a switched-off plugin module', () => {
+    beforeEach(() => {
+      state.disabledModules = ['reservations'];
+    });
+
+    it('tells those who may switch it on', () => {
+      renderAt('/reservations/manage', ['system.settings.manage']);
+
+      expect(byCy('reservations-not-licensed')).toHaveTextContent('Reservations');
+      expect(byCy('not-found')).toBeNull();
+      expect(byCy('app-shell-sidebar')).toBeInTheDocument();
+    });
+
+    it('is not found for everyone else', () => {
+      renderAt('/reservations/manage');
+
+      expect(byCy('not-found')).toBeInTheDocument();
+      expect(byCy('reservations-not-licensed')).toBeNull();
+    });
+
+    it('is not found for an unknown path of no module, nor for a module that is only not licensed', () => {
+      renderAt('/resourcez', ['system.settings.manage']);
+      expect(byCy('not-found')).toBeInTheDocument();
+      cleanup();
+
+      renderAt('/wago', ['system.settings.manage']);
+      expect(byCy('not-found')).toBeInTheDocument();
+    });
+  });
 
   // `/users/security` still matches `/users/:id`, which used to render a detail page for a user that
   // cannot exist — heading `(ID: )`, empty body. A non-numeric segment is not a user.

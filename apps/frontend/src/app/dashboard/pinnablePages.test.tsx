@@ -82,6 +82,19 @@ describe('PinnablePagesProvider', () => {
     expect(paths()).toContain('/billing');
   });
 
+  it('hides pins of pages whose module is missing, but not while the license is unknown', () => {
+    expect(render().isHidden('/billing')).toBe(true);
+    expect(render().isHidden('/attractap/readers')).toBe(true);
+    expect(render().isHidden('/users')).toBe(false);
+    expect(render().isHidden('/plugin-page')).toBe(false);
+    state.license = { valid: true, modules: ['billing'] };
+    expect(render().isHidden('/billing')).toBe(false);
+    state.license = undefined;
+    expect(render().isHidden('/billing')).toBe(false);
+    state.licenseFailed = true;
+    expect(render().isHidden('/billing')).toBe(false);
+  });
+
   it('carries the sidebar title, icon and unread badge', () => {
     const messages = render().pages.find((page) => page.path === '/messages');
     expect(messages).toMatchObject({ title: 'Messages', badgeCount: 4 });

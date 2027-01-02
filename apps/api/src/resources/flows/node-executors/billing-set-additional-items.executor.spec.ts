@@ -13,6 +13,7 @@ describe('BillingSetAdditionalItemsExecutor', () => {
     getActiveSessionsForResource: jest.Mock;
     findLatestPartId: jest.Mock;
     stageLifecycleBillingItem: jest.Mock;
+    isBillingAvailable: jest.Mock;
   };
   let billingItems: { addToPendingBill: jest.Mock };
   let unitOfWork: { run: jest.Mock; current: jest.Mock };
@@ -46,6 +47,7 @@ describe('BillingSetAdditionalItemsExecutor', () => {
       getActiveSessionsForResource: jest.fn().mockResolvedValue([{ id: 'ru-1' }]),
       findLatestPartId: jest.fn(async (usageId: number) => usageId),
       stageLifecycleBillingItem: jest.fn().mockResolvedValue(undefined),
+      isBillingAvailable: jest.fn().mockResolvedValue(true),
     };
     billingItems = { addToPendingBill: jest.fn().mockResolvedValue(true) };
     unitOfWork = {
@@ -81,6 +83,43 @@ describe('BillingSetAdditionalItemsExecutor', () => {
 
     await expect(executor.execute(createNode(baseData), {}, ctx)).rejects.toBeInstanceOf(NoUsageSessionError);
     expect(resourceUsageService.getActiveSessionsForResource).toHaveBeenCalledWith(1, callerTransaction);
+    expect(billingItems.addToPendingBill).not.toHaveBeenCalled();
+  });
+
+  describe('while billing is missing', () => {
+    beforeEach(() => resourceUsageService.isBillingAvailable.mockResolvedValue(false));
+
+    const expectNothingStored = () => {
+      expect(billingItems.addToPendingBill).not.toHaveBeenCalled();
+      expect(resourceUsageService.stageLifecycleBillingItem).not.toHaveBeenCalled();
+      expect(unitOfWork.run).not.toHaveBeenCalled();
+    };
+
+    it('adds nothing to the bill of a running session and lets the flow go on with the same output', async () => {
+      await expect(executor.execute(createNode(baseData), {}, ctx)).resolves.toEqual({ payload: itemOf() });
+      expectNothingStored();
+    });
+
+    it('stages nothing in a lifecycle attempt', async () => {
+      ctx.lifecycleAttemptId = 'lifecycle-attempt';
+
+      await expect(executor.execute(createNode(baseData), { id: 12 }, ctx)).resolves.toEqual({ payload: itemOf() });
+      expectNothingStored();
+    });
+
+    it('does not fail without a running session', async () => {
+      resourceUsageService.getActiveSessionsForResource.mockResolvedValue([]);
+
+      await expect(executor.execute(createNode(baseData), {}, ctx)).resolves.toEqual({ payload: itemOf() });
+      expectNothingStored();
+    });
+  });
+
+  it('fails when it is unknown whether billing is missing, and stores nothing', async () => {
+    const failure = new Error('the database is away');
+    resourceUsageService.isBillingAvailable.mockRejectedValue(failure);
+
+    await expect(executor.execute(createNode(baseData), {}, ctx)).rejects.toBe(failure);
     expect(billingItems.addToPendingBill).not.toHaveBeenCalled();
   });
 

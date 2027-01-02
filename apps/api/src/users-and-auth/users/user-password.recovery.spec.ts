@@ -212,6 +212,19 @@ describe('UserPasswordService two-factor recovery rules (ATT-1471)', () => {
       expect(mailLimits.countMail).not.toHaveBeenCalled();
     });
 
+    it('sends nothing when the license check behind the SSO link fails, and answers the same', async () => {
+      const logged = jest.spyOn(Logger.prototype, 'error').mockImplementation();
+      usersService.isSSOUser.mockRejectedValue(new Error('database down'));
+
+      await expect(requestReset('sam@example.test')).resolves.toBeUndefined();
+
+      expect(authService.generatePasswordResetToken).not.toHaveBeenCalled();
+      expect(emailService.sendPasswordResetEmail).not.toHaveBeenCalled();
+      expect(notices.passwordResetBlocked).not.toHaveBeenCalled();
+      expect(logged).toHaveBeenCalledTimes(1);
+      logged.mockRestore();
+    });
+
     it('counts the blocked notice like a reset mail', async () => {
       recoveryStore.getUserState.mockResolvedValue(state(new Date()));
 
@@ -247,6 +260,17 @@ describe('UserPasswordService two-factor recovery rules (ATT-1471)', () => {
         new ForbiddenException('Invalid token'),
       );
       expect(recoveryStore.getUserState).not.toHaveBeenCalled();
+    });
+
+    it('keeps the password and the link when the license check behind the SSO link fails', async () => {
+      usersService.isSSOUser.mockRejectedValue(new Error('database down'));
+
+      await expect(service.changePasswordViaResetToken(7, body)).rejects.toThrow('database down');
+      await expect(service.checkPasswordResetToken(7, body.token)).rejects.toThrow('database down');
+
+      expect(usersService.consumePasswordResetToken).not.toHaveBeenCalled();
+      expect(recoveryStore.markPasswordResetByEmail).not.toHaveBeenCalled();
+      expect(authService.changePassword).not.toHaveBeenCalled();
     });
 
     it('records the reset by email so an administrator recovery has to wait 7 days', async () => {

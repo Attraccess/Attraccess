@@ -96,6 +96,100 @@ describe('Billing a switched session', () => {
     });
   });
 
+  describe('after a part without any price', () => {
+    const FREE = { creditsPerUsage: 0, sessionDurationCreditsPerMinute: 0, operatingDurationCreditsPerMinute: 0 };
+    const meterAt = (creditsPerUnit: number) => ({
+      meterRates: [{ meterId: 1, name: 'Energy', creditsPerUnit, allocation: 'shared' as const }],
+    });
+
+    /** Two parts of a `continue` session, from 0 to 1.5 and on to 2.7 minutes. */
+    async function twoParts(name: string, first: Partial<ResourceUsage>, second: Partial<ResourceUsage> = {}) {
+      const { user, resource } = await db.seed(db.primary, name);
+      const before = await db.seedUsage(db.primary, user.id, resource.id, {
+        startTime: at(0),
+        endTime: at(1.5),
+        ...first,
+      });
+      const after = await db.seedUsage(db.primary, user.id, resource.id, {
+        startTime: at(1.5),
+        endTime: at(2.7),
+        previousUsageId: before.id,
+        projectSwitchCharging: CONTINUE,
+        ...second,
+      });
+      /** Bills a part, with one flow item for `item` credits. */
+      const bill = async (usage: ResourceUsage, item = 0) => {
+        const pending = await billing.ledger.insertTransaction({
+          userId: user.id,
+          resourceUsageId: usage.id,
+          amount: 0,
+          status: BillingTransactionStatus.Pending,
+        });
+        if (item)
+          await db.primary
+            .getRepository(BillingTransactionItem)
+            .save({ billingTransactionId: pending.id, name: 'Material', unitPrice: item, quantity: 1 });
+        await billing.service.chargeForResourceUsage({
+          ...usage,
+          resource: { id: resource.id },
+          user: { billingFactor: 100 },
+        });
+      };
+      const walked = () => billing.unitOfWork.run((scope) => billing.ledger.findContinuedUsageParts(before.id, scope));
+      return { before, after, bill, walked };
+    }
+
+    it.each([
+      ['no meter', { meterRates: [] }],
+      ['a meter that only records', meterAt(0)],
+    ])('does not round with it when billing was missing (%s)', async (name, meters) => {
+      const { after, bill, walked } = await twoParts(`unbilled ${name}`, { ...FREE, ...meters });
+
+      await expect(walked()).resolves.toEqual([]);
+      await bill(after);
+
+      // 1.2 minutes are 2 started ones. Counted from the start of the session it would be the third minute only.
+      expect(await charges([after])).toEqual([2 * 2]);
+    });
+
+    it('still rounds with it when only its meter has a price', async () => {
+      const { before, walked } = await twoParts('only a priced meter', { ...FREE, ...meterAt(30) });
+
+      await expect(walked()).resolves.toEqual([expect.objectContaining({ startTime: before.startTime })]);
+    });
+
+    it('still rounds with it when a flow billed something on it', async () => {
+      const factor = { ...FREE, billingFactor: 50 };
+      const { before, after, bill } = await twoParts('only flow items', factor, factor);
+
+      await bill(before, 1);
+      await bill(after, 1);
+
+      // Half of 2 credits, as for a session without a switch.
+      expect((await charges([before, after])).reduce((sum, charge) => sum + charge, 0)).toBe(1);
+    });
+
+    it('rounds across a free part whose bill was removed because nothing was billed on it', async () => {
+      const factor = { ...FREE, billingFactor: 50 };
+      const { before, after, bill } = await twoParts('free part between items', factor, factor);
+      const last = await db.seedUsage(db.primary, before.userId, before.resourceId, {
+        ...factor,
+        startTime: at(2.7),
+        endTime: at(4),
+        previousUsageId: after.id,
+        projectSwitchCharging: CONTINUE,
+      });
+
+      await bill(before, 1);
+      await bill(after);
+      await bill(last, 1);
+
+      expect(await billing.ledger.findUsageTransaction(after.id)).toBeNull();
+      // Half of 2 credits, as for a session without a switch.
+      expect((await charges([before, after, last])).reduce((sum, charge) => sum + charge, 0)).toBe(1);
+    });
+  });
+
   it.each<[string, ProjectSwitchCharging[]]>([
     ['continue', [CONTINUE, CONTINUE]],
     ['per-part', [CONTINUE_PER_PART_ROUNDING, CONTINUE_PER_PART_ROUNDING]],

@@ -57,6 +57,11 @@ describe('starting a file', () => {
     return answer;
   };
   const soon = () => new Promise((resolve) => setTimeout(resolve, 100));
+  /** What follows an upload takes longer than any fixed pause on a busy machine. */
+  const until = async (done: () => boolean) => {
+    while (!done()) await soon();
+  };
+  const told = (times: number) => until(() => rig.dispatch.mock.calls.length === times);
   const code = async (work: Promise<unknown>) =>
     work.then(
       () => null,
@@ -69,7 +74,7 @@ describe('starting a file', () => {
     expect(startState(await printer(), rig.now)).toBe('sending');
     expect(device.commands).toEqual([]);
     arrive();
-    await soon();
+    await until(() => device.commands.length === 1);
     expect(device.commands).toEqual([{ type: 'start', path: '/files/Wurfel.gcode', name: 'Würfel.gcode', plate: 1 }]);
     // The printer names the file as it stored it; the print still belongs to the person.
     rig.startSession(8);
@@ -85,7 +90,7 @@ describe('starting a file', () => {
     expect(await start()).toBe('sending');
     device.report({ filament: { operation: { step: 'loading', slot: 1 }, changers: [], problem: null } });
     arrive();
-    await soon();
+    await told(1);
     expect(device.commands).toEqual([]);
     expect(rig.dispatch).toHaveBeenCalledTimes(1);
     expect(await pending()).toBeNull();
@@ -95,7 +100,7 @@ describe('starting a file', () => {
     slowUpload();
     expect(await start()).toBe('sending');
     arrive(new Error('secret address'));
-    await soon();
+    await told(1);
     expect(rig.dispatch).toHaveBeenCalledTimes(1);
     expect(rig.dispatch.mock.calls[0][0]).toMatchObject({
       recipients: [USER],
@@ -112,7 +117,7 @@ describe('starting a file', () => {
     device.result = { outcome: 'unconfirmed' };
     expect(await start()).toBe('sending');
     arrive();
-    await soon();
+    await told(1);
     expect(rig.dispatch).toHaveBeenCalledTimes(1);
     expect(rig.dispatch.mock.calls[0][0]).toMatchObject({
       title: 'Did your print start?',
@@ -201,7 +206,7 @@ describe('starting a file', () => {
   it('gives a printer free that somebody held and never started, and does not take it away again', async () => {
     slowUpload();
     const first = rig.control.start(actor(USER), await printer(), { fileId: file.id, bedConfirmed: true });
-    await soon();
+    await until(() => sends === 1);
     const arriveFirst = arrive;
     rig.passes(PENDING_START_MS / 1000 + 1);
     expect(await start()).toBe('sending');
@@ -211,7 +216,7 @@ describe('starting a file', () => {
     expect(await code(first)).toBe('upload_failed');
     expect(await pending()).toEqual(second);
     arrive();
-    await soon();
+    await until(() => device.commands.length === 1);
     expect(device.commands).toHaveLength(1);
   });
 
@@ -220,13 +225,13 @@ describe('starting a file', () => {
     await start();
     rig.endSessions();
     arrive();
-    await soon();
+    await told(1);
     expect(device.commands).toEqual([]);
     rig.startSession(USER);
     await start();
     device.printing('other.gcode');
     arrive();
-    await soon();
+    await told(2);
     expect(device.commands).toEqual([]);
     expect(rig.dispatch).toHaveBeenCalledTimes(2);
   });
@@ -273,21 +278,21 @@ describe('starting a file', () => {
   it('goes by the settings and the session at the time the file has arrived', async () => {
     slowUpload();
     const refused = rig.control.start(actor(USER), await printer(), { fileId: file.id, bedConfirmed: true });
-    await soon();
+    await until(() => sends === 1);
     await rig.admin.settings(actor(1), id, { membersUpload: false });
     arrive();
     expect(await code(refused)).toBe('not_allowed');
     await rig.admin.settings(actor(1), id, { membersUpload: true });
 
     const moved = rig.control.start(actor(USER), await printer(), { fileId: file.id, bedConfirmed: true });
-    await soon();
+    await until(() => sends === 2);
     await rig.admin.settings(actor(1), id, { resourceId: 2 });
     arrive();
     expect(await code(moved)).toBe('no_session');
     await rig.admin.settings(actor(1), id, { resourceId: 1 });
 
     const reconnected = rig.control.start(actor(USER), await printer(), { fileId: file.id, bedConfirmed: true });
-    await soon();
+    await until(() => sends === 3);
     await rig.admin.update(actor(1), id, { apiKey: 'other' });
     await rig.connections.sync(id);
     arrive();
@@ -296,7 +301,7 @@ describe('starting a file', () => {
 
     slowUpload();
     const started = rig.control.start(actor(USER), await printer(), { fileId: file.id, bedConfirmed: true });
-    await soon();
+    await until(() => sends === 4);
     rig.endSessions();
     rig.startSession(USER, 1, 207);
     arrive();

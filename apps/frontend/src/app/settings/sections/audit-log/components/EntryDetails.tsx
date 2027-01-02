@@ -1,6 +1,7 @@
 import { Card, Chip } from '@heroui/react';
 import { useDateTimeFormatter, useTranslations } from '@attraccess/plugins-frontend-ui';
 import { AuditEntryDto } from '@attraccess/react-query-client';
+import { useModuleName } from '../../../../../components/licenseRefusal/useModuleName';
 import { changes, lateHappenedAt } from '../audit-log-model';
 import { actor } from './actor';
 import { AuditPhotos } from './AuditPhotos';
@@ -13,6 +14,7 @@ import de from '../de.json';
 export function EntryDetails({ entry }: { entry: AuditEntryDto }) {
   const { t } = useTranslations({ en, de });
   const formatDateTime = useDateTimeFormatter({ showSeconds: true });
+  const moduleName = useModuleName();
   const diff = changes(entry);
   const lateSince = lateHappenedAt(entry);
   const metadata = Object.entries(entry.details)
@@ -117,7 +119,9 @@ export function EntryDetails({ entry }: { entry: AuditEntryDto }) {
             {metadata.map(([key, value]) => (
               <div key={key} className="space-y-1">
                 <dt className="text-xs text-muted">{auditLabel('fields', key, t)}</dt>
-                <dd className="whitespace-pre-wrap break-words text-sm">{auditValue(key, value, t)}</dd>
+                <dd className="whitespace-pre-wrap break-words text-sm">
+                  {key === 'licenseModule' ? moduleName(String(value)) : auditValue(key, value, t)}
+                </dd>
               </div>
             ))}
           </dl>

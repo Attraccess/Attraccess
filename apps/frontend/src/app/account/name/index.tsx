@@ -1,6 +1,6 @@
 import { useChangeMyName, useGetCurrent, useGetOneUserById } from '@attraccess/react-query-client';
 import { useCallback } from 'react';
-import { isSsoLinkedUser } from '../../../components/userNameForm/isSsoLinkedUser';
+import { useIsSsoAccount } from '../../../components/userNameForm/useIsSsoAccount';
 import { UserNameFormView } from '../../../components/userNameForm/UserNameFormView';
 import { useUserNameForm } from '../../../components/userNameForm/useUserNameForm';
 
@@ -19,6 +19,8 @@ export function NameForm() {
     mutate({ body });
   }, [mutate, body]);
 
+  const isSsoManaged = useIsSsoAccount(details);
+
   return (
     <UserNameFormView
       firstName={firstName}
@@ -29,7 +31,7 @@ export function NameForm() {
       // Stay loading until the details tell whether SSO manages the name, so SSO users never see an editable form.
       isLoading={isLoadingMe || (!!me && isPendingDetails)}
       isPending={isPending}
-      isSsoManaged={isSsoLinkedUser(details)}
+      isSsoManaged={isSsoManaged}
     />
   );
 }

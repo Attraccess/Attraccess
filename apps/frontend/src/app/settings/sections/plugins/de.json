@@ -134,7 +134,13 @@
     "refused": "Abgelehnt",
     "refusedTitle": "Attraccess hat {{pluginName}} abgelehnt",
     "refusedDescription": "Dieses Plugin ist beschädigt oder mit dieser Attraccess-Version nicht kompatibel (es wurde etwa für ein älteres Plugin-SDK gebaut). Es wird nie geladen; ein erneuter Versuch ist daher nicht möglich. Installieren Sie eine funktionierende, kompatible Version oder entfernen Sie es; beim Entfernen bleiben seine gespeicherten Daten erhalten. Der Server meldete:",
-    "remove": "Plugin entfernen"
+    "remove": "Plugin entfernen",
+    "moduleOff": "Ausgeschaltet",
+    "moduleOffModules": {
+      "one": "Lizenzmodul in den Einstellungen ausgeschaltet: {{modules}}",
+      "many": "Lizenzmodule in den Einstellungen ausgeschaltet: {{modules}}"
+    },
+    "moduleOffTooltip": "Nicht geladen: Das Modul ist ausgeschaltet. Schalten Sie es unter Einstellungen > Lizenz ein; der Server startet neu und lädt es."
   },
   "noPermissions": "Keine angefordert",
   "updatePolicy": {

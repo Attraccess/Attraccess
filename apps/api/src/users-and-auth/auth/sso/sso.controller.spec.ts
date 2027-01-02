@@ -9,6 +9,7 @@ import { Logger, BadRequestException, UnauthorizedException, ForbiddenException 
 import { EXCEPTION_FILTERS_METADATA } from '@nestjs/common/constants';
 import { SsoIdentityCheckExceptionFilter } from '../identity-check/sso-identity-check.exception-filter';
 import { SSOController } from './sso.controller';
+import { LicenseError, LicenseService } from '../../../license/license.service';
 import { markSsoIdentityCheck } from '../identity-check/sso-identity-check-request';
 import { AuthService } from './../auth.service';
 import { UsersService } from './../../users/users.service';
@@ -35,6 +36,13 @@ describe('SsoController', () => {
       const result = await fixture.controller.getAll();
       expect(result).toEqual([toSsoProviderResponse(fixture.mockSSOProvider)]);
       expect(fixture.ssoService.getAllProviders).toHaveBeenCalled();
+    });
+
+    it('offers no provider while the SSO module is missing', async () => {
+      const license = fixture.module.get(LicenseService);
+      jest.spyOn(license, 'verifyLicense').mockRejectedValueOnce(new LicenseError('the sso module is switched off'));
+
+      await expect(fixture.controller.getAll()).resolves.toEqual([]);
     });
   });
 

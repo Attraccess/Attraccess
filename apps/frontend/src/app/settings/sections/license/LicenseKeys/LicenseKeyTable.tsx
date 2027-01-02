@@ -10,6 +10,7 @@ import {
 } from '@attraccess/plugins-frontend-ui';
 import { LicenseKeyDto } from '@attraccess/react-query-client';
 import { LicenseKeyLimits } from './LicenseKeyLimits';
+import { useModuleName } from '../../../../../components/licenseRefusal/useModuleName';
 import { LicenseKeyStatus } from './LicenseKeyStatus';
 import { limitValue } from './licenseKeyText';
 import en from './en.json';
@@ -33,6 +34,8 @@ interface LicenseKeyTableProps {
 
 export function LicenseKeyTable({ licenseKeys, isLoading, error, onRemove }: Readonly<LicenseKeyTableProps>) {
   const { t } = useTranslations({ en, de });
+  const moduleName = useModuleName();
+  const moduleList = (modules: string[]) => modules.map(moduleName).join(', ');
 
   // On narrow screens the modules and limits columns are hidden, so that the status stays in view; the first column
   // lists them instead.
@@ -71,7 +74,7 @@ export function LicenseKeyTable({ licenseKeys, isLoading, error, onRemove }: Rea
           )}
           {licenseKey.valid && (
             <>
-              <span className="mt-1 text-xs sm:hidden">{licenseKey.modules.join(', ')}</span>
+              <span className="mt-1 text-xs sm:hidden">{moduleList(licenseKey.modules)}</span>
               <div className="mt-1 text-xs text-muted lg:hidden">
                 <LicenseKeyLimits usageLimits={licenseKey.usageLimits} />
               </div>
@@ -85,8 +88,8 @@ export function LicenseKeyTable({ licenseKeys, isLoading, error, onRemove }: Rea
       header: t('columns.modules'),
       className: 'hidden sm:table-cell',
       sortable: true,
-      sortValue: (licenseKey) => licenseKey.modules.join(', '),
-      cell: (licenseKey) => licenseKey.modules.join(', ') || '—',
+      sortValue: (licenseKey) => moduleList(licenseKey.modules),
+      cell: (licenseKey) => moduleList(licenseKey.modules) || '—',
     },
     {
       id: 'limits',

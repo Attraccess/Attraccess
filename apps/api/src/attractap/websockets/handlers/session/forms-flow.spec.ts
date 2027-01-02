@@ -20,7 +20,7 @@ import { ReaderCostService } from '../billing/reader-cost.service';
 import { AttractapSessionHandler } from './session.handler';
 import { SessionEndMaintenanceRequests } from '../../../../resources/usage/sessions/session-end-maintenance-requests';
 import { MaintenanceRequestService } from '../../../../resources/maintenances/maintenance-request.service';
-import { LicenseService } from '../../../../license/license.service';
+import { LicenseError, LicenseService } from '../../../../license/license.service';
 import { MachineBusyError } from '../../../../resources/usage/errors/machine-busy.error';
 import { ResourceActionGuard } from '../resource-action.guard';
 import { AttractapService } from '../../../attractap.service';
@@ -314,7 +314,7 @@ describe('ATT-545 attractap paged form session flow (server does not re-request 
 
   it.each([
     ['the request store fails', () => createRequest.mockRejectedValue(new Error('database down'))],
-    ['the maintenance module is not licensed', () => verifyLicense.mockRejectedValue(new Error('no license'))],
+    ['the maintenance module is not licensed', () => verifyLicense.mockRejectedValue(new LicenseError('no license'))],
   ])('still ends the session but answers maintenanceRequestFiled false when %s', async (_label, breakFiling) => {
     breakFiling();
     const socket = makeSocket();

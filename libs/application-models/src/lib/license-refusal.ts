@@ -9,6 +9,8 @@ export enum LicenseRefusalCode {
   NotValid = 'LICENSE_NOT_VALID',
   /** The license is valid but lacks a required module (see `modules`). */
   ModuleMissing = 'LICENSE_MODULE_MISSING',
+  /** The license grants the module (see `modules`), but an administrator switched it off in the settings. */
+  ModuleDisabled = 'LICENSE_MODULE_DISABLED',
   /** A usage limit of the license is reached (see `usageLimits`). */
   UsageLimitReached = 'LICENSE_USAGE_LIMIT_REACHED',
 }
@@ -28,7 +30,7 @@ export interface LicenseRefusalBody {
   message: LicenseRefusalCode;
   /** An English sentence for API and MCP clients. */
   description: string;
-  /** The missing modules, for {@link LicenseRefusalCode.ModuleMissing}. */
+  /** The missing modules, for {@link LicenseRefusalCode.ModuleMissing} and `ModuleDisabled`. */
   modules?: string[];
   /** The names of the reached limits (`resources`, `users` or a plugin's), for {@link LicenseRefusalCode.UsageLimitReached}. */
   usageLimits?: string[];

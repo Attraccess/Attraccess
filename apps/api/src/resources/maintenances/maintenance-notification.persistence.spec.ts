@@ -59,6 +59,7 @@ describe('Scheduled maintenance commit notification', () => {
     const handle = (context: object) =>
       context instanceof EntityManager ? context : unitOfWorkFor(writer).handleOf(context as never);
     const maintenance = {
+      isAvailable: async () => true,
       hasActiveMaintenance: async () => false,
       createMaintenanceFromSchedule: async (
         resourceId: number,

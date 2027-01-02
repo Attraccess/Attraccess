@@ -1,6 +1,6 @@
 import '@testing-library/jest-dom/vitest';
-import { render, screen } from '@testing-library/react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { cleanup, render, screen } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ResourceUsageSession } from './index';
 import { createMockResource } from '../../../../../test-utils/fixtures';
 import { SupervisionMode } from '@attraccess/react-query-client';
@@ -15,7 +15,9 @@ const {
   loading,
   maintenances,
   clock,
+  license,
 } = vi.hoisted(() => ({
+  license: { status: 'licensed' },
   canControl: { value: true },
   hasPermission: { value: false },
   activeSession: { value: null as { id: number; userId: number; startTime: string } | null },
@@ -23,8 +25,16 @@ const {
   liveUpdate: { onUpdate: undefined as undefined | ((data: Record<string, unknown>) => void) },
   invalidateQueries: vi.fn(),
   loading: { activeSession: false, canControl: false, introducers: false, maintenances: false },
-  maintenances: { value: [] as Array<Record<string, unknown>>, query: undefined as unknown },
+  maintenances: {
+    value: [] as Array<Record<string, unknown>>,
+    query: undefined as unknown,
+    enabled: undefined as boolean | undefined,
+  },
   clock: { now: new Date('2030-06-01T12:00:00Z') },
+}));
+
+vi.mock('../../../../../components/licenseRefusal/useModuleLicense', () => ({
+  useModuleLicense: () => ({ status: license.status, refusal: null }),
 }));
 
 vi.mock('../../../../../hooks/useAuth', () => ({
@@ -107,8 +117,9 @@ vi.mock('@attraccess/react-query-client', async () => ({
     'activeSession',
     { resourceId },
   ],
-  useFindMaintenances: (options: { query: unknown }) => {
+  useFindMaintenances: (options: { query: unknown }, _key: unknown, queryOptions?: { enabled?: boolean }) => {
     maintenances.query = options.query;
+    maintenances.enabled = queryOptions?.enabled;
     return { data: { data: maintenances.value }, isLoading: loading.maintenances };
   },
   UseResourceUsageGetHistoryKeyFn: (params: unknown) => ['history', params],
@@ -392,5 +403,33 @@ describe('ResourceUsageSession routing', () => {
       expect(screen.getByTestId('active-session')).toHaveAttribute('data-usage-id', '8');
       expect(screen.getByTestId('parallel-sessions')).toHaveAttribute('data-others', '1');
     });
+  });
+});
+
+describe('ResourceUsageSession without the maintenance module', () => {
+  beforeEach(() => {
+    license.status = 'missing';
+    loading.activeSession = false;
+    loading.canControl = false;
+    loading.introducers = false;
+    loading.maintenances = false;
+    canControl.value = true;
+    activeSession.value = null;
+    parallel.value = null;
+    // A window that is running now; without the module it neither blocks nor is asked for.
+    maintenances.value = [{ id: 1, startTime: '2030-06-01T11:00:00Z', endTime: null }];
+  });
+  afterEach(() => {
+    license.status = 'licensed';
+    maintenances.value = [];
+    cleanup();
+  });
+
+  it('requests no maintenance windows and offers the start controls', () => {
+    renderSession(SupervisionMode.INTRODUCTION_REQUIRED);
+
+    expect(maintenances.enabled).toBe(false);
+    expect(screen.queryByTestId('maintenance-in-progress')).not.toBeInTheDocument();
+    expect(screen.getByTestId('start-controls')).toBeInTheDocument();
   });
 });

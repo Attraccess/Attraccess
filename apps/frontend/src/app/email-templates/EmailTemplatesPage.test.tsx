@@ -4,12 +4,18 @@ import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { EmailTemplatesPage } from './EmailTemplatesPage';
+import { EmailTemplateType } from '@attraccess/application-models';
 
 import { failedQuery } from '../../test-utils/failedQuery';
 const state = vi.hoisted(() => ({
   templates: [] as Record<string, unknown>[],
   failure: undefined as object | undefined,
   language: 'en',
+}));
+
+const missingModules = vi.hoisted(() => new Set<string>());
+vi.mock('../../components/licenseRefusal/useLicensedModules', () => ({
+  useLicensedModules: () => ({ isSettled: true, isModuleLicensed: (module: string) => !missingModules.has(module) }),
 }));
 
 vi.mock('@attraccess/react-query-client', () => ({
@@ -35,6 +41,7 @@ const rows = () => screen.getAllByRole('row').slice(1);
 describe('EmailTemplatesPage', () => {
   afterEach(() => {
     state.failure = undefined;
+    missingModules.clear();
     cleanup();
     state.language = 'en';
   });
@@ -65,6 +72,22 @@ describe('EmailTemplatesPage', () => {
     expect(text[4]).toContain('No-show');
     expect(text[3]).toContain('pluginChip:reservations');
     expect(text[0]).not.toContain('pluginChip');
+  });
+
+  it('leaves out the templates of a missing module', () => {
+    missingModules.add('billing').add('maintenance').add('sso');
+    state.templates = [
+      core('verify-email'),
+      core(EmailTemplateType.RESOURCE_USAGE_BILLING_TRANSACTION_SUMMARY),
+      core(EmailTemplateType.MAINTENANCE_REQUEST_CREATED),
+      core(EmailTemplateType.SSO_ACCESS_REMOVED),
+      fromPlugin('reservations', 'maintenance-affected', { en: 'Maintenance', de: 'Wartung' }),
+      fromPlugin('reservations', 'maintenance-change-request', { en: 'Maintenance change', de: 'Wartung neu' }),
+    ];
+    renderPage();
+
+    expect(rows()).toHaveLength(1);
+    expect(rows()[0]).toHaveTextContent('templateTypes.verify-email');
   });
 
   it('opens the editor from the row actions', async () => {

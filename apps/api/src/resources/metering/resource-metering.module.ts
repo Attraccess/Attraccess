@@ -7,9 +7,10 @@ import { ResourceMeteringService } from './resource-metering.service';
 import { ResourceMeteringFlowsBridge } from './resource-metering-flows.bridge';
 import { MeterPrices } from './meter-prices';
 import { MeterRemoval } from './meter-removal';
+import { LicenseModule } from '../../license/license.module';
 
 @Module({
-  imports: [ResourceTransactionsModule, MeteringPersistenceModule, ResourceFlowsModule, BillingModule],
+  imports: [ResourceTransactionsModule, MeteringPersistenceModule, ResourceFlowsModule, BillingModule, LicenseModule],
   providers: [ResourceMeteringService, MeterPrices, MeterRemoval, ResourceMeteringFlowsBridge],
   exports: [ResourceMeteringService, MeterPrices, MeterRemoval],
 })

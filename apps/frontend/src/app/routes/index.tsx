@@ -22,6 +22,7 @@ import {
 } from '../csv-export/configure-page';
 import { Dependencies } from '../dependencies/index';
 import { EmailTemplatesPage } from '../email-templates/EmailTemplatesPage';
+import { EmailTemplateModuleGate } from '../email-templates/EmailTemplateModuleGate';
 import FirstTimeSetupPage from '../first-time-setup/index';
 import { KioskCompanionPage } from '../kiosk/companion/KioskCompanionPage';
 import { KioskLayout } from '../kiosk/layout/KioskLayout';
@@ -59,6 +60,7 @@ import { ReaderSecuritySection } from '../settings/sections/reader-security';
 import { AuditLogSection } from '../settings/sections/audit-log/index';
 import { EmailSection } from '../settings/sections/email/index';
 import { GeneralSection } from '../settings/sections/general/index';
+import { LicenseSection } from '../settings/sections/license/index';
 import { MessagingSection } from '../settings/sections/messaging/index';
 import { AttractapSection } from '../settings/sections/attractap/index';
 import { MonitoringSection } from '../settings/sections/monitoring/index';
@@ -384,6 +386,15 @@ const coreRoutes: RouteConfig[] = [
     authRequired: 'system.settings.manage',
   },
   {
+    path: '/settings/license',
+    element: (
+      <SettingsLayout>
+        <LicenseSection />
+      </SettingsLayout>
+    ),
+    authRequired: 'system.settings.manage',
+  },
+  {
     path: '/settings/monitoring',
     element: (
       <SettingsLayout>
@@ -429,7 +440,9 @@ const coreRoutes: RouteConfig[] = [
           </div>
         }
       >
-        <EditEmailTemplatePage />
+        <EmailTemplateModuleGate>
+          <EditEmailTemplatePage />
+        </EmailTemplateModuleGate>
       </Suspense>
     ),
     authRequired: 'system.settings.manage',
