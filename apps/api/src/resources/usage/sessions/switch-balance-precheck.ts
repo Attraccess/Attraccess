@@ -32,7 +32,7 @@ export async function assertNewSessionPayableAfterCharge(
       if (await billing.flowsMayLowerCharge(resourceId, scope)) return;
       // A session that changed meanwhile is the commit's to report.
       const end = { endTime: switchTime, endNotes: null };
-      if (!(await lifecycle.endAndSettleIfOpen(scope, previousUsageId, end, final))) return;
+      if (!(await lifecycle.endAndSettleIfOpen(scope, previousUsageId, end, final, true))) return;
       await billing.validateResourceUsageStart(resourceId, continuation, user, scope);
       throw new TrialCharge();
     });

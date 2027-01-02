@@ -2,6 +2,7 @@ import { useId, useState } from 'react';
 import { Description, FieldError, Input, Label, TextField } from '@heroui/react';
 import { LabeledSwitch, useTranslations } from '@attraccess/plugins-frontend-ui';
 import { ABSOLUTE_LIMIT_MINUTES, joinMinutes, splitMinutes } from '../../usage/sessionDuration';
+import { useModuleLicense } from '../../../../components/licenseRefusal/useModuleLicense';
 import { EditorTabProps } from './props';
 import en from '../resourceEditModal.en.json';
 import de from '../resourceEditModal.de.json';
@@ -35,6 +36,8 @@ export function SessionDurationSettings({
   };
 
   const required = formData.requireSessionDurationEstimate === true;
+  // Only Attractaps without a duration input use the default estimate; without the module the stored value is kept.
+  const hasReaders = useModuleLicense('attractap').status === 'licensed';
   const defaultEstimate = formData.defaultSessionDurationEstimateMinutes ?? null;
 
   return (
@@ -85,7 +88,7 @@ export function SessionDurationSettings({
         </div>
       </LabeledSwitch>
 
-      {required && max === null && (
+      {hasReaders && required && max === null && (
         <TextField
           value={defaultEstimate === null ? '' : String(defaultEstimate)}
           onChange={(value) => {

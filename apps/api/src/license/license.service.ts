@@ -15,7 +15,7 @@ import {
 } from './test-licenses.gate';
 
 export interface LicenseErrorDetails {
-  /** The modules the license lacks ({@link LicenseRefusalCode.ModuleMissing}). */
+  /** The modules the license lacks or that are switched off. */
   modules?: string[];
   /** The names of the reached usage limits ({@link LicenseRefusalCode.UsageLimitReached}). */
   usageLimits?: string[];
@@ -244,6 +244,16 @@ export function mergeLicenses(keys: ResolvedLicenseKey[]): LicenseDataDto {
 }
 
 /**
+ * What is in effect: the granted modules without the switched-off ones, which are listed in `disabledModules` (if any). Validity
+ * and usage limits are the license's, so switching modules off never makes a license invalid.
+ */
+export function applyModuleSwitches(granted: LicenseDataDto, disabled: readonly string[]): LicenseDataDto {
+  const off = granted.modules.filter((module) => disabled.includes(module));
+  if (off.length === 0) return { ...granted };
+  return { ...granted, modules: granted.modules.filter((module) => !off.includes(module)), disabledModules: off };
+}
+
+/**
  * Resolves the merged license data of the stored keys. Shared by {@link LicenseService} and the plugin pre-evaluation
  * at startup, which runs before the Nest container exists.
  */
@@ -316,7 +326,17 @@ export class LicenseService {
     private readonly settingsService: SettingsService,
   ) {}
 
+  /** What is in effect: {@link getGrantedLicenseData} without the modules an administrator switched off. */
   public async getLicenseData(): Promise<LicenseDataDto> {
+    const [granted, disabled] = await Promise.all([
+      this.getGrantedLicenseData(),
+      this.settingsService.getDisabledLicenseModules(),
+    ]);
+    return applyModuleSwitches(granted, disabled);
+  }
+
+  /** What the license keys grant, whatever the module switches say. */
+  public async getGrantedLicenseData(): Promise<LicenseDataDto> {
     return mergeLicenses(await this.getLicenseKeyStates());
   }
 
@@ -425,10 +445,18 @@ export class LicenseService {
     const missingModules = (requirements.modules ?? []).filter((module) => !licenseData.modules.includes(module));
 
     if (missingModules.length > 0) {
+      const notGranted = missingModules.filter((module) => !licenseData.disabledModules?.includes(module));
+      if (notGranted.length === 0) {
+        throw new LicenseError(
+          `Trying to use module(s) that are switched off: ${missingModules.join(', ')}`,
+          LicenseRefusalCode.ModuleDisabled,
+          { modules: missingModules },
+        );
+      }
       throw new LicenseError(
-        `Trying to use module(s) that are not included in the license: ${missingModules.join(', ')}`,
+        `Trying to use module(s) that are not included in the license: ${notGranted.join(', ')}`,
         LicenseRefusalCode.ModuleMissing,
-        { modules: missingModules },
+        { modules: notGranted },
       );
     }
 

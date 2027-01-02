@@ -15,7 +15,7 @@ flowchart LR
 Der Feed nutzt **Sparkplug B**, einen offenen Industriestandard auf Basis von [MQTT](mqtt/overview.md), den Systeme wie WAGO VC Hub und Ignition direkt lesen. Er ist **nur lesend**: Ein SCADA-System kann in Attraccess nichts schalten.
 
 > [!NOTE]
-> Der Feed benötigt das Lizenzmodul `scada`. Die Non-Profit-Lizenz enthält es.
+> Der Feed benötigt das Lizenzmodul **SCADA** (`scada`). Die Non-Profit-Lizenz enthält es.
 
 ## Einrichtung
 

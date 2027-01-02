@@ -19,6 +19,10 @@ const state = vi.hoisted(() => ({
   selectProps: {} as { value?: number | null; label?: string; ariaLabel?: string; disabledKeys?: unknown },
 }));
 
+vi.mock('../../../../../components/licenseRefusal/useModuleLicense', () => ({
+  useModuleLicense: () => ({ status: 'licensed', refusal: null }),
+}));
+
 vi.mock('../../../../../hooks/useNetworkRestriction', () => ({
   useNetworkRestriction: () => ({ isRestricted: (action: string) => state.restricted.has(action) }),
 }));

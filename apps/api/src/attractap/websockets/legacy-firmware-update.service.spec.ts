@@ -191,6 +191,22 @@ describe('LegacyFirmwareUpdateService', () => {
     clients.forEach((c) => c.close());
   });
 
+  it('closes every open connection when the module goes missing, and serves nothing afterwards', async () => {
+    const clients = [await connect(), await connect()];
+    const waiting = new FakeClient();
+    let admit: () => void = () => undefined;
+    service.handleConnection(waiting as unknown as WebSocket, new Promise<void>((resolve) => (admit = resolve)));
+
+    service.closeConnections();
+
+    for (const client of [...clients, waiting]) expect(client.readyState).toBe(WebSocket.CLOSED);
+    expect(service.connectionCount).toBe(0);
+    clients[0].receive(event('READER_AUTHENTICATE', { id: 12, token: 'token' }));
+    admit();
+    await flush();
+    expect(clients[0].events().map(({ type }) => type)).toEqual(['READER_REQUEST_AUTHENTICATION']);
+  });
+
   it('always handles the license result', async () => {
     const clients = await Promise.all(Array.from({ length: MAX_LEGACY_CONNECTIONS }, () => connect()));
     const licensed = Promise.reject(new Error('no license'));

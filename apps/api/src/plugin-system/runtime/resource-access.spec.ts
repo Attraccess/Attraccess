@@ -1,6 +1,7 @@
 import { supervisionModesFrom } from '../../resources/usage/authorization/supervision-modes.test-fixture';
 import type { PluginCoreUser } from '../persistence/plugin-host-data.port';
 import { SupervisionMode } from '@attraccess/application-models';
+import { licenseStub } from '../../license/license-stub.test-fixture';
 import { ResourceMaintenanceService } from '../../resources/maintenances/maintenance.service';
 import { createFakeStoreUsageScope } from '../../resources/usage/sessions/fixtures/fake-store.test-fixture';
 import { ResourceActivityVisibilityService } from '../../resources/usage/authorization/resource-activity-visibility.service';
@@ -50,6 +51,7 @@ describe('plugin resourceAccess', () => {
       null as never,
       scope.rbac as never,
       null as never,
+      licenseStub().service,
     );
     maintenance = {
       canManageMaintenance: jest.fn((target, resourceId) =>

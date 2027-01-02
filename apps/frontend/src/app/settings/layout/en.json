@@ -13,7 +13,11 @@
   "sections": {
     "general": {
       "label": "General",
-      "description": "Base URLs, license and resource activity visibility"
+      "description": "Base URLs, language, uploads and resource visibility"
+    },
+    "license": {
+      "label": "License",
+      "description": "License keys, modules and the license server"
     },
     "email": {
       "label": "Email",

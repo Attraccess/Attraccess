@@ -1,3 +1,4 @@
+import { LicenseError } from '../../../../license/license.service';
 import type { LicenseService } from '../../../../license/license.service';
 import { AttractapEventType } from '../../websocket.types';
 import { AttractapSessionHandler } from './session.handler';
@@ -30,7 +31,7 @@ describe('live usage stats: running cost', () => {
       costs: { costOf },
       licenseService: {
         verifyLicense: jest.fn().mockImplementation(async () => {
-          if (options.licensed === false) throw new Error('not licensed');
+          if (options.licensed === false) throw new LicenseError('not licensed');
         }),
       } satisfies Pick<LicenseService, 'verifyLicense'>,
     });

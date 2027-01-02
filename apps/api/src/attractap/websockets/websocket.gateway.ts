@@ -13,6 +13,7 @@ import {
 import { Mutex } from 'async-mutex';
 import { Server, WebSocket } from 'ws';
 import { LicenseService, LicenseModuleType } from '../../license/license.service';
+import { isModuleAvailable } from '../../license/module-available';
 import { WS_METRICS } from '../../metrics/definitions/tokens';
 import { WsMetrics, ATTRACTAP_GATEWAY_LABEL } from '../../metrics/definitions/ws.metrics';
 import { WsMetricsInterceptor } from '../../metrics/instrumentation/ws/ws.interceptor';
@@ -494,8 +495,7 @@ export class AttractapGateway implements OnGatewayConnection, OnGatewayDisconnec
         modules: [LicenseModuleType.ATTRACTAP],
       });
     } catch (error) {
-      this.logger.error('Closing connection due to license error');
-      this.logger.error(error);
+      this.logger.error('Closing connection due to license error', error);
       session.close();
       client.close();
       return;
@@ -540,6 +540,8 @@ export class AttractapGateway implements OnGatewayConnection, OnGatewayDisconnec
       // Other instances route this reader's work here from now on (ATT-1163).
       if (socket.readerId) this.router.cluster.presence.socketConnected(socket.readerId, socket.id);
     });
+    // The module may have gone missing during the handshake, before `ReaderLicenseDisconnect` could see this socket.
+    if (!(await isModuleAvailable(this.licenseService, LicenseModuleType.ATTRACTAP).catch(() => true))) client.close();
   }
 
   public async handleDisconnect(socket: AuthenticatedWebSocket) {

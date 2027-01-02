@@ -22,7 +22,7 @@ export interface ModuleLicense {
 
 /**
  * The refusal the API's license guard (`RequiresLicense`) would answer a request of `module` with, in the guard's
- * order: no key, then no valid key, then the missing module. Null when the license allows the module.
+ * order: no key, then no valid key, then the module switched off or missing. Null when the license allows the module.
  */
 export function moduleLicenseRefusal(license: LicenseDataDto, module: string): LicenseRefusal | null {
   if (!license.valid) {
@@ -33,7 +33,10 @@ export function moduleLicenseRefusal(license: LicenseDataDto, module: string): L
     return { code, modules: [], usageLimits: [] };
   }
   if (!license.modules.includes(module)) {
-    return { code: LicenseRefusalCode.ModuleMissing, modules: [module], usageLimits: [] };
+    const code = license.disabledModules?.includes(module)
+      ? LicenseRefusalCode.ModuleDisabled
+      : LicenseRefusalCode.ModuleMissing;
+    return { code, modules: [module], usageLimits: [] };
   }
   return null;
 }

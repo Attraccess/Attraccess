@@ -20,7 +20,8 @@ import {
 
 import { randomBytes } from 'crypto';
 
-import { LicenseError, LicenseService } from '../../../license/license.service';
+import { LicenseError, LicenseModuleType, LicenseService } from '../../../license/license.service';
+import { isModuleAvailable } from '../../../license/module-available';
 import { LicenseRefusedException } from '../../../license/license-refused.exception';
 
 import { MetricsService } from '../../../metrics/metrics.service';
@@ -143,8 +144,14 @@ export class UserAccounts {
     );
   }
 
+  /**
+   * Whether the account signs in through SSO now: it is linked and the SSO module is in effect. Without the module it
+   * is an ordinary account (password sign-in, reset and changes); the stored link is kept and applies again when the
+   * module returns. A license check that fails for another reason throws, so it never opens password access.
+   */
   public async isSSOUser(userId: number): Promise<boolean> {
-    return this.store.hasSsoCredential(userId);
+    if (!(await this.store.hasSsoCredential(userId))) return false;
+    return isModuleAvailable(this.licenseService, LicenseModuleType.SSO);
   }
 
   public async findOneBySSO(

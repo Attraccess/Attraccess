@@ -17,7 +17,7 @@ import en from './en.json';
 import de from './de.json';
 
 interface McpOAuthPermissionChoiceProps {
-  /** What the user may hand out: their own current permissions. */
+  /** What the user may hand out: their own current permissions, without those of missing modules. */
   availablePermissions: McpOAuthConsentPermissionDto[];
   /** Every tool the full set could unlock; the selection narrows it locally. */
   tools: McpOAuthConsentToolDto[];

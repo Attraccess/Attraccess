@@ -39,6 +39,7 @@ Jede Änderung wird sofort gespeichert. Mit **Fertig** kommen Sie zurück zur no
 - Wählen Sie den Titel einer Kachel, um ihre Seite zu öffnen
 - Eine große Maschinenkachel hat dieselben Schaltflächen wie die Seite der Maschine: Sie können Ihre Sitzung direkt dort starten und beenden
 - Eine Kachel mit **Nicht mehr zugänglich** gehört zu etwas, das Sie nicht mehr benutzen dürfen. Entfernen Sie sie mit **Vom Dashboard entfernen**, oder lassen Sie sie stehen: Sie kommt zurück, wenn Sie den Zugang wieder erhalten
+- Schaltet die Administration einen Teil von Attraccess aus, zum Beispiel die Zahlungen, verschwinden dessen Kacheln. Beim Wiedereinschalten sind sie an ihrem Platz wieder da
 
 ## Widgets
 

@@ -1,4 +1,5 @@
 /* eslint-disable @typescript-eslint/no-explicit-any -- The service fixture is assembled without Nest. */
+import { LicenseError } from '../../../../license/license.service';
 import { DocumentationType } from '@attraccess/application-models';
 import { registerResourceListServiceFixture } from './service.test-fixture';
 
@@ -51,7 +52,7 @@ describe('documentation and introductions in the resource list', () => {
   });
 
   it('keeps documentation from somebody who may not see the machine, also without the maintenance module', async () => {
-    fixture.licenseService.verifyLicense.mockRejectedValue(new Error('not licensed'));
+    fixture.licenseService.verifyLicense.mockRejectedValue(new LicenseError('not licensed'));
     const allowed = await listFor(capable);
     expect(allowed).toMatchObject({ hasDocumentation: true, canRequestMaintenance: false });
     fixture.listVisibility.filterVisible.mockResolvedValue([]);

@@ -4,6 +4,9 @@
 
 Mit der Abrechnung bezahlt jede Person, was sie verbraucht, zum Beispiel Strom, Material und Verschleiß. Jede Person hat ein Guthaben in Attraccess: Man lädt es auf, und jede Sitzung zieht ihren Preis davon ab.
 
+> [!NOTE]
+> Die Abrechnung braucht das Modul **Zahlungen** (`billing`) in Ihrer Lizenz. Solange es fehlt oder [ausgeschaltet](settings/overview.md#module) ist, wird nichts berechnet, und Preise und Guthaben werden nicht angezeigt.
+
 ![Ihr Guthaben und Ihre Transaktionen](../../_media/app/de/billing-own.webp)
 
 ```mermaid

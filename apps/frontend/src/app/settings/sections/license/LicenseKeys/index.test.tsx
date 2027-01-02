@@ -28,6 +28,7 @@ vi.mock('@attraccess/react-query-client', async () => {
       useMutation({ mutationFn: (request: unknown) => removeLicenseKey(request), ...options }),
     UseListLicenseKeysKeyFn: () => ['license-keys'],
     UseGetLicenseInformationKeyFn: () => ['license-information'],
+    UseListLicenseModulesKeyFn: () => ['license-modules'],
     UseGetSystemSettingsKeyFn: () => ['settings'],
   };
 });
@@ -129,7 +130,7 @@ describe('LicenseKeys', () => {
     await screen.findByText(community.id);
 
     expect(rowOf(community.id)).toHaveTextContent('Community / non-profit');
-    expect(rowOf(community.id)).toHaveTextContent('attractap, sso');
+    expect(rowOf(community.id)).toHaveTextContent('Attractap, SSO');
     expect(rowOf(community.id)).toHaveTextContent('Users: unlimited');
     expect(rowOf(community.id)).toHaveTextContent('Valid');
     expect(rowOf(reservations.id)).toHaveTextContent('Commercial');
@@ -148,7 +149,7 @@ describe('LicenseKeys', () => {
     renderKeys();
     await screen.findByText(moduleOnly.id);
 
-    expect(rowOf(moduleOnly.id)).toHaveTextContent('wago');
+    expect(rowOf(moduleOnly.id)).toHaveTextContent('WAGO');
     expect(rowOf(moduleOnly.id)).not.toHaveTextContent('Users');
     expect(rowOf(moduleOnly.id)).not.toHaveTextContent('unlimited');
   });

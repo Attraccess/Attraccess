@@ -1,0 +1,63 @@
+{
+  "title": "License",
+  "description": "The license keys of this instance, the licensed modules in use and the license server.",
+  "modules": {
+    "label": "Modules",
+    "hint": "Switch off what you do not use: it disappears for everyone. Nothing is deleted, and switching it on again brings it back.",
+    "loading": "Loading the modules...",
+    "loadFailed": "The modules could not be loaded.",
+    "retry": "Retry",
+    "empty": "The license grants no modules.",
+    "saveFailed": "The module could not be switched",
+    "switchedOn": "{{module}} switched on",
+    "switchedOff": "{{module}} switched off",
+    "restartingDescription": "The server is restarting. This page reloads when it is back.",
+    "restartingReloadYourself": "The server is restarting. Reload the page in a moment.",
+    "restartFailed": "The server did not come back in time",
+    "restartFailedDescription": "Reload the page in a moment.",
+    "restartOnEnable": "The plugin is loaded and the server restarts. Attraccess is unavailable to everyone for a moment.",
+    "restartOnDisable": "The plugin is unloaded and the server restarts. Attraccess is unavailable to everyone for a moment. The plugin's data is kept.",
+    "noRestartOnDisable": "No running plugin uses this module, so nothing restarts.",
+    "confirm": {
+      "off": "Switch off",
+      "on": "Switch on",
+      "offTitle": "Switch off {{module}}?",
+      "onTitle": "Switch on {{module}}?"
+    }
+  },
+  "moduleTexts": {
+    "billing": {
+      "description": "Prices, balances and payments",
+      "off": "Sessions are no longer charged and no balance is checked. This includes sessions running now. A session that ends or starts while billing is switched off is never charged later."
+    },
+    "maintenance": {
+      "description": "Maintenance windows, schedules and requests",
+      "off": "Resources in maintenance become usable at once, including resources blocked because they are unsafe."
+    },
+    "sso": {
+      "description": "Sign-in through external identity providers",
+      "off": "SSO sign-in stops. Linked people can set a password by email. Disable accounts that must not get in."
+    },
+    "attractap": {
+      "description": "Attractaps (RFID terminals) and cards",
+      "off": "All Attractaps disconnect. Their pairing and the cards are kept."
+    },
+    "scada": {
+      "description": "Live feed for SCADA systems",
+      "off": "The SCADA feed stops."
+    },
+    "balena": {
+      "description": "Reboot and shut down the host device",
+      "off": "The Balena page disappears."
+    },
+    "plugin": {
+      "description": "Provided by a plugin"
+    },
+    "wago": {
+      "description": "WAGO controllers"
+    },
+    "reservations": {
+      "description": "Reserving resources in advance"
+    }
+  }
+}

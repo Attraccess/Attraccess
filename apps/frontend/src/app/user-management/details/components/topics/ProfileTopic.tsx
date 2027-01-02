@@ -4,7 +4,7 @@ import { useTranslations } from '@attraccess/plugins-frontend-ui';
 import { Separator } from '@heroui/react';
 import { UserIcon } from 'lucide-react';
 import { useAuth } from '../../../../../hooks/useAuth';
-import { isSsoLinkedUser } from '../../../../../components/userNameForm/isSsoLinkedUser';
+import { useIsSsoAccount } from '../../../../../components/userNameForm/useIsSsoAccount';
 import { ChangeEmailForm } from '../changeEmail';
 import { ChangeNameForm } from '../changeName';
 import { ChangeUsernameForm } from '../changeUsername';
@@ -19,13 +19,14 @@ export function ProfileTopic({ userId, variant }: Readonly<{ userId: number; var
   const { t } = useTranslations({ en, de });
   const { user: me, hasPermission } = useAuth();
   const { data: user } = useGetOneUserById({ path: { id: userId } });
+  const isSso = useIsSsoAccount(user);
   const [isOpen, setIsOpen] = useState(false);
   if (!user || !hasPermission('users.update')) return null;
 
   const isSelf = me?.id === userId;
   let value = t('profile.fields');
   // On a tile, the name of an SSO user is left out: the sign-in service manages it.
-  if (variant === 'tile') value = t(isSsoLinkedUser(user) ? 'profile.tileSso' : 'profile.tile');
+  if (variant === 'tile') value = t(isSso ? 'profile.tileSso' : 'profile.tile');
 
   return (
     <>

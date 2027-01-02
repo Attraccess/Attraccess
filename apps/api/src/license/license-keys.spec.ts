@@ -53,6 +53,7 @@ describe('license key administration', () => {
         stored = change([...stored]);
       }),
       getUrl: jest.fn(async () => 'https://attraccess.example'),
+      getDisabledLicenseModules: jest.fn(async () => []),
       useLicenseChecks: jest.fn((checks: { key: LicenseKeyCheck; stored: StoredLicenseCheck }) => {
         keyCheck = checks.key;
         storedCheck = checks.stored;

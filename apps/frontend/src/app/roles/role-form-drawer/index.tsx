@@ -32,6 +32,7 @@ import en from './en.json';
 import de from './de.json';
 import API_ERROR_TRANSLATIONS_EN from '../../../global-translations/api-errors.en.json';
 import API_ERROR_TRANSLATIONS_DE from '../../../global-translations/api-errors.de.json';
+import { useShownPermissions } from '../../../components/permissionPicker/useShownPermissions';
 
 export { CATEGORY_ORDER } from '../../../components/permissionPicker/groupPermissionsByCategory';
 
@@ -68,7 +69,10 @@ export function RoleFormDrawer({ isOpen, onOpenChange, role }: Props) {
     setSelectedKeys(new Set((role?.rolePermissions ?? []).map((rp) => rp.permissionKey)));
   }, [isOpen, role, roleName, roleDescription]);
 
-  const permissionsByCategory = useMemo(() => groupPermissionsByCategory(permissions ?? []), [permissions]);
+  const isShown = useShownPermissions();
+  // Only for what is listed and counted: the selection itself keeps the permissions of missing modules.
+  const shownPermissions = useMemo(() => (permissions ?? []).filter((p) => isShown(p.key)), [permissions, isShown]);
+  const permissionsByCategory = useMemo(() => groupPermissionsByCategory(shownPermissions), [shownPermissions]);
 
   // Permissions the acting user does not hold: visible but locked (grant safety)
   const nonGrantableKeys = useMemo(
@@ -158,7 +162,10 @@ export function RoleFormDrawer({ isOpen, onOpenChange, role }: Props) {
           <div className="flex items-baseline justify-between">
             <h3 className="text-sm uppercase tracking-wide font-semibold text-default-700">{t('permissions.title')}</h3>
             <span className="text-xs text-default-400">
-              {t('permissions.selectedCount', { selected: selectedKeys.size, total: permissions?.length ?? 0 })}
+              {t('permissions.selectedCount', {
+                selected: [...selectedKeys].filter(isShown).length,
+                total: shownPermissions.length,
+              })}
             </span>
           </div>
 

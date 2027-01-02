@@ -2,7 +2,6 @@
   "title": "SCADA-Feed (Sparkplug B)",
   "description": "Veröffentlicht den aktuellen Zustand aller Ressourcen als Sparkplug-B-Edge-Node auf diesem MQTT-Server, für SCADA-Systeme wie WAGO VC Hub oder Ignition.",
   "savedSeparately": "Wird getrennt von den Servereinstellungen oben gespeichert.",
-  "notLicensed": "Der SCADA-Feed ist in der Lizenz dieser Instanz nicht enthalten.",
   "enabled": "SCADA-Feed veröffentlichen",
   "groupId": "Group-ID",
   "groupIdDescription": "Die Sparkplug-Gruppe, unter der das SCADA-System diese Instanz findet.",

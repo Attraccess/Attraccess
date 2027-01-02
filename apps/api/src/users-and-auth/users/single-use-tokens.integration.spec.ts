@@ -7,6 +7,7 @@ import {
   PasswordHistory,
   PasswordPolicy,
   PasswordPolicyOverride,
+  SSOProvider,
   TwoFactorAdminCode,
   TwoFactorIdentityCheck,
   TwoFactorRecoveryCode,
@@ -14,7 +15,7 @@ import {
   TwoFactorUserState,
   User,
 } from '@attraccess/database-entities';
-import { AuthenticationType, PasswordPolicyRole } from '@attraccess/application-models';
+import { AuthenticationType, PasswordPolicyRole, SSOProviderType } from '@attraccess/application-models';
 import { DataSource } from 'typeorm';
 import { TypeOrmCredentialStore } from '../../database/adapters/auth/typeorm-credential.store';
 import { TypeOrmPasswordPolicyStore } from '../../database/adapters/auth/typeorm-password-policy.store';
@@ -31,6 +32,7 @@ import {
 } from '../../test-utils/test-database';
 import { EmailService } from '../../email/email.service';
 import { TokenHashService } from '../../encryption/token-hash.service';
+import { licenseStub } from '../../license/license-stub.test-fixture';
 import { LicenseService } from '../../license/license.service';
 import { MetricsService } from '../../metrics/metrics.service';
 import { SessionService } from '../auth/session.service';
@@ -56,7 +58,11 @@ const SECOND_RESET_PASSWORD = 'Diff3rent-Hummingbird-9!plate';
 const TOO_SHORT_PASSWORD = 'a1!';
 
 /** One application stack (services and stores) on its own connection to the database. */
-function buildStack(db: DataSource, permissionsOf: (userId: number) => string[] = () => []) {
+function buildStack(
+  db: DataSource,
+  permissionsOf: (userId: number) => string[] = () => [],
+  license: LicenseService = createMock<LicenseService>(),
+) {
   const rbac = createMock<RbacService>({
     getEffectivePermissions: async (userId: number) => new Set<string>(permissionsOf(userId)),
     isLastAdministrator: async () => false,
@@ -70,7 +76,7 @@ function buildStack(db: DataSource, permissionsOf: (userId: number) => string[] 
     undefined,
     undefined,
     undefined,
-    createMock<LicenseService>(),
+    license,
     emailService,
     db,
     tokenHash,
@@ -116,6 +122,7 @@ function buildStack(db: DataSource, permissionsOf: (userId: number) => string[] 
     db.getRepository(TwoFactorUserState),
     db.getRepository(TwoFactorIdentityCheck),
   );
+  const recoveryNotices = createMock<RecoveryNoticesService>();
   const passwords = new UserPasswordService(
     users,
     auth,
@@ -123,7 +130,7 @@ function buildStack(db: DataSource, permissionsOf: (userId: number) => string[] 
     tokenHash,
     passwordPolicy,
     recoveryStore,
-    createMock<RecoveryNoticesService>(),
+    recoveryNotices,
     new MailRequestLimitService(),
     createMock<BruteForceProtectionService>({ runAccountAttempt: async (_userId, attempt) => attempt() }),
   );
@@ -137,7 +144,17 @@ function buildStack(db: DataSource, permissionsOf: (userId: number) => string[] 
     { record: jest.fn() },
     mailLimits,
   );
-  return { users, auth, passwords, emailService, passwordPolicy, registration, mailLimits };
+  return {
+    users,
+    auth,
+    passwords,
+    emailService,
+    passwordPolicy,
+    registration,
+    mailLimits,
+    recoveryStore,
+    recoveryNotices,
+  };
 }
 
 describe('single-use reset and verification tokens (integration)', () => {
@@ -306,6 +323,106 @@ describe('single-use reset and verification tokens (integration)', () => {
         passwordResetTokenExpiresAt: expiresAt,
         failedLoginAttempts: 1,
       });
+    });
+  });
+
+  describe('an SSO-linked account while the SSO module is missing', () => {
+    const DAY = 24 * 3_600_000;
+    const license = licenseStub();
+    let linked: ReturnType<typeof buildStack>;
+
+    beforeAll(() => {
+      linked = buildStack(source, undefined, license.service);
+    });
+    beforeEach(() => {
+      license.missing.clear();
+      license.failure = undefined;
+      jest.mocked(linked.emailService.sendPasswordResetEmail).mockClear();
+      jest.mocked(linked.recoveryNotices.passwordResetBlocked).mockClear();
+    });
+
+    /** Signs in through SSO only, as after linking. */
+    const createLinkedUser = async () => {
+      userCount++;
+      const user = await users.createOne({
+        username: `linked-${userCount}`,
+        email: `linked-${userCount}@example.test`,
+        externalIdentifier: null,
+      });
+      const provider = await source
+        .getRepository(SSOProvider)
+        .save({ name: `IdP ${userCount}`, type: SSOProviderType.OIDC });
+      await auth.addAuthenticationDetails(user.id, {
+        type: AuthenticationType.SSO,
+        details: { providerType: SSOProviderType.OIDC, providerId: provider.id, subject: `subject-${userCount}` },
+      });
+      return user;
+    };
+    /** "Forgot password?" up to the link of the email, or undefined when none was sent. */
+    const requestLink = async (user: Pick<User, 'id' | 'email'>) => {
+      await linked.passwords.requestPasswordReset(user.email);
+      await linked.passwords.mailRequests.settled();
+      return jest.mocked(linked.emailService.sendPasswordResetEmail).mock.calls.at(-1)?.[1];
+    };
+    const signsIn = (user: Pick<User, 'id' | 'email'>, password: string) =>
+      linked.auth.validateAuthenticationDetails(user.id, {
+        type: AuthenticationType.LOCAL_PASSWORD,
+        details: { password },
+      });
+
+    it('sets a password by email and signs in with it, until the module is back', async () => {
+      const user = await createLinkedUser();
+      expect(await requestLink(user)).toBeUndefined();
+
+      license.missing.add('sso');
+      const token = await requestLink(user);
+      await linked.passwords.changePasswordViaResetToken(user.id, { token, password: FIRST_RESET_PASSWORD });
+      expect(await signsIn(user, FIRST_RESET_PASSWORD)).toBe(true);
+
+      license.missing.clear();
+      await expect(signsIn(user, FIRST_RESET_PASSWORD)).rejects.toThrow('LOCAL_LOGIN_FOR_SSO_FORBIDDEN');
+      // The link was kept all along.
+      const credentials = await source.getRepository(AuthenticationDetail).findBy({ userId: user.id });
+      expect(credentials.map((credential) => credential.type).sort()).toEqual([
+        AuthenticationType.LOCAL_PASSWORD,
+        AuthenticationType.SSO,
+      ]);
+    });
+
+    it('opens nothing when the license check itself fails', async () => {
+      const user = await createLinkedUser();
+      license.missing.add('sso');
+      const token = await requestLink(user);
+      jest.mocked(linked.emailService.sendPasswordResetEmail).mockClear();
+      jest.spyOn(Logger.prototype, 'error').mockImplementation(() => undefined);
+      license.failure = new Error('database is away');
+
+      expect(await requestLink(user)).toBeUndefined();
+      await expect(
+        linked.passwords.changePasswordViaResetToken(user.id, { token, password: FIRST_RESET_PASSWORD }),
+      ).rejects.toThrow('database is away');
+
+      license.failure = undefined;
+      expect(await signsIn(user, FIRST_RESET_PASSWORD)).toBe(false);
+    });
+
+    it('still resets no password for 7 days after a two-factor recovery by an administrator', async () => {
+      const user = await createLinkedUser();
+      license.missing.add('sso');
+      const token = await requestLink(user);
+      jest.mocked(linked.emailService.sendPasswordResetEmail).mockClear();
+      await linked.recoveryStore.markAdminCodeIssued(user.id, new Date(Date.now() - 6 * DAY));
+
+      expect(await requestLink(user)).toBeUndefined();
+      expect(linked.recoveryNotices.passwordResetBlocked).toHaveBeenCalledTimes(1);
+      await expect(
+        linked.passwords.changePasswordViaResetToken(user.id, { token, password: FIRST_RESET_PASSWORD }),
+      ).rejects.toThrow('PasswordResetBlockedAfterTwoFactorRecovery');
+      expect(await signsIn(user, FIRST_RESET_PASSWORD)).toBe(false);
+
+      await linked.recoveryStore.markAdminCodeIssued(user.id, new Date(Date.now() - 8 * DAY));
+      await linked.passwords.changePasswordViaResetToken(user.id, { token, password: FIRST_RESET_PASSWORD });
+      expect(await signsIn(user, FIRST_RESET_PASSWORD)).toBe(true);
     });
   });
 

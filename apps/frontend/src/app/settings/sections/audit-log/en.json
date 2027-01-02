@@ -287,7 +287,8 @@
     "attractap.reader.secure_conversion_digests_burned": "Secure Boot keys burned into an Attractap",
     "attractap.reader.secure_conversion_failed": "Securing an Attractap failed",
     "attractap.reader.secure_conversion_interrupted": "Securing an Attractap interrupted",
-    "identity.user_sso_disconnected": "User disconnected from SSO"
+    "identity.user_sso_disconnected": "User disconnected from SSO",
+    "settings.license_module.changed": "Module switched"
   },
   "targets": {
     "resource": "Resource",
@@ -569,7 +570,9 @@
     "pinPhotos": "Photos after a wrong PIN",
     "happenedAt": "Happened",
     "before.pinPhotos": "Photos after a wrong PIN before",
-    "after.pinPhotos": "Photos after a wrong PIN after"
+    "after.pinPhotos": "Photos after a wrong PIN after",
+    "licenseModule": "Module",
+    "moduleSwitch": "State"
   },
   "fieldValues": {
     "twoFactorPolicy": {
@@ -676,6 +679,10 @@
       "not_chosen": "Not chosen yet",
       "yes": "Yes",
       "no": "No"
+    },
+    "moduleSwitch": {
+      "on": "Switched on",
+      "off": "Switched off"
     }
   },
   "eventType": "Event type",
@@ -734,7 +741,8 @@
     "metrics.toggles.db": "Database metrics",
     "metrics.toggles.external": "External service metrics",
     "metrics.toggles.sse": "Live update metrics",
-    "metrics.toggles.flow": "Resource flow metrics"
+    "metrics.toggles.flow": "Resource flow metrics",
+    "app.disabledLicenseModules": "Switched-off modules"
   },
   "clearDate": "Clear date",
   "pinPhotos": {

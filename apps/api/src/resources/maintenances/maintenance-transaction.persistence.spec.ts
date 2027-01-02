@@ -73,6 +73,7 @@ describe('Maintenance transaction coordination (PostgreSQL)', () => {
     evaluator = new MaintenanceScheduleEvaluatorService(
       store,
       {
+        isAvailable: async () => true,
         hasActiveMaintenance: (resourceId: number, context: TransactionScope) =>
           maintenanceStore.hasActive({ resourceId }, new Date(), context),
         createMaintenanceFromSchedule: async (

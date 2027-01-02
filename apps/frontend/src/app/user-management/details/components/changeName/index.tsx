@@ -1,6 +1,6 @@
 import { useChangeUserName, useGetOneUserById } from '@attraccess/react-query-client';
 import { useCallback } from 'react';
-import { isSsoLinkedUser } from '../../../../../components/userNameForm/isSsoLinkedUser';
+import { useIsSsoAccount } from '../../../../../components/userNameForm/useIsSsoAccount';
 import { UserNameFormView } from '../../../../../components/userNameForm/UserNameFormView';
 import { useUserNameForm } from '../../../../../components/userNameForm/useUserNameForm';
 
@@ -19,6 +19,8 @@ export function ChangeNameForm({ userId }: Readonly<Props>) {
     mutate({ path: { id: userId }, body });
   }, [mutate, userId, body]);
 
+  const isSsoManaged = useIsSsoAccount(user);
+
   return (
     <UserNameFormView
       firstName={firstName}
@@ -28,7 +30,7 @@ export function ChangeNameForm({ userId }: Readonly<Props>) {
       onSubmit={onSubmit}
       isLoading={isLoading}
       isPending={isPending}
-      isSsoManaged={isSsoLinkedUser(user)}
+      isSsoManaged={isSsoManaged}
       isAdminView
     />
   );

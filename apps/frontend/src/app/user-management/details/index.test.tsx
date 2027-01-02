@@ -497,6 +497,18 @@ it.each([true, false])('marks the provider as deleted only when the server says 
   expect(screen.queryByText('sso.providerDeleted') !== null).toBe(providerDeleted);
 });
 
+it.each([true, false])('treats a linked user as an ordinary one without the SSO module (wide: %s)', (wide) => {
+  linked();
+  state.wide = wide;
+  state.license = { valid: true, modules: ['attractap'] };
+  show();
+
+  expect(byCy('user-topic-sso')).toBeNull();
+  expect(screen.queryByText('password.sso')).toBeNull();
+  click(wide ? 'user-topic-password-action' : 'user-topic-password');
+  expect(screen.getByText('Password editor')).toBeTruthy();
+});
+
 it('disconnects after a confirmation when there are no roles to decide about', async () => {
   linked();
   show();

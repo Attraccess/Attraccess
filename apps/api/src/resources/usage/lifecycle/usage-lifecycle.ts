@@ -1,3 +1,5 @@
+import { isBillingLicensed } from '../../../billing/billing-license';
+import { LicenseService } from '../../../license/license.service';
 import type { AutoEndReason } from '../session-duration/session-duration.rules';
 import { ResourceFlowNodeType, isMeterBoundaryKind, isProjectChangeKind } from '@attraccess/application-models';
 import type {
@@ -162,9 +164,15 @@ export class UsageLifecycle {
     private readonly flowExecutorService: ResourceFlowsExecutorService,
     @Inject(DESIRED_STATE_STORE)
     private readonly deviceStates: Pick<DesiredStateStore, 'undoAttempt' | 'settleEnd'>,
+    private readonly licenseService: LicenseService,
     @Optional()
     private readonly metering?: ResourceMeteringService,
   ) {}
+
+  /** Resolve before opening a transaction: the license is read outside of it. */
+  isBillingAvailable(): Promise<boolean> {
+    return isBillingLicensed(this.licenseService);
+  }
 
   /**
    * Runs one short, atomic database phase of a session change. External effects (device commands, payments, mails)
@@ -208,14 +216,21 @@ export class UsageLifecycle {
     return (await this.metering?.findStartRefusals(resourceId)) ?? [];
   }
 
-  /** Attributes operating time, settles the meter and charges an ended session; returns the charge transaction id. */
+  /**
+   * Attributes operating time, settles the meter and charges an ended session; returns the charge transaction id.
+   * A session is charged only when billing is there now (`billing`) and was there at its start (it has a bill).
+   */
   async settleEndedSession(
     scope: TransactionScope,
     endedSession: UsageSessionWithParties,
     final: FinalCollection,
+    billing: boolean,
   ): Promise<number | undefined> {
     const operatingShare = await this.persistAttributedOperatingDuration(endedSession, scope);
-    await this.metering?.settleInTransaction(scope, endedSession.id, final);
+    const billed = billing && (await this.billingService.hasUsageBill(endedSession.id, scope));
+    if (!billed) await this.billingService.discardUsageBill(endedSession.id, scope);
+    await this.metering?.settleInTransaction(scope, endedSession.id, final, billed);
+    if (!billed) return undefined;
     const charge = operatingShare?.shared
       ? await this.billingService.chargeForResourceUsage(endedSession, scope, operatingShare)
       : await this.billingService.chargeForResourceUsage(endedSession, scope);
@@ -231,10 +246,11 @@ export class UsageLifecycle {
     usageId: number,
     end: SessionEnd,
     final: FinalCollection,
+    billing: boolean,
   ): Promise<EndedAndSettled | null> {
     if (!(await this.sessions.endSessionIfOpen(usageId, end, scope))) return null;
     const ended = await this.sessions.findSessionWithRelations(usageId, 'ended', scope);
-    return { ended, chargeTransactionId: await this.settleEndedSession(scope, ended, final) };
+    return { ended, chargeTransactionId: await this.settleEndedSession(scope, ended, final, billing) };
   }
 
   /** {@link endAndSettleIfOpen}, refused with `conflictMessage` when the usage had already ended. */
@@ -243,16 +259,23 @@ export class UsageLifecycle {
     usageId: number,
     end: SessionEnd,
     final: FinalCollection,
+    billing: boolean,
     conflictMessage: string,
   ): Promise<EndedAndSettled> {
-    const result = await this.endAndSettleIfOpen(scope, usageId, end, final);
+    const result = await this.endAndSettleIfOpen(scope, usageId, end, final, billing);
     if (!result) throw new ConflictException(conflictMessage);
     return result;
   }
 
   async applyLifecycleDrafts(context: TransactionScope, attempt: UsageLifecycleAttempt): Promise<void> {
     try {
-      await this.sessions.applyAttemptDrafts(attempt, context);
+      // Billing items of a session that has no bill (it started without billing) are dropped.
+      const billed = new Map<number, boolean>();
+      for (const { usageId } of attempt.billingItems) {
+        if (!billed.has(usageId)) billed.set(usageId, await this.billingService.hasUsageBill(usageId, context));
+      }
+      const billingItems = attempt.billingItems.filter((item) => billed.get(item.usageId));
+      await this.sessions.applyAttemptDrafts({ ...attempt, billingItems }, context);
     } catch (error) {
       if (error instanceof MissingBillingTransactionError || error instanceof FormImageUnavailableError) {
         throw new ConflictException(error.message);

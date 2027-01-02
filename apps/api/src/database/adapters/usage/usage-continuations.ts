@@ -38,6 +38,7 @@ export async function createContinuation(
       creditsPerUsage: previous.creditsPerUsage,
       billingFactor: previous.billingFactor,
       meterRates: previous.meterRates,
+      ...draft.pricing,
       supervisorUserId: previous.supervisorUserId,
       autoEndAt: previous.autoEndAt,
       maxAutoEndAt: previous.maxAutoEndAt,

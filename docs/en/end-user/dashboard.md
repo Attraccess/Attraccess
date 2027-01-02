@@ -39,6 +39,7 @@ Every change is saved at once. **Done** brings you back to the normal view.
 - Select the title of a tile to open its page
 - A large machine tile has the same buttons as the page of the machine: you can start and end your session right there
 - A tile that says **No longer accessible** belongs to something you may not use any more. Remove it with **Remove from dashboard**, or leave it: it comes back when you get access again
+- If an administrator switches a part of Attraccess off, for example billing, its tiles disappear. They come back in their place when it is switched on again
 
 ## Widgets
 

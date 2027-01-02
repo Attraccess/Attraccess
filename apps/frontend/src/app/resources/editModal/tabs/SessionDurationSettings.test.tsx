@@ -3,7 +3,15 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { SessionDurationSettings } from './SessionDurationSettings';
 
-afterEach(cleanup);
+const license = vi.hoisted(() => ({ attractap: 'licensed' }));
+vi.mock('../../../../components/licenseRefusal/useModuleLicense', () => ({
+  useModuleLicense: () => ({ status: license.attractap, refusal: null }),
+}));
+
+afterEach(() => {
+  cleanup();
+  license.attractap = 'licensed';
+});
 
 describe('SessionDurationSettings', () => {
   it('stores hours and minutes as the maximum in minutes', () => {
@@ -43,6 +51,23 @@ describe('SessionDurationSettings', () => {
       />,
     );
     expect(screen.queryByLabelText(/Default estimate/)).not.toBeInTheDocument();
+  });
+
+  it('hides the default estimate without Attractaps and keeps the stored value', () => {
+    license.attractap = 'missing';
+    const setField = vi.fn();
+    render(
+      <SessionDurationSettings
+        formData={{
+          requireSessionDurationEstimate: true,
+          maxSessionDurationMinutes: null,
+          defaultSessionDurationEstimateMinutes: 45,
+        }}
+        setField={setField}
+      />,
+    );
+    expect(screen.queryByLabelText(/Default estimate/)).not.toBeInTheDocument();
+    expect(setField).not.toHaveBeenCalled();
   });
 
   it('does not turn a negative value into "no limit"', () => {

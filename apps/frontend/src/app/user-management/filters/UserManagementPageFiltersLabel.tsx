@@ -10,7 +10,6 @@ import en from '../en.json';
 import de from '../de.json';
 import { MultiValueFilter } from './MultiValueFilter';
 import { SingleValueFilter } from './SingleValueFilter';
-import { FILTER_KEYS } from './useUserManagementFilters';
 import type { FilterKey, MultiValueCondition, UserManagementFilters } from './types';
 
 interface UserManagementPageFiltersLabelProps {
@@ -19,6 +18,7 @@ interface UserManagementPageFiltersLabelProps {
 
 export function UserManagementPageFiltersLabel({ filters }: UserManagementPageFiltersLabelProps) {
   const {
+    filterKeys,
     activeFilters,
     replaceFilter,
     roleExcludes,
@@ -94,10 +94,12 @@ export function UserManagementPageFiltersLabel({ filters }: UserManagementPageFi
             aria-label={t('filters.category')}
             value={filter}
             onChange={(value) => replaceFilter(filter, value as FilterKey)}
-            items={FILTER_KEYS.filter((key) => key === filter || !activeFilters.includes(key)).map((key) => ({
-              key,
-              label: t(`filters.${key}`),
-            }))}
+            items={filterKeys
+              .filter((key) => key === filter || !activeFilters.includes(key))
+              .map((key) => ({
+                key,
+                label: t(`filters.${key}`),
+              }))}
           />
           {filter === 'role' ? (
             <>
@@ -205,7 +207,7 @@ export function UserManagementPageFiltersLabel({ filters }: UserManagementPageFi
           />
         </div>
       ))}
-      {activeFilters.length < FILTER_KEYS.length ? (
+      {activeFilters.length < filterKeys.length ? (
         <Dropdown>
           {/* DropdownTrigger renders the button itself; a Button inside it nested <button>s (ATT-1331).
             HeroUI's .dropdown__trigger sets display:inline-block, so re-assert the centering as utilities. */}
@@ -222,11 +224,13 @@ export function UserManagementPageFiltersLabel({ filters }: UserManagementPageFi
           </DropdownTrigger>
           <DropdownPopover>
             <DropdownMenu aria-label={t('filters.add')}>
-              {FILTER_KEYS.filter((filter) => !activeFilters.includes(filter)).map((filter) => (
-                <DropdownItem key={filter} id={filter} onPress={() => addFilter(filter)}>
-                  {t(`filters.${filter}`)}
-                </DropdownItem>
-              ))}
+              {filterKeys
+                .filter((filter) => !activeFilters.includes(filter))
+                .map((filter) => (
+                  <DropdownItem key={filter} id={filter} onPress={() => addFilter(filter)}>
+                    {t(`filters.${filter}`)}
+                  </DropdownItem>
+                ))}
             </DropdownMenu>
           </DropdownPopover>
         </Dropdown>

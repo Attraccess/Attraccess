@@ -155,6 +155,9 @@ export interface BillingLedgerStore {
   /** The usage's transaction in any status, with its items. */
   findUsageTransaction(usageId: number, context?: BillingTransactionContext): Promise<BillingTransactionRecord | null>;
 
+  /** Whether the usage has a transaction in any status; neither locks it nor loads its items. */
+  hasUsageTransaction(usageId: number, context?: BillingTransactionContext): Promise<boolean>;
+
   /** Writes one transaction. With `audit`, the audit row is recorded inside the same transaction. */
   insertTransaction(
     input: NewBillingTransaction,

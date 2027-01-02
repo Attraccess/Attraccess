@@ -7,7 +7,7 @@ Behalten Sie im Blick, was Pflege braucht: Sperren Sie eine Maschine sofort, pla
 ![Der Tab Wartung: die wichtigsten Zahlen, eine offene Anfrage mit den Schaltflächen Wartung starten und Ablehnen und die anstehende Wartung](../../_media/app/de/resources-maintenance.webp)
 
 > [!NOTE]
-> Alles auf dieser Seite benötigt das Modul **maintenance** in Ihrer Lizenz.
+> Alles auf dieser Seite benötigt das Modul **Wartung** (`maintenance`) in Ihrer Lizenz. Solange das Modul fehlt oder [ausgeschaltet](settings/overview.md#module) ist, blockiert Wartung nichts und wird nirgends angezeigt. Die Einträge bleiben erhalten und gelten wieder, wenn das Modul zurückkommt.
 
 Während einer Wartung kann niemand eine Sitzung starten, außer den Personen, die die Wartung verwalten dürfen. Sie können die Maschine weiter nutzen, um sie zu reparieren und zu testen. Eine bereits laufende Sitzung geht weiter.
 

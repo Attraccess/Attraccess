@@ -3,6 +3,7 @@ import { Permission, RoleWithUsageDto } from '@attraccess/react-query-client';
 import { useTranslations } from '@attraccess/plugins-frontend-ui';
 import { Button, Disclosure } from '@heroui/react';
 import { CheckIcon, ChevronRightIcon, XIcon } from 'lucide-react';
+import { useShownPermissions } from '../../../../../components/permissionPicker/useShownPermissions';
 import { groupPermissionsByCategory } from '../../../../../components/permissionPicker/groupPermissionsByCategory';
 import { useRbacCatalogTranslations } from '../../../../../hooks/useRbacCatalogTranslations';
 import en from './en.json';
@@ -16,17 +17,21 @@ interface RolePermissionsOverviewProps {
   isEditable: boolean;
 }
 
-/** What the switched-on roles allow together: every permission by category, with the roles that give it. */
+/** What the switched-on roles allow together: every permission by category, with the roles that give it. Without those
+ * of missing modules. */
 export function RolePermissionsOverview({ permissions, roles, isEditable }: Readonly<RolePermissionsOverviewProps>) {
   const { t } = useTranslations({ en, de });
   const { permissionLabel, permissionCategory, roleName } = useRbacCatalogTranslations();
+  const isShown = useShownPermissions();
 
   const categories = useMemo(() => {
     const grouped = groupPermissionsByCategory(
-      permissions.map((permission) => ({ ...permission, category: permission.category || '' })),
+      permissions
+        .filter((permission) => isShown(permission.key))
+        .map((permission) => ({ ...permission, category: permission.category || '' })),
     );
     return [...grouped.filter(({ category }) => category), ...grouped.filter(({ category }) => !category)];
-  }, [permissions]);
+  }, [permissions, isShown]);
 
   const grantedBy = (key: string) =>
     roles.filter((role) => role.rolePermissions?.some((rp) => rp.permissionKey === key)).map(roleName);

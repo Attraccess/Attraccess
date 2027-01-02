@@ -1,4 +1,5 @@
 import { EventEmitter2 } from '@nestjs/event-emitter';
+import { licenseStub } from '../../license/license-stub.test-fixture';
 import type { CronTimer } from '../../metrics/instrumentation/cron/cron.helper';
 import { ResourceMaintenanceChangedEvent } from './events/resource-maintenance-changed.event';
 import { ResourceMaintenanceStartedEvent } from './events/resource-maintenance-started.event';
@@ -12,6 +13,7 @@ describe('MaintenanceStartWatcherService', () => {
   let events: EventEmitter2;
   let emitted: Array<{ name: string; event: unknown }>;
   let watcher: MaintenanceStartWatcherService;
+  let license: ReturnType<typeof licenseStub>;
 
   beforeEach(() => {
     jest.useFakeTimers({ now: boot });
@@ -20,7 +22,13 @@ describe('MaintenanceStartWatcherService', () => {
     emitted = [];
     events.onAny((name, event) => emitted.push({ name: String(name), event }));
     const cronTimer = { time: (_name: string, fn: () => Promise<unknown>) => fn() } as unknown as CronTimer;
-    watcher = new MaintenanceStartWatcherService(store as unknown as ResourceMaintenanceStore, events, cronTimer);
+    license = licenseStub();
+    watcher = new MaintenanceStartWatcherService(
+      store as unknown as ResourceMaintenanceStore,
+      events,
+      cronTimer,
+      license.service,
+    );
   });
   afterEach(() => jest.useRealTimers());
 
@@ -61,6 +69,35 @@ describe('MaintenanceStartWatcherService', () => {
     await watcher.run();
 
     expect(store.resourceIdsStartedBetween).toHaveBeenNthCalledWith(2, boot, minute(2));
+  });
+
+  it('announces no start while the maintenance module is missing, also not later', async () => {
+    license.missing.add('maintenance');
+    store.resourceIdsStartedBetween.mockResolvedValueOnce([3]);
+    await watcher.tick(minute(1));
+    expect(emitted).toEqual([]);
+
+    license.missing.clear();
+    await watcher.tick(minute(2));
+    expect(store.resourceIdsStartedBetween).toHaveBeenNthCalledWith(2, minute(1), minute(2));
+    expect(emitted).toEqual([]);
+  });
+
+  it('keeps the window when the license check fails, so the next run still announces the start', async () => {
+    store.resourceIdsStartedBetween.mockResolvedValue([3]);
+    license.failure = new Error('db down');
+    jest.setSystemTime(minute(1));
+    await watcher.run();
+    expect(emitted).toEqual([]);
+
+    license.failure = undefined;
+    jest.setSystemTime(minute(2));
+    await watcher.run();
+
+    expect(store.resourceIdsStartedBetween).toHaveBeenNthCalledWith(2, boot, minute(2));
+    expect(emitted).toEqual([
+      { name: ResourceMaintenanceStartedEvent.EVENT_NAME, event: new ResourceMaintenanceStartedEvent([3]) },
+    ]);
   });
 
   it('skips a run while the previous one is still reading', async () => {

@@ -30,7 +30,7 @@ function reports(
   jest.spyOn(PluginService, 'getPlugins').mockReturnValue([{ name: 'wago', version: '1.2.3' }] as never);
   const service = new TelemetryReportService(
     { readFacts },
-    { getLicenseData: async () => license } as never,
+    { getGrantedLicenseData: async () => license } as never,
     { getDefaultLanguage: async () => 'de' } as never,
   );
   return { service, readFacts };

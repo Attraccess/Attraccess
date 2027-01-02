@@ -85,6 +85,9 @@
     "description": "Session starts by weekday and hour. The stronger the color, the more sessions."
   },
   "helpers": {
+    "emptyWithoutMaintenance": "No introductions or supervised sessions in this time range",
+    "descriptionWithoutMaintenance": "Who gave introductions or supervised sessions.",
+    "ownDescriptionWithoutMaintenance": "Introductions given and sessions supervised.",
     "title": "Engagement",
     "empty": "No introductions, supervised sessions or maintenances in this time range",
     "description": "Who gave introductions, supervised sessions or finished maintenances.",

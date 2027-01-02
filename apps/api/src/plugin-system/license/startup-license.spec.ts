@@ -83,6 +83,17 @@ describe('evaluateStartupLicense', () => {
     });
   });
 
+  it('applies the module switches on a cold start', async () => {
+    await seed(NON_PROFIT_LICENSE_KEY);
+    await store().setPlainSetting(APP_PARENT, APP_KEYS.disabledLicenseModules, JSON.stringify(['sso']));
+
+    const snapshot = await evaluate();
+
+    expect(snapshot).toMatchObject({ valid: true, disabledModules: ['sso'] });
+    expect(snapshot?.modules).not.toContain('sso');
+    expect(snapshot?.modules).toContain('billing');
+  });
+
   it('counts the keys of the license server too, before the Nest container exists', async () => {
     await store().setSecretSetting(
       APP_PARENT,

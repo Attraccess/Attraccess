@@ -7,8 +7,8 @@ import { SettingsService } from '../settings/settings.service';
 export const LICENSE_KEY_CHANGED_MESSAGE = 'license.keys-changed';
 
 /**
- * Tells the other API nodes when license keys were stored here, manual or managed: each of them drops its cached keys
- * and emits {@link LICENSE_KEY_CHANGED_EVENT} itself (origin `remote`), so its plugin license gates, its SCADA feeds and
+ * Tells the other API nodes when license keys (manual or managed) or module switches were stored here: each of them
+ * drops what it cached of them and emits {@link LICENSE_KEY_CHANGED_EVENT} itself (origin `remote`), so its plugin license gates, its SCADA feeds and
  * its expiry timer follow at once instead of at its next restart. A relayed change is never relayed again, and an expiry
  * is not relayed at all: every node notices it on its own.
  */

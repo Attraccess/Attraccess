@@ -4,6 +4,8 @@ import { useCallback, useMemo, useSyncExternalStore } from 'react';
 import { ResourceFlowNodeSchemaDto } from '@attraccess/react-query-client';
 import { FlowOwner, schemaSupportsOwner, useFlowNodeSchemasQuery } from '../flowOwner';
 import { DOMAIN_ORDER, nodeTypeDomain } from './domains';
+import { useLicensedModules } from '../../../../../components/licenseRefusal/useLicensedModules';
+import { nodeTypeModule } from './nodeTypeModule';
 
 export type Direction = 'down' | 'up' | 'both';
 
@@ -14,6 +16,8 @@ export interface CatalogNode {
 
 export interface CatalogGroup {
   domain: string;
+  /** Translation key of the title of a core domain; plugin domains name themselves. */
+  labelKey: string;
   nodes: CatalogNode[];
 }
 
@@ -124,27 +128,34 @@ function useExpandedSnapshot(domains: string[]): string {
 
 export function useNodeCatalog({ owner }: UseNodeCatalogArgs): UseNodeCatalogResult {
   const { data: schemas, isLoading, isError } = useFlowNodeSchemasQuery(owner);
+  const { isModuleLicensed } = useLicensedModules();
 
   const groups = useMemo<CatalogGroup[]>(() => {
     const byDomain = new Map<string, CatalogNode[]>();
     for (const schema of schemas ?? []) {
       if (!schemaSupportsOwner(schema, owner)) continue;
+      const module = nodeTypeModule(schema.type);
+      if (module && !isModuleLicensed(module)) continue;
       const domain = nodeTypeDomain(schema.type);
       const list = byDomain.get(domain) ?? [];
       list.push({ schema, direction: getDirection(schema) });
       byDomain.set(domain, list);
     }
     // Static core domains first (in declared order), then plugin domains sorted alphabetically.
+    // Without billing only the metering nodes are left in that domain, and they are not about money.
+    const labelKey = (d: string) =>
+      d === 'billing' && !isModuleLicensed('billing') ? 'domains.metering' : `domains.${d}`;
     const staticGroups = DOMAIN_ORDER.filter((d) => byDomain.has(d)).map((d) => ({
       domain: d,
+      labelKey: labelKey(d),
       nodes: byDomain.get(d) ?? [],
     }));
     const pluginDomains = Array.from(byDomain.keys())
       .filter((d) => d.startsWith('plugin.'))
       .sort();
-    const pluginGroups = pluginDomains.map((d) => ({ domain: d, nodes: byDomain.get(d) ?? [] }));
+    const pluginGroups = pluginDomains.map((d) => ({ domain: d, labelKey: labelKey(d), nodes: byDomain.get(d) ?? [] }));
     return [...staticGroups, ...pluginGroups];
-  }, [schemas, owner]);
+  }, [schemas, owner, isModuleLicensed]);
 
   const allDomains = useMemo(() => groups.map((g) => g.domain), [groups]);
   if (schemas !== undefined) migrateExpandedDomains(allDomains);

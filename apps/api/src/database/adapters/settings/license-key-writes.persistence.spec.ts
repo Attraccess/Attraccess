@@ -1,9 +1,11 @@
 // License key changes from several API nodes against one real PostgreSQL database: none may lose another's key.
 import { ConfigService } from '@nestjs/config';
+import { EventEmitter2 } from '@nestjs/event-emitter';
 import { DataSource } from 'typeorm';
 import { Setting } from '@attraccess/database-entities';
 import { EncryptionService } from '../../../encryption/encryption.service';
-import { APP_KEYS, APP_PARENT } from '../../../settings/constants';
+import { LicenseKeyChangeRelay } from '../../../license/license-key-change-relay';
+import { APP_KEYS, APP_PARENT, LICENSE_KEY_CHANGED_EVENT } from '../../../settings/constants';
 import { SettingsService } from '../../../settings/settings.service';
 import { SettingsStoreService } from '../../../settings/settings-store.service';
 import { TransactionHandles } from '../common/transaction-handles';
@@ -95,5 +97,60 @@ describe('license key writes on real PostgreSQL', () => {
 
     expect(await stored()).toEqual(['legacy-key', 'key-1']);
     expect(await first.getRepository(Setting).findOneBy({ parent: APP_PARENT, key: APP_KEYS.licenseKey })).toBeNull();
+  });
+
+  describe('module switches', () => {
+    const switchedOff = () => nodeOn(first).getDisabledLicenseModules();
+
+    it('keeps every switch when two nodes switch modules at the same time', async () => {
+      const a = nodeOn(first);
+      const b = nodeOn(second);
+      const modules = ['attractap', 'billing', 'maintenance', 'scada', 'sso', 'wago'];
+      for (const enabled of [false, true]) {
+        for (let index = 0; index < modules.length; index += 2) {
+          await Promise.all([
+            a.setLicenseModuleEnabled(modules[index], enabled),
+            b.setLicenseModuleEnabled(modules[index + 1], enabled),
+          ]);
+        }
+        expect(await switchedOff()).toEqual(enabled ? [] : modules);
+      }
+    });
+
+    it('tells only one of two nodes that switch the same module off that it was on', async () => {
+      const results = await Promise.all([
+        nodeOn(first).setLicenseModuleEnabled('billing', false),
+        nodeOn(second).setLicenseModuleEnabled('billing', false),
+      ]);
+      expect(results.sort()).toEqual([false, true]);
+    });
+
+    it('reaches a node that cached the switches once the relay makes it forget them', async () => {
+      const a = nodeOn(first);
+      const b = nodeOn(second);
+      const handlers: Array<() => void> = [];
+      const clusterOf = (onBroadcast: () => void) =>
+        ({
+          enabled: true,
+          bus: { on: (_type: string, handler: () => void) => handlers.push(handler), broadcast: onBroadcast },
+        }) as never;
+      const events = new EventEmitter2();
+      const relayed = jest.fn();
+      events.on(LICENSE_KEY_CHANGED_EVENT, relayed);
+      new LicenseKeyChangeRelay(events, b, clusterOf(jest.fn())).onModuleInit();
+      const sender = new LicenseKeyChangeRelay(
+        new EventEmitter2(),
+        a,
+        clusterOf(() => handlers.forEach((handler) => handler())),
+      );
+      expect(await b.getDisabledLicenseModules()).toEqual([]);
+
+      await a.setLicenseModuleEnabled('sso', false);
+      expect(await b.getDisabledLicenseModules()).toEqual([]);
+      sender.onLicenseKeyChanged('stored');
+
+      expect(relayed).toHaveBeenCalledWith('remote');
+      expect(await b.getDisabledLicenseModules()).toEqual(['sso']);
+    });
   });
 });

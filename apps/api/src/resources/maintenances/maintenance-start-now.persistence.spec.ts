@@ -5,6 +5,7 @@ import { MaintenanceRequestStatus, ResourceType } from '@attraccess/application-
 import { TypeOrmMaintenanceRequestStore } from '../../database/adapters/resources/maintenance-request-store.adapter';
 import { TypeOrmResourceMaintenanceStore } from '../../database/adapters/resources/maintenance-store.adapter';
 import { unitOfWorkFor } from '../../database/adapters/shared-unit-of-work';
+import { licenseStub } from '../../license/license-stub.test-fixture';
 import { closeTestDataSource, createTestDataSource } from '../../test-utils/test-database';
 import { ResolveMaintenanceRequestAction } from './dtos/resolve-maintenance-request.dto';
 import { MaintenanceAlreadyActiveError } from './errors/maintenance-already-active.error';
@@ -37,6 +38,7 @@ describe('Starting a maintenance now (PostgreSQL)', () => {
       { resourceMaintenanceTotal: { inc: jest.fn() } } as never,
       {} as never,
       unitOfWork,
+      licenseStub().service,
     );
     requests = new MaintenanceRequestService(
       new TypeOrmMaintenanceRequestStore(source, unitOfWork),

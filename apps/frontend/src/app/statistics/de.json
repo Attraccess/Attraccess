@@ -85,6 +85,9 @@
     "description": "Beginn der Sitzungen nach Wochentag und Uhrzeit. Je kräftiger die Farbe, desto mehr Sitzungen."
   },
   "helpers": {
+    "emptyWithoutMaintenance": "Keine Einweisungen oder beaufsichtigten Sitzungen in diesem Zeitraum",
+    "descriptionWithoutMaintenance": "Wer Einweisungen gegeben oder Sitzungen beaufsichtigt hat.",
+    "ownDescriptionWithoutMaintenance": "Gegebene Einweisungen und beaufsichtigte Sitzungen.",
     "title": "Engagement",
     "empty": "Keine Einweisungen, beaufsichtigten Sitzungen oder Wartungen in diesem Zeitraum",
     "description": "Wer Einweisungen gegeben, Sitzungen beaufsichtigt oder Wartungen erledigt hat.",

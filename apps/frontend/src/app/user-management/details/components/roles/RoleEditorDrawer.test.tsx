@@ -74,6 +74,8 @@ const access = vi.hoisted(() => ({
   /** Permissions the viewer does not have. */
   missing: [] as string[],
   permissions: [] as Record<string, unknown>[],
+  /** Permissions whose license module is missing. */
+  ofMissingModules: [] as string[],
   /** How often the roles or the assignments were asked for. */
   requests: 0,
   rolesFailures: 0,
@@ -84,6 +86,14 @@ const access = vi.hoisted(() => ({
 }));
 vi.mock('../../../../../hooks/useAuth', () => ({
   useAuth: () => ({ user: { id: access.me }, hasPermissionKey: (key: string) => !access.missing.includes(key) }),
+}));
+
+vi.mock('../../../../../components/licenseRefusal/useModuleLicense', () => ({
+  useModuleLicense: () => ({ status: 'licensed', refusal: null }),
+}));
+
+vi.mock('../../../../../components/permissionPicker/useShownPermissions', () => ({
+  useShownPermissions: () => (key: string) => !access.ofMissingModules.includes(key),
 }));
 
 // Translations are NOT mocked: the component's labels come from the real RBAC catalog
@@ -177,6 +187,7 @@ describe('RoleEditorDrawer', () => {
       me: 99,
       missing: [],
       permissions: [],
+      ofMissingModules: [],
       requests: 0,
       rolesFailures: 0,
       assignmentFailures: 0,
@@ -244,6 +255,19 @@ describe('RoleEditorDrawer', () => {
       resourceManager.rolePermissions = [];
       billing.rolePermissions = [];
     }
+  });
+
+  it('neither lists nor counts permissions of missing modules', async () => {
+    access.permissions = [
+      { key: 'users.read', label: 'View users', description: '', category: 'users' },
+      { key: 'users.rfid-cards.manage', label: 'Manage cards', description: '', category: 'users' },
+      { key: 'billing.read', label: 'View billing', description: '', category: 'billing' },
+    ];
+    access.ofMissingModules = ['users.rfid-cards.manage', 'billing.read'];
+    render(<RoleEditorDrawer onClose={closeMock} user={{ id: 7 } as User} />, { wrapper: TestWrapper });
+
+    expect(await screen.findByRole('button', { name: /0 of 1/ })).toBeInTheDocument();
+    expect(screen.getAllByRole('button', { name: /\d of \d/ })).toHaveLength(1);
   });
 
   it('keeps a held role the viewer could not give, and never takes it away on save', async () => {

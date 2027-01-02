@@ -8,6 +8,7 @@ import {
 } from '@attraccess/react-query-client';
 import en from './switchProject/en.json';
 import de from './switchProject/de.json';
+import { useModuleLicense } from '../../../../../components/licenseRefusal/useModuleLicense';
 
 interface ProjectChangeModeFieldProps {
   resourceId: number;
@@ -40,12 +41,19 @@ export function ProjectChangeModeField({
   const { t } = useTranslations({ en, de }, { escapeValues: false });
   const formatDate = useDateTimeFormatter({ showTime: false });
   const formatTime = useDateTimeFormatter({ showDate: false });
-  const { data: billing } = useGetResourceBillingConfiguration({ path: { resourceId } });
-  const chargesNewSession = billing?.configuration.projectSwitchCharging === ProjectSwitchCharging.NEW_SESSION;
+  const hasBilling = useModuleLicense('billing').status === 'licensed';
+  const { data: billing } = useGetResourceBillingConfiguration({ path: { resourceId } }, undefined, {
+    enabled: hasBilling,
+  });
+  const chargesNewSession =
+    hasBilling && billing?.configuration.projectSwitchCharging === ProjectSwitchCharging.NEW_SESSION;
 
   // "No project" has a sentence of its own; before a choice the texts speak of "the new project".
   const toProject = targetProjectName === null ? 'noProject' : 'project';
   const target = targetProjectName ?? t('mode.newProject');
+  // Without billing, a split bills nothing.
+  const splitTexts = hasBilling ? 'split' : 'splitUnbilled';
+  const splitUnassignedTexts = hasBilling ? 'splitUnassigned' : 'splitUnassignedUnbilled';
   const descriptions: Record<ProjectChangeMode, string> = {
     [ProjectChangeMode.WHOLE_SESSION]: t(`mode.descriptions.${wholeSessionText(usage)}.${toProject}`, {
       target,
@@ -55,8 +63,8 @@ export function ProjectChangeModeField({
     }),
     // A session without a project cannot be moved to "No project", so that sentence does not exist.
     [ProjectChangeMode.SPLIT]: usage.project
-      ? t(`mode.descriptions.split.${toProject}`, { project: usage.project.name, target })
-      : t('mode.descriptions.splitUnassigned.project', { target }),
+      ? t(`mode.descriptions.${splitTexts}.${toProject}`, { project: usage.project.name, target })
+      : t(`mode.descriptions.${splitUnassignedTexts}.project`, { target }),
   };
 
   return (

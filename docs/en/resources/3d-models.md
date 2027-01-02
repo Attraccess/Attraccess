@@ -8,7 +8,7 @@ Attraccess creates two useful parts for your 3D printer: a labeled key fob for R
 
 ## RFID Keychain Card
 
-A tag of 60 × 40 × 2 mm with a hole for a key ring and a pocket for a round 25 mm RFID sticker.
+A tag of 60 × 40 × 2 mm with a hole for a key ring and a pocket for a round 25 mm RFID sticker. It is only offered while the Attractap module is in use.
 
 1. Enter a **Label**, for example a name. Long labels shrink to fit.
 2. Choose a **Format**. **3MF** already contains both colors.

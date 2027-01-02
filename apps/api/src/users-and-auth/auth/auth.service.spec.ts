@@ -190,6 +190,21 @@ describe('AuthService', () => {
     expect(bcrypt.compare).not.toHaveBeenCalled();
   });
 
+  it('refuses the sign-in of an SSO-linked user when the license check behind it fails', async () => {
+    jest.spyOn(fixture.usersService, 'findByLoginIdentifier').mockResolvedValue(accountOf());
+    fixture.credentials.findLocalPasswordHash.mockResolvedValue('hashed-password');
+    (bcrypt.compare as jest.Mock).mockResolvedValue(true);
+    jest.spyOn(fixture.usersService, 'isSSOUser').mockRejectedValue(new Error('database down'));
+
+    await expect(
+      fixture.authService.getUserByLoginIdentifierAndAuthenticationDetails('testuser', {
+        type: AuthenticationType.LOCAL_PASSWORD,
+        details: { password: 'right' },
+      }),
+    ).rejects.toThrow('database down');
+    expect(bcrypt.compare).not.toHaveBeenCalled();
+  });
+
   it('should not authenticate a non-existent user', async () => {
     jest.spyOn(fixture.usersService, 'findByLoginIdentifier').mockResolvedValue(null);
 
@@ -377,6 +392,14 @@ describe('AuthService', () => {
         ForbiddenException,
       );
       expect(fixture.credentials.replaceLocalPassword).not.toHaveBeenCalled();
+    });
+
+    it('changes nothing when the license check behind the SSO link fails', async () => {
+      jest.spyOn(fixture.usersService, 'isSSOUser').mockRejectedValue(new Error('database down'));
+
+      await expect(fixture.authService.changePassword(recipient, 'new-secret')).rejects.toThrow('database down');
+      expect(fixture.credentials.replaceLocalPassword).not.toHaveBeenCalled();
+      expect(fixture.sessionService.revokeAllUserSessions).not.toHaveBeenCalled();
     });
   });
 
