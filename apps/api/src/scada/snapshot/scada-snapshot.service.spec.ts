@@ -1,5 +1,6 @@
 import { Logger } from '@nestjs/common';
 import type { ScadaPluginDataRecord } from '@attraccess/application-models';
+import { licenseStub } from '../../license/license-stub.test-fixture';
 import { ScadaSnapshotService } from './scada-snapshot.service';
 import { options, resourceRow } from './resource-metrics.test-fixture';
 import type { ScadaReaderRow, ScadaResourceRow, ScadaSnapshotStore } from './scada-snapshot-store.port';
@@ -49,6 +50,7 @@ function setUp(
     userNames: jest.fn(async () => new Map()),
   } satisfies ScadaSnapshotStore;
   const plugins = world.plugins ?? [];
+  const license = licenseStub();
   const service = new ScadaSnapshotService(
     store,
     { list: async () => [], totals: async () => ({ granted: 0, denied: 0 }) } as never,
@@ -61,8 +63,9 @@ function setUp(
     { presence: { holders: async () => [] } } as never,
     { getUrl: async () => 'https://attraccess.example' } as never,
     { get: () => ({ VERSION: '1.0.0' }) } as never,
+    license.service,
   );
-  return { source: service.source(settings), store };
+  return { source: service.source(settings), store, license };
 }
 
 describe('ScadaSnapshotService', () => {
@@ -159,5 +162,39 @@ describe('ScadaSnapshotService', () => {
 
     expect([...snapshot.devices.keys()]).toEqual(['plugin-wago-cc100-7']);
     expect(warn).not.toHaveBeenCalled();
+  });
+
+  describe('maintenance', () => {
+    const maintained = () =>
+      resourceRow({
+        id: 1,
+        maintenance: { reason: 'Broken belt', since: new Date('2026-01-01T10:00:00Z'), scheduled: true },
+        openMaintenanceRequests: 2,
+      });
+    const metrics = async ({ source }: ReturnType<typeof setUp>) => {
+      const resource = (await source.partial({ ...emptyDirty(), resourceIds: new Set([1]) })).devices.get('resource-1');
+      const names = ['State/InMaintenance', 'Maintenance/Active', 'Maintenance/Reason', 'Maintenance/OpenRequests'];
+      return names.map((name) => resource?.get(name)?.value);
+    };
+
+    it('is published while the module is there, hidden while it is missing, and back afterwards', async () => {
+      // The row is read anew each time, as from the database.
+      const world = setUp({ rows: [] });
+      world.store.resources.mockImplementation(async () => [maintained()]);
+      const shown = [true, true, 'Broken belt', 2];
+      expect(await metrics(world)).toEqual(shown);
+
+      world.license.missing.add('maintenance');
+      expect(await metrics(world)).toEqual([false, false, '', 0]);
+
+      world.license.missing.clear();
+      expect(await metrics(world)).toEqual(shown);
+    });
+
+    it('fails the snapshot instead of hiding it when the license check itself fails', async () => {
+      const world = setUp({ rows: [maintained()] });
+      world.license.failure = new Error('database is away');
+      await expect(world.source.full()).rejects.toThrow('database is away');
+    });
   });
 });

@@ -4,6 +4,7 @@ import { Chip, Tooltip, TooltipContent, TooltipTrigger } from '@heroui/react';
 import { Permission, RoleWithUsageDto } from '@attraccess/react-query-client';
 import { Button, useTranslations } from '@attraccess/plugins-frontend-ui';
 import { useRbacCatalogTranslations } from '../../../../hooks/useRbacCatalogTranslations';
+import { useShownPermissions } from '../../../../components/permissionPicker/useShownPermissions';
 import en from './en.json';
 import de from './de.json';
 
@@ -17,6 +18,9 @@ interface RolePermissionsCellProps {
 export function RolePermissionsCell({ role, permissions, onEdit }: Readonly<RolePermissionsCellProps>) {
   const { t } = useTranslations({ en, de });
   const { permissionLabel, roleName } = useRbacCatalogTranslations();
+  const isShown = useShownPermissions();
+  // A role keeps the permissions of a missing module, they are just not counted or named.
+  const rolePermissions = (role.rolePermissions ?? []).filter(({ permissionKey }) => isShown(permissionKey));
   return (
     <Tooltip>
       <TooltipTrigger>
@@ -29,15 +33,15 @@ export function RolePermissionsCell({ role, permissions, onEdit }: Readonly<Role
           data-cy={`roles-table-permissions-${role.key}`}
         >
           <Chip size="sm" variant="secondary" className="pointer-events-none min-h-6 min-w-6">
-            {role.rolePermissions?.length ?? 0}
+            {rolePermissions.length}
           </Chip>
         </Button>
       </TooltipTrigger>
       <TooltipContent showArrow>
         <div className="max-w-64">
-          {(role.rolePermissions ?? []).length > 0 ? (
+          {rolePermissions.length > 0 ? (
             <ul className="list-disc pl-4 text-left">
-              {role.rolePermissions?.map(({ permissionKey }) => (
+              {rolePermissions.map(({ permissionKey }) => (
                 <li key={permissionKey}>
                   {permissionLabel(
                     permissions?.find((permission) => permission.key === permissionKey) ?? { key: permissionKey },

@@ -90,6 +90,11 @@ export class ResourceUsageService implements OnModuleInit, OnModuleDestroy {
     this.access.subscribe();
   }
 
+  /** Whether the billing module is in effect; without it flows add nothing to a bill. */
+  isBillingAvailable(): Promise<boolean> {
+    return this.lifecycle.isBillingAvailable();
+  }
+
   onModuleDestroy(): void {
     this.access.stopCleanup();
     this.lifecycle.stopSweep();

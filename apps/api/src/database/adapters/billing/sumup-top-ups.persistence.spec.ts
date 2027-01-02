@@ -1,6 +1,9 @@
 import { BillingTransactionStatus } from '@attraccess/application-models';
+import { billingTransactionAuditEvent } from '../../../audit/policies/billing';
 import { SumupTransactionEventType } from '../../../billing/dto/sumup/sumup-transaction-callback.dto';
 import { SumUpService } from '../../../billing/sumup/sumup.service';
+import { LicenseModuleType } from '../../../license/license.service';
+import { licenseStub } from '../../../license/license-stub.test-fixture';
 import { BillingConnection, createBillingDatabase } from './billing-persistence.test-fixture';
 
 const mockTransactionsGet = jest.fn();
@@ -67,9 +70,10 @@ describe('SumUp top-ups on real PostgreSQL', () => {
     expect(await main.ledger.getBalance(user.id)).toBe(500);
   });
 
-  describe('a later SumUp report on a credited top-up', () => {
+  describe('a SumUp report on a top-up', () => {
     const notifyTransactionUpdate = jest.fn();
     const record = jest.fn();
+    const license = licenseStub();
     let service: SumUpService;
 
     beforeAll(() => {
@@ -83,11 +87,12 @@ describe('SumUp top-ups on real PostgreSQL', () => {
         {} as never,
         { time: (_target: string, _operation: string, call: () => unknown) => call() } as never,
         { record } as never,
+        license.service,
       );
     });
 
-    /** A 50.00 top-up that SumUp's callback has credited. */
-    const creditedTopUp = async (name: string) => {
+    /** A 50.00 top-up that waits for SumUp. */
+    const pendingTopUp = async (name: string) => {
       const { user } = await db.seed(db.primary, name);
       const { id } = await main.ledger.insertTransaction({
         userId: user.id,
@@ -95,11 +100,17 @@ describe('SumUp top-ups on real PostgreSQL', () => {
         status: Pending,
         externalReference: `${PREFIX}:${name}`,
       });
+      return { id, userId: user.id };
+    };
+
+    /** The same one, credited by SumUp's callback. */
+    const creditedTopUp = async (name: string) => {
+      const topUp = await pendingTopUp(name);
       await report(name, 'SUCCESSFUL');
-      expect(await main.ledger.getBalance(user.id)).toBe(5000);
+      expect(await main.ledger.getBalance(topUp.userId)).toBe(5000);
       notifyTransactionUpdate.mockClear();
       record.mockClear();
-      return { id, userId: user.id };
+      return topUp;
     };
 
     const report = async (reference: string, status: string) => {
@@ -116,6 +127,55 @@ describe('SumUp top-ups on real PostgreSQL', () => {
       expect(notifyTransactionUpdate).not.toHaveBeenCalled();
       expect(record).not.toHaveBeenCalled();
     };
+
+    describe('when billing goes missing while the top-up is pending', () => {
+      beforeEach(() => {
+        notifyTransactionUpdate.mockClear();
+        record.mockClear();
+      });
+
+      afterEach(() => {
+        license.missing.clear();
+        license.failure = undefined;
+      });
+
+      it.each<[string, () => void]>([
+        ['is missing', () => license.missing.add(LicenseModuleType.BILLING)],
+        ['cannot be checked', () => (license.failure = new Error('the database is away'))],
+      ])('credits and audits it, and tells nobody, when billing %s', async (name, goMissing) => {
+        const topUp = await pendingTopUp(`pending, billing ${name}`);
+        goMissing();
+
+        await report(`pending, billing ${name}`, 'SUCCESSFUL');
+        await new Promise(setImmediate);
+
+        expect(await main.ledger.getBalance(topUp.userId)).toBe(5000);
+        expect((await main.ledger.findTransactionRecord(topUp.id))?.status).toBe(Completed);
+        expect(record).toHaveBeenCalledTimes(1);
+        expect(record).toHaveBeenCalledWith(
+          billingTransactionAuditEvent({
+            transactionId: topUp.id,
+            userId: topUp.userId,
+            amount: 5000,
+            status: Completed,
+            previousStatus: Pending,
+            source: 'sumup-topup',
+          }),
+        );
+        expect(notifyTransactionUpdate).not.toHaveBeenCalled();
+      });
+
+      it('tells the member while billing is there', async () => {
+        const topUp = await pendingTopUp('announced');
+
+        await report('announced', 'SUCCESSFUL');
+        await new Promise(setImmediate);
+
+        expect(notifyTransactionUpdate).toHaveBeenCalledWith(
+          expect.objectContaining({ id: topUp.id, status: Completed }),
+        );
+      });
+    });
 
     it.each(['REFUNDED', 'CANCELLED', 'FAILED', 'PENDING', 'SUCCESSFUL'])(
       'keeps the credit when SumUp says %s',

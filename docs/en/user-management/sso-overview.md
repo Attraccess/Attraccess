@@ -4,6 +4,9 @@
 
 With single sign-on, people use the account they already have at your organization, for example at your university or company. They need no extra password for Attraccess, and you don't have to create accounts by hand.
 
+> [!NOTE]
+> Single sign-on needs the **SSO** module (`sso`) in your license. While it is missing or [switched off](settings/overview.md#modules), nobody can sign in with it, and linked people use **Forgot password?** and their password.
+
 It is worth it if your organization already has such a sign-in service. For a club or a small makerspace, [invitations](user-management/creating-users.md) are much less work.
 
 ![Sign-in page with a button for the organization account](../../_media/app/en/sso-login.webp)
@@ -112,7 +115,7 @@ For the roles:
 
 ## Disconnect a Person
 
-To move one person from single sign-on to a password, open them under **Users** and click **Disconnect SSO** under **SSO**. This works for services that still exist and for services that were deleted. An SSO license is not needed.
+To move one person from single sign-on to a password, open them under **Users** and click **Disconnect** next to **SSO** (on a narrow screen, open the **SSO** tile and click **Disconnect SSO**). This works for services that still exist and for services that were deleted. While the SSO module is missing or switched off, the link is not shown: the person signs in with a password anyway, and the link applies again when the module returns.
 
 - You need the permission **Update Users** and every permission the person has.
 - If the service gave them roles, you choose whether to keep or remove them. Removing has the same conditions as when you delete a service.

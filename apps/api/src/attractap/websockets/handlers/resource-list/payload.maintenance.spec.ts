@@ -1,6 +1,9 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { ResourceHealthStatus } from '@attraccess/application-models';
+import { licenseStub } from '../../../../license/license-stub.test-fixture';
 import { LicenseError } from '../../../../license/license.service';
+import { createMaintenanceStoreFake } from '../../../../resources/maintenances/maintenance.service.maintenance-service.test-fixture';
+import { ResourceMaintenanceService } from '../../../../resources/maintenances/maintenance.service';
 import { readerTimeZoneStub } from '../../reader-time-zone.test-fixture';
 import { registerResourceListServiceFixture } from './service.test-fixture';
 
@@ -153,5 +156,34 @@ describe('resource list payload: maintenance', () => {
     expect(mill).not.toHaveProperty('maintenanceManagement');
     expect(mill.canRequestMaintenance).toBe(false);
     expect(fixture.maintenanceRequestService.getOpenRequests).not.toHaveBeenCalled();
+  });
+
+  it('shows no stored maintenance while the module is missing, and shows it again afterwards', async () => {
+    const license = licenseStub();
+    const store = createMaintenanceStoreFake();
+    store.activeResourceIds.mockResolvedValue(new Set([10]));
+    store.activeOf.mockResolvedValue([maintenance(1, '2026-12-12T12:10:00Z', null, 'Spindle bearing')]);
+    Object.assign(fixture.service, {
+      licenseService: license.service,
+      resourceMaintenanceService: new ResourceMaintenanceService(
+        store as any,
+        {} as any,
+        {} as any,
+        {} as any,
+        {} as any,
+        license.service,
+      ),
+    });
+    const state = { maintenance: true, verifiedUserId: 1 };
+    const inUse = { isUnderMaintenance: true, canRequestMaintenance: true, maintenance: { reason: 'Spindle bearing' } };
+    expect((await list(state))[0]).toMatchObject(inUse);
+
+    license.missing.add('maintenance');
+    const [hidden] = await list(state);
+    expect(hidden).toMatchObject({ isUnderMaintenance: false, canRequestMaintenance: false });
+    expect(hidden).not.toHaveProperty('maintenance');
+
+    license.missing.clear();
+    expect((await list(state))[0]).toMatchObject(inUse);
   });
 });

@@ -39,7 +39,7 @@ import { removePersonalRecords } from './personal-records';
  */
 const ACCOUNT_CREATION_LOCK = 584_102;
 
-/** The identity column whose unique constraint rejected a user insert, when that was the reason. */
+/** The identity column whose unique constraint rejected a user insert or update, when that was the reason. */
 function takenIdentity(manager: EntityManager, error: unknown): UserIdentityField | undefined {
   const constraint = uniqueViolationConstraint(error);
   if (!constraint) return undefined;
@@ -193,7 +193,16 @@ export class TypeOrmUserStore implements UserStore {
     const changes = Object.fromEntries(Object.entries(patch).filter(([, value]) => value !== undefined));
     if (Object.keys(changes).length === 0) return;
     if (patch.isEmailVerified !== true) {
-      await this.manager(context).getRepository(User).update(userId, changes);
+      const manager = this.manager(context);
+      try {
+        await manager.getRepository(User).update(userId, changes);
+      } catch (error) {
+        // Only for a rename: an email change that is refused is handled by its caller, from the original error.
+        if (patch.username !== undefined && takenIdentity(manager, error) === 'username') {
+          throw new UserIdentityTakenError('username');
+        }
+        throw error;
+      }
       return;
     }
     await this.tx.run(context, async (manager) => {

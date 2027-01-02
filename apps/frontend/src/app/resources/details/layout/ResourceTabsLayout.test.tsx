@@ -26,6 +26,10 @@ const state = vi.hoisted(() => ({
   fetching: false,
   queryOptions: undefined as undefined | { refetchInterval?: (query: { state: { error: unknown } }) => number | false },
 }));
+vi.mock('../../../../components/licenseRefusal/useModuleLicense', () => ({
+  useModuleLicense: () => ({ status: 'licensed', refusal: null }),
+}));
+
 vi.mock('../../../../hooks/useAuth', () => ({
   useAuth: () => ({
     user: { id: 1 },

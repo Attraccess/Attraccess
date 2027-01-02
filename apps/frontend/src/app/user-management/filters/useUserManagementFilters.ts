@@ -1,6 +1,7 @@
 import { useSearchParams } from 'react-router-dom';
 import { clearUserFilterParams } from './filterParams';
 import type { FilterKey, UserManagementFilters } from './types';
+import { useModuleLicense } from '../../../components/licenseRefusal/useModuleLicense';
 
 export const FILTER_KEYS: FilterKey[] = ['role', 'emailVerified', 'ssoProvider'];
 
@@ -11,19 +12,24 @@ export const FILTER_KEYS: FilterKey[] = ['role', 'emailVerified', 'ssoProvider']
  */
 export function useUserManagementFilters(): UserManagementFilters {
   const [searchParams, setSearchParams] = useSearchParams();
+  // Without the SSO module its filter neither shows nor applies, also when the address still carries it.
+  const hasSso = useModuleLicense('sso').status === 'licensed';
   const roleIds = searchParams.getAll('roleId').map(Number).filter(Number.isInteger);
   const excludeRoleIds = searchParams.getAll('excludeRoleId').map(Number).filter(Number.isInteger);
   const roleMatch = searchParams.get('roleMatch') === 'all' ? 'all' : 'any';
   const roleExcludes = searchParams.get('roleOperator') === 'none';
   const emailVerified = searchParams.get('emailVerified');
-  const ssoProviderIds = searchParams.getAll('ssoProviderId').map(Number).filter(Number.isInteger);
-  const excludeSsoProviderIds = searchParams.getAll('excludeSsoProviderId').map(Number).filter(Number.isInteger);
-  const ssoProviderNone = searchParams.get('ssoProviderNone') === 'true';
-  const hasSsoProvider = searchParams.get('hasSsoProvider') === 'true';
+  const ssoProviderIds = hasSso ? searchParams.getAll('ssoProviderId').map(Number).filter(Number.isInteger) : [];
+  const excludeSsoProviderIds = hasSso
+    ? searchParams.getAll('excludeSsoProviderId').map(Number).filter(Number.isInteger)
+    : [];
+  const ssoProviderNone = hasSso && searchParams.get('ssoProviderNone') === 'true';
+  const hasSsoProvider = hasSso && searchParams.get('hasSsoProvider') === 'true';
   const ssoProviderMatch = searchParams.get('ssoProviderMatch') === 'all' ? 'all' : 'any';
   const ssoProviderExcludes = searchParams.get('ssoProviderOperator') === 'none';
   const assignRoleId = Number(searchParams.get('assignRoleId')) || undefined;
-  const activeFilters = FILTER_KEYS.filter(
+  const filterKeys = FILTER_KEYS.filter((key) => hasSso || key !== 'ssoProvider');
+  const activeFilters = filterKeys.filter(
     (filter) =>
       searchParams.getAll('filter').includes(filter) ||
       (filter === 'role' && (roleIds.length > 0 || excludeRoleIds.length > 0)) ||
@@ -78,6 +84,7 @@ export function useUserManagementFilters(): UserManagementFilters {
     ssoProviderMatch,
     ssoProviderExcludes,
     assignRoleId,
+    filterKeys,
     activeFilters,
     updateFilters,
     addFilter,

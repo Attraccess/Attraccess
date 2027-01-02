@@ -6,8 +6,13 @@ const state = vi.hoisted(() => ({
   user: { id: 1 } as { id: number } | undefined,
   introducer: false,
   maintenance: false,
+  maintenanceModule: 'licensed',
   query: vi.fn(),
 }));
+vi.mock('../../../../components/licenseRefusal/useModuleLicense', () => ({
+  useModuleLicense: () => ({ status: state.maintenanceModule, refusal: null }),
+}));
+
 vi.mock('../../../../hooks/useAuth', () => ({
   useAuth: () => ({ user: state.user, hasPermission: (permission: string) => state.permissions.includes(permission) }),
 }));
@@ -24,6 +29,7 @@ beforeEach(() => {
   state.user = { id: 1 };
   state.introducer = false;
   state.maintenance = false;
+  state.maintenanceModule = 'licensed';
 });
 afterEach(cleanup);
 it.each([
@@ -60,6 +66,15 @@ it.each([
     expect(result.current.canUpdateResources).toBe(permissions.includes('resources.update'));
   },
 );
+it.each(['missing', 'loading'])('has no maintenance tab while the module is %s', (status) => {
+  state.permissions = ['resources.update'];
+  state.maintenance = true;
+  state.maintenanceModule = status;
+  const { result } = renderHook(() => useResourceTabs(7));
+  expect(result.current.tabs.map((tab) => tab.key)).toEqual(['overview', 'history', 'people', 'settings']);
+  // Resource health stays in the hands of the same people.
+  expect(result.current.canManageMaintenance).toBe(true);
+});
 it('disables the introducer query when the viewer is not authenticated', () => {
   state.user = undefined;
   renderHook(() => useResourceTabs(7));

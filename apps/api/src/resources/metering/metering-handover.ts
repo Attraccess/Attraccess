@@ -21,14 +21,18 @@ export interface MeterHandoverHooks {
   getDefinition(resourceId: number, meterId: number): Promise<ReturnType<typeof meterDefinitionFromFlow>>;
 }
 
-const successorOf = (session: ResourceMeteringSessionRecord, usageId: number): NewResourceMeteringSession => ({
+const successorOf = (
+  session: ResourceMeteringSessionRecord,
+  usageId: number,
+  creditsPerUnit: number,
+): NewResourceMeteringSession => ({
   id: randomUUID(),
   resourceId: session.resourceId,
   usageId,
   meterId: session.meterId,
   meterName: session.meterName,
   status: ResourceMeteringSessionStatus.Active,
-  creditsPerUnit: session.creditsPerUnit,
+  creditsPerUnit,
   accounting: session.accounting,
   collectionMode: session.collectionMode,
   latestValue: '0',
@@ -62,8 +66,11 @@ export async function handOverMeters(
   const sessions = await hooks.store.findRunningSessionsOfUsage(usageId);
   if (!sessions.length) return { status: 'not-metered' };
   const meters: Record<string, MeterFinal> = {};
+  // The continuation's own rates: they differ from the running session's where billing was missing for one of both.
+  const rates = (await hooks.store.findUsage(successorUsageId))?.meterRates;
   for (const session of sessions) {
-    const successor = successorOf(session, successorUsageId);
+    const rate = rates?.find((meter) => meter.meterId === session.meterId)?.creditsPerUnit;
+    const successor = successorOf(session, successorUsageId, rate ?? session.creditsPerUnit);
     let final: MeterFinal;
     if (session.accounting === 'segmented' && !session.compromisedReason) {
       final = await hooks.segments.handOver(
@@ -77,7 +84,7 @@ export async function handOverMeters(
       final = await hooks.collectOwn(session, at);
     }
     // A compromised session cannot be billed whenever it ends, so it does not hold the switch back.
-    if (final.status === 'unavailable' && session.creditsPerUnit > 0 && !session.compromisedReason) {
+    if (final.status === 'unavailable' && successor.creditsPerUnit > 0 && !session.compromisedReason) {
       // Behind the METER_SWITCH_FAILED code, whose translations say that the meter could not be read.
       throw new MeteringOperationError(`"${session.meterName}": ${final.reason}`);
     }

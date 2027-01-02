@@ -8,6 +8,7 @@ import {
 } from '@attraccess/database-entities';
 import { TypeOrmFlowBillingItemStore } from '../../../database/adapters/flows/typeorm-flow-billing-item.store';
 import { unitOfWorkFor } from '../../../database/adapters/shared-unit-of-work';
+import type { TransactionScope } from '../../../database/unit-of-work';
 import {
   closeLifecycleFixture,
   resetTestFixture,
@@ -87,6 +88,27 @@ describe('Adding a billing item from a flow around a project split', () => {
     const adding = addItem(payloadFor(first.id)).then(() => (added = true));
     await settledOrBlocked(scope, adding);
     expect(added).toBe(false);
+    parked.release();
+    await Promise.all([splitting, adding]);
+
+    expect(await billed()).toEqual([{ usageId: (await parts())[1].id, quantity: 3 }]);
+  });
+
+  it('bills the new part when the split removes the bill of a free part meanwhile', async () => {
+    scope.billing.chargeForResourceUsage.mockImplementation(
+      async (session: ResourceUsage, transaction: TransactionScope) => {
+        await unitOfWorkFor(scope.source)
+          .handleOf(transaction)
+          .delete(BillingTransaction, { resourceUsageId: session.id });
+      },
+    );
+    const first = await start();
+    const parked = parkTransactionAt(scope, 'usage_session.project_switched');
+    const splitting = splitTo(2, first.id);
+    await parked.entered;
+
+    const adding = addItem({ usageId: first.id });
+    await settledOrBlocked(scope, adding);
     parked.release();
     await Promise.all([splitting, adding]);
 

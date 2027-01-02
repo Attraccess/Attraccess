@@ -22,6 +22,8 @@ export interface UserManagementFilters {
   ssoProviderMatch: 'any' | 'all';
   ssoProviderExcludes: boolean;
   assignRoleId: number | undefined;
+  /** The filters on offer. */
+  filterKeys: FilterKey[];
   activeFilters: FilterKey[];
   updateFilters: UpdateFilters;
   addFilter: (filter: FilterKey) => void;

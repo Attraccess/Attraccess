@@ -17,6 +17,9 @@ const state = vi.hoisted(() => ({
   },
 }));
 
+vi.mock('../../../../components/licenseRefusal/useModuleLicense', () => ({
+  useModuleLicense: () => ({ status: 'licensed', refusal: null }),
+}));
 vi.mock('../../../../hooks/useAuth', () => ({
   useAuth: () => ({ hasPermission: (permission: string) => state.permissions.has(permission) }),
 }));

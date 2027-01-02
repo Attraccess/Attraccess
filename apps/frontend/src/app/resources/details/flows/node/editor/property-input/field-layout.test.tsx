@@ -6,6 +6,10 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { DevicePropertyInput } from './DevicePropertyInput';
 import { PropertyInput, type Property } from './index';
 
+vi.mock('../../../../../../../components/licenseRefusal/useModuleLicense', () => ({
+  useModuleLicense: () => ({ status: 'licensed', refusal: null }),
+}));
+
 vi.mock('@attraccess/react-query-client', () => ({
   useGetBillingConfiguration: () => ({ data: { minorUnit: 2 } }),
   useDevicesGetPicture: () => ({ data: undefined }),

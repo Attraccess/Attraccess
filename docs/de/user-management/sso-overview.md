@@ -4,6 +4,9 @@
 
 Mit Single Sign-on nutzen Personen das Konto, das sie bei Ihrer Organisation schon haben, etwa an der Hochschule oder im Unternehmen. Sie brauchen kein zusätzliches Passwort für Attraccess, und Sie müssen keine Konten von Hand anlegen.
 
+> [!NOTE]
+> Single Sign-on braucht das Modul **SSO** (`sso`) in Ihrer Lizenz. Solange es fehlt oder [ausgeschaltet](settings/overview.md#module) ist, kann sich niemand damit anmelden, und verknüpfte Personen nutzen **Passwort vergessen?** und ihr Passwort.
+
 Das lohnt sich, wenn Ihre Organisation schon so einen Anmeldedienst hat. Für einen Verein oder kleinen Makerspace machen [Einladungen](user-management/creating-users.md) viel weniger Arbeit.
 
 ![Anmeldeseite mit einer Schaltfläche für das Konto der Organisation](../../_media/app/de/sso-login.webp)
@@ -112,7 +115,7 @@ Für die Rollen:
 
 ## Eine Person trennen
 
-Um eine Person von Single Sign-on auf ein Passwort umzustellen, öffnen Sie sie unter **Benutzer** und klicken unter **SSO** auf **SSO trennen**. Das geht bei bestehenden und bei gelöschten Diensten. Eine SSO-Lizenz ist dafür nicht nötig.
+Um eine Person von Single Sign-on auf ein Passwort umzustellen, öffnen Sie sie unter **Benutzer** und klicken bei **SSO** auf **Trennen** (auf einem schmalen Bildschirm öffnen Sie die Kachel **SSO** und klicken auf **SSO trennen**). Das geht bei bestehenden und bei gelöschten Diensten. Solange das Modul SSO fehlt oder ausgeschaltet ist, wird die Verknüpfung nicht angezeigt: Die Person meldet sich dann ohnehin mit einem Passwort an, und die Verknüpfung gilt wieder, sobald das Modul zurück ist.
 
 - Sie brauchen die Berechtigung **Benutzer bearbeiten** und alle Berechtigungen der Person.
 - Hat der Dienst ihr Rollen gegeben, wählen Sie, ob sie bleiben oder entfernt werden. Zum Entfernen gelten dieselben Bedingungen wie beim Löschen eines Dienstes.

@@ -18,7 +18,7 @@ afterEach(() => {
   act(() => useTranslationState.getState().setLanguage('en'));
 });
 
-type License = { valid: boolean; reason?: string; modules: string[] };
+type License = { valid: boolean; reason?: string; modules: string[]; disabledModules?: string[] };
 
 function mockLicense(
   license: License | undefined,
@@ -157,7 +157,7 @@ describe('ModuleLicenseGate', () => {
     expect(state()).toHaveTextContent(
       'The license does not include Attractap, so this page is not available. Add a license key that includes Attractap in the settings.',
     );
-    expect(screen.getByRole('link', { name: 'Open license settings' })).toHaveAttribute('href', '/settings/general');
+    expect(screen.getByRole('link', { name: 'Open license settings' })).toHaveAttribute('href', '/settings/license');
   });
 
   it("keeps the page header's back button", () => {
@@ -177,8 +177,26 @@ describe('ModuleLicenseGate', () => {
 
   it('shows an unknown module by its key', () => {
     mockLicense({ valid: true, modules: [] });
-    show(ADMIN, 'wago');
-    expect(state('wago')).toHaveTextContent('The license does not include wago');
+    show(ADMIN, 'mystery');
+    expect(state('mystery')).toHaveTextContent('The license does not include mystery');
+  });
+
+  it('tells settings managers that a module is switched off, with the link to switch it on', () => {
+    mockLicense({ valid: true, modules: [], disabledModules: ['billing'] });
+    show(ADMIN, 'billing');
+    expect(screen.queryByTestId('content')).toBeNull();
+    expect(screen.getByText('Switched off in the settings')).toBeInTheDocument();
+    expect(state('billing')).toHaveTextContent('The module "Billing" is switched off in the settings');
+    expect(screen.getByRole('link', { name: 'Open license settings' })).toHaveAttribute('href', '/settings/license');
+  });
+
+  it('shows everyone else the "Not found" page for a switched-off module', () => {
+    mockLicense({ valid: true, modules: [], disabledModules: ['billing'] });
+    show(['resources.update'], 'billing');
+    expect(screen.queryByTestId('content')).toBeNull();
+    expect(state('billing')).toBeNull();
+    expect(screen.queryByText('Attractaps')).toBeNull();
+    expect(document.querySelector('[data-cy="not-found"]')).toBeInTheDocument();
   });
 
   it('says that no key is set up, before any missing module', () => {

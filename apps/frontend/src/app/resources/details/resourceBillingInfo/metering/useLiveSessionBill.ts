@@ -15,7 +15,7 @@ import de from './de.json';
 import en from './en.json';
 
 /** The viewer's running session and what it costs so far. Shared by the billing card and the action card. */
-export function useLiveSessionBill(resourceId: number, currency: string, minorUnit: number) {
+export function useLiveSessionBill(resourceId: number, currency: string, minorUnit: number, billed = true) {
   const { t } = useTranslations({ en, de });
   const formatMoney = useCreditsFormatter(minorUnit);
 
@@ -35,7 +35,8 @@ export function useLiveSessionBill(resourceId: number, currency: string, minorUn
     refetchInterval: 10_000,
   });
 
-  const part = useRunningPartBilling(usage);
+  // Without billing there is no bill to estimate, and the billing API would only refuse the question.
+  const part = useRunningPartBilling(billed ? usage : null);
   const { continuation } = part;
 
   const [now, setNow] = useState(() => Date.now());

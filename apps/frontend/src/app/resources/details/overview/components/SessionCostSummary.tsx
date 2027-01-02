@@ -11,7 +11,7 @@ export function SessionCostSummary({ resourceId }: Readonly<{ resourceId: number
   const { t } = useTranslations({ en, de });
   const format = useMeterValueFormatter();
   const billing = useResourceBilling(resourceId);
-  const bill = useLiveSessionBill(resourceId, billing.currency ?? '', billing.minorUnit);
+  const bill = useLiveSessionBill(resourceId, billing.currency ?? '', billing.minorUnit, billing.applies);
 
   if (!bill) return null;
   const showCost = billing.applies && !!billing.currency && bill.showsEstimate;

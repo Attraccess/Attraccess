@@ -21,6 +21,7 @@ import {
 } from '@attraccess/plugins-frontend-ui';
 import { useAppTheme } from '@attraccess/ui';
 import { useAuth } from '../../../hooks/useAuth';
+import { useOffersCentralLogout } from '../../../hooks/useOffersCentralLogout';
 import { useInstallApp } from '../../../pwa-install';
 import { nextTheme } from '../nextTheme';
 import { themeIcons } from '../themeIcons';
@@ -48,6 +49,7 @@ export function SettingsMenu({ isCollapsed }: SettingsMenuProps) {
   } = useAuth();
   const { t, language, setLanguage } = useTranslations({ en, de });
   const installApp = useInstallApp();
+  const offersCentralLogout = useOffersCentralLogout();
   const navigate = useNavigate();
   const { theme, setTheme, win98Unlocked } = useAppTheme();
   const ThemeIcon = themeIcons[theme];
@@ -165,31 +167,33 @@ export function SettingsMenu({ isCollapsed }: SettingsMenuProps) {
                     <LogOut />
                     {logoutPending ? logoutPendingLabel : t('logout')}
                   </DropdownItem>
-                  <ConfirmableButton
-                    key="logout-everywhere"
-                    status="warning"
-                    label={logoutEverywhereLabel}
-                    onConfirm={logoutEverywhere}
-                    confirm={{ title: logoutEverywhereConfirmTitle, message: logoutEverywhereConfirmMessage }}
-                    renderActivator={(open) => (
-                      <DropdownItem
-                        key="logout-everywhere"
-                        id="logout-everywhere"
-                        textValue={logoutEverywhereLabel}
-                        isDisabled={logoutPending || !canLogoutEverywhere}
-                        onAction={open}
-                        data-cy="sidebar-logout-everywhere-button"
-                      >
-                        <LogOut />
-                        <div className="flex min-w-0 flex-col gap-1">
-                          <Label>{logoutEverywhereLabel}</Label>
-                          <Description>
-                            {canLogoutEverywhere ? logoutProviderNotice : logoutUnavailableReason}
-                          </Description>
-                        </div>
-                      </DropdownItem>
-                    )}
-                  />
+                  {offersCentralLogout && (
+                    <ConfirmableButton
+                      key="logout-everywhere"
+                      status="warning"
+                      label={logoutEverywhereLabel}
+                      onConfirm={logoutEverywhere}
+                      confirm={{ title: logoutEverywhereConfirmTitle, message: logoutEverywhereConfirmMessage }}
+                      renderActivator={(open) => (
+                        <DropdownItem
+                          key="logout-everywhere"
+                          id="logout-everywhere"
+                          textValue={logoutEverywhereLabel}
+                          isDisabled={logoutPending || !canLogoutEverywhere}
+                          onAction={open}
+                          data-cy="sidebar-logout-everywhere-button"
+                        >
+                          <LogOut />
+                          <div className="flex min-w-0 flex-col gap-1">
+                            <Label>{logoutEverywhereLabel}</Label>
+                            <Description>
+                              {canLogoutEverywhere ? logoutProviderNotice : logoutUnavailableReason}
+                            </Description>
+                          </div>
+                        </DropdownItem>
+                      )}
+                    />
+                  )}
                 </DropdownMenu>
               </DropdownPopover>
             </Dropdown>

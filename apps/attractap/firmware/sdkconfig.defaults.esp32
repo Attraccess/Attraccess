@@ -58,10 +58,12 @@ CONFIG_ESP_WIFI_RX_BA_WIN=4
 # only becomes 32-bit-only heap, which neither task stacks nor the buffers above can use.
 
 # mbedTLS: buffers allocated per record and freed when it is done, instead of 8 KB + 4 KB held per context for
-# the whole connection (the bridge keeps two contexts open). The incoming limit stays 8192 (sdkconfig.defaults):
+# the whole connection (the bridge keeps two contexts open). The incoming limit is 8192, half of what TLS allows, to
+# save internal RAM: the bridge asks for firmware in 4 KB chunks, so no record gets that long. It cannot be lower:
 # reverse proxies in front of the API do not negotiate a smaller record size. Key and CA data are not freed after
 # the handshake (MBEDTLS_DYNAMIC_FREE_*): the reader session reuses its key and the wss CA on every reconnect.
 CONFIG_MBEDTLS_DYNAMIC_BUFFER=y
+CONFIG_MBEDTLS_SSL_IN_CONTENT_LEN=8192
 # Outgoing records of 2 KB: the bridge sends small frames; a larger write is split into more records.
 CONFIG_MBEDTLS_SSL_OUT_CONTENT_LEN=2048
 # The wss connection checks the server against the firmware's own CA list (src/certs), never the IDF bundle.

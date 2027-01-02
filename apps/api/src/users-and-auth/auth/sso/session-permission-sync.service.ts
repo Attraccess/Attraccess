@@ -5,6 +5,8 @@ import { SsoSessionContext } from '@attraccess/application-models';
 import { MetricsService } from '../../../metrics/metrics.service';
 import { AUDIT_RECORDER, AuditRecorder } from '../../../audit/recorder/audit-event';
 import { SessionService } from '../session.service';
+import { LicenseModuleType, LicenseService } from '../../../license/license.service';
+import { isModuleAvailable } from '../../../license/module-available';
 import { LogoutSession } from '../session-store/session-store';
 import { recordSsoProvisioningAudit } from './audit/provider-audit';
 import {
@@ -39,6 +41,7 @@ export class SsoSessionPermissionSyncService implements SessionPermissionSync {
     private readonly metricsService: MetricsService,
     @Inject(SESSION_PERMISSION_RESYNCERS) private readonly resyncers: SessionPermissionResyncer[],
     @Inject(AUDIT_RECORDER) private readonly audit: AuditRecorder,
+    private readonly licenseService: LicenseService,
     // optional: only the system alerts listen; a missing emitter (unit tests) just means nobody is told
     @Optional() private readonly events?: EventEmitter2,
   ) {}
@@ -80,6 +83,8 @@ export class SsoSessionPermissionSyncService implements SessionPermissionSync {
       context.ssoSyncRetryAt ??
       (context.lastSsoSyncAt ?? 0) + (options.force ? Math.min(intervalMs, FORCED_SYNC_MIN_INTERVAL_MS) : intervalMs);
     if (now < dueAt) return 'skipped';
+    // Without the SSO module the provider is not asked: running sessions keep the roles they have.
+    if (!(await isModuleAvailable(this.licenseService, LicenseModuleType.SSO))) return 'skipped';
 
     // Claim the attempt first so concurrent requests and replicas never replay one refresh token.
     const claimed: SsoSessionContext = { ...context, lastSsoSyncAt: now, ssoSyncRetryAt: undefined };

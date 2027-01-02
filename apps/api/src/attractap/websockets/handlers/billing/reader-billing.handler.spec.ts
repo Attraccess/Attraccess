@@ -1,3 +1,4 @@
+import { LicenseError } from '../../../../license/license.service';
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { BillingTransactionStatus } from '@attraccess/application-models';
 import { AttractapEventType } from '../../websocket.types';
@@ -121,7 +122,7 @@ describe('AttractapBillingHandler for readers with capabilities.billing', () => 
     });
 
     it.each([
-      ['BILLING_NOT_LICENSED', () => license.verifyLicense.mockRejectedValue(new Error('no billing'))],
+      ['BILLING_NOT_LICENSED', () => license.verifyLicense.mockRejectedValue(new LicenseError('no billing'))],
       ['USER_NOT_AUTHENTICATED', () => (socket.state.verifiedUserId = null)],
       ['USER_NOT_FOUND', () => users.findOne.mockResolvedValue({ id: 7, isDisabled: true })],
       ['BILLING_UNAVAILABLE', () => billing.getConfiguration.mockRejectedValue(new Error('database gone'))],
@@ -198,7 +199,7 @@ describe('AttractapBillingHandler for readers with capabilities.billing', () => 
     });
 
     it.each([
-      ['BILLING_NOT_LICENSED', () => license.verifyLicense.mockRejectedValue(new Error('no billing'))],
+      ['BILLING_NOT_LICENSED', () => license.verifyLicense.mockRejectedValue(new LicenseError('no billing'))],
       ['SUMUP_NOT_ENABLED', () => sumUp.getIsEnabled.mockResolvedValue(false)],
       ['NO_SUMUP_TERMINALS_AVAILABLE', () => sumUp.getReaders.mockResolvedValue([])],
       ['SUMUP_TOPUP_FAILED', () => sumUp.topUpWithReader.mockRejectedValue(new Error('busy'))],

@@ -1,7 +1,8 @@
 import type { SsoCredentialRecord } from '@attraccess/application-models';
 import { ConflictException, ForbiddenException, Inject, Injectable } from '@nestjs/common';
 import { AUDIT_RECORDER, AuditOrigin, AuditRecorder } from '../../../audit/recorder/audit-event';
-import { LicenseError, LicenseModuleType, LicenseService } from '../../../license/license.service';
+import { LicenseModuleType, LicenseService } from '../../../license/license.service';
+import { isModuleAvailable } from '../../../license/module-available';
 import { AuthService } from '../auth.service';
 import { PasskeyService } from '../passkey/passkey.service';
 import { SSOService } from '../sso/sso.service';
@@ -46,7 +47,11 @@ export class SelfIdentityCheckService {
   ) {}
 
   async optionsFor(userId: number, sessionId: string): Promise<SelfIdentityCheckOptionsDto> {
-    const ssoLink = await this.authService.findSSOAuthenticationDetail(userId);
+    const storedLink = await this.authService.findSSOAuthenticationDetail(userId);
+    // Without the SSO module a linked account is an ordinary one: its password counts and the link does not. A failed
+    // license check throws, so it never skips or weakens the check.
+    const ssoLink =
+      storedLink && (await isModuleAvailable(this.licenseService, LicenseModuleType.SSO)) ? storedLink : null;
     const [ssoProvider, hasPassword, passkeys] = await Promise.all([
       ssoLink ? this.usableProvider(ssoLink) : null,
       // An SSO user cannot sign in with a leftover local password, so it proves nothing.
@@ -61,7 +66,7 @@ export class SelfIdentityCheckService {
     ];
     let requirement = SelfIdentityCheckRequirement.REQUIRED;
     if (methods.length === 0) {
-      requirement = ssoLink ? SelfIdentityCheckRequirement.NOT_REQUIRED : SelfIdentityCheckRequirement.UNAVAILABLE;
+      requirement = storedLink ? SelfIdentityCheckRequirement.NOT_REQUIRED : SelfIdentityCheckRequirement.UNAVAILABLE;
     }
 
     return {
@@ -101,18 +106,11 @@ export class SelfIdentityCheckService {
     }
   }
 
-  /** The provider the account is linked to, or null when nobody can sign in there: deleted, or SSO not licensed. */
+  /** The provider the account is linked to, or null when it was deleted, so that nobody can sign in there. */
   private async usableProvider(link: SsoCredentialRecord): Promise<SelfIdentityCheckProviderDto | null> {
     if (!link.providerType || !link.providerId) return null;
     const provider = await this.ssoService.getProviderByTypeAndIdWithConfiguration(link.providerType, link.providerId);
     if (!provider || !(provider.oidcConfiguration || provider.samlConfiguration)) return null;
-    try {
-      await this.licenseService.verifyLicense({ modules: [LicenseModuleType.SSO] });
-    } catch (error) {
-      // Only a license that refuses SSO makes the link unusable; any other failure must not skip the check.
-      if (error instanceof LicenseError) return null;
-      throw error;
-    }
     return { id: provider.id, type: link.providerType, name: provider.name };
   }
 }

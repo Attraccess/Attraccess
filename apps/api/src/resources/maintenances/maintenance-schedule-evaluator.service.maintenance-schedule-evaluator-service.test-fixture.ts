@@ -91,6 +91,7 @@ export function registerMaintenanceScheduleEvaluatorServiceFixture() {
         {
           provide: ResourceMaintenanceService,
           useValue: {
+            isAvailable: jest.fn().mockResolvedValue(true),
             hasActiveMaintenance: jest.fn().mockResolvedValue(false),
             createMaintenanceFromSchedule: jest.fn().mockResolvedValue({ id: 1 }),
             emitScheduledMaintenanceCreated: jest.fn(),

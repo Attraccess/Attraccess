@@ -115,14 +115,20 @@ export class ScadaChangeListener {
     else this.feeds.changed({ kind: 'resource', ids: [event.resourceId] });
   }
 
-  /**
-   * Connection settings changed or the server is gone: the feed's session follows. A new license starts or ends
-   * the feeds without waiting for the reconcile.
-   */
+  /** Connection settings changed or the server is gone: the feed's session follows. */
   @OnEvent(MqttServerChangedEvent.EVENT_NAME)
-  @OnEvent(LICENSE_KEY_CHANGED_EVENT)
   async onFeedsAffected(): Promise<void> {
     await this.feeds.configChanged();
+  }
+
+  /**
+   * A new license or a module switch starts or ends the feeds without waiting for the reconcile. A feed that goes on
+   * is read again as well: the resources' status follows the maintenance module. Every instance gets this event.
+   */
+  @OnEvent(LICENSE_KEY_CHANGED_EVENT)
+  async onLicenseChanged(): Promise<void> {
+    await this.feeds.configChanged();
+    this.feeds.changedHere({ kind: 'all', ids: [] });
   }
 
   private resource(resourceId: number): void {

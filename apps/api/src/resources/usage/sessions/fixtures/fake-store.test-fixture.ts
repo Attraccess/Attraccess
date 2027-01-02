@@ -112,6 +112,8 @@ async function buildUsageScope<S extends UsageSessionStore>(store: S, unitOfWork
       getResourceBillingConfiguration: jest.fn(),
       handleResourceUsageStart: jest.fn().mockResolvedValue(undefined),
       chargeForResourceUsage: jest.fn().mockResolvedValue(undefined),
+      hasUsageBill: jest.fn().mockResolvedValue(true),
+      discardUsageBill: jest.fn().mockResolvedValue(undefined),
       notifyResourceUsageCharge: jest.fn().mockResolvedValue(undefined),
     },
     projects: { findOneById: jest.fn() },

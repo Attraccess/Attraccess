@@ -24,6 +24,7 @@
   "archive": "Archivieren",
   "archiveTitle": "Zähler {{name}} archivieren?",
   "archiveMessage": "Der Zähler kommt unter „Archivierte Zähler“ und wird für neue Sitzungen weder gemessen noch abgerechnet. Verlauf und ausstehende Kosten bleiben erhalten. Flow-Knoten, die ihn verwenden, werden als ungültig markiert und ihre Meldungen schlagen fehl, bis Sie einen anderen Zähler auswählen oder diesen wiederherstellen. Sie können ihn später wiederherstellen.",
+  "archiveMessageWithoutBilling": "Der Zähler kommt unter „Archivierte Zähler“ und wird für neue Sitzungen nicht mehr gemessen. Der Verlauf bleibt erhalten. Flow-Knoten, die ihn verwenden, werden als ungültig markiert und ihre Meldungen schlagen fehl, bis Sie einen anderen Zähler auswählen oder diesen wiederherstellen. Sie können ihn später wiederherstellen.",
   "restore": "Wiederherstellen",
   "delete": "Löschen",
   "deleteTitle": "Zähler {{name}} löschen?",

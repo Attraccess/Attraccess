@@ -13,6 +13,10 @@ vi.mock('@attraccess/react-query-client', () => ({
 }));
 const toast = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn(), apiError: vi.fn() }));
 vi.mock('../../components/toastProvider', () => ({ useToastMessage: () => toast }));
+// The license gate has its own tests (ModuleLicenseGate.test.tsx); here the module is in effect.
+vi.mock('../../components/licenseRefusal/ModuleLicenseGate', () => ({
+  ModuleLicenseGate: ({ children }: { children: React.ReactNode }) => children,
+}));
 
 beforeEach(() => {
   vi.clearAllMocks();

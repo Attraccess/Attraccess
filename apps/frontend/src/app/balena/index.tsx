@@ -4,10 +4,20 @@ import { Card } from '@heroui/react';
 import { BalenaIcon } from './balena-icon';
 import { useRebootHost, useShutdownHost } from '@attraccess/react-query-client';
 import { useToastMessage } from '../../components/toastProvider';
+import { ModuleLicenseGate } from '../../components/licenseRefusal/ModuleLicenseGate';
 import en from './en.json';
 import de from './de.json';
 
 export function BalenaPage() {
+  const { t } = useTranslations({ en, de });
+  return (
+    <ModuleLicenseGate module="balena" title={t('title')} icon={<BalenaIcon width={24} height={24} />}>
+      <BalenaHost />
+    </ModuleLicenseGate>
+  );
+}
+
+function BalenaHost() {
   const { t } = useTranslations({ en, de });
   const toast = useToastMessage();
   const { mutateAsync: shutdownHost } = useShutdownHost();

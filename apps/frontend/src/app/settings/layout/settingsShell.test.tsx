@@ -17,6 +17,13 @@ vi.mock('@attraccess/plugins-frontend-ui', async (importOriginal) => ({
   }))()),
 }));
 vi.mock('../../../hooks/useAuth', () => ({ useAuth: vi.fn() }));
+const { licensedModules } = vi.hoisted(() => ({ licensedModules: { current: ['attractap', 'sso'] } }));
+vi.mock('../../../components/licenseRefusal/useLicensedModules', () => ({
+  useLicensedModules: () => ({
+    isSettled: true,
+    isModuleLicensed: (module: string) => licensedModules.current.includes(module),
+  }),
+}));
 
 function mockPermissions(granted: SystemPermission[]) {
   vi.mocked(useAuth).mockReturnValue({
@@ -89,6 +96,18 @@ describe('SettingsIndexPage', () => {
     fireEvent.change(screen.getByRole('searchbox', { name: 'search' }), { target: { value: 'monitoring' } });
     expect(screen.queryByRole('link', { name: /sections\.general/ })).not.toBeInTheDocument();
     expect(screen.getByRole('link', { name: /sections\.monitoring/ })).toBeInTheDocument();
+  });
+
+  it('lists no section of a module that is not in effect', () => {
+    mockPermissions(['system.settings.manage', 'system.sso.manage']);
+    mockViewport(true);
+    licensedModules.current = [];
+
+    renderIndex();
+
+    expect(screen.queryByRole('link', { name: /sections\.(sso|attractap|readerSecurity)/ })).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /sections\.license/ })).toBeInTheDocument();
+    licensedModules.current = ['attractap', 'sso'];
   });
 
   it('renders no section list at all when the operator may open none of them', () => {

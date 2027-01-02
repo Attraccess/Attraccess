@@ -15,6 +15,7 @@ import { TypeOrmScadaPluginDataStore } from './typeorm-scada-plugin-data.store';
 import { TypeOrmScadaSnapshotStore } from './typeorm-scada-snapshot.store';
 import { tryAdvisoryLock } from '../../postgres/postgres-advisory-lock';
 import { LicenseError } from '../../../license/license.service';
+import { licenseStub } from '../../../license/license-stub.test-fixture';
 import { ScadaFeedManager } from '../../../scada/feed/scada-feed.manager';
 import { ScadaPluginFeeds } from '../../../scada/plugin-data/scada-plugin-feeds';
 import type { ScadaTiming } from '../../../scada/feed/scada-timing';
@@ -59,6 +60,7 @@ export function createScadaInstance(
     source.getRepository(ScadaPluginData),
     source.getRepository(Resource),
   );
+  const maintenanceLicense = licenseStub().service;
   const snapshots = new ScadaSnapshotService(
     new TypeOrmScadaSnapshotStore(source.manager),
     new TypeOrmReleaseDecisionStore(source.getRepository(ReleaseDecisionCounter)),
@@ -68,6 +70,7 @@ export function createScadaInstance(
     cluster,
     { getUrl: async () => 'https://attraccess.example' } as never,
     { get: () => ({ VERSION: '9.9.9' }) } as never,
+    maintenanceLicense,
   );
   // `enc-<n>:<password>` stands for one of the many ciphertexts of a password.
   const encryption = {

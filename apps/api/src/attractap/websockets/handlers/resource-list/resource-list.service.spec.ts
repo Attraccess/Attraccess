@@ -1,6 +1,9 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
 import { registerResourceListServiceFixture } from './service.test-fixture';
+import { LicenseError } from '../../../../license/license.service';
+import { LICENSE_KEY_CHANGED_EVENT } from '../../../../settings/constants';
+import { ResourceListService } from './resource-list.service';
 import { processOffsetMinutes } from '../../reader-time-zone';
 import { ResourceIntroducerType, SupervisionMode } from '@attraccess/application-models';
 import { AttractapEvent, AttractapEventType } from '../../websocket.types';
@@ -52,6 +55,46 @@ describe('ResourceListService', () => {
       await fixture.service.sendResourceListToSocket(bridge);
 
       expect(bridge.sendMessage).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('a license or module change', () => {
+    it('sends every reader of this instance a new list, one per reader', async () => {
+      expect(
+        Reflect.getMetadata('EVENT_LISTENER_METADATA', ResourceListService.prototype.sendResourceListToAllLocalReaders),
+      ).toEqual([expect.objectContaining({ event: LICENSE_KEY_CHANGED_EVENT })]);
+      const sockets = [
+        fixture.createMockSocket({ id: 'a', readerId: 42, state: { verifiedUserId: 1, billing: true } }),
+        fixture.createMockSocket({ id: 'b', readerId: 42 }),
+        fixture.createMockSocket({ id: 'c', readerId: 7 }),
+      ];
+      for (const socket of sockets) fixture.websocketService.sockets.set(socket.id, socket);
+      fixture.attractapService.findReaderById.mockResolvedValue(fixture.createReaderFixture());
+      fixture.licenseService.verifyLicense.mockRejectedValue(new LicenseError('switched off'));
+
+      fixture.service.sendResourceListToAllLocalReaders();
+      await jest.advanceTimersByTimeAsync(0);
+
+      for (const socket of sockets) expect(socket.sendMessage).toHaveBeenCalledTimes(1);
+      expect(fixture.attractapService.findReaderById.mock.calls.flat().sort()).toEqual([42, 7]);
+      expect(sockets[0].sendMessage.mock.calls[0][0].data.payload).not.toHaveProperty('billing');
+    });
+
+    it('still sends the other readers their list when one fails', async () => {
+      const failing = fixture.createMockSocket({ id: 'a', readerId: 42 });
+      const other = fixture.createMockSocket({ id: 'b', readerId: 7 });
+      fixture.websocketService.sockets.set('a', failing);
+      fixture.websocketService.sockets.set('b', other);
+      fixture.attractapService.findReaderById.mockImplementation(async (id: number) => {
+        if (id === 42) throw new Error('database is away');
+        return fixture.createReaderFixture({ id });
+      });
+
+      fixture.service.sendResourceListToAllLocalReaders();
+      await jest.advanceTimersByTimeAsync(0);
+
+      expect(failing.sendMessage).not.toHaveBeenCalled();
+      expect(other.sendMessage).toHaveBeenCalledTimes(1);
     });
   });
 

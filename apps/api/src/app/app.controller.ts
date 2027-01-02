@@ -5,6 +5,8 @@ import { Auth, NotAnMcpTool } from '@attraccess/plugins-backend-sdk';
 import { readFileSync } from 'fs';
 import { join } from 'path';
 
+import { RequiresLicense } from '../license/require-license.decorator';
+
 @ApiTags('System')
 @Controller()
 export class AppController {
@@ -52,6 +54,7 @@ export class AppController {
   }
 
   @Post('/balena/device/reboot')
+  @RequiresLicense('balena')
   @Auth('system.settings.manage')
   @ApiOperation({ summary: 'Reboot the host machine (only for balena devices)', operationId: 'rebootHost' })
   @ApiResponse({ status: 200, description: 'Host rebooted successfully' })
@@ -64,6 +67,7 @@ export class AppController {
   }
 
   @Post('/balena/device/shutdown')
+  @RequiresLicense('balena')
   @Auth('system.settings.manage')
   @ApiOperation({ summary: 'Shutdown the host machine (only for balena devices)', operationId: 'shutdownHost' })
   @ApiResponse({ status: 200, description: 'Host shutdown successfully' })

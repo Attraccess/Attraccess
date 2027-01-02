@@ -17,6 +17,7 @@ import { useCanManageMaintenance, useCreateMaintenance, useFindMaintenancesKey }
 import { useQueryClient } from '@tanstack/react-query';
 import de from './de.json';
 import en from './en.json';
+import { useModuleLicense } from '../../../../../components/licenseRefusal/useModuleLicense';
 
 interface Props {
   resourceId: number;
@@ -31,6 +32,7 @@ export function InstantMaintenanceButton(props: Props) {
   const [reason, setReason] = useState('');
 
   const { data: permissions } = useCanManageMaintenance({ path: { resourceId } });
+  const hasMaintenance = useModuleLicense('maintenance').status === 'licensed';
 
   const onSuccess = useCallback(() => {
     queryClient.invalidateQueries({ queryKey: [useFindMaintenancesKey] });
@@ -58,7 +60,7 @@ export function InstantMaintenanceButton(props: Props) {
     [setOpen],
   );
 
-  if (!permissions?.canManage) {
+  if (!hasMaintenance || !permissions?.canManage) {
     return null;
   }
 

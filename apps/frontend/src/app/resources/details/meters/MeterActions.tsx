@@ -11,6 +11,7 @@ import {
 } from '@attraccess/react-query-client';
 import { StatusAlert, TableRowActions, useTranslations } from '@attraccess/plugins-frontend-ui';
 import { useAuth } from '../../../../hooks/useAuth';
+import { useModuleLicense } from '../../../../components/licenseRefusal/useModuleLicense';
 import { getApiErrorMessage } from '../../../../utils/apiError';
 import { useToastMessage } from '../../../../components/toastProvider';
 import { MeterNameForm } from './MeterNameForm';
@@ -43,6 +44,7 @@ export function MeterActions({
 }) {
   const { t } = useTranslations({ en, de });
   const { hasPermission } = useAuth();
+  const hasBilling = useModuleLicense('billing').status === 'licensed';
   const queryClient = useQueryClient();
   const toast = useToastMessage();
   const [errorKey, setErrorKey] = useState<string>();
@@ -134,7 +136,10 @@ export function MeterActions({
                 label: t('archive'),
                 icon: ArchiveIcon,
                 isHidden: !!meter.archivedAt,
-                confirm: { title: t('archiveTitle', { name: meter.name }), message: t('archiveMessage') },
+                confirm: {
+                  title: t('archiveTitle', { name: meter.name }),
+                  message: t(hasBilling ? 'archiveMessage' : 'archiveMessageWithoutBilling'),
+                },
                 onPress: () => run(() => archive.mutateAsync({ path }), 'archivedToast'),
               },
               {

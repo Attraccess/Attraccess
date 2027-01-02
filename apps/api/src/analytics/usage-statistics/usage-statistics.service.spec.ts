@@ -1,4 +1,5 @@
 import { ValidationPipe } from '@nestjs/common';
+import { licenseStub } from '../../license/license-stub.test-fixture';
 import {
   MyUsageStatisticsQueryDto,
   UsageOverviewQueryDto,
@@ -50,7 +51,8 @@ describe('UsageStatisticsService', () => {
     findActiveUsers: jest.fn(),
     findResourceNames: jest.fn(),
   } satisfies Record<keyof UsageStatisticsReader, jest.Mock>;
-  const service = new UsageStatisticsService(reader);
+  const license = licenseStub();
+  const service = new UsageStatisticsService(reader, license.service);
   const user = (id: number) => ({ id, username: `user${id}`, firstName: null, lastName: null });
   const query = { ...YEAR, timeZone: BERLIN };
   /** The person (1) with 100 minutes and `others` people with 10, 20, 30, ... minutes. */
@@ -65,6 +67,8 @@ describe('UsageStatisticsService', () => {
 
   beforeEach(() => {
     jest.resetAllMocks();
+    license.missing.clear();
+    license.failure = undefined;
     reader.findBreakdown.mockResolvedValue(breakdown());
     reader.findFigures.mockResolvedValue({ sessions: 0, minutes: 0, activeMembers: 0 });
     reader.findUserFigures.mockResolvedValue(everybody(5));
@@ -215,6 +219,23 @@ describe('UsageStatisticsService', () => {
       { user: user(3), introductions: 0, supervisedSessions: 1, maintenances: 0 },
     ]);
     expect(summary).toMatchObject({ introductions: 4, supervisedSessions: 1, maintenances: 4 });
+  });
+
+  it('names and counts no maintenances while the maintenance module is missing', async () => {
+    reader.countIntroductionsGiven.mockResolvedValue(new Map([[2, 4]]));
+    reader.countMaintenancesCompleted.mockResolvedValue(new Map([[3, 5]]));
+    license.missing.add('maintenance');
+
+    const { helpers, summary } = await service.getStatistics(query);
+
+    expect(helpers).toEqual([{ user: user(2), introductions: 4, supervisedSessions: 0, maintenances: 0 }]);
+    expect(summary).toMatchObject({ introductions: 4, maintenances: 0 });
+    expect(reader.countMaintenancesCompleted).not.toHaveBeenCalled();
+  });
+
+  it('fails instead of reporting no maintenances when the license check itself fails', async () => {
+    license.failure = new Error('database is away');
+    await expect(service.getStatistics(query)).rejects.toThrow('database is away');
   });
 
   it('lists every month of the range', async () => {

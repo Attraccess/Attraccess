@@ -12,6 +12,7 @@ import { useAuth } from '../../../hooks/useAuth';
 import { useLiveTransactionUpdates } from '../dashboard/summary/live-updates';
 import en from './en.json';
 import de from './de.json';
+import { useModuleLicense } from '../../../components/licenseRefusal/useModuleLicense';
 
 /** At the end of a switched session the cost of all its parts, otherwise the amount of the transaction itself. */
 const chargedAmount = (transaction: BillingTransaction) =>
@@ -52,7 +53,9 @@ export function SessionBillingSummary() {
     maximumFractionDigits: configuration?.minorUnit ?? 2,
   });
 
+  const hasBilling = useModuleLicense('billing').status === 'licensed';
   useLiveTransactionUpdates({
+    enabled: hasBilling,
     onUpdate: (incoming) => {
       // A part charged at a split is no session end: its receipt is the e-mail, the popup waits for the real end.
       if (incoming.switchedSession?.continues === true) return;
@@ -78,7 +81,7 @@ export function SessionBillingSummary() {
 
   return (
     <StandardModal
-      isOpen={!!transaction}
+      isOpen={hasBilling && !!transaction}
       onOpenChange={(open) => {
         if (!open) dismiss();
       }}

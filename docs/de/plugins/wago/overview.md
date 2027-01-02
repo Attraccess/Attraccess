@@ -16,7 +16,7 @@ im Browser in Betrieb, benennen seine Ein- und Ausgänge, lesen Modbus-Zähler u
 
 ## Voraussetzungen
 
-- Eine bezahlte Attraccess-Lizenz, die das Lizenzmodul **`wago`** enthält. Das WAGO-Plugin ist ein kommerzielles Add-on:
+- Eine bezahlte Attraccess-Lizenz, die das Lizenzmodul **WAGO** (`wago`) enthält. Das WAGO-Plugin ist ein kommerzielles Add-on:
   Die kostenlose Lizenz deckt es **nicht** ab. Wenden Sie sich bitte an uns:
   [contact@attraccess.com](mailto:contact@attraccess.com). Ohne das Modul wird das Plugin nicht geladen und erscheint in
   **Einstellungen → Plugins** als **Lizenz fehlt**. Siehe

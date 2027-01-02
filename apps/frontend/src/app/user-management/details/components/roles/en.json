@@ -1,0 +1,43 @@
+{
+  "loading": "Loading permissions...",
+  "actions": {
+    "save": "Save",
+    "cancel": "Cancel",
+    "close": "Close"
+  },
+  "messages": {
+    "updated": "Roles updated"
+  },
+  "ssoManaged": {
+    "title": "Managed by SSO",
+    "description": "Some roles are managed by {{providers}} and cannot be edited here.",
+    "providerFallback": "the SSO provider"
+  },
+  "ssoAssignment": {
+    "assignedBy": "Via SSO",
+    "provider": "Provider: {{name}}",
+    "externalValue": "Group: {{value}}"
+  },
+  "lockedReason": {
+    "administrator": "The Administrator role cannot be changed here.",
+    "user": "New accounts get this role automatically. It cannot be changed here.",
+    "sso": "This role comes from SSO and cannot be changed here.",
+    "notYours": "Contains permissions you do not have, so you cannot give it.",
+    "notYoursHeld": "Contains permissions you do not have, so you cannot take it away."
+  },
+  "source": {
+    "system": "System",
+    "custom": "Custom"
+  },
+  "loadError": "Could not load the roles",
+  "drawerTitle": "Roles of {{{name}}}",
+  "roles": "Roles",
+  "ownAccount": "Another administrator has to change your roles.",
+  "allows": {
+    "title": "What these roles allow",
+    "hint": "Changes with the switches, before you save.",
+    "count": "{{granted}} of {{total}}",
+    "notGranted": "Not granted",
+    "uncategorized": "Other"
+  }
+}

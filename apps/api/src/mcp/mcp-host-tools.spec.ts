@@ -162,6 +162,18 @@ describe('MCP tools of the real host OpenAPI document', () => {
     expect(tools.has('mqttServersTestConnection')).toBe(false);
   });
 
+  it('shows the license modules but leaves switching them to the settings page', () => {
+    expect(tools.get('listLicenseModules')?.auth).toEqual({ all: ['system.settings.manage'], any: [] });
+    expect(tools.has('setLicenseModuleEnabled')).toBe(false);
+  });
+
+  it('lets plugin managers and settings managers read the plugin system status', () => {
+    expect(tools.get('getPluginSystemStatus')?.auth).toEqual({
+      all: [],
+      any: ['system.plugins.manage', 'system.settings.manage'],
+    });
+  });
+
   it('still exposes ordinary reads, writes and the introducer operations', () => {
     for (const id of [
       'getAllResources',

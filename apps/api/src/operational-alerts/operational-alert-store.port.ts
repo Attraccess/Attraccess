@@ -62,6 +62,8 @@ export interface OperationalAlertStore {
   claimNotification(key: string, now: Date, windowMs: number): Promise<OperationalAlertRecord | null>;
   /** Deletes the alert whatever its scope (its subject is gone); the deleted row only to the caller that deleted it. */
   remove(key: string): Promise<OperationalAlertRecord | null>;
+  /** {@link remove} for every alert of a type, pending or open. */
+  removeAllOfType(type: string): Promise<OperationalAlertRecord[]>;
   /**
    * The failure is over: deletes a global alert; for an instance-scoped one drops the instance and deletes the alert
    * when no instance is left. The deleted row only to the caller that deleted it.

@@ -4,6 +4,9 @@
 
 Ein Attractap ist ein kleiner Kartenleser neben einer Maschine oder Tür. Wer seine Karte auflegt, bekommt von Attraccess die Maschine oder die Tür freigegeben – oder eben nicht. In der Web-App heißen die Reader **Reader**.
 
+> [!NOTE]
+> Reader brauchen das Modul **attractap** in Ihrer Lizenz. Solange es fehlt oder [ausgeschaltet](settings/overview.md#module) ist, sind die Reader getrennt. Kopplung und Karten bleiben erhalten.
+
 ```mermaid
 flowchart LR
   accTitle: Von der Karte zur Maschine
@@ -37,7 +40,7 @@ Ihre Reader finden Sie in Attraccess unter **Geräte** > **Attractap (RFID-Termi
 
 ![Die Liste der Reader mit Name, Modell, Firmware-Version und letzter Verbindung](../../_media/app/de/attractap-readers.webp)
 
-Reader gehören zum Lizenzmodul Attractap. Ohne dieses Modul steht auf den Seiten für Reader und Karten stattdessen ein Hinweis darauf.
+Reader gehören zum Lizenzmodul Attractap. Ohne dieses Modul steht auf den Seiten für Reader und Karten stattdessen ein Hinweis darauf. Ist das Modul ausgeschaltet, sehen ihn nur Personen, die die Einstellungen ändern dürfen; für alle anderen gibt es diese Seiten nicht (**Seite nicht gefunden**).
 
 ## Mehr über Reader
 

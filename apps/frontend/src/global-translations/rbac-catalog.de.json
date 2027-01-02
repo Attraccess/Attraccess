@@ -7,10 +7,22 @@
   },
   "permissions": {
     "resources": {
-      "read": { "label": "Ressourcen lesen", "description": "Erlaubt das Lesen von Ressourcen-Informationen" },
-      "create": { "label": "Ressourcen erstellen", "description": "Erlaubt das Erstellen neuer Ressourcen" },
-      "update": { "label": "Ressourcen bearbeiten", "description": "Erlaubt das Bearbeiten bestehender Ressourcen" },
-      "delete": { "label": "Ressourcen löschen", "description": "Erlaubt das Löschen von Ressourcen" },
+      "read": {
+        "label": "Ressourcen lesen",
+        "description": "Erlaubt das Lesen von Ressourcen-Informationen"
+      },
+      "create": {
+        "label": "Ressourcen erstellen",
+        "description": "Erlaubt das Erstellen neuer Ressourcen"
+      },
+      "update": {
+        "label": "Ressourcen bearbeiten",
+        "description": "Erlaubt das Bearbeiten bestehender Ressourcen"
+      },
+      "delete": {
+        "label": "Ressourcen löschen",
+        "description": "Erlaubt das Löschen von Ressourcen"
+      },
       "access": {
         "manage": {
           "label": "Ressourcen-Zugriff verwalten",
@@ -21,20 +33,36 @@
         "manage": {
           "label": "Ressourcen-Wartung verwalten",
           "description": "Erlaubt das Verwalten von Wartungsplänen und Wartungsanfragen"
+        },
+        "healthOnly": {
+          "label": "Ressourcenzustand verwalten",
+          "description": "Ressourcen wieder als gesund markieren und sie nutzen, während sie außer Betrieb sind."
         }
       },
       "reports": {
         "export": {
           "label": "Ressourcen-Berichte exportieren",
-          "description": "Zeigt die Statistik aller Mitglieder und öffnet den CSV-Export: Berichte zu Ressourcennutzung und -stunden; zusammen mit billing.read und dem Abrechnungs-Lizenzmodul auch den Export der Abrechnungstransaktionen (mit E-Mail-Adressen)"
+          "description": "Zeigt die Statistik aller Mitglieder und öffnet den CSV-Export: Berichte zu Ressourcennutzung und -stunden"
         }
       }
     },
     "users": {
-      "read": { "label": "Benutzer lesen", "description": "Erlaubt das Lesen von Benutzerinformationen" },
-      "create": { "label": "Benutzer erstellen", "description": "Erlaubt das Anlegen neuer Benutzer" },
-      "update": { "label": "Benutzer bearbeiten", "description": "Erlaubt das Bearbeiten bestehender Benutzer" },
-      "delete": { "label": "Benutzer löschen", "description": "Erlaubt das Löschen von Benutzern" },
+      "read": {
+        "label": "Benutzer lesen",
+        "description": "Erlaubt das Lesen von Benutzerinformationen"
+      },
+      "create": {
+        "label": "Benutzer erstellen",
+        "description": "Erlaubt das Anlegen neuer Benutzer"
+      },
+      "update": {
+        "label": "Benutzer bearbeiten",
+        "description": "Erlaubt das Bearbeiten bestehender Benutzer"
+      },
+      "delete": {
+        "label": "Benutzer löschen",
+        "description": "Erlaubt das Löschen von Benutzern"
+      },
       "rfid-cards": {
         "manage": {
           "label": "RFID-Karten von Benutzern verwalten",
@@ -52,6 +80,12 @@
           "label": "Benutzerrollen verwalten",
           "description": "Erlaubt das Zuweisen und Entziehen von Rollen"
         }
+      },
+      "api-tokens": {
+        "manage": {
+          "label": "API-Tokens verwalten",
+          "description": "Erlaubt das Erstellen und Verwalten von API-Tokens"
+        }
       }
     },
     "system": {
@@ -62,19 +96,28 @@
         }
       },
       "sso": {
-        "manage": { "label": "SSO verwalten", "description": "Erlaubt das Verwalten der SSO-Anbieter-Konfiguration" }
+        "manage": {
+          "label": "SSO verwalten",
+          "description": "Erlaubt das Verwalten der SSO-Anbieter-Konfiguration"
+        }
       },
       "plugins": {
         "manage": {
           "label": "Plugins verwalten",
           "description": "Erlaubt das Installieren und Konfigurieren von Plugins"
         }
+      },
+      "audit": {
+        "read": {
+          "label": "Audit-Log lesen",
+          "description": "Erlaubt das Lesen der aufbewahrten Audit-Ereignisse der Verwaltung"
+        }
       }
     },
     "billing": {
       "read": {
         "label": "Abrechnung lesen",
-        "description": "Erlaubt das Lesen von Abrechnungsinformationen und Transaktionen"
+        "description": "Erlaubt das Lesen von Abrechnungsinformationen und Transaktionen; zusammen mit „Ressourcen-Berichte exportieren“ auch den Export der Abrechnungstransaktionen (mit E-Mail-Adressen)"
       },
       "manage": {
         "label": "Abrechnung verwalten",

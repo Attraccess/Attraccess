@@ -16,7 +16,7 @@ an output, react to an input or an event).
 
 ## Prerequisites
 
-- A paid Attraccess license that includes the **`wago`** license module. The WAGO plugin is a commercial add-on: the
+- A paid Attraccess license that includes the license module **WAGO** (`wago`). The WAGO plugin is a commercial add-on: the
   free license does **not** cover it. Please contact us: [contact@attraccess.com](mailto:contact@attraccess.com). Without the
   module the plugin is not loaded and appears in **Settings → Plugins** as **License missing**. See
   [Installing Plugins](plugins/installing-plugins.md#license-missing).

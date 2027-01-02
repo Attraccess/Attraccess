@@ -9,7 +9,7 @@ import { ApiOperation, ApiParam, ApiQuery, ApiResponse, ApiTags } from '@nestjs/
 
 import { LicenseModuleType } from '../../license/license.service';
 
-import { RequiresLicense } from '../../license/require-license.decorator';
+import { RequiresLicense, SkipLicenseCheck } from '../../license/require-license.decorator';
 
 import {
   CanManageMaintenanceResponseDto,
@@ -32,6 +32,8 @@ export class ResourceMaintenanceController {
   constructor(protected readonly maintenanceService: ResourceMaintenanceService) {}
 
   @Get('can-manage')
+  // Also asked for "Mark healthy" and the operating duration, which are not maintenance.
+  @SkipLicenseCheck()
   @ApiOperation({
     summary: 'Check if user can manage maintenance',
     description: 'Check if the authenticated user has permission to manage maintenance for the specified resource',

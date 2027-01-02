@@ -206,6 +206,6 @@ it.each(
   expect(alert.textContent).toContain(fix);
   expect(document.body.textContent).not.toMatch(/Couldn't save schedule|Forbidden|LICENSE_|try again/i);
   const link = screen.queryByRole('link', { name: 'Open license settings' });
-  if (permissions.length) expect(link?.getAttribute('href')).toBe('/settings/general');
+  if (permissions.length) expect(link?.getAttribute('href')).toBe('/settings/license');
   else expect(link).toBeNull();
 });

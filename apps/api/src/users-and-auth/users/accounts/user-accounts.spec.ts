@@ -193,3 +193,40 @@ describe('UserAccounts account creation', () => {
     expect(store.users[0].username).toMatch(/^first-time-setup-1-/);
   });
 });
+
+describe('UserAccounts.isSSOUser', () => {
+  const setup = (linked: boolean) => {
+    const store = { hasSsoCredential: jest.fn().mockResolvedValue(linked) };
+    const verifyLicense = jest.fn();
+    const accounts = new UserAccounts(
+      store as never,
+      { verifyLicense } as never,
+      {} as never,
+      {} as never,
+      {} as never,
+    );
+    return { accounts, verifyLicense };
+  };
+
+  it('is true for a linked account while SSO is in effect, and leaves unlinked accounts unchecked', async () => {
+    await expect(setup(true).accounts.isSSOUser(1)).resolves.toBe(true);
+    const unlinked = setup(false);
+    await expect(unlinked.accounts.isSSOUser(1)).resolves.toBe(false);
+    expect(unlinked.verifyLicense).not.toHaveBeenCalled();
+  });
+
+  it.each([LicenseRefusalCode.ModuleDisabled, LicenseRefusalCode.ModuleMissing, LicenseRefusalCode.NotValid])(
+    'treats a linked account as ordinary while SSO is missing (%s)',
+    async (code) => {
+      const { accounts, verifyLicense } = setup(true);
+      verifyLicense.mockRejectedValue(new LicenseError('refused', code));
+      await expect(accounts.isSSOUser(1)).resolves.toBe(false);
+    },
+  );
+
+  it('opens nothing when the license check itself fails', async () => {
+    const { accounts, verifyLicense } = setup(true);
+    verifyLicense.mockRejectedValue(new Error('database down'));
+    await expect(accounts.isSSOUser(1)).rejects.toThrow('database down');
+  });
+});

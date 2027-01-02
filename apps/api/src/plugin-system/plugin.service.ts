@@ -446,6 +446,7 @@ export class PluginService {
             status: 'license_missing' as const,
             error: shortfall.message,
             missingLicenseModules: shortfall.missingModules,
+            disabledLicenseModules: shortfall.disabledModules,
           };
         }
 

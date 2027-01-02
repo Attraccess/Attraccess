@@ -4,6 +4,7 @@ import { MetricsPersistenceModule } from '../database/adapters/metrics/metrics-p
 import { MetricsService } from './metrics.service';
 import { MetricsController } from './metrics.controller';
 import { MaintenanceOverdueMetricsCollector } from './maintenance-overdue-metrics.collector';
+import { AttractapModuleMetricsCollector } from './attractap-module-metrics.collector';
 import { ResetReportMetricsCollector } from './reset-report-metrics.collector';
 import { MetricsGuard } from './metrics.guard';
 import { SettingsModule } from '../settings/settings.module';
@@ -77,6 +78,7 @@ const definitionProviders = [
     MetricsService,
     ResetReportMetricsCollector,
     MaintenanceOverdueMetricsCollector,
+    AttractapModuleMetricsCollector,
     MetricsGuard,
     MetricsToggleService,
     CronTimer,

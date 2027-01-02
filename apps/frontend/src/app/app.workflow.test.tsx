@@ -47,6 +47,8 @@ vi.mock('../stores/ptr.store', () => ({ usePtrStore: () => ({ pullToRefreshIsEna
 vi.mock('@tanstack/react-query', () => ({ useQueryClient: () => ({ invalidateQueries: state.invalidate }) }));
 vi.mock('@attraccess/react-query-client', () => ({
   client: { setConfig: () => undefined, interceptors: { request: { use: () => 0 } } },
+  // The app-wide enrollment link dialog asks whether readers are licensed.
+  useGetLicenseInformation: () => ({ data: undefined, isPending: true, fetchStatus: 'idle' }),
   useInfo: () => ({ data: { name: 'Attraccess API', status: 'ok', developmentLicense: state.developmentLicense } }),
 }));
 const useAllRoutesMock = vi.hoisted(() => vi.fn());

@@ -38,6 +38,7 @@ describe('LicenseService', () => {
             getManagedLicenseKeyState: (managedStateMock = jest.fn().mockResolvedValue(null)),
             getUrl: (settingsServiceGetBackendUrlMock = jest.fn().mockResolvedValue(null)),
             getDevelopmentLicenseKeys: (developmentKeysMock = jest.fn().mockResolvedValue(['test-key'])),
+            getDisabledLicenseModules: jest.fn().mockResolvedValue([]),
           },
         },
       ],

@@ -1,4 +1,5 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
+import { LicenseError } from '../../../../license/license.service';
 import { AttractapBillingHandler } from './billing.handler';
 import { AttractapEventType, AttractapEvent } from '../../websocket.types';
 
@@ -61,7 +62,7 @@ describe('AttractapBillingHandler', () => {
     (handler as any).handleBillingRequestTopup(mockSocket, { payload } as AttractapEvent['data']);
 
   it('refuses a top-up without the billing license', async () => {
-    licenseService.verifyLicense.mockRejectedValue(new Error('no billing module'));
+    licenseService.verifyLicense.mockRejectedValue(new LicenseError('no billing module'));
 
     await callHandler({ amountCents: 1000 });
 

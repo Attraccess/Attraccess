@@ -24,6 +24,7 @@
   "archive": "Archive",
   "archiveTitle": "Archive meter {{name}}?",
   "archiveMessage": "The meter moves to Archived meters and is no longer measured or billed for new sessions. Its history and pending charges are kept. Flow nodes that use it are marked invalid and their reports fail until you choose another meter or restore this one. You can restore it later.",
+  "archiveMessageWithoutBilling": "The meter moves to Archived meters and is no longer measured for new sessions. Its history is kept. Flow nodes that use it are marked invalid and their reports fail until you choose another meter or restore this one. You can restore it later.",
   "restore": "Restore",
   "delete": "Delete",
   "deleteTitle": "Delete meter {{name}}?",

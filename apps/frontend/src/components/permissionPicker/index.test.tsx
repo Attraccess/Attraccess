@@ -3,13 +3,21 @@ import { useState } from 'react';
 import { afterEach, expect, it, vi } from 'vitest';
 import type { Permission } from '@attraccess/react-query-client';
 import { PermissionPicker } from './index';
+const missingModules = vi.hoisted(() => new Set<string>());
+vi.mock('../licenseRefusal/useLicensedModules', () => ({
+  useLicensedModules: () => ({ isSettled: true, isModuleLicensed: (module: string) => !missingModules.has(module) }),
+}));
+
 const core = { pluginName: null, labelDe: null, descriptionDe: null, categoryLabel: null, categoryLabelDe: null };
 const permissions = [
   { key: 'resources.read', label: 'Read resources', description: 'View resource details', category: 'resources' },
   { key: 'resources.update', label: 'Edit resources', description: 'Edit resource details', category: 'resources' },
   { key: 'users.read', label: 'Read users', description: 'View accounts', category: 'users' },
 ].map((permission) => ({ ...core, ...permission })) as Permission[];
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  missingModules.clear();
+});
 function Picker({
   changed,
   presentation = 'drawer',
@@ -96,4 +104,35 @@ it('names each removable permission tag once and removes only that tag', async (
   expect(screen.queryByRole('button', { name: /Remove Read resources/ })).toBeNull();
   fireEvent.click(remove);
   expect(changed).toHaveBeenLastCalledWith(['resources.read']);
+});
+it('hides the permissions of a missing module and keeps the selected ones on every change', async () => {
+  missingModules.add('billing');
+  const changed = vi.fn();
+  const billing = { ...core, key: 'billing.read', label: 'Read billing', description: 'View', category: 'users' };
+  render(
+    <PermissionPicker
+      permissions={[...permissions, billing as Permission]}
+      selectedKeys={new Set(['billing.read'])}
+      onChange={(keys) => changed(Array.from(keys, String))}
+      label="Permissions"
+      placeholder="Choose permissions"
+      searchPlaceholder="Search permissions"
+      emptyMessage="No matching permissions"
+      lockedHint="Inherited permissions are locked"
+      permissionLabel={(p) => p.label}
+      permissionDescription={(p) => p.description}
+      permissionCategory={(c) => c}
+      presentation="autocomplete"
+      drawerTitle="Edit permissions"
+      drawerApplyLabel="Apply"
+      drawerCancelLabel="Cancel"
+      drawerSelectCategoryLabel="Select category"
+      drawerClearCategoryLabel="Clear category"
+    />,
+  );
+  expect(screen.queryByText('Read billing')).toBeNull();
+  fireEvent.click(screen.getByRole('button', { name: /Permissions/ }));
+  fireEvent.click(await screen.findByRole('option', { name: /Edit resources/ }));
+  expect(screen.queryByRole('option', { name: /Read billing/ })).toBeNull();
+  expect(changed).toHaveBeenLastCalledWith(['resources.update', 'billing.read']);
 });

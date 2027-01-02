@@ -65,6 +65,11 @@ export class LegacyFirmwareUpdateService {
     return this.connections.size;
   }
 
+  /** Closes every old reader's connection: the Attractap module is not available any more. */
+  public closeConnections(): void {
+    for (const client of this.connections) client.close();
+  }
+
   /** Takes over a connection without a subprotocol. `licensed` rejects on installations without the module. */
   public handleConnection(client: WebSocket, licensed: Promise<void>): void {
     // The license result is always handled.

@@ -11,6 +11,7 @@ import { DataSource } from 'typeorm';
 import { ResourceUsageService } from '../../../../resources/usage/sessions/resource-usage.service';
 import { MeteringReport } from '../../../../resources/flows/node-executors';
 import { ResourceMeteringService } from '../../../../resources/metering/resource-metering.service';
+import type { licenseStub } from '../../../../license/license-stub.test-fixture';
 import { T } from './node-types.test-fixture';
 import { Handler } from './report-handler.test-fixture';
 export function createFlowDefinedMeteringFixture() {
@@ -34,6 +35,8 @@ export function createFlowDefinedMeteringFixture() {
   let flows: { runFlow: jest.Mock; trackResourceActivity: jest.Mock };
 
   let audit: { record: jest.Mock };
+
+  let license: ReturnType<typeof licenseStub>;
 
   let liveNotifications: { notifyTransactionUpdate: jest.Mock };
 
@@ -183,6 +186,12 @@ export function createFlowDefinedMeteringFixture() {
     },
     set audit(value: typeof audit) {
       audit = value;
+    },
+    get license() {
+      return license;
+    },
+    set license(value: typeof license) {
+      license = value;
     },
     get liveNotifications() {
       return liveNotifications;

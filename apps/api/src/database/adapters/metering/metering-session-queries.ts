@@ -23,6 +23,11 @@ export async function continuedMeterConsumption(
        FROM "resource_usage" "part"
        JOIN "chain" ON "part"."id" = "chain"."previousUsageId"
        WHERE "chain"."projectSwitchCharging" = $2
+         -- The meter only recorded for a part that started while billing was missing: the run starts after it.
+         AND NOT EXISTS (
+           SELECT 1 FROM "resource_metering_session" "unpriced"
+           WHERE "unpriced"."usageId" = "part"."id" AND "unpriced"."meterId" = $3 AND "unpriced"."creditsPerUnit" = 0
+         )
      )
      SELECT COALESCE(SUM("session"."consumedValue"::numeric), 0)::text AS "consumed"
      FROM "resource_metering_session" "session"

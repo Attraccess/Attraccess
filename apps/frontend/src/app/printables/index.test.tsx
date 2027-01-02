@@ -7,6 +7,10 @@ vi.mock('@attraccess/plugins-frontend-ui', async (importOriginal) => ({
   useTranslations: () => ({ t: (key: string) => key }),
   PageHeader: ({ title }: { title: string }) => <h1>{title}</h1>,
 }));
+const license = vi.hoisted(() => ({ attractap: 'licensed' }));
+vi.mock('../../components/licenseRefusal/useModuleLicense', () => ({
+  useModuleLicense: () => ({ status: license.attractap, refusal: null }),
+}));
 vi.mock('./RfidKeychainCard', () => ({
   RfidKeychainCard: ({ label, onLabelChange }: { label: string; onLabelChange: (label: string) => void }) => (
     <input aria-label="keychain configurator" value={label} onChange={(event) => onLabelChange(event.target.value)} />
@@ -14,7 +18,10 @@ vi.mock('./RfidKeychainCard', () => ({
 }));
 vi.mock('./SmartPlugCover', () => ({ SmartPlugCover: () => <div>cover configurator</div> }));
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  license.attractap = 'licensed';
+});
 
 it('opens on the keychain card and switches to the smart plug cover', () => {
   render(<PrintablesPage />);
@@ -25,6 +32,21 @@ it('opens on the keychain card and switches to the smart plug cover', () => {
   fireEvent.click(screen.getByRole('tab', { name: 'plugTitle' }));
   expect(screen.getByText('cover configurator')).toBeTruthy();
   expect(screen.queryByRole('textbox', { name: 'keychain configurator' })).toBeNull();
+});
+
+it('offers only the smart plug cover without the Attractap module', () => {
+  license.attractap = 'missing';
+  render(<PrintablesPage />);
+  expect(screen.queryByRole('tab', { name: 'cardTitle' })).toBeNull();
+  expect(screen.getByRole('tab', { name: 'plugTitle' })).toHaveAttribute('aria-selected', 'true');
+  expect(screen.getByText('cover configurator')).toBeTruthy();
+});
+
+it('opens no model before the license is known', () => {
+  license.attractap = 'loading';
+  render(<PrintablesPage />);
+  expect(screen.queryAllByRole('tab')).toHaveLength(0);
+  expect(screen.queryByText('cover configurator')).toBeNull();
 });
 
 it("keeps a model's settings when switching tabs and back", () => {

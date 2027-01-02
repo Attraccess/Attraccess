@@ -16,7 +16,12 @@ const state = vi.hoisted(() => ({
       },
   query: vi.fn(),
   result: undefined as object | undefined,
+  billing: 'licensed',
 }));
+vi.mock('../../../../../components/licenseRefusal/useModuleLicense', () => ({
+  useModuleLicense: () => ({ status: state.billing, refusal: null }),
+}));
+
 vi.mock('@attraccess/plugins-frontend-ui', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@attraccess/plugins-frontend-ui')>()),
   ...(await (() => ({
@@ -38,6 +43,7 @@ beforeEach(() => {
   state.loading = false;
   state.summary = undefined;
   state.result = undefined;
+  state.billing = 'licensed';
 });
 it('shows empty results and loads the requested project', () => {
   render(<ProjectSummaryCards projectId={7} />);
@@ -92,4 +98,11 @@ it('keeps the numbers after a failed refresh', () => {
   render(<ProjectSummaryCards projectId={7} />);
   expect(screen.getByText('4')).toBeTruthy();
   expect(screen.queryByRole('alert')).toBeNull();
+});
+it('has no spend card without the billing module', () => {
+  state.billing = 'missing';
+  state.summary = { totalSpend: 12345, currency: 'EUR', minorUnit: 2 };
+  render(<ProjectSummaryCards projectId={7} />);
+  expect(screen.queryByText('EUR 123.45')).toBeNull();
+  expect(screen.getAllByText('0')).toHaveLength(3);
 });

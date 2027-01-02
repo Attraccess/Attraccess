@@ -33,6 +33,9 @@ vi.mock('../../hooks/useRbacCatalogTranslations', () => ({
     permissionLabel: ({ key }: { key: string }) => key,
   }),
 }));
+vi.mock('../../components/permissionPicker/useShownPermissions', () => ({
+  useShownPermissions: () => () => true,
+}));
 vi.mock('../../components/toastProvider', () => ({
   useToastMessage: () => ({ success: state.success, apiError: state.apiError }),
 }));

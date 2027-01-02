@@ -42,7 +42,7 @@ This cannot be undone. If you no longer have the card, use **Deactivate**. A [UI
 
 ## Cards of other people
 
-With the permission **Manage User RFID Cards**: open **Users**, choose the person and click **Manage RFID Cards**. Everything works as with your own cards. The [audit log](settings/audit-log.md) records who did it.
+With the permission **Manage User RFID Cards**: open **Users**, choose the person and click **Open** next to **RFID cards** (on a narrow screen, the **RFID cards** tile). Everything works as with your own cards. The [audit log](settings/audit-log.md) records who did it.
 
 ## Card types
 

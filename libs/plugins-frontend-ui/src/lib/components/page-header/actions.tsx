@@ -109,7 +109,7 @@ function renderOverflowItem(action: PageActionPress) {
     <DropdownItem
       key={action.key}
       id={action.key}
-      onPress={open}
+      onAction={open}
       isDisabled={action.isDisabled || action.isPending}
       data-cy={action.dataCy}
       className={action.variant === 'destructive' ? 'text-danger' : undefined}

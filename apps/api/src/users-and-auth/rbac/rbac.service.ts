@@ -258,6 +258,11 @@ export class RbacService {
     }
   }
 
+  /** Whether there is such a user; deleted users count as unknown. */
+  async userExists(userId: number): Promise<boolean> {
+    return this.store.userExists(userId);
+  }
+
   async assignRole(userId: number, roleId: number, actorPermissions: Set<string>): Promise<UserRoleRecord> {
     if (!(await this.store.userExists(userId))) throw new UserNotFoundException(userId);
 

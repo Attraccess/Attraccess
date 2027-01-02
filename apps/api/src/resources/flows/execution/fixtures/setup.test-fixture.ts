@@ -37,6 +37,7 @@ export function resetTestFixture(scope: ResourceFlowsExecutorServiceRunFlowTestS
     getActiveSession: jest.fn().mockResolvedValue({ id: 'ru-1' }),
     getActiveSessionsForResource: jest.fn().mockResolvedValue([{ id: 'ru-1' }]),
     stageLifecycleBillingItem: jest.fn().mockResolvedValue(undefined),
+    isBillingAvailable: jest.fn().mockResolvedValue(true),
   } as unknown as ResourceUsageService;
 
   scope.resourceHealthService = {

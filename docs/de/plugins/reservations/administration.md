@@ -9,7 +9,7 @@ Reservierungen werden für jede Maschine einzeln eingeschaltet, und jede Maschin
 
 ## Plugin installieren
 
-1. Sie brauchen eine bezahlte Lizenz mit dem Modul `reservations`. Wenden Sie sich bitte an uns: [contact@attraccess.com](mailto:contact@attraccess.com).
+1. Sie brauchen eine bezahlte Lizenz mit dem Modul **Reservierungen** (`reservations`). Wenden Sie sich bitte an uns: [contact@attraccess.com](mailto:contact@attraccess.com).
 2. Installieren Sie das Plugin **Reservierungen** aus dem [Marktplatz](plugins/installing-plugins.md#aus-dem-marktplatz-installieren).
 3. Prüfen Sie die [Zeitzone](#zeitzone) des Servers.
 4. Richten Sie für E-Mails den [E-Mail-Server](setup/smtp-email.md) ein.

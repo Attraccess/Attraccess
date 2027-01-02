@@ -81,7 +81,7 @@ Mit **Exponentielle Verlängerung** merkt sich der Server frühere Sperren. Mit 
 
 Eine Sperre endet von selbst, wenn die Sperrdauer vorbei ist. So lassen Sie eine Person früher wieder hinein:
 
-1. Öffnen Sie die Person unter **Benutzer**. Solange das Konto gesperrt ist, steht unter **Sicherheit** **Gesperrt bis** mit der Uhrzeit.
+1. Öffnen Sie die Person unter **Benutzer**. Solange das Konto gesperrt ist, zeigt die Seite **Gesperrt bis** mit der Uhrzeit.
 2. Klicken Sie auf **Entsperren**. Die Person kann sich sofort wieder anmelden.
 
 Sie brauchen **Benutzer bearbeiten** und können weder sich selbst entsperren noch jemanden, der [mehr Berechtigungen hat als Sie](user-management/overview.md#benutzer-mit-mehr-berechtigungen-als-sie). Ist eine Internetadresse wegen vieler Versuche mit verschiedenen Namen gesperrt, bleibt diese Sperre bestehen.

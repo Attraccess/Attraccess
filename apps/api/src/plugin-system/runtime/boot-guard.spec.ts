@@ -30,6 +30,45 @@ describe('PluginBootGuard boot failures', () => {
     rmSync(root, { recursive: true, force: true });
   });
 
+  describe('with several instances sharing the plugin directory', () => {
+    const environment = { ...process.env };
+    const startInstance = (name: string) => {
+      process.env.ATTRACCESS_INSTANCE_NAME = name;
+      startBoot();
+    };
+
+    beforeEach(() => {
+      process.env.VALKEY_URL = 'redis://valkey:6379';
+    });
+    afterEach(() => {
+      process.env = { ...environment };
+    });
+
+    it('does not take the running start of another instance for an incomplete one of its own', () => {
+      startInstance('node-1');
+      startInstance('node-2');
+
+      expect(PluginBootGuard.isQuarantined('healthy')).toBe(false);
+    });
+
+    it('still disables the plugins after an incomplete start of the same instance', () => {
+      jest.spyOn(Logger.prototype, 'error').mockImplementation(() => undefined);
+      startInstance('node-1');
+      startInstance('node-1');
+
+      expect(PluginBootGuard.isQuarantined('healthy')).toBe(true);
+    });
+
+    it('releases only its own guard', () => {
+      startInstance('node-1');
+      startInstance('node-2');
+      PluginBootGuard.clearBootGuard(root);
+
+      expect(existsSync(join(root, '.plugin-boot-guard.node-1.json'))).toBe(true);
+      expect(existsSync(join(root, '.plugin-boot-guard.node-2.json'))).toBe(false);
+    });
+  });
+
   it('quarantines only the attributed plugin, clears the guard and asks for a restart', () => {
     startBoot();
 

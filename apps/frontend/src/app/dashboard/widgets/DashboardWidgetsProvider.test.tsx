@@ -18,16 +18,22 @@ const state = vi.hoisted(() => ({
   openable: new Set<string>(),
   permissions: [] as string[],
   widgets: [] as DashboardWidget[],
+  missingPages: new Set<string>(),
+  isHidden: (_id: string) => false as boolean,
 }));
 
 const user = { id: 7 };
 const hasPermission = (permission: string) => state.permissions.includes(permission);
 vi.mock('../../../hooks/useAuth', () => ({ useAuth: () => ({ user, hasPermission, isAuthenticated: true }) }));
-vi.mock('./access', () => ({ useCanOpenPage: () => (path: string) => state.openable.has(path) }));
+vi.mock('./access', () => ({
+  useCanOpenPage: () => (path: string) => state.openable.has(path),
+  useIsPageOfMissingModule: () => (path: string) => state.missingPages.has(path),
+}));
 
 function Probe() {
-  const { widgets, titleOf, isReady } = useDashboardWidgets();
+  const { widgets, titleOf, isHidden, isReady } = useDashboardWidgets();
   state.widgets = widgets;
+  state.isHidden = isHidden;
   return (
     <>
       <output aria-label="widgets">{widgets.map((widget) => widget.id).join(',')}</output>
@@ -78,6 +84,7 @@ const reservations: PluginDashboardWidget = {
 beforeEach(() => {
   state.openable = new Set(['/messages', '/resources']);
   state.permissions = [];
+  state.missingPages = new Set();
   usePluginState.setState({ plugins: [], isInitialized: true });
   vi.mocked(sdk.getLicenseInformation).mockResolvedValue(sdkResult({ modules: [] }));
 });
@@ -102,6 +109,16 @@ describe('DashboardWidgetsProvider', () => {
     state.openable.add(path);
     renderProvider();
     await waitFor(() => expect(widgetIds()).toContain(id));
+  });
+
+  it('hides the built-in widgets of pages whose module is missing, and no others', async () => {
+    state.missingPages = new Set(['/billing']);
+    renderProvider();
+    await waitFor(() => expect(screen.getByRole('status', { name: 'ready' })).toHaveTextContent('true'));
+    expect(state.isHidden('billing-balance')).toBe(true);
+    // Not permitted or gone with its plugin: those keep their placeholder.
+    expect(state.isHidden('users')).toBe(false);
+    expect(state.isHidden('reservations-upcoming')).toBe(false);
   });
 
   it('offers the usage of everybody only with the permission to see it, and opens both widgets for this year', async () => {

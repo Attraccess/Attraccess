@@ -1,3 +1,5 @@
+import { OnEvent } from '@nestjs/event-emitter';
+import { LICENSE_KEY_CHANGED_EVENT } from '../../../../settings/constants';
 import { Inject, Injectable, Logger, OnModuleInit, Optional } from '@nestjs/common';
 import { ReaderRouter } from '../../reader-router';
 import { ProjectsService } from '../../../../projects/projects.service';
@@ -104,6 +106,20 @@ export class ResourceListService implements OnModuleInit {
       // This full list is read after the changes a pending debounced send waits for, so that send would repeat it.
       this.cancelPendingSend(readerId);
       await this.sendResourceListToSockets(sockets);
+    }
+  }
+
+  /**
+   * Every reader connected to this instance gets a fresh list. Raised on every instance when the license or a module
+   * switch changes: lists show maintenance and prices only with their module.
+   */
+  @OnEvent(LICENSE_KEY_CHANGED_EVENT)
+  public sendResourceListToAllLocalReaders(): void {
+    const readerIds = new Set([...this.websocketService.sockets.values()].map((socket) => socket.readerId));
+    for (const readerId of readerIds) {
+      void this.sendResourceList(readerId).catch((error) =>
+        this.logger.warn(`Failed to send the resource list to reader ${readerId}: ${error.message}`),
+      );
     }
   }
 
