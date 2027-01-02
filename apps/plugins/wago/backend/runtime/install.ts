@@ -8,84 +8,49 @@ export function boundedDocker(): string {
 }
 
 /**
- * Read-only capacity/tool checks. Staging is checked before preparation; the full
- * check requires activated Docker on its local socket and never guesses its root.
+ * Read-only storage and tool checks. The bundle is uploaded once, under /var/lib, and its image is streamed from there
+ * into Docker, so /var/lib needs the size of the bundle and Docker's storage three times that. /etc only receives
+ * small configuration files. Needs on one filesystem add up, plus 16 MiB of headroom per filesystem.
  *
- * B is the authenticated, plain outer tar size (bounds the extracted image.tar).
- * Peak phases: upload E=B; move E=B,T=B (even equal st_dev can be bind mounts);
- * extraction/load T=B,V=B,D=3B. Sum by st_dev, then take the phase maximum,
- * adding 16 MiB once per filesystem for configuration/journals and headroom.
- * No credit is taken for deleting old state, cached layers, or existing uploads. Only a setup, which deletes what an
- * earlier attempt left before it copies anything, counts those files as free.
- *
- * The retained Docker 3B reserve is an admission policy, NOT an expansion bound:
- * compressed/sparse layers and filesystem metadata can exceed it. A verified
- * image expansion bound is needed before claiming guaranteed Docker capacity.
+ * Three times the bundle is a reserve, not a proven bound: compressed or sparse layers can need more.
  */
-function bundleCapacityPreflightScript(
+function capacityPreflightScript(
   bytes: number,
   testRoot: string,
-  {
-    includeDocker = true,
-    update = false,
-    reclaimLeftovers = false,
-  }: {
-    includeDocker?: boolean;
-    update?: boolean;
-    reclaimLeftovers?: boolean;
-  } = {},
+  /** `setup`: before the preparation, when Docker may not run yet. `switch`: Docker runs and takes the image. */
+  before: 'setup' | 'switch',
 ): string {
   if (!Number.isSafeInteger(bytes) || bytes <= 0 || bytes > 512 * 1024 * 1024) throw new Error('Invalid bundle size');
   if (testRoot && (!testRoot.startsWith('/') || testRoot === '/' || testRoot.includes('\n')))
     throw new Error('Test root must be an absolute isolated directory');
+  const withDocker = before === 'switch';
   return fillShell(capacityShell, {
-    DOCKER_TOOL: includeDocker ? 'docker ' : '',
+    DOCKER_TOOL: withDocker ? 'docker ' : '',
     SHELL_STAT: wagoShellStat(),
-    DOCKER_ROOT: includeDocker
+    DOCKER_ROOT: withDocker
       ? `${boundedDocker()}
 docker_root=$(docker info --format '{{.DockerRootDir}}')
 case "$docker_root" in /*) ;; *) fail 'Invalid Docker storage root' ;; esac`
       : '',
-    CONFIG_PATH: shellQuote(testRoot + '/etc/attraccess-wago'),
-    ETC_PATH: shellQuote(testRoot + '/etc'),
-    STORAGE_PATHS: update
-      ? shellQuote(testRoot + '/var/lib')
-      : `"$storage_config" ${['/tmp', '/var/lib'].map((path) => shellQuote(testRoot + path)).join(' ')}`,
-    DOCKER_PATH: includeDocker ? ' "$docker_root"' : '',
-    RECLAIM: reclaimLeftovers
-      ? `
-  case "$storage_path" in
-    */etc/attraccess-wago) set -- "$storage_path" ;;
-    */tmp) set -- "$storage_path/attraccess-wago-runtime.tar" ;;
+    STORAGE_PATHS: `${shellQuote(testRoot + '/etc')} ${shellQuote(testRoot + '/var/lib')}${withDocker ? ' "$docker_root"' : ''}`,
+    // A setup deletes what an earlier attempt left before it uploads. A bundle that is already uploaded (the setup
+    // checks again once Docker runs) needs no second place.
+    SET_LEFTOVERS: withDocker
+      ? '  case "$storage_path" in */var/lib) set -- "$storage_path"/attraccess-wago-switch/bundle.*.tar ;; esac'
+      : `  case "$storage_path" in
+    */etc) set -- "$storage_path/attraccess-wago" ;;
     */var/lib) set -- "$storage_path"/attraccess-wago* ;;
-    *) set -- ;;
-  esac
-  for leftover do
-    test -e "$leftover" && test ! -L "$leftover" || continue
-    storage_du=$(du -sk "$leftover") || fail "Cannot measure leftovers: $leftover"
-    storage_reclaim=$((storage_reclaim + \${storage_du%%[!0-9]*}))
-  done`
-      : '',
-    UPDATE: String(update ? 1 : 0),
+  esac`,
     KIB: String(Math.ceil(bytes / 1024)),
   });
 }
 
-/** After activation: recheck staging and the discovered Docker root together. */
-export function runtimeBundleCapacityPreflightScript(bytes: number, testRoot = ''): string {
-  return bundleCapacityPreflightScript(bytes, testRoot);
-}
-
-/** A switch keeps one verified bundle and streams its image into Docker. */
+/** Before an image is loaded into the running Docker. */
 export function runtimeUpdateCapacityPreflightScript(bytes: number, testRoot = ''): string {
-  return bundleCapacityPreflightScript(bytes, testRoot, { update: true });
+  return capacityPreflightScript(bytes, testRoot, 'switch');
 }
 
-/** Before preparation: staging/tools only, with no Docker daemon query. */
-export function runtimeBundleStagingCapacityPreflightScript(
-  bytes: number,
-  testRoot = '',
-  reclaimLeftovers = false,
-): string {
-  return bundleCapacityPreflightScript(bytes, testRoot, { includeDocker: false, reclaimLeftovers });
+/** Before a setup changes the controller: no Docker query, and what an earlier attempt left counts as free. */
+export function runtimeBundleStagingCapacityPreflightScript(bytes: number, testRoot = ''): string {
+  return capacityPreflightScript(bytes, testRoot, 'setup');
 }

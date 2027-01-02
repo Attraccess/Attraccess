@@ -29,10 +29,7 @@ export const WAGO_AUDIT_ACTIONS = [
   'claim',
   'unclaim',
   'forced_unclaim',
-  'manual_revocation_confirmed',
-  'credential_rotation',
   'network_change',
-  'network_credential_retirement',
   'publication',
   'forced_publication',
   'profile_creation',
@@ -69,7 +66,6 @@ export function wagoAuditDetails(input: WagoAuditDetails): Record<string, string
   )
     details.commandId = input.commandId;
   if (['set', 'pulse', 'release'].includes(input.operation)) details.operation = input.operation;
-  if (['cleanup', 'force'].includes(input.removal)) details.removal = input.removal;
   if (['dispatched', 'acknowledged', 'rejected', 'timeout', 'transport_failure'].includes(input.result))
     details.result = input.result;
   for (const side of ['before', 'after'] as const) {
@@ -88,7 +84,6 @@ export interface WagoAuditDetails {
   channelId?: string;
   commandId?: string;
   operation?: 'set' | 'pulse' | 'release';
-  removal?: 'cleanup' | 'force';
   result?: 'dispatched' | 'acknowledged' | 'rejected' | 'timeout' | 'transport_failure';
   before?: WagoAuditSummary;
   after?: WagoAuditSummary;

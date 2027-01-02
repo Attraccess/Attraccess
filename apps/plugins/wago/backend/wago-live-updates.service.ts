@@ -3,7 +3,6 @@ import { createSharedLiveSampler, type AuthenticatedUser, type PluginContext } f
 import { WagoService } from './controllers/service';
 import { WagoSetupService } from './setup/service';
 import { WagoDiagnosticsService } from './devices/live/diagnostics.service';
-import { WagoChangeService } from './changes/service';
 import { openWagoStorage } from './storage';
 import { WAGO_PERMISSION } from './permissions';
 
@@ -17,7 +16,6 @@ export class WagoLiveUpdatesService implements OnModuleInit {
     @Inject(WagoService) private readonly wago: WagoService,
     @Inject(WagoSetupService) private readonly setups: WagoSetupService,
     @Inject(WagoDiagnosticsService) private readonly diagnostics: WagoDiagnosticsService,
-    @Inject(WagoChangeService) private readonly changes: WagoChangeService,
   ) {}
 
   onModuleInit(): void {
@@ -59,6 +57,5 @@ export class WagoLiveUpdatesService implements OnModuleInit {
     register('diagnostics', 2_000, 'controller', (id) => this.diagnostics.get(id));
     register('configuration-baseline', 2_000, 'controller', (id) => this.wago.getConfigurationBaseline(id));
     register('configuration-revisions', 2_000, 'revisions', (id, offset) => this.wago.revisionsFor(id, offset));
-    register('management', 2_000, 'controller', (id) => this.changes.management(id));
   }
 }

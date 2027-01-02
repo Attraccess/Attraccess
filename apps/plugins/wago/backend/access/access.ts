@@ -2,11 +2,13 @@
  * How Attraccess gets back into a controller it set up: one root key per controller, password login off, and a random
  * root password kept for the local console. Both are stored encrypted with the controller's host key.
  */
-import { Inject, Injectable, NotFoundException } from '@nestjs/common';
+import { ConflictException, Inject, Injectable, NotFoundException } from '@nestjs/common';
 import type { PluginAuditPrincipal, PluginContext } from '@attraccess/plugins-backend-sdk';
 import { randomBytes, randomUUID } from 'node:crypto';
 import hardenScript from '../scripts/harden.sh';
+import { sleep } from '../setup/sleep';
 import { shellQuote } from '../ssh/quote';
+import { hostKeyReloadScript } from '../ssh/host-key-replacement';
 import { ControllerCommandError, runScript, sendLine, type SshTarget } from '../ssh/session';
 import { WagoSshError } from '../ssh/ssh-errors';
 import { openWagoStorage, type WagoManagedAccessRow } from '../storage';
@@ -17,7 +19,8 @@ export const KEY_COMMENT = 'attraccess-access';
 export const FACTORY_PASSWORD = 'wago';
 
 const LOGIN_TIMEOUT_MS = 45_000;
-const RESTART_WAIT_MS = 90_000;
+/** Long enough for the controller to restart when its SSH service does not come back by itself. */
+const RESTART_WAIT_MS = 6 * 60_000;
 const LOOK_EVERY_MS = 3_000;
 
 export interface AccessSecrets {
@@ -27,8 +30,6 @@ export interface AccessSecrets {
   /** Set for access from before storage version 6: a restricted account that can still hand root login back. */
   restrictedToken?: string;
 }
-
-const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 /** Access that updates and connection changes work with. Anything else needs "Set up again". */
 export const isReady = (row: Pick<WagoManagedAccessRow, 'state'> | null | undefined) => row?.state === 'root-key';
@@ -54,7 +55,7 @@ async function eventually(probe: () => Promise<boolean>, signal?: AbortSignal): 
       if (!(error instanceof WagoSshError || error instanceof ControllerCommandError)) throw error;
     }
     if (Date.now() >= deadline) return false;
-    await pause(LOOK_EVERY_MS);
+    await (signal ? sleep(LOOK_EVERY_MS, signal) : new Promise((resolve) => setTimeout(resolve, LOOK_EVERY_MS)));
   }
 }
 
@@ -144,7 +145,10 @@ export class WagoAccessService {
     });
     const vars = { public_key: key.publicKey, password, comment: KEY_COMMENT, root: '' };
     const assignments = Object.entries(vars).map(([name, value]) => `${name}=${shellQuote(value)}\n`);
-    await runScript(login, `${assignments.join('')}${hardenScript}`, { timeoutMs: 2 * 60_000, signal });
+    await runScript(login, `${assignments.join('')}${hardenScript}${hostKeyReloadScript()}`, {
+      timeoutMs: 2 * 60_000,
+      signal,
+    });
     const permanent: SshTarget = { ...login, user: 'root', auth: { privateKey: key.privateKey } };
     // The password the setup knows must be refused by the restarted service, and the key accepted.
     const secured = await eventually(async () => {
@@ -172,7 +176,8 @@ export class WagoAccessService {
         details: {},
       });
     // Never disclosed without a durable record of it.
-    if ((await receipt('attempted')).status !== 'recorded') throw new Error('The audit log is unavailable');
+    if ((await receipt('attempted')).status !== 'recorded')
+      throw new ConflictException('The audit log is unavailable. Try again later.');
     await receipt('succeeded');
     return { password: secrets.rootPassword };
   }

@@ -38,8 +38,6 @@ export type WagoConfigurationRevisionRow = RowOf<'configurationRevisions'>;
 export type WagoCommissioningSessionRow = RowOf<'commissioningSessions'>;
 export type WagoManagedAccessRow = RowOf<'managedAccess'>;
 export type WagoControllerChangeRow = RowOf<'controllerChanges'>;
-export type WagoDeviceOperationRow = RowOf<'deviceOperations'>;
-export type WagoMqttCredentialRetirementRow = RowOf<'mqttCredentialRetirements'>;
 
 /** Context members the storage accessor needs; test doubles pass an in-memory `storage`. */
 export type WagoStorageHost = Pick<PluginContext, 'storage'>;

@@ -11,9 +11,7 @@ tar --version | grep -q 'GNU tar'
 @SHELL_STAT@
 @DOCKER_ROOT@
 storage_rows=
-storage_config=@CONFIG_PATH@
-if test ! -e "$storage_config"; then storage_config=@ETC_PATH@; fi
-for storage_path in @STORAGE_PATHS@@DOCKER_PATH@; do
+for storage_path in @STORAGE_PATHS@; do
   test -d "$storage_path" || fail "Missing storage directory: $storage_path"
   storage_identity=$(stat -Lc '%d:%i' "$storage_path") || fail 'Cannot identify storage filesystem'
   storage_device=${storage_identity%%:*}
@@ -26,24 +24,24 @@ for storage_path in @STORAGE_PATHS@@DOCKER_PATH@; do
     { bad=1 }
     END { if (bad || NR != 2) exit 1; print free }
   ') || fail "Invalid df output: $storage_path"
-  storage_mount=$(printf '%s
-' "$storage_df" | awk 'NR==2 {print $1, $6}')
-  storage_reclaim=0@RECLAIM@
-  storage_rows="$storage_rows$storage_device $storage_free $storage_path $storage_mount $storage_reclaim
+  storage_reclaim=0
+  set --
+@SET_LEFTOVERS@
+  for leftover do
+    test -e "$leftover" && test ! -L "$leftover" || continue
+    storage_du=$(du -sk "$leftover") || fail "Cannot measure leftovers: $leftover"
+    storage_reclaim=$((storage_reclaim + ${storage_du%%[!0-9]*}))
+  done
+  storage_rows="$storage_rows$storage_device $storage_free $storage_path $storage_reclaim
 "
 done
-printf '%s' "$storage_rows" | awk -v update=@UPDATE@ -v b=@KIB@ '
-  { dev[NR]=$1; available[NR]=$2; path[NR]=$3; filesystem[NR]=$4; mount[NR]=$5; reclaim[$1]+=$NF }
+# The rows are /etc, /var/lib and, for a switch, Docker's storage.
+printf '%s' "$storage_rows" | awk -v b=@KIB@ '
+  { dev[NR]=$1; available[NR]=$2; path[NR]=$3; reclaim[$1]+=$NF }
   END {
     for (i=1; i<=NR; i++) {
       available[i]+=reclaim[dev[i]]
-      # Equal st_dev does not rule out EXDEV between distinct bind mounts.
-      move=(dev[i]==dev[1] ? b : 0)+(dev[i]==dev[2] ? b : 0)
-      load=(dev[i]==dev[2] ? b : 0)+(dev[i]==dev[3] ? b : 0)+(NR==4 && dev[i]==dev[4] ? 3*b : 0)
-      required=(move>load ? move : load)+16384
-      # Direct updates retain one verified bundle and stream its inner archive.
-      # Docker keeps the same 3B admission reserve; sum on shared filesystems.
-      if (update) required=(dev[i]==dev[1] ? b : 0)+(dev[i]==dev[2] ? 3*b : 0)+16384
+      required=(dev[i]==dev[2] ? b : 0)+(NR==3 && dev[i]==dev[3] ? 3*b : 0)+16384
       if (available[i]<required) {
         printf "Insufficient runtime storage: %s requires %.0f KiB, available %.0f KiB\n", path[i], required, available[i]
         bad=1

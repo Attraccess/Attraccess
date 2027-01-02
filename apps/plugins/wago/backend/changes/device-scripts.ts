@@ -160,6 +160,12 @@ export function prepareSwitchScript(
 ): string {
   if (!/^[a-f0-9]{32}$/.test(token)) throw new Error('Invalid switch token');
   return `${paths(testRoot)}test ! -e "$state/phase" || test -f "$state/result" || fail 'The runtime is being replaced'
+# What is needed to go back is still in that journal.
+case $(cat "$state/result" 2>/dev/null) in
+  restore-failed*)
+    nohup sh "$state/switch.sh" recover </dev/null >/dev/null 2>&1 &
+    fail 'The controller is still going back to its previous version. Try again in a few minutes.' ;;
+esac
 rm -rf "$state"
 mkdir -p "$state/next"
 chmod 0700 "$state"

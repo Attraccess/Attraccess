@@ -6,6 +6,7 @@ import { ConflictException, Inject, Injectable, NotFoundException } from '@nestj
 import type { PluginContext } from '@attraccess/plugins-backend-sdk';
 import { REMOVAL_BUSY, type ControllerRemoval } from '../../shared/management';
 import { FACTORY_PASSWORD, loginAccepted, WagoAccessService } from '../access/access';
+import { serverName } from '../changes/overview';
 import { BUSY, setupLock, withControllerLock, type ControllerLock } from '../runtime/device-operations';
 import { resetScript } from '../setup/scripts';
 import { runScript, type SshTarget } from '../ssh/session';
@@ -60,9 +61,7 @@ export class WagoRemovalService {
         // A stopped setup may have left an MQTT login it could not revoke then.
         if (controller.trustState !== 'claimed') await this.wago.releaseRegistration(controllerId, lock.assertOwned);
         if (decommission) await this.giveBack(access as WagoManagedAccessRow, lock);
-        const retired = await storage.mqttCredentialRetirements.find({ where: { controllerId } });
-        const left = await this.wago.remove(controllerId, lock.assertOwned);
-        const leftover = new Set([...left, ...retired.map((row) => row.mqttServerId)]);
+        const leftover = await this.wago.remove(controllerId, lock.assertOwned);
         // The controller is gone: a record that cannot be deleted must not report the removal as failed.
         await this.forget(controllerId, setups, decommission, lock).catch(() => {
           this.context.logger.warn(`WAGO controller ${controllerId}: old records could not be deleted.`);
@@ -70,8 +69,8 @@ export class WagoRemovalService {
         const username = controllerMqttIdentity(controller.hardwareId);
         return {
           leftoverLogins: await Promise.all(
-            [...leftover].map(async (id) => ({
-              server: (await this.context.getMqttServerConfig(id).catch(() => null))?.name ?? `#${id}`,
+            leftover.map(async (id) => ({
+              server: await serverName(this.context, id),
               username,
             })),
           ),

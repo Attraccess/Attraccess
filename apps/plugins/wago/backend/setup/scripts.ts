@@ -73,7 +73,7 @@ for tool in /etc/config-tools/config_runtime /etc/config-tools/config_docker /et
 done
 test -f /etc/specific/rtsversion || fail controller-tools
 ${requireAll(SSH_ACCESS_PREFLIGHT, 'controller-tools')}
-( ${runtimeBundleStagingCapacityPreflightScript(bundleBytes, '', true)}
+( ${runtimeBundleStagingCapacityPreflightScript(bundleBytes)}
 ) >&2
 # The firmware's Docker does not start from an SD card; the preparation would only find out after the erase.
 if ! test -e /etc/rc.d/S99_docker || ! timeout -k 5 45 docker info >/dev/null 2>&1; then

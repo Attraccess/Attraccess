@@ -37,7 +37,7 @@ export const wagoTables = {
       mqttServerId: f.integer({ column: 'mqtt_server_id' }).optional(),
       /** Durable permanent-identity provisioning intent, retained until confirmed revocation. */
       credentialMqttServerId: f.integer({ column: 'credential_mqtt_server_id' }).optional(),
-      /** Changes whenever permanent broker credentials are issued, binding later rotations to that claim. */
+      /** Changes whenever permanent broker credentials are issued, so that an old claim is never mistaken for it. */
       credentialEpoch: f.string({ column: 'credential_epoch' }).optional(),
       enrollmentId: f.integer({ column: 'enrollment_id' }).optional(),
       pairingCodeHash: f.string({ column: 'pairing_code_hash' }),
@@ -213,8 +213,8 @@ export const wagoTables = {
     },
   ),
   /**
-   * Retain the old identity's broker association when it cannot be contacted. Migration success never relies on
-   * revocation through an unreachable broker.
+   * MQTT servers that may still hold an old login of the controller. An entry is removed once that login is deleted
+   * there; until then the user is told about it.
    */
   mqttCredentialRetirements: table(
     {

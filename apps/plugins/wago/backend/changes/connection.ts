@@ -4,9 +4,8 @@ import type { PluginContext } from '@attraccess/plugins-backend-sdk';
 import { isPrivateIpv4 } from '../../shared/private-address';
 import type { WagoController } from '../controllers/entity';
 import { sharesCredentialDestination } from '../controllers/credential-destination';
-import { controllerMqttIdentity } from '../controllers/removal';
+import { provisionControllerLogin } from '../controllers/login';
 import type { WagoService } from '../controllers/service';
-import { commandTopic, configurationDesiredTopic, normalizeOperationalPrefix } from '../protocol/index';
 import { assertCommissioningBroker } from '../setup/broker-check';
 import { connectionEnvironment } from '../setup/environment';
 import type { ConnectionSettings } from './device-scripts';
@@ -52,26 +51,11 @@ export async function provisionConnection(
   { renewed }: ConnectionChangeRecord,
   broker: NonNullable<Awaited<ReturnType<PluginContext['getMqttServerConfig']>>>,
 ): Promise<ConnectionSettings> {
-  const { hardwareId } = controller;
-  // Before the controller subscribes there: the server may still keep an older configuration for it.
-  const identity = controllerMqttIdentity(hardwareId);
-  const prefix = normalizeOperationalPrefix((await wago.getSettings()).operationalPrefix);
-  const credential = await context
-    .getMqttCredentialProvisioning()
-    .provision({
-      mqttServerId: broker.id,
-      identity,
-      username: identity,
-      vhost: '/',
-      topicPolicy: {
-        publish: [`${prefix}/v1/controllers/${hardwareId}/#`],
-        subscribe: [configurationDesiredTopic(prefix, hardwareId), commandTopic(prefix, hardwareId)],
-      },
-    })
-    .catch(() => null);
-  if (!credential || !('password' in credential))
-    throw new ConflictException('The MQTT server could not create a login for the controller.');
-  const { lines, caPem } = connectionEnvironment(broker, { username: identity, password: credential.password });
+  const { operationalPrefix } = await wago.getSettings();
+  const login = { mqttServerId: broker.id, hardwareId: controller.hardwareId, operationalPrefix };
+  const credential = await provisionControllerLogin(context, login).catch(() => null);
+  if (!credential) throw new ConflictException('The MQTT server could not create a login for the controller.');
+  const { lines, caPem } = connectionEnvironment(broker, credential);
   const own = 'WAGO_MQTT_USE_ENV_CREDENTIALS=true';
   return {
     environment: [...lines, own],

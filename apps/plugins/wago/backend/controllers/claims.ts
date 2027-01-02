@@ -5,7 +5,6 @@ import { randomUUID, randomBytes } from 'node:crypto';
 import type { WagoPublications } from '../configuration/revisions';
 import {
   CONFIGURATION_PROTOCOL_VERSION,
-  commandTopic,
   configurationDesiredTopic,
   configurationReportedTopic,
   discoveryTopic,
@@ -16,6 +15,7 @@ import { sharesCredentialDestination } from './credential-destination';
 import type { WagoEnrollments } from './enrollment';
 import type { WagoEnrollment } from './enrollment.entity';
 import type { WagoController } from './entity';
+import { provisionControllerLogin } from './login';
 import { hash, safeEqual, WagoControllerBusyError } from './model';
 import { controllerCredentialServerId, controllerMqttIdentity } from './removal';
 import type { WagoSettingsStore } from './settings';
@@ -79,10 +79,7 @@ export class WagoClaims {
         }
         prepared.credentialDelivered = true;
         // The login an earlier registration had on this server is the current one again.
-        await this.core.tables.mqttCredentialRetirements.delete({
-          controllerId: id,
-          mqttServerId: prepared.mqttServerId,
-        });
+        await this.keepLogin(id, prepared.mqttServerId);
         await assertOwned();
         await this.core.context.mqtt.publish(
           prepared.mqttServerId,
@@ -119,11 +116,7 @@ export class WagoClaims {
     if (!controller) return true;
     const mqttServerId = controllerCredentialServerId(controller);
     await assertOwned();
-    if (mqttServerId)
-      await this.core.tables.mqttCredentialRetirements.upsert(
-        { controllerId: id, mqttServerId },
-        { conflictOn: ['controllerId', 'mqttServerId'], update: [] },
-      );
+    if (mqttServerId) await this.rememberLogin(id, mqttServerId);
     await this.core.tables.controllers.update(
       { id },
       { trustState: 'untrusted', credentialMqttServerId: null, credentialEpoch: null },
@@ -134,30 +127,48 @@ export class WagoClaims {
 
   /**
    * Deletes the login the controller had on a server it no longer uses. It is remembered as a leftover while that does
-   * not work. A server entry that reaches the same broker as the current one shares its login, which stays.
+   * not work. A server entry on the same host as the current one counts as the same broker: its login is the one in use,
+   * which stays and is no leftover.
    */
   async retireLogin(controllerId: number, mqttServerId: number): Promise<void> {
     const controller = await this.core.tables.controllers.get(controllerId);
     if (!controller?.mqttServerId) return;
-    const retirements = this.core.tables.mqttCredentialRetirements;
-    await retirements.upsert(
-      { controllerId, mqttServerId },
-      { conflictOn: ['controllerId', 'mqttServerId'], update: [] },
-    );
+    await this.rememberLogin(controllerId, mqttServerId);
     const [previous, current] = await Promise.all(
       [mqttServerId, controller.mqttServerId].map((id) => this.core.context.getMqttServerConfig(id).catch(() => null)),
     );
     if (!previous || !current) return;
     const shared = await sharesCredentialDestination(previous, current).catch(() => null);
-    // Partly the same addresses, or different listeners of one host: revoking could take the active login.
-    if (shared === null || (shared && (previous.port !== current.port || previous.useTls !== current.useTls))) return;
+    // Partly the same addresses: revoking could take the active login.
+    if (shared === null) return;
     if (shared || (await this.revokeControllerLogin(mqttServerId, controller.hardwareId)))
-      await retirements.delete({ controllerId, mqttServerId });
+      await this.core.tables.mqttCredentialRetirements.delete({ controllerId, mqttServerId });
+  }
+
+  /** Records a login the controller may be left with, before it exists. */
+  async rememberLogin(controllerId: number, mqttServerId: number): Promise<void> {
+    await this.core.tables.mqttCredentialRetirements.upsert(
+      { controllerId, mqttServerId },
+      { conflictOn: ['controllerId', 'mqttServerId'], update: [] },
+    );
+  }
+
+  /** The controller uses its login on this server now: it is no leftover, also not under another entry of the host. */
+  async keepLogin(controllerId: number, mqttServerId: number): Promise<void> {
+    const retirements = this.core.tables.mqttCredentialRetirements;
+    await retirements.delete({ controllerId, mqttServerId });
+    const config = (id: number) => this.core.context.getMqttServerConfig(id).catch(() => null);
+    const current = await config(mqttServerId);
+    for (const row of await retirements.find({ where: { controllerId } })) {
+      const other = await config(row.mqttServerId);
+      if (current && other && (await sharesCredentialDestination(other, current).catch(() => null)))
+        await retirements.delete({ controllerId, mqttServerId: row.mqttServerId });
+    }
   }
 
   /**
-   * Revokes the controller's MQTT access and removes all of its local state. Returns the MQTT servers whose login could
-   * not be revoked.
+   * Revokes the controller's MQTT access, also what earlier servers still have of it, and removes all of its local state.
+   * Returns the MQTT servers whose login could not be revoked.
    */
   async remove(id: number, assertOwned: () => Promise<void> = async () => undefined): Promise<number[]> {
     return this.locks.run(id, () =>
@@ -165,11 +176,14 @@ export class WagoClaims {
         const controller = await this.core.tables.controllers.get(id);
         if (!controller) throw new NotFoundException(`WAGO controller ${id} not found`);
         const leftover: number[] = [];
-        const credentialServerId = controllerCredentialServerId(controller);
-        if (credentialServerId) {
+        const servers = new Set<number>();
+        const current = controllerCredentialServerId(controller);
+        if (current) servers.add(current);
+        for (const row of await this.core.tables.mqttCredentialRetirements.find({ where: { controllerId: id } }))
+          servers.add(row.mqttServerId);
+        for (const mqttServerId of servers) {
           await assertOwned();
-          if (!(await this.revokeControllerLogin(credentialServerId, controller.hardwareId)))
-            leftover.push(credentialServerId);
+          if (!(await this.revokeControllerLogin(mqttServerId, controller.hardwareId))) leftover.push(mqttServerId);
         }
         if (controller.enrollmentId)
           await this.enrollments.revokeEnrollmentById(controller.enrollmentId, assertOwned).catch(() => {
@@ -225,7 +239,7 @@ export class WagoClaims {
         'the controller enrollment package has expired or was already consumed; create a new one',
       );
 
-    const identity = `wago-controller-${controller.hardwareId}`;
+    const identity = controllerMqttIdentity(controller.hardwareId);
     const settings = await this.settings.get();
     const namespace = normalizeOperationalPrefix(settings.operationalPrefix);
     if (controller.credentialMqttServerId) throw new ConflictException(UNFINISHED_CREDENTIAL);
@@ -240,21 +254,13 @@ export class WagoClaims {
       credentialEpoch: controller.credentialEpoch,
     });
     await assertOwned();
-    const credential = await this.core.context.getMqttCredentialProvisioning().provision({
+    const credential = await provisionControllerLogin(this.core.context, {
       mqttServerId: selectedServerId,
-      identity,
-      username: identity,
-      vhost: '/',
-      topicPolicy: {
-        publish: [`${namespace}/v${CONFIGURATION_PROTOCOL_VERSION}/controllers/${controller.hardwareId}/#`],
-        subscribe: [
-          configurationDesiredTopic(namespace, controller.hardwareId),
-          commandTopic(namespace, controller.hardwareId),
-        ],
-      },
+      hardwareId: controller.hardwareId,
+      operationalPrefix: settings.operationalPrefix,
     });
     await assertOwned();
-    if (!('password' in credential)) throw new ConflictException('Manual credential provisioning is required');
+    if (!credential) throw new ConflictException('Manual credential provisioning is required');
     const previousController = {
       trustState: controller.trustState,
       name: controller.name,

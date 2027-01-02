@@ -21,8 +21,8 @@ export class WagoManagementController {
   }
 
   @Post('controllers/:id/software/retry')
-  retry(@Param('id', ParseIntPipe) id: number) {
-    return this.changes.retry(id);
+  retry(@Param('id', ParseIntPipe) id: number, @Req() request: AuthenticatedRequest) {
+    return this.changes.retry(id, wagoAuditPrincipal(request));
   }
 
   // No DTO class: the connection change refuses unknown keys.

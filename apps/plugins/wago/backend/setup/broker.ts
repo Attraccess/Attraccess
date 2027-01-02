@@ -1,11 +1,10 @@
 /** Which MQTT server a setup connects the controller to, and what can be checked about it on this server. */
 import { connect } from 'node:tls';
 import type { MqttServerConnectionConfig, PluginContext } from '@attraccess/plugins-backend-sdk';
-import { assertCommissioningBroker } from './broker-check';
+import { assertCommissioningBroker, LOOPBACK } from './broker-check';
 import { SetupError } from './failure';
 import type { BrokerTarget } from './scripts';
 
-const LOOPBACK = /^(localhost|localhost\.localdomain|127(\.\d{1,3}){3}|::1|0\.0\.0\.0)$/i;
 const CERTIFICATE_ERROR = /CERT|SELF_SIGNED|UNABLE_TO|ALTNAME/;
 
 /** A public certificate authority is checked from here; an unreachable server is left to the controller's check. */

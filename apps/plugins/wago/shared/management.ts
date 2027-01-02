@@ -29,7 +29,7 @@ export interface ControllerSoftware {
 
 export interface ControllerConnectionStatus {
   state: 'idle' | 'changing' | 'failed';
-  failure: { mqttServerName: string; restored: boolean } | null;
+  failure: { mqttServerName: string; restored: boolean; reason: SoftwareFailureReason } | null;
   /** MQTT logins Attraccess could not delete. */
   leftoverLogins: LeftoverLogin[];
 }

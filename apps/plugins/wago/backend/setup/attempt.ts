@@ -311,14 +311,13 @@ export class Attempt {
         });
   }
 
-  /** Leaves Attraccess's own root key as the only way in (see `access/access.ts`). */
+  /** Leaves Attraccess's own root key as the only one; the temporary key goes with the others (`scripts/harden.sh`). */
   private async secure(login: SshTarget, controllerId: number) {
     await this.guard.assertOwned();
     const { access } = this.services;
-    const permanent = await access.harden(this.row, controllerId, login, this.guard.signal).catch((error) => {
+    await access.harden(this.row, controllerId, login, this.guard.signal).catch((error) => {
       throw setupError(error, 'secure-access-failed');
     });
-    await this.run(permanent, removeKeyScript());
   }
 
   /** Returns the registered controller's id. */

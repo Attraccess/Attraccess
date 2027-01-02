@@ -173,12 +173,13 @@ export class WagoPublications {
 
   /**
    * An MQTT server keeps what was last published to a controller, also from a removed registration or an earlier stay
-   * of the controller there, and the controller would run that. Replaces it with the latest published version, or
-   * clears it. Call this before the controller subscribes on the server.
+   * of the controller there, and the controller would run that. Replaces it with the latest version the controller
+   * accepted or has not answered yet, or clears it. A rejected version is not sent again: after a setup the controller
+   * would be left without any configuration. Call this before the controller subscribes on the server.
    */
   async retainLatest(controller: Pick<WagoController, 'id' | 'hardwareId'>, mqttServerId: number): Promise<void> {
     const [latest] = await this.core.tables.configurationRevisions.find({
-      where: { controllerId: controller.id, state: { in: ['published', 'applied', 'rejected'] } },
+      where: { controllerId: controller.id, state: { in: ['published', 'applied'] } },
       orderBy: [{ field: 'revision', direction: 'desc' }],
       limit: 1,
     });

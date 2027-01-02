@@ -73,7 +73,6 @@ export class WagoService implements OnApplicationBootstrap, OnModuleDestroy {
 
   readonly getSettings = () => this.settings.get();
   readonly setSettings: WagoSettingsStore['setSettings'] = (...args) => this.settings.setSettings(...args);
-  readonly setDefaultMqttServer = (serverId: number | null) => this.settings.setSettings(serverId);
   readonly getDraft: WagoDraftStore['getDraft'] = (...args) => this.drafts.getDraft(...args);
   readonly getConfigurationBaseline: WagoDraftStore['getConfigurationBaseline'] = (...args) =>
     this.drafts.getConfigurationBaseline(...args);
@@ -92,7 +91,10 @@ export class WagoService implements OnApplicationBootstrap, OnModuleDestroy {
   readonly releaseRegistration: WagoClaims['releaseRegistration'] = (...args) =>
     this.claims.releaseRegistration(...args);
   readonly retireLogin: WagoClaims['retireLogin'] = (...args) => this.claims.retireLogin(...args);
+  readonly rememberLogin: WagoClaims['rememberLogin'] = (...args) => this.claims.rememberLogin(...args);
+  readonly keepLogin: WagoClaims['keepLogin'] = (...args) => this.claims.keepLogin(...args);
   readonly refreshNetworkConnection = (controllerId: number) => this.mqtt.refreshController(controllerId);
+  readonly refreshSubscriptionsAfter = (change: string) => this.mqtt.refreshAfter(change);
 
   async list(): Promise<WagoControllerSummary[]> {
     const controllers = await this.core.tables.controllers.find({ orderBy: [{ field: 'hardwareId' }] });

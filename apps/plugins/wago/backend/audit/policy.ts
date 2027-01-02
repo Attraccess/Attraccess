@@ -8,7 +8,7 @@ import { WAGO_PRESETS } from '../configuration/model';
  * subject types and detail fields declared here can ever reach the audit log.
  *
  * Details carry validated domain identifiers only — no names, values, snapshots
- * or error text (see wago-audit.ts for the emitting side).
+ * or error text (see index.ts and ../changes/records.ts for the emitting side).
  */
 
 const summaryFields = {
@@ -27,27 +27,8 @@ const controllerActions: PluginAuditActionPolicy[] = [
     action: 'wago.runtime_update',
     subjectTypes: ['wago.controller'],
     details: {
-      phase: {
-        type: 'string',
-        oneOf: [
-          'blocked',
-          'preparing',
-          'staging',
-          'activating',
-          'verifying',
-          'accepting',
-          'recovering',
-          'recovery_required',
-          'failed',
-          'current',
-        ],
-      },
       runtimeVersion: { type: 'string', maxLength: 64 },
       previousRuntimeVersion: { type: 'string', maxLength: 64 },
-      // The fields below are no longer recorded; they keep older records readable.
-      imageId: { type: 'string', pattern: 'sha256:[a-f0-9]{64}' },
-      buildId: { type: 'string', pattern: '[a-f0-9]{40}' },
-      installerSha256: { type: 'string', pattern: '[a-f0-9]{64}' },
       failure: {
         type: 'string',
         oneOf: [
@@ -70,6 +51,25 @@ const controllerActions: PluginAuditActionPolicy[] = [
           'start-failed',
           'not-reported',
           'unconfirmed',
+        ],
+      },
+      // The fields below are no longer recorded; they keep older records readable.
+      imageId: { type: 'string', pattern: 'sha256:[a-f0-9]{64}' },
+      buildId: { type: 'string', pattern: '[a-f0-9]{40}' },
+      installerSha256: { type: 'string', pattern: '[a-f0-9]{64}' },
+      phase: {
+        type: 'string',
+        oneOf: [
+          'blocked',
+          'preparing',
+          'staging',
+          'activating',
+          'verifying',
+          'accepting',
+          'recovering',
+          'recovery_required',
+          'failed',
+          'current',
         ],
       },
     },

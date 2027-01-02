@@ -59,7 +59,10 @@ export class WagoDraftStore {
       offset: pageOffset,
       limit: pageLimit,
     });
-    const active = (await this.core.appliedRevision(controllerId))?.revision;
+    // Only its number: an open page reads this every few seconds, and a whole version can be large.
+    const active = (
+      await this.core.tables.configurationRevisions.aggregate('revision', { controllerId, state: 'applied' })
+    ).max;
     // The record port returns whole rows; only a rejected version needs its snapshot in the list.
     const revisions = rows.map(({ snapshot, ...summary }) => ({
       ...summary,
