@@ -19,7 +19,22 @@ regression alarm, not a proof the reader never runs out; ``busy-day``
 Raise a floor when a change gives the headroom back; lower one only with a
 measured reason, in the same commit.
 
-Seen (free / largest block), measured 2026-11-19 on firmware 2.5.1. The floors were
+Seen (free / largest block), measured 2027-01-02 on firmware 2.34.1, which moved the three
+resource lists (about 40 KB) from static internal RAM to PSRAM. ``wss://`` is ``HIL_WSS=1`` with TLS 1.3:
+
+    workload        plain               secure-lab          secure-lab, wss://
+    card-reads      122,383 / 49,152    117,007 / 40,960    104,723 / 31,744
+    reconnects      121,327 / 47,104    116,843 / 40,960    103,659 / 31,744
+    resource-list   122,019 / 47,104    117,091 / 43,008    104,367 / 31,744
+    ota             120,895 / 32,768    115,171 / 38,912    103,159 / 31,744
+    busy-day        114,783 / 40,960    109,559 / 36,864     97,023 / 31,744
+    documentation   not measured        111,563 / 31,744    not measured
+
+Just before, on 2.34.0, static data had grown by about 25 KB since 2.6.1 and the secure-lab update over
+``wss://`` went down to 62,675 (with heap tracing), below its floor. Workloads that are not in this table, and
+all floors for the largest block, still come from the older measurements below.
+
+Measured 2026-11-19 on firmware 2.5.1. The floors were
 raised then: malloc() takes internal RAM only for blocks up to 1 KB, three task
 stacks and the secure profile's TLS record buffers moved to PSRAM, the API sends a
 reader only the 10 resources it shows, and the BLE stack is released when idle.
@@ -75,11 +90,11 @@ import os
 
 FLOORS = {
     "plain": {
-        "card-reads": {"min_free": 76_000, "min_largest": 22_000},
-        "reconnects": {"min_free": 77_000, "min_largest": 22_000},
-        "resource-list": {"min_free": 73_000, "min_largest": 22_000},
-        "ota": {"min_free": 77_000, "min_largest": 25_000},
-        "busy-day": {"min_free": 70_000, "min_largest": 22_000},
+        "card-reads": {"min_free": 85_000, "min_largest": 22_000},
+        "reconnects": {"min_free": 84_000, "min_largest": 22_000},
+        "resource-list": {"min_free": 85_000, "min_largest": 22_000},
+        "ota": {"min_free": 84_000, "min_largest": 25_000},
+        "busy-day": {"min_free": 80_000, "min_largest": 22_000},
         "busy-day-ble": {"min_free": 52_000, "min_largest": 22_000},
         "maintenance": {"min_free": 58_000, "min_largest": 19_000},
         "sessions": {"min_free": 52_000, "min_largest": 22_000},
@@ -87,23 +102,23 @@ FLOORS = {
         "resource-page": {"min_free": 51_000, "min_largest": 20_000},
     },
     "secure-lab": {
-        "card-reads": {"min_free": 73_000, "min_largest": 22_000},
-        "reconnects": {"min_free": 72_000, "min_largest": 22_000},
-        "resource-list": {"min_free": 70_000, "min_largest": 22_000},
-        "ota": {"min_free": 72_000, "min_largest": 22_000},
-        "busy-day": {"min_free": 67_000, "min_largest": 22_000},
+        "card-reads": {"min_free": 81_000, "min_largest": 22_000},
+        "reconnects": {"min_free": 81_000, "min_largest": 22_000},
+        "resource-list": {"min_free": 81_000, "min_largest": 22_000},
+        "ota": {"min_free": 80_000, "min_largest": 22_000},
+        "busy-day": {"min_free": 76_000, "min_largest": 22_000},
         "busy-day-ble": {"min_free": 50_000, "min_largest": 21_000},
-        "documentation": {"min_free": 55_000, "min_largest": 22_000},
+        "documentation": {"min_free": 78_000, "min_largest": 22_000},
     },
 }
 # With HIL_WSS=1 these replace the profile's floors above.
 WSS_FLOORS = {
     "secure-lab": {
-        "card-reads": {"min_free": 64_000, "min_largest": 22_000},
-        "reconnects": {"min_free": 63_000, "min_largest": 22_000},
-        "resource-list": {"min_free": 60_000, "min_largest": 22_000},
-        "ota": {"min_free": 64_000, "min_largest": 22_000},
-        "busy-day": {"min_free": 57_000, "min_largest": 22_000},
+        "card-reads": {"min_free": 73_000, "min_largest": 22_000},
+        "reconnects": {"min_free": 72_000, "min_largest": 22_000},
+        "resource-list": {"min_free": 73_000, "min_largest": 22_000},
+        "ota": {"min_free": 72_000, "min_largest": 22_000},
+        "busy-day": {"min_free": 67_000, "min_largest": 22_000},
         "busy-day-ble": {"min_free": 40_000, "min_largest": 17_000},
     },
 }

@@ -410,7 +410,7 @@ def test_ota_from_main_firmware_to_head(request, target, api, admin, reader, hoo
     reader is provisioned and paired again, taking over its existing record, before the update.
     """
     from attractap_lab.workflow import flash_reader, send_reader_wifi
-    from conftest import api_host, approve_pairing, open_console
+    from conftest import api_host, approve_pairing, open_console, reboot_reader
     console = reader["console"]
     close_console(target, reader)
     flash_reader(target, OTA_FROM_IMAGE)
@@ -456,22 +456,12 @@ def test_ota_from_main_firmware_to_head(request, target, api, admin, reader, hoo
     chunks = [m for m in wire.since(wire_mark) if m.get("dir") == "s2r" and m.get("ftype") == 2]
     served = sum(m["bytes"] for m in chunks)
     assert served > 500_000, f"only {served} binary bytes went over the session"
-    # After the update the reader opens its session again without a new approval, and relays cards.
-    update_mark = console.data.rfind(b"Starting OTA firmware update")
-    console.expect(r"Secure session established", update_mark, 180)
-    assert b"Enrollment: code=" not in console.data[update_mark:], "the updated reader asked for a new approval"
-    # The update rebooted the reader, which re-enumerated its USB port: the old serial connection
-    # still delivers log lines but no longer takes writes, so connect again before sending commands.
-    close_console(target, reader)
-    reopen_console(target, reader)
+    # After the update the reader opens its session again without a new approval, and relays cards. Its own restart
+    # dropped the serial connection, so that is read from one more boot with a console that is connected again.
+    mark = console.mark()
+    reboot_reader(target, reader)
     hooks = ReaderTestHooks(console.stream(), PIN)
-    for _ in range(40):
-        try:
-            if hooks.command("api.status.get")["status"] == "authenticated":
-                break
-        except TimeoutError:
-            pass
-        time.sleep(1)
+    expect_still_paired(reader, hooks, mark)
     info = [m for m in wire.since(wire_mark) if m.get("type") == "READER_FIRMWARE_INFO" and m["dir"] == "r2s"]
     assert info and info[-1]["payload"]["version"] == OTA_TO_VERSION, info
     version_before = info[0]["payload"]["version"]
