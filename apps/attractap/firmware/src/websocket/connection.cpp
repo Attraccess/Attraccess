@@ -213,7 +213,10 @@ void Websocket::destroyClient()
     unlockWsClient();
     if (oldClient)
     {
+        // An attempt that is still running ends here; its failure says nothing about the next client.
+        this->clientRetired = true;
         esp_websocket_client_destroy(oldClient);
+        this->clientRetired = false;
     }
 }
 
@@ -231,7 +234,7 @@ void Websocket::processWebSocketEvent(esp_event_base_t base, int32_t event_id, v
         return;
     }
     // Switched off: what this client still reports until the connect task has destroyed it does not count.
-    if (this->teardownRequested) return;
+    if (this->teardownRequested || this->clientRetired) return;
 
     esp_websocket_event_data_t *data = (esp_websocket_event_data_t *)event_data;
 

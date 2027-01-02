@@ -80,6 +80,8 @@ private:
     std::atomic<bool> connectionAttemptsEnabled{true};
     // disableConnectionAttempts() asks the connect task to destroy the client.
     std::atomic<bool> teardownRequested{false};
+    // destroyClient() is at work.
+    std::atomic<bool> clientRetired{false};
 
     void updateInfoFromAppState();
     void publishConnectionStatus();

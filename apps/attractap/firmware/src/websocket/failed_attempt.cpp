@@ -125,7 +125,7 @@ void Websocket::applyRetryRequest()
     this->lastReconnectAttemptTime = millis() - this->nextRetryDelayMs;
 }
 
-// The pause that grew for the old address says nothing about a new one.
+// The last failure and the pause that grew for the old address say nothing about a new one.
 void Websocket::applyAddressChange()
 {
     const AttraccessApiConfig config = Settings::getAttraccessApiConfig();
@@ -134,6 +134,10 @@ void Websocket::applyAddressChange()
     const bool changed = !this->backoffAddress.empty();
     this->backoffAddress = address;
     if (!changed) return;
+    {
+        std::lock_guard<std::mutex> lock(this->failedAttemptMutex);
+        this->failedAttempt.reset();
+    }
     resetReconnectBackoff();
     this->lastReconnectAttemptTime = millis() - this->nextRetryDelayMs;
 }
