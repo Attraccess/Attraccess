@@ -4,6 +4,9 @@
 // FEATURE: application-bt-setup
 
 #include "application.hpp"
+#ifdef ATTRACTAP_BOARD_TOUCH_P4
+#include "../board/touch_p4/radio.hpp"
+#endif
 #include "../bt_setup/bt_setup.hpp"
 #include "../platform.hpp"
 
@@ -18,6 +21,10 @@ std::atomic<bool> buttonPressed{false};
 void Application::tickBtSetup() {
   // The bridge opens its window with its button and runs it on its button task (src/bridge).
 #ifndef ATTRACTAP_BLE_BRIDGE
+#ifdef ATTRACTAP_BOARD_TOUCH_P4
+  // Bluetooth is on the radio chip: wait until the link is up (or gave up).
+  if (board::radio::state() == board::radio::State::Starting) return;
+#endif
   if (!this->btSetupStarted) {
     this->btSetupStarted = true;
     bt_setup::registerChannel();

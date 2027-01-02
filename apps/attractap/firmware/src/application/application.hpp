@@ -86,6 +86,10 @@ private:
 #ifdef HAS_WS2812_LED
     LedController led;
     void updateLedState();
+#ifdef HAS_LVGL_DISPLAY
+    // The ring's share of an action result: refused, reserved or warning (the screen says the rest).
+    void ledActionResult(const API::ActionResult &result);
+#endif
 #endif
 
     // Bluetooth setup (ATT-1371, src/bt_setup), every main-loop pass: the first opens the window on an unpaired reader

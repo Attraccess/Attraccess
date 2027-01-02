@@ -1,0 +1,44 @@
+# ESP32-P4 overlay: the Touch P4 reader (variants/attractap-touch-p4.cmake). ESP-IDF applies it after
+# sdkconfig.defaults only when IDF_TARGET is esp32p4. The controller options of sdkconfig.defaults (CONFIG_BT_CTRL_*)
+# do not exist here: the Bluetooth controller runs on the ESP32-C5 (radio-c5/).
+
+CONFIG_IDF_TARGET="esp32p4"
+# Chip revision v3.x (the board's part). Without this ESP-IDF 6.0 builds for v0.x/v1.x silicon.
+# CONFIG_ESP32P4_SELECTS_REV_LESS_V3 is not set
+
+# 32 MB PSRAM in the package (hex mode); flash stays 16 MB.
+CONFIG_SPIRAM_SPEED_200M=y
+CONFIG_IDF_EXPERIMENTAL_FEATURES=y
+
+CONFIG_ESP_CONSOLE_USB_SERIAL_JTAG=y
+
+# The P4's bootloader starts at 0x2000 and has to end before the partition table at 0x8000: with INFO logs it does
+# not fit.
+CONFIG_BOOTLOADER_LOG_LEVEL_WARN=y
+
+# --- esp-hosted: Wi-Fi and Bluetooth on the ESP32-C5 over SDIO ---
+CONFIG_ESP_HOSTED=y
+CONFIG_ESP_HOSTED_HOST_FEAT_WIFI=y
+CONFIG_ESP_HOSTED_HOST_FEAT_BT=y
+CONFIG_ESP_HOSTED_CP_TARGET_ESP32C5=y
+CONFIG_SLAVE_IDF_TARGET_ESP32C5=y
+CONFIG_ESP_HOSTED_P4_DEV_BOARD_NONE=y
+CONFIG_ESP_HOSTED_SDIO_SLOT_0=y
+CONFIG_ESP_HOSTED_HOST_RESET_GPIO=45
+# The reader starts the link itself (board/touch_p4/radio.cpp), once the board is up.
+# CONFIG_ESP_HOSTED_AUTO_CALL_INIT_BEFORE_APP_MAIN is not set
+# Bring-up measures 40 MHz before the default changes.
+CONFIG_ESP_HOSTED_HOST_SDIO_CLK_KHZ=20000
+# A dead or blank C5 must not restart the reader: it keeps running on Ethernet.
+# CONFIG_ESP_HOSTED_HOST_TRANSPORT_RESTART_ON_FAILURE is not set
+CONFIG_ESP_HOSTED_HOST_CP_BRINGUP_ON_TIMEOUT_NONE=y
+
+CONFIG_BT_ENABLED=y
+CONFIG_BT_CONTROLLER_DISABLED=y
+CONFIG_BT_NIMBLE_ENABLED=y
+CONFIG_BT_NIMBLE_TRANSPORT_UART=n
+
+# --- Ethernet: internal EMAC, IP101 ---
+CONFIG_ETH_USE_ESP32_EMAC=y
+# SPI Ethernet stays at its default (on): the W5500 component of the other variants is compiled for every target
+# and needs it. Nothing links it here.

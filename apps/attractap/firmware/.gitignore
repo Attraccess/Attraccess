@@ -5,6 +5,7 @@
 .vscode/ipch
 firmware_output/*
 firmware_output_lab/
+firmware_output_unreleased/
 /data/
 # Generated certificate files
 src/certs/

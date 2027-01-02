@@ -17,6 +17,9 @@
 #include "host/ble_hs.h"
 #include "host/util/util.h"
 #include "nimble/nimble_port.h"
+#ifdef ATTRACTAP_BOARD_TOUCH_P4
+#include "../board/touch_p4/radio.hpp"
+#endif
 
 #include "ble_errors.hpp"
 #include "../bt_setup/bt_setup.hpp"
@@ -136,8 +139,17 @@ namespace ble
             if (heap_caps_get_free_size(MALLOC_CAP_INTERNAL | MALLOC_CAP_DMA) < STACK_MIN_FREE_INTERNAL)
                 return Error(Code::ReaderOffline, "low-memory");
             // On failure nimble_port_init() takes the controller down again itself.
+#ifdef ATTRACTAP_BOARD_TOUCH_P4
+            if (board::radio::bluetoothUp() != ESP_OK) return Error(Code::ReaderOffline, "radio-chip");
+#endif
             const esp_err_t err = nimble_port_init();
-            if (err != ESP_OK) return espError(err);
+            if (err != ESP_OK)
+            {
+#ifdef ATTRACTAP_BOARD_TOUCH_P4
+                board::radio::bluetoothDown();
+#endif
+                return espError(err);
+            }
             ble_hs_cfg.sync_cb = onSyncCallback;
             ble_hs_cfg.reset_cb = onResetCallback;
             // Boards without PSRAM (the BLE bridge) take the host stack from internal RAM.
@@ -151,6 +163,9 @@ namespace ble
             {
                 hostTaskHandle = nullptr;
                 (void)nimble_port_deinit();
+#ifdef ATTRACTAP_BOARD_TOUCH_P4
+                board::radio::bluetoothDown();
+#endif
                 return Error(Code::ReaderOffline, "host-task");
             }
         }
@@ -184,6 +199,9 @@ namespace ble
         // Host first, then the controller (disable, deinit): their heap goes back.
         const esp_err_t err = nimble_port_deinit();
         if (err != ESP_OK) return espError(err);
+#ifdef ATTRACTAP_BOARD_TOUCH_P4
+        board::radio::bluetoothDown();
+#endif
         return Error();
     }
 

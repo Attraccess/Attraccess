@@ -5,6 +5,10 @@
 #include <cstring>
 #include <string>
 
+#ifdef ATTRACTAP_BOARD_TOUCH_P4
+#include "../board/touch_p4/board.hpp"
+#endif
+
 void NFC::lock()
 {
     if (this->opMutex)
@@ -32,7 +36,7 @@ void NFC::setup()
     {
         // The LVGL task is already polling GT911 touch on the shared bus at this
         // point — keep the whole PN532 bring-up atomic on the bus (ATT-554).
-        I2CBusGuard busGuard;
+        NfcBusGuard busGuard;
         // Clock (400 kHz) and 50 ms transfer timeout are per-device settings of
         // the i2c_master driver now — nothing to restore after begin() anymore.
         this->pn532.begin();
@@ -44,12 +48,15 @@ void NFC::setup()
     // configure board to read RFID tags
     bool samConfigSuccess = false;
     {
-        I2CBusGuard busGuard;
+        NfcBusGuard busGuard;
         samConfigSuccess = this->pn532.SAMConfig();
     }
     if (!samConfigSuccess)
     {
         this->logger.error("SAMConfig failed");
+#ifdef ATTRACTAP_BOARD_TOUCH_P4
+        this->missing = true;
+#endif
         return;
     }
 }
@@ -87,7 +94,7 @@ bool NFC::suspend()
 
     // A timed-out InListPassiveTarget can still be running on the PN532.
     // Stopping host polling alone leaves its RF field active during OTA.
-    I2CBusGuard busGuard;
+    NfcBusGuard busGuard;
     this->rfFieldOff = this->pn532.setRfField(false);
     if (!this->rfFieldOff)
         this->logger.error("Failed to turn off NFC RF field for firmware update");
@@ -125,6 +132,13 @@ void NFC::setCardRemovalCallback(std::function<void(uint32_t presentationTimeMs)
 
 bool NFC::transceive(const uint8_t *apdu, uint8_t apduLength, uint8_t *response, uint8_t *responseLength)
 {
+#ifdef ATTRACTAP_BOARD_TOUCH_P4
+    // A beep is short: wait for the field instead of failing the card command.
+    for (int waited = 0; this->fieldHeld && waited < 2000; waited += 10)
+    {
+        delay(10);
+    }
+#endif
     LockGuard guard(*this);
     if (this->suspended || apdu == nullptr || response == nullptr || responseLength == nullptr)
     {
@@ -135,7 +149,7 @@ bool NFC::transceive(const uint8_t *apdu, uint8_t apduLength, uint8_t *response,
         return false;
     }
     // One command at a time on the shared bus; callbacks never fire in here.
-    I2CBusGuard busGuard;
+    NfcBusGuard busGuard;
     // The PN532 wants a mutable buffer.
     uint8_t command[MAX_APDU_COMMAND_LENGTH];
     memcpy(command, apdu, apduLength);
@@ -153,7 +167,13 @@ void NFC::loop()
 {
     LockGuard guard(*this);
     if (this->suspended) return;
+#ifdef ATTRACTAP_BOARD_TOUCH_P4
+    if (this->fieldHeld) return;
     this->checkHardware();
+    if (this->missing) return;
+#else
+    this->checkHardware();
+#endif
     this->handleCardDetection();
 }
 
@@ -206,7 +226,7 @@ void NFC::handleCardDetection()
     bool foundCardUpdate = false;
     {
         // Atomic detection poll; the detection callback below runs lock-free.
-        I2CBusGuard busGuard;
+        NfcBusGuard busGuard;
         foundCardUpdate = this->pn532.readPassiveTargetID(PN532_MIFARE_ISO14443A, cardDetectedUid, &cardDetectedUidLength, NFC::detectionPollTimeoutMs);
     }
 
@@ -228,7 +248,7 @@ void NFC::handleCardDetection()
 
 bool NFC::cardStillPresent()
 {
-    I2CBusGuard busGuard;
+    NfcBusGuard busGuard;
     if (this->cardDetectedSak & NFC::sakIsoDep)
     {
         // Key-independent presence probe: one plain command on both card families. Any answer,
@@ -278,7 +298,7 @@ bool NFC::waitForCard(uint32_t timeoutMs)
 
     LockGuard guard(*this);
     if (this->suspended) return false;
-    I2CBusGuard busGuard;
+    NfcBusGuard busGuard;
 
     // Wait for an NTAG242 card.  When one is found 'uid' will be populated with
     // the UID, and uidLength will indicate the size of the UUID (normally 7)
@@ -306,9 +326,25 @@ void NFC::checkHardware(bool logHardwareInfo)
 
     uint32_t versiondata = 0;
     {
-        I2CBusGuard busGuard;
+        NfcBusGuard busGuard;
         versiondata = this->pn532.getFirmwareVersion();
     }
+#ifdef ATTRACTAP_BOARD_TOUCH_P4
+    // The screen and the network go on without the reader: reset the PN532 and look again later.
+    if (!versiondata)
+    {
+        this->logger.error("PN53x board not found");
+        this->missing = true;
+        board::resetNfc();
+        return;
+    }
+    if (this->missing)
+    {
+        NfcBusGuard busGuard;
+        this->missing = !this->pn532.SAMConfig();
+    }
+#endif
+
     if (!versiondata)
     {
         this->logger.error("Didn't find PN53x board");
@@ -330,3 +366,37 @@ void NFC::checkHardware(bool logHardwareInfo)
     this->logger.info((std::to_string((versiondata >> 24) & 0xFF) + " HEX").c_str());
     this->logger.info(("Firmware ver. " + std::to_string((versiondata >> 16) & 0xFF) + "." + std::to_string((versiondata >> 8) & 0xFF)).c_str());
 }
+
+#ifdef ATTRACTAP_BOARD_TOUCH_P4
+bool NFC::holdFieldOff()
+{
+    // Never waits: the buzzer asks again instead of blocking behind a card command.
+    if (!this->opMutex || xSemaphoreTakeRecursive(this->opMutex, 0) != pdTRUE) return false;
+    bool off = false;
+    if (!this->conversationActive)
+    {
+        off = this->missing || (this->suspended && this->rfFieldOff);
+        if (!off)
+        {
+            NfcBusGuard busGuard;
+            off = this->pn532.setRfField(false);
+        }
+        this->fieldHeld = off;
+    }
+    this->unlock();
+    return off;
+}
+
+void NFC::releaseField()
+{
+    LockGuard guard(*this);
+    if (!this->fieldHeld) return;
+    this->fieldHeld = false;
+    if (this->missing || this->suspended) return;
+    NfcBusGuard busGuard;
+    if (!this->pn532.setRfField(true))
+        this->logger.error("Failed to turn the NFC RF field back on");
+    // The card lost power with the field: select it again, or the presence probe reports it gone.
+    if (this->foundCard) this->reselectCard();
+}
+#endif

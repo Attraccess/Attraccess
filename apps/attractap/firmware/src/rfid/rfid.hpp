@@ -45,6 +45,12 @@ public:
 
     bool isCardDetectionEnabled();
 
+#ifdef ATTRACTAP_BOARD_TOUCH_P4
+    // Rule 11 of the board: the buzzer sounds only while the NFC field is off. false: not now (card in use).
+    bool holdFieldOff();
+    void releaseField();
+#endif
+
     // True while a card is physically on the reader (tracked by handleCardDetection).
     bool isCardPresent() override;
     bool lastDetectionInfo(uint8_t &sak, uint16_t &atqa) const override;
@@ -81,6 +87,13 @@ private:
     // that do not (NTAG21x, MIFARE Classic) cannot, so they are read or re-selected instead.
     bool cardStillPresent();
     bool reselectCard();
+
+#ifdef ATTRACTAP_BOARD_TOUCH_P4
+    // The PN532 did not answer: no card detection until it does again.
+    bool missing = false;
+    // The buzzer holds the RF field off.
+    volatile bool fieldHeld = false;
+#endif
 
     uint32_t lastHardwareCheckMs = 0;
     void checkHardware(bool logHardwareInfo = false);

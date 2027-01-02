@@ -36,6 +36,8 @@ inline constexpr Entry sessionFailureCatalog[] = {
     {Message::DespiteMaintenanceActive, "Eine Wartung läuft schon.", "Maintenance is already active."},
     {Message::DespiteMaintenanceRequested, "Eine Wartung wurde angefragt.", "Maintenance was requested."},
     {Message::DespiteRequestFailed, "Die Wartungsanfrage ging nicht durch.", "The maintenance request could not be sent."},
+    // Touch P4 only: shown while the reader updates its radio chip (board/touch_p4).
+    {Message::UpdatingRadioChip, "Funkchip wird aktualisiert. Nicht ausschalten.", "Updating radio chip. Do not switch off."},
 };
 static_assert(sizeof(catalog) / sizeof(Entry) + sizeof(cardRelayCatalog) / sizeof(Entry) +
                       sizeof(networkStatusCatalog) / sizeof(Entry) + sizeof(sessionUsersCatalog) / sizeof(Entry) +

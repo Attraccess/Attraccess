@@ -10,6 +10,10 @@
 #ifdef HAS_LVGL_DISPLAY
 #include "../display/ui/ui_slots.hpp"
 #endif
+#ifdef ATTRACTAP_BOARD_TOUCH_P4
+#include "../board/touch_p4/radio.hpp"
+#include "../board/touch_p4/update_notice.hpp"
+#endif
 #ifdef ESP_PLATFORM
 #include "esp_heap_caps.h"
 #include "esp_task_wdt.h"
@@ -86,8 +90,18 @@ void Application::setup() {
 
 #ifdef HAS_WS2812_LED
   this->led.setup();
+#ifdef ATTRACTAP_BOARD_TOUCH_P4
+  // Above the UI's idle work: the task holds the PN532's bus lock while it sends.
+  xTaskCreate(Application::ledTask, "LedTask", 3072, this, 2, nullptr);
+#else
   xTaskCreate(Application::ledTask, "LedTask", 2048, this,
               tskIDLE_PRIORITY, nullptr);
+#endif
+#endif
+
+#ifdef ATTRACTAP_BOARD_TOUCH_P4
+  // After the display, so an update of the radio chip can be shown; in a task, so Ethernet and screen go on.
+  board::radio::start(board::showRadioUpdateNotice);
 #endif
 
   this->nfc.setup();
@@ -108,7 +122,13 @@ void Application::setup() {
   this->setupNfcCallbacks();
 
 #if !defined(DEMO_MODE) && defined(ESP_PLATFORM)
-  bool started = createPsramTask(Application::networkTask, "NetworkTask", 4096, nullptr, tskIDLE_PRIORITY);
+#ifdef ATTRACTAP_BOARD_TOUCH_P4
+  // Wi-Fi starts from this task, over RPC to the radio chip.
+  constexpr uint32_t networkStack = 8192;
+#else
+  constexpr uint32_t networkStack = 4096;
+#endif
+  bool started = createPsramTask(Application::networkTask, "NetworkTask", networkStack, nullptr, tskIDLE_PRIORITY);
   if (!started) this->logger.error("Could not start the network task; the reader stays offline");
 #endif
 

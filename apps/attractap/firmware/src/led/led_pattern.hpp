@@ -10,7 +10,7 @@
 //   - Segment 1 blinks (on/off, BLINK_HALF_PERIOD_MS) to mark where the pattern starts; the other
 //     segments are steady.
 //   - The two outer LEDs of a segment are dimmed so two neighbouring segments of the same colour still
-//     read as two segments.
+//     read as two segments. With two LEDs per segment (the Touch P4) the second one is dimmed.
 //   - The pattern changes with every round (every 30 s). While the reader has no current pattern
 //     (disconnected, or no new round 10 s after the rotation) the ring breathes white instead.
 
@@ -84,6 +84,11 @@ namespace LedPattern
             if (!colorFromIndex(pattern[segment], rgb))
             {
                 return 0;
+            }
+            // Two LEDs (the Touch P4's ring of 16): dim the second one, or neighbours of one colour run together.
+            if (end - begin == 2)
+            {
+                return index + 1 == end ? scale(rgb, EDGE_BRIGHTNESS) : rgb;
             }
             const bool edge = index == begin || index + 1 == end;
             return (end - begin >= 3 && edge) ? scale(rgb, EDGE_BRIGHTNESS) : rgb;

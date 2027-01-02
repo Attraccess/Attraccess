@@ -371,6 +371,7 @@ enum class Message {
     ManagerContacted, NoManagerToContact, TooManyMessages, ManagerNotContacted, ForceEnd, ForceEndTitle, ForceEndHint,
     ErrorNotAllowedToForceEnd, MachineMayStillBeOn, DespiteMaintenanceStarted, DespiteMaintenanceActive,
     DespiteMaintenanceRequested, DespiteRequestFailed,
+    UpdatingRadioChip,
     Count
 };
 struct Entry { Message id; const char *de; const char *en; };

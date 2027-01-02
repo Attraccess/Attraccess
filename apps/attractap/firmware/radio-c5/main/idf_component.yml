@@ -1,0 +1,5 @@
+dependencies:
+  idf: '>=6.0.2'
+  # The same release as the reader's host side (../main/idf_component.yml).
+  espressif/esp_hosted:
+    version: '3.1.0'

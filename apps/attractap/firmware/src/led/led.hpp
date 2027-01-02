@@ -96,7 +96,12 @@ private:
     static constexpr uint8_t IDLE_BRIGHTNESS_RANGE = IDLE_BRIGHTNESS_MAX - IDLE_BRIGHTNESS_MIN;
     static constexpr uint16_t IDLE_BREATH_CYCLE = 60;
     static constexpr uint16_t IDLE_BREATH_HALF = IDLE_BREATH_CYCLE / 2;
+#ifdef ATTRACTAP_BOARD_TOUCH_P4
+    // 16 LEDs: one segment per side of the ring.
+    static constexpr uint8_t IDLE_SEGMENT_COUNT = 4;
+#else
     static constexpr uint8_t IDLE_SEGMENT_COUNT = 6;
+#endif
 };
 
 #endif

@@ -4,6 +4,8 @@
 #include "esp_eth_mac_esp.h"
 #include "../../bridge/bridge_logic.hpp"
 
+// The Touch P4 brings its own emac_init (board/touch_p4/ethernet_p4.cpp).
+#ifndef ATTRACTAP_BOARD_TOUCH_P4
 // Internal EMAC over RMII (GL-S10): the ESP32 drives the 50 MHz reference clock out on GPIO17, and the PHY's
 // power/reset line is GPIO5. LAN8720 (v1.x) and IP101 (v2.x) both run with the generic IEEE 802.3 PHY driver at
 // whatever MDIO address they answer on; the PHY ID goes to the log.
@@ -64,6 +66,7 @@ esp_err_t Ethernet::emac_init(esp_eth_handle_t *handle)
     // The EMAC uses the chip's own Ethernet MAC address from eFuse.
     return ESP_OK;
 }
+#endif
 
 // The netif glue holds a reference to the driver, so it goes before the uninstall; otherwise the uninstall fails
 // ("2 ethernet reference in use"), the EMAC keeps its SMI pins and the next init after a cable unplug fails.

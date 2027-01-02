@@ -90,6 +90,9 @@ void Application::handleUiStepRequest(const ui::StepRequest &step)
   this->uiStep = step;
   this->uiStepOpen = true;
   Display::stepModal.show(this->uiStep, millis());
+#ifdef HAS_WS2812_LED
+  this->led.beginConfirmWait(static_cast<uint32_t>(this->uiStep.remainingMs(millis())));
+#endif
 }
 
 void Application::rejectUiStep(const ui::StepRequest &step)
@@ -118,6 +121,9 @@ void Application::closeUiStep()
   this->uiStepOpen = false;
   this->uiStepPostStop = false;
   Display::stepModal.hide();
+#ifdef HAS_WS2812_LED
+  this->led.endConfirmWait();
+#endif
 }
 
 void Application::resetPendingAction()

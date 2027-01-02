@@ -251,6 +251,9 @@ void Application::setupActionCallbacks()
       auto *payload = static_cast<Payload *>(data);
       auto *self = payload->self;
       const auto &result = payload->result;
+#if defined(HAS_WS2812_LED) && defined(HAS_LVGL_DISPLAY)
+      self->ledActionResult(result);
+#endif
       // A filed request needs no kept reason any more, nor does the owner's own session of its resource that ended
       // without one.
       const bool ownSessionEndedWithoutRequest =
