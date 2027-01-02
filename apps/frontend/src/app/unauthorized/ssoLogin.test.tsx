@@ -2,13 +2,12 @@ import '@testing-library/jest-dom/vitest';
 import { render, renderHook, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { MemoryRouter } from 'react-router-dom';
-import { SsoProviderType } from '@attraccess/react-query-client';
+import { SsoProvider, SsoProviderType } from '@attraccess/react-query-client';
 import { SSOLogin } from './ssoLogin';
 import { useCallbackURL } from './use-sso-callback-url';
 
 vi.mock('@attraccess/react-query-client', () => ({
   SsoProviderType: { OIDC: 'OIDC', SAML: 'SAML' },
-  useGetAllSsoProviders: () => ({ data: [{ id: 3, name: 'University', type: 'OIDC' }], isLoading: false }),
 }));
 
 describe('SSOLogin', () => {
@@ -16,7 +15,7 @@ describe('SSOLogin', () => {
     window.history.replaceState({}, '', '/resources/7?tab=usage&ssoError=SsoSignInFailed');
     render(
       <MemoryRouter>
-        <SSOLogin />
+        <SSOLogin providers={[{ id: 3, name: 'University', type: SsoProviderType.OIDC } as SsoProvider]} />
       </MemoryRouter>,
     );
 

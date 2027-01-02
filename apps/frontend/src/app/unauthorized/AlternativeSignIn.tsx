@@ -28,7 +28,7 @@ export function AlternativeSignIn({ withPasskey, redirectTo }: Readonly<Alternat
         <span className="text-sm text-muted">{t('or')}</span>
         <Separator className="flex-1" />
       </div>
-      <SSOLogin redirectTo={redirectTo} />
+      <SSOLogin providers={providers ?? []} redirectTo={redirectTo} />
       {offersPasskey && <PasskeyLogin />}
     </div>
   );

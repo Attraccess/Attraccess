@@ -2,7 +2,7 @@ import { useTranslations } from '@attraccess/plugins-frontend-ui';
 import { buttonVariants } from '@heroui/react';
 import de from './ssoLogin.de.json';
 import en from './ssoLogin.en.json';
-import { useGetAllSsoProviders, SsoProvider } from '@attraccess/react-query-client';
+import { SsoProvider } from '@attraccess/react-query-client';
 import { useCallbackURL } from './use-sso-callback-url';
 
 interface SSOLoginButtonProps {
@@ -36,10 +36,11 @@ function SSOLoginButton(props: Readonly<SSOLoginButtonProps>) {
   );
 }
 
-export function SSOLogin({ redirectTo }: Readonly<{ redirectTo?: string }>) {
-  const { data: providers } = useGetAllSsoProviders();
+interface SSOLoginProps {
+  providers: SsoProvider[];
+  redirectTo?: string;
+}
 
-  return (providers ?? []).map((provider) => (
-    <SSOLoginButton key={provider.id} provider={provider} redirectTo={redirectTo} />
-  ));
+export function SSOLogin({ providers, redirectTo }: Readonly<SSOLoginProps>) {
+  return providers.map((provider) => <SSOLoginButton key={provider.id} provider={provider} redirectTo={redirectTo} />);
 }

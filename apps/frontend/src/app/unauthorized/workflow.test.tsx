@@ -3,7 +3,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-libra
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Unauthorized } from './unauthorized';
-import { SSOLogin } from './ssoLogin';
+import { AlternativeSignIn } from './AlternativeSignIn';
 import type { LoginForm } from './loginForm';
 const state = vi.hoisted(() => ({
   setup: false,
@@ -62,7 +62,7 @@ function mount(path = '/', onlySso = false) {
   return render(
     <MemoryRouter initialEntries={[path]}>
       <Routes>
-        <Route path="/" element={onlySso ? <SSOLogin /> : <Unauthorized />} />
+        <Route path="/" element={onlySso ? <AlternativeSignIn /> : <Unauthorized />} />
         <Route path="/first-time-setup" element={<p>Setup wizard</p>} />
       </Routes>
     </MemoryRouter>,
