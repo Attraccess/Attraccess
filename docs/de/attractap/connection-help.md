@@ -93,7 +93,7 @@ Der Server hat ein Zertifikat, dem der Attractap nicht vertraut. Browser sind of
 | **Abgelaufen**             | Erneuern Sie es. Macht Ihr Proxy das von selbst, prüfen Sie, warum es nicht geklappt hat.                                                                        |
 | **Unbekannter Aussteller** | Der Attractap kennt die großen öffentlichen Stellen, zum Beispiel Let's Encrypt, DigiCert, Sectigo und GlobalSign. Die eigene Stelle einer Firma kennt er nicht. |
 
-Tippen Sie auf **Erneut versuchen**, nachdem Sie das Zertifikat geändert haben. Lite und BLE Bridge trennen Sie stattdessen kurz vom Strom. Der Attractap geht dann alle Stellen durch, die er kennt. Das dauert bis zu zwei Minuten.
+Tippen Sie auf **Erneut versuchen**, nachdem Sie das Zertifikat geändert haben. Lite und BLE Bridge trennen Sie stattdessen kurz vom Strom. Der Attractap geht dann bei Bedarf alle Stellen durch, die er kennt. Das dauert bis zu zwei Minuten.
 
 ## Anderer Server :id=server-untrusted
 
@@ -155,7 +155,7 @@ Sie können die Ursache ohne Kabel auslesen und WLAN und Serveradresse korrigier
 | **BLE Bridge** | Halten Sie ihre Taste 3 Sekunden. Das geht nur, solange sie nicht mit Attraccess verbunden ist. |
 | **Lite**       | Nur vor dem Koppeln. Danach: Zählen Sie das Blinken oder nutzen Sie USB.                        |
 
-Öffnen Sie dann die Verbindungshilfe in Attraccess mit Chrome oder Edge und wählen Sie **Attractap verbinden**. Sie brauchen die Geräte-PIN. Ohne PIN bietet ein gekoppelter Attractap diese Hilfe nicht an: Nutzen Sie USB. Die Kopplung bleibt bestehen. [So ist das geschützt](attractap/reader-security.md#einrichtung-per-bluetooth).
+Öffnen Sie dann die Verbindungshilfe in Attraccess mit Chrome oder Edge und wählen Sie **Attractap verbinden**. Sie brauchen die Geräte-PIN. Ohne PIN bietet ein gekoppelter Attractap diese Hilfe nicht an: Korrigieren Sie die Einstellungen am Display des Touch, oder nutzen Sie USB. Die Kopplung bleibt bestehen. [So ist das geschützt](attractap/reader-security.md#einrichtung-per-bluetooth).
 
 ## Den Support fragen
 

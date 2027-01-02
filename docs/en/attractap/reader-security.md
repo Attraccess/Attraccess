@@ -194,7 +194,7 @@ A **paired** Touch or BLE Bridge can open Bluetooth too, for [help with the conn
 - It can show the cause and change the Wi-Fi and the server address, nothing else. The PIN and the pairing cannot be changed.
 - A new address does not make the device trust a new server. It still talks only to the Attraccess it is paired with.
 
-Two limits remain, because Bluetooth does not prove which device answers. Somebody nearby could imitate a reader and see the PIN you type, so check the name in the browser's list, and [set a new PIN](attractap/setup.md) if something looks wrong. And somebody nearby can use up the 5 PIN attempts while the window is open. Use USB then.
+Two limits remain, because Bluetooth does not prove which device answers. Somebody nearby could imitate a reader and see the PIN you type, so check the name in the browser's list, and [set a new PIN](attractap/setup.md) if something looks wrong. And somebody nearby can use up the 5 PIN attempts while the window is open. Then unplug the device briefly and open the window again.
 
 > [!WARNING]
 > As long as **no PIN** is set, everybody nearby can set up the reader during these 10 minutes. So set the PIN first. Such a reader can still do nothing until you approve it: only approve a reader whose code or colours you have compared yourself.

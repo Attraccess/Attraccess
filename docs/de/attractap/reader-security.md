@@ -194,7 +194,7 @@ Auch ein **gekoppelter** Touch oder eine gekoppelte BLE Bridge kann Bluetooth ö
 - Es kann die Ursache zeigen und WLAN und Serveradresse ändern, sonst nichts. PIN und Kopplung lassen sich nicht ändern.
 - Durch eine neue Adresse vertraut das Gerät keinem neuen Server. Es spricht weiter nur mit dem Attraccess, mit dem es gekoppelt ist.
 
-Zwei Grenzen bleiben, weil Bluetooth nicht beweist, welches Gerät antwortet. Jemand in der Nähe könnte einen Reader nachahmen und die PIN sehen, die Sie eintippen. Prüfen Sie deshalb den Namen in der Liste des Browsers, und [setzen Sie eine neue PIN](attractap/setup.md), wenn Ihnen etwas merkwürdig vorkommt. Außerdem kann jemand in der Nähe die 5 PIN-Versuche aufbrauchen, solange das Fenster offen ist. Nutzen Sie dann USB.
+Zwei Grenzen bleiben, weil Bluetooth nicht beweist, welches Gerät antwortet. Jemand in der Nähe könnte einen Reader nachahmen und die PIN sehen, die Sie eintippen. Prüfen Sie deshalb den Namen in der Liste des Browsers, und [setzen Sie eine neue PIN](attractap/setup.md), wenn Ihnen etwas merkwürdig vorkommt. Außerdem kann jemand in der Nähe die 5 PIN-Versuche aufbrauchen, solange das Fenster offen ist. Stecken Sie das Gerät dann kurz aus und öffnen Sie das Fenster erneut.
 
 > [!WARNING]
 > Solange **keine PIN** gesetzt ist, können alle in der Nähe den Reader in diesen 10 Minuten einrichten. Setzen Sie deshalb zuerst die PIN. Auch dann kann so ein Reader nichts, bevor Sie ihn freigeben: Geben Sie nur einen Reader frei, dessen Code oder Farben Sie selbst verglichen haben.

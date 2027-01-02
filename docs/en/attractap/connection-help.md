@@ -93,7 +93,7 @@ The server has a certificate that the Attractap does not trust. Browsers are oft
 | **Expired**           | Renew it. With a proxy that does this by itself, check why it failed.                                                                                       |
 | **Unknown authority** | The Attractap knows the large public authorities, for example Let's Encrypt, DigiCert, Sectigo and GlobalSign. It does not know the authority of a company. |
 
-After you changed the certificate, tap **Try again**, or unplug a Lite or a BLE Bridge for a moment. The Attractap then goes through all the authorities it knows, which takes up to two minutes.
+After you changed the certificate, tap **Try again**, or unplug a Lite or a BLE Bridge for a moment. If needed, the Attractap then goes through all the authorities it knows, which takes up to two minutes.
 
 ## Different server :id=server-untrusted
 
@@ -155,7 +155,7 @@ You can read the cause without a cable and correct the Wi-Fi and the server addr
 | **BLE Bridge** | Hold its button for 3 seconds. This works only while it is not connected to Attraccess. |
 | **Lite**       | Only before it is paired. After that: count the blinks or use USB.                      |
 
-Then open the connection help in Attraccess with Chrome or Edge, and choose **Connect the Attractap**. You need the device PIN. Without a PIN set, a paired Attractap does not offer this help: use USB. The pairing stays as it is. [How this is protected](attractap/reader-security.md#setup-over-bluetooth).
+Then open the connection help in Attraccess with Chrome or Edge, and choose **Connect the Attractap**. You need the device PIN. Without a PIN set, a paired Attractap does not offer this help: correct the settings on the screen of a Touch, or use USB. The pairing stays as it is. [How this is protected](attractap/reader-security.md#setup-over-bluetooth).
 
 ## Ask for support
 
