@@ -37,6 +37,10 @@ describe('WagoService enrollment and claim lifecycle', () => {
   const automatic = jest.fn().mockResolvedValue([{ providerId: 'rabbitmq' }]);
 
   type Fixture = Awaited<ReturnType<typeof createService>>;
+  const isClaim = (topic: string) => topic.endsWith('/claim');
+  /** The credentials message the claim sent to the controller. */
+  const sentClaim = (context: Fixture['context']) =>
+    JSON.parse((context.mqtt.publish as jest.Mock).mock.calls.find(([, topic]) => isClaim(topic))?.[2] as string);
   const withBrokerConfig = (context: Fixture['context']) => {
     (context as unknown as { getMqttServerConfig: jest.Mock }).getMqttServerConfig = jest.fn().mockResolvedValue({});
   };
@@ -148,7 +152,7 @@ describe('WagoService enrollment and claim lifecycle', () => {
       expect.stringContaining('"desiredTopic":"attraccess/wago/v1/controllers/cc100-01/configuration/desired"'),
       { qos: 1 },
     );
-    const claim = JSON.parse((context.mqtt.publish as jest.Mock).mock.calls[0][2]) as { credentialEpoch: string };
+    const claim = sentClaim(context) as { credentialEpoch: string };
     expect(claim.credentialEpoch).toMatch(/^[0-9a-f-]{36}$/);
     expect(claim.credentialEpoch).toBe(test.rows('controllers')[0].credentialEpoch);
     expect(provision).toHaveBeenCalledWith(
@@ -159,6 +163,30 @@ describe('WagoService enrollment and claim lifecycle', () => {
       }),
     );
     expect(test.rows('controllers')[0]).toMatchObject({ trustState: 'claimed', name: 'Controller', mqttServerId: 2 });
+  });
+
+  it.each([
+    ['clears the configuration a removed registration left retained, before the controller gets its login', 0],
+    ['keeps the retained configuration of a controller that is set up again', 1],
+  ])('%s', async (_name, revisions) => {
+    const candidate = { ...controller(), fingerprint: 'fingerprint' };
+    const { service, context, tables } = await createService([candidate], [enrollmentRow()]);
+    withBrokerConfig(context);
+    (context.getMqttCredentialProvisioning as jest.Mock).mockReturnValue({
+      provision: jest.fn().mockResolvedValue({ username: 'wago-controller-cc100-01', password: 'secret' }),
+      revoke: jest.fn().mockResolvedValue(undefined),
+    });
+    jest.spyOn(tables.configurationRevisions, 'count').mockResolvedValue(revisions);
+
+    await service.claim(candidate.id, 'Controller', 'fingerprint');
+
+    const topics = (context.mqtt.publish as jest.Mock).mock.calls.map(([, topic]) => topic as string);
+    const desired = 'attraccess/wago/v1/controllers/cc100-01/configuration/desired';
+    if (revisions) expect(topics).not.toContain(desired);
+    else {
+      expect(context.mqtt.publish).toHaveBeenCalledWith(2, desired, '', { qos: 1, retain: true });
+      expect(topics.indexOf(desired)).toBeLessThan(topics.findIndex(isClaim));
+    }
   });
 
   it('revokes bootstrap credentials only after the controller acknowledges durable claim storage', async () => {
@@ -176,9 +204,7 @@ describe('WagoService enrollment and claim lifecycle', () => {
 
     expect(revoke).not.toHaveBeenCalled();
     expect(test.rows('enrollments')[0]).toMatchObject({ revokedAt: null, consumedAt: null });
-    const claimPayload = JSON.parse((context.mqtt.publish as jest.Mock).mock.calls[0][2]) as {
-      acknowledgementToken: string;
-    };
+    const claimPayload = sentClaim(context) as { acknowledgementToken: string };
     const acknowledgementHandler = (context.mqtt.subscribe as jest.Mock).mock.calls[0][2] as (message: {
       payload: Buffer;
     }) => Promise<void>;
@@ -344,9 +370,10 @@ describe('WagoService enrollment and claim lifecycle', () => {
       provision: jest.fn().mockResolvedValue({ username: 'wago-controller-cc100-01', password: 'secret' }),
       revoke,
     });
-    (context.mqtt.publish as jest.Mock)
-      .mockResolvedValueOnce(undefined)
-      .mockRejectedValueOnce(new Error('cleanup failed'));
+    // The credentials arrive; clearing the discovery announcement afterwards fails.
+    (context.mqtt.publish as jest.Mock).mockImplementation(async (_serverId, topic) => {
+      if (topic === 'attraccess/wago/discovery/cc100-01') throw new Error('cleanup failed');
+    });
 
     await expect(service.claim(candidate.id, 'Controller', 'fingerprint')).rejects.toThrow('cleanup failed');
 
@@ -412,7 +439,9 @@ describe('WagoService enrollment and claim lifecycle', () => {
       revoke,
     });
     const timedOut = Object.assign(new Error('no answer'), { name: 'MqttAcknowledgementTimeoutError' });
-    (context.mqtt.publish as jest.Mock).mockRejectedValue(timedOut);
+    (context.mqtt.publish as jest.Mock).mockImplementation(async (_serverId, topic) => {
+      if (isClaim(topic)) throw timedOut;
+    });
 
     await expect(service.claim(candidate.id, 'Controller', 'fingerprint')).rejects.toBe(timedOut);
 

@@ -54,6 +54,7 @@ export class WagoClaims {
       );
       let rolledBack = false;
       try {
+        await this.clearLeftConfiguration(prepared);
         const acknowledgementToken = randomBytes(24).toString('base64url');
         await assertOwned();
         await this.enrollments.watchClaimAcknowledgement(prepared, acknowledgementToken);
@@ -187,6 +188,23 @@ export class WagoClaims {
         return leftover;
       }),
     );
+  }
+
+  /**
+   * An MQTT server still retains the configuration of a registration that was removed. A new registration would run it
+   * and then refuse its own, lower revisions, so it is cleared before the controller gets its login.
+   */
+  private async clearLeftConfiguration({
+    controller,
+    mqttServerId,
+    configuration,
+  }: {
+    controller: WagoController;
+    mqttServerId: number;
+    configuration: { desiredTopic: string };
+  }) {
+    if (await this.core.tables.configurationRevisions.count({ controllerId: controller.id })) return;
+    await this.core.context.mqtt.publish(mqttServerId, configuration.desiredTopic, '', { qos: 1, retain: true });
   }
 
   private async prepareClaim(
