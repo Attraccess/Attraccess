@@ -3,6 +3,7 @@
   "loading": "Loading history…",
   "loadError": "Could not load history: {{error}}",
   "empty": "No versions yet.",
+  "noOlder": "No older versions.",
   "revision": "Version {{revision}}",
   "active": "Active",
   "rejected": "Rejected by the controller",

@@ -3,6 +3,7 @@
   "loading": "Verlauf wird geladen…",
   "loadError": "Verlauf konnte nicht geladen werden: {{error}}",
   "empty": "Noch keine Versionen.",
+  "noOlder": "Keine älteren Versionen.",
   "revision": "Version {{revision}}",
   "active": "Aktiv",
   "rejected": "Vom Controller abgelehnt",

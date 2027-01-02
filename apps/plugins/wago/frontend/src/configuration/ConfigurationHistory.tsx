@@ -35,7 +35,9 @@ export function ConfigurationHistory({ controllerId }: { controllerId: number })
           {tBackendMessage(restore.error.message)}
         </StatusAlert>
       )}
-      {history.data && revisions.length === 0 && <EmptyState message={t('revisions.empty')} />}
+      {history.data && revisions.length === 0 && (
+        <EmptyState message={t(offset === 0 ? 'revisions.empty' : 'revisions.noOlder')} />
+      )}
       {revisions.length > 0 && (
         <Card>
           <Card.Content>
