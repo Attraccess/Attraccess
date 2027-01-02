@@ -94,7 +94,7 @@ Afterwards the person signs in with SSO only; the old password is removed.
 For an OIDC provider, you can turn on **Link existing accounts by verified email** (edit the provider, section **Linking existing accounts**). An account is then linked at the first SSO login without a password if the provider sends `email_verified=true` for the account's email address. This also covers people you invited or imported who never accepted the invitation, so you can prepare their access before their first login. From then on, the account is recognized by the provider's user ID; a later change of the email address does not matter.
 
 - Turn it on only if the provider sends `email_verified=true` just for addresses the person has proven to own. Whoever controls the address at the provider gets the account.
-- Not linked this way are disabled accounts, accounts with two-factor authentication, accounts that hold a permission to manage users or the system, and accounts that have a password but never confirmed their email address. They still need the password.
+- Not linked this way are disabled accounts, accounts with two-factor authentication, accounts that hold a permission to manage users or the system, and accounts whose email address was never confirmed but that have a password, a passkey or an API token. They still need the password.
 - The local password is removed, pending invitation and reset links stop working, and open sessions end.
 - The audit log records each link.
 

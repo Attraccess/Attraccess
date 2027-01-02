@@ -1,8 +1,8 @@
 import { MigrationInterface, QueryRunner } from 'typeorm';
 
 /** Whether an OIDC provider may link existing accounts by verified email. Off for every existing provider. */
-export class SsoEmailLinking1796950000000 implements MigrationInterface {
-  name = 'SsoEmailLinking1796950000000';
+export class SsoEmailLinking1799500000000 implements MigrationInterface {
+  name = 'SsoEmailLinking1799500000000';
 
   public async up(queryRunner: QueryRunner): Promise<void> {
     await queryRunner.query(

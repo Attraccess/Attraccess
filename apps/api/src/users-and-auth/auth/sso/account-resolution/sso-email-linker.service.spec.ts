@@ -20,7 +20,11 @@ describe('SsoEmailLinker', () => {
 
   function setup(
     account: Partial<Omit<UserAccount, 'authenticationDetails'>> & { credentials?: AuthenticationType[] } = {},
-    { permissions = ['resources.read'], ssoProviderId = 1 }: { permissions?: string[]; ssoProviderId?: number } = {},
+    {
+      permissions = ['resources.read'],
+      ssoProviderId = 1,
+      otherAccess = false,
+    }: { permissions?: string[]; ssoProviderId?: number; otherAccess?: boolean } = {},
   ) {
     const { credentials = [LOCAL_PASSWORD], ...fields } = account;
     const steps: string[] = [];
@@ -43,11 +47,17 @@ describe('SsoEmailLinker', () => {
         .mockResolvedValue(
           credentials.includes(SSO) ? { providerType: SSOProviderType.OIDC, providerId: ssoProviderId } : null,
         ),
+      hasOtherAccess: jest.fn().mockResolvedValue(otherAccess),
+      lockSsoProvider: jest.fn().mockResolvedValue(undefined),
       replaceCredentialsWithSso: jest.fn(async () => void steps.push('link')),
     };
     const rbac = {
       getEffectivePermissions: jest.fn().mockResolvedValue(new Set(permissions)),
-      syncSsoRoles: jest.fn(async () => void steps.push('roles')),
+      syncSsoRoles: jest.fn(async () => {
+        steps.push('roles');
+        return { added: [], removed: ['billing-manager'], updated: [] };
+      }),
+      invalidateAllPermissions: jest.fn().mockResolvedValue(undefined),
     };
     const sessions = { revokeAllUserSessions: jest.fn(async () => void steps.push('sessions')) };
     const linker = new SsoEmailLinker(
@@ -67,7 +77,7 @@ describe('SsoEmailLinker', () => {
 
   it('links an account with a password, voids its pending links and ends its sessions', async () => {
     const { linker, users, auth, steps } = setup();
-    await expect(linker.tryLink(input, 9)).resolves.toMatchObject({ id: 9, isEmailVerified: true });
+    await expect(linker.tryLink(input, 9)).resolves.toMatchObject({ user: { id: 9, isEmailVerified: true } });
     expect(auth.replaceCredentialsWithSso).toHaveBeenCalledWith(
       9,
       { providerType: SSOProviderType.OIDC, providerId: 2, subject: 'keycloak-id' },
@@ -83,7 +93,18 @@ describe('SsoEmailLinker', () => {
 
   it('links an invited person who never accepted the invitation', async () => {
     const { linker } = setup({ credentials: [], isEmailVerified: false, emailVerificationToken: 'invitation' });
-    await expect(linker.tryLink(input, 9)).resolves.toMatchObject({ isEmailVerified: true });
+    await expect(linker.tryLink(input, 9)).resolves.toMatchObject({ user: { isEmailVerified: true } });
+  });
+
+  it('leaves an unverified account alone that has a passkey or token but no credential', async () => {
+    const account = { credentials: [], isEmailVerified: false, emailVerificationToken: 'pending-change' };
+    await expectRefused(setup(account, { otherAccess: true }), relink);
+  });
+
+  it('keeps the link when the sessions could not be ended', async () => {
+    const { linker, sessions } = setup();
+    sessions.revokeAllUserSessions.mockRejectedValue(new Error('session store is down'));
+    await expect(linker.tryLink(input, 9)).resolves.toMatchObject({ user: { id: 9 } });
   });
 
   it.each([
@@ -126,8 +147,11 @@ describe('SsoEmailLinker', () => {
 
     it('move to the new provider, losing the roles of the old one first', async () => {
       const { linker, rbac, steps } = setup({ credentials: [SSO] });
-      await expect(linker.tryLink(relink, 9)).resolves.not.toBeNull();
-      expect(rbac.syncSsoRoles).toHaveBeenCalledWith(9, [], SSOProviderType.OIDC, 1);
+      await expect(linker.tryLink(relink, 9)).resolves.toMatchObject({
+        released: { providerType: SSOProviderType.OIDC, providerId: 1, changes: { removed: ['billing-manager'] } },
+      });
+      expect(rbac.syncSsoRoles).toHaveBeenCalledWith(9, [], SSOProviderType.OIDC, 1, transaction);
+      expect(rbac.invalidateAllPermissions).toHaveBeenCalled();
       expect(steps).toEqual(['roles', 'link', 'sessions']);
     });
 

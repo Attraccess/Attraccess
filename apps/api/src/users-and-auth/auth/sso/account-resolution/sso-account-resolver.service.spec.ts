@@ -44,7 +44,7 @@ describe('SsoAccountResolver', () => {
       findUserIdBySSO: jest.fn().mockResolvedValue(bound),
       addAuthenticationDetails: jest.fn().mockResolvedValue({}),
     };
-    const linker = { tryLink: jest.fn().mockResolvedValue(linkedByEmail) };
+    const linker = { tryLink: jest.fn().mockResolvedValue(linkedByEmail && { user: linkedByEmail }) };
     const resolver = new SsoAccountResolver(
       users as unknown as UserRecordsService,
       auth as unknown as AuthService,

@@ -238,7 +238,7 @@ export class SSOOIDCStrategy extends PassportStrategy(Strategy, 'sso-oidc', 10) 
     const resolvedUsername = this.firstNonEmptyStringFromPaths(usernamePaths, claimSources);
 
     const resolver = this.moduleRef.get(SsoAccountResolver, { strict: false });
-    const { user, created, linked } = await resolver
+    const { user, created, linked, released } = await resolver
       .resolveSsoUser({
         providerType: SSOProviderType.OIDC,
         providerId: this.config.ssoProviderId,
@@ -260,6 +260,9 @@ export class SSOOIDCStrategy extends PassportStrategy(Strategy, 'sso-oidc', 10) 
 
     if (created) await this.recordProvisioningAudit(user.id, 'user_created');
     if (linked) await this.recordProvisioningAudit(user.id, 'user_linked');
+    if (released?.changes.removed.length) {
+      await this.recordProvisioningAudit(user.id, undefined, released.changes, released);
+    }
     return await this.syncPermissionsFromClaims(user, claimSources);
   }
 
@@ -295,17 +298,21 @@ export class SSOOIDCStrategy extends PassportStrategy(Strategy, 'sso-oidc', 10) 
     userId: number,
     account: 'user_created' | 'user_linked' | undefined,
     changes?: { added: string[]; removed: string[]; updated: string[] },
+    provider: { providerType: SSOProviderType; providerId: number } = {
+      providerType: SSOProviderType.OIDC,
+      providerId: this.config.ssoProviderId,
+    },
   ): Promise<void> {
     try {
       const ssoService = this.moduleRef.get(SSOService, { strict: false });
       if (!ssoService) return;
-      const { OIDC } = SSOProviderType;
-      const providerId = this.config.ssoProviderId;
+      const { providerType, providerId } = provider;
       if (account) {
         const change = account === 'user_created' ? { userCreated: true } : { userLinked: true };
-        await ssoService.recordSignInProvisioning(OIDC, providerId, userId, account, change);
+        await ssoService.recordSignInProvisioning(providerType, providerId, userId, account, change);
       }
-      if (changes) await ssoService.recordSignInProvisioning(OIDC, providerId, userId, 'permissions_synced', changes);
+      if (changes)
+        await ssoService.recordSignInProvisioning(providerType, providerId, userId, 'permissions_synced', changes);
     } catch (error) {
       this.logger.warn(
         `Failed to record committed OIDC provisioning audit: ${error instanceof Error ? error.message : String(error)}`,

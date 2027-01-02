@@ -28,7 +28,6 @@ import { ScadaFeedPublishValuesAfterBirth1796700000002 } from './1796700000002-s
 import { PluginDataRecords1796750000000 } from './1796750000000-plugin-data-records';
 import { ResourceFlows1796800000000 } from './1796800000000-resource-flows';
 import { FlowVariables1796900000000 } from './1796900000000-flow-variables';
-import { SsoEmailLinking1796950000000 } from './1796950000000-sso-email-linking';
 import { IntroductionConversations1797000000000 } from './1797000000000-introduction-conversations';
 import { TwoFactorRecovery1797100000000 } from './1797100000000-two-factor-recovery';
 import { SecurityNoticeEmailTemplate1797100000001 } from './1797100000001-security-notice-email-template';
@@ -62,6 +61,7 @@ import { MqttDeviceKeptBeside1799100000000 } from './1799100000000-mqtt-device-k
 import { DeviceDesiredStates1799200000000 } from './1799200000000-device-desired-states';
 import { CompanionPinAudit1799300000000 } from './1799300000000-companion-pin-audit';
 import { StatisticsSavedViews1799400000000 } from './1799400000000-statistics-saved-views';
+import { SsoEmailLinking1799500000000 } from './1799500000000-sso-email-linking';
 
 /** The released PostgreSQL migration track, in order. Later schema changes are appended here as new migrations. */
 export const postgresMigrations = [
@@ -95,7 +95,6 @@ export const postgresMigrations = [
   PluginDataRecords1796750000000,
   ResourceFlows1796800000000,
   FlowVariables1796900000000,
-  SsoEmailLinking1796950000000,
   IntroductionConversations1797000000000,
   TwoFactorRecovery1797100000000,
   SecurityNoticeEmailTemplate1797100000001,
@@ -129,4 +128,5 @@ export const postgresMigrations = [
   DeviceDesiredStates1799200000000,
   CompanionPinAudit1799300000000,
   StatisticsSavedViews1799400000000,
+  SsoEmailLinking1799500000000,
 ];

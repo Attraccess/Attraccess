@@ -4,7 +4,7 @@ import type { TransactionContext } from '../../../../database/transaction-contex
 import { UsersService } from '../../../users/users.service';
 import { AuthService } from '../../auth.service';
 import { AccountLinkingRequiredException } from '../oidc/exceptions/account-linking-required.exception';
-import { SsoEmailLinker } from './sso-email-linker.service';
+import { SsoEmailLinker, type SsoEmailLink } from './sso-email-linker.service';
 import type { UpdateUserData } from '../../../users/accounts/user-accounts';
 import { normalizeEmail } from '../../../users/accounts/normalize-email';
 import { toStorableUserName } from '../../../users/accounts/normalize-name';
@@ -56,6 +56,15 @@ export interface SsoProvisioningContext extends SsoAccountResolutionInput {
  */
 export type SsoProvisioningHook = (context: SsoProvisioningContext) => Promise<'create' | 'reject'>;
 
+/** The account of an SSO login, and what happened to it on the way; the strategies record that in the audit log. */
+export interface SsoAccountResolution {
+  user: UserAccount;
+  created: boolean;
+  /** Linked by verified email in this login. */
+  linked: boolean;
+  released?: SsoEmailLink['released'];
+}
+
 /** DI token for the {@link SsoProvisioningHook}. Unset = {@link defaultSsoProvisioningHook}. */
 export const SSO_PROVISIONING_HOOK = Symbol('SSO_PROVISIONING_HOOK');
 
@@ -84,7 +93,7 @@ export class SsoAccountResolver {
     private readonly provisioningHook: SsoProvisioningHook = defaultSsoProvisioningHook,
   ) {}
 
-  async resolveSsoUser(rawInput: SsoAccountResolutionInput) {
+  async resolveSsoUser(rawInput: SsoAccountResolutionInput): Promise<SsoAccountResolution> {
     const input = { ...rawInput, email: rawInput.email.trim() };
     const { providerType, providerId, subject, email } = input;
 
@@ -99,8 +108,11 @@ export class SsoAccountResolver {
         this.logger.warn(`Rejecting ${providerType} login: unverified email belongs to existing user ${emailOwner.id}`);
         throw new UnauthorizedException(SSO_EMAIL_NOT_VERIFIED);
       }
-      const linkedUser = await this.emailLinker.tryLink(input, emailOwner.id);
-      if (linkedUser) return { user: await this.syncProfile(linkedUser, input), created: false, linked: true };
+      const link = await this.emailLinker.tryLink(input, emailOwner.id);
+      if (link) {
+        const user = await this.syncProfile(link.user, input);
+        return { user, created: false, linked: true, released: link.released };
+      }
       throw new AccountLinkingRequiredException({ email, externalId: subject, providerId, providerType });
     }
 

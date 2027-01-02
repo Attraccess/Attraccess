@@ -94,7 +94,7 @@ Danach meldet sich die Person nur noch per SSO an; das alte Passwort wird entfer
 Für einen OIDC-Anbieter können Sie **Bestehende Konten über bestätigte E-Mail verknüpfen** einschalten (Anbieter bearbeiten, Abschnitt **Bestehende Konten verknüpfen**). Ein Konto wird dann bei der ersten SSO-Anmeldung ohne Passwort verknüpft, wenn der Anbieter für dessen E-Mail-Adresse `email_verified=true` sendet. Das gilt auch für eingeladene oder importierte Personen, die ihre Einladung nie angenommen haben. Sie können deren Zugänge also schon vor der ersten Anmeldung vorbereiten. Danach wird das Konto an der Benutzer-ID des Anbieters erkannt; eine spätere Änderung der E-Mail-Adresse spielt keine Rolle.
 
 - Schalten Sie es nur ein, wenn der Anbieter `email_verified=true` ausschließlich für Adressen sendet, die der Person nachweislich gehören. Wer die Adresse beim Anbieter kontrolliert, erhält das Konto.
-- Nicht so verknüpft werden deaktivierte Konten, Konten mit Zwei-Faktor-Authentifizierung, Konten mit einer Berechtigung zum Verwalten von Benutzern oder System und Konten mit Passwort, deren E-Mail-Adresse nie bestätigt wurde. Sie brauchen weiterhin das Passwort.
+- Nicht so verknüpft werden deaktivierte Konten, Konten mit Zwei-Faktor-Authentifizierung, Konten mit einer Berechtigung zum Verwalten von Benutzern oder System und Konten, deren E-Mail-Adresse nie bestätigt wurde, die aber ein Passwort, einen Passkey oder ein API-Token haben. Sie brauchen weiterhin das Passwort.
 - Das lokale Passwort wird entfernt, offene Einladungs- und Rücksetzlinks werden ungültig, und offene Sitzungen enden.
 - Das Audit-Protokoll hält jede Verknüpfung fest.
 

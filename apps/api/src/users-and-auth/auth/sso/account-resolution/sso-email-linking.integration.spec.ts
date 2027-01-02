@@ -5,12 +5,14 @@ import {
   UserRoleSource,
   type SsoOidcConfigurationRecord,
 } from '@attraccess/application-models';
+import type { ModuleRef } from '@nestjs/core';
 import type { Profile } from 'passport-openidconnect';
 import type { DataSource } from 'typeorm';
 import { createOidcTestServices } from '../../../../e2e/sso/oidc/services.test-fixture';
 import { closeTestDataSource, createTestDataSource } from '../../../../test-utils/test-database';
 import type { OidcCookieStateStore } from '../oidc/oidc-cookie-state-store';
 import { SSOOIDCStrategy } from '../oidc/oidc.strategy';
+import { SSOService } from '../sso.service';
 import { AccountLinkingRequiredException } from '../oidc/exceptions/account-linking-required.exception';
 
 jest.setTimeout(120_000);
@@ -22,6 +24,7 @@ const NEW_PROVIDER = 2;
 describe('linking accounts by verified email, on a real database', () => {
   let source: DataSource;
   let services: ReturnType<typeof createOidcTestServices>;
+  let audited: jest.Mock;
   const originalSecret = process.env.AUTH_SESSION_SECRET;
 
   beforeAll(() => {
@@ -39,6 +42,7 @@ describe('linking accounts by verified email, on a real database', () => {
       [OLD_PROVIDER, NEW_PROVIDER],
     );
     services = createOidcTestServices(source);
+    audited = jest.fn().mockResolvedValue(undefined);
     // the first account of an installation becomes its administrator
     await services.usersService.createOne({ username: 'first', email: 'first@example.com', externalIdentifier: null });
   });
@@ -61,7 +65,10 @@ describe('linking accounts by verified email, on a real database', () => {
       ...config,
     } as SsoOidcConfigurationRecord;
     const strategy = new SSOOIDCStrategy(
-      services.mockModuleRef,
+      {
+        get: (token: unknown) =>
+          token === SSOService ? { recordSignInProvisioning: audited } : services.mockModuleRef.get(token as never),
+      } as unknown as ModuleRef,
       configuration,
       'https://attraccess.example.com/callback',
       {} as OidcCookieStateStore,
@@ -92,6 +99,13 @@ describe('linking accounts by verified email, on a real database', () => {
     expect(moved.id).toBe(before.id);
     expect(moved.isEmailVerified).toBe(true);
     expect(await ssoRoles(before.id)).toEqual([['resource-manager', NEW_PROVIDER]]);
+    const { OIDC } = SSOProviderType;
+    expect(audited).toHaveBeenCalledWith(OIDC, NEW_PROVIDER, before.id, 'user_linked', { userLinked: true });
+    expect(audited).toHaveBeenCalledWith(OIDC, OLD_PROVIDER, before.id, 'permissions_synced', {
+      added: [],
+      removed: expect.arrayContaining(['resource-manager', 'billing-manager']),
+      updated: [],
+    });
     const later = await signIn(NEW_PROVIDER, 'new-id', { email: 'renamed@example.com', email_verified: true }, config);
     expect(later.id).toBe(before.id);
     expect(await services.authService.findUserIdBySSO(SSOProviderType.OIDC, OLD_PROVIDER, 'old-id')).toBeNull();
@@ -117,6 +131,38 @@ describe('linking accounts by verified email, on a real database', () => {
       isEmailVerified: true,
       emailVerificationToken: null,
     });
+  });
+
+  it('does not revive the passkey of somebody who entered the address and lost their SSO link', async () => {
+    const other = await signIn(OLD_PROVIDER, 'old-id', { email: 'other@example.com', email_verified: true });
+    await services.usersService.changeEmail(other.id, EMAIL, other);
+    await source.query(
+      `INSERT INTO "passkey" ("userId", "credentialId", "publicKey", "name") VALUES ($1, 'credential', 'key', 'Phone')`,
+      [other.id],
+    );
+    await source.query(`DELETE FROM "sso_provider" WHERE "id" = $1`, [OLD_PROVIDER]);
+    await source.query(`DELETE FROM "authentication_detail" WHERE "userId" = $1`, [other.id]);
+
+    await expect(
+      signIn(NEW_PROVIDER, 'new-id', { email_verified: true }, { emailLinking: SsoEmailLinking.RELINK }),
+    ).rejects.toBeInstanceOf(AccountLinkingRequiredException);
+  });
+
+  it('keeps the roles of the old provider when the move fails', async () => {
+    const before = await signIn(
+      OLD_PROVIDER,
+      'old-id',
+      { email_verified: true, groups: ['billing'] },
+      { roleMappings: { 'billing-manager': ['billing'] } },
+    );
+    await source.query(`DELETE FROM "sso_provider" WHERE "id" = $1`, [NEW_PROVIDER]);
+
+    await expect(
+      signIn(NEW_PROVIDER, 'new-id', { email_verified: true }, { emailLinking: SsoEmailLinking.RELINK }),
+    ).rejects.toThrow();
+
+    expect(await ssoRoles(before.id)).toEqual([['billing-manager', OLD_PROVIDER]]);
+    expect(await services.authService.findUserIdBySSO(SSOProviderType.OIDC, OLD_PROVIDER, 'old-id')).toBe(before.id);
   });
 
   it('removes the password of an account it links', async () => {

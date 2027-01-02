@@ -7,8 +7,8 @@ import {
   type SsoCredentialRecord,
   type SSOProviderType,
 } from '@attraccess/application-models';
-import { AuthenticationDetail } from '@attraccess/database-entities';
-import { In, Repository } from 'typeorm';
+import { ApiToken, AuthenticationDetail, McpOAuthGrant, Passkey } from '@attraccess/database-entities';
+import { In, IsNull, Repository } from 'typeorm';
 import type { TransactionContext } from '../../transaction-context';
 import { TransactionContextResolver } from '../transaction-context';
 import type { CredentialStore, SsoIdentity } from '../../../users-and-auth/auth/credentials/credential-store.port';
@@ -104,6 +104,16 @@ export class TypeOrmCredentialStore implements CredentialStore {
 
   async updateSsoSubject(credentialId: number, subject: string): Promise<void> {
     await this.details.update(credentialId, { ssoSubject: subject });
+  }
+
+  async hasOtherAccess(userId: number): Promise<boolean> {
+    const { manager } = this.details;
+    const found = await Promise.all([
+      manager.getRepository(Passkey).existsBy({ userId }),
+      manager.getRepository(ApiToken).existsBy({ userId, revokedAt: IsNull() }),
+      manager.getRepository(McpOAuthGrant).existsBy({ userId, revokedAt: IsNull() }),
+    ]);
+    return found.includes(true);
   }
 
   async replaceWithSso(userId: number, link: SsoIdentity, context: TransactionContext): Promise<void> {

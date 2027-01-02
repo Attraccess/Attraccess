@@ -29,6 +29,8 @@ export interface CredentialStore {
   /** Queues with role syncs and disconnects of the user's SSO link until the transaction ends. */
   lockSsoLink(userId: number, context: TransactionContext): Promise<void>;
   updateSsoSubject(credentialId: number, subject: string): Promise<void>;
+  /** Whether a passkey, an API token or an MCP client could act as the user, besides the credentials listed here. */
+  hasOtherAccess(userId: number): Promise<boolean>;
   /** Makes the SSO identity the only way to sign in: replaces an existing SSO link and removes the local password. */
   replaceWithSso(userId: number, link: SsoIdentity, context: TransactionContext): Promise<void>;
   /**

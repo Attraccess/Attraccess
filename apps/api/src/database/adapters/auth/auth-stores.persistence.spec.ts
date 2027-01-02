@@ -293,6 +293,15 @@ describe('auth persistence adapters on a real PostgreSQL database', () => {
       expect(await store.findSso(1)).toBeNull();
     });
 
+    it('knows whether a token that was not revoked could act as the user', async () => {
+      const store = credentialStoreOn(first);
+      expect(await store.hasOtherAccess(1)).toBe(false);
+      const token = await first.getRepository(ApiToken).save({ userId: 1, name: 'script', tokenHash: 'other-access' });
+      expect(await store.hasOtherAccess(1)).toBe(true);
+      await first.getRepository(ApiToken).update(token.id, { revokedAt: new Date() });
+      expect(await store.hasOtherAccess(1)).toBe(false);
+    });
+
     it('makes an SSO identity the only sign-in, all or nothing, also when two sign-ins race', async () => {
       const link = { providerType: SSOProviderType.OIDC, providerId: 5, subject: 'new-sub' };
       const store = credentialStoreOn(first);

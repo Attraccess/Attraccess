@@ -221,10 +221,13 @@ export class RbacService {
     roles: Array<{ roleKey: string; externalValue?: string | null }>,
     ssoProviderType: string,
     ssoProviderId: number,
+    context?: TransactionContext,
   ): Promise<SsoRoleChanges> {
-    const changes = await this.uow.run((scope) =>
-      this.store.syncSsoAssignments(userId, roles, ssoProviderType, ssoProviderId, scope),
-    );
+    const sync = (scope: TransactionContext) =>
+      this.store.syncSsoAssignments(userId, roles, ssoProviderType, ssoProviderId, scope);
+    // In a caller's transaction nothing is committed yet: the caller invalidates permissions afterwards.
+    if (context) return sync(context);
+    const changes = await this.uow.run(sync);
     // Periodic session re-syncs usually find no delta; skip invalidation fan-out for those.
     if (changes.added.length + changes.removed.length + changes.updated.length > 0) {
       this.permissionsCache.delete(userId);

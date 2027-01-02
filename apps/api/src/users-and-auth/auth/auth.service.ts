@@ -113,6 +113,16 @@ export class AuthService {
     await this.credentials.updateSsoSubject(detailId, ssoSubject);
   }
 
+  /** Whether a passkey, an API token or an MCP client could act as the user. */
+  async hasOtherAccess(userId: number): Promise<boolean> {
+    return this.credentials.hasOtherAccess(userId);
+  }
+
+  /** Keeps the provider from being deleted until the transaction ends. */
+  async lockSsoProvider(providerId: number, context: TransactionContext): Promise<void> {
+    await this.credentials.lockSsoProvider(providerId, context);
+  }
+
   /** Makes the SSO identity the account's only way to sign in, besides passkeys. */
   async replaceCredentialsWithSso(userId: number, link: SsoIdentity, context: TransactionContext): Promise<void> {
     await this.credentials.replaceWithSso(userId, link, context);

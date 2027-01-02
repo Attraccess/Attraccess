@@ -43,6 +43,7 @@ export function createOidcTestServices(dataSource: DataSource) {
   const mockEmailService = {
     sendEmailFromTemplate: jest.fn().mockResolvedValue(undefined),
     sendEmail: jest.fn().mockResolvedValue(undefined),
+    sendVerificationEmail: jest.fn().mockResolvedValue(undefined),
   } as unknown as EmailService;
 
   const mockMetricsService = {
