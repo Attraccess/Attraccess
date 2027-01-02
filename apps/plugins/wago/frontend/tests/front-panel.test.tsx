@@ -683,7 +683,7 @@ describe('front panel page actions', () => {
     await act(async () => finishSave({ ...draft, revision: 7 }));
   });
 
-  it('lists every reason the controller rejected the applied configuration', async () => {
+  it('says why the controller rejected the configuration, or where the reason is, without raw paths', async () => {
     const diagnostics = api.diagnostics();
     api.diagnostics.mockReturnValue({
       ...diagnostics,
@@ -693,8 +693,9 @@ describe('front panel page actions', () => {
           ...diagnostics.data.configuration,
           rejected: true,
           rejectionErrors: [
-            { path: '$.logicalChannels[0]', code: 'unsupported_capability' },
-            { path: '$.physicalPoints[0]', code: 'unknown_terminal' },
+            { path: 'snapshot', code: 'outputs_busy' },
+            { path: 'snapshot.logicalChannels[0]', code: 'unsupported_capability' },
+            { path: 'snapshot.physicalPoints[0]', code: 'validation_error' },
           ],
         },
       },
@@ -704,7 +705,9 @@ describe('front panel page actions', () => {
       await screen.findByText('The controller rejected this configuration. Correct the settings and apply again.'),
     ).toBeTruthy();
     expect(
-      screen.getByText('$.logicalChannels[0]: unsupported_capability, $.physicalPoints[0]: unknown_terminal'),
+      screen.getByText(
+        'Turn off the outputs you are changing or removing, then apply again. The reason is listed under “History”.',
+      ),
     ).toBeTruthy();
   });
 });

@@ -1,10 +1,11 @@
 import { Button, StatusAlert, TableDataLoadingIndicator } from '@attraccess/plugins-frontend-ui';
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { useControllersQuery, useManagementQuery, useSetupsQuery } from '../api/queries';
+import { isManagementBusy, useControllersQuery, useManagementQuery, useSetupsQuery } from '../api/queries';
 import { ChangeConnectionDialog } from '../controllers/ChangeConnectionDialog';
 import { ControllerDetails } from '../controllers/ControllerDetails';
 import { ControllerRemoveActions } from '../controllers/ControllerRemoveActions';
+import { ProgressNote } from '../controllers/ProgressNote';
 import { RootPasswordButton } from '../controllers/RootPasswordButton';
 import { useWagoTranslations } from '../i18n';
 
@@ -14,7 +15,7 @@ interface WagoControllerSectionProps {
 
 /** The Settings card of a controller: its details, software, connection, an unfinished setup and removal. */
 export function WagoControllerSection({ deviceId }: WagoControllerSectionProps) {
-  const { t } = useWagoTranslations();
+  const { t, tBackendMessage } = useWagoTranslations();
   const navigate = useNavigate();
   const controllersQuery = useControllersQuery();
   const setups = useSetupsQuery().data ?? [];
@@ -22,6 +23,10 @@ export function WagoControllerSection({ deviceId }: WagoControllerSectionProps) 
   const claimed = controller?.trustState === 'claimed';
   const managementQuery = useManagementQuery(controller?.id ?? 0, claimed);
   const management = claimed ? managementQuery.data : undefined;
+  // The buttons depend on the answer, so they appear together with it. A failed query is pending again on each retry,
+  // which must not take them away.
+  const loading = claimed && !managementQuery.isFetched;
+  const busy = isManagementBusy(management);
   const [changing, setChanging] = useState(false);
 
   if (controllersQuery.isPending) return <TableDataLoadingIndicator />;
@@ -29,7 +34,7 @@ export function WagoControllerSection({ deviceId }: WagoControllerSectionProps) 
     return (
       <StatusAlert status={controllersQuery.isError ? 'danger' : 'warning'}>
         {controllersQuery.isError && controllersQuery.error instanceof Error
-          ? controllersQuery.error.message
+          ? tBackendMessage(controllersQuery.error.message)
           : t('deviceUi.section.notFound')}
       </StatusAlert>
     );
@@ -64,25 +69,34 @@ export function WagoControllerSection({ deviceId }: WagoControllerSectionProps) 
         onChangeConnection={() => setChanging(true)}
         onSetUpAgain={setup ? undefined : setUpAgain}
       />
-      <div className="wg:flex wg:flex-wrap wg:gap-2">
-        {ready && !failedConnection && (
-          <Button variant="secondary" onPress={() => setChanging(true)}>
-            {t('management.connection.change')}
-          </Button>
-        )}
-        {claimed && !setup && !failedUpdate && (
-          <Button variant={management?.access === 'setup-required' ? 'primary' : 'secondary'} onPress={setUpAgain}>
-            {t('management.setUpAgain')}
-          </Button>
-        )}
-        {claimed && <RootPasswordButton key={controller.id} controllerId={controller.id} />}
-        <ControllerRemoveActions
-          controller={controller}
-          onRemoved={(logins) =>
-            logins.length ? navigate('/wago/removed', { state: { logins } }) : navigate('/devices')
-          }
-        />
-      </div>
+      {loading ? (
+        <ProgressNote text={t('management.loading')} />
+      ) : (
+        <div className="wg:flex wg:flex-wrap wg:gap-2">
+          {ready && !failedConnection && (
+            <Button variant="secondary" isDisabled={busy} onPress={() => setChanging(true)}>
+              {t('management.connection.change')}
+            </Button>
+          )}
+          {claimed && !setup && !failedUpdate && (
+            <Button
+              variant={management?.access === 'setup-required' ? 'primary' : 'secondary'}
+              isDisabled={busy}
+              onPress={setUpAgain}
+            >
+              {t('management.setUpAgain')}
+            </Button>
+          )}
+          {claimed && <RootPasswordButton key={controller.id} controllerId={controller.id} />}
+          <ControllerRemoveActions
+            controller={controller}
+            isDisabled={busy}
+            onRemoved={(logins) =>
+              logins.length ? navigate('/wago/removed', { state: { logins } }) : navigate('/devices')
+            }
+          />
+        </div>
+      )}
       {changing && management && (
         <ChangeConnectionDialog
           controllerId={controller.id}

@@ -8,10 +8,6 @@
     "controllerModelValue": "WAGO CC100 {{model}}",
     "controllerModelFirmware": "WAGO CC100 {{model}}, firmware {{firmware}}"
   },
-  "trust": {
-    "claimed": "Enrolled",
-    "untrusted": "Not enrolled"
-  },
   "connectivity": {
     "untrusted": "Not enrolled",
     "online": "Online",

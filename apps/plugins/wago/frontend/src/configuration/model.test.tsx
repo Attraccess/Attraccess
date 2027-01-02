@@ -103,10 +103,13 @@ describe.each([
     expect(pathLabel('snapshot', snapshot, {}, t)).toBe(expected.configuration);
   });
 
-  it('keeps the full location of a rejection path outside the configuration sections', () => {
+  it('names the part a controller rejected like the part a validation refused', () => {
     const t = translations(expected.language);
-    const path = 'snapshot.logicalChannels[1].physicalPointId';
-    expect(pathLabel(path, snapshot, {}, t)).toBe(words(path));
+    for (const path of ['logicalChannels[0].disconnectPolicy.mode', 'logicalChannels[1]', 'modbus.devices[0].unitId'])
+      expect(pathLabel(`snapshot.${path}`, snapshot, { door: 'Door lock' }, t)).toBe(
+        pathLabel(`$.${path}`, snapshot, { door: 'Door lock' }, t),
+      );
+    expect(pathLabel('snapshot.logicalChannels[0]', snapshot, { door: 'Door lock' }, t)).toBe('Door lock');
   });
 
   it('labels every Modbus connection and device field without the words() fallback', () => {

@@ -11,8 +11,6 @@ import channelsEn from './channels.en.json';
 import channelsDe from './channels.de.json';
 import modbusEn from './modbus.en.json';
 import modbusDe from './modbus.de.json';
-import presetsEn from './presets.en.json';
-import presetsDe from './presets.de.json';
 import fieldsEn from './fields.en.json';
 import fieldsDe from './fields.de.json';
 import serverMessagesDe from './server-messages.de.json';
@@ -41,6 +39,11 @@ const serverMessagePatterns: {
     parameters: ['instructions'],
   },
   { pattern: /^MQTT server (\d+) not found$/, key: 'MQTT server {{id}} not found', parameters: ['id'] },
+  {
+    pattern: /^Cannot publish configuration: (.+)$/,
+    key: 'Cannot publish configuration: {{reason}}',
+    parameters: ['reason'],
+  },
   { pattern: /^version must be (\d+)$/, key: 'version must be {{version}}', parameters: ['version'] },
   { pattern: /^duplicate id (.+)$/, key: 'duplicate id {{id}}', parameters: ['id'] },
   { pattern: /^must be one of: (.+)$/, key: 'must be one of: {{values}}', parameters: ['values'] },
@@ -117,7 +120,6 @@ export const wagoTranslations = {
     diagnostics: diagnosticsEn,
     channels: channelsEn,
     modbus: modbusEn,
-    presets: presetsEn,
     fields: fieldsEn,
     panel: panelEn,
     management: managementEn,
@@ -131,7 +133,6 @@ export const wagoTranslations = {
     diagnostics: diagnosticsDe,
     channels: channelsDe,
     modbus: modbusDe,
-    presets: presetsDe,
     fields: fieldsDe,
     panel: panelDe,
     management: managementDe,
@@ -141,7 +142,10 @@ export const wagoTranslations = {
 
 export const useWagoTranslations = () => {
   const translations = useTranslations(wagoTranslations);
-  const translateBackendMessage = (message: string | null | undefined, referenceNames?: Record<string, string>) => {
+  const translateBackendMessage = (
+    message: string | null | undefined,
+    referenceNames?: Record<string, string>,
+  ): string => {
     if (!message) return '';
     for (const { pattern, key, parameters, referenceParameter } of serverMessagePatterns) {
       const match = message.match(pattern);
@@ -149,6 +153,8 @@ export const useWagoTranslations = () => {
       const data = Object.fromEntries(
         parameters.map((parameter, index) => {
           const value = match[index + 1];
+          // A message that carries another one.
+          if (parameter === 'reason') return [parameter, translateBackendMessage(value, referenceNames)];
           const label = ['type', 'direction', 'capability'].includes(parameter);
           return [
             parameter,

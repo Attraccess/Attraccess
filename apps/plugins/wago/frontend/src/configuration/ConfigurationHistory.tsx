@@ -28,7 +28,10 @@ export function ConfigurationHistory({ controllerId }: { controllerId: number })
     <section aria-label={t('revisions.history')} className="wg:flex wg:flex-col wg:gap-4">
       {history.isPending && <TableDataLoadingIndicator label={t('revisions.loading')} />}
       {history.isError && (
-        <StatusAlert status="danger" title={t('revisions.loadError', { error: history.error.message })} />
+        <StatusAlert
+          status="danger"
+          title={t('revisions.loadError', { error: tBackendMessage(history.error.message) })}
+        />
       )}
       {restore.isError && (
         <StatusAlert status="danger" title={t('revisions.restoreError')}>

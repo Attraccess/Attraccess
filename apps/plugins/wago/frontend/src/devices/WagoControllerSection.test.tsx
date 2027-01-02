@@ -11,6 +11,7 @@ import {
   software,
   wagoApi as api,
 } from './wagoController.test-fixture';
+import type { SoftwareFailureReason } from '../../../shared/management';
 import { mountCard } from './controllerCard.test-fixture';
 
 const navigate = vi.hoisted(() => vi.fn());
@@ -88,6 +89,60 @@ describe('the controller card', () => {
     await mountCard(client);
     expect(await screen.findByText(/It is not confirmed which version is running/)).toBeTruthy();
     expect(screen.queryByText(/is running again/)).toBeNull();
+    // The title of the failure and the "Software" row.
+    expect(screen.getAllByText('Update failed')).toHaveLength(2);
+    expect(screen.queryByText(/^0\.4\.6/)).toBeNull();
+  });
+
+  const updating = { ...software, state: 'updating' as const, running: '0.4.6', from: '0.4.6', to: '0.4.7' };
+  const changing = { ...management.connection, state: 'changing' as const };
+  const disabled = (name: string) => screen.getByRole('button', { name }).hasAttribute('disabled');
+
+  it.each([
+    ['an update runs', { software: updating }],
+    ['the connection changes', { connection: changing }],
+  ])('offers only the root password while %s', async (_case, part) => {
+    api.getControllerManagement.mockResolvedValue({ ...management, ...part });
+    await mountCard(client);
+    for (const name of ['Change connection', 'Set up again', 'Remove']) expect(disabled(name), name).toBe(true);
+    expect(disabled('Show root password')).toBe(false);
+  });
+
+  it('also holds back the buttons of a failure while the other kind of change runs', async () => {
+    const failure = { mqttServerName: 'New MQTT', restored: true, reason: 'not-reported' as const };
+    api.getControllerManagement.mockResolvedValue({ ...failed(true), connection: changing });
+    await mountCard(client);
+    expect(disabled('Try again')).toBe(true);
+    expect(disabled('Set up again')).toBe(true);
+    cleanup();
+    client.clear();
+    api.getControllerManagement.mockResolvedValue({
+      ...management,
+      software: updating,
+      connection: { ...management.connection, state: 'failed', failure },
+    });
+    await mountCard(client);
+    expect(screen.getAllByRole('button', { name: 'Change connection' })).toHaveLength(1);
+    expect(disabled('Change connection')).toBe(true);
+  });
+
+  it('shows the actions only once the status is known, and keeps them when it cannot be loaded', async () => {
+    let fail: (error: Error) => void = () => undefined;
+    const pending = () => new Promise((_resolve, reject) => (fail = reject));
+    api.getControllerManagement.mockImplementation(pending);
+    const mounted = mountCard(client);
+    expect(await screen.findByText('Loading software and connection status…')).toBeTruthy();
+    expect(screen.queryAllByRole('button')).toHaveLength(0);
+    await act(async () => fail(new Error('offline')));
+    await mounted;
+    expect(screen.getByText('Software and connection status unavailable')).toBeTruthy();
+    expect(disabled('Set up again')).toBe(false);
+    expect(disabled('Remove')).toBe(false);
+    // The next attempt runs without taking the buttons away.
+    act(() => void client.refetchQueries({ queryKey: ['wago', 'management', 1] }));
+    await waitFor(() => expect(api.getControllerManagement).toHaveBeenCalledTimes(2));
+    expect(screen.getByRole('button', { name: 'Remove' })).toBeTruthy();
+    await act(async () => fail(new Error('offline')));
   });
 
   it('shows a controller set up before as needing to be set up again, still removable', async () => {
@@ -113,7 +168,7 @@ describe('the controller card', () => {
       ...management,
       connection: {
         state: 'failed',
-        failure: { mqttServerName: 'New MQTT', restored: true },
+        failure: { mqttServerName: 'New MQTT', restored: true, reason: 'not-reported' },
         leftoverLogins: [{ server: 'Old MQTT', username: 'wago-controller-fixture' }],
       },
     });
@@ -125,15 +180,39 @@ describe('the controller card', () => {
     expect(screen.getAllByRole('button', { name: 'Change connection' })).toHaveLength(1);
   });
 
+  const interrupted = 'The change was interrupted or the controller did not start its software.';
+  const refused = 'The controller could not log in to “Workshop MQTT” after the change.';
+  it.each<[SoftwareFailureReason, string, boolean, string]>([
+    ['not-reported', 'New MQTT', false, 'The controller could not reach “New MQTT”. It is not confirmed which'],
+    ['not-reported', 'Workshop MQTT', true, `${refused} It is connected to it again.`],
+    ['not-reported', 'Workshop MQTT', false, `${refused} It is not confirmed that it is connected again.`],
+    ['start-failed', 'New MQTT', true, `${interrupted} It is connected to “Workshop MQTT” again.`],
+    ['interrupted', 'New MQTT', false, `${interrupted} It is not confirmed which MQTT server it uses now.`],
+  ])('explains a connection change that ended with %s on “%s” (restored: %s)', async (reason, name, restored, text) => {
+    api.getControllerManagement.mockResolvedValue({
+      ...management,
+      connection: { state: 'failed', failure: { mqttServerName: name, restored, reason }, leftoverLogins: [] },
+    });
+    await mountCard(client);
+    await waitFor(() => expect(screen.getByRole('alert').textContent).toContain(text));
+  });
+
   it('shows the root password only after asking, and hides it again', async () => {
     api.getRootPassword.mockResolvedValue({ password: 'fixture-secret' });
     await mountCard(client);
-    fireEvent.click(screen.getByRole('button', { name: 'Show root password' }));
+    const show = screen.getByRole('button', { name: 'Show root password' });
+    show.focus();
+    fireEvent.click(show);
     const confirm = await screen.findByRole('alertdialog', { name: 'Show the root password?' });
     expect(api.getRootPassword).not.toHaveBeenCalled();
     fireEvent.click(within(confirm).getByRole('button', { name: 'Show root password' }));
-    expect(await screen.findByText('fixture-secret')).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: 'Hide root password' }));
+    expect((await screen.findByText('fixture-secret')).parentElement?.textContent).toBe(
+      'Root password: fixture-secret',
+    );
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
+    const hide = screen.getByRole('button', { name: 'Hide root password' });
+    await waitFor(() => expect(document.activeElement).toBe(hide));
+    fireEvent.click(hide);
     expect(screen.queryByText('fixture-secret')).toBeNull();
   });
 

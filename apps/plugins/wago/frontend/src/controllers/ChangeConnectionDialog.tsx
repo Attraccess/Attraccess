@@ -1,19 +1,10 @@
 import { Button, StandardModal, StatusAlert } from '@attraccess/plugins-frontend-ui';
-import {
-  Input,
-  Label,
-  ListBox,
-  ModalBody,
-  ModalFooter,
-  ModalHeader,
-  ModalHeading,
-  Select,
-  TextField,
-} from '@heroui/react';
-import { type FormEvent, useState } from 'react';
+import { Input, Label, ModalBody, ModalFooter, ModalHeader, ModalHeading, TextField } from '@heroui/react';
+import { type FormEvent, useRef, useState } from 'react';
 import type { ControllerManagement } from '../../../shared/management';
 import { useChangeConnectionMutation, useMqttServersQuery } from '../api/queries';
 import { useWagoTranslations } from '../i18n';
+import { MqttServerField } from './MqttServerField';
 
 interface ChangeConnectionDialogProps {
   controllerId: number;
@@ -24,17 +15,30 @@ interface ChangeConnectionDialogProps {
 /** IP address and MQTT server of a controller, saved together. Mounted while open, so it starts from the current values. */
 export function ChangeConnectionDialog({ controllerId, management, onClose }: ChangeConnectionDialogProps) {
   const { t, tBackendMessage } = useWagoTranslations();
-  const servers = useMqttServersQuery().data ?? [];
+  const servers = useMqttServersQuery().data;
   const change = useChangeConnectionMutation(controllerId);
   const [address, setAddress] = useState(management.address ?? '');
   const [serverId, setServerId] = useState(management.mqttServerId);
+  // Enter still submits the form while the request runs, also before the button shows it.
+  const sent = useRef(false);
+  const server = servers?.find((candidate) => candidate.id === serverId);
+  const complete = !!server && !!address.trim();
   // Only a new address with the same server leaves the controller software running.
   const restarts = !(address.trim() !== (management.address ?? '') && serverId === management.mqttServerId);
 
   function save(event: FormEvent) {
     event.preventDefault();
-    if (serverId === null || !address.trim()) return;
-    change.mutate({ address: address.trim(), mqttServerId: serverId }, { onSuccess: onClose });
+    if (sent.current || !server || !complete) return;
+    sent.current = true;
+    change.mutate(
+      { address: address.trim(), mqttServerId: server.id },
+      {
+        onSuccess: onClose,
+        onError: () => {
+          sent.current = false;
+        },
+      },
+    );
   }
 
   return (
@@ -52,27 +56,7 @@ export function ChangeConnectionDialog({ controllerId, management, onClose }: Ch
             <Label>{t('management.connection.address')}</Label>
             <Input />
           </TextField>
-          <Select
-            variant="secondary"
-            value={serverId === null ? null : String(serverId)}
-            onChange={(value) => setServerId(value === null ? null : Number(value))}
-          >
-            <Label>{t('management.connection.server')}</Label>
-            <Select.Trigger>
-              <Select.Value />
-              <Select.Indicator />
-            </Select.Trigger>
-            <Select.Popover>
-              <ListBox>
-                {servers.map((server) => (
-                  <ListBox.Item key={server.id} id={String(server.id)} textValue={server.name}>
-                    {server.name}
-                    <ListBox.ItemIndicator />
-                  </ListBox.Item>
-                ))}
-              </ListBox>
-            </Select.Popover>
-          </Select>
+          <MqttServerField serverId={serverId} onChange={setServerId} />
           {restarts && <p className="wg:text-sm wg:text-muted">{t('management.connection.restartNote')}</p>}
           {change.error && (
             <StatusAlert status="danger" role="alert">
@@ -84,7 +68,7 @@ export function ChangeConnectionDialog({ controllerId, management, onClose }: Ch
           <Button variant="tertiary" onPress={onClose} isDisabled={change.isPending}>
             {t('common.cancel')}
           </Button>
-          <Button type="submit" isPending={change.isPending} isDisabled={serverId === null || !address.trim()}>
+          <Button type="submit" isPending={change.isPending} isDisabled={!complete}>
             {t('management.connection.save')}
           </Button>
         </ModalFooter>

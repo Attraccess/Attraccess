@@ -37,7 +37,13 @@
     "save": "Save",
     "failedTitle": "Connection not changed",
     "restored": "The controller could not reach “{{target}}”. It is connected to “{{current}}” again.",
-    "notRestored": "The controller could not reach “{{target}}”. It is not confirmed which MQTT server it uses now. Check the controller."
+    "notRestored": "The controller could not reach “{{target}}”. It is not confirmed which MQTT server it uses now. Check the controller.",
+    "serversLoading": "Loading the MQTT servers…",
+    "serversFailed": "The MQTT servers could not be loaded.",
+    "loginRestored": "The controller could not log in to “{{target}}” after the change. It is connected to it again.",
+    "loginNotRestored": "The controller could not log in to “{{target}}” after the change. It is not confirmed that it is connected again. Check the controller.",
+    "interruptedRestored": "The change was interrupted or the controller did not start its software. It is connected to “{{current}}” again.",
+    "interruptedNotRestored": "The change was interrupted or the controller did not start its software. It is not confirmed which MQTT server it uses now. Check the controller."
   },
   "leftover": {
     "title": "MQTT logins to delete by hand",
@@ -57,5 +63,6 @@
     "hide": "Hide root password",
     "failed": "The root password could not be shown."
   },
-  "unavailable": "Software and connection status unavailable"
+  "unavailable": "Software and connection status unavailable",
+  "loading": "Loading software and connection status…"
 }

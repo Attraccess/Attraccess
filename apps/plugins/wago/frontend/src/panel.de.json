@@ -1,6 +1,5 @@
 {
   "title": "Ein- & Ausgänge",
-  "history": "Versionsverlauf",
   "onboard": "Integrierte CC100-Ein- und Ausgänge",
   "terminalHint": "Klemme anklicken, um sie zu benennen oder zu konfigurieren. Unbenannte Klemmen werden nicht verwendet.",
   "outputs": "Ausgänge",
@@ -77,6 +76,7 @@
     "outputs_busy": "Schalten Sie die Ausgänge aus, die Sie ändern oder entfernen, und wenden Sie die Konfiguration erneut an.",
     "configuration_commit_failed": "Der Controller konnte die Konfiguration nicht speichern."
   },
+  "rejectionInHistory": "Den Grund finden Sie unter „Verlauf“.",
   "conflict": "Die gespeicherte Konfiguration wurde während der Bearbeitung geändert.",
   "conflictHint": "Änderungen verwerfen, um die aktuellen Controller-Einstellungen zu laden und erneut anzuwenden.",
   "manualActive": {

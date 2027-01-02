@@ -21,17 +21,21 @@ function renderDialog(
   { names = {}, appliedNames = { 'channel-1': 'Lamp' } as Record<string, string>, model = null as string | null } = {},
 ) {
   const panel = {
-    impacts,
+    impacts: impacts as ConfigurationImpact[] | null,
     applied: { snapshot: relay, metadata: { names: appliedNames } },
     configuration: { metadata: { names } },
     busy: false,
     cancelApply: vi.fn(),
     applyAnyway: vi.fn(),
   };
-  render(
-    <FlowImpactDialog panel={panel as unknown as Parameters<typeof FlowImpactDialog>[0]['panel']} model={model} />,
+  const dialog = () => (
+    <FlowImpactDialog
+      panel={{ ...panel } as unknown as Parameters<typeof FlowImpactDialog>[0]['panel']}
+      model={model}
+    />
   );
-  return panel;
+  const { rerender } = render(dialog());
+  return { ...panel, close: () => rerender(((panel.impacts = null), dialog())) };
 }
 
 beforeEach(() => useTranslationState.setState({ language: 'en' }));
@@ -73,4 +77,19 @@ it.each([
 ])('names an unnamed output of a %s as printed on it (%s)', (model, label) => {
   renderDialog([removed()], { appliedNames: {}, model });
   expect(screen.getByText(new RegExp(`^${label}:`))).toBeTruthy();
+});
+
+it('keeps its text while it closes', () => {
+  // A running exit animation keeps a closed dialog on the page; jsdom has none.
+  vi.stubGlobal('CSSTransition', class {});
+  const animations = () => [{ playState: 'running', finished: new Promise(() => undefined) }];
+  Object.defineProperty(Element.prototype, 'getAnimations', { configurable: true, value: animations });
+  try {
+    renderDialog([removed()]).close();
+    expect(screen.getByText('1 flow uses what you changed')).toBeTruthy();
+    expect(screen.getByText('Lamp: removed, used by “Open workshop”')).toBeTruthy();
+  } finally {
+    Reflect.deleteProperty(Element.prototype, 'getAnimations');
+    vi.unstubAllGlobals();
+  }
 });

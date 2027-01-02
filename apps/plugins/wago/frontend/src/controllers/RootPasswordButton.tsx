@@ -21,27 +21,27 @@ export function RootPasswordButton({ controllerId }: { controllerId: number }) {
 
   return (
     <>
-      {password === null ? (
-        <ConfirmableButton
-          status="warning"
-          label={t('management.password.show')}
-          onConfirm={show}
-          confirm={{
-            title: t('management.password.title'),
-            message: t('management.password.message'),
-            confirmLabel: t('management.password.show'),
-            cancelLabel: t('common.cancel'),
-          }}
-        />
-      ) : (
-        <>
-          <Button variant="secondary" onPress={() => setPassword(null)}>
-            {t('management.password.hide')}
+      <ConfirmableButton
+        status="warning"
+        label={t('management.password.show')}
+        onConfirm={show}
+        confirm={{
+          title: t('management.password.title'),
+          message: t('management.password.message'),
+          confirmLabel: t('management.password.show'),
+          cancelLabel: t('common.cancel'),
+        }}
+        // One button for both, so the focus has a place to return to when the dialog closes.
+        renderActivator={(open) => (
+          <Button variant="secondary" onPress={password === null ? open : () => setPassword(null)}>
+            {t(password === null ? 'management.password.show' : 'management.password.hide')}
           </Button>
-          <code className="wg:basis-full wg:break-all wg:order-last" aria-label={t('management.password.label')}>
-            {password}
-          </code>
-        </>
+        )}
+      />
+      {password !== null && (
+        <p className="wg:basis-full wg:break-all wg:order-last">
+          {t('management.password.label')}: <code>{password}</code>
+        </p>
       )}
       {failed && (
         // Below the button row, which it would otherwise split.

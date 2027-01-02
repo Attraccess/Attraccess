@@ -1,6 +1,7 @@
 import { StatusAlert } from '@attraccess/plugins-frontend-ui';
 import type { WagoController } from '../api/client';
 import type { ControllerManagement } from '../../../shared/management';
+import { isManagementBusy } from '../api/queries';
 import { ControllerDropCountsRow, ControllerDropCountsWarning } from '../diagnostics/DropCounts';
 import { useWagoTranslations } from '../i18n';
 import { ConnectionFact } from './ConnectionFact';
@@ -27,6 +28,7 @@ export function ControllerDetails(props: ControllerDetailsProps) {
   const { t, tBackendMessage } = useWagoTranslations();
   const claimed = controller.trustState === 'claimed';
   const ready = management?.access === 'ready';
+  const busy = isManagementBusy(management);
   const leftovers = management?.connection.leftoverLogins ?? [];
   return (
     <div className="wg:space-y-4">
@@ -56,10 +58,13 @@ export function ControllerDetails(props: ControllerDetailsProps) {
           controllerId={controller.id}
           software={management.software}
           failure={management.software.failure}
+          isDisabled={busy}
           onSetUpAgain={onSetUpAgain}
         />
       )}
-      {ready && <ConnectionFailureAlert management={management} onChangeConnection={onChangeConnection} />}
+      {ready && (
+        <ConnectionFailureAlert management={management} isDisabled={busy} onChangeConnection={onChangeConnection} />
+      )}
       {leftovers.length > 0 && (
         <StatusAlert status="warning" title={t('management.leftover.title')}>
           <LeftoverLoginList logins={leftovers} />

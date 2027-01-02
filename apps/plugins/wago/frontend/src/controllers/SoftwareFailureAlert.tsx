@@ -8,12 +8,14 @@ interface SoftwareFailureAlertProps {
   controllerId: number;
   software: ControllerSoftware;
   failure: SoftwareFailure;
+  isDisabled: boolean;
   /** Absent while a setup of this controller is unfinished. */
   onSetUpAgain?: () => void;
 }
 
 /** Why an update failed and what runs now, with "Try again". The old version is only claimed when confirmed. */
-export function SoftwareFailureAlert({ controllerId, software, failure, onSetUpAgain }: SoftwareFailureAlertProps) {
+export function SoftwareFailureAlert(props: SoftwareFailureAlertProps) {
+  const { controllerId, software, failure, isDisabled, onSetUpAgain } = props;
   const { t, tBackendMessage } = useWagoTranslations();
   const formatDateTime = useDateTimeFormatter({ showSeconds: true });
   const retry = useRetrySoftwareMutation(controllerId);
@@ -34,11 +36,11 @@ export function SoftwareFailureAlert({ controllerId, software, failure, onSetUpA
         {t(`management.failure.reasons.${failure.reason}`)} {restored}
       </StatusAlert>
       <div className="wg:flex wg:flex-wrap wg:gap-2">
-        <Button isPending={retry.isPending} onPress={() => retry.mutate()}>
+        <Button isPending={retry.isPending} isDisabled={isDisabled} onPress={() => retry.mutate()}>
           {t('management.failure.tryAgain')}
         </Button>
         {onSetUpAgain && (
-          <Button variant="secondary" onPress={onSetUpAgain}>
+          <Button variant="secondary" isDisabled={isDisabled} onPress={onSetUpAgain}>
             {t('management.setUpAgain')}
           </Button>
         )}

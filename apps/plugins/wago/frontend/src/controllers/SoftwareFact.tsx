@@ -13,11 +13,14 @@ export function SoftwareFact({ software }: { software: ControllerSoftware }) {
         from: software.from ?? running,
         to: software.to ?? software.desired ?? unknown,
       })
-    : software.state === 'current'
-      ? t('management.software.upToDate', { version: running })
-      : software.state === 'failed' && software.running
-        ? t('management.software.failed', { version: running })
-        : running;
+    : software.failure && !software.failure.restored
+      ? // Which version runs is not confirmed, so none is named.
+        t('management.failure.title')
+      : software.state === 'current'
+        ? t('management.software.upToDate', { version: running })
+        : software.state === 'failed' && software.running
+          ? t('management.software.failed', { version: running })
+          : running;
   return (
     <div>
       <dt className="wg:text-sm wg:text-muted">{t('management.software.label')}</dt>

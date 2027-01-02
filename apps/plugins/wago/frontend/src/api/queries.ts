@@ -102,7 +102,8 @@ export function useMqttServersQuery() {
   });
 }
 
-const isBusy = (management: ControllerManagement | undefined) =>
+/** An update or a connection change runs; the server refuses anything else meanwhile. */
+export const isManagementBusy = (management: ControllerManagement | undefined) =>
   management?.software.state === 'updating' || management?.connection.state === 'changing';
 
 /** Software, connection and access of a claimed controller; polled faster while one of them changes. */
@@ -111,7 +112,7 @@ export function useManagementQuery(controllerId: number, enabled: boolean) {
     queryKey: queryKeys.management(controllerId),
     queryFn: () => getControllerManagement(controllerId),
     enabled,
-    refetchInterval: (query) => (isBusy(query.state.data) ? 3_000 : 15_000),
+    refetchInterval: (query) => (isManagementBusy(query.state.data) ? 3_000 : 15_000),
   });
 }
 

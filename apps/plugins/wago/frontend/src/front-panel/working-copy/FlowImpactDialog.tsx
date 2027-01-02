@@ -1,4 +1,5 @@
 import { StatusDialog } from '@attraccess/plugins-frontend-ui';
+import { useState } from 'react';
 import { digitalTerminalsFor } from '../../../../backend/configuration/digital';
 import type { ConfigurationImpact } from '../../api/client';
 import { useWagoTranslations } from '../../i18n';
@@ -13,7 +14,9 @@ interface FlowImpactDialogProps {
 /** Asks before an apply that would break flows: which parts, and which flows use them. */
 export function FlowImpactDialog({ panel, model }: FlowImpactDialogProps) {
   const { t } = useWagoTranslations();
-  const impacts = panel.impacts ?? [];
+  // Kept while the dialog closes, so that its text does not change on the way out.
+  const [impacts, setImpacts] = useState(panel.impacts ?? []);
+  if (panel.impacts && panel.impacts !== impacts) setImpacts(panel.impacts);
   const flowKey = ({ resourceId, flowId }: ConfigurationImpact['flows'][number]) => `${resourceId}:${flowId}`;
   const count = new Set(impacts.flatMap((impact) => impact.flows.map(flowKey))).size;
   /** A removed part has no name left in the working copy, and an unnamed terminal none at all. */

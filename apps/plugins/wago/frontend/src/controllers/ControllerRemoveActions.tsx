@@ -15,12 +15,13 @@ const isRefusal = (error: unknown) =>
 
 interface ControllerRemoveActionsProps {
   controller: WagoController;
+  isDisabled: boolean;
   /** Called after the controller is removed, with the MQTT logins that could not be deleted. */
   onRemoved: (leftoverLogins: LeftoverLogin[]) => void;
 }
 
 /** Remove (with the cleanup of the CC100) and, after that failed, Force delete. */
-export function ControllerRemoveActions({ controller, onRemoved }: ControllerRemoveActionsProps) {
+export function ControllerRemoveActions({ controller, isDisabled, onRemoved }: ControllerRemoveActionsProps) {
   const { t } = useWagoTranslations();
   const name = controller.name ?? controller.hardwareId;
   const claimed = controller.trustState === 'claimed';
@@ -46,6 +47,7 @@ export function ControllerRemoveActions({ controller, onRemoved }: ControllerRem
     <>
       <ConfirmableButton
         label={t('common.remove')}
+        isDisabled={isDisabled}
         status="error"
         onConfirm={() => remove(false)}
         confirm={{
@@ -62,6 +64,7 @@ export function ControllerRemoveActions({ controller, onRemoved }: ControllerRem
       {claimed && failed && (
         <ConfirmableButton
           label={t('remove.force')}
+          isDisabled={isDisabled}
           status="error"
           onConfirm={() => remove(true)}
           confirm={{

@@ -6,7 +6,6 @@ import { randomUUID } from './identity';
 import englishFields from '../fields.en.json';
 import { modbusDisplayName } from './modbus/modbus-labels';
 import englishModbus from '../modbus.en.json';
-import englishPresets from '../presets.en.json';
 
 export type Channel = WagoConfigurationSnapshot['logicalChannels'][number];
 
@@ -89,12 +88,14 @@ export function fieldLabel(field: string, t?: TFunction) {
 
 /** Names the part of the configuration a validation or rejection path points at. */
 export function pathLabel(
-  path: string,
+  fullPath: string,
   snapshot: WagoConfigurationSnapshot,
   names: Record<string, string>,
   t?: TFunction,
 ) {
-  const modbus = path.match(/^(?:\$\.)?modbus\.(connections|devices|profiles)\[(\d+)\](.*)$/);
+  // `$` and, in a controller's rejection, `snapshot` stand for the configuration as a whole.
+  const path = fullPath.replace(/^(\$|snapshot)\./, '');
+  const modbus = path.match(/^modbus\.(connections|devices|profiles)\[(\d+)\](.*)$/);
   if (modbus) {
     const collection = modbus[1] as 'connections' | 'devices' | 'profiles';
     const index = Number(modbus[2]);
@@ -104,14 +105,11 @@ export function pathLabel(
     const field = modbus[3].slice(1);
     return `${label}${field ? ` · ${names[field] ?? fieldLabel(field, t) ?? words(field)}` : ''}`;
   }
-  const match = path.match(/^(?:\$\.)?(logicalChannels|physicalPoints)\[(\d+)\](.*)$/);
+  const match = path.match(/^(logicalChannels|physicalPoints)\[(\d+)\](.*)$/);
   if (!match) {
-    // `snapshot` is how a controller names the configuration as a whole.
     if (path === '$' || path === 'snapshot') return t ? t('fields.configuration') : 'Configuration';
-    const field = path.replace(/^\$\./, '');
-    // A section path (`$.modbus`, `$.modbus.connections`) is a data field; an indexed path such as a controller
-    // rejection (`snapshot.logicalChannels[1].physicalPointId`) keeps its full location.
-    return (field.includes('[') ? undefined : fieldLabel(field, t)) ?? words(field);
+    // A section path (`modbus`, `modbus.connections`) is a data field; any other indexed path keeps its full location.
+    return (path.includes('[') ? undefined : fieldLabel(path, t)) ?? words(path);
   }
   const collection = match[1] as 'logicalChannels' | 'physicalPoints';
   const item = snapshot[collection][Number(match[2])];
@@ -149,11 +147,4 @@ export function configurationNames(
     ]),
     ...names,
   };
-}
-
-export function presetDisplayName(profile: string, t?: TFunction): string {
-  if (!Object.hasOwn(englishPresets.items, profile)) return profile;
-  return t
-    ? t(`presets.items.${profile}.name`)
-    : englishPresets.items[profile as keyof typeof englishPresets.items].name;
 }
