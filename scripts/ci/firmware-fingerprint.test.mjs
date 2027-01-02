@@ -107,13 +107,26 @@ test('only pull requests, the merge queue and main reuse firmware, and only main
 
 test('a failed, cancelled or skipped firmware job still fails the caller', () => {
   const { jobs } = workflow('attractap-firmware');
-  assert.deepEqual(jobs.result.needs, ['variants', 'build', 'test']);
+  assert.deepEqual(jobs.result.needs, ['variants', 'build', 'unreleased', 'test']);
   assert.equal(jobs.result.if, 'always()');
   for (const job of ['build-variant', 'build']) assert.equal(jobs[job].if, "needs.variants.outputs.reused != 'true'");
   assert.equal(
     jobs.result.steps[0].env.BUILD,
     "${{ inputs.build && (needs.variants.outputs.reused == 'true' && needs.variants.result || needs.build.result) || 'not requested' }}",
   );
+});
+
+test('unreleased firmware cannot reach an image or a release', () => {
+  const { jobs } = workflow('attractap-firmware');
+  const upload = jobs.unreleased.steps.find(({ name }) => name === 'Upload unreleased firmware');
+  assert.equal(upload.with.name, 'attractap-firmware-unreleased-${{ github.run_id }}');
+  assert.equal(jobs.unreleased.if.includes('release'), false);
+  const download = fs.readFileSync(
+    new URL('../../.github/actions/download-attractap-firmware/action.yml', import.meta.url),
+    'utf8',
+  );
+  assert.match(download, /name: attractap-firmware-\$\{\{ github\.run_id \}\}\n/);
+  assert.doesNotMatch(download, /pattern:|unreleased/);
 });
 
 test('an incomplete cached firmware is built again', (t) => {

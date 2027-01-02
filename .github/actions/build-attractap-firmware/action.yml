@@ -19,6 +19,10 @@ inputs:
     description: 'Build only this release variant (one runner per variant); empty builds all of them through Nx'
     required: false
     default: ''
+  unreleased:
+    description: 'Build only the variants that are not shipped yet, into firmware_output_unreleased/'
+    required: false
+    default: 'false'
 
 runs:
   using: 'composite'
@@ -35,7 +39,7 @@ runs:
       if: inputs.build == 'true' && github.event_name != 'release' && github.event_name != 'workflow_dispatch'
       shell: bash
       env:
-        VARIANT: ${{ inputs.variant }}
+        VARIANT: ${{ inputs.unreleased == 'true' && 'unreleased' || inputs.variant }}
       run: |
         sudo apt-get install -y --no-install-recommends ccache > /dev/null
         {
@@ -58,7 +62,7 @@ runs:
           ${{ steps.ccache.outputs.key }}-
 
     - name: Build all firmware variants
-      if: inputs.build == 'true' && inputs.variant == ''
+      if: inputs.build == 'true' && inputs.variant == '' && inputs.unreleased != 'true'
       run: pnpm nx run attractap-firmware:build
       shell: bash
     # The component manager writes dependencies.lock and managed_components/ into the firmware folder, shared by
@@ -90,6 +94,12 @@ runs:
       env:
         VARIANT: ${{ inputs.variant }}
       run: python3 build_firmwares.py --variant "$VARIANT"
+      shell: bash
+
+    - name: Build the unreleased firmware variants
+      if: inputs.build == 'true' && inputs.unreleased == 'true'
+      working-directory: apps/attractap/firmware
+      run: python3 build_firmwares.py --unreleased
       shell: bash
 
     - name: Show ccache statistics
