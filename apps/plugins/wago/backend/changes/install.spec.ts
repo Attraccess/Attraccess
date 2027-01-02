@@ -124,16 +124,28 @@ describe('runtime staging and installation (isolated FW31 fixture)', () => {
       'owners.json',
       JSON.stringify({ ...JSON.parse(fixture.read('owners.json')), '/dev/ttySTM1': '0:106' }),
     );
-    // Exercise the generated shell; only the isolated device's character type is synthetic.
+    // Only the isolated device's character type is synthetic, also in create.sh, which is a shell of its own.
     const characterDevice = `test() {
       if [ "$1" = -c ] && [ "$2" = "$FIXTURE_ROOT/dev/ttySTM1" ]; then command test -f "$2";
       else command test "$@"; fi
     }\n`;
+    fixture.file('character-device.sh', characterDevice);
     fixture.file(state + '/image', 'sha256:fixture\n');
-    // create.sh is its own shell: the stand-in has to be defined inside it.
-    const script = start(undefined, rtu).replace('sh "$state/create.sh"', '. "$state/create.sh"');
-    const result = fixture.run(characterDevice + script.replace('"$(cat "$state/image")"', ''));
-    expect(result.stderr).not.toContain('serial device');
+    const create = 'sh "$state/create.sh"';
+    const script = start(undefined, rtu);
+    expect(script).toContain(create);
+    const withDevice = `cat "$root/character-device.sh" "$state/create.sh" > "$state/create-here.sh"
+sh "$state/create-here.sh"`;
+    const result = fixture.run(script.replace(create, withDevice));
+    expect({ status: result.status, stderr: result.stderr }).toEqual({ status: 0, stderr: '' });
+    const [created, ...more] = fixture.read('docker.log').match(/^create .*$/gm) ?? [];
+    expect(more).toEqual([]);
+    expect(created).toContain(` --group-add 106 --device ${fixture.root}/dev/ttySTM1:/dev/serial:rw `);
+    expect(created.match(/--device /g)).toHaveLength(1);
+    expect(created.match(/--group-add /g)).toHaveLength(1);
+    expect(created).toContain(`--env WAGO_HARDWARE_PROFILE=${rtu} `);
+    expect(created).not.toContain('--privileged');
+    expect(fixture.containers()).toEqual([expect.objectContaining({ id: 'new-id', running: true })]);
   });
 
   it('refuses the RTU release before replacing the runtime when its serial device is missing', () => {

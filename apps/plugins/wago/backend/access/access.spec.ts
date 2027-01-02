@@ -1,4 +1,4 @@
-import type { SshTarget } from '../ssh/session';
+import { runScript as runSshScript, type SshTarget } from '../ssh/session';
 import { WagoSshError } from '../ssh/ssh-errors';
 import { createWagoTestStorage } from '../storage/testing';
 import { WagoAccessService } from './access';
@@ -24,6 +24,7 @@ jest.mock('../ssh/session', () => ({
   }),
 }));
 
+const runScript = jest.mocked(runSshScript);
 const PRINCIPAL = { userId: 1, source: 'session' } as never;
 
 describe('stored controller access', () => {
@@ -81,7 +82,6 @@ describe('stored controller access', () => {
 
   it('does not take a controller it cannot reach for one that refuses the access', async () => {
     const row = await stored({ privateKey: 'key', rootPassword: 'console', hardwareId: 'cc100' });
-    const { runScript } = jest.requireMock('../ssh/session') as { runScript: jest.Mock };
     runScript.mockRejectedValueOnce(new WagoSshError('unreachable'));
     await expect(service.open(row, row.host)).rejects.toMatchObject({ failure: 'unreachable' });
   });
@@ -100,5 +100,68 @@ describe('stored controller access', () => {
     expect(JSON.stringify(record.mock.calls)).not.toContain('console');
     record.mockResolvedValue({ status: 'failed' });
     await expect(service.rootPassword(7, PRINCIPAL)).rejects.toThrow('audit log is unavailable');
+  });
+
+  describe('at the end of a setup', () => {
+    const session = { id: 3, targetHost: '10.0.0.7', hostKeyFingerprint: 'SHA256:fixture', hardwareId: 'cc100' };
+    const setupLogin: SshTarget = {
+      host: '10.0.0.7',
+      fingerprint: 'SHA256:fixture',
+      user: 'root',
+      auth: { privateKey: 'temporary setup key' },
+    };
+    const MINUTE = 60_000;
+
+    beforeEach(() => jest.useFakeTimers({ doNotFake: ['nextTick', 'setImmediate', 'queueMicrotask'] }));
+    afterEach(() => jest.useRealTimers());
+
+    /** Hardens the controller; `restarted` is what its SSH service accepts once the script ran. */
+    function harden(restarted: (password: string) => void = () => undefined) {
+      const atScript = { script: '', rows: [] as Awaited<ReturnType<typeof storage.tables.managedAccess.find>> };
+      runScript.mockImplementationOnce(async (_target, script) => {
+        Object.assign(atScript, { script, rows: await storage.tables.managedAccess.find({}) });
+        restarted(/^password='(.*)'$/m.exec(script)?.[1] ?? '');
+        return '';
+      });
+      const result = service.harden(session, 7, setupLogin).catch((error: Error) => error);
+      return { atScript, result };
+    }
+    const row = () => storage.tables.managedAccess.get(3);
+
+    it('stores the new secrets before the controller gets them, and is ready once only the key gets in', async () => {
+      const { atScript, result } = harden(() => {
+        // The SSH service restarts: it does not answer at first.
+        runScript.mockRejectedValueOnce(new WagoSshError('refused'));
+      });
+      await jest.advanceTimersByTimeAsync(MINUTE);
+      const login = (await result) as SshTarget;
+      const [stored] = atScript.rows;
+      expect(stored).toMatchObject({ sessionId: 3, controllerId: 7, state: 'hardening' });
+      const secrets = service.secrets(stored);
+      expect(atScript.script).toContain(`password='${secrets?.rootPassword}'`);
+      expect(login).toMatchObject({ user: 'root', auth: { privateKey: secrets?.privateKey } });
+      expect(await row()).toEqual({ ...stored, state: 'root-key' });
+    });
+
+    it.each([
+      ['the new password still gets in over SSH', (password: string) => void accepted.passwords.add(password)],
+      ['the new key is refused', () => void (accepted.keys = false)],
+    ])('is not ready while %s', async (_case, restarted) => {
+      const { result } = harden(restarted);
+      await jest.advanceTimersByTimeAsync(5 * MINUTE);
+      expect(await row()).toMatchObject({ state: 'hardening' });
+      await jest.advanceTimersByTimeAsync(2 * MINUTE);
+      await expect(result).resolves.toMatchObject({ message: 'SSH access could not be secured' });
+      expect(await row()).toMatchObject({ state: 'hardening' });
+    });
+
+    it('keeps the new secrets when the script fails: the controller may have them already', async () => {
+      const failed = new WagoSshError('connection-lost');
+      runScript.mockRejectedValueOnce(failed);
+      await expect(service.harden(session, 7, setupLogin)).rejects.toBe(failed);
+      const stored = await row();
+      expect(stored?.state).toBe('hardening');
+      expect(stored && service.secrets(stored)).toMatchObject({ rootPassword: expect.any(String) });
+    });
   });
 });

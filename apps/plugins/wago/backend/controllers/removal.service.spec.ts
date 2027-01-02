@@ -1,3 +1,4 @@
+import { lookup } from 'node:dns/promises';
 import { ConflictException, NotFoundException } from '@nestjs/common';
 import type { WagoAccessService } from '../access/access';
 import { loginAccepted } from '../access/access';
@@ -8,6 +9,7 @@ import { WagoControllerBusyError } from './model';
 import { WagoRemovalService } from './removal.service';
 import type { WagoService } from './service';
 
+jest.mock('node:dns/promises', () => ({ lookup: jest.fn() }));
 jest.mock('../ssh/session', () => ({ ...jest.requireActual('../ssh/session'), runScript: jest.fn() }));
 jest.mock('../access/access', () => ({ ...jest.requireActual('../access/access'), loginAccepted: jest.fn() }));
 
@@ -112,6 +114,21 @@ describe('removing a WAGO controller', () => {
     expect(test.rows('controllers')).toHaveLength(0);
   });
 
+  it.each(['setup:10.0.0.5', 'SHA256:pinned'])(
+    'changes nothing while another operation holds %s',
+    async (fingerprint) => {
+      const { removal, tables, revoke, open, test } = await rig();
+      const taken = { fingerprint, owner: 'another instance', leaseUntil: new Date(Date.now() + 60_000) };
+      await tables.deviceOperations.insert(taken);
+      const refused = await removal.remove(1, false).catch((error) => error);
+      expect(refused).toBeInstanceOf(ConflictException);
+      expect(refused.message).toContain('Another controller operation is active');
+      for (const touched of [open, revoke, runScript]) expect(touched).not.toHaveBeenCalled();
+      expect(test.rows('controllers')).toHaveLength(1);
+      expect(await tables.deviceOperations.find({ where: { owner: { isNull: false } } })).toEqual([taken]);
+    },
+  );
+
   it('waits for a running setup and reports an unknown controller', async () => {
     const { removal, tables } = await rig();
     await tables.commissioningSessions.insert(sessionRow({ hardwareId: controller().hardwareId, state: 'running' }));
@@ -121,6 +138,12 @@ describe('removing a WAGO controller', () => {
 });
 
 describe('the login a controller leaves behind on its former MQTT server', () => {
+  beforeEach(() => {
+    jest
+      .mocked(lookup)
+      .mockReset()
+      .mockImplementation((async (address: string) => [{ address, family: 4 }]) as never);
+  });
   const former = { name: 'Old broker', host: '10.0.0.1', port: 1883, useTls: false };
   const current = { name: 'New broker', host: '10.0.0.2', port: 1883, useTls: false };
   const moved = async (previous = former) => {
@@ -145,17 +168,37 @@ describe('the login a controller leaves behind on its former MQTT server', () =>
     expect(test.rows('mqttCredentialRetirements')).toMatchObject([{ controllerId: 1, mqttServerId: 5 }]);
   });
 
-  it('stays when both entries are the same broker', async () => {
-    const { service, revoke, test } = await moved({ ...current, name: 'Same broker, other entry' });
+  it.each([
+    ['another entry of the same broker', { ...current, name: 'Same broker, other entry' }],
+    ['another listener of the same host', { ...current, port: 8883 }],
+  ])('stays and is no leftover when the former server is %s', async (_case, previous) => {
+    const { service, revoke, test } = await moved(previous);
     await service.retireLogin(1, 5);
     expect(revoke).not.toHaveBeenCalled();
     expect(test.rows('mqttCredentialRetirements')).toHaveLength(0);
   });
 
-  it('is left alone on another listener of the same host', async () => {
-    const { service, revoke, test } = await moved({ ...current, port: 8883 });
+  it('is only remembered when the names of both servers lead to partly the same addresses', async () => {
+    const { service, revoke, test } = await moved({ ...former, host: 'brokers.fixture.invalid' });
+    jest.mocked(lookup).mockImplementation((async (host: string) =>
+      (host === current.host ? ['10.0.0.2'] : ['10.0.0.1', '10.0.0.2']).map((address) => ({
+        address,
+        family: 4,
+      }))) as never);
     await service.retireLogin(1, 5);
     expect(revoke).not.toHaveBeenCalled();
-    expect(test.rows('mqttCredentialRetirements')).toHaveLength(1);
+    expect(test.rows('mqttCredentialRetirements')).toMatchObject([{ controllerId: 1, mqttServerId: 5 }]);
+  });
+
+  it('is deleted with the controller, and named when its server refuses', async () => {
+    const { removal, service, revoke, test } = await moved();
+    await service.rememberLogin(1, 5);
+    revoke.mockImplementation(async ({ mqttServerId }) => {
+      if (mqttServerId === 5) throw new Error('broker unavailable');
+    });
+    await expect(removal.remove(1, true)).resolves.toEqual({ leftoverLogins: [{ server: 'Old broker', username }] });
+    expect(revoke.mock.calls.map(([login]) => login.mqttServerId)).toEqual([2, 5]);
+    expect(test.rows('controllers')).toHaveLength(0);
+    expect(test.rows('mqttCredentialRetirements')).toHaveLength(0);
   });
 });

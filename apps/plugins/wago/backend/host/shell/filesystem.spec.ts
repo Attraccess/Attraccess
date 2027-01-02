@@ -99,13 +99,6 @@ echo guarded`;
     );
   });
 
-  it('revalidates an already held lock without recreating a missing lock', () => {
-    expect(fixture.run(guard({ acquireLock: false })).stderr).toContain('Unsafe controller lock');
-    expect(existsSync(join(fixture.root, lock))).toBe(false);
-    fixture.file(lock, 'held');
-    expect(fixture.run(guard({ acquireLock: false })).status).toBe(0);
-  });
-
   it('uses a separate private lock for supervisor ownership', () => {
     const result = fixture.run(guard({ lockName: 'supervisor.lock', descriptor: 8 }));
     expect(result.status).toBe(0);

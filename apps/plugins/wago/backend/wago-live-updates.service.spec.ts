@@ -7,7 +7,6 @@ import { WagoLiveUpdatesService } from './wago-live-updates.service';
 import { WagoService } from './controllers/service';
 import { WagoSetupService } from './setup/service';
 import { WagoDiagnosticsService } from './devices/live/diagnostics.service';
-import { WagoChangeService } from './changes/service';
 
 describe('WAGO bundled status sources', () => {
   async function setup() {
@@ -30,7 +29,6 @@ describe('WAGO bundled status sources', () => {
       {} as WagoService,
       {} as WagoSetupService,
       { get } as unknown as WagoDiagnosticsService,
-      {} as WagoChangeService,
     );
     service.onModuleInit();
     return { topics, tables: test.tables, get };

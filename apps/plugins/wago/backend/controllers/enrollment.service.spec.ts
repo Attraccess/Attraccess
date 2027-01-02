@@ -65,6 +65,20 @@ describe('WagoService enrollment and claim lifecycle', () => {
     expect((await tables.controllers.get(candidate.id))?.trustState).toBe('claimed');
   });
 
+  it('no longer counts the login on this server, or on another entry of it, as a leftover after a claim', async () => {
+    const candidate = { ...controller(), fingerprint: 'fingerprint' };
+    const { service, context, tables } = await createService([candidate], [enrollmentRow()]);
+    const hosts: Record<number, string> = { 2: '10.0.0.2', 4: '10.0.0.2', 9: '10.0.0.9' };
+    Object.assign(context, { getMqttServerConfig: async (id: number) => ({ id, host: hosts[id] }) });
+    const provision = jest.fn().mockResolvedValue({ username: 'wago-controller-cc100-01', password: 'secret' });
+    (context.getMqttCredentialProvisioning as jest.Mock).mockReturnValue({ provision, revoke: jest.fn() });
+    for (const mqttServerId of [2, 4, 9]) await service.rememberLogin(candidate.id, mqttServerId);
+
+    await service.claim(candidate.id, 'Controller', 'fingerprint');
+
+    expect(await tables.mqttCredentialRetirements.find({})).toMatchObject([{ controllerId: 1, mqttServerId: 9 }]);
+  });
+
   it('keeps the login of an unreachable MQTT server for later when a registration is released', async () => {
     const claimed = { ...controller(), trustState: 'claimed' as const, mqttServerId: 2, credentialMqttServerId: 2 };
     const { service, context, tables } = await createService([claimed]);

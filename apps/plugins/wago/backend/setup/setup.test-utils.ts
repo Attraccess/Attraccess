@@ -7,6 +7,7 @@ import { createCipheriv, createDecipheriv, randomBytes } from 'node:crypto';
 import { mkdtemp, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { restoreManagementKey } from '../access/key';
 import { fw31IdentityOutput } from '../fixtures/fw31-identity';
 import type { ScriptOptions, SshTarget } from '../ssh/session';
 import { createWagoTestStorage } from '../storage/testing';
@@ -23,6 +24,8 @@ export const controllerState = () => ({
   fingerprint: FINGERPRINT,
   /** Password login is off and Attraccess's permanent key is installed. */
   secured: false,
+  /** The public half of that permanent key; every other key login is the setup's temporary one. */
+  permanentKey: '',
   /** The password Attraccess gave root, once it secured the controller. */
   recovery: 'recovery-fixture-secret',
   /** Every password the controller was sent. */
@@ -38,14 +41,26 @@ export const controllerState = () => ({
 export const controller = controllerState();
 export const resetController = () => void Object.assign(controller, controllerState());
 
+/** Null for the placeholder keys some specs store: no controller knows them. */
+function publicHalf(privateKey: string): string | null {
+  try {
+    return restoreManagementKey(privateKey).publicKey;
+  } catch {
+    return null;
+  }
+}
+
 async function runScript(target: SshTarget, script: string, _options: ScriptOptions): Promise<string> {
   const { WagoSshError } = await import('../ssh/ssh-errors');
   const { ControllerCommandError } = await import('../ssh/session');
   if (controller.unreachable) throw new WagoSshError('unreachable');
   if ('password' in target.auth) controller.passwordsSeen.push(target.auth.password);
+  const permanent = 'privateKey' in target.auth && publicHalf(target.auth.privateKey) === controller.permanentKey;
   const allowed =
     'privateKey' in target.auth
-      ? controller.keyInstalled || controller.secured
+      ? permanent
+        ? controller.secured
+        : controller.keyInstalled
       : controller.rootPasswords.includes(target.auth.password);
   if (!allowed) throw new WagoSshError('authentication');
   controller.scripts.push(script);
@@ -56,7 +71,9 @@ async function runScript(target: SshTarget, script: string, _options: ScriptOpti
   }
   if (script.includes('echo PASSWORD_LOGIN=false')) {
     controller.recovery = /^password='(.*)'$/m.exec(script)?.[1] ?? controller.recovery;
-    Object.assign(controller, { secured: true, rootPasswords: [] });
+    controller.permanentKey = /^public_key='(.*)'$/m.exec(script)?.[1] ?? '';
+    // Attraccess's own key replaces every other one, the setup's temporary key included (`scripts/harden.spec.ts`).
+    Object.assign(controller, { secured: true, keyInstalled: false, rootPasswords: [] });
     return '';
   }
   if (script.includes('>> "$keys"')) controller.keyInstalled = true;
