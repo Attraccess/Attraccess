@@ -110,6 +110,7 @@ const save=()=>{const next=root+'/containers.json.'+process.pid;fs.writeFileSync
 if(args[0]==='container'&&args[1]==='ls'){
  if(fault==='docker-list-failed')process.exit(1);
  const filter=args.indexOf('--filter'),selected=filter===-1?state:state.filter(c=>args[filter+1]==='name=^/'+c.name+'$');
+  if(args.at(-1)==='{{.Names}}'){selected.forEach(c=>console.log(c.name));process.exit(0);}
   selected.forEach(c=>console.log((args.includes('--no-trunc')?fullId(c):fullId(c).slice(0,12))+(args.at(-1)==='{{.ID}}'?'':' '+c.name)));
 }else if(args[0]==='inspect'){
   const c=find(args.at(-1));if(!c||fault==='docker-inspect-failed')process.exit(1);
@@ -123,13 +124,13 @@ if(args[0]==='container'&&args[1]==='ls'){
 }else if(args[0]==='rename'){
   const c=find(args[1]);if(!c||find(args[2]))process.exit(1);c.name=args[2];save();
 }else if(args[0]==='stop'||args[0]==='start'){
- const c=find(args.at(-1));if(!c||fault==='stop-failed')process.exit(1);
+ const c=find(args.at(-1));if(!c||fault==='stop-failed'||(args[0]==='start'&&fault==='start'&&c.id==='new-id'))process.exit(1);
  if(fault!=='stop-stuck'||args[0]!=='stop')c.running=args[0]==='start';
  if(!c.running)fs.rmSync(root+'/proc/'+(c.pid||42),{recursive:true,force:true});
  save();
 }else if(args[0]==='rm'){
  if(fault==='remove')process.exit(1);
- const c=find(args.at(-1));if(!c)process.exit(1);if(fault!=='remove-stuck')state=state.filter(v=>v!==c);save();
+ const c=find(args.at(-1));if(!c)process.exit(1);if(fault!=='remove-stuck'){state=state.filter(v=>v!==c);if(c.name==='attraccess-wago')fs.rmSync(root+'/proc/'+(c.pid||42),{recursive:true,force:true});}save();
 }else if(args[0]==='load'){
   if(!args.includes('-i'))fs.readFileSync(0);
   const image=fs.existsSync(root+'/loaded-image-id')?fs.readFileSync(root+'/loaded-image-id','utf8'):'sha256:fixture';
@@ -147,8 +148,9 @@ if(args[0]==='container'&&args[1]==='ls'){
   fs.writeFileSync(root+'/images.json',JSON.stringify(images.filter(image=>image!==target)));
 }else if(args[0]==='image'&&args[1]==='inspect'){
   if(fault==='inspect-image')process.exit(1);
-  if(args.includes('--format'))console.log(args[3]==='{{.Id}}'?fs.readFileSync(root+'/loaded-image-id','utf8'):(fs.existsSync(root+'/loaded-image-platform')?fs.readFileSync(root+'/loaded-image-platform','utf8'):'linux/arm/v7'));
-}else if(args[0]==='run'){
+  if(args.includes('--format'))console.log(args[3]==='{{.Id}}'?(fs.existsSync(root+'/loaded-image-id')?fs.readFileSync(root+'/loaded-image-id','utf8'):'sha256:fixture'):(fs.existsSync(root+'/loaded-image-platform')?fs.readFileSync(root+'/loaded-image-platform','utf8'):'linux/arm/v7'));
+}else if(args[0]==='run'||args[0]==='create'){
+ const created=args[0]==='create';
  if(find('attraccess-wago')||!args.includes('--pull=never'))process.exit(1);
  if(args[args.indexOf('--user')+1]!=='10001:10001'||args[args.indexOf('--cap-drop')+1]!=='ALL'||args[args.indexOf('--security-opt')+1]!=='no-new-privileges'||args[args.indexOf('--network')+1]!=='host'||args[args.indexOf('--restart')+1]!=='no')process.exit(98);
  const mounts=['type=bind,src='+root+'${WAGO_DIN},dst=/run/attraccess-wago/io/din,readonly','type=bind,src='+root+'${WAGO_DOUT},dst=/run/attraccess-wago/io/dout'];
@@ -156,9 +158,11 @@ if(args[0]==='container'&&args[1]==='ls'){
  const data=args[args.indexOf('-v')+1].split(':')[0];
   if(fs.existsSync(data+'/credentials.json')&&!args.includes('--label'))process.exit(98);
  fs.writeFileSync(data+'/new-state','new enrollment state');
-  state.push({id:'new-id',name:'attraccess-wago',running:fault!=='start',restart:'no',...(args.includes('--label')?{imageId:args.at(-1),updateToken:args[args.indexOf('--label')+1].split('=')[1]}:{}),mounts:[root+'${WAGO_DIN}',root+'${WAGO_DOUT}']});save();
+  state.push({id:'new-id',name:'attraccess-wago',running:!created&&fault!=='start',restart:'no',...(created?{imageId:args.at(-1)}:{}),...(args.includes('--label')?{imageId:args.at(-1),updateToken:args[args.indexOf('--label')+1].split('=')[1]}:{}),mounts:[root+'${WAGO_DIN}',root+'${WAGO_DOUT}']});save();
  if(fault==='kill')process.kill(Number(process.env.FIXTURE_CALLER_PID||process.ppid),'SIGKILL');
- if(fault==='start')process.exit(1);
+ if(fault==='start'&&!created)process.exit(1);
+ // Stands for the runtime reporting in after it connected; 'silent' is a runtime that never does.
+ if(created&&fault!=='silent'&&fault!=='start')fs.writeFileSync(data+'/reported','1');
  console.log('new-id');
 }else if(args[0]==='version'){console.log('25.0.4');}else process.exit(99);`,
   );

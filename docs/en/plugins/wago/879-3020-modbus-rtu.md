@@ -150,7 +150,7 @@ Rules:
   device**.
 - Downgrading is not supported while channels are disabled. A server or runtime version without
   `enabled` support rejects a stored configuration that contains `enabled: false` ("persisted
-  configuration is invalid"). Before downgrading, publish a revision with every channel enabled, for example by rolling back to a revision from before readings were disabled.
+  configuration is invalid"). Before downgrading, apply a configuration with every channel enabled, for example by choosing **Restore** on a version from before readings were disabled and applying it.
 
 ## Bus time for ten meters
 

@@ -1,3 +1,4 @@
+import { writeFile } from 'node:fs/promises';
 import { runtimeVersion } from '../../manifest.json';
 import { MemoryDeviceAdapter } from '../io/adapters';
 import { JsonStateStore, WagoRuntime, hash } from '../runtime';
@@ -84,24 +85,55 @@ describe('WagoRuntime', () => {
     );
   });
 
-  it('reports its launch image identity through a non-retained permanent heartbeat', async () => {
-    const runtimeImageId = `sha256:${'a'.repeat(64)}`;
-    const identified = new WagoRuntime({
+  it('says a heartbeat was acknowledged only after the broker accepted it', async () => {
+    const onHeartbeat = jest.fn();
+    runtime = new WagoRuntime({
       hardwareId: 'cc100-1',
       prefix: 'attraccess/wago',
       pairingCode: '482931',
-      runtimeImageId,
       store: { load: async () => ({ outputs: {}, commandIds: [] }), save: async () => undefined },
       transport,
       device,
+      onHeartbeat,
     });
-    await identified.start();
-    expect(transport.published).toContainEqual(
-      expect.objectContaining({
-        topic: 'attraccess/wago/v1/controllers/cc100-1/heartbeat',
-        payload: expect.objectContaining({ runtimeImageId }),
-        retain: undefined,
-      }),
+    transport.connected = false;
+    await runtime.start();
+    expect(onHeartbeat).not.toHaveBeenCalled();
+    transport.connected = true;
+    await runtime.publishHeartbeat();
+    expect(onHeartbeat).toHaveBeenCalledTimes(1);
+  });
+
+  it('starts from a state file an older runtime left a credential rotation in', async () => {
+    const path = `/tmp/wago-runtime-${Date.now()}-${Math.random()}.json`;
+    const credentials = { username: 'controller', password: 'secret' };
+    await writeFile(
+      path,
+      JSON.stringify({ credentials, credentialRotation: { revision: 1, token: 'old' }, outputs: {}, commandIds: [] }),
+    );
+    runtime = new WagoRuntime({
+      hardwareId: 'cc100-1',
+      prefix: 'attraccess/wago',
+      pairingCode: '482931',
+      store: new JsonStateStore(path),
+      transport,
+      device,
+    });
+    await expect(runtime.start()).resolves.toBeUndefined();
+  });
+
+  it.each([
+    ['without', {}, false],
+    ['with', { protocolVersion: 1, revision: 1, contentHash: hash(snapshot), snapshot }, true],
+  ])('reads a retained desired message of an older server %s a configuration', async (_name, message, accepted) => {
+    await transport.send(desired, {
+      ...message,
+      runtimeImageId: `sha256:${'a'.repeat(64)}`,
+      runtimePolicyToken: 'token',
+    });
+    const reports = transport.published.filter((item) => item.topic.endsWith('/configuration/reported'));
+    expect(reports.map((item) => item.payload)).toEqual(
+      accepted ? [{ revision: 1, contentHash: hash(snapshot), errors: [] }] : [],
     );
   });
 

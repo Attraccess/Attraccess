@@ -62,11 +62,11 @@ describe('setting up a controller', () => {
     expect(done).toMatchObject({ state: 'done', step: 'connect', erased: true, name: 'Pool house' });
     expect(done.controllerId).toEqual(expect.any(Number));
     expect(controller.keyInstalled).toBe(false);
-    expect(world.managed.secure).toHaveBeenCalled();
-    // Securing restarts the controller, so its live values are waited for once more.
-    expect(world.managed.live.mock.invocationCallOrder.at(-1)).toBeGreaterThan(
-      world.managed.secure.mock.invocationCallOrder[0],
-    );
+    // Password login is off; only the stored key gets in, and the password is kept for the local console.
+    expect(controller).toMatchObject({ secured: true, rootPasswords: [] });
+    const [access] = await world.tables.managedAccess.find({});
+    expect(access).toMatchObject({ state: 'root-key', controllerId: done.controllerId });
+    expect(world.access.secrets(access)).toMatchObject({ rootPassword: controller.recovery });
     expect((await world.tables.commissioningSessions.get(done.id))?.setupKey).toBeNull();
     expect(world.context.notifications.dispatch).toHaveBeenCalledWith(
       expect.objectContaining({ recipients: [42], title: 'Pool house ist bereit' }),
@@ -75,6 +75,62 @@ describe('setting up a controller', () => {
       expect.objectContaining({ action: 'wago.commissioning.setup', outcome: 'succeeded' }),
     );
     await assertNoSecrets();
+  });
+
+  it('sets a registered controller up again and keeps it as the same device', async () => {
+    const first = await ended(await start());
+    const controllerId = first.controllerId as number;
+    const [before] = await world.tables.controllers.find({});
+    await expect(service.check({ address: ADDRESS })).resolves.toMatchObject({
+      ok: false,
+      failure: { code: 'already-set-up' },
+    });
+    await expect(service.check({ address: ADDRESS, controllerId })).resolves.toMatchObject({ ok: true });
+    const second = await service.start({ address: ADDRESS, name: 'Pool house', controllerId }, OPERATOR);
+    expect(second.ok).toBe(true);
+    const again = await ended((second as { setup: { id: number } }).setup.id);
+    expect(again.failure).toBeNull();
+    expect(again).toMatchObject({ state: 'done', controllerId });
+    expect(await world.tables.controllers.find({})).toEqual([
+      expect.objectContaining({ id: controllerId, hardwareId: before.hardwareId, trustState: 'claimed' }),
+    ]);
+    const rows = await world.tables.managedAccess.find({});
+    expect(rows).toEqual([expect.objectContaining({ state: 'root-key', controllerId })]);
+    expect(controller).toMatchObject({ secured: true, rootPasswords: [] });
+  });
+
+  it('sets up a controller from before storage version 6 again, with its own password login', async () => {
+    const first = await ended(await start());
+    const controllerId = first.controllerId as number;
+    const [row] = await world.tables.managedAccess.find({});
+    const secrets = world.access.secrets(row) as { hardwareId: string; privateKey: string; rootPassword: string };
+    await world.tables.managedAccess.update(
+      { sessionId: row.sessionId },
+      {
+        state: 'managed',
+        encryptedCredentials: world.context.secrets.encrypt(
+          JSON.stringify({ ...secrets, rootPassword: undefined, recoveryPassword: secrets.rootPassword }),
+        ),
+      },
+    );
+    controller.rootPasswords = [secrets.rootPassword];
+    controller.keyInstalled = false;
+    await expect(service.check({ address: ADDRESS, controllerId })).resolves.toMatchObject({ ok: true });
+  });
+
+  it('does not take over a controller whose host key is another one', async () => {
+    const first = await ended(await start());
+    const controllerId = first.controllerId as number;
+    controller.fingerprint = `SHA256:${'C'.repeat(43)}`;
+    controller.rootPasswords = ['wago'];
+    await expect(service.check({ address: '10.99.0.8', controllerId })).resolves.toMatchObject({
+      ok: false,
+      failure: { code: 'controller-changed' },
+    });
+    await expect(service.check({ address: ADDRESS, controllerId: controllerId + 1 })).resolves.toMatchObject({
+      ok: false,
+      failure: { code: 'controller-changed' },
+    });
   });
 
   it('says why a step failed, without any controller output, and succeeds when tried again', async () => {
@@ -103,7 +159,7 @@ describe('setting up a controller', () => {
   it('continues a setup that a restarted server finds running', async () => {
     controller.live = false;
     const id = await start();
-    for (let tries = 0; world.managed.live.mock.calls.length === 0 && tries < 1_000; tries++)
+    for (let tries = 0; world.wago.values.reportedSince.mock.calls.length === 0 && tries < 1_000; tries++)
       await new Promise((resolve) => setTimeout(resolve, 20));
     service.onModuleDestroy();
     await new Promise((resolve) => setTimeout(resolve, 100));
@@ -220,14 +276,14 @@ describe('setting up a controller', () => {
     controller.failOn = { contains: 'attraccess-wago-removal', output, exitCode: 1 };
     const id = await start(PASSWORD);
     seen.push(await ended(id));
-    for (const contains of ['Incomplete runtime upload', 'docker run -d', 'tx/accepting']) {
+    for (const contains of ['Incomplete runtime upload', 'chown 10001:10001', '"$hook" start']) {
       controller.failOn = { contains, output, exitCode: 1 };
       await service.retry(id, OPERATOR);
       const failed = await ended(id);
-      expect(failed.state).toBe('failed');
+      expect([contains, failed.state]).toEqual([contains, 'failed']);
       seen.push(failed);
     }
-    world.managed.secure.mockRejectedValueOnce(new Error(output));
+    world.harden.mockRejectedValueOnce(new Error(output));
     await service.retry(id, OPERATOR);
     seen.push(await ended(id));
     expect(seen.at(-1)).toMatchObject({ state: 'failed', failure: { code: 'secure-access-failed' } });

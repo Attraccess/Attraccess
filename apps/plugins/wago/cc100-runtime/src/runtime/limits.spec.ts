@@ -17,7 +17,6 @@ import {
   MAX_READINESS_ERROR_BYTES,
   MAX_REPORT_BYTES,
   MAX_REPORT_ERRORS,
-  MAX_ROTATION_BYTES,
 } from './limits';
 import { JsonStateStore, WagoRuntime, hash, type Snapshot } from '../runtime';
 import { MemoryDeviceAdapter } from '../io/adapters';
@@ -220,7 +219,6 @@ describe('runtime configuration limits', () => {
   async function runtime(
     store = new JsonStateStore(`/tmp/wago-limits-${Date.now()}-${Math.random()}.json`),
     device: DeviceAdapter = new MemoryDeviceAdapter(),
-    reconnectCredentials?: () => Promise<void>,
   ) {
     const transport = new TestTransport();
     const instance = new WagoRuntime({
@@ -230,7 +228,6 @@ describe('runtime configuration limits', () => {
       store,
       transport,
       device,
-      reconnectCredentials,
     });
     await instance.start();
     return { transport, instance, store };
@@ -286,12 +283,10 @@ describe('runtime configuration limits', () => {
   });
 
   it('subscribes each topic with its size cap', async () => {
-    const { transport } = await runtime(undefined, undefined, async () => undefined);
-    const prefix = 'attraccess/wago/v1/controllers/cc100-1';
+    const { transport } = await runtime();
     expect(transport.subscriptions.get(desired)).toEqual({ maxBytes: MAX_DESIRED_BYTES });
     expect(transport.subscriptions.get(commands)).toEqual({ maxBytes: MAX_COMMAND_BYTES });
-    expect(transport.subscriptions.get(`${prefix}/credentials/rotate`)).toEqual({ maxBytes: MAX_ROTATION_BYTES });
-    expect([MAX_COMMAND_BYTES, MAX_ROTATION_BYTES]).toEqual([64 * 1024, 64 * 1024]);
+    expect(MAX_COMMAND_BYTES).toBe(64 * 1024);
     expect(MAX_DESIRED_BYTES).toBe(1024 * 1024);
   });
 

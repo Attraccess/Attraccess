@@ -7,7 +7,7 @@ export function bootSetup(world: SetupWorld) {
   const service = new WagoSetupService(
     world.context as never,
     world.wago as never,
-    world.managed as never,
+    world.access as never,
     world.artifacts as never,
   );
   service.onApplicationBootstrap();

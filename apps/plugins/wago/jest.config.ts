@@ -13,8 +13,11 @@ module.exports = {
   testMatch: ['<rootDir>/backend/**/*.spec.ts'],
   // Several backend specs launch many shell processes; cap Jest's workers so
   // the process-heavy fixtures do not exhaust the host during Nx validation.
-  transform: { '^.+\\.[tj]sx?$': ['ts-jest', { tsconfig: '<rootDir>/tsconfig.spec.json', isolatedModules: true }] },
-  moduleFileExtensions: ['ts', 'tsx', 'js'],
+  transform: {
+    '^.+\\.[tj]sx?$': ['ts-jest', { tsconfig: '<rootDir>/tsconfig.spec.json', isolatedModules: true }],
+    '^.+\\.sh$': '<rootDir>/../../../tools/jest/text-transform.cjs',
+  },
+  moduleFileExtensions: ['ts', 'tsx', 'js', 'sh'],
   // Backend fixtures spawn shell and utility subprocesses; avoid multiplying
   // that fan-out across several Jest workers on constrained validation hosts.
   maxWorkers: 1,

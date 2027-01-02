@@ -92,7 +92,7 @@ export class OutputController extends OutputDisconnectPolicies {
   }
 
   /** Ends every running pulse now; false while one of them could not be switched off. */
-  protected async finishPulses(): Promise<boolean> {
+  async finishPulses(): Promise<boolean> {
     let finished = true;
     for (const [key, pulse] of [...this.pulses]) {
       await this.runForChannel(pulse.channel.id, async () => {

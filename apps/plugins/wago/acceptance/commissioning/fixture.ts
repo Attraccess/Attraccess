@@ -42,7 +42,7 @@ export async function commissioningFixture() {
       const booted = new WagoSetupService(
         world.context as never,
         world.wago as never,
-        world.managed as never,
+        world.access as never,
         catalog as never,
       );
       booted.onApplicationBootstrap();

@@ -18,7 +18,6 @@ const UNITS = MEASUREMENT_UNITS;
 export type EngineeringUnit = keyof typeof UNITS;
 export const ENGINEERING_UNITS = Object.keys(UNITS) as EngineeringUnit[];
 export const MILLI_MEASUREMENT_UNITS = Object.values(UNITS);
-export const CANONICAL_MEASUREMENT_UNITS = [...ENGINEERING_UNITS, ...MILLI_MEASUREMENT_UNITS];
 
 export type MeasurementUnit = keyof typeof UNITS | (typeof UNITS)[keyof typeof UNITS];
 export type MeasurementKind = 'live' | 'cumulative';

@@ -2,20 +2,18 @@
  * Runs setups in the background. A lease per address makes sure only one instance runs a setup, lets another one take
  * over after a crash, and keeps a second operation off the controller.
  */
-import { randomUUID } from 'node:crypto';
 import type { SetupFailure } from '../../shared/setup';
 import type { CommissioningOperationGuard } from '../runtime/operation-guard';
-import { setupLock, WagoDeviceOperations } from '../runtime/device-operations';
+import { setupLock, withControllerLock } from '../runtime/device-operations';
 import type { WagoCommissioningSessionRow, WagoStorage } from '../storage';
 import { Attempt } from './attempt';
+import { isPlaceholderHostKey } from '../ssh/host-identity';
 import { auditSetup, storedPrincipal } from './audit';
 import type { CheckServices } from './check';
 import { setupError, setupFailure } from './failure';
 import type { SetupNotifier } from './notify';
 import { setupStep, updateSetup } from './records';
 
-export const LEASE_MS = 60_000;
-export const HEARTBEAT_MS = 5_000;
 const LIMIT_MS = 2 * 60 * 60_000;
 
 /** Ends a running setup, unless a stop was requested meanwhile: then null. */
@@ -39,10 +37,6 @@ export class SetupRunner {
     private readonly services: CheckServices,
     private readonly notifier: SetupNotifier,
   ) {}
-
-  private get operations() {
-    return new WagoDeviceOperations(this.services.storage.deviceOperations);
-  }
 
   destroy(): void {
     this.destroyed = true;
@@ -72,46 +66,38 @@ export class SetupRunner {
     const { storage } = this.services;
     const row = await storage.commissioningSessions.get(id);
     if (!row || row.state !== 'running') return;
-    const lock = setupLock(row.targetHost);
-    const owner = randomUUID();
-    if (!(await this.operations.acquire(lock, owner, Date.now(), Date.now() + LEASE_MS))) return;
     const stopping = !!row.stopRequestedAt;
-    let lost = false;
-    const heartbeat = setInterval(() => {
-      void (async () => {
-        if (!(await this.operations.renew(lock, owner, Date.now() + LEASE_MS))) {
-          lost = true;
-          abort.abort();
-        }
-        const current = await storage.commissioningSessions.get(id);
-        // A stop another instance accepted ends the running step; the next round takes back the changes.
-        if (current?.stopRequestedAt && !stopping) abort.abort();
-      })().catch(() => undefined);
-    }, HEARTBEAT_MS);
-    const guard: CommissioningOperationGuard = {
-      signal: abort.signal,
-      deadline: Date.now() + LIMIT_MS,
-      assertOwned: async () => {
-        if (abort.signal.aborted) throw new Error('Setup interrupted');
-        await this.operations.assertOwned(lock, owner);
+    const restart = await withControllerLock(
+      storage.deviceOperations,
+      {
+        // Also the host key: an update of the same controller may still know it by an earlier address.
+        keys: [
+          setupLock(row.targetHost),
+          ...(isPlaceholderHostKey(row.hostKeyFingerprint) ? [] : [row.hostKeyFingerprint]),
+        ],
+        limitMs: LIMIT_MS,
+        abort,
+        onBeat: async () => {
+          const current = await storage.commissioningSessions.get(id);
+          // A stop another instance accepted ends the running step; the next round takes back the changes.
+          if (current?.stopRequestedAt && !stopping) abort.abort();
+        },
       },
-    };
-    let restart = false;
-    try {
-      if (stopping) await this.stopNow(row, guard);
-      else await this.run(row, guard);
-    } catch (error) {
-      // Shutting down or having lost the lease leaves the setup running: it is continued from here or elsewhere. A stop
-      // that could not be recorded is tried again with the next round.
-      if (this.destroyed || lost || stopping) return;
-      if (!(await this.operations.renew(lock, owner, Date.now() + LEASE_MS))) return;
-      restart = !(await this.fail(id, error));
-    } finally {
-      clearInterval(heartbeat);
-      await this.operations.release(lock, owner);
-      // The next run takes back what was installed; the aborted signal of this one cannot.
-      if (restart) setImmediate(() => this.launch(id));
-    }
+      async (guard) => {
+        try {
+          if (stopping) await this.stopNow(row, guard);
+          else await this.run(row, guard);
+        } catch (error) {
+          // Shutting down or having lost the lease leaves the setup running: it is continued from here or elsewhere. A
+          // stop that could not be recorded is tried again with the next round.
+          if (this.destroyed || guard.lost() || stopping) return false;
+          return !(await this.fail(id, error));
+        }
+        return false;
+      },
+    );
+    // The next run takes back what was installed; the aborted signal of this one cannot.
+    if (restart === true) setImmediate(() => this.launch(id));
   }
 
   private async run(row: WagoCommissioningSessionRow, guard: CommissioningOperationGuard) {

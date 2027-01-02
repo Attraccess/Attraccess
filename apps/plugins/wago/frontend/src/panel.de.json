@@ -1,6 +1,5 @@
 {
   "title": "Ein- & Ausgänge",
-  "history": "Versionsverlauf",
   "onboard": "Integrierte CC100-Ein- und Ausgänge",
   "terminalHint": "Klemme anklicken, um sie zu benennen oder zu konfigurieren. Unbenannte Klemmen werden nicht verwendet.",
   "outputs": "Ausgänge",
@@ -63,7 +62,6 @@
   "manual": "manuell",
   "flow": "Flow",
   "unapplied": "Nicht angewendete Änderungen",
-  "unappliedHint": "Die Live-Steuerung verwendet weiterhin die aktuell auf dem Controller angewendete Konfiguration.",
   "discard": "Verwerfen",
   "discardConfirmTitle": "Nicht angewendete Änderungen verwerfen?",
   "discardConfirmMessage": "Alle Änderungen, die Sie noch nicht auf den Controller angewendet haben, gehen verloren. Der Editor lädt die aktuelle Konfiguration des Controllers neu.",
@@ -74,6 +72,11 @@
   "readError": "Diese Konfiguration konnte nicht gelesen werden.",
   "loadError": "Controller-Konfiguration konnte nicht geladen werden.",
   "rejected": "Der Controller hat diese Konfiguration abgelehnt. Einstellungen korrigieren und erneut anwenden.",
+  "rejectionReason": {
+    "outputs_busy": "Schalten Sie die Ausgänge aus, die Sie ändern oder entfernen, und wenden Sie die Konfiguration erneut an.",
+    "configuration_commit_failed": "Der Controller konnte die Konfiguration nicht speichern."
+  },
+  "rejectionInHistory": "Den Grund finden Sie unter „Verlauf“.",
   "conflict": "Die gespeicherte Konfiguration wurde während der Bearbeitung geändert.",
   "conflictHint": "Änderungen verwerfen, um die aktuellen Controller-Einstellungen zu laden und erneut anzuwenden.",
   "manualActive": {
@@ -86,18 +89,6 @@
   "done": "Fertig",
   "closeSettings": "Einstellungen schließen",
   "cancel": "Abbrechen",
-  "applyTitle": "Konfiguration anwenden?",
-  "applyHint": "Unten stehen die aktuell gemeldeten Ausgangspegel. HIGH oder LOW sagt nicht aus, ob die angeschlossene Maschine läuft. Möchten Sie diese Änderungen anwenden?",
-  "high": "HIGH (ein)",
-  "low": "LOW (aus)",
-  "noAppliedOutputs": "In der angewendeten Konfiguration sind keine Ausgänge konfiguriert.",
-  "flowImpactHint": {
-    "one": "Diese Änderungen betreffen {{count}} konfigurierten Kanal. Zum Anwenden müssen die Auswirkungen auf bestehende Flows bestätigt werden.",
-    "many": "Diese Änderungen betreffen {{count}} konfigurierte Kanäle. Zum Anwenden müssen die Auswirkungen auf bestehende Flows bestätigt werden."
-  },
-  "noFlowUses": "kein Flow verwendet ihn",
-  "usedByFlows": "verwendet von {{flows}}",
-  "globalFlow": "{{flow}} (global)",
   "commandResults": {
     "rejected": "Der Controller hat den Befehl abgelehnt. Angewendete Konfiguration aktualisieren und erneut versuchen.",
     "timeout": "Der Controller hat den Befehl nicht rechtzeitig bestätigt. Vor einem erneuten Versuch die Verbindung prüfen.",
@@ -152,5 +143,16 @@
     "rs485": "RS-485",
     "can": "CAN",
     "dali": "DALI"
+  },
+  "flowsAffected": {
+    "one": "{{count}} Flow verwendet, was Sie geändert haben",
+    "many": "{{count}} Flows verwenden, was Sie geändert haben"
+  },
+  "applyAnyway": "Trotzdem anwenden",
+  "quoted": "„{{name}}“",
+  "impact": {
+    "removed": "{{name}}: entfernt, verwendet von {{flows}}",
+    "disabled": "{{name}}: deaktiviert, verwendet von {{flows}}",
+    "changed": "{{name}}: geändert, verwendet von {{flows}}"
   }
 }

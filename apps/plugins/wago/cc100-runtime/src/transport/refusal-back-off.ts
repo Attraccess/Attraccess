@@ -8,7 +8,7 @@ const REFUSAL_WAITS_MS = [5_000, 10_000, 20_000, 40_000, 60_000] as const;
  *
  * Spaces out the attempts of a client with `reconnectOnConnackError` while the broker refuses its login: wrong
  * credentials must neither flood the logs nor trip a broker's lockout. A connection that breaks without a refusal
- * keeps its `reconnectPeriod`; a successful connect, or ending the client (as new credentials do), starts the waits over.
+ * keeps its `reconnectPeriod`; a successful connect, or ending the client, starts the waits over.
  */
 export function backOffWhileRefused(client: MqttClient): void {
   let refusals = 0;

@@ -46,16 +46,8 @@ describe('commissioning ownership through WAGO broker continuations', () => {
       persistence: test.persistence,
     };
     const service = new WagoService(context as unknown as PluginContext);
-    Object.assign(service, {
-      storage: tables,
-      controllers: tables.controllers,
-      enrollments: tables.enrollments,
-      drafts: tables.configurationDrafts,
-      revisions: tables.configurationRevisions,
-      settings: tables.settings,
-    });
     jest
-      .spyOn(service, 'getSettings')
+      .spyOn(service['settings'], 'get')
       .mockResolvedValue({ operationalPrefix: 'attraccess/wago', defaultMqttServerId: 1 } as never);
     return { service, provider, context, tables, test, enrollment };
   }

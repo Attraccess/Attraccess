@@ -1,3 +1,4 @@
+import type { WagoStorage } from './storage';
 import type { PluginContext } from '@attraccess/plugins-backend-sdk';
 import type { WagoConfigurationSnapshot } from './configuration/model';
 import type { WagoConfigurationDraftRow } from './storage';
@@ -80,14 +81,12 @@ export function fixture({ capabilities = FIXTURE_CAPABILITIES }: { capabilities?
     protocolVersion: '1.0.0',
     capabilities: JSON.stringify(capabilities),
   };
-  Object.assign(service, {
-    storage: spy.spied,
+  jest.spyOn(service['core'], 'tables', 'get').mockReturnValue({
+    ...spy.spied,
     controllers: { get: jest.fn(async () => claimed), findOne: jest.fn(async () => claimed) },
-    drafts: spy.spied.configurationDrafts,
-    revisions: spy.spied.configurationRevisions,
-  });
+  } as unknown as WagoStorage);
   jest
-    .spyOn(service, 'getSettings')
+    .spyOn(service['settings'], 'get')
     .mockResolvedValue({ id: 1, defaultMqttServerId: 1, operationalPrefix: 'test/wago' });
   return {
     service,
@@ -100,14 +99,8 @@ export function fixture({ capabilities = FIXTURE_CAPABILITIES }: { capabilities?
   };
 }
 
-export async function rollback(service: WagoService, revision: number, force = false) {
-  const preview = await service.previewRevision(1, revision);
-  return service.rollback(
-    1,
-    revision,
-    force,
-    preview.revision.contentHash,
-    preview.current?.contentHash ?? null,
-    preview.draftHash,
-  );
+/** Restores an earlier version and applies it, as the History tab followed by Apply does. */
+export async function restore(service: WagoService, revision: number) {
+  await service.restoreRevision(1, revision);
+  return service.applyDraft(1, { force: true });
 }

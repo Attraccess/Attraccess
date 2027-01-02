@@ -20,6 +20,7 @@ async function loadedFiles(entryPoints) {
     write: false,
     metafile: true,
     outdir: 'out',
+    loader: { '.sh': 'text' },
     platform: 'node',
     // esbuild-backend.mjs awaits at the top level.
     format: 'esm',

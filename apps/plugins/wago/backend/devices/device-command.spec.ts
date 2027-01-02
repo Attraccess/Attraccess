@@ -95,26 +95,5 @@ describe('a command from a flow', () => {
       await expect(rig.provider.execute(request({ arguments: {} }))).resolves.toMatchObject({ outcome: 'refused' });
       expect(rig.controller.commands).toEqual([]);
     });
-
-    it('waits while the runtime of a controller that just restarted is checked', async () => {
-      const image = `sha256:${'a'.repeat(64)}`;
-      rig.wago.blockRuntime(1);
-      const sent = rig.provider.execute(request());
-      await new Promise((resolve) => setTimeout(resolve, 60));
-      expect(rig.controller.commands).toEqual([]);
-      await rig.wago.setRuntimePolicy(1, image, image, 'token-of-the-new-boot');
-      await expect(sent).resolves.toEqual({ outcome: 'confirmed' });
-      expect(rig.controller.commands).toHaveLength(1);
-    });
-
-    // `unreachable`, not `refused`: nothing was sent, and what was asked for is still wanted once the controller is back.
-    it('does not reach a controller whose runtime stays unconfirmed or is being replaced', async () => {
-      rig.wago.setRuntimeSwitchOver(1, true);
-      await expect(rig.provider.execute(request())).resolves.toMatchObject({ outcome: 'unreachable' });
-      rig.wago.setRuntimeSwitchOver(1, false);
-      rig.wago.blockRuntime(1);
-      await expect(rig.provider.execute(request())).resolves.toMatchObject({ outcome: 'unreachable' });
-      expect(rig.controller.commands).toEqual([]);
-    });
   });
 });

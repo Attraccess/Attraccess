@@ -23,19 +23,23 @@ export function isRuntimeSource(path) {
   if (docsOrTests.test(path)) return false;
   if (/^apps\/plugins\/wago\/cc100-runtime\/(?:integration\/|.*simulator)/.test(path)) return false;
   return (
-    ['apps/plugins/wago/cc100-runtime/', 'apps/plugins/wago/shared/', 'apps/plugins/wago/modbus/'].some((prefix) =>
-      path.startsWith(prefix),
-    ) ||
+    [
+      'apps/plugins/wago/cc100-runtime/',
+      'apps/plugins/wago/shared/',
+      'apps/plugins/wago/modbus/',
+      // The shell text of the files below.
+      'apps/plugins/wago/backend/scripts/',
+    ].some((prefix) => path.startsWith(prefix)) ||
     [
       'apps/plugins/wago/channel-behavior.ts',
       'apps/plugins/wago/measurement-contract.ts',
       'apps/plugins/wago/backend/protocol/index.ts',
       'apps/plugins/wago/backend/host/hardware-deployment.ts',
       'apps/plugins/wago/backend/host/host-io-guard.ts',
+      'apps/plugins/wago/backend/runtime/boot.ts',
       'apps/plugins/wago/backend/runtime/supervisor.ts',
-      'apps/plugins/wago/backend/runtime/delivery.ts',
       'apps/plugins/wago/backend/runtime/install.ts',
-      'apps/plugins/wago/backend/runtime/update/shell.ts',
+      'apps/plugins/wago/backend/changes/device-scripts.ts',
       'apps/plugins/wago/scripts/build-owned-runtime.mjs',
       'apps/plugins/wago/scripts/package-runtime-artifact.mjs',
       'apps/plugins/wago/scripts/docker-image-identity.mjs',

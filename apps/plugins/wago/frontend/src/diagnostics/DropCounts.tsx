@@ -37,18 +37,6 @@ export function DropCountsWarning({ diagnostics: d }: { diagnostics: DropCountsS
   return <StatusAlert status="warning">{t('diagnostics.dropExplanation')}</StatusAlert>;
 }
 
-/** The counters as a standalone fact list, for views that are not a `<dl>` themselves. */
-export function DropCounts({ diagnostics }: { diagnostics: DropCountsSource }) {
-  return (
-    <>
-      <dl>
-        <DropCountsRow diagnostics={diagnostics} />
-      </dl>
-      <DropCountsWarning diagnostics={diagnostics} />
-    </>
-  );
-}
-
 function useCurrentDiagnostics(controllerId: number) {
   const query = useWagoDiagnostics(controllerId);
   return query.data && !query.isError ? query.data : null;

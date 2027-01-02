@@ -2,9 +2,7 @@ import { ForbiddenException, Inject, Injectable, NotFoundException, OnModuleInit
 import { createSharedLiveSampler, type AuthenticatedUser, type PluginContext } from '@attraccess/plugins-backend-sdk';
 import { WagoService } from './controllers/service';
 import { WagoSetupService } from './setup/service';
-import { WagoDiagnosticsService } from './diagnostics/service';
-import { WagoManagedRuntimeService } from './runtime/managed/service';
-import { WagoNetworkChangeService } from './network/service';
+import { WagoDiagnosticsService } from './devices/live/diagnostics.service';
 import { openWagoStorage } from './storage';
 import { WAGO_PERMISSION } from './permissions';
 
@@ -18,8 +16,6 @@ export class WagoLiveUpdatesService implements OnModuleInit {
     @Inject(WagoService) private readonly wago: WagoService,
     @Inject(WagoSetupService) private readonly setups: WagoSetupService,
     @Inject(WagoDiagnosticsService) private readonly diagnostics: WagoDiagnosticsService,
-    @Inject(WagoManagedRuntimeService) private readonly managed: WagoManagedRuntimeService,
-    @Inject(WagoNetworkChangeService) private readonly network: WagoNetworkChangeService,
   ) {}
 
   onModuleInit(): void {
@@ -61,7 +57,5 @@ export class WagoLiveUpdatesService implements OnModuleInit {
     register('diagnostics', 2_000, 'controller', (id) => this.diagnostics.get(id));
     register('configuration-baseline', 2_000, 'controller', (id) => this.wago.getConfigurationBaseline(id));
     register('configuration-revisions', 2_000, 'revisions', (id, offset) => this.wago.revisionsFor(id, offset));
-    register('runtime-update', 5_000, 'controller', (id) => this.managed.status(id));
-    register('network-change', 2_000, 'controller', (id) => this.network.status(id));
   }
 }

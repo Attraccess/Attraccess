@@ -1,5 +1,5 @@
 import { Spinner } from '@heroui/react';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { SetupFailure, SetupStart, SetupView } from '../../../shared/setup';
 import { checkController, startSetup } from '../api/client';
 import { useMqttServersQuery } from '../api/queries';
@@ -33,23 +33,33 @@ const requestFailed = (): SetupFailure => ({
   at: new Date().toISOString(),
 });
 
+/** A registered controller being set up again: it keeps its name, configuration and flows. */
+export interface SetUpAgain {
+  controllerId: number;
+  /** Empty when Attraccess does not know it. */
+  address: string;
+  name: string;
+}
+
 interface SetupWizardProps {
   /** Set when coming back from a stored setup, with that setup when its password is what is needed. */
   restart: { stored?: StoredSetup } | null;
   onStarted: (setupId: number) => void;
   onOpen: (setupId: number) => void;
   onCancel: () => void;
+  again?: SetUpAgain;
 }
 
 /** Finding the controller and confirming that it may be erased. */
-export function SetupWizard({ restart, onStarted, onOpen, onCancel }: SetupWizardProps) {
+export function SetupWizard({ restart, again, onStarted, onOpen, onCancel }: SetupWizardProps) {
   const { t } = useWagoTranslations();
   const servers = useMqttServersQuery().data;
   // With exactly one MQTT server there is nothing to choose; the server prefers the WAGO default.
   const mqttServerId = servers?.length === 1 ? servers[0].id : undefined;
   const [stored, setStored] = useState(restart?.stored);
-  const [login, setLogin] = useState<Login>({ address: stored?.address ?? '' });
-  const [name, setName] = useState(stored?.name ?? '');
+  const [login, setLogin] = useState<Login>({ address: stored?.address ?? again?.address ?? '' });
+  const [name, setName] = useState(stored?.name ?? again?.name ?? '');
+  const controllerId = again?.controllerId;
   const [screen, setScreen] = useState<Screen>(
     stored ? { kind: 'password', wrong: false } : { kind: 'find', takeFocus: restart !== null },
   );
@@ -66,7 +76,7 @@ export function SetupWizard({ restart, onStarted, onOpen, onCancel }: SetupWizar
     setLogin(next);
     setScreen({ kind: 'checking' });
     try {
-      const result = await checkController({ ...next, mqttServerId });
+      const result = await checkController({ ...next, mqttServerId, controllerId });
       if (result.ok === true) setScreen({ kind: 'confirm', model: result.model, firmware: result.firmware });
       else refused(result.failure, next);
     } catch {
@@ -81,7 +91,7 @@ export function SetupWizard({ restart, onStarted, onOpen, onCancel }: SetupWizar
     setStarting(true);
     let result: SetupStart;
     try {
-      result = await startSetup({ ...login, name: chosenName, mqttServerId });
+      result = await startSetup({ ...login, name: chosenName, mqttServerId, controllerId });
     } catch {
       result = { ok: false, failure: requestFailed() };
     }
@@ -90,6 +100,14 @@ export function SetupWizard({ restart, onStarted, onOpen, onCancel }: SetupWizar
     if (result.ok === true) onStarted(result.setup.id);
     else refused(result.failure, login);
   }
+
+  // The address of a controller that is set up again is known: check it without asking to find it.
+  const checkAgain = useRef(!stored && !!again?.address);
+  useEffect(() => {
+    if (!checkAgain.current) return;
+    checkAgain.current = false;
+    void check({ address: again?.address ?? '' });
+  });
 
   const back = () => {
     setStored(undefined);

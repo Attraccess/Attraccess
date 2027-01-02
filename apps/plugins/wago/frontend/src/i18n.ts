@@ -1,5 +1,3 @@
-import managedRuntimeEn from './managed-runtime.en.json';
-import managedRuntimeDe from './managed-runtime.de.json';
 import { useTranslations } from '@attraccess/plugins-frontend-ui';
 import en from './en.json';
 import de from './de.json';
@@ -13,15 +11,13 @@ import channelsEn from './channels.en.json';
 import channelsDe from './channels.de.json';
 import modbusEn from './modbus.en.json';
 import modbusDe from './modbus.de.json';
-import presetsEn from './presets.en.json';
-import presetsDe from './presets.de.json';
 import fieldsEn from './fields.en.json';
 import fieldsDe from './fields.de.json';
 import serverMessagesDe from './server-messages.de.json';
 import panelEn from './panel.en.json';
 import panelDe from './panel.de.json';
-import networkChangeEn from './network-change.en.json';
-import networkChangeDe from './network-change.de.json';
+import managementEn from './management.en.json';
+import managementDe from './management.de.json';
 import deviceUiEn from './device-ui.en.json';
 import deviceUiDe from './device-ui.de.json';
 
@@ -41,6 +37,12 @@ const serverMessagePatterns: {
     pattern: /^Manual credential revocation is required: (.+)$/,
     key: 'Manual credential revocation is required: {{instructions}}',
     parameters: ['instructions'],
+  },
+  { pattern: /^MQTT server (\d+) not found$/, key: 'MQTT server {{id}} not found', parameters: ['id'] },
+  {
+    pattern: /^Cannot publish configuration: (.+)$/,
+    key: 'Cannot publish configuration: {{reason}}',
+    parameters: ['reason'],
   },
   { pattern: /^version must be (\d+)$/, key: 'version must be {{version}}', parameters: ['version'] },
   { pattern: /^duplicate id (.+)$/, key: 'duplicate id {{id}}', parameters: ['id'] },
@@ -113,38 +115,37 @@ export const wagoTranslations = {
   en: {
     ...serverMessagesEn,
     ...en,
-    runtimeManagement: managedRuntimeEn,
     setup: setupEn,
     revisions: revisionsEn,
     diagnostics: diagnosticsEn,
     channels: channelsEn,
     modbus: modbusEn,
-    presets: presetsEn,
     fields: fieldsEn,
     panel: panelEn,
-    networkChange: networkChangeEn,
+    management: managementEn,
     deviceUi: deviceUiEn,
   },
   de: {
     ...serverMessagesDe,
     ...de,
-    runtimeManagement: managedRuntimeDe,
     setup: setupDe,
     revisions: revisionsDe,
     diagnostics: diagnosticsDe,
     channels: channelsDe,
     modbus: modbusDe,
-    presets: presetsDe,
     fields: fieldsDe,
     panel: panelDe,
-    networkChange: networkChangeDe,
+    management: managementDe,
     deviceUi: deviceUiDe,
   },
 };
 
 export const useWagoTranslations = () => {
   const translations = useTranslations(wagoTranslations);
-  const translateBackendMessage = (message: string | null | undefined, referenceNames?: Record<string, string>) => {
+  const translateBackendMessage = (
+    message: string | null | undefined,
+    referenceNames?: Record<string, string>,
+  ): string => {
     if (!message) return '';
     for (const { pattern, key, parameters, referenceParameter } of serverMessagePatterns) {
       const match = message.match(pattern);
@@ -152,6 +153,8 @@ export const useWagoTranslations = () => {
       const data = Object.fromEntries(
         parameters.map((parameter, index) => {
           const value = match[index + 1];
+          // A message that carries another one.
+          if (parameter === 'reason') return [parameter, translateBackendMessage(value, referenceNames)];
           const label = ['type', 'direction', 'capability'].includes(parameter);
           return [
             parameter,

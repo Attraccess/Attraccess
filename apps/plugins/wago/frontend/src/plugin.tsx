@@ -9,6 +9,7 @@ import {
 } from '@attraccess/plugins-frontend-sdk';
 import type { PluginStore } from 'react-pluggable';
 import { Navigate } from 'react-router-dom';
+import { ControllerRemovedPage } from './controllers/ControllerRemovedPage';
 import { deviceUiText, getWagoDeviceUi } from './devices/getWagoDeviceUi';
 import { MqttSettingsForm } from './devices/MqttSettingsForm';
 import { RedirectToController } from './devices/RedirectToController';
@@ -47,6 +48,7 @@ export default class WagoPlugin implements AttraccessFrontendPlugin {
   getRoutes(): RouteConfig[] {
     return [
       { path: '/wago', authRequired: true, element: <Navigate replace to="/devices?provider=wago" /> },
+      { path: '/wago/removed', authRequired: true, element: <ControllerRemovedPage /> },
       {
         path: '/wago/controllers/:controllerId/configuration',
         authRequired: true,

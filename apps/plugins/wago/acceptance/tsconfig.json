@@ -3,6 +3,7 @@
   "include": [
     "**/*.spec.ts",
     "reliability/*.ts",
+    "../backend/shell-modules.d.ts",
     "../../../api/src/database/adapters/plugins/authenticated-user.augmentation.ts"
   ]
 }

@@ -1,5 +1,5 @@
 import { useTranslationState } from '@attraccess/plugins-frontend-ui';
-import { act, cleanup, render, renderHook, screen } from '@testing-library/react';
+import { act, cleanup, render, renderHook } from '@testing-library/react';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
@@ -18,22 +18,11 @@ import shellyEn from './../../../shelly/frontend/src/en.json';
 import { useShellyTranslations } from './../../../shelly/frontend/src/i18n';
 import { pulseBehaviorError } from './../../channel-behavior';
 import { CONFIGURATION_LIMIT_MESSAGES } from './../../shared/configuration-limits';
-import { CHANNEL_DISABLED_IMPACT_MESSAGE } from '../../backend/configuration/editor';
-import type { Freshness, WagoDiagnostics } from './../../diagnostics-types';
-import type { ModbusConnection, ModbusProfile, RegisterFormat } from '../../modbus/model';
 import { BUILTIN_MODBUS_PROFILES, duplicateProfile } from '../../modbus/model';
-import type { WagoConfigurationSnapshot } from './api/client';
-import type { Channel } from './configuration/model';
-import { changeLabel, emptyConfiguration, readableChangeValue } from './configuration/model';
-import {
-  ConfigurationChanges,
-  ConfigurationErrors,
-  ConfigurationMetadataChanges,
-} from './configuration/ConfigurationChanges';
+import { emptyConfiguration, pathLabel } from './configuration/model';
+import { ConfigurationErrors } from './configuration/ConfigurationErrors';
 import { useWagoTranslations, wagoTranslations } from './i18n';
 import { modbusDisplayName } from './configuration/modbus/modbus-labels';
-import germanPresets from './presets.de.json';
-import englishPresets from './presets.en.json';
 
 beforeEach(() => {
   vi.stubGlobal('localStorage', { setItem: vi.fn() });
@@ -80,9 +69,8 @@ function leaves(record: Record<string, unknown>, prefix = ''): Record<string, st
     const { result } = renderHook(() => useWagoTranslations());
     const messages = [
       ...Object.values(CONFIGURATION_LIMIT_MESSAGES),
-      // Disabled-channel gating and flow impact, by the server's exact text.
+      // Disabled-channel gating, by the server's exact text.
       'This configuration disables channels, but the CC100 runtime on this controller cannot disable channels. Update the CC100 runtime, or enable every channel before publishing.',
-      CHANNEL_DISABLED_IMPACT_MESSAGE,
     ];
     for (const message of messages) expect(result.current.tBackendMessage(message)).toBe(message);
     act(() => useTranslationState.getState().setLanguage('de'));
@@ -102,12 +90,8 @@ function leaves(record: Record<string, unknown>, prefix = ''): Record<string, st
       'Eindeutige, nicht leere ID erforderlich',
     );
     expect(result.current.tBackendMessage('off (runtime default)')).toBe('Aus (Standard der Laufzeitumgebung)');
-    expect(result.current.tBackendMessage('not applicable')).toBe('Nicht zutreffend');
     expect(result.current.tBackendMessage('logical channel input-42 does not exist in this snapshot')).toBe(
       'Logischer Kanal input-42 ist in dieser Konfigurationsaufnahme nicht vorhanden',
-    );
-    expect(result.current.tBackendMessage('Channel removed. Existing flow references may fail.')).toBe(
-      'Kanal entfernt. Vorhandene Ablaufreferenzen können fehlschlagen.',
     );
     expect(result.current.tBackendMessage('Unknown diagnostic: device-42')).toBe('Unknown diagnostic: device-42');
     expect(result.current.tBackendMessage(undefined)).toBe('');
@@ -119,48 +103,6 @@ function leaves(record: Record<string, unknown>, prefix = ''): Record<string, st
     expect(result.current.t('remove.question', { name: 'R&D <Workshop>' })).toBe(
       'R&D <Workshop> aus Attraccess entfernen?',
     );
-  });
-}
-
-{
-  it('localizes preset metadata objects and leaves while preserving unknown preset IDs and names', () => {
-    const presetId = 'generic-digital-output';
-    const changes = [
-      {
-        path: '$.presets[0]',
-        previous: null,
-        current: { presetId, channelId: 'channel', guardChannelId: 'guard', feedbackChannelId: 'feedback' },
-      },
-      { path: '$.presets[0].presetId', previous: 'vendor.preset-v2', current: presetId },
-      { path: '$.presets[0].guardChannelId', previous: 'unknown-guard', current: 'guard' },
-      { path: '$.presets[0].feedbackChannelId', previous: null, current: 'feedback' },
-      { path: '$.names.channel', previous: null, current: presetId },
-    ];
-    render(
-      <ConfigurationMetadataChanges
-        changes={changes}
-        names={{
-          channel: 'Workshop',
-          guard: 'R&D <Guard>',
-          feedback: 'Door feedback',
-          [presetId]: 'Unrelated ID alias',
-        }}
-      />,
-    );
-    expect(screen.getByText(`After: ${englishPresets.items[presetId].name}`)).toBeTruthy();
-    expect(screen.getByText(/After: Preset:/).textContent).toContain('Guard input: R&D <Guard>');
-    expect(screen.getByText(/After: Preset:/).textContent).toContain('Feedback input: Door feedback');
-    act(() => useTranslationState.getState().setLanguage('de'));
-    expect(screen.getByText(`Nachher: ${germanPresets.items[presetId].name}`)).toBeTruthy();
-    expect(screen.getByText('Vorher: vendor.preset-v2')).toBeTruthy();
-    expect(screen.getByText(`Nachher: ${presetId}`)).toBeTruthy();
-    expect(screen.getByText(/Nachher: Vorlage:/).textContent).toContain(germanPresets.items[presetId].name);
-    expect(screen.getByText(/Nachher: Vorlage:/).textContent).toContain('Workshop');
-    expect(screen.getByText(/Nachher: Vorlage:/).textContent).toContain('Freigabeeingang: R&D <Guard>');
-    expect(screen.getByText(/Nachher: Vorlage:/).textContent).toContain('Rückmeldeeingang: Door feedback');
-    expect(screen.getByText('Nachher: R&D <Guard>')).toBeTruthy();
-    expect(screen.getByText('Nachher: Door feedback')).toBeTruthy();
-    expect(screen.getByText('Vorher: unknown-guard')).toBeTruthy();
   });
 }
 
@@ -196,332 +138,7 @@ function leaves(record: Record<string, unknown>, prefix = ''): Record<string, st
 }
 
 {
-  it('translates every diagnostic freshness, and acknowledgement status', () => {
-    const statuses = {
-      missing: 'Fehlend',
-      invalid: 'Ungültig',
-      future: 'In der Zukunft',
-      stale: 'Veraltet',
-      fresh: 'Aktuell',
-      accepted: 'Akzeptiert',
-      duplicate: 'Duplikat',
-      rejected: 'Abgelehnt',
-      'dispatch-failed': 'Versand fehlgeschlagen',
-      timeout: 'Zeitüberschreitung',
-    } satisfies Record<
-      Freshness | NonNullable<WagoDiagnostics['channels'][number]['acknowledgement']>['status'],
-      string
-    >;
-    const { result } = renderHook(() => useWagoTranslations());
-    for (const [status, german] of Object.entries(statuses)) {
-      expect(result.current.tBackendMessage(status)).toBe(status);
-      act(() => useTranslationState.getState().setLanguage('de'));
-      expect(result.current.tBackendMessage(status)).toBe(german);
-      act(() => useTranslationState.getState().setLanguage('en'));
-    }
-  });
-}
-
-{
-  it('localizes built-in Modbus review names while preserving custom names and metadata overrides', () => {
-    const builtin = BUILTIN_MODBUS_PROFILES[0];
-    const custom = duplicateProfile(builtin, 'custom-meter');
-    custom.name = builtin.name;
-    const snapshotFor = (profile: ModbusProfile): WagoConfigurationSnapshot => ({
-      ...emptyConfiguration,
-      physicalPoints: [
-        {
-          id: 'meter-point',
-          hardwareProfile: 'modbus',
-          channel: 0,
-          modbus: { deviceId: 'active-power', measurementId: profile.measurements[0].id },
-        },
-      ],
-      modbus: {
-        connections: [
-          {
-            id: 'bus',
-            transport: 'tcp',
-            host: '192.0.2.1',
-            port: 502,
-            timeoutMs: 1000,
-            reconnectMs: 1000,
-            queueLimit: 8,
-          },
-        ],
-        devices: [
-          {
-            id: 'active-power',
-            name: 'Meter.v1',
-            connectionId: 'bus',
-            unitId: 1,
-            profileId: profile.id,
-            profileVersion: 1,
-          },
-        ],
-        profiles: [custom],
-      },
-    });
-    const before = snapshotFor(builtin);
-    const after = snapshotFor(custom);
-    const changes = [
-      { path: '$.modbus.devices[0].profileId', previous: builtin.id, current: custom.id },
-      {
-        path: '$.physicalPoints[0].modbus.measurementId',
-        previous: builtin.measurements[0].id,
-        current: custom.measurements[0].id,
-      },
-    ];
-    const { rerender } = render(<ConfigurationChanges changes={changes} before={before} after={after} names={{}} />);
-    expect(screen.getByText(`Before: ${builtin.name}`)).toBeTruthy();
-    expect(screen.getByText(`After: ${custom.name}`)).toBeTruthy();
-    act(() => useTranslationState.getState().setLanguage('de'));
-    expect(screen.getByText('Vorher: WAGO 879-3020 (4PS) — Modbus RTU')).toBeTruthy();
-    expect(screen.getByText('Vorher: Wirkleistung')).toBeTruthy();
-    expect(screen.getByText(`Nachher: ${custom.name}`)).toBeTruthy();
-    expect(screen.getByText('Nachher: Active power')).toBeTruthy();
-    rerender(
-      <ConfigurationChanges
-        changes={[{ path: '$', previous: null, current: before }]}
-        before={null}
-        after={before}
-        names={{}}
-      />,
-    );
-    expect(screen.getByText(/^Nachher:/).textContent).toContain('Wirkleistung');
-    expect(screen.getByText(/^Nachher:/).textContent).toContain('Meter.v1');
-    const fullReview = screen.getByText(/^Nachher:/).textContent ?? '';
-    expect(fullReview.match(/Name: active-power(?![-\w])/g)).toHaveLength(2);
-    rerender(
-      <ConfigurationChanges
-        changes={[{ path: '$.modbus.profiles[0].measurements[0].id', previous: null, current: 'active-power' }]}
-        before={null}
-        after={before}
-        names={{ 'active-power': 'Unrelated metadata alias' }}
-      />,
-    );
-    expect(screen.getByText('Nachher: active-power')).toBeTruthy();
-    rerender(
-      <ConfigurationChanges
-        changes={[{ path: '$', previous: null, current: after }]}
-        before={null}
-        after={after}
-        names={{}}
-      />,
-    );
-    expect(screen.getByText(/^Nachher:/).textContent).toContain('Active power');
-    expect(screen.getByText(/^Nachher:/).textContent).not.toContain('Wirkleistung');
-    rerender(
-      <ConfigurationChanges
-        changes={changes}
-        before={before}
-        after={after}
-        names={{ [builtin.id]: 'My meter.v1', [builtin.measurements[0].id]: 'My power.v2' }}
-      />,
-    );
-    expect(screen.getByText('Vorher: My meter.v1')).toBeTruthy();
-    expect(screen.getByText('Vorher: My power.v2')).toBeTruthy();
-  });
-}
-
-{
-  it('translates the backend-owned reasons that diagnostic samples are not current', () => {
-    const reasons = {
-      untrusted: 'Nicht vertrauenswürdig',
-      'incompatible-runtime': 'Inkompatible Laufzeitumgebung',
-      'stream-tracking-exhausted': 'Grenze der Datenstromverfolgung erreicht',
-      'disconnected-or-unknown': 'Getrennt oder unbekannt',
-      'hardware-unavailable': 'Hardware nicht verfügbar',
-      'configuration-mismatch': 'Konfigurationsabweichung',
-      'recent-fault': 'Aktueller Fehler',
-      'state-source-unavailable-or-stale': 'Quellzustand nicht verfügbar oder veraltet',
-      'old-or-legacy-stream': 'Alter Datenstrom oder Altversion',
-      'source-missing': 'Quellzeit fehlt',
-      'source-invalid': 'Ungültige Quellzeit',
-      'source-future': 'Quellzeit liegt in der Zukunft',
-      'source-stale': 'Quellmesswert veraltet',
-    };
-    const { result } = renderHook(() => useWagoTranslations());
-    for (const [reason, german] of Object.entries(reasons)) {
-      expect(result.current.tBackendMessage(reason)).toBe(reason);
-      act(() => useTranslationState.getState().setLanguage('de'));
-      expect(result.current.tBackendMessage(reason)).toBe(german);
-      act(() => useTranslationState.getState().setLanguage('en'));
-    }
-  });
-}
-
-{
-  it('resolves Modbus profile references by the selected device version', () => {
-    const first = duplicateProfile(BUILTIN_MODBUS_PROFILES[0], 'shared-profile');
-    first.name = 'First profile';
-    const second = { ...first, version: 2, name: 'Second profile' };
-    const snapshot: WagoConfigurationSnapshot = {
-      ...emptyConfiguration,
-      modbus: {
-        connections: [],
-        profiles: [first, second],
-        devices: [
-          {
-            id: 'meter',
-            name: 'Meter',
-            connectionId: 'bus',
-            unitId: 1,
-            profileId: first.id,
-            profileVersion: 2,
-          },
-        ],
-      },
-    };
-    const { result } = renderHook(() => useWagoTranslations());
-    expect(readableChangeValue('$.modbus.devices[0].profileId', first.id, snapshot, {}, result.current.t)).toBe(
-      'Second profile',
-    );
-    expect(readableChangeValue('$', snapshot, snapshot, {}, result.current.t)).toContain('Profile ID: Second profile');
-  });
-}
-
-{
-  it('translates configuration choices by field without translating user names or identifiers', () => {
-    const { result } = renderHook(() => useWagoTranslations());
-    const renderValue = (path: string, value: unknown) =>
-      readableChangeValue(path, value, emptyConfiguration, {}, result.current.t);
-    expect(renderValue('$.logicalChannels[0].disconnectPolicy.mode', 'immediate')).toBe('Immediately off');
-    act(() => useTranslationState.setState({ language: 'de' }));
-    expect(renderValue('$.logicalChannels[0].disconnectPolicy.mode', 'immediate')).toBe('Sofort aus');
-    expect(renderValue('$.logicalChannels[0].guard.when', 'on')).toBe('Ein');
-    expect(renderValue('$.logicalChannels[0].measurement.kind', 'cumulative')).toBe('kumulativ');
-    for (const field of ['unit', 'kind']) {
-      expect(
-        changeLabel(
-          { path: `$.logicalChannels[0].measurement.${field}`, previous: null, current: null },
-          null,
-          emptyConfiguration,
-          {},
-          result.current.t,
-        ),
-      ).toContain(result.current.t(`fields.measurement_${field}`));
-    }
-    expect(renderValue('$.logicalChannels[0].capabilities', ['input', 'feedback'])).toBe('Eingang, Rückmeldung');
-    expect(renderValue('$.logicalChannels[0].enabled', false)).toBe('Nein');
-    expect(renderValue('$.logicalChannels[0].enabled', undefined)).toBe('Ja');
-    expect(
-      changeLabel(
-        { path: '$.logicalChannels[0].enabled', previous: undefined, current: false },
-        null,
-        emptyConfiguration,
-        {},
-        result.current.t,
-      ),
-    ).toContain('Kanal aktiviert');
-    expect(renderValue('$.logicalChannels[0].name', 'on')).toBe('on');
-    expect(renderValue('$.logicalChannels[0].id', 'immediate')).toBe('immediate');
-  });
-}
-
-{
-  it('preserves literal configuration identifiers and unknown values in both languages', () => {
-    const { result } = renderHook(() => useWagoTranslations());
-    for (const language of ['en', 'de'] as const) {
-      act(() => useTranslationState.getState().setLanguage(language));
-      for (const value of ['sensor.v1', 'meter-input_2', 'MixedCaseID', 'Unknown.Diagnostic-v2']) {
-        for (const field of ['id', 'physicalPointId', 'profile', 'mode']) {
-          expect(
-            readableChangeValue(`$.logicalChannels[0].${field}`, value, emptyConfiguration, {}, result.current.t),
-          ).toBe(value);
-        }
-        expect(
-          readableChangeValue('$.logicalChannels[0]', { id: value }, emptyConfiguration, {}, result.current.t),
-        ).toContain(value);
-        expect(readableChangeValue('$.logicalChannels[0].id', value, emptyConfiguration, {})).toBe(value);
-      }
-    }
-  });
-}
-
-{
-  it('covers every configuration enum and reuses editor labels in English and German reviews', () => {
-    const choices = {
-      mode: { hold: 'channels.hold', immediate: 'channels.immediate', watchdog: 'channels.watchdog' },
-      expected: { match: 'channels.match', inverse: 'channels.inverse' },
-      when: { on: 'fields.values.on', off: 'fields.values.off' },
-      capabilities: {
-        output: 'fields.values.output',
-        input: 'fields.values.input',
-        measurement: 'fields.values.measurement',
-        pulse: 'fields.values.pulse',
-        guard: 'fields.values.guard',
-        feedback: 'fields.values.feedback',
-      },
-      unit: {
-        ampere: 'modbus.options.ampere',
-        volt: 'modbus.options.volt',
-        watt: 'modbus.options.watt',
-        'watt-hour': 'modbus.options.watt-hour',
-        percent: 'modbus.options.percent',
-        hertz: 'modbus.options.hertz',
-        var: 'modbus.options.var',
-        'var-hour': 'modbus.options.var-hour',
-        'volt-ampere': 'modbus.options.volt-ampere',
-        ratio: 'modbus.options.ratio',
-        number: 'modbus.options.number',
-        second: 'modbus.options.second',
-        'pulse-per-kilowatt-hour': 'modbus.options.pulse-per-kilowatt-hour',
-      },
-      kind: { live: 'modbus.options.live', cumulative: 'modbus.options.cumulative' },
-      parity: { none: 'modbus.options.none', even: 'modbus.options.even', odd: 'modbus.options.odd' },
-      byteOrder: { big: 'modbus.options.big', little: 'modbus.options.little' },
-      wordOrder: { big: 'modbus.options.big', little: 'modbus.options.little' },
-      profile: {
-        'metered-switched-load': 'presets.items.metered-switched-load.name',
-        'pulsed-lock-bank': 'presets.items.pulsed-lock-bank.name',
-        'guarded-enable-request': 'presets.items.guarded-enable-request.name',
-        'generic-digital-output': 'presets.items.generic-digital-output.name',
-        'generic-monitored-input': 'presets.items.generic-monitored-input.name',
-      },
-    } satisfies {
-      mode: Record<Channel['disconnectPolicy']['mode'], string>;
-      expected: Record<NonNullable<Channel['feedback']>['expected'], string>;
-      when: Record<NonNullable<Channel['guard']>['when'], string>;
-      capabilities: Record<Channel['capabilities'][number], string>;
-      unit: Record<NonNullable<Channel['measurement']>['unit'], string>;
-      kind: Record<NonNullable<NonNullable<Channel['measurement']>['kind']>, string>;
-      parity: Record<Extract<ModbusConnection, { transport: 'rtu' }>['parity'], string>;
-      byteOrder: Record<RegisterFormat['byteOrder'], string>;
-      wordOrder: Record<RegisterFormat['wordOrder'], string>;
-      profile: Record<Channel['profile'], string>;
-    };
-    const { result } = renderHook(() => useWagoTranslations());
-    for (const language of ['en', 'de'] as const) {
-      act(() => useTranslationState.setState({ language }));
-      for (const [field, values] of Object.entries(choices)) {
-        for (const [value, key] of Object.entries(values)) {
-          expect(result.current.tExists(key), key).toBe(true);
-          expect(
-            readableChangeValue(`$.logicalChannels[0].${field}`, value, emptyConfiguration, {}, result.current.t),
-          ).toBe(result.current.t(key));
-          if (language === 'en') {
-            expect(readableChangeValue(`$.logicalChannels[0].${field}`, value, emptyConfiguration, {})).toBe(
-              result.current.t(key),
-            );
-          }
-        }
-      }
-      expect(
-        readableChangeValue(
-          '$.logicalChannels[0].measurement',
-          { unit: 'percent', kind: 'cumulative' },
-          emptyConfiguration,
-          {},
-          result.current.t,
-        ),
-      ).toContain(result.current.t('modbus.options.percent'));
-    }
-  });
-}
-
-{
-  it('localizes nested and indexed diff headings while retaining full-path overrides', () => {
+  it('localizes nested and indexed path headings', () => {
     const { result } = renderHook(() => useWagoTranslations());
     act(() => useTranslationState.setState({ language: 'de' }));
     const headings = {
@@ -540,15 +157,7 @@ function leaves(record: Record<string, unknown>, prefix = ''): Record<string, st
     };
     for (const [path, key] of Object.entries(headings)) {
       expect(result.current.tExists(key), key).toBe(true);
-      expect(
-        changeLabel(
-          { path: `$.${path}`, previous: null, current: null },
-          null,
-          emptyConfiguration,
-          {},
-          result.current.t,
-        ),
-      ).toContain(result.current.t(key));
+      expect(pathLabel(`$.${path}`, emptyConfiguration, {}, result.current.t)).toContain(result.current.t(key));
     }
   });
 }
@@ -597,14 +206,14 @@ it('has an English and German catalog entry for every literal WAGO translation k
 {
   it.each([
     'The controller configuration changed. Reload the page and try again.',
-    'The controller runtime is being checked or replaced; try again when the controller is online again.',
-    'The controller must be online to rotate its credentials. Try again when it is online.',
     'Another controller operation is active. Retry after it finishes.',
-    'Finish the pending MQTT/address change before another controller operation.',
-    'MQTT/address change is incomplete. Check its status and retry the saved operation.',
-    'Controller is busy',
-    'Controller is busy; retry after its current operation finishes',
-    'This controller was set up by an older Attraccess version and has no automatic SSH access, so its credentials cannot be rotated. Remove it (use Force delete if removal stops) and commission it again.',
+    'Another operation is running on this controller. Try again when it finishes.',
+    'Set the controller up again first.',
+    'Live updates are temporarily unavailable.',
+    'The controller is not ready for this change. Try again in a few minutes.',
+    'The audit log is unavailable. Try again later.',
+    'The controller is still going back to its previous version. Try again in a few minutes.',
+    'Removal stopped while connecting to the controller. The controller is still registered. Retry the removal, or use Force delete (the CC100 may then need a factory reset).',
   ])('translates the refusal: %s', (message) => {
     const { result } = renderHook(() => useWagoTranslations());
     act(() => useTranslationState.getState().setLanguage('de'));
@@ -630,7 +239,12 @@ it('has an English and German catalog entry for every literal WAGO translation k
     ['select DO1–DO4 or DI1–DI8', 'Wählen Sie DO1–DO4 oder DI1–DI8'],
     ['select DIO1–DIO4 or DI1–DI8', 'Wählen Sie DIO1–DIO4 oder DI1–DI8'],
     ['DIO2 requires an output channel', 'DIO2 benötigt einen Kanal für Ausgang'],
-  ])('translates the variant terminal validation message %s', (message, german) => {
+    ['MQTT server 7 not found', 'MQTT-Server 7 nicht gefunden'],
+    [
+      'Cannot publish configuration: Protocol 2.3 is incompatible; this plugin supports protocol 1.x.',
+      'Die Konfiguration kann nicht übertragen werden: Protokoll 2.3 ist inkompatibel; dieses Plugin unterstützt Protokoll 1.x.',
+    ],
+  ])('translates the message with a value in it %s', (message, german) => {
     const { result } = renderHook(() => useWagoTranslations());
     expect(result.current.tBackendMessage(message)).toBe(message);
     act(() => useTranslationState.getState().setLanguage('de'));

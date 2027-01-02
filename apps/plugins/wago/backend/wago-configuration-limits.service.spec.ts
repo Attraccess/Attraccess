@@ -9,7 +9,7 @@ import {
 } from '../shared/configuration-limits';
 import { meterFleet } from '../shared/configuration-limits.test-utils';
 import { type WagoConfigurationSnapshot, canonicalSnapshot, configurationHash } from './configuration/model';
-import { fixture, rollback, snapshot } from './configuration-editor.fixture.test-utils';
+import { fixture, restore, snapshot } from './configuration-editor.fixture.test-utils';
 import {
   CHANNEL_ENABLED_UNSUPPORTED_CODE,
   CHANNEL_ENABLED_UNSUPPORTED_MESSAGE,
@@ -20,25 +20,27 @@ import {
 import { FIXTURE_CAPABILITIES } from './configuration-editor.fixture.test-utils';
 
 describe('configuration editor service limits', () => {
-  it('reports the configuration limits an older revision breaks in its rollback preview', async () => {
-    const { service, revisions } = fixture();
+  it('refuses to apply a restored version that breaks the configuration limits', async () => {
+    const { service, revisions, mqtt } = fixture();
     await service.saveDraft(1, snapshot);
-    await service.reviewDraft(1);
-    await service.publishDraft(1);
-    expect((await service.previewRevision(1, 1)).errors).toEqual([]);
+    await service.applyDraft(1);
     const historical = {
       ...snapshot,
       logicalChannels: [{ ...snapshot.logicalChannels[0], id: 'x'.repeat(MAX_IDENTIFIER_CHARS + 1) }],
     };
     await revisions.update(1, { snapshot: canonicalSnapshot(historical) });
-    await revisions.update(1, { contentHash: configurationHash(historical) });
-    expect((await service.previewRevision(1, 1)).errors).toEqual([
-      {
-        path: '$.logicalChannels[0].id',
-        code: CONFIGURATION_LIMIT_CODE,
-        message: CONFIGURATION_LIMIT_MESSAGES.identifierLength,
-      },
-    ]);
+    mqtt.publish.mockClear();
+    await expect(restore(service, 1)).resolves.toEqual({
+      status: 'invalid',
+      errors: [
+        {
+          path: '$.logicalChannels[0].id',
+          code: CONFIGURATION_LIMIT_CODE,
+          message: CONFIGURATION_LIMIT_MESSAGES.identifierLength,
+        },
+      ],
+    });
+    expect(mqtt.publish).not.toHaveBeenCalled();
   });
 
   const tooManyChannels: WagoConfigurationSnapshot = {
@@ -53,28 +55,9 @@ describe('configuration editor service limits', () => {
   it('refuses to publish a configuration over the limits and publishes nothing', async () => {
     const { service, mqtt } = fixture();
     await service.saveDraft(1, tooManyChannels);
-    await service.reviewDraft(1);
-    await expect(service.publishDraft(1)).rejects.toMatchObject({
-      response: { errors: [expect.objectContaining({ code: 'configuration_limit_exceeded' })] },
-    });
-    expect(mqtt.publish).not.toHaveBeenCalled();
-  });
-
-  it('refuses a rollback to a stored revision that is over the limits', async () => {
-    const { service, revisions, mqtt } = fixture();
-    await service.saveDraft(1, snapshot);
-    await service.reviewDraft(1);
-    await service.publishDraft(1);
-    await revisions.add({
-      ...(await revisions.first()),
-      id: 99,
-      revision: 2,
-      snapshot: JSON.stringify(tooManyChannels),
-      contentHash: configurationHash(tooManyChannels),
-    });
-    mqtt.publish.mockClear();
-    await expect(service.previewRevision(1, 2).then(() => rollback(service, 2, true))).rejects.toMatchObject({
-      response: { errors: [expect.objectContaining({ code: 'configuration_limit_exceeded' })] },
+    await expect(service.applyDraft(1)).resolves.toMatchObject({
+      status: 'invalid',
+      errors: [expect.objectContaining({ code: 'configuration_limit_exceeded' })],
     });
     expect(mqtt.publish).not.toHaveBeenCalled();
   });
@@ -83,8 +66,7 @@ describe('configuration editor service limits', () => {
     const { service, mqtt } = fixture();
     const profile = duplicateProfile(BUILTIN_MODBUS_PROFILES[0], 'copied-meter');
     await service.saveDraft(1, { ...snapshot, modbus: { connections: [], devices: [], profiles: [profile] } });
-    await service.reviewDraft(1);
-    await service.publishDraft(1);
+    await service.applyDraft(1);
     expect(mqtt.publish).toHaveBeenCalledTimes(1);
   });
 
@@ -93,8 +75,7 @@ describe('configuration editor service limits', () => {
     const fleet = meterFleet(10) as WagoConfigurationSnapshot;
     expect(fleet.logicalChannels).toHaveLength(1310);
     await service.saveDraft(1, fleet);
-    await service.reviewDraft(1);
-    await service.publishDraft(1);
+    await service.applyDraft(1);
     expect(mqtt.publish).toHaveBeenCalledTimes(1);
   });
 
@@ -108,11 +89,11 @@ describe('configuration editor service limits', () => {
     );
     const { service, mqtt } = fixture();
     await service.saveDraft(1, value);
-    await service.reviewDraft(1);
     const message =
       limit === 'channels' ? CONFIGURATION_LIMIT_MESSAGES.channels : CONFIGURATION_LIMIT_MESSAGES.enabledChannels;
-    await expect(service.publishDraft(1)).rejects.toMatchObject({
-      response: { errors: expect.arrayContaining([{ path: '$', code: CONFIGURATION_LIMIT_CODE, message }]) },
+    await expect(service.applyDraft(1)).resolves.toMatchObject({
+      status: 'invalid',
+      errors: expect.arrayContaining([{ path: '$', code: CONFIGURATION_LIMIT_CODE, message }]),
     });
     expect(mqtt.publish).not.toHaveBeenCalled();
     expect(MAX_ENABLED_CHANNELS).toBe(256);
@@ -132,8 +113,7 @@ describe('configuration editor service limits', () => {
     it('refuses to publish disabled channels to a runtime without channel-enabled-v1 and stores nothing', async () => {
       const { service, mqtt, revisions } = fixture({ capabilities: olderRuntime });
       await service.saveDraft(1, meterFleet(1));
-      await service.reviewDraft(1);
-      await expect(service.publishDraft(1)).rejects.toMatchObject(refusal);
+      await expect(service.applyDraft(1)).rejects.toMatchObject(refusal);
       expect(mqtt.publish).not.toHaveBeenCalled();
       expect(await revisions.count()).toBe(0);
     });
@@ -141,8 +121,7 @@ describe('configuration editor service limits', () => {
     it('still publishes a configuration without disabled channels to an older runtime', async () => {
       const { service, mqtt } = fixture({ capabilities: olderRuntime });
       await service.saveDraft(1, meterFleet(1, 131));
-      await service.reviewDraft(1);
-      await service.publishDraft(1);
+      await service.applyDraft(1);
       expect(mqtt.publish).toHaveBeenCalledTimes(1);
       const published = JSON.parse(String(mqtt.publish.mock.calls[0][2]));
       expect(published.snapshot.logicalChannels.some((channel: { enabled?: false }) => 'enabled' in channel)).toBe(
@@ -154,8 +133,7 @@ describe('configuration editor service limits', () => {
       const { service, mqtt } = fixture();
       const fleet = meterFleet(2);
       await service.saveDraft(1, fleet);
-      await service.reviewDraft(1);
-      await service.publishDraft(1);
+      await service.applyDraft(1);
       const published = JSON.parse(String(mqtt.publish.mock.calls[0][2]));
       expect(published.snapshot.logicalChannels).toHaveLength(262);
       expect(published.contentHash).toBe(configurationHash(published.snapshot));
@@ -168,8 +146,7 @@ describe('configuration editor service limits', () => {
         ...setup,
         async prepare() {
           await setup.service.saveDraft(1, snapshot);
-          await setup.service.reviewDraft(1);
-          await setup.service.publishDraft(1);
+          await setup.service.applyDraft(1);
           const disabled = meterFleet(1);
           await setup.revisions.add({
             ...(await setup.revisions.first()),
@@ -183,42 +160,33 @@ describe('configuration editor service limits', () => {
       };
     }
 
-    it('refuses a rollback to a stored revision with disabled channels and reports it in the preview', async () => {
+    it('refuses to apply a restored version with disabled channels to an older runtime', async () => {
       const { service, mqtt, prepare } = withStoredDisabledRevision(olderRuntime);
       await prepare();
-      expect((await service.previewRevision(1, 2)).errors).toEqual(refusal.response.errors);
-      await expect(rollback(service, 2, true)).rejects.toMatchObject(refusal);
+      await expect(restore(service, 2)).rejects.toMatchObject(refusal);
       expect(mqtt.publish).not.toHaveBeenCalled();
     });
 
-    it('rolls back to a stored all-enabled revision from a runtime without the capability', async () => {
-      const { service, mqtt, prepare } = withStoredDisabledRevision(olderRuntime);
+    it.each([
+      { version: 1, capabilities: olderRuntime },
+      { version: 2, capabilities: undefined },
+    ])('applies restored version $version where the runtime supports it', async ({ version, capabilities }) => {
+      const { service, mqtt, prepare } = withStoredDisabledRevision(capabilities);
       await prepare();
-      expect((await service.previewRevision(1, 1)).errors).toEqual([]);
-      await rollback(service, 1, true);
-      expect(mqtt.publish).toHaveBeenCalledTimes(1);
-    });
-
-    it('rolls back to a stored revision with disabled channels on a capable runtime', async () => {
-      const { service, mqtt, prepare } = withStoredDisabledRevision();
-      await prepare();
-      expect((await service.previewRevision(1, 2)).errors).toEqual([]);
-      await rollback(service, 2, true);
+      await expect(restore(service, version)).resolves.toMatchObject({ status: 'applied' });
       expect(mqtt.publish).toHaveBeenCalledTimes(1);
     });
 
     it('refuses at publication when the controller lost the capability after the draft was checked', async () => {
       const { service, mqtt, revisions } = fixture();
-      const controller = await (
-        service as unknown as { controllers: { get: (id: number) => Promise<{ capabilities: string }> } }
-      ).controllers.get(1);
+      const controller = await service['core'].tables.controllers.get(1);
       const revision = await revisions.add({
         revision: 1,
         snapshot: canonicalSnapshot(meterFleet(1)),
         contentHash: configurationHash(meterFleet(1)),
         state: 'pending',
       });
-      const publishRevision = Reflect.get(service, 'publishRevision').bind(service) as (
+      const publishRevision = Reflect.get(service['publications'], 'publishRevision').bind(service['publications']) as (
         controller: unknown,
         revision: unknown,
       ) => Promise<unknown>;
@@ -242,8 +210,7 @@ describe('configuration editor service limits', () => {
     it('refuses to publish more than 256 points to an older runtime and publishes nothing', async () => {
       const { service, mqtt, revisions } = fixture({ capabilities: olderRuntime });
       await service.saveDraft(1, manyPoints());
-      await service.reviewDraft(1);
-      await expect(service.publishDraft(1)).rejects.toMatchObject({
+      await expect(service.applyDraft(1)).rejects.toMatchObject({
         status: 409,
         response: { code: CONFIGURATION_LIMIT_CODE, message: pointsError.message, errors: [pointsError] },
       });
@@ -254,28 +221,8 @@ describe('configuration editor service limits', () => {
     it('publishes the same snapshot to a current runtime', async () => {
       const { service, mqtt } = fixture();
       await service.saveDraft(1, manyPoints());
-      await service.reviewDraft(1);
-      await service.publishDraft(1);
+      await service.applyDraft(1);
       expect(mqtt.publish).toHaveBeenCalledTimes(1);
-    });
-
-    it('reports the older limit in the rollback preview and refuses the rollback', async () => {
-      const { service, mqtt, revisions } = fixture({ capabilities: olderRuntime });
-      await service.saveDraft(1, snapshot);
-      await service.reviewDraft(1);
-      await service.publishDraft(1);
-      const stored = manyPoints();
-      await revisions.add({
-        ...(await revisions.first()),
-        id: 99,
-        revision: 2,
-        snapshot: canonicalSnapshot(stored),
-        contentHash: configurationHash(stored),
-      });
-      mqtt.publish.mockClear();
-      expect((await service.previewRevision(1, 2)).errors).toEqual([pointsError]);
-      await expect(rollback(service, 2, true)).rejects.toMatchObject({ response: { errors: [pointsError] } });
-      expect(mqtt.publish).not.toHaveBeenCalled();
     });
 
     it('applies the 256-channel limit and the older status report estimate only without the capability', () => {

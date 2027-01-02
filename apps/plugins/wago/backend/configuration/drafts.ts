@@ -1,35 +1,36 @@
-import { WagoConfigurationRevision } from './revision.entity';
-
+/** The configuration draft of a controller and the history of its versions. */
+import { ConflictException, HttpException, BadRequestException, NotFoundException } from '@nestjs/common';
+import { type PluginAuditPrincipal } from '@attraccess/plugins-backend-sdk';
 import { WagoAudit, wagoAuditSummary } from '../audit/index';
-
-import { ConflictException, HttpException, NotFoundException, BadRequestException } from '@nestjs/common';
-
-import { type PluginAuditPrincipal, type PluginTransactionScope } from '@attraccess/plugins-backend-sdk';
-
-import {
-  applyPreset,
-  type WagoPresetApplication,
-  type WagoConfigurationSnapshot,
-  canonicalSnapshot,
-  configurationDiff,
-  configurationHash,
-  type ConfigurationValidationError,
-  WAGO_PRESETS,
-} from './model';
-
-import {
-  selectPresetChanges,
-  validateEditorSnapshot,
-  previewConfigurationPreset,
-  editorMetadata,
-  type ConfigurationEditorMetadata,
-} from './editor';
-
+import type { WagoCore } from '../controllers/core';
 import type { WagoConfigurationDraft, WagoConfigurationDraftInput } from './draft.entity';
+import type { WagoConfigurationRevision } from './revision.entity';
+import { canonicalSnapshot, configurationHash, type WagoConfigurationSnapshot } from './model';
+import { validateEditorSnapshot, editorMetadata, type ConfigurationEditorMetadata } from './editor';
 
-import { applySelectedChanges, parsePresetProvenance } from '../controllers/model';
+/** The draft a client last saw; `null`: there was none. */
+export type WagoExpectedDraft = Pick<WagoConfigurationDraft, 'snapshot' | 'presetProvenance' | 'updatedAt'> | null;
 
-import { WagoRegistry } from '../controllers/registry';
+/** One entry of the version history. */
+export type WagoRevisionSummary = Omit<WagoConfigurationRevision, 'snapshot'> & {
+  /** The configuration the controller runs: the newest version it confirmed. */
+  active: boolean;
+  /** Only for a rejected version, to name the parts its errors point at. */
+  snapshot?: string;
+};
+
+/** Refuses to overwrite or apply a draft somebody else saved since the client read it. */
+export function assertExpectedDraft(expected: WagoExpectedDraft, saved: WagoConfigurationDraft | null): void {
+  if (
+    expected === null
+      ? saved !== null
+      : !saved ||
+        expected.snapshot !== saved.snapshot ||
+        expected.updatedAt !== saved.updatedAt ||
+        expected.presetProvenance !== saved.presetProvenance
+  )
+    throw new ConflictException('Saved draft changed. Reload it before saving your edits.');
+}
 
 /** Runs a parser of client content; what it refuses is the client's error, not the server's. */
 function parseContent<T>(parse: () => T): T {
@@ -41,149 +42,34 @@ function parseContent<T>(parse: () => T): T {
   }
 }
 
-export abstract class WagoDrafts extends WagoRegistry {
+export class WagoDraftStore {
+  constructor(private readonly core: WagoCore) {}
+
   async revisionsFor(
     controllerId: number,
     offset = 0,
     limit = 20,
-  ): Promise<{ revisions: Array<Omit<WagoConfigurationRevision, 'snapshot'>>; offset: number; limit: number }> {
-    await this.claimedController(controllerId);
+  ): Promise<{ revisions: WagoRevisionSummary[]; offset: number; limit: number }> {
+    await this.core.claimedController(controllerId);
     const pageOffset = Number.isSafeInteger(offset) && offset > 0 ? offset : 0;
     const pageLimit = Number.isSafeInteger(limit) && limit > 0 ? Math.min(limit, 100) : 20;
-    const rows = await this.revisions.find({
+    const rows = await this.core.tables.configurationRevisions.find({
       where: { controllerId },
       orderBy: [{ field: 'revision', direction: 'desc' }],
       offset: pageOffset,
       limit: pageLimit,
     });
-    // The record port returns whole rows; the editor's history list never carries the snapshots.
-    const revisions = rows.map(({ snapshot: _snapshot, ...summary }) => {
-      void _snapshot;
-      return summary;
-    });
+    // Only its number: an open page reads this every few seconds, and a whole version can be large.
+    const active = (
+      await this.core.tables.configurationRevisions.aggregate('revision', { controllerId, state: 'applied' })
+    ).max;
+    // The record port returns whole rows; only a rejected version needs its snapshot in the list.
+    const revisions = rows.map(({ snapshot, ...summary }) => ({
+      ...summary,
+      active: summary.revision === active,
+      ...(summary.state === 'rejected' ? { snapshot } : {}),
+    }));
     return { revisions, offset: pageOffset, limit: pageLimit };
-  }
-
-  async applyPreset(
-    controllerId: number,
-    application: WagoPresetApplication,
-    selectedPaths: string[],
-    previewedDraftHash: string,
-    submitted?: WagoConfigurationSnapshot,
-    principal?: PluginAuditPrincipal,
-  ): Promise<Pick<WagoConfigurationDraft, 'snapshot'>> {
-    if (submitted) {
-      const { controllerModel } = await this.claimedController(controllerId);
-      return parseContent(() => ({
-        snapshot: canonicalSnapshot(
-          selectPresetChanges(submitted, application, selectedPaths, previewedDraftHash, controllerModel),
-        ),
-      }));
-    }
-    return this.withConfigurationLock(controllerId, async () => {
-      const draft = await this.draftForPreset(controllerId);
-      const snapshot = JSON.parse(draft.snapshot) as WagoConfigurationSnapshot;
-      if (previewedDraftHash !== configurationHash(snapshot))
-        throw new ConflictException('selected preset changes no longer match the configuration draft');
-      const candidate = parseContent(() => applyPreset(snapshot, application));
-      const diff = configurationDiff(snapshot, candidate);
-      const validPaths = new Set(diff.map((change) => change.path));
-      if (!Array.isArray(selectedPaths) || selectedPaths.some((path) => !validPaths.has(path)))
-        throw new ConflictException('selected preset changes no longer match the configuration draft');
-      const updatedSnapshot = applySelectedChanges(snapshot, diff, selectedPaths);
-      if (configurationHash(updatedSnapshot) === configurationHash(snapshot)) return draft;
-      const provenance = parsePresetProvenance(draft.presetProvenance);
-      const metadata = this.metadataFromProvenance(draft.presetProvenance);
-      const reapplied = [...provenance, ...metadata.presets].some((entry) => {
-        if (!entry || typeof entry !== 'object') return false;
-        const previous = entry as { presetId?: string; channelId?: string };
-        return (
-          previous.presetId === application.presetId &&
-          (previous.channelId === application.channelId ||
-            (!previous.channelId &&
-              snapshot.logicalChannels.some(
-                (channel) => channel.id === application.channelId && channel.profile === application.presetId,
-              )))
-        );
-      });
-      const details = {
-        presetId: application.presetId,
-        channelId: application.channelId,
-        before: wagoAuditSummary(snapshot),
-      };
-      const persist = async () => {
-        draft.snapshot = canonicalSnapshot(updatedSnapshot);
-        draft.reviewedHash = null;
-        const storedProvenance = draft.presetProvenance ? JSON.parse(draft.presetProvenance) : null;
-        draft.presetProvenance = storedProvenance?.editor
-          ? JSON.stringify({
-              ...storedProvenance,
-              editor: {
-                ...metadata,
-                presets: [
-                  ...metadata.presets.filter((entry) => entry.channelId !== application.channelId),
-                  application,
-                ],
-              },
-            })
-          : JSON.stringify([
-              ...provenance.slice(-99),
-              {
-                presetId: application.presetId,
-                channelId: application.channelId,
-                appliedAt: new Date().toISOString(),
-                selectedPaths,
-              },
-            ]);
-        draft.updatedAt = new Date().toISOString();
-        return this.storeDraft(draft);
-      };
-      // Classification and before/after evidence belong to this same configuration lock.
-      return principal
-        ? new WagoAudit(this.context).run(
-            principal,
-            controllerId,
-            reapplied ? 'preset_reapplication' : 'preset_application',
-            details,
-            persist,
-            (saved) => ({ ...details, after: wagoAuditSummary(JSON.parse(saved.snapshot)) }),
-          )
-        : persist();
-    });
-  }
-
-  protected async draftForPreset(controllerId: number): Promise<WagoConfigurationDraft> {
-    await this.claimedController(controllerId);
-    const draft = await this.drafts.findOne({ where: { controllerId } });
-    if (!draft) throw new NotFoundException(`WAGO controller ${controllerId} has no configuration draft`);
-    return draft;
-  }
-
-  async validateDraft(
-    controllerId: number,
-    snapshot?: unknown,
-  ): Promise<{ valid: boolean; errors: ConfigurationValidationError[] }> {
-    const { controllerModel } = await this.claimedController(controllerId);
-    const draft = await this.drafts.findOne({ where: { controllerId } });
-    if (!draft && snapshot === undefined)
-      throw new NotFoundException(`WAGO controller ${controllerId} has no configuration draft`);
-    const errors = validateEditorSnapshot(
-      snapshot === undefined && draft ? JSON.parse(draft.snapshot) : snapshot,
-      controllerModel,
-    );
-    return { valid: errors.length === 0, errors };
-  }
-
-  async previewPreset(controllerId: number, application: WagoPresetApplication, snapshot?: WagoConfigurationSnapshot) {
-    const { controllerModel } = await this.claimedController(controllerId);
-    const draft = await this.drafts.findOne({ where: { controllerId } });
-    const source =
-      snapshot ?? (draft ? JSON.parse(draft.snapshot) : { version: 1, physicalPoints: [], logicalChannels: [] });
-    return parseContent(() => previewConfigurationPreset(source, application, controllerModel));
-  }
-
-  presets() {
-    return WAGO_PRESETS;
   }
 
   async saveDraft(
@@ -191,72 +77,23 @@ export abstract class WagoDrafts extends WagoRegistry {
     snapshot: unknown,
     metadata?: ConfigurationEditorMetadata,
     principal?: PluginAuditPrincipal,
-    expectedDraft?: Pick<WagoConfigurationDraft, 'snapshot' | 'presetProvenance' | 'updatedAt'> | null,
+    expectedDraft?: WagoExpectedDraft,
   ): Promise<WagoConfigurationDraft> {
-    return this.withConfigurationLock(controllerId, async () => {
+    return this.core.configurationLocks.run(controllerId, async () => {
       const previous = await this.getDraft(controllerId);
-      if (
-        expectedDraft !== undefined &&
-        (expectedDraft === null
-          ? previous !== null
-          : !previous ||
-            expectedDraft.snapshot !== previous.snapshot ||
-            expectedDraft.updatedAt !== previous.updatedAt ||
-            expectedDraft.presetProvenance !== previous.presetProvenance)
-      ) {
-        throw new ConflictException('Saved draft changed. Reload it before saving your edits.');
-      }
+      if (expectedDraft !== undefined) assertExpectedDraft(expectedDraft, previous);
       const validatedMetadata = metadata === undefined ? undefined : parseContent(() => editorMetadata(metadata));
-      const previousMetadata = this.metadataFromProvenance(previous?.presetProvenance);
-      const before = previous ? JSON.parse(previous.snapshot) : null;
+      const before = previous ? (JSON.parse(previous.snapshot) as WagoConfigurationSnapshot) : null;
       const candidate = snapshot as WagoConfigurationSnapshot;
       let persist = () => this.saveDraftWhileLocked(controllerId, snapshot, validatedMetadata);
       if (principal && validateEditorSnapshot(snapshot).length === 0) {
-        // The editor appends provenance only for an explicit Apply action. Consume
-        // persisted occurrences so ordinary edits and retried saves are not reapplications.
-        const persistedApplications = previousMetadata.presets.map((entry) => configurationHash(entry));
-        const appliedPresets = new Set(previousMetadata.presets.map((entry) => `${entry.presetId}:${entry.channelId}`));
-        for (const application of validatedMetadata?.presets ?? []) {
-          if (
-            !candidate.logicalChannels.some(
-              (channel) =>
-                channel.id === application.channelId && channel.physicalPointId === application.physicalPointId,
-            )
-          )
-            continue;
-          const persistedIndex = persistedApplications.indexOf(configurationHash(application));
-          if (persistedIndex !== -1) {
-            persistedApplications.splice(persistedIndex, 1);
-            continue;
-          }
-          const presetChannel = `${application.presetId}:${application.channelId}`;
-          const reapplied = appliedPresets.has(presetChannel);
-          appliedPresets.add(presetChannel);
-          const operation = persist;
-          const details = {
-            presetId: application.presetId,
-            channelId: application.channelId,
-            before: wagoAuditSummary(before),
-          };
-          persist = () =>
-            new WagoAudit(this.context).run(
-              principal,
-              controllerId,
-              reapplied ? 'preset_reapplication' : 'preset_application',
-              details,
-              operation,
-              (saved) => ({ ...details, after: wagoAuditSummary(JSON.parse(saved.snapshot)) }),
-            );
-        }
         for (const profile of candidate.modbus?.profiles ?? []) {
-          const old = (before as WagoConfigurationSnapshot | null)?.modbus?.profiles.find(
-            (entry) => entry.id === profile.id,
-          );
+          const old = before?.modbus?.profiles.find((entry) => entry.id === profile.id);
           if (old && configurationHash(old) === configurationHash(profile)) continue;
           const operation = persist;
           const details = { profileId: profile.id, profileVersion: profile.version, before: wagoAuditSummary(before) };
           persist = () =>
-            new WagoAudit(this.context).run(
+            new WagoAudit(this.core.context).run(
               principal,
               controllerId,
               old ? 'profile_change' : 'profile_creation',
@@ -271,8 +108,8 @@ export abstract class WagoDrafts extends WagoRegistry {
   }
 
   async getConfigurationBaseline(controllerId: number): Promise<WagoConfigurationRevision | null> {
-    await this.claimedController(controllerId);
-    const [revision] = await this.revisions.find({
+    await this.core.claimedController(controllerId);
+    const [revision] = await this.core.tables.configurationRevisions.find({
       where: { controllerId, state: 'applied' },
       orderBy: [{ field: 'revision', direction: 'desc' }],
       limit: 1,
@@ -280,20 +117,49 @@ export abstract class WagoDrafts extends WagoRegistry {
     return revision ?? null;
   }
 
-  /** Stores the draft: one per controller, created on first save. */
-  protected storeDraft(
-    draft: WagoConfigurationDraftInput,
-    scope?: PluginTransactionScope,
+  private async saveDraftWhileLocked(
+    controllerId: number,
+    snapshot: unknown,
+    metadata?: ConfigurationEditorMetadata,
   ): Promise<WagoConfigurationDraft> {
-    return this.drafts.upsert(draft, {
+    await this.core.claimedController(controllerId);
+    const provenance = metadata && JSON.stringify({ editor: metadata });
+    const existing = await this.core.tables.configurationDrafts.findOne({ where: { controllerId } });
+    return this.storeDraft({
+      ...existing,
+      controllerId,
+      snapshot: canonicalSnapshot(snapshot),
+      presetProvenance: provenance ?? existing?.presetProvenance ?? null,
+      updatedAt: new Date().toISOString(),
+    });
+  }
+
+  /** Stores the draft: one per controller, created on first save. */
+  storeDraft(draft: WagoConfigurationDraftInput): Promise<WagoConfigurationDraft> {
+    return this.core.tables.configurationDrafts.upsert(draft, {
       conflictOn: ['controllerId'],
-      update: ['snapshot', 'reviewedHash', 'presetProvenance', 'updatedAt'],
-      scope,
+      update: ['snapshot', 'presetProvenance', 'updatedAt'],
     });
   }
 
   async getDraft(controllerId: number): Promise<WagoConfigurationDraft | null> {
-    await this.claimedController(controllerId);
-    return this.drafts.findOne({ where: { controllerId } });
+    await this.core.claimedController(controllerId);
+    return this.core.tables.configurationDrafts.findOne({ where: { controllerId } });
+  }
+
+  /** Loads an earlier version into the draft. Nothing reaches the controller until it is applied. */
+  async restoreRevision(controllerId: number, revision: number): Promise<WagoConfigurationDraft> {
+    return this.core.configurationLocks.run(controllerId, async () => {
+      await this.core.claimedController(controllerId);
+      const source = await this.core.tables.configurationRevisions.findOne({ where: { controllerId, revision } });
+      if (!source) throw new NotFoundException(`WAGO configuration revision ${revision} not found`);
+      return this.storeDraft({
+        ...(await this.core.tables.configurationDrafts.findOne({ where: { controllerId } })),
+        controllerId,
+        snapshot: source.snapshot,
+        presetProvenance: source.presetProvenance ?? null,
+        updatedAt: new Date().toISOString(),
+      });
+    });
   }
 }

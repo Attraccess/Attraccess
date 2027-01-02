@@ -51,7 +51,7 @@ describe('WAGO SCADA publications', () => {
 
   it('marks the resources a controller drives, online only while all of theirs are', () => {
     const publications = wagoScadaPublications(
-      [controller({}), controller({ id: 2, connectivity: 'runtime_update' })],
+      [controller({}), controller({ id: 2, connectivity: 'stale' })],
       [node(5, 1), node(5, 1), node(6, 1), node(6, 2), node(null, 1), node(7, 99)],
     );
     expect(publications.slice(2).map((publication) => [publication.target, publication.values])).toEqual([

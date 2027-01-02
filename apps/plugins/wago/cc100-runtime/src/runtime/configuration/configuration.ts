@@ -8,8 +8,6 @@ type DesiredMessage = {
   revision: number;
   contentHash: string;
   snapshot: Snapshot;
-  runtimeImageId?: string;
-  runtimePolicyToken?: string;
 };
 
 /** The decoded desired message, or undefined when it is not valid JSON (JSON itself never decodes to undefined). */
@@ -21,34 +19,24 @@ function parseDesired(payload: Buffer): DesiredMessage | undefined {
   }
 }
 
-/**
- * Only the runtime policy fields of a desired message, so the parsed configuration is not kept alive
- * while the policy waits for the configuration lock.
- */
-function runtimePolicy(payload: Buffer) {
-  const desired = parseDesired(payload);
-  if (desired === undefined) return 'invalid' as const;
-  if (!desired || !Object.prototype.hasOwnProperty.call(desired, 'runtimeImageId')) return undefined;
-  return {
-    runtimeImageId: desired.runtimeImageId as unknown,
-    runtimePolicyToken: desired.runtimePolicyToken as unknown,
-    hasSnapshot: Object.prototype.hasOwnProperty.call(desired, 'snapshot'),
-  };
+function isObsoleteRuntimePolicy(desired: unknown): boolean {
+  return (
+    !!desired &&
+    typeof desired === 'object' &&
+    !('snapshot' in desired) &&
+    ('runtimeImageId' in desired || 'runtimePolicyToken' in desired)
+  );
 }
 
 export abstract class RuntimeConfiguration extends RuntimeDiscovery {
   async receiveDesired(payload: Buffer): Promise<void> {
-    // Runtime policy is applied before the configuration lock, because applying it takes that lock
-    // itself. Only a message that can carry the policy field is decoded here: the key either appears
-    // literally or is spelled with a \u escape. Everything else is decoded under the lock, so updates
-    // waiting their turn never hold a parsed configuration.
-    if ((payload.includes('runtimeImageId') || payload.includes('\\u')) && (await this.applyRuntimePolicy(payload)))
-      return;
-    if (this.runtimeUpdateRequired || this.runtimeFailsafePending) return;
+    if (this.workBlocked) return;
     await this.runConfigurationUpdate(async () => {
       const desired = parseDesired(payload);
       if (desired === undefined) return this.reportInvalidJson();
-      if (this.runtimeUpdateRequired || this.runtimeFailsafePending) return;
+      if (this.workBlocked) return;
+      // A retained message an older server published only to name the runtime image carries no configuration.
+      if (isObsoleteRuntimePolicy(desired)) return;
       const redelivered =
         this.state.accepted?.revision === desired?.revision &&
         this.state.accepted?.contentHash === desired?.contentHash;
@@ -119,34 +107,11 @@ export abstract class RuntimeConfiguration extends RuntimeDiscovery {
     });
   }
 
-  /** Applies the runtime-update policy a desired message carries; true when nothing else is left to do. */
-  private async applyRuntimePolicy(payload: Buffer): Promise<boolean> {
-    const policy = runtimePolicy(payload);
-    if (policy === 'invalid') {
-      await this.reportInvalidJson();
-      return true;
-    }
-    if (!policy) return false;
-    if (typeof policy.runtimeImageId !== 'string' || !/^sha256:[a-f0-9]{64}$/.test(policy.runtimeImageId)) return true;
-    if (this.options.runtimeImageId && policy.runtimePolicyToken !== this.runtimePolicyToken) return true;
-    this.runtimeImageMismatch = policy.runtimeImageId !== this.options.runtimeImageId;
-    this.runtimeUpdateRequired = this.runtimeImageMismatch;
-    this.resyncMeasurements();
-    // Waits for a configuration being applied, so a switch-over acts on the outputs of the revision in force.
-    await this.runConfigurationUpdate(() => this.retryOutputPolicies());
-    this.requestStatePublication();
-    // Policy-only messages use the existing authenticated configuration ACL.
-    return !policy.hasSnapshot;
-  }
-
   private reportInvalidJson(): Promise<void> {
     return this.reportRejected(0, '', [
       { path: '$', code: 'invalid_json', message: 'desired configuration is not valid JSON' },
     ]);
   }
-
-  /** Set once the controller is being removed: its outputs stay off and the link policies no longer apply. */
-  protected decommissioning = false;
 
   /**
    * Brings the outputs in line with the link state. While the link is down, a shutoff that fails stays pending: it
@@ -155,13 +120,11 @@ export abstract class RuntimeConfiguration extends RuntimeDiscovery {
    */
   protected async applyOutputPolicies(): Promise<void> {
     if (this.decommissioning) return;
-    const applied = this.runtimeImageMismatch
-      ? await this.outputs.applySwitchOver()
-      : await this.outputs.applyDisconnectPolicies(this.connected && !this.runtimeUpdateRequired);
+    const applied = await this.outputs.applyDisconnectPolicies(this.connected);
     this.runtimeFailsafePending = !applied;
   }
 
-  /** For startup, heartbeats and policy messages: a read-only state volume must not stop them. */
+  /** For startup and heartbeats: a read-only state volume must not stop them. */
   protected retryOutputPolicies(): Promise<void> {
     return this.applyOutputPolicies().catch(() => undefined);
   }

@@ -7,7 +7,7 @@ import { wagoHardwareDeploymentPreflightScript } from '../hardware-deployment';
 import { prepareScript } from '../../setup/prepare-script';
 import { CC100_DIGITAL_PROFILE_ID } from '../../../shared/hardware-profile';
 import { wagoHostIoGuardShell } from '../host-io-guard';
-import { runtimeBundleDeliveryScript } from '../../runtime/delivery';
+import { installScript } from '../../changes/device-scripts';
 import { runtimeRemovalScript } from '../../runtime/decommission';
 import { wagoRuntimeSupervisorAcknowledgeShell, wagoRuntimeSupervisorLaunchShell } from '../../runtime/supervisor';
 import { wagoShellFilesystemGuard } from './filesystem';
@@ -361,8 +361,6 @@ it.each(['native', 'terse'] as const)(
 
 it('carries terse-only metadata through the gate, preparation, install, persisted boot and recovery', () => {
   const fixture = fw31ShellFixture('terse');
-  const token = 'a'.repeat(32);
-  const image = 'example.invalid/runtime@sha256:' + 'a'.repeat(64);
   const succeeds = (script: string) => {
     const result = fixture.run(script);
     expect({ status: result.status, stderr: result.stderr }).toEqual({ status: 0, stderr: '' });
@@ -371,10 +369,11 @@ it('carries terse-only metadata through the gate, preparation, install, persiste
   try {
     succeeds(wagoHardwareDeploymentPreflightScript(fixture.root));
     succeeds(prepareScript(CC100_DIGITAL_PROFILE_ID, fixture.root));
-    fixture.file('etc/attraccess-wago/delivery/token', token + '\n');
-    fixture.file('etc/attraccess-wago/delivery/phase', 'staged\n');
-    fixture.file('etc/attraccess-wago/delivery/loaded-image', 'sha256:fixture\n');
-    succeeds(runtimeBundleDeliveryScript(image, 'NEW=enrollment', undefined, token, fixture.root));
+    fixture.file('var/lib/attraccess-wago-switch/image', 'sha256:fixture\n');
+    fixture.file('images.json', '["sha256:fixture"]');
+    succeeds(
+      installScript({ environment: 'NEW=enrollment\n', caPem: undefined }, CC100_DIGITAL_PROFILE_ID, fixture.root),
+    );
     expect(succeeds(`${quote(join(fixture.root, 'etc/rc.d/S99_zz_attraccess_wago'))} cycle`)).toBe('running\n');
     succeeds(runtimeRemovalScript(fixture.root));
   } finally {

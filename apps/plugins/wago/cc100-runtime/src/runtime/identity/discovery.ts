@@ -1,8 +1,23 @@
-import { RuntimeCredentials } from './credentials';
+import { RuntimeContext } from '../context';
 import { CAPABILITIES, CREDENTIAL_EPOCH, DiscoveryClaim } from './protocol';
 import { runtimeVersion } from '../../../manifest.json';
 
-export abstract class RuntimeDiscovery extends RuntimeCredentials {
+/** When a claim runs out; undefined without an expiry, null for one that is not valid now. */
+function claimExpiry(expiresAt: unknown): number | null | undefined {
+  if (expiresAt === undefined) return undefined;
+  const expiry = typeof expiresAt === 'string' ? Date.parse(expiresAt) : NaN;
+  const left = expiry - Date.now();
+  return Number.isFinite(expiry) && new Date(expiry).toISOString() === expiresAt && left > 0 && left <= 60_000
+    ? expiry
+    : null;
+}
+
+export abstract class RuntimeDiscovery extends RuntimeContext {
+  async receiveClaim(credentials: DiscoveryClaim): Promise<void> {
+    this.state.credentials = credentials;
+    await this.saveState();
+  }
+
   async receiveDiscoveryClaim(payload: Buffer): Promise<DiscoveryClaim | undefined> {
     let claim: unknown;
     try {
@@ -21,15 +36,8 @@ export abstract class RuntimeDiscovery extends RuntimeCredentials {
       (typeof credentialEpoch !== 'string' || !CREDENTIAL_EPOCH.test(credentialEpoch))
     )
       return undefined;
-    const expiry = expiresAt === undefined ? undefined : typeof expiresAt === 'string' ? Date.parse(expiresAt) : NaN;
-    if (
-      expiry !== undefined &&
-      (!Number.isFinite(expiry) ||
-        new Date(expiry).toISOString() !== expiresAt ||
-        expiry <= Date.now() ||
-        expiry - Date.now() > 60_000)
-    )
-      return undefined;
+    const expiry = claimExpiry(expiresAt);
+    if (expiry === null) return undefined;
     const namespace =
       configuration && typeof configuration === 'object'
         ? (configuration as Record<string, unknown>).namespace
@@ -46,13 +54,6 @@ export abstract class RuntimeDiscovery extends RuntimeCredentials {
     await this.queueStateUpdate(async () => {
       if (expiry !== undefined && expiry <= Date.now()) return;
       if (this.state.credentials?.credentialEpoch && !credentialEpoch) return;
-      if (
-        this.state.credentialRotation &&
-        this.state.credentials?.credentialEpoch === credentialEpoch &&
-        (this.state.credentials?.username !== username || this.state.credentials?.password !== password)
-      )
-        return;
-      if (this.state.credentials?.credentialEpoch !== credentialEpoch) delete this.state.credentialRotation;
       this.state.credentials = credentials;
       await this.options.store.save(this.state);
       saved = true;
@@ -72,8 +73,7 @@ export abstract class RuntimeDiscovery extends RuntimeCredentials {
         enrollmentSecret: this.options.enrollmentSecret,
         protocolVersion: '1.0.0',
         runtimeVersion,
-        // Discovery proves enrollment reachability, not the permanent credential subscription.
-        capabilities: CAPABILITIES.filter((value) => value !== 'credential-rotation-v1'),
+        capabilities: CAPABILITIES,
         sequence,
       },
       { retain: true },

@@ -1,6 +1,6 @@
 import type { ChannelSample } from './model';
 import { createWagoRig, type WagoRig, type WagoRigOptions } from '../testing/wago-rig.test-fixture';
-import { HARDWARE_ID, STREAM_A, STREAM_B } from '../testing/fake-controller.test-fixture';
+import { STREAM_A, STREAM_B } from '../testing/fake-controller.test-fixture';
 import { encodeMeasurement } from '../../../measurement-contract';
 import { controllerRow, revisionRow } from '../../rows.test-utils';
 import plugin from '../../plugin';
@@ -153,29 +153,11 @@ describe('WagoLiveState', () => {
       await rig.tables.controllers.insert(
         controllerRow({ id: 2, hardwareId: 'second', trustState: 'claimed', mqttServerId: 2 }),
       );
-      rig.wago['controllersChanged']();
+      rig.wago['core'].controllersChanged();
       await pass(0);
       expect(rig.live.roster).not.toBe(before);
       expect(changes).toContainEqual({ controllerId: null });
     });
-  });
-
-  it('takes the messages of a controller one after the other', async () => {
-    await start();
-    let release!: () => void;
-    const held = new Promise<void>((resolve) => (release = resolve));
-    const channels = jest.spyOn(rig.live as never as { channels(): Promise<unknown> }, 'channels');
-    channels.mockImplementationOnce(async () => {
-      await held;
-      return [{ id: 'door', capabilities: ['output'] }];
-    });
-    const first = rig.controller.state({ outputs: { door: false } });
-    const second = rig.controller.state({ outputs: { door: true } });
-    await pass(0);
-    expect(channels).toHaveBeenCalledTimes(1);
-    release();
-    await Promise.all([first, second]);
-    expect(read()).toMatchObject({ sequence: 2, value: true });
   });
 
   it('keeps a value with its source, and says that something changed', async () => {
@@ -263,13 +245,6 @@ describe('WagoLiveState', () => {
       expect(read('power', 'measurement')).toMatchObject({ connectionStale: false, available: false });
       await rig.controller.measure('power', 500);
       expect(read('power', 'measurement')).toMatchObject({ available: true });
-    });
-
-    it('does not count any value while the runtime of the controller is not confirmed', async () => {
-      await start();
-      await rig.controller.state({ outputs: { door: true } });
-      rig.wago.blockRuntime(1);
-      expect(read()).toMatchObject({ available: false });
     });
   });
 
@@ -464,16 +439,14 @@ describe('WagoLiveState', () => {
   });
 
   describe('configurations', () => {
-    it('reads only the newest applied revision, and forgets values of removed channels', async () => {
+    it('reads nothing of removed channels, and forgets their reported faults', async () => {
       await start();
       await rig.controller.state({ outputs: { door: true } });
       await rig.controller.fault('door');
       await rig.apply(null);
-      rig.spy.configurationRevisions.find.mockClear();
       await rig.live.refresh();
-      expect(rig.spy.configurationRevisions.find).not.toHaveBeenCalled();
       expect(read()).toBeNull();
-      expect([rig.live['cache'].size, rig.live['reportedFaults'].size]).toEqual([0, 0]);
+      expect(rig.live['reportedFaults'].size).toBe(0);
     });
 
     it('forgets everything about a removed controller', async () => {
@@ -524,14 +497,15 @@ describe('WagoLiveState', () => {
     });
   });
 
-  it('keeps a bounded number of values', async () => {
-    const channels = Array.from({ length: 2_001 }, (_, index) => ({
+  it('keeps a bounded number of values per controller', async () => {
+    const channels = Array.from({ length: 257 }, (_, index) => ({
       id: `channel-${index}`,
       capabilities: ['output' as const],
     }));
     await start({ channels });
     await rig.controller.state({ outputs: Object.fromEntries(channels.map(({ id }) => [id, true])) });
-    expect(rig.live['cache'].size).toBe(2_000);
-    expect(read('channel-2000')).toMatchObject({ value: true, hardwareId: HARDWARE_ID });
+    expect(rig.wago.values.read(1).outputs.size).toBe(256);
+    expect(read('channel-255')).toMatchObject({ value: true });
+    expect(read('channel-256')).toBeNull();
   });
 });

@@ -4,18 +4,16 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { WagoDiagnostics } from '../../../../diagnostics-types';
 import { outputBehavior } from '../../../../channel-behavior';
 import {
+  applyConfiguration,
   getConfigurationBaseline,
   manualCommand,
-  publishConfiguration,
-  reviewConfiguration,
   saveDraft,
-  validateConfiguration,
-  type ConfigurationReview,
+  type ConfigurationImpact,
   type ConfigurationValidationError,
   type WagoConfigurationDraft,
 } from '../../api/client';
 import { useWagoLiveQuery } from '../../api/live-updates';
-import { useDraftQuery } from '../../api/queries';
+import { queryKeys, useDraftQuery } from '../../api/queries';
 import { emptyConfiguration, emptyMetadata } from '../../configuration/model';
 import { useWagoDiagnostics } from '../../diagnostics/diagnostics';
 import type { LiveControls } from '../controls/Cards';
@@ -29,10 +27,11 @@ export interface FrontPanelWorkingCopy {
   dirty: boolean;
   conflict: boolean;
   busy: boolean;
-  /** Only the apply mutation is running (validate → review → publish). */
+  /** Only the apply mutation is running. */
   applying: boolean;
   pending: boolean;
-  review: ConfigurationReview | null;
+  /** Set while an apply that would break flows waits for the operator's answer. */
+  impacts: ConfigurationImpact[] | null;
   errorKey: string | null;
   backendError: string | null;
   validationErrors: ConfigurationValidationError[];
@@ -43,8 +42,8 @@ export interface FrontPanelWorkingCopy {
   /** Reloads the controller's configuration into the editor; rejects (and sets `panel.discardError`) on failure. */
   discard: () => Promise<void>;
   apply: () => void;
-  confirmApply: () => void;
-  cancelReview: () => void;
+  applyAnyway: () => void;
+  cancelApply: () => void;
   release: () => void;
 }
 
@@ -71,14 +70,14 @@ function canUseLiveControls(diagnostics: WagoDiagnostics | undefined, baselineRe
 
 /**
  * Working copy of the controller configuration plus live controls, shared by the front panel page, its
- * alerts, the device cards and the apply confirmation so they all edit and apply the same copy.
+ * alerts, the device cards and the flow impact dialog so they all edit and apply the same copy.
  *
  * `settingsOpen`: a settings drawer copied values from the working copy and may still save them. A change made elsewhere
  * meanwhile must then show up as a conflict.
  */
 export function useFrontPanel(controllerId: number, settingsOpen = false): FrontPanelWorkingCopy {
   const client = useQueryClient();
-  const key = ['wago', 'front-panel-working-copy', controllerId];
+  const key = queryKeys.workingCopy(controllerId);
   const [restored] = useState(() => client.getQueryData<WorkingCopy>(key));
   const draft = useDraftQuery(controllerId);
   useWagoLiveQuery(['wago', 'configuration-baseline', controllerId], 'configuration-baseline', String(controllerId));
@@ -93,7 +92,7 @@ export function useFrontPanel(controllerId: number, settingsOpen = false): Front
   const [errorKey, setErrorKey] = useState<string | null>(null);
   const [backendError, setBackendError] = useState<string | null>(null);
   const [validationErrors, setValidationErrors] = useState<ConfigurationValidationError[]>([]);
-  const [review, setReview] = useState<ConfigurationReview | null>(null);
+  const [impacts, setImpacts] = useState<ConfigurationImpact[] | null>(null);
   const [waitingRevision, setWaitingRevision] = useState<number | null>(null);
   const initialized = useRef(Boolean(restored));
   const applied = baseline.data ? readConfiguration(baseline.data) : null;
@@ -150,7 +149,7 @@ export function useFrontPanel(controllerId: number, settingsOpen = false): Front
     void client.invalidateQueries({ queryKey: ['wago', 'configuration-draft', controllerId] });
     // The open drawer still holds values from before this change, so no saved draft matches what it will save.
     if (settingsOpen && idle.current) loadedDraft.current = null;
-    // Follow successful application/rollback without replacing local edits. Edits that were undone by hand are none.
+    // Follow successful application without replacing local edits. Edits that were undone by hand are none.
     if (!editing || idle.current) setConfiguration(readConfiguration(baseline.data));
   }, [client, controllerId, baseline.data, editing, settingsOpen]);
   useEffect(() => {
@@ -178,46 +177,36 @@ export function useFrontPanel(controllerId: number, settingsOpen = false): Front
     client.setQueryData(['wago', 'configuration-draft', controllerId], saved);
   };
   const apply = useMutation({
-    mutationFn: async (confirmed: boolean) => {
+    mutationFn: async (force: boolean) => {
       if (!configuration) return;
       setErrorKey(null);
       setBackendError(null);
       setValidationErrors([]);
-      let currentReview = confirmed ? review : null;
-      if (!currentReview) {
-        const validation = await validateConfiguration(controllerId, configuration.snapshot);
-        if (!validation.valid) {
-          setValidationErrors(validation.errors);
-          setErrorKey('panel.applyError');
-          return;
-        }
-        const saved = await saveDraft(
-          controllerId,
-          configuration.snapshot,
-          configuration.metadata,
-          loadedDraft.current,
+      // "Apply anyway" applies the draft saved for the question it answers.
+      if (!force)
+        await storeDraft(
+          await saveDraft(controllerId, configuration.snapshot, configuration.metadata, loadedDraft.current),
         );
-        await storeDraft(saved);
-        currentReview = await reviewConfiguration(controllerId);
-        await storeDraft(currentReview.draft);
-        await diagnostics.refetch();
-        setReview(currentReview);
+      const result = await applyConfiguration(controllerId, force, loadedDraft.current ?? undefined);
+      if (result.status === 'confirm') {
+        setImpacts(result.impacts);
         return;
       }
-      const reviewedHash = currentReview.draft.reviewedHash;
-      if (!reviewedHash) throw new Error('Review the current configuration draft before publishing it');
-      // Forced means the operator confirmed flow impacts; without any there is nothing to override or audit as forced.
-      const result = await publishConfiguration(controllerId, currentReview.impacts.length > 0, reviewedHash);
-      setConfiguration(readConfiguration(currentReview.draft));
-      setWaitingRevision(result.revision);
-      setReview(null);
+      setImpacts(null);
+      if (result.status === 'invalid') {
+        setValidationErrors(result.errors);
+        setErrorKey('panel.applyError');
+        return;
+      }
+      setConfiguration(readConfiguration(loadedDraft.current));
+      setWaitingRevision(result.revision.revision);
       setEditing(false);
       await refresh();
     },
     onError: (error) => {
       setBackendError(error instanceof Error ? error.message : String(error));
-      // Close the review so the error alert is visible; the working copy and editing mode stay.
-      setReview(null);
+      // Close the dialog so the error alert is visible; the working copy and editing mode stay.
+      setImpacts(null);
       void draft.refetch();
     },
   });
@@ -254,7 +243,7 @@ export function useFrontPanel(controllerId: number, settingsOpen = false): Front
       await storeDraft(saved);
       setConfiguration(configuration);
       setEditing(false);
-      setReview(null);
+      setImpacts(null);
       setErrorKey(null);
       setBackendError(null);
       setValidationErrors([]);
@@ -275,7 +264,7 @@ export function useFrontPanel(controllerId: number, settingsOpen = false): Front
     busy,
     applying: apply.isPending,
     pending,
-    review,
+    impacts,
     errorKey,
     backendError,
     validationErrors,
@@ -297,15 +286,15 @@ export function useFrontPanel(controllerId: number, settingsOpen = false): Front
       idle.current = false;
       setConfiguration(next);
       setEditing(true);
-      setReview(null);
+      setImpacts(null);
       setErrorKey(null);
       setBackendError(null);
       setValidationErrors([]);
     },
     discard: () => discard.mutateAsync(),
     apply: () => apply.mutate(false),
-    confirmApply: () => apply.mutate(true),
-    cancelReview: () => setReview(null),
+    applyAnyway: () => apply.mutate(true),
+    cancelApply: () => setImpacts(null),
     release: () => release.mutate(),
   };
 }

@@ -1,325 +1,154 @@
-// Covers the revision history tab.
-// FEATURE: WAGO controller history keeps rejection details, acknowledgement and rollback protections.
-// These flows were once exercised through the removed configuration editor; the history tab is now their only entry.
+// Covers the history tab.
+// FEATURE: WAGO controller history lists the versions, says why one was rejected and restores into the editor.
 import { useTranslationState } from '@attraccess/plugins-frontend-ui';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { MemoryRouter, useLocation } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ControllerHistory } from '../src/front-panel/ControllerHistory';
 
-const api = vi.hoisted(() => ({
-  getDraft: vi.fn(),
-  list: vi.fn(),
-  preview: vi.fn(),
-  acknowledge: vi.fn(),
-  rollback: vi.fn(),
-}));
+const api = vi.hoisted(() => ({ list: vi.fn(), restore: vi.fn() }));
 vi.mock('../src/api/client', async (original) => ({
   ...(await original<typeof import('../src/api/client')>()),
-  getDraft: api.getDraft,
   listConfigurationRevisions: api.list,
-  previewConfigurationRevision: api.preview,
-  acknowledgeConfigurationRejection: api.acknowledge,
-  rollbackConfiguration: api.rollback,
+  restoreConfigurationRevision: api.restore,
 }));
 
 const channel = {
-  id: 'output',
-  physicalPointId: 'relay',
+  id: 'output2',
+  physicalPointId: 'relay2',
   profile: 'generic-digital-output',
   capabilities: ['output'],
   disconnectPolicy: { mode: 'hold' },
 };
-const second = { ...channel, id: 'output2', physicalPointId: 'relay2' };
-const oneChannel = {
+const snapshot = {
   version: 1,
-  physicalPoints: [{ id: 'relay', hardwareProfile: '751-9301', channel: 0 }],
+  physicalPoints: [{ id: 'relay2', hardwareProfile: '751-9301', channel: 1 }],
   logicalChannels: [channel],
 };
-const twoChannels = {
-  version: 1,
-  physicalPoints: [...oneChannel.physicalPoints, { id: 'relay2', hardwareProfile: '751-9301', channel: 1 }],
-  logicalChannels: [channel, second],
-};
-const names = { editor: { names: { output: 'Laser power', output2: 'Air assist' }, presets: [] } };
-const draft = {
-  controllerId: 1,
-  snapshot: JSON.stringify(oneChannel),
-  presetProvenance: JSON.stringify(names),
-  updatedAt: '2026-09-30T10:00:00.000Z',
-  reviewedHash: 'reviewed',
-};
+const draft = { controllerId: 1, snapshot: JSON.stringify(snapshot), presetProvenance: null, updatedAt: 'now' };
 const revision = (number: number, state: string, extra: Record<string, unknown> = {}) => ({
   revision: number,
   contentHash: `hash-${number}`,
   state,
+  active: false,
   rejectionErrors: null,
   publishedAt: '2026-09-30T10:00:00.000Z',
-  reportedAt: state === 'pending' ? null : '2026-09-30T10:01:00.000Z',
+  reportedAt: null,
   ...extra,
 });
-const rejectionErrors = JSON.stringify([
-  {
-    path: '$.logicalChannels[1]',
-    code: 'unsupported_capability',
-    message: 'The controller cannot drive this channel.',
-  },
-]);
-const previewOf = (number: number, extra: Record<string, unknown> = {}) => ({
-  draftHash: 'draft-hash',
-  revision: {
-    ...revision(number, 'applied'),
-    snapshot: JSON.stringify(twoChannels),
-    presetProvenance: draft.presetProvenance,
-  },
-  current: {
-    ...revision(3, 'applied'),
-    snapshot: JSON.stringify(oneChannel),
-    presetProvenance: draft.presetProvenance,
-  },
-  diff: [{ path: '$.logicalChannels[1]', previous: undefined, current: second }],
-  metadataDiff: [],
-  impacts: [],
-  ...extra,
+const rejected = revision(3, 'rejected', {
+  rejectionErrors: JSON.stringify([
+    { path: '$.logicalChannels[0]', code: 'unsupported_capability', message: 'The controller cannot drive this.' },
+  ]),
+  snapshot: JSON.stringify(snapshot),
+  presetProvenance: JSON.stringify({ editor: { names: { output2: 'Air assist' }, presets: [] } }),
 });
-const impact = {
-  channelId: 'output2',
-  message: 'Channel removed. Existing flow references may fail.',
-  references: [
-    { resourceId: 4, flowId: 6, flowName: 'Main flow', nodeId: 'node-1', nodeType: 'output.device.control' },
-  ],
-};
+const page = (revisions: object[], offset = 0) => ({ revisions, offset, limit: 20 });
 
 let client: QueryClient;
+function Path() {
+  return <output aria-label="path">{useLocation().pathname}</output>;
+}
 function renderHistory(deviceId = '1') {
   return render(
-    <QueryClientProvider client={client}>
-      <ControllerHistory deviceId={deviceId} />
-    </QueryClientProvider>,
+    <MemoryRouter initialEntries={['/devices/wago/1/history']}>
+      <QueryClientProvider client={client}>
+        <ControllerHistory deviceId={deviceId} />
+        <Path />
+      </QueryClientProvider>
+    </MemoryRouter>,
   );
 }
-const revisionSection = async (number: number) =>
-  within(await screen.findByRole('region', { name: `Revision ${number}` }));
+const restoreButton = (number: number) => screen.queryByRole('button', { name: `Restore version ${number}` });
 
 beforeEach(() => {
   vi.clearAllMocks();
   useTranslationState.getState().setLanguage('en');
   client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
-  api.getDraft.mockResolvedValue(draft);
-  api.list.mockResolvedValue({
-    revisions: [revision(3, 'applied'), revision(2, 'rejected', { rejectionErrors }), revision(1, 'applied')],
-    offset: 0,
-    limit: 20,
-  });
-  api.preview.mockImplementation(async (_id: number, number: number) => previewOf(number));
-  api.acknowledge.mockResolvedValue(revision(2, 'rejected', { rejectionAcknowledgedAt: '2026-09-30T10:02:00.000Z' }));
-  api.rollback.mockResolvedValue(revision(4, 'pending'));
+  api.list.mockResolvedValue(page([rejected, revision(2, 'applied', { active: true }), revision(1, 'applied')]));
+  api.restore.mockResolvedValue(draft);
 });
 afterEach(() => {
   cleanup();
   client.clear();
 });
 
-describe('revision history page', () => {
-  it('lists every revision with its state and the reasons the controller rejected one', async () => {
+describe('history page', () => {
+  it('lists the versions with their state and why the controller rejected one', async () => {
     renderHistory();
-    expect(await screen.findByText(/Revision 3 · Applied by controller/)).toBeTruthy();
-    expect(screen.getByText(/Revision 2 · Rejected by controller/)).toBeTruthy();
-    expect(screen.getByText(/Revision 1 · Applied by controller/)).toBeTruthy();
-    // The rejected path resolves to the channel's name from the saved draft, and the message stays literal.
-    expect(await (await revisionSection(2)).findByText(/The controller cannot drive this channel\./)).toBeTruthy();
-    expect((await revisionSection(2)).getByText(/Air assist/)).toBeTruthy();
-    expect((await revisionSection(3)).queryByText(/Acknowledge rejection/)).toBeNull();
+    expect(await screen.findByText('Version 3')).toBeTruthy();
+    expect(screen.getByText('Version 3').parentElement?.textContent).toBe('Version 3 · Rejected by the controller');
+    expect(screen.getByText('Version 2').parentElement?.textContent).toBe('Version 2 · Active');
+    expect(screen.getByText('Version 1').parentElement?.textContent).toBe('Version 1');
+    expect(screen.getByText(/Air assist: The controller cannot drive this\./)).toBeTruthy();
   });
 
-  it('shows a pending revision as not yet reported', async () => {
-    api.list.mockResolvedValue({ revisions: [revision(5, 'pending')], offset: 0, limit: 20 });
+  it('offers Restore for every version but the active one', async () => {
     renderHistory();
-    expect(await screen.findByText(/Revision 5 · Pending delivery/)).toBeTruthy();
-    expect(screen.getByText(/Reported: Not yet reported/)).toBeTruthy();
+    await screen.findByText('Version 3');
+    expect(restoreButton(3)).toBeTruthy();
+    expect(restoreButton(2)).toBeNull();
+    expect(restoreButton(1)).toBeTruthy();
   });
 
-  it('shows a readable message when no revision was published yet', async () => {
-    api.list.mockResolvedValue({ revisions: [], offset: 0, limit: 20 });
+  it('loads a restored version into the editor', async () => {
     renderHistory();
-    expect(await screen.findByText('No published revisions.')).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Newer revisions' }).hasAttribute('disabled')).toBe(true);
-    expect(screen.getByRole('button', { name: 'Older revisions' }).hasAttribute('disabled')).toBe(true);
+    await screen.findByText('Version 1');
+    fireEvent.click(restoreButton(1) as HTMLElement);
+    await waitFor(() =>
+      expect(screen.getByRole('status', { name: 'path' }).textContent).toBe('/devices/wago/1/configuration'),
+    );
+    expect(api.restore).toHaveBeenCalledWith(1, 1);
+    expect(client.getQueryData(['wago', 'configuration-draft', 1])).toEqual(draft);
+  });
+
+  it('says why restoring failed and stays on the history', async () => {
+    api.restore.mockRejectedValue(new Error('Revision 1 is gone'));
+    renderHistory();
+    await screen.findByText('Version 1');
+    fireEvent.click(restoreButton(1) as HTMLElement);
+    expect(await screen.findByText('Revision 1 is gone')).toBeTruthy();
+    expect(screen.getByRole('status', { name: 'path' }).textContent).toBe('/devices/wago/1/history');
+  });
+
+  it('shows a readable message when nothing was applied yet', async () => {
+    api.list.mockResolvedValue(page([]));
+    renderHistory();
+    expect(await screen.findByText('No versions yet.')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Older versions' })).toBeNull();
   });
 
   it('shows the load error instead of a blank list', async () => {
     api.list.mockRejectedValue(new Error('Controller unreachable'));
     renderHistory();
-    expect((await screen.findByRole('alert')).textContent).toContain('Could not load history: Controller unreachable');
+    expect(await screen.findByText(/Controller unreachable/)).toBeTruthy();
   });
 
-  it('pages through the revision list twenty at a time', async () => {
-    const page = (from: number, count: number) =>
+  it('pages through the versions twenty at a time', async () => {
+    const versions = (from: number, count: number) =>
       Array.from({ length: count }, (_, index) => revision(from - index, 'applied'));
     api.list.mockImplementation(async (_id: number, offset: number) =>
-      offset === 0 ? { revisions: page(25, 20), offset, limit: 20 } : { revisions: page(5, 5), offset, limit: 20 },
+      page(offset === 0 ? versions(25, 20) : versions(5, 5), offset),
     );
     renderHistory();
-    expect(await screen.findByText(/Revision 25 · Applied/)).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: 'Older revisions' }));
-    expect(await screen.findByText(/Revision 5 · Applied/)).toBeTruthy();
+    expect(await screen.findByText('Version 25')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Older versions' }));
+    expect(await screen.findByText('Version 5')).toBeTruthy();
     expect(api.list).toHaveBeenLastCalledWith(1, 20);
-    expect(screen.getByRole('button', { name: 'Older revisions' }).hasAttribute('disabled')).toBe(true);
-    fireEvent.click(screen.getByRole('button', { name: 'Newer revisions' }));
-    expect(await screen.findByText(/Revision 25 · Applied/)).toBeTruthy();
-    expect(api.list).toHaveBeenLastCalledWith(1, 0);
-  });
-
-  it('acknowledges a rejection once and then shows who acknowledged it', async () => {
-    api.acknowledge.mockImplementation(async () => {
-      // The page must reload the list itself after a successful acknowledgement.
-      api.list.mockResolvedValue({
-        revisions: [
-          revision(2, 'rejected', {
-            rejectionErrors,
-            rejectionAcknowledgedAt: '2026-09-30T10:02:00.000Z',
-            rejectionAcknowledgedBy: 7,
-          }),
-        ],
-        offset: 0,
-        limit: 20,
-      });
-      return revision(2, 'rejected', { rejectionAcknowledgedAt: '2026-09-30T10:02:00.000Z' });
-    });
-    renderHistory();
-    fireEvent.click(await screen.findByRole('button', { name: 'Acknowledge rejection of revision 2' }));
-    await waitFor(() => expect(api.acknowledge).toHaveBeenCalledWith(1, 2, 'hash-2', '2026-09-30T10:01:00.000Z'));
-    expect(await screen.findByText('Rejection acknowledged by user 7.')).toBeTruthy();
-    expect(screen.queryByRole('button', { name: 'Acknowledge rejection of revision 2' })).toBeNull();
-  });
-
-  it('reports a failed acknowledgement without losing the list', async () => {
-    api.acknowledge.mockRejectedValue(new Error('The report changed'));
-    renderHistory();
-    fireEvent.click(await screen.findByRole('button', { name: 'Acknowledge rejection of revision 2' }));
-    expect((await screen.findByRole('alert')).textContent).toBe('The report changed');
-    expect(screen.getByText(/Revision 3 · Applied by controller/)).toBeTruthy();
-  });
-
-  it('falls back to a generic message when a failure carries no text', async () => {
-    api.acknowledge.mockRejectedValue('boom');
-    renderHistory();
-    fireEvent.click(await screen.findByRole('button', { name: 'Acknowledge rejection of revision 2' }));
-    expect((await screen.findByRole('alert')).textContent).toBe('Configuration operation failed.');
+    expect(screen.getByRole('button', { name: 'Older versions' }).hasAttribute('disabled')).toBe(true);
+    fireEvent.click(screen.getByRole('button', { name: 'Newer versions' }));
+    expect(await screen.findByText('Version 25')).toBeTruthy();
   });
 
   it('says when the rejection details cannot be read', async () => {
-    api.list.mockResolvedValue({
-      revisions: [revision(2, 'rejected', { rejectionErrors: '{"not":"a list"}' })],
-      offset: 0,
-      limit: 20,
-    });
+    api.list.mockResolvedValue(page([{ ...rejected, rejectionErrors: '{"not":"a list"}' }]));
     renderHistory();
-    expect(await screen.findByText('Controller rejection details could not be read.')).toBeTruthy();
-  });
-
-  it('says when the rejected revision cannot be loaded for its details', async () => {
-    api.preview.mockRejectedValue(new Error('gone'));
-    renderHistory();
-    expect(await screen.findByText('Could not load rejected field details: gone')).toBeTruthy();
+    expect(await screen.findByText(/could not be read/)).toBeTruthy();
   });
 
   it('rejects an invalid controller id', async () => {
     renderHistory('0');
     expect((await screen.findByRole('alert')).textContent).toBe('Invalid controller.');
-  });
-});
-
-describe('rollback from the history tab', () => {
-  it('previews what changes and leaves everything untouched when cancelled', async () => {
-    renderHistory();
-    fireEvent.click(await (await revisionSection(1)).findByRole('button', { name: 'Preview rollback to revision 1' }));
-    expect(await screen.findByText('Restore revision 1 as a new revision')).toBeTruthy();
-    expect(api.preview).toHaveBeenCalledWith(1, 1);
-    fireEvent.click(screen.getByRole('button', { name: 'Cancel rollback' }));
-    await waitFor(() => expect(screen.queryByText('Restore revision 1 as a new revision')).toBeNull());
-    expect(api.rollback).not.toHaveBeenCalled();
-  });
-
-  it('publishes a rollback without an impact acknowledgement when no flow references the change', async () => {
-    renderHistory();
-    fireEvent.click(await (await revisionSection(1)).findByRole('button', { name: 'Preview rollback to revision 1' }));
-    fireEvent.click(await screen.findByRole('button', { name: 'Publish rollback as new revision' }));
-    await waitFor(() => expect(api.rollback).toHaveBeenCalledWith(1, 1, false, 'hash-1', 'hash-3', 'draft-hash'));
-    await waitFor(() => expect(screen.queryByText('Restore revision 1 as a new revision')).toBeNull());
-    // The saved draft is read again so the front panel shows the restored configuration.
-    await waitFor(() => expect(api.getDraft.mock.calls.length).toBeGreaterThan(1));
-  });
-
-  it('requires the impact acknowledgement before publishing a rollback that breaks flow references', async () => {
-    api.preview.mockResolvedValue(previewOf(1, { impacts: [impact] }));
-    renderHistory();
-    fireEvent.click(await (await revisionSection(1)).findByRole('button', { name: 'Preview rollback to revision 1' }));
-    expect(await screen.findByText(/Air assist: Channel removed/)).toBeTruthy();
-    expect(screen.getByText(/Resource 4, flow "Main flow", node node-1 \(output\.device\.control\)/)).toBeTruthy();
-    const publish = screen.getByRole('button', { name: 'Publish rollback as new revision' });
-    expect(publish.hasAttribute('disabled')).toBe(true);
-    fireEvent.click(screen.getByRole('checkbox', { name: /I checked the affected channel references/ }));
-    await waitFor(() => expect(publish.hasAttribute('disabled')).toBe(false));
-    fireEvent.click(publish);
-    await waitFor(() => expect(api.rollback).toHaveBeenCalledWith(1, 1, true, 'hash-1', 'hash-3', 'draft-hash'));
-  });
-
-  it('blocks a rollback the server would refuse and lists the fields to fix', async () => {
-    api.preview.mockResolvedValue(
-      previewOf(1, {
-        errors: [
-          {
-            path: '$.logicalChannels[1]',
-            code: 'unsupported_capability',
-            message: 'The controller cannot drive this channel.',
-          },
-        ],
-      }),
-    );
-    renderHistory();
-    fireEvent.click(await (await revisionSection(1)).findByRole('button', { name: 'Preview rollback to revision 1' }));
-    const title = await screen.findByText(
-      'This revision cannot be published again. Fix these fields in a new draft instead.',
-    );
-    const alert = within(title.parentElement as HTMLElement);
-    // The field is named after the channel, never by its raw JSON path.
-    expect(alert.getByText(/Air assist/)).toBeTruthy();
-    expect(alert.getByText(/The controller cannot drive this channel\./)).toBeTruthy();
-    expect(alert.queryByText(/\$\.logicalChannels/)).toBeNull();
-    const publish = screen.getByRole('button', { name: 'Publish rollback as new revision' });
-    expect(publish.hasAttribute('disabled')).toBe(true);
-    fireEvent.click(publish);
-    // Let a mutation that might have started reach its request before checking that none did.
-    await new Promise((resolve) => setTimeout(resolve, 0));
-    expect(api.rollback).not.toHaveBeenCalled();
-  });
-
-  it('shows why a rollback failed and still refreshes the draft', async () => {
-    api.rollback.mockRejectedValue(
-      new Error('configuration changed since rollback preview; preview and confirm again'),
-    );
-    renderHistory();
-    fireEvent.click(await (await revisionSection(1)).findByRole('button', { name: 'Preview rollback to revision 1' }));
-    fireEvent.click(await screen.findByRole('button', { name: 'Publish rollback as new revision' }));
-    await waitFor(() => expect(api.rollback).toHaveBeenCalled());
-    const alert = await screen.findByText('configuration changed since rollback preview; preview and confirm again');
-    expect(alert.getAttribute('role')).toBe('alert');
-    expect(screen.queryByText('Restore revision 1 as a new revision')).toBeNull();
-    await waitFor(() => expect(api.getDraft.mock.calls.length).toBeGreaterThan(1));
-    // The server's reason is translated like the front panel's backend messages.
-    act(() => useTranslationState.getState().setLanguage('de'));
-    expect((await screen.findByText(/Die Konfiguration wurde seit der Vorschau/)).getAttribute('role')).toBe('alert');
-  });
-
-  it('reports a failed preview without opening the review', async () => {
-    api.preview.mockImplementation(async (_id: number, number: number) => {
-      if (number === 1) throw new Error('Revision 1 is gone');
-      return previewOf(number);
-    });
-    renderHistory();
-    fireEvent.click(await (await revisionSection(1)).findByRole('button', { name: 'Preview rollback to revision 1' }));
-    expect((await screen.findByText('Revision 1 is gone')).getAttribute('role')).toBe('alert');
-    expect(screen.queryByText('Restore revision 1 as a new revision')).toBeNull();
   });
 });

@@ -10,7 +10,7 @@ import { DeviceSettings } from './settings/DeviceSettings';
 import { BusSettings } from './settings/BusSettings';
 import { TerminalSettings } from './settings/TerminalSettings';
 import { AddDeviceButton } from './working-copy/AddDeviceButton';
-import { ApplyReviewDialog } from './working-copy/ApplyReviewDialog';
+import { FlowImpactDialog } from './working-copy/FlowImpactDialog';
 import { FrontPanelStatusAlerts } from './working-copy/FrontPanelStatusAlerts';
 import { ManualOverrideAlert } from './working-copy/ManualOverrideAlert';
 import { UnappliedChangesAlert } from './working-copy/UnappliedChangesAlert';
@@ -28,10 +28,13 @@ interface FrontPanelProps {
 
 /** The live panel of one controller; the device page around it supplies the title and the navigation. */
 export function FrontPanel({ controllerId }: FrontPanelProps) {
-  const { t, tBackendMessage } = useWagoTranslations();
+  const { t, tExists } = useWagoTranslations();
   const [selection, setSelection] = useState<Selection | null>(null);
   const panel = useFrontPanel(controllerId, selection !== null);
   const model = useControllerModel(controllerId, panel.diagnostics.data);
+  /** Only the history has the text of the other reasons, with the names of the rejected version. */
+  const rejectionReason = ({ code }: { code: string }) =>
+    t(tExists(`panel.rejectionReason.${code}`) ? `panel.rejectionReason.${code}` : 'panel.rejectionInHistory');
   const closeSettings = () => setSelection(null);
   const device =
     selection?.kind === 'device'
@@ -55,9 +58,7 @@ export function FrontPanel({ controllerId }: FrontPanelProps) {
       {panel.pending && <StatusAlert status="accent" title={t('panel.applying')} />}
       {panel.diagnostics.data?.configuration.rejected && (
         <StatusAlert status="danger" title={t('panel.rejected')}>
-          {panel.diagnostics.data.configuration.rejectionErrors
-            .map((error) => `${error.path}: ${tBackendMessage(error.code)}`)
-            .join(', ')}
+          {[...new Set(panel.diagnostics.data.configuration.rejectionErrors.map(rejectionReason))].join(' ')}
         </StatusAlert>
       )}
       <ManualOverrideAlert manualCount={manualCount} panel={panel} />
@@ -115,7 +116,7 @@ export function FrontPanel({ controllerId }: FrontPanelProps) {
           )}
         </>
       )}
-      <ApplyReviewDialog panel={panel} model={model} />
+      <FlowImpactDialog panel={panel} model={model} />
     </section>
   );
 }

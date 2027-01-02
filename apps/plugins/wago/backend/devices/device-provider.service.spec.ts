@@ -237,23 +237,6 @@ describe('WagoDeviceProvider', () => {
       },
       health: { state: 'stale', reason: 'stale' },
     },
-    {
-      name: 'while its runtime is not confirmed',
-      prepare: async () => {
-        await rig.controller.state();
-        rig.wago.blockRuntime(1);
-      },
-      health: { state: 'unknown', reason: 'runtime_check', since: null },
-    },
-    {
-      name: 'when it is gone and not confirmed',
-      prepare: async () => {
-        await rig.controller.state();
-        await rig.controller.lastWill();
-        rig.wago.blockRuntime(1);
-      },
-      health: { state: 'unreachable' },
-    },
   ])('reports the health $name', async ({ prepare, health }) => {
     await start();
     await prepare();
@@ -321,17 +304,6 @@ describe('WagoDeviceProvider', () => {
         data: { code: 'device_write_failed', message: 'The output could not be written.' },
       });
       expect(event.id).toBe(`${event.data.streamId}:${event.data.sequence}`);
-    });
-
-    it('keeps a fault to itself while the runtime is not confirmed', async () => {
-      await start();
-      await heard();
-      const { observer } = observe();
-      await settle();
-      rig.wago.blockRuntime(1);
-      await rig.controller.fault('lamp', 'device_write_failed');
-      expect(observer.event).not.toHaveBeenCalled();
-      expect(observer.interrupted.mock.calls).toEqual([['runtime_check']]);
     });
 
     it('tells of a new configuration, and of the removal of the controller', async () => {

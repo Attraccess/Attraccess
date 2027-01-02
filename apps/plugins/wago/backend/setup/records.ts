@@ -1,8 +1,7 @@
 /** The stored setups: what of a row the API shows, and the lookups several parts of the setup need. */
 import type { PluginContext } from '@attraccess/plugins-backend-sdk';
 import { SETUP_STEPS, type SetupFailure, type SetupStep, type SetupView } from '../../shared/setup';
-import type { WagoManagedRuntimeService } from '../runtime/managed/service';
-import type { Credentials } from '../runtime/managed/contracts';
+import type { WagoAccessService } from '../access/access';
 import type { WagoCommissioningSessionRow, WagoManagedAccessRow, WagoStorage } from '../storage';
 import { isPlaceholderHostKey } from '../ssh/host-identity';
 import type { LoginCandidates } from './login';
@@ -73,27 +72,15 @@ export function setupKeyOf(context: PluginContext, row: WagoCommissioningSession
   }
 }
 
-export function retainedCredentials(context: PluginContext, row: WagoManagedAccessRow): Credentials | null {
-  try {
-    return JSON.parse(context.secrets.decrypt(row.encryptedCredentials)) as Credentials;
-  } catch {
-    return null;
-  }
-}
-
 /** The login candidates Attraccess has of its own for a controller with this host key. */
 export async function ownLogins(
-  context: PluginContext,
+  access: WagoAccessService,
   storage: WagoStorage,
   identity: ControllerIdentity,
 ): Promise<Pick<LoginCandidates, 'retained'> & { hardwareId: string | null }> {
   for (const row of await retainedAccess(storage, identity)) {
-    const credentials = retainedCredentials(context, row);
-    if (credentials)
-      return {
-        retained: { row, recoveryPassword: credentials.recoveryPassword },
-        hardwareId: credentials.hardwareId,
-      };
+    const secrets = access.secrets(row);
+    if (secrets) return { retained: { row }, hardwareId: secrets.hardwareId };
   }
   return { retained: null, hardwareId: null };
 }
@@ -101,5 +88,5 @@ export async function ownLogins(
 export type SetupServices = {
   context: PluginContext;
   storage: WagoStorage;
-  managed: WagoManagedRuntimeService;
+  access: WagoAccessService;
 };

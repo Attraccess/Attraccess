@@ -3,7 +3,7 @@
 > [!NOTE]
 > Nur verfügbar, wenn das Plugin **WAGO** installiert ist. Siehe [Plugins installieren](plugins/installing-plugins.md).
 
-Dieser Vertrag umfasst Kodierung und Parsing der Payloads. Er implementiert weder Modbus-Erfassung noch Registerzuordnungen, Polling oder Geräteprofile. ATT-1059 verantwortet diese Arbeit; ATT-978 verantwortet die Ablauffilterung und die Aktualität zwischengespeicherter Zustände.
+Dieser Vertrag umfasst Kodierung und Parsing der Payloads. Er implementiert weder Modbus-Erfassung noch Registerzuordnungen, Polling oder Geräteprofile.
 
 ## Messwerte
 
@@ -45,9 +45,9 @@ Messwerte werden nicht beibehalten (siehe [Identität und Sequenzierung](#identi
 
 Persistierte v1-Konfigurationen behalten ihre vorhandene physikalische Einheit, Skalierung, Offset, Revision und ihren Inhalts-Hash. Der Start der Laufzeit verwendet dieselbe Umrechnung wie neu veröffentlichte Konfigurationen, einschließlich des Ausweichfalls auf ganze Einheiten bei Überlauf; ein Umschreiben von Datenbank oder Schnappschüssen ist nicht nötig. Fehlende Messwerttransformationen behalten den bestehenden Standard Prozent/1/0. Ungültige persistierte Einheiten, Transformationen und Messwerte führen beim Abtasten zu einem Fehler, ohne dass ein Messwert veröffentlicht wird. Werte, die weder in exakte ganzzahlige Milli-Einheiten noch in den sicheren Ausweichfall ganzer Einheiten passen, schlagen ausdrücklich fehl.
 
-Wire-Consumer müssen zusammen mit diesem Vertrag ausgerollt werden: Ausdrückliche Werte in ampere/volt/watt/watt-hour/percent sind ganze physikalische Einheiten, niemals Milli-Einheiten. Der Parser lässt alle zehn ausdrücklichen Einheiten mit Werten als sichere Ganzzahlen zu; fehlende Arten und fehlende Stream-IDs bleiben ungültig. Das kanonische Zeitstempelfeld ist `timestamp`, passend zu ATT-978 / PR1790; `sourceTimestamp` allein wird abgelehnt. Er wird unmittelbar nach dem Abschluss jedes Adapter-Lesens erfasst, vor der Transformation und der Veröffentlichung (UTC ISO 8601 mit Millisekunden, `YYYY-MM-DDTHH:mm:ss.sssZ`). Das ist die Abschlusszeit der Erfassung in der Laufzeit, nicht die Startzeit des Lesens, nicht der Empfangszeitpunkt im Backend und nicht ein geräteinterner Zeitstempel. Die Aktualitätsbehandlung im Backend bleibt Aufgabe von ATT-978.
+Wire-Consumer müssen zusammen mit diesem Vertrag ausgerollt werden: Ausdrückliche Werte in ampere/volt/watt/watt-hour/percent sind ganze physikalische Einheiten, niemals Milli-Einheiten. Der Parser lässt alle zehn ausdrücklichen Einheiten mit Werten als sichere Ganzzahlen zu; fehlende Arten und fehlende Stream-IDs bleiben ungültig. Das kanonische Zeitstempelfeld ist `timestamp`; `sourceTimestamp` allein wird abgelehnt. Er wird unmittelbar nach dem Abschluss jedes Adapter-Lesens erfasst, vor der Transformation und der Veröffentlichung (UTC ISO 8601 mit Millisekunden, `YYYY-MM-DDTHH:mm:ss.sssZ`). Das ist die Abschlusszeit der Erfassung in der Laufzeit, nicht die Startzeit des Lesens, nicht der Empfangszeitpunkt im Backend und nicht ein geräteinterner Zeitstempel.
 
-Zustandsnachrichten behalten ihre erforderliche boolesche Map `outputs` und enthalten optional eine boolesche Map `inputs` für ATT-1056. Ausgelassene `inputs` bleiben abwesend; gelieferte Maps (auch eine leere Map) bleiben erhalten. Null, Arrays, Skalare und nichtboolesche Einträge werden abgelehnt.
+Zustandsnachrichten behalten ihre erforderliche boolesche Map `outputs` und enthalten optional eine boolesche Map `inputs`. Ausgelassene `inputs` bleiben abwesend; gelieferte Maps (auch eine leere Map) bleiben erhalten. Null, Arrays, Skalare und nichtboolesche Einträge werden abgelehnt.
 
 ## Identität und Sequenzierung
 
@@ -55,7 +55,7 @@ Zustands-, Messwert-, Fehler- und Bestätigungsnachrichten tragen alle `timestam
 
 Jede Topic-Kategorie hat einen eigenen Zähler als positive sichere Ganzzahl, der bei 1 beginnt. Messwerte teilen sich einen Zähler über alle Kanäle. Der Ordnungsschlüssel des Consumers ist `(controller, category, streamId)`, niemals Controller allein oder Kanal allein. Verschachtelte Kategorien können keine künstlichen Lücken erzeugen. Eine fehlgeschlagene Veröffentlichung kann eine Sequenznummer verbrauchen; eine tatsächliche Zustellungslücke bleibt beobachtbar. Der Zustand wird beibehalten; Messwerte, Fehler und Bestätigungen nicht. Discovery, Heartbeat und Konfigurationsmeldung behalten ihre jeweils eigenen bestehenden Verträge.
 
-Wechselt der Stream, müssen Consumer den zwischengespeicherten Zustand des alten Streams ungültig machen und den neuen Stream getrennt verfolgen. Die Zeitstempelreihenfolge ersetzt nicht die Stream-Identität. ATT-978 integriert diesen Parser und verantwortet die Richtlinie für Duplikate, Lücken und Aktualität.
+Wechselt der Stream, müssen Consumer den zwischengespeicherten Zustand des alten Streams ungültig machen und den neuen Stream getrennt verfolgen. Die Zeitstempelreihenfolge ersetzt nicht die Stream-Identität.
 
 ## Fehler und Validierung
 

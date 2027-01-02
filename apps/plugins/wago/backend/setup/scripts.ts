@@ -4,11 +4,13 @@
  * ever shown or logged.
  */
 import { wagoCc100IdentityRead } from '../host/firmware-identity';
-import { managedAccountPreflight } from '../runtime/managed/provisioning/provision';
+import { FACTORY_PASSWORD, KEY_COMMENT } from '../access/access';
 import { runtimeBundleStagingCapacityPreflightScript } from '../runtime/install';
 import { runtimeRemovalScript } from '../runtime/decommission';
 import { hostKeyReloadScript } from '../ssh/host-key-replacement';
 import { shellQuote } from '../ssh/quote';
+import resetShell from '../scripts/reset.sh';
+import { fillShell } from '../shell-template';
 
 const PATH = 'PATH=/usr/sbin:/usr/bin:/sbin:/bin\nexport PATH\n';
 const fail = 'fail() { echo "WAGO_SETUP_FAIL=$1" >&2; exit 1; }';
@@ -53,6 +55,10 @@ checked=$?
 set -e
 test "$checked" = 0 || fail ${code}`;
 
+/** What securing SSH access at the end of a setup needs. */
+export const SSH_ACCESS_PREFLIGHT = `command -v passwd
+test -f /etc/dropbear/dropbear.conf`;
+
 /** Read-only checks on an untouched controller: identity, rights, tools, storage and the MQTT server. */
 export function precheckScript(bundleBytes: number, broker: BrokerTarget, now = Date.now()): string {
   return `set -eu
@@ -66,8 +72,8 @@ for tool in /etc/config-tools/config_runtime /etc/config-tools/config_docker /et
   test -x "$tool" || fail controller-tools
 done
 test -f /etc/specific/rtsversion || fail controller-tools
-${requireAll(managedAccountPreflight, 'controller-tools')}
-( ${runtimeBundleStagingCapacityPreflightScript(bundleBytes, '', true)}
+${requireAll(SSH_ACCESS_PREFLIGHT, 'controller-tools')}
+( ${runtimeBundleStagingCapacityPreflightScript(bundleBytes)}
 ) >&2
 # The firmware's Docker does not start from an SD card; the preparation would only find out after the erase.
 if ! test -e /etc/rc.d/S99_docker || ! timeout -k 5 45 docker info >/dev/null 2>&1; then
@@ -79,12 +85,12 @@ ${brokerCheck(broker, now)}
 }
 
 /** Marks the key so that a later attempt replaces it and the last step removes it. */
-const KEY_COMMENT = 'attraccess-setup';
+const SETUP_KEY_COMMENT = 'attraccess-setup';
 const ROOT_KEYS = `home=$(awk -F: '$1 == "root" { print $6; exit }' /etc/passwd)
 test -n "$home" && test -d "$home" || fail login-rights
 keys="$home/.ssh/authorized_keys"`;
 const DROP_KEY = `if test -f "$keys"; then
-  sed '/ ${KEY_COMMENT}$/d' "$keys" > "$keys.next"
+  sed '/ ${SETUP_KEY_COMMENT}$/d' "$keys" > "$keys.next"
   chmod 0600 "$keys.next"
   mv "$keys.next" "$keys"
 fi`;
@@ -100,7 +106,7 @@ chmod 0700 "$home/.ssh"
 ${DROP_KEY}
 # A last key without a line break would otherwise become one line with this one, and be removed with it.
 if test -s "$keys" && test -n "$(tail -c 1 "$keys")"; then printf '\\n' >> "$keys"; fi
-printf '%s ${KEY_COMMENT}\\n' ${shellQuote(publicKey)} >> "$keys"
+printf '%s ${SETUP_KEY_COMMENT}\\n' ${shellQuote(publicKey)} >> "$keys"
 chmod 0600 "$keys"
 sync
 `;
@@ -121,48 +127,23 @@ export const SSH_RESTARTS = 'SSH_RESTARTS';
 
 /**
  * Brings a controller to the known state whatever an earlier attempt, another server or an older Attraccess left: no
- * managed account, no runtime, no journals. Runs as root over an open login, which it keeps.
+ * added account or key, password login on, no runtime, no journals. Runs as root over an open login, which it keeps
+ * until the SSH service restarts at the very end. `release` gives the controller back with the factory login.
  */
-export function resetScript(): string {
-  return `set -eu
-umask 077
-${PATH}${fail}
-base=/etc/attraccess-wago-management
-if test -d "$base" && test ! -L "$base"; then
-  if test -f "$base/dropbear.previous" && test ! -L "$base/dropbear.previous" &&
-    test "$(sha256sum < "$base/dropbear.previous")" != "$(sha256sum < /etc/init.d/dropbear)"; then
-    touch "$base/dropbear.reload"
-    cp "$base/dropbear.previous" /etc/init.d/dropbear.next
-    chmod 0755 /etc/init.d/dropbear.next
-    mv /etc/init.d/dropbear.next /etc/init.d/dropbear
-  fi
-  rm -f /etc/rc.d/S01_attraccess_recovery /etc/rc.d/S99_zy_attraccess_recovery /etc/sudoers.d/attraccess-wago /usr/sbin/attraccess-wago-management
-  if test -f "$base/owned-account"; then
-    if id attraccess >/dev/null 2>&1; then
-      if command -v userdel >/dev/null; then userdel -f attraccess || :; else deluser attraccess; fi
-    fi
-    if grep -q '^attraccess:' /etc/group; then
-      if command -v groupdel >/dev/null; then groupdel attraccess || :; else delgroup attraccess; fi
-    fi
-    rm -rf /home/attraccess
-  fi
-fi
-if command -v docker >/dev/null && ! timeout -k 5 45 docker info >/dev/null 2>&1; then
-  timeout -k 5 90 /etc/config-tools/config_docker activate >/dev/null 2>&1 || :
-fi
-(
-${runtimeRemovalScript()}
-) >/dev/null
-# Last, because the restart ends this session, and a repeated run must still find that it is needed.
-if test -e "$base/dropbear.reload"; then
-  rm -rf "$base"
-  sync
-${hostKeyReloadScript()}  printf '${SSH_RESTARTS}\\n'
-  exit 0
-fi
-rm -rf "$base"
-sync
-`;
+export function resetScript({ release = false } = {}): string {
+  return fillShell(resetShell, {
+    PATH: PATH,
+    FAIL: fail,
+    REMOVAL: runtimeRemovalScript(),
+    ROOT_KEYS: ROOT_KEYS,
+    KEY_COMMENT: KEY_COMMENT,
+    RELEASE_KEY: release ? ` -e '/ ${SETUP_KEY_COMMENT}$/d'` : '',
+    RELEASE_PASSWORD: release
+      ? `printf '%s\\n%s\\n' ${shellQuote(FACTORY_PASSWORD)} ${shellQuote(FACTORY_PASSWORD)} | passwd root >/dev/null 2>&1\n`
+      : '',
+    HOST_KEY_RELOAD: hostKeyReloadScript(),
+    SSH_RESTARTS,
+  });
 }
 
 /** Makes the RUN LED blink for a while and then restores what it showed. Exits 3 when it cannot be driven. */
@@ -182,5 +163,13 @@ while test "$count" -lt ${Math.ceil(seconds / 2)}; do
   printf 0 > "$green/brightness"; sleep 1
   count=$((count + 1))
 done
+`;
+}
+
+/** Sets the factory root password, so that the next server can set the controller up. */
+export function stockRootPasswordScript(): string {
+  return `set -eu
+printf '%s\\n%s\\n' ${shellQuote(FACTORY_PASSWORD)} ${shellQuote(FACTORY_PASSWORD)} | passwd root >/dev/null 2>&1
+sync
 `;
 }

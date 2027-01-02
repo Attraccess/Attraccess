@@ -131,8 +131,8 @@ describe('MQTT transport admission', () => {
     const mqtt = client();
     const transport = new MqttTransport(mqtt as unknown as MqttClient, jest.fn());
     const listener = jest.fn();
-    await transport.subscribe('rotate', listener);
-    mqtt.emit('message', 'rotate', body(64 * 1024 + 1));
+    await transport.subscribe('any', listener);
+    mqtt.emit('message', 'any', body(64 * 1024 + 1));
     await flush();
     expect(listener).not.toHaveBeenCalled();
     expect(transport.dropCounts().oversized).toBe(1);

@@ -8,7 +8,7 @@ import { WAGO_PRESETS } from '../configuration/model';
  * subject types and detail fields declared here can ever reach the audit log.
  *
  * Details carry validated domain identifiers only — no names, values, snapshots
- * or error text (see wago-audit.ts for the emitting side).
+ * or error text (see index.ts and ../changes/records.ts for the emitting side).
  */
 
 const summaryFields = {
@@ -27,24 +27,8 @@ const controllerActions: PluginAuditActionPolicy[] = [
     action: 'wago.runtime_update',
     subjectTypes: ['wago.controller'],
     details: {
-      phase: {
-        type: 'string',
-        oneOf: [
-          'blocked',
-          'preparing',
-          'staging',
-          'activating',
-          'verifying',
-          'accepting',
-          'recovering',
-          'recovery_required',
-          'failed',
-          'current',
-        ],
-      },
-      imageId: { type: 'string', pattern: 'sha256:[a-f0-9]{64}' },
-      buildId: { type: 'string', pattern: '[a-f0-9]{40}' },
-      installerSha256: { type: 'string', pattern: '[a-f0-9]{64}' },
+      runtimeVersion: { type: 'string', maxLength: 64 },
+      previousRuntimeVersion: { type: 'string', maxLength: 64 },
       failure: {
         type: 'string',
         oneOf: [
@@ -63,6 +47,29 @@ const controllerActions: PluginAuditActionPolicy[] = [
           'readiness',
           'interrupted',
           'recovery',
+          'prepare',
+          'start-failed',
+          'not-reported',
+          'unconfirmed',
+        ],
+      },
+      // The fields below are no longer recorded; they keep older records readable.
+      imageId: { type: 'string', pattern: 'sha256:[a-f0-9]{64}' },
+      buildId: { type: 'string', pattern: '[a-f0-9]{40}' },
+      installerSha256: { type: 'string', pattern: '[a-f0-9]{64}' },
+      phase: {
+        type: 'string',
+        oneOf: [
+          'blocked',
+          'preparing',
+          'staging',
+          'activating',
+          'verifying',
+          'accepting',
+          'recovering',
+          'recovery_required',
+          'failed',
+          'current',
         ],
       },
     },
@@ -70,24 +77,30 @@ const controllerActions: PluginAuditActionPolicy[] = [
   { action: 'wago.claim', subjectTypes: ['wago.controller'] },
   { action: 'wago.unclaim', subjectTypes: ['wago.controller'] },
   { action: 'wago.forced_unclaim', subjectTypes: ['wago.controller'] },
+  // No longer recorded; keeps older records readable.
   {
     action: 'wago.manual_revocation_confirmed',
     subjectTypes: ['wago.controller'],
     details: { removal: { type: 'string', oneOf: ['cleanup', 'force'] } },
   },
+  // No longer recorded; keeps older records readable.
   { action: 'wago.credential_rotation', subjectTypes: ['wago.controller'] },
   { action: 'wago.network_change', subjectTypes: ['wago.controller'] },
+  // No longer recorded; keeps older records readable.
   { action: 'wago.network_credential_retirement', subjectTypes: ['wago.controller'] },
   // No longer recorded; keeps older records readable.
   { action: 'wago.manual_credential_fallback', subjectTypes: ['wago.controller'] },
   { action: 'wago.publication', subjectTypes: ['wago.controller'], details: { revision } },
   { action: 'wago.forced_publication', subjectTypes: ['wago.controller'], details: { revision } },
+  // No longer recorded; keeps older records readable.
   {
     action: 'wago.rollback',
     subjectTypes: ['wago.controller'],
     details: { sourceRevision: revision, revision },
   },
+  // No longer recorded; keeps older records readable.
   { action: 'wago.rejection_acknowledgement', subjectTypes: ['wago.controller'], details: { revision } },
+  // No longer recorded; keeps older records readable.
   {
     action: 'wago.preset_application',
     subjectTypes: ['wago.controller'],
@@ -97,6 +110,7 @@ const controllerActions: PluginAuditActionPolicy[] = [
       ...summaryFields,
     },
   },
+  // No longer recorded; keeps older records readable.
   {
     action: 'wago.preset_reapplication',
     subjectTypes: ['wago.controller'],

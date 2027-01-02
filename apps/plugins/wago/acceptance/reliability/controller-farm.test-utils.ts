@@ -7,9 +7,9 @@ import { connect, type MqttClient } from 'mqtt';
 import { createWriteStream } from 'node:fs';
 import { join } from 'node:path';
 import { MemoryDeviceAdapter } from '../../cc100-runtime/src/io/adapters';
-import { JsonStateStore, WagoRuntime, type DiscoveryClaim, type Transport } from '../../cc100-runtime/src/runtime';
+import { JsonStateStore, WagoRuntime, type Transport } from '../../cc100-runtime/src/runtime';
 import { MqttTransport } from '../../cc100-runtime/src/transport/mqtt';
-import { CREDENTIAL_EPOCH, hardwareId } from './plan';
+import { hardwareId } from './plan';
 
 export type FarmRequest =
   | { id: number; op: 'restart-runtime'; index: number }
@@ -53,7 +53,6 @@ class Controller {
   runtime!: WagoRuntime;
   transport!: MqttTransport;
   connected = false;
-  credentials?: DiscoveryClaim;
   private timers: NodeJS.Timeout[] = [];
   private starting = false;
   private started = false;
@@ -67,18 +66,6 @@ class Controller {
   async boot(): Promise<void> {
     this.started = false;
     const store = new JsonStateStore(join(directory, `${this.hardwareId}.json`));
-    const saved = await store.load();
-    // A claimed controller: it carries the registration epoch that credential rotation echoes back.
-    if (!saved.credentials)
-      await store.save({
-        ...saved,
-        credentials: {
-          username: `wago-controller-${this.hardwareId}`,
-          password: 'initial',
-          credentialEpoch: CREDENTIAL_EPOCH,
-        },
-      });
-    this.credentials = (await store.load()).credentials;
     // Nothing may be awaited from here until the 'connect' handler is installed: a CONNACK that arrives during an
     // await is missed, so the runtime would never start and the heartbeat timer would publish from an unloaded one.
     this.client = connect(url, {
@@ -130,12 +117,6 @@ class Controller {
       store,
       transport: recording,
       device: new MemoryDeviceAdapter(),
-      // The broker account stays the fixture user; the handoff, persistence and reconnect are real.
-      reconnectCredentials: async (next) => {
-        await this.runtime.setConnected(false);
-        this.credentials = next;
-        this.client.reconnect();
-      },
     });
     this.client.on('connect', () => {
       this.connected = true;
@@ -160,7 +141,6 @@ class Controller {
       await this.runtime.start();
       this.started = true;
       await this.runtime.setConnected(true);
-      if (this.credentials) await this.runtime.acknowledgeCredentialRotation(this.credentials);
     } catch (error) {
       // A failed subscribe is retried by the next connect, as the production entrypoint does.
       report(error);

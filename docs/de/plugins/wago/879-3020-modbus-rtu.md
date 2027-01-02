@@ -158,8 +158,8 @@ Regeln:
   nicht an.
 - Ein Downgrade wird nicht unterstützt, solange Kanäle deaktiviert sind. Eine Server- oder Laufzeitversion ohne
   `enabled`-Unterstützung lehnt eine gespeicherte Konfiguration mit `enabled: false` ab („persisted
-  configuration is invalid“). Veröffentlichen Sie vor einem Downgrade eine Revision mit allen aktivierten Kanälen, zum
-  Beispiel durch ein Rollback auf eine Revision von vor der Deaktivierung von Messwerten.
+  configuration is invalid“). Wenden Sie vor einem Downgrade eine Konfiguration mit allen aktivierten Kanälen an, zum
+  Beispiel, indem Sie bei einer Version von vor der Deaktivierung von Messwerten **Wiederherstellen** wählen und sie anwenden.
 
 ## Buszeit für zehn Messgeräte
 

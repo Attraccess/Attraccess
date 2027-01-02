@@ -6,7 +6,6 @@ import type {
 } from '@attraccess/plugins-backend-sdk';
 import { BadRequestException, UnauthorizedException } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
-import { WAGO_PRESETS } from '../configuration/model';
 
 export function positiveInteger(value: unknown): value is number {
   return Number.isSafeInteger(value) && (value as number) > 0;
@@ -30,16 +29,9 @@ export const WAGO_AUDIT_ACTIONS = [
   'claim',
   'unclaim',
   'forced_unclaim',
-  'manual_revocation_confirmed',
-  'credential_rotation',
   'network_change',
-  'network_credential_retirement',
   'publication',
   'forced_publication',
-  'rollback',
-  'rejection_acknowledgement',
-  'preset_application',
-  'preset_reapplication',
   'profile_creation',
   'profile_change',
   'manual_command',
@@ -61,14 +53,11 @@ export interface WagoAuditSummary {
 /** Projection is also enforced at runtime: TypeScript types alone do not redact JSON. */
 export function wagoAuditDetails(input: WagoAuditDetails): Record<string, string | number> {
   const details: Record<string, string | number> = {};
-  for (const key of ['revision', 'sourceRevision'] as const) {
-    if (positiveInteger(input[key])) details[key] = input[key];
-  }
+  if (positiveInteger(input.revision)) details.revision = input.revision;
   if (typeof input.profileId === 'string' && input.profileId.length <= 160 && input.profileId.trim())
     details.profileId = input.profileId;
   if (positiveInteger(input.profileVersion) && input.profileVersion <= 1_000_000)
     details.profileVersion = input.profileVersion;
-  if (WAGO_PRESETS.some((preset) => preset.id === input.presetId)) details.presetId = input.presetId;
   if (typeof input.channelId === 'string' && /^[a-zA-Z0-9_-]{1,64}$/.test(input.channelId))
     details.channelId = input.channelId;
   if (
@@ -77,7 +66,6 @@ export function wagoAuditDetails(input: WagoAuditDetails): Record<string, string
   )
     details.commandId = input.commandId;
   if (['set', 'pulse', 'release'].includes(input.operation)) details.operation = input.operation;
-  if (['cleanup', 'force'].includes(input.removal)) details.removal = input.removal;
   if (['dispatched', 'acknowledged', 'rejected', 'timeout', 'transport_failure'].includes(input.result))
     details.result = input.result;
   for (const side of ['before', 'after'] as const) {
@@ -91,14 +79,11 @@ export function wagoAuditDetails(input: WagoAuditDetails): Record<string, string
 
 export interface WagoAuditDetails {
   revision?: number;
-  sourceRevision?: number;
   profileId?: string;
   profileVersion?: number;
-  presetId?: (typeof WAGO_PRESETS)[number]['id'];
   channelId?: string;
   commandId?: string;
   operation?: 'set' | 'pulse' | 'release';
-  removal?: 'cleanup' | 'force';
   result?: 'dispatched' | 'acknowledged' | 'rejected' | 'timeout' | 'transport_failure';
   before?: WagoAuditSummary;
   after?: WagoAuditSummary;
@@ -119,13 +104,6 @@ export interface WagoManualCommandAuditResult {
   result: NonNullable<WagoAuditDetails['result']>;
 }
 
-export interface WagoPresetAuditResult {
-  presetId: NonNullable<WagoAuditDetails['presetId']>;
-  channelId: string;
-  before: WagoAuditSummary;
-  after: WagoAuditSummary;
-}
-
 export interface WagoProfileAuditResult {
   /** Validated domain identity: trim-nonempty, at most 160 UTF-16 code units; preserved verbatim. */
   profileId: string;
@@ -133,11 +111,6 @@ export interface WagoProfileAuditResult {
   profileVersion: number;
   before: WagoAuditSummary;
   after: WagoAuditSummary;
-}
-
-/** Integration return contracts for operations implemented by other owners. */
-export interface WagoRevisionAuditResult {
-  revision: number;
 }
 
 /** A lifecycle belongs to one authenticated administration operation, not a telemetry report. */

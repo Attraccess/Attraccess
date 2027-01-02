@@ -1,20 +1,7 @@
-import { applyPreset, validateSnapshot, WAGO_PRESETS, type WagoConfigurationSnapshot } from './model';
-import {
-  CHANNEL_DISABLED_IMPACT_CODE,
-  CHANNEL_DISABLED_IMPACT_MESSAGE,
-  configurationImpacts,
-  editorMetadata,
-  previewConfigurationPreset,
-  selectPresetChanges,
-  validateEditorSnapshot,
-} from './editor';
+import { validateSnapshot, type WagoConfigurationSnapshot } from './model';
+import { editorMetadata, validateEditorSnapshot } from './editor';
 import { availableDigitalTerminals, DIGITAL_TERMINALS, isEditableDigitalChannel } from './digital';
-import {
-  addDigitalChannel,
-  changeLabel,
-  emptyConfiguration,
-  readMetadata,
-} from '../../frontend/src/configuration/model';
+import { addDigitalChannel, emptyConfiguration, readMetadata } from '../../frontend/src/configuration/model';
 
 describe('visual configuration editing', () => {
   const base: WagoConfigurationSnapshot = {
@@ -34,74 +21,6 @@ describe('visual configuration editing', () => {
       },
     ],
   };
-  it.each(WAGO_PRESETS)('previews and copies the complete $name preset without changing its source', ({ id }) => {
-    const application = {
-      presetId: id,
-      channelId: 'output',
-      physicalPointId: id === 'generic-monitored-input' ? 'point-extra-in' : 'point-out',
-      guardChannelId: 'input',
-      feedbackChannelId: 'input',
-    };
-    const original = JSON.stringify(base);
-    const preview = previewConfigurationPreset(base, application);
-    expect(preview.errors).toEqual([]);
-    const copied = selectPresetChanges(
-      base,
-      application,
-      preview.diff.map((change) => change.path),
-      preview.draftHash,
-    );
-    expect(copied).toEqual(preview.snapshot);
-    expect(validateSnapshot(copied)).toEqual([]);
-    expect(JSON.stringify(base)).toBe(original);
-  });
-
-  it('rejects stale previews and unknown change paths', () => {
-    const application = { presetId: 'pulsed-lock-bank' as const, channelId: 'output', physicalPointId: 'point-out' };
-    const preview = previewConfigurationPreset(base, application);
-    expect(() => selectPresetChanges(base, application, [], 'old')).toThrow('draft changed');
-    expect(() => selectPresetChanges(base, application, ['__proto__.polluted'], preview.draftHash)).toThrow(
-      'unknown preset change',
-    );
-    expect(selectPresetChanges(base, application, [], preview.draftHash)).toEqual(base);
-  });
-
-  it('rejects partial preset selection that would break the contract', () => {
-    const output = applyPreset(base, {
-      presetId: 'generic-digital-output',
-      channelId: 'output',
-      physicalPointId: 'point-out',
-    });
-    const application = { presetId: 'pulsed-lock-bank' as const, channelId: 'output', physicalPointId: 'point-out' };
-    const preview = previewConfigurationPreset(output, application);
-    expect(() =>
-      selectPresetChanges(output, application, ['$.logicalChannels[1].capabilities[1]'], preview.draftHash),
-    ).toThrow('Pulsed behavior requires');
-  });
-
-  it('preserves unselected array removals when a preset removes capabilities', () => {
-    const output = applyPreset(base, {
-      presetId: 'pulsed-lock-bank',
-      channelId: 'output',
-      physicalPointId: 'point-out',
-    });
-    const application = {
-      presetId: 'generic-digital-output' as const,
-      channelId: 'output',
-      physicalPointId: 'point-out',
-    };
-    const preview = previewConfigurationPreset(output, application);
-    expect(selectPresetChanges(output, application, [], preview.draftHash)).toEqual(output);
-    expect(
-      selectPresetChanges(
-        output,
-        application,
-        preview.diff.map((change) => change.path),
-        preview.draftHash,
-      ),
-    ).toEqual(preview.snapshot);
-  });
-
   it('creates unique stable identities and keeps display names out of the runtime snapshot', () => {
     let sequence = 0;
     const nextId = () => String(++sequence);
@@ -116,62 +35,26 @@ describe('visual configuration editing', () => {
     expect(output.snapshot.logicalChannels[0].id).toBe(input.channel.id);
   });
 
-  it('labels preview changes with user names', () => {
-    expect(
-      changeLabel(
-        { path: '$.logicalChannels[0].disconnectPolicy.mode', previous: 'hold', current: 'immediate' },
-        base,
-        base,
-        { input: 'Door contact' },
-      ),
-    ).toBe('Door contact · On disconnect');
-  });
-
-  it('warns about removals, behavior changes and physical reassignment but not reordering', () => {
-    expect(configurationImpacts(base, { ...base, physicalPoints: [...base.physicalPoints].reverse() })).toEqual([]);
-    expect(configurationImpacts(base, { ...base, logicalChannels: [] })).toEqual([
-      expect.objectContaining({ channelId: 'input' }),
-    ]);
-    expect(
-      configurationImpacts(base, {
-        ...base,
-        physicalPoints: base.physicalPoints.map((point) => ({ ...point, channel: point.channel + 2 })),
-      }),
-    ).toHaveLength(1);
-  });
-
-  it('names a newly disabled channel with its own impact code, and nothing for an unchanged disabled one', () => {
-    const meter: WagoConfigurationSnapshot = {
-      version: 1,
-      physicalPoints: [
-        { id: 'meter', hardwareProfile: 'modbus', channel: 0, modbus: { deviceId: 'd', measurementId: 'm' } },
-      ],
-      logicalChannels: [
-        {
-          id: 'power',
-          physicalPointId: 'meter',
-          profile: 'generic-monitored-input',
-          capabilities: ['measurement'],
-          disconnectPolicy: { mode: 'hold' },
-        },
-      ],
-    };
-    const disabled = { ...meter, logicalChannels: [{ ...meter.logicalChannels[0], enabled: false as const }] };
-    expect(configurationImpacts(meter, disabled)).toEqual([
-      { channelId: 'power', code: CHANNEL_DISABLED_IMPACT_CODE, message: CHANNEL_DISABLED_IMPACT_MESSAGE },
-    ]);
-    expect(CHANNEL_DISABLED_IMPACT_CODE).toBe('channel_disabled');
-    expect(configurationImpacts(disabled, disabled)).toEqual([]);
-    expect(configurationImpacts(disabled, meter)).toEqual([expect.not.objectContaining({ code: expect.anything() })]);
+  /** `base` with one more output on the free output terminal. */
+  const withOutput = (
+    extra: Partial<WagoConfigurationSnapshot['logicalChannels'][number]> = {},
+  ): WagoConfigurationSnapshot => ({
+    ...base,
+    logicalChannels: [
+      ...base.logicalChannels,
+      {
+        id: 'output',
+        physicalPointId: 'point-out',
+        profile: 'generic-digital-output',
+        capabilities: ['output'],
+        disconnectPolicy: { mode: 'immediate' },
+        ...extra,
+      },
+    ],
   });
 
   it('requires distinct guard inputs and capability settings', () => {
-    const value = applyPreset(base, {
-      presetId: 'guarded-enable-request',
-      channelId: 'output',
-      physicalPointId: 'point-out',
-      guardChannelId: 'output',
-    });
+    const value = withOutput({ capabilities: ['output', 'guard'], guard: { channelId: 'output', when: 'on' } });
     expect(validateEditorSnapshot(value)).toContainEqual(expect.objectContaining({ code: 'invalid_guard_channel' }));
     expect(() => editorMetadata({ names: { input: '' }, presets: [] })).toThrow('channel names');
   });
@@ -261,13 +144,9 @@ describe('visual configuration editing', () => {
     expect(validateEditorSnapshot(created.snapshot)).toEqual([]);
   });
 
-  it('rejects guard references to another output and a direction-incompatible preset', () => {
-    const output = applyPreset(base, {
-      presetId: 'generic-digital-output',
-      channelId: 'output',
-      physicalPointId: 'point-out',
-    });
-    const guarded = {
+  it('rejects guard references to another output', () => {
+    const output = withOutput();
+    const guarded: WagoConfigurationSnapshot = {
       ...output,
       logicalChannels: output.logicalChannels.map((channel) =>
         channel.id === 'input'
@@ -280,12 +159,5 @@ describe('visual configuration editing', () => {
       ),
     };
     expect(validateEditorSnapshot(guarded)).toContainEqual(expect.objectContaining({ code: 'invalid_guard_channel' }));
-    expect(
-      previewConfigurationPreset(base, {
-        presetId: 'generic-digital-output',
-        channelId: 'input',
-        physicalPointId: 'point-in',
-      }).errors,
-    ).toContainEqual(expect.objectContaining({ code: 'direction_mismatch' }));
   });
 });

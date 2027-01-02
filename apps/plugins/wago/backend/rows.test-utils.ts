@@ -42,7 +42,6 @@ export function sessionRow(overrides: Record<string, unknown> = {}): InsertOf<'c
     hostKeyFingerprint: 'SHA256:fixture',
     firmwareBaseline: '31',
     state: 'running',
-    auditLog: '[]',
     createdAt: NOW,
     updatedAt: NOW,
     ...overrides,

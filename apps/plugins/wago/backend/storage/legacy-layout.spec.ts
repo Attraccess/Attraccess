@@ -240,7 +240,7 @@ describe('WAGO storage definition', () => {
   });
 
   it('ships the released layout as baseline version 1 and creates referenced tables first', () => {
-    expect(wagoStorage.migrations.map((migration) => migration.version)).toEqual([1, 2, 3, 4, 5]);
+    expect(wagoStorage.migrations.map((migration) => migration.version)).toEqual([1, 2, 3, 4, 5, 6]);
     const created = (wagoStorage.migrations[0].steps ?? []).map((item) =>
       item.op === 'createTable' ? item.table : '',
     );
@@ -261,11 +261,9 @@ describe('WAGO storage definition', () => {
       'dropColumn management',
       'addColumn management',
     ]);
-    for (const name of ['deviceOperations', 'management'] as const) {
-      expect(wagoBaselineTables[name].fields.leaseUntil.type).toBe('integer');
-      expect(wagoTables[name].fields.leaseUntil.type).toBe('timestamp');
-      expect(wagoTables[name].fields.leaseUntil.column).toBe('lease_until');
-    }
+    expect(wagoBaselineTables.deviceOperations.fields.leaseUntil.type).toBe('integer');
+    expect(wagoBaselineTables.management.fields.leaseUntil.type).toBe('integer');
+    expect(wagoTables.deviceOperations.fields.leaseUntil).toMatchObject({ type: 'timestamp', column: 'lease_until' });
   });
 
   it('widens the controller sequence for epoch-millisecond announcements in version 3', () => {
@@ -292,5 +290,33 @@ describe('WAGO storage definition', () => {
     expect(wagoBaselineTables.controllers.fields).not.toHaveProperty('controllerModel');
     expect(wagoBaselineTables.commissioningSessions.fields).not.toHaveProperty('controllerModel');
     expect(wagoBaselineTables.commissioningSessions.fields).not.toHaveProperty('hostKeyType');
+  });
+
+  it('keeps devices, configurations, history and broker logins when version 6 removes the former procedures', () => {
+    const steps = wagoStorage.migrations[5].steps ?? [];
+    const dropped = steps.flatMap((item) => (item.op === 'dropTable' ? [item.table] : []));
+    expect(dropped).toEqual(['runtimeUpdates', 'management', 'credentialRotations', 'networkChanges']);
+    expect(steps.flatMap((item) => (item.op === 'createTable' ? [item.table] : []))).toEqual(['controllerChanges']);
+    expect(Object.keys(wagoTables).sort()).toEqual(
+      [...Object.keys(wagoBaselineTables).filter((name) => !dropped.includes(name)), 'controllerChanges'].sort(),
+    );
+    // Leases an earlier version still held are cleared, so they block nothing after the upgrade.
+    expect(steps.flatMap((item) => (item.op === 'addColumn' ? [`${item.table}.${item.field}`] : []))).toContain(
+      'deviceOperations.leaseUntil',
+    );
+    // What the steps leave of every kept table is what the head layout declares.
+    for (const [name, definition] of Object.entries(wagoBaselineTables)) {
+      if (dropped.includes(name)) continue;
+      const fields = new Set(Object.keys(definition.fields));
+      for (const version of wagoStorage.migrations.slice(1))
+        for (const item of version.steps ?? []) {
+          if (item.op === 'addColumn' && item.table === name) fields.add(item.field);
+          if (item.op === 'dropColumn' && item.table === name) fields.delete(item.field);
+        }
+      expect([name, [...fields].sort()]).toEqual([
+        name,
+        Object.keys(wagoTables[name as keyof typeof wagoTables].fields).sort(),
+      ]);
+    }
   });
 });
