@@ -26,7 +26,8 @@ SCREEN = "ConnectionProblemScreen"
 BLUETOOTH = ("Help over Bluetooth", "Hilfe per Bluetooth")
 RETRY = ("Try again", "Erneut versuchen")
 SETTINGS = ("Settings", "Einstellungen")
-CANCEL = ("Cancel", "Abbrechen")
+# The settings open behind the PIN keypad; its keyboard symbol (top right) leaves them again.
+LEAVE_PIN_KEY = "\uf11c"
 SESSION = r"Secure session established"
 # Two attempts with the back-off between them, each with its follow-up check.
 SHOWN_SECONDS = 75
@@ -184,14 +185,17 @@ def test_settings_while_an_attempt_runs(lab):
     lab.try_again()
     lab.console.expect("Connecting to WebSocket|reusing existing client", mark, 10)
     lab.hooks.tap_text(next(text for text in texts(lab.hooks) if text in SETTINGS))
-    started = time.monotonic()
-    while time.monotonic() - started < 25:
-        asked = time.monotonic()
-        assert lab.hooks.screen() != SCREEN
-        assert time.monotonic() - asked < 3, "the reader stood still"
-        time.sleep(0.5)
-    assert "ESP-ROM" not in lab.console.since(mark), "the reader restarted"
-    lab.hooks.tap_text(next(text for text in texts(lab.hooks) if text in CANCEL))
+    try:
+        started = time.monotonic()
+        while time.monotonic() - started < 25:
+            asked = time.monotonic()
+            assert lab.hooks.screen() != SCREEN
+            assert time.monotonic() - asked < 3, "the reader stood still"
+            time.sleep(0.5)
+        assert "ESP-ROM" not in lab.console.since(mark), "the reader restarted"
+    finally:
+        # Open settings pause the connection attempts, which would fail the fixture's way home too.
+        lab.hooks.tap_text(LEAVE_PIN_KEY)
 
 
 def test_ssl_switch_on_for_a_plain_server(lab, server, here):
