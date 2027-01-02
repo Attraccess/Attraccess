@@ -78,6 +78,10 @@ export const wagoStorage = definePluginStorage({
           Object.keys(fields).map((field) => step.dropColumn(name, field)),
         ),
         step.createTable('controllerChanges', wagoTables.controllerChanges),
+        // A server stopped mid-operation leaves its lease behind, for up to half an hour before this version. Nothing
+        // of it runs after the upgrade, so no controller stays blocked by it.
+        step.dropColumn('deviceOperations', 'leaseUntil'),
+        step.addColumn('deviceOperations', 'leaseUntil', wagoLeaseDeadlineField),
       ],
     },
   ],

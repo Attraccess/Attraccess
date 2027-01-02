@@ -300,6 +300,10 @@ describe('WAGO storage definition', () => {
     expect(Object.keys(wagoTables).sort()).toEqual(
       [...Object.keys(wagoBaselineTables).filter((name) => !dropped.includes(name)), 'controllerChanges'].sort(),
     );
+    // Leases an earlier version still held are cleared, so they block nothing after the upgrade.
+    expect(steps.flatMap((item) => (item.op === 'addColumn' ? [`${item.table}.${item.field}`] : []))).toContain(
+      'deviceOperations.leaseUntil',
+    );
     // What the steps leave of every kept table is what the head layout declares.
     for (const [name, definition] of Object.entries(wagoBaselineTables)) {
       if (dropped.includes(name)) continue;
