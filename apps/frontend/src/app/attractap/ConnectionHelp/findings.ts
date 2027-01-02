@@ -1,5 +1,6 @@
 import type { ReaderSiteTestDto } from '@attraccess/react-query-client';
 import type { ApiStatusData } from '../HardwareSetup/SerialConfigurator/Auth/context';
+import { currentServer, isSameServer } from '../HardwareSetup/SerialConfigurator/Api/currentServer';
 import { toHelpCause, type HelpCause } from './helpCauses';
 
 /** The outcome of "Test this site". */
@@ -17,6 +18,11 @@ export type ReaderFinding =
 
 export function siteCause({ browserWebSocket, server }: SiteFinding): HelpCause | null {
   return toHelpCause(server?.cause) ?? (browserWebSocket ? null : 'proxy-websocket');
+}
+
+/** Whether every part of the site test ran, so that "no fault found" holds for the whole site. */
+export function isFullyTested({ server }: SiteFinding): boolean {
+  return !!server?.applicationUrl && server.checks.every(({ status }) => status !== 'not_tested');
 }
 
 /** The cause a reader reports; null while it is connected, still trying, or runs firmware without a diagnosis. */
@@ -39,4 +45,17 @@ export function conclude(site: SiteFinding | null, reader: ReaderFinding | null)
   // Older firmware says "searching for certificate" for every fault, so a fault of the site is the answer.
   if (fromSite && reader.causes.includes('older-firmware')) return [fromSite, 'older-firmware'];
   return reader.causes;
+}
+
+/** What to say at the end when there is no cause to explain. */
+export type Verdict =
+  'readerFine' | 'connectedElsewhere' | 'waiting' | 'unclear' | 'siteFine' | 'siteIncomplete' | 'unchecked';
+
+export function verdictWithoutCause(site: SiteFinding | null, reader: ReaderFinding | null): Verdict {
+  if (reader?.source === 'device') {
+    if (reader.connected) return isSameServer(reader.status, currentServer()) ? 'readerFine' : 'connectedElsewhere';
+    return reader.status.status === 'pending_approval' ? 'waiting' : 'unclear';
+  }
+  if (!site) return 'unchecked';
+  return isFullyTested(site) ? 'siteFine' : 'siteIncomplete';
 }

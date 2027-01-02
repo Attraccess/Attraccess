@@ -1,11 +1,22 @@
 import { Button, StatusAlert } from '@attraccess/plugins-frontend-ui';
 import { CopyIcon } from 'lucide-react';
 import { getBaseUrl } from '../../../api';
-import { useToastMessage } from '../../../components/toastProvider';
+import { copyText } from '../../../components/licenseRequest/copyText';
+import { useCopyToClipboard } from '../../../hooks/useCopyToClipboard';
 import { CauseExplanation } from './CauseExplanation';
-import { conclude, type ReaderFinding, type SiteFinding } from './findings';
+import { conclude, verdictWithoutCause, type ReaderFinding, type SiteFinding, type Verdict } from './findings';
 import { supportReport } from './supportReport';
 import { useConnectionHelpTranslations } from './useConnectionHelpTranslations';
+
+const VERDICT_STATUS = {
+  readerFine: 'success',
+  connectedElsewhere: 'accent',
+  waiting: 'success',
+  unclear: 'accent',
+  siteFine: 'success',
+  siteIncomplete: 'warning',
+  unchecked: 'accent',
+} as const satisfies Record<Verdict, string>;
 
 interface HelpResultProps {
   site: SiteFinding | null;
@@ -15,24 +26,20 @@ interface HelpResultProps {
 /** Step 3: the cause with its next steps, or that everything is fine, and the text for the support. */
 export function HelpResult({ site, reader }: Readonly<HelpResultProps>) {
   const { t } = useConnectionHelpTranslations();
-  const toast = useToastMessage();
+  const copyToClipboard = useCopyToClipboard({ title: t('copyFailed') }, copyText);
   const causes = conclude(site, reader);
-  const fine = reader?.source === 'device' && reader.connected ? 'readerFine' : 'fine';
-
-  const copy = async () => {
-    try {
-      await navigator.clipboard.writeText(supportReport(getBaseUrl(), site, reader, causes));
-      toast.success({ title: t('copied') });
-    } catch {
-      toast.error({ title: t('copyFailed') });
-    }
-  };
+  const verdict = verdictWithoutCause(site, reader);
+  const copy = () => copyToClipboard(supportReport(getBaseUrl(), site, reader, causes), { title: t('copied') });
 
   return (
     <div className="flex flex-col gap-6">
       {causes.length === 0 && (
-        <StatusAlert status="success" title={t(`result.${fine}.title`)} data-cy="connection-help-fine">
-          {t(`result.${fine}.text`)}
+        <StatusAlert
+          status={VERDICT_STATUS[verdict]}
+          title={t(`result.${verdict}.title`)}
+          data-cy="connection-help-verdict"
+        >
+          {t(`result.${verdict}.text`)}
         </StatusAlert>
       )}
       {causes.length > 1 && <p>{t('result.several')}</p>}

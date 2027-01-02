@@ -20,10 +20,7 @@ interface ReaderCheckProps {
 export function ReaderCheck({ finding, onFinding }: Readonly<ReaderCheckProps>) {
   const { t } = useConnectionHelpTranslations();
   const connection = useConfiguratorConnection();
-  const [method, setMethod] = useState<Method | null>(() => {
-    if (finding?.source === 'manual') return 'signs';
-    return finding || connection.kind ? 'connect' : null;
-  });
+  const [method, setMethod] = useState<Method | null>(connection.kind ? 'connect' : null);
   const choose = (next: Method | null) => {
     setMethod(next);
     onFinding(null);

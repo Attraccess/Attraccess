@@ -15,11 +15,18 @@ export function ConnectionHelp() {
   const [index, setIndex] = useState(0);
   const [site, setSite] = useState<SiteFinding | null>(null);
   const [reader, setReader] = useState<ReaderFinding | null>(null);
+  const [isReaderOpen, setIsReaderOpen] = useState(false);
   const step = STEPS[index];
+
+  const next = () => {
+    setIsReaderOpen(true);
+    setIndex(index + 1);
+  };
 
   const restart = () => {
     setSite(null);
     setReader(null);
+    setIsReaderOpen(false);
     setIndex(0);
   };
 
@@ -32,7 +39,12 @@ export function ConnectionHelp() {
           <h2 className="text-lg font-semibold">{t(`${step}.title`)}</h2>
         </div>
         {step === 'site' && <SiteTest finding={site} onFinding={setSite} />}
-        {step === 'reader' && <ReaderCheck finding={reader} onFinding={setReader} />}
+        {isReaderOpen && (
+          // Stays while another step is shown: it keeps the unlocked reader and goes on following it.
+          <div hidden={step !== 'reader'}>
+            <ReaderCheck finding={reader} onFinding={setReader} />
+          </div>
+        )}
         {step === 'result' && <HelpResult site={site} reader={reader} />}
         <div className="flex flex-wrap justify-between gap-2">
           {index > 0 ? (
@@ -49,7 +61,7 @@ export function ConnectionHelp() {
           ) : (
             <Button
               variant={step === 'site' && !site ? 'secondary' : 'primary'}
-              onPress={() => setIndex(index + 1)}
+              onPress={next}
               data-cy="connection-help-next"
             >
               {t(NEXT_ACTIONS[index])}

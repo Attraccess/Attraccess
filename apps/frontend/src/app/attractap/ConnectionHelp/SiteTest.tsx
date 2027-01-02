@@ -5,7 +5,7 @@ import { useState } from 'react';
 import { getBaseUrl } from '../../../api';
 import { CauseExplanation } from './CauseExplanation';
 import { checkWebSocketInBrowser } from './checkWebSocketInBrowser';
-import { siteCause, type SiteFinding } from './findings';
+import { isFullyTested, siteCause, type SiteFinding } from './findings';
 import { useConnectionHelpTranslations } from './useConnectionHelpTranslations';
 
 const CHIP_COLORS = { ok: 'success', failed: 'danger', not_tested: 'warning', skipped: 'default' } as const;
@@ -88,9 +88,11 @@ function SiteTestResult({ finding }: Readonly<{ finding: SiteFinding }>) {
               {t('site.untested.text')}
             </StatusAlert>
           )}
-          <StatusAlert status="success" title={t('site.ok.title')}>
-            {t('site.ok.text')}
-          </StatusAlert>
+          {isFullyTested(finding) && (
+            <StatusAlert status="success" title={t('site.ok.title')}>
+              {t('site.ok.text')}
+            </StatusAlert>
+          )}
         </>
       )}
     </div>

@@ -34,7 +34,7 @@
     },
     "untested": {
       "title": "Ein Teil konnte von hier nicht getestet werden",
-      "text": "Der Server erreicht seine eigene Adresse nicht. Das ist häufig so und für sich kein Fehler. Ob ein Attractap ihn erreicht, zeigt das nicht."
+      "text": "Der Server erreicht seine eigene Adresse nicht. Das ist häufig so und für sich kein Fehler. Ob ein Attractap ihn erreicht, zeigt das nicht. Prüfen Sie als Nächstes den Attractap."
     },
     "checks": {
       "browser": "Browser: WebSocket-Verbindung",
@@ -96,8 +96,8 @@
       "text": "Er ist bei diesem Attraccess angemeldet. Es gibt nichts zu beheben."
     },
     "connectedElsewhere": {
-      "title": "Der Attractap ist mit einem anderen Server verbunden",
-      "text": "Er ist bei {{server}} angemeldet."
+      "title": "Der Attractap ist verbunden, aber unter einer anderen Adresse",
+      "text": "Er ist unter {{server}} angemeldet. Ist das ein anderes Attraccess und gehört der Attractap hierher, entfernen Sie zuerst dort seine Kopplung und wenden Sie dann den aktuellen Server an."
     },
     "waiting": {
       "title": "Der Attractap erreicht den Server und wartet auf Freigabe",
@@ -163,13 +163,33 @@
   },
   "result": {
     "title": "Ergebnis",
-    "fine": {
-      "title": "Kein Fehler gefunden",
-      "text": "Die Seite besteht ihren Test. Verbindet sich ein Attractap trotzdem nicht, prüfen Sie ihn in Schritt 2."
-    },
     "readerFine": {
       "title": "Alles in Ordnung",
       "text": "Der Attractap ist verbunden."
+    },
+    "connectedElsewhere": {
+      "title": "Der Attractap ist verbunden, aber unter einer anderen Adresse",
+      "text": "Dort funktioniert er. Gehört er zu diesem Attraccess, sehen Sie in Schritt 2 nach."
+    },
+    "waiting": {
+      "title": "Der Attractap wartet auf Freigabe",
+      "text": "Er erreicht den Server. Geben Sie ihn auf der Seite Attractaps frei."
+    },
+    "unclear": {
+      "title": "Die Ursache ist noch nicht bekannt",
+      "text": "Der Attractap versucht es noch, oder seine Firmware kann die Ursache nicht nennen. Gehen Sie zurück zu Schritt 2 und warten Sie einen Moment, oder geben Sie an, was er zeigt."
+    },
+    "siteFine": {
+      "title": "Kein Fehler gefunden",
+      "text": "Die Seite besteht ihren Test. Verbindet sich ein Attractap trotzdem nicht, prüfen Sie ihn in Schritt 2."
+    },
+    "siteIncomplete": {
+      "title": "Kein Fehler gefunden, aber nicht alles war testbar",
+      "text": "Der Server konnte die Seite nicht vollständig testen. Verbindet sich ein Attractap nicht, prüfen Sie ihn in Schritt 2."
+    },
+    "unchecked": {
+      "title": "Es wurde noch nichts geprüft",
+      "text": "Testen Sie die Seite in Schritt 1 oder prüfen Sie einen Attractap in Schritt 2."
     },
     "several": "Das kann mehrere Ursachen haben. Gehen Sie sie von oben nach unten durch."
   },
@@ -182,7 +202,7 @@
     "address": {
       "title": "Die Serveradresse ist falsch",
       "text": "Unter der eingestellten Adresse antwortet kein Attraccess.",
-      "steps": "Vergleichen Sie die Adresse auf dem Attractap mit der im Browser: Name, Port und SSL.\nVerwenden Sie einen Namen oder eine Adresse, die im Netzwerk des Attractaps funktioniert. „localhost“ geht nie.\nKorrigieren Sie sie in den Einstellungen des Attractaps. Oder verbinden Sie ihn in Schritt 2 und wählen Sie „Aktuellen Server anwenden“."
+      "steps": "Vergleichen Sie die Adresse auf dem Attractap mit der im Browser: Name, Port und SSL.\nVerwenden Sie einen Namen oder eine Adresse, die im Netzwerk des Attractaps funktioniert. „localhost“ geht nie.\nKorrigieren Sie sie in den Einstellungen des Attractaps. Oder verbinden Sie ihn in Schritt 2 und wählen Sie „Aktuellen Server anwenden“.\nHat der Test der Seite das gefunden? Dann korrigieren Sie die Anwendungs-URL in den Einstellungen unter Allgemein."
     },
     "unreachable": {
       "title": "Der Server antwortet nicht",
@@ -202,7 +222,7 @@
     "ssl-mismatch": {
       "title": "Die SSL-Einstellung passt nicht",
       "text": "Attractap und Server sind sich nicht einig, ob die Verbindung verschlüsselt ist.",
-      "steps": "Beginnt die Adresse des Servers mit https, schalten Sie „SSL verwenden“ in den Einstellungen des Attractaps ein und nehmen Sie den https-Port, meist 443.\nBeginnt sie mit http, schalten Sie es aus und nehmen Sie den http-Port."
+      "steps": "Beginnt die Adresse des Servers mit https, schalten Sie „SSL verwenden“ in den Einstellungen des Attractaps ein und nehmen Sie den https-Port, meist 443.\nBeginnt sie mit http, schalten Sie es aus und nehmen Sie den http-Port.\nHat der Test der Seite das gefunden? Dann korrigieren Sie die Anwendungs-URL in den Einstellungen unter Allgemein."
     },
     "certificate": {
       "title": "Der Attractap vertraut dem Zertifikat nicht",
@@ -212,7 +232,7 @@
     "server-untrusted": {
       "title": "Der Attractap ist mit einem anderen Server gekoppelt",
       "text": "Es antwortet ein anderes Attraccess als das, mit dem der Attractap gekoppelt wurde.",
-      "steps": "Prüfen Sie, ob die Adresse zum richtigen Attraccess führt.\nSind Sie absichtlich auf eine neue Installation umgezogen, setzen Sie die Kopplung auf dem Attractap zurück und koppeln Sie ihn neu."
+      "steps": "Prüfen Sie, ob die Adresse zum richtigen Attraccess führt.\nSind Sie absichtlich auf eine neue Installation umgezogen, entfernen Sie zuerst in der alten die Kopplung. Stellen Sie dann die neue Adresse ein und koppeln Sie den Attractap neu."
     },
     "session-failed": {
       "title": "Die sichere Verbindung scheitert",

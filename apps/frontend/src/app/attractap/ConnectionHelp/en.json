@@ -34,7 +34,7 @@
     },
     "untested": {
       "title": "Parts could not be tested from here",
-      "text": "The server cannot reach its own address. That is common and no fault in itself. It does not show whether an Attractap can reach it."
+      "text": "The server cannot reach its own address. That is common and no fault in itself. It does not show whether an Attractap can reach it. Check the Attractap next."
     },
     "checks": {
       "browser": "Browser: WebSocket connection",
@@ -96,8 +96,8 @@
       "text": "It is signed in to this Attraccess. There is nothing to fix."
     },
     "connectedElsewhere": {
-      "title": "The Attractap is connected to another server",
-      "text": "It is signed in to {{server}}."
+      "title": "The Attractap is connected, but at a different address",
+      "text": "It is signed in at {{server}}. If that is a different Attraccess and the Attractap belongs here, remove its pairing there first, then apply the current server."
     },
     "waiting": {
       "title": "The Attractap reaches the server and waits for approval",
@@ -163,13 +163,33 @@
   },
   "result": {
     "title": "Result",
-    "fine": {
-      "title": "No fault found",
-      "text": "The site passes its test. If an Attractap still does not connect, check that Attractap in step 2."
-    },
     "readerFine": {
       "title": "Everything is fine",
       "text": "The Attractap is connected."
+    },
+    "connectedElsewhere": {
+      "title": "The Attractap is connected, but at a different address",
+      "text": "It works there. If it belongs to this Attraccess, see step 2."
+    },
+    "waiting": {
+      "title": "The Attractap waits for approval",
+      "text": "It reaches the server. Approve it on the Attractaps page."
+    },
+    "unclear": {
+      "title": "The cause is not known yet",
+      "text": "The Attractap is still trying, or its firmware cannot name the cause. Go back to step 2 and wait a moment, or say what it shows."
+    },
+    "siteFine": {
+      "title": "No fault found",
+      "text": "The site passes its test. If an Attractap still does not connect, check that Attractap in step 2."
+    },
+    "siteIncomplete": {
+      "title": "No fault found, but not everything could be tested",
+      "text": "The server could not test the site completely. If an Attractap does not connect, check that Attractap in step 2."
+    },
+    "unchecked": {
+      "title": "Nothing has been checked yet",
+      "text": "Test the site in step 1 or check an Attractap in step 2."
     },
     "several": "This can have several causes. Go through them from top to bottom."
   },
@@ -182,7 +202,7 @@
     "address": {
       "title": "The server address is wrong",
       "text": "Attraccess does not answer at the address that is set.",
-      "steps": "Compare the address on the Attractap with the one you use in the browser: name, port and SSL.\nUse a name or address that works in the Attractap's network. \"localhost\" never does.\nCorrect it in the Attractap's settings, or connect it in step 2 and choose \"Apply current server\"."
+      "steps": "Compare the address on the Attractap with the one you use in the browser: name, port and SSL.\nUse a name or address that works in the Attractap's network. \"localhost\" never does.\nCorrect it in the Attractap's settings, or connect it in step 2 and choose \"Apply current server\".\nDid the site test find this? Then correct the Application URL in the settings under General."
     },
     "unreachable": {
       "title": "The server does not answer",
@@ -202,7 +222,7 @@
     "ssl-mismatch": {
       "title": "The SSL setting does not match",
       "text": "The Attractap and the server disagree on whether the connection is encrypted.",
-      "steps": "If the server's address starts with https, turn \"Use SSL\" on in the Attractap's settings and use the https port, usually 443.\nIf it starts with http, turn it off and use the http port."
+      "steps": "If the server's address starts with https, turn \"Use SSL\" on in the Attractap's settings and use the https port, usually 443.\nIf it starts with http, turn it off and use the http port.\nDid the site test find this? Then correct the Application URL in the settings under General."
     },
     "certificate": {
       "title": "The Attractap does not trust the certificate",
@@ -212,7 +232,7 @@
     "server-untrusted": {
       "title": "The Attractap is paired with another server",
       "text": "A different Attraccess answers than the one the Attractap was paired with.",
-      "steps": "Check that the address leads to the right Attraccess.\nIf you moved to a new installation on purpose, reset the pairing on the Attractap and pair it again."
+      "steps": "Check that the address leads to the right Attraccess.\nIf you moved to a new installation on purpose, remove the pairing in the old one first. Then set the new address and pair the Attractap again."
     },
     "session-failed": {
       "title": "The secure connection fails",

@@ -14,9 +14,7 @@ interface SignPickerProps {
 /** Without a cable: the person says what the device is and what it shows. */
 export function SignPicker({ selectedSign, onFinding }: Readonly<SignPickerProps>) {
   const { t } = useConnectionHelpTranslations();
-  const [kind, setKind] = useState<ReaderKind | null>(
-    () => KINDS.find((candidate) => SIGNS[candidate].some(({ id }) => id === selectedSign)) ?? null,
-  );
+  const [kind, setKind] = useState<ReaderKind | null>(null);
   return (
     <div className="flex flex-col gap-4">
       <h3 className="font-medium">{t('signs.kind')}</h3>

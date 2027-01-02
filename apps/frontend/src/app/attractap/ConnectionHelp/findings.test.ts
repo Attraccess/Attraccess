@@ -3,7 +3,15 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import type { ApiStatusData } from '../HardwareSetup/SerialConfigurator/Auth/context';
-import { conclude, deviceCause, siteCause, type ReaderFinding, type SiteFinding } from './findings';
+import { currentServer } from '../HardwareSetup/SerialConfigurator/Api/currentServer';
+import {
+  conclude,
+  deviceCause,
+  siteCause,
+  verdictWithoutCause,
+  type ReaderFinding,
+  type SiteFinding,
+} from './findings';
 import { HELP_CAUSES, SIGNS } from './helpCauses';
 import { supportReport } from './supportReport';
 import de from './de.json';
@@ -78,6 +86,32 @@ describe('conclude', () => {
     expect(conclude(site('certificate'), connected)).toEqual([]);
     expect(conclude(site('certificate'), null)).toEqual(['certificate']);
     expect(conclude(null, null)).toEqual([]);
+  });
+});
+
+describe('verdictWithoutCause', () => {
+  const device = (overrides: Partial<ApiStatusData>): ReaderFinding => ({
+    source: 'device',
+    status: status(overrides),
+    connected: overrides.status === 'authenticated',
+    causes: [],
+  });
+  const here = { ...currentServer(), status: 'authenticated' as const };
+
+  it.each([
+    ['readerFine', device(here)],
+    ['connectedElsewhere', device({ ...here, hostname: 'other.example.test' })],
+    ['waiting', device({ status: 'pending_approval' })],
+    ['unclear', device({})],
+    ['unchecked', null],
+  ] as const)('is %s', (verdict, reader) => expect(verdictWithoutCause(null, reader)).toBe(verdict));
+
+  it('calls the site fine only after a complete test', () => {
+    expect(verdictWithoutCause(site(null), null)).toBe('siteFine');
+    expect(verdictWithoutCause({ browserWebSocket: true, server: null }, null)).toBe('siteIncomplete');
+    const partly = site(null);
+    partly.server?.checks.push({ check: 'reachable', status: 'not_tested', finding: null, httpStatus: null } as never);
+    expect(verdictWithoutCause(partly, null)).toBe('siteIncomplete');
   });
 });
 

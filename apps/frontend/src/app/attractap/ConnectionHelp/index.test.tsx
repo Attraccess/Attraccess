@@ -109,7 +109,17 @@ describe('ConnectionHelp', () => {
     await click('Start test');
     expect(await screen.findByText('Parts could not be tested from here')).toBeVisible();
     expect(screen.getByText(/the Application URL in the settings is https:\/\/other.example.test/)).toBeVisible();
-    expect(screen.getByText('No fault found on this site')).toBeVisible();
+    expect(screen.queryByText('No fault found on this site')).toBeNull();
+
+    await click('Next: check the Attractap');
+    await click('Show result');
+    expect(screen.getByText('No fault found, but not everything could be tested')).toBeVisible();
+  });
+
+  it('claims nothing when nothing was checked', async () => {
+    await click('Next: check the Attractap');
+    await click('Show result');
+    expect(screen.getByText('Nothing has been checked yet')).toBeVisible();
   });
 
   it('goes on with the browser test alone when the server refuses', async () => {
@@ -117,6 +127,7 @@ describe('ConnectionHelp', () => {
     mocks.testSite.mockRejectedValue(new Error('429'));
     await click('Start test');
     expect(await screen.findByText(/The server could not run its part/)).toBeVisible();
+    expect(screen.queryByText('No fault found on this site')).toBeNull();
   });
 
   it('explains what a reader shows, without a cable, and copies the result', async () => {
@@ -170,6 +181,13 @@ describe('ConnectionHelp', () => {
     expect(await screen.findByText('The Attractap is connected', undefined, { timeout: 4_000 })).toBeVisible();
     await click('Show result');
     expect(screen.getByText('Everything is fine')).toBeVisible();
+
+    // The result follows the reader, and going back needs no PIN again.
+    reader.api = { ...API_STATUS, diagnosis: { ...DIAGNOSIS, cause: 'server-down' } };
+    await waitFor(() => expect(screen.queryByText('Everything is fine')).toBeNull(), { timeout: 4_000 });
+    await click('Back');
+    expect(screen.getByText('Attraccess is not running')).toBeVisible();
+    expect(screen.queryByRole('textbox', { name: 'PIN' })).toBeNull();
   }, 20_000);
 
   it('offers the Wi-Fi form when the network is the cause', async () => {
