@@ -124,3 +124,16 @@ void Websocket::applyRetryRequest()
     resetReconnectBackoff();
     this->lastReconnectAttemptTime = millis() - this->nextRetryDelayMs;
 }
+
+// The pause that grew for the old address says nothing about a new one.
+void Websocket::applyAddressChange()
+{
+    const AttraccessApiConfig config = Settings::getAttraccessApiConfig();
+    const std::string address = config.hostname + ":" + std::to_string(config.port) + (config.useSSL ? "s" : "");
+    if (address == this->backoffAddress) return;
+    const bool changed = !this->backoffAddress.empty();
+    this->backoffAddress = address;
+    if (!changed) return;
+    resetReconnectBackoff();
+    this->lastReconnectAttemptTime = millis() - this->nextRetryDelayMs;
+}

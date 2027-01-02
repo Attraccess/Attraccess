@@ -24,10 +24,6 @@ void Websocket::setup()
     {
         ws_client_mutex = xSemaphoreCreateMutex();
     }
-    if (!connect_lifecycle_mutex)
-    {
-        connect_lifecycle_mutex = xSemaphoreCreateMutex();
-    }
     if (!network_quality_mutex)
     {
         network_quality_mutex = xSemaphoreCreateMutex();
@@ -260,20 +256,10 @@ void Websocket::disableConnectionAttempts()
 {
     this->connectionAttemptsEnabled = false;
 
-    // Wait for any in-flight connect attempt on the ws_conn task to finish
-    // before tearing the client down (it re-checks connectionAttemptsEnabled
-    // under this mutex, so no new attempt can start).
-    if (connect_lifecycle_mutex)
-    {
-        xSemaphoreTake(connect_lifecycle_mutex, portMAX_DELAY);
-    }
-
-    destroyClient();
-
-    if (connect_lifecycle_mutex)
-    {
-        xSemaphoreGive(connect_lifecycle_mutex);
-    }
+    // The main loop must not wait for a running attempt: one to a server that does not answer takes longer than the task
+    // watchdog allows. The connect task destroys the client once it is free.
+    this->teardownRequested = true;
+    requestConnect();
 
     drainTxQueue();
 

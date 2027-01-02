@@ -25,6 +25,8 @@ long_run = pytest.mark.skipif(os.environ.get("HIL_CONNECTION_HELP_LONG") != "1",
 SCREEN = "ConnectionProblemScreen"
 BLUETOOTH = ("Help over Bluetooth", "Hilfe per Bluetooth")
 RETRY = ("Try again", "Erneut versuchen")
+SETTINGS = ("Settings", "Einstellungen")
+CANCEL = ("Cancel", "Abbrechen")
 SESSION = r"Secure session established"
 # Two attempts with the back-off between them, each with its follow-up check.
 SHOWN_SECONDS = 75
@@ -165,6 +167,31 @@ def test_unreachable_server(lab, here):
         port = free.getsockname()[1]
     lab.use(here, port)
     lab.expect_problem("unreachable", timeout=120)
+
+
+def test_attempts_go_on_after_one_that_fails_at_once(lab):
+    """An attempt can be over before the client's start returns; every next address still gets its own attempt."""
+    for port in range(2001, 2031):
+        mark = lab.use("127.0.0.1", port)
+        lab.console.expect("Connection attempt failed", mark, 15)
+
+
+def test_settings_while_an_attempt_runs(lab):
+    """"Settings" answers at once although the running attempt waits for a server that stays silent."""
+    lab.use("192.0.2.1", 8080)
+    lab.expect_problem("unreachable", timeout=120)
+    mark = lab.console.mark()
+    lab.try_again()
+    lab.console.expect("Connecting to WebSocket|reusing existing client", mark, 10)
+    lab.hooks.tap_text(next(text for text in texts(lab.hooks) if text in SETTINGS))
+    started = time.monotonic()
+    while time.monotonic() - started < 25:
+        asked = time.monotonic()
+        assert lab.hooks.screen() != SCREEN
+        assert time.monotonic() - asked < 3, "the reader stood still"
+        time.sleep(0.5)
+    assert "ESP-ROM" not in lab.console.since(mark), "the reader restarted"
+    lab.hooks.tap_text(next(text for text in texts(lab.hooks) if text in CANCEL))
 
 
 def test_ssl_switch_on_for_a_plain_server(lab, server, here):

@@ -78,12 +78,16 @@ bool ConnectionHelp::loop()
 
     std::lock_guard<std::mutex> lock(mutex);
     isReady = status.ready;
-    // Another address or Wi-Fi: what was wrong with the old one says nothing about it.
+    // Another address or Wi-Fi: what was wrong with the old one says nothing about it. The first look after a start
+    // changes nothing, resumeOutage() may have come before it.
     if (settings != judgedSettings)
     {
+        if (!judgedSettings.empty())
+        {
+            policy.settingsChanged(millis());
+            lastDetails = {};
+        }
         judgedSettings = settings;
-        policy = ProblemPolicy();
-        lastDetails = {};
     }
     // Without a server address there is nothing to explain yet: the setup screens lead on.
     if (server.hostname.empty()) policy = ProblemPolicy();

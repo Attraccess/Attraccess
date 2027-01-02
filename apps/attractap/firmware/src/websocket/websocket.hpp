@@ -77,7 +77,9 @@ private:
 
     AdaptiveCertManager _certManager;
 
-    bool connectionAttemptsEnabled = true;
+    std::atomic<bool> connectionAttemptsEnabled{true};
+    // disableConnectionAttempts() asks the connect task to destroy the client.
+    std::atomic<bool> teardownRequested{false};
 
     void updateInfoFromAppState();
     void publishConnectionStatus();
@@ -90,7 +92,8 @@ private:
     uint32_t averageRecentPongRtt(uint32_t nowMs) const;
     int32_t recentPongRttTrend(uint32_t nowMs) const;
     void connectWebSocket();
-    void connectWebSocketLocked();
+    std::mutex clientStartMutex;
+    esp_err_t startClient(esp_websocket_client_handle_t client);
     void destroyClient();
 
     // Failed attempts (failed_attempt.cpp). The WebSocket task notes one, the connect task judges it.
@@ -100,6 +103,9 @@ private:
     void noteInboundFrame(uint8_t opcode);
     void judgeFailedAttempt();
     void applyRetryRequest();
+    void applyAddressChange();
+    // The address the back-off belongs to.
+    std::string backoffAddress;
     std::mutex failedAttemptMutex;
     std::optional<connection_help::Attempt> failedAttempt;
     // This attempt: the client reported "connected", and the server really spoke WebSocket.
@@ -132,10 +138,6 @@ private:
     static void connectTaskEntry(void *arg);
     void connectTaskLoop();
     void requestConnect();
-    // Serializes connectWebSocket (connect task) against the client teardown in
-    // disableConnectionAttempts (main loop) so the client handle cannot be
-    // destroyed mid-connect.
-    SemaphoreHandle_t connect_lifecycle_mutex = nullptr;
 
     // Between two certificates of a search: 20 of them, with a TLS handshake each, take about two minutes.
     const uint32_t CERT_SEARCH_PAUSE_MS = 1500;

@@ -126,6 +126,24 @@ static void policy()
     fresh.tick(waiting, 162000);
     require(fresh.shown() == Cause::ServerDown, "not shown after a minute");
 
+    // Another address while connected: the old connection is still up for a moment, and the new one gets no quiet minute.
+    ProblemPolicy moved;
+    moved.tick(ready, 0);
+    moved.settingsChanged(1000);
+    moved.tick(ready, 1500);
+    moved.tick(waiting, 2000);
+    for (int i = 0; i < 2; ++i) moved.onFailure(Cause::Address, false);
+    moved.tick(waiting, 15000);
+    require(moved.shown() == Cause::Address, "a new address got the quiet minute of the old connection");
+    // One that stays up is a working connection again.
+    moved.tick(ready, 20000);
+    moved.settingsChanged(21000);
+    moved.tick(ready, 21000 + ProblemPolicy::LEAVING_MS);
+    moved.tick(waiting, 45000);
+    for (int i = 0; i < 2; ++i) moved.onFailure(Cause::ServerDown, false);
+    moved.tick(waiting, 46000);
+    require(moved.shown() == Cause::None, "no quiet minute after the settings were saved");
+
     // No link: after a minute; gone as soon as the link is back.
     ProblemPolicy cable;
     cable.tick({}, 0);

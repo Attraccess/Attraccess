@@ -14,29 +14,22 @@
 #define BOOT_DIAG_NAMESPACE "bootdiag"
 #define BOOT_DIAG_REBOOT_REASON_KEY "rebootreason"
 
+// Runs on the ws_conn task only, which is the only one that creates, restarts and destroys the client: each of them can
+// take longer than the main loop may pause.
 void Websocket::connectWebSocket()
 {
-    // Runs on the ws_conn task only. Hold the lifecycle mutex for the whole
-    // attempt so disableConnectionAttempts() cannot destroy the client handle
-    // mid-connect.
-    if (connect_lifecycle_mutex)
+    if (this->teardownRequested)
     {
-        xSemaphoreTake(connect_lifecycle_mutex, portMAX_DELAY);
+        destroyClient();
+        setState(INIT);
+        this->teardownRequested = false;
     }
-    this->connectWebSocketLocked();
-    if (connect_lifecycle_mutex)
-    {
-        xSemaphoreGive(connect_lifecycle_mutex);
-    }
-}
-
-void Websocket::connectWebSocketLocked()
-{
     if (!connectionAttemptsEnabled)
     {
         return;
     }
 
+    applyAddressChange();
     judgeFailedAttempt();
     applyRetryRequest();
 
@@ -113,7 +106,7 @@ void Websocket::connectWebSocketLocked()
     {
         logger.info("connectWebSocket: reusing existing client (stop+start)");
         esp_websocket_client_stop(existingClient);
-        esp_err_t restartRet = esp_websocket_client_start(existingClient);
+        esp_err_t restartRet = startClient(existingClient);
         if (restartRet == ESP_OK)
         {
             logger.info("connectWebSocket: WebSocket restarted");
@@ -187,7 +180,7 @@ void Websocket::connectWebSocketLocked()
     esp_websocket_register_events(newClient, WEBSOCKET_EVENT_ANY, websocket_event_handler, this);
 
     // Start connection
-    esp_err_t ret = esp_websocket_client_start(newClient);
+    esp_err_t ret = startClient(newClient);
     if (ret != ESP_OK)
     {
         esp_websocket_client_destroy(newClient);
@@ -201,6 +194,15 @@ void Websocket::connectWebSocketLocked()
 
     this->consecutiveConnectFailures = 0;
     logger.info("connectWebSocket: WebSocket started");
+}
+
+// esp_websocket_client 1.5.0 clears its "stopped" flag after creating the task. An attempt that is already over by then
+// (unknown name, refused connection) loses the flag, and the next stop() or destroy() waits for it forever. So the task
+// waits at its first event (WEBSOCKET_EVENT_BEGIN) until start() has returned. Fixed in 1.8.0.
+esp_err_t Websocket::startClient(esp_websocket_client_handle_t client)
+{
+    std::lock_guard<std::mutex> lock(this->clientStartMutex);
+    return esp_websocket_client_start(client);
 }
 
 void Websocket::destroyClient()
@@ -223,6 +225,14 @@ void Websocket::websocket_event_handler(void *handler_args, esp_event_base_t bas
 
 void Websocket::processWebSocketEvent(esp_event_base_t base, int32_t event_id, void *event_data)
 {
+    if (event_id == WEBSOCKET_EVENT_BEGIN)
+    {
+        std::lock_guard<std::mutex> started(this->clientStartMutex);
+        return;
+    }
+    // Switched off: what this client still reports until the connect task has destroyed it does not count.
+    if (this->teardownRequested) return;
+
     esp_websocket_event_data_t *data = (esp_websocket_event_data_t *)event_data;
 
     AttraccessApiConfig apiConfig = Settings::getAttraccessApiConfig();
@@ -331,7 +341,7 @@ void Websocket::processWebSocketEvent(esp_event_base_t base, int32_t event_id, v
 
     default:
         // esp_websocket_client >=1.5.0 emits benign lifecycle events we don't act on
-        // (BEFORE_CONNECT=5, BEGIN=6, FINISH=7). They are not errors, so keep them at
+        // (BEFORE_CONNECT=5, FINISH=7). They are not errors, so keep them at
         // debug to avoid crying wolf in production (ERROR-only) log builds.
         logger.debugf("Unhandled websocket event: %d", (int)event_id);
         break;

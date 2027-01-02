@@ -21,6 +21,9 @@ namespace connection_help
         static constexpr uint32_t RETRY_LIMIT_MS = 180000;
         static constexpr uint32_t RETRY_WITHOUT_NETWORK_MS = 15000;
 
+        // How long the old connection may outlive a change of the settings.
+        static constexpr uint32_t LEAVING_MS = 20000;
+
         struct Status
         {
             bool networkUp = false;
@@ -75,6 +78,19 @@ namespace connection_help
             return wanted;
         }
 
+        /**
+         * Another address or Wi-Fi: everything starts over. The connection to the old server may still be up for a moment;
+         * it does not earn the new one a quiet minute.
+         */
+        void settingsChanged(uint32_t nowMs)
+        {
+            const uint32_t reports = lastSessionReports;
+            *this = ProblemPolicy();
+            lastSessionReports = reports;
+            isLeaving = true;
+            settingsChangedMs = nowMs;
+        }
+
         /** The watchdog restarted the reader during this outage: show the error again at once. */
         void resumeOutage() { resumed = true; }
 
@@ -84,12 +100,14 @@ namespace connection_help
             lastSessionReports = status.sessionReports;
             if (status.ready)
             {
+                if (isLeaving && nowMs - settingsChangedMs < LEAVING_MS) return;
                 const uint32_t reports = lastSessionReports;
                 *this = ProblemPolicy();
                 wasReady = true;
                 lastSessionReports = reports;
                 return;
             }
+            isLeaving = false;
             if (!inOutage)
             {
                 inOutage = true;
@@ -156,6 +174,8 @@ namespace connection_help
         uint32_t equalFailures = 0;
         bool wasReady = false;
         bool resumed = false;
+        bool isLeaving = false;
+        uint32_t settingsChangedMs = 0;
         bool inOutage = false;
         uint32_t outageStartedMs = 0;
         bool quietMinuteOver = false;

@@ -2,6 +2,7 @@
 #include <cstdint>
 #include "freertos/FreeRTOS.h"
 using esp_websocket_client_handle_t = void *;
+using esp_err_t = int;
 using esp_event_base_t = const char *;
 struct esp_websocket_error_codes_t
 {
