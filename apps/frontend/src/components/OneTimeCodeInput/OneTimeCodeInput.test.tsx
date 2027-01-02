@@ -28,7 +28,7 @@ describe('OneTimeCodeInput', () => {
     const { rerender } = render(<OneTimeCodeInput label="Code" value="" onChange={vi.fn()} isConcealed />);
     const input = document.querySelector('input') as HTMLInputElement;
     const box = input.closest('[aria-hidden="true"]') as HTMLElement;
-    expect(box).toHaveClass('absolute', 'size-[16px]', 'overflow-hidden');
+    expect(box).toHaveClass('absolute', '-mt-5', 'size-[16px]', 'overflow-hidden');
     expect(input.closest('[data-input-otp-container]')).toHaveClass('h-full');
     for (let node: HTMLElement | null = input; node && node !== box.parentElement; node = node.parentElement)
       expect(node.className).not.toMatch(/(^|\s)(hidden|sr-only|invisible|opacity-\S+)(\s|$)/);
