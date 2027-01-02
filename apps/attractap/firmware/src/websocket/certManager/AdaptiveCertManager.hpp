@@ -29,14 +29,15 @@ public:
     // given key instead of being cleared.
     void ensureLockMatchesServer(const std::string &serverKey);
 
-    // Try the whole list again although a certificate is locked (the user asked for it). The lock stays as it is
+    // Try the whole list again although a certificate is locked. The lock stays as it is
     // unless another certificate succeeds.
     void startFreshSearch();
 
     // The server's certificate did not verify against the current one: try the next.
     // Call it for nothing else - a server that does not answer says nothing about its certificate.
     // Returns true when the error is certain: the full list was tried, or the locked certificate failed twice in a
-    // row. A locked certificate is kept, without trying others, unless a fresh search was asked for.
+    // row. That second failure starts one fresh search by itself: the server may have moved to another authority, and
+    // not every device has a button to ask for it. The lock stays unless that search finds another one.
     bool markFailure();
 
     // Clear the locked certificate and restart the search from the first one.
@@ -62,6 +63,7 @@ private:
     std::string successfulServerKey;
     std::string searchServerKey;
     bool freshSearch;
+    bool searchedByItself = false; // once per start, and again after the next success
     bool initialized;
     int rememberedCertFailureCount;
     mutable Logger logger;

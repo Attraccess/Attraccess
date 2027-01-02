@@ -148,7 +148,7 @@ void ReaderLink::post(Event event)
 void ReaderLink::forgetOldServer()
 {
     AttraccessApiConfig now = Settings::getAttraccessApiConfig();
-    if (now.hostname == server.hostname && now.port == server.port && now.useSSL == server.useSSL) return;
+    if (now == server) return;
     const bool changed = !server.hostname.empty();
     server = std::move(now);
     if (!changed) return;

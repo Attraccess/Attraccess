@@ -28,6 +28,8 @@ struct AttraccessApiConfig
     std::string hostname = "";
     uint16_t port = 0;
     bool useSSL = false;
+
+    bool operator==(const AttraccessApiConfig &) const = default;
 };
 
 class Settings

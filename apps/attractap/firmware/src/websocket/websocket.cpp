@@ -129,7 +129,7 @@ void Websocket::loop()
     // A restart would take the Bluetooth window from whoever is fixing the connection through it.
     if (bt_setup::inUse()) this->connectWatchdog.pause();
     else this->checkConnectWatchdog(apiConfig);
-    bool apiConfigChanged = _lastApiConfig.hostname != apiConfig.hostname || _lastApiConfig.port != apiConfig.port || _lastApiConfig.useSSL != apiConfig.useSSL;
+    bool apiConfigChanged = _lastApiConfig != apiConfig;
     if (apiConfigChanged)
     {
         requestConnect();
@@ -290,7 +290,8 @@ void Websocket::handleConnectFailure(const char *reason)
                         (unsigned)heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL));
     setState(INIT);
 
-    if (this->consecutiveConnectFailures >= MAX_CONSECUTIVE_CONNECT_FAILURES)
+    // Bluetooth takes memory too: once its window has closed, the next failure restarts the reader if it still must.
+    if (this->consecutiveConnectFailures >= MAX_CONSECUTIVE_CONNECT_FAILURES && !bt_setup::inUse())
     {
         this->logger.error("WebSocket client could not be started repeatedly (heap likely fragmented); rebooting to recover");
 

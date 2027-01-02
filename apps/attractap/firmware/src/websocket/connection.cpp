@@ -87,9 +87,7 @@ void Websocket::connectWebSocket()
 
     bool configMatchesClient =
         _clientSubprotocol == subprotocol &&
-        _lastApiConfig.hostname == apiConfig.hostname &&
-        _lastApiConfig.port == apiConfig.port &&
-        _lastApiConfig.useSSL == apiConfig.useSSL &&
+        _lastApiConfig == apiConfig &&
         _clientCertIndex == certIndex;
 
     // The previous client may still run. What it reports from here on belongs neither to this attempt nor to this server.

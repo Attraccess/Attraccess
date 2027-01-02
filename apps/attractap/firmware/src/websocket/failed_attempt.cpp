@@ -77,6 +77,8 @@ void Websocket::judgeFailedAttempt()
     const char *caPem = nullptr;
     if (check == Check::ServerInfo && attempt.useSSL) this->_certManager.getCertificate(&caPem);
     const auto answer = ServerCheck::run(check, this->_lastApiConfig, caPem);
+    // The check takes seconds. If the address changed meanwhile, its answer is about the old server.
+    if (Settings::getAttraccessApiConfig() != this->_lastApiConfig) return;
     const Verdict verdict = connection_help::conclude(attempt, check, answer);
 
     // Not final yet: another certificate is tried, or a known one gets its second chance.

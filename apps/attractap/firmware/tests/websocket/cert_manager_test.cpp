@@ -77,9 +77,14 @@ static void locked()
     next(manager);
     manager.markSuccess("a.example:443");
 
-    // It is kept however often it fails; the second time in a row is certain.
+    // The second failure in a row is certain. It starts one search by itself, and the certificate is kept after that.
     require(!manager.markFailure() && next(manager) == "pem-b", "one failure of a proven certificate counted");
-    require(manager.markFailure() && next(manager) == "pem-b", "two failures of a proven certificate did not count");
+    require(manager.markFailure() && manager.isSearching() && next(manager) == "pem-a", "two failures did not count, or started no search");
+    for (int i = 0; i < 2; ++i) require(!manager.markFailure(), "the search ended early");
+    next(manager);
+    require(manager.markFailure() && next(manager) == "pem-b", "the search lost the proven certificate");
+    for (int i = 0; i < 3; ++i) manager.markFailure();
+    require(!manager.isSearching() && next(manager) == "pem-b", "the reader searched again and again");
 
     // "Try again" searches the whole list, and a search that finds nothing leaves the old lock.
     manager.startFreshSearch();
@@ -97,12 +102,38 @@ static void locked()
     require(next(restarted) == "pem-a", "the certificate of the fresh search was not kept");
 }
 
+// The server moved to another authority, and nobody can press "Try again" on a Lite or a bridge.
+static void newAuthority()
+{
+    flash.clear();
+    AdaptiveCertManager manager;
+    manager.begin();
+    next(manager);
+    manager.markSuccess("a.example:443");
+    for (int i = 0; i < 2; ++i)
+    {
+        next(manager);
+        manager.markFailure();
+    }
+    next(manager);
+    manager.markFailure();
+    require(next(manager) == "pem-b", "the search did not reach the new authority");
+    manager.markSuccess("a.example:443");
+    AdaptiveCertManager restarted;
+    restarted.begin();
+    require(next(restarted) == "pem-b", "the new authority was not kept");
+    // After a success the next change is searched for again.
+    for (int i = 0; i < 2; ++i) manager.markFailure();
+    require(manager.isSearching(), "no search for the second change");
+}
+
 int main()
 {
     try
     {
         search();
         locked();
+        newAuthority();
     }
     catch (const std::exception &error)
     {

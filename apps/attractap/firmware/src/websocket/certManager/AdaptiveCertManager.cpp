@@ -256,6 +256,7 @@ void AdaptiveCertManager::markSuccess(const std::string &serverKey)
     successfulServerKey = serverKey;
     rememberedCertFailureCount = 0; // Reset failure counter on success
     freshSearch = false;
+    searchedByItself = false;
 
     saveSuccessfulCertIndexToPreferences(currentCertIndex);
     // The name guards the lock against the CA list being reordered by a
@@ -319,14 +320,20 @@ bool AdaptiveCertManager::markFailure()
 
     const char *failedCertName = getCurrentCertName();
 
-    // A locked certificate is never given up on: the lock only clears via reset().
+    // A locked certificate is not given up on: only another one that works replaces it, or reset().
     // It counts as failed from the second time in a row on.
     if (successfulCertIndex >= 0 && !freshSearch)
     {
         rememberedCertFailureCount++;
         logger.infof("Locked certificate failed: %s (index %d, failure count: %d); keeping it",
                      failedCertName, currentCertIndex, rememberedCertFailureCount);
-        return rememberedCertFailureCount >= LOCKED_FAILURES_BEFORE_ERROR;
+        if (rememberedCertFailureCount < LOCKED_FAILURES_BEFORE_ERROR) return false;
+        if (!searchedByItself)
+        {
+            searchedByItself = true;
+            startFreshSearch();
+        }
+        return true;
     }
 
     // Regular iteration through certificates
