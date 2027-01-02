@@ -101,7 +101,7 @@ describe('SSOOIDCStrategy - email_verified', () => {
     const user = await strategy.validateProfile('issuer', profile({ email_verified: false }));
     expect(user).toMatchObject({ id: 7 });
     expect(users.createOne).not.toHaveBeenCalled();
-    expect(audit).not.toHaveBeenCalledWith(7, true);
+    expect(audit).not.toHaveBeenCalledWith(7, 'user_created');
   });
 
   it('lets an explicit false from userinfo win over true in the id token', async () => {

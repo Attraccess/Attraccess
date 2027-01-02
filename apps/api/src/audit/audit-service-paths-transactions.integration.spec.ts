@@ -242,6 +242,7 @@ describe('audit recorded by an owning service inside its transaction', () => {
             firstNameClaimPath: null,
             lastNameClaimPath: null,
             roleMappings: null,
+            emailLinking: 'off',
             omitted: {},
           },
         }),

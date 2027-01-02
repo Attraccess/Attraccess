@@ -293,6 +293,44 @@ describe('auth persistence adapters on a real PostgreSQL database', () => {
       expect(await store.findSso(1)).toBeNull();
     });
 
+    it('knows whether a token that was not revoked could act as the user', async () => {
+      const store = credentialStoreOn(first);
+      expect(await store.hasOtherAccess(1)).toBe(false);
+      const token = await first.getRepository(ApiToken).save({ userId: 1, name: 'script', tokenHash: 'other-access' });
+      expect(await store.hasOtherAccess(1)).toBe(true);
+      await first.getRepository(ApiToken).update(token.id, { revokedAt: new Date() });
+      expect(await store.hasOtherAccess(1)).toBe(false);
+    });
+
+    it('makes an SSO identity the only sign-in, all or nothing, also when two sign-ins race', async () => {
+      const link = { providerType: SSOProviderType.OIDC, providerId: 5, subject: 'new-sub' };
+      const store = credentialStoreOn(first);
+      await first.query(
+        `INSERT INTO "sso_provider" ("id", "name", "type") VALUES (4, 'Four', 'OIDC'), (5, 'Five', 'OIDC') ON CONFLICT DO NOTHING`,
+      );
+      await store.add(1, { type: AuthenticationType.LOCAL_PASSWORD, passwordHash: 'old-hash' });
+      await store.add(1, { type: AuthenticationType.SSO, ...link, providerId: 4, subject: 'old-sub' });
+
+      await expect(
+        unitOfWorkFor(first).run(async (context) => {
+          await store.replaceWithSso(1, link, context);
+          throw new Error('later step failed');
+        }),
+      ).rejects.toThrow('later step failed');
+      expect(await store.findUserIdBySso(SSOProviderType.OIDC, 4, 'old-sub')).toBe(1);
+      expect(await store.findLocalPasswordHash(1)).toBe('old-hash');
+
+      await Promise.all(
+        [first, second].map((source) =>
+          unitOfWorkFor(source).run((context) => credentialStoreOn(source).replaceWithSso(1, link, context)),
+        ),
+      );
+      expect(await store.findUserIdBySso(SSOProviderType.OIDC, 4, 'old-sub')).toBeNull();
+      expect(await store.findSso(1)).toMatchObject({ providerId: 5, ssoSubject: 'new-sub' });
+      expect(await store.findLocalPasswordHash(1)).toBeNull();
+      await store.remove((await store.findSso(1)).id);
+    });
+
     it('adds a credential in the caller transaction and discards it with that transaction', async () => {
       const store = credentialStoreOn(first);
       const unitOfWork = unitOfWorkFor(first);

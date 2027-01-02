@@ -1,5 +1,15 @@
 import type { SSOProviderType } from './ssoProvider';
 
+/** Whether a provider may link an existing account because it confirmed the account's email address. */
+export enum SsoEmailLinking {
+  /** Never: the person proves the account with its password. */
+  OFF = 'off',
+  /** Only accounts without an SSO link. */
+  UNLINKED = 'unlinked',
+  /** Also accounts linked to another SSO identity, which moves them here. For changing the provider. */
+  RELINK = 'relink',
+}
+
 export interface SsoOidcConfigurationRecord {
   id: number;
   ssoProviderId: number;
@@ -21,6 +31,7 @@ export interface SsoOidcConfigurationRecord {
   jwksURL?: string | null;
   signingAlgorithms?: string[] | null;
   permissionSyncTtlMinutes?: number | null;
+  emailLinking?: SsoEmailLinking;
   createdAt: Date;
   updatedAt: Date;
 }

@@ -28,6 +28,7 @@ describe('SSO audit policy', () => {
   it.each([
     ['sso.provisioning.sessions_revoked', 'sessionsRevoked'],
     ['sso.provisioning.user_created', 'userCreated'],
+    ['sso.provisioning.user_linked', 'userLinked'],
     ['sso.provisioning.user_deleted', 'userDeleted'],
   ])('validates the exact provisioning change for %s', (action, key) => {
     const event = {
@@ -83,6 +84,29 @@ describe('SSO audit policy', () => {
         details: { before: provider, after: provider, changes: providerChanges },
       }),
     ).toMatchObject({ action: 'sso.provider.updated', actorId: 7 });
+  });
+
+  it.each([
+    ['off', true],
+    ['unlinked', true],
+    ['relink', true],
+    ['everyone', false],
+  ])('keeps the email linking mode "%s" of a provider: %s', (emailLinking, kept) => {
+    const parsed = JSON.parse(provider);
+    const snapshot = JSON.stringify({ ...parsed, configuration: { ...parsed.configuration, emailLinking } });
+    const event = projectSsoAuditEvent({
+      action: 'sso.provider.updated',
+      operationId: randomUUID(),
+      actorId: 7,
+      authenticationMethod: 'session',
+      subject: { type: 'sso.provider', id: 4 },
+      details: {
+        before: provider,
+        after: snapshot,
+        changes: JSON.stringify({ changed: ['configuration.emailLinking'], rotated: [] }),
+      },
+    });
+    expect(event !== null).toBe(kept);
   });
 
   it('captures security material presence without retaining its values', () => {

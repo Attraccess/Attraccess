@@ -30,7 +30,8 @@
     "samlAttributes": "Attribut-Zuordnung",
     "samlProvisioning": "Provisioning",
     "samlSigning": "Service-Provider-Signierung",
-    "oidcPermissionSync": "Berechtigungsabgleich während der Sitzung"
+    "oidcPermissionSync": "Berechtigungsabgleich während der Sitzung",
+    "oidcEmailLinking": "Bestehende Konten verknüpfen"
   },
   "issuer": "Aussteller",
   "entryPoint": "Entry Point",
@@ -87,6 +88,18 @@
   "emailClaimPaths": "E-Mail-Claim-Pfade",
   "permissionSyncTtlMinutes": "Abgleichsintervall (Minuten)",
   "permissionSyncTtlMinutesHint": "Die Rollen werden erneut geprüft, sobald seit der letzten Prüfung so viele Minuten vergangen sind, und beim Erneuern der Sitzung (höchstens einmal pro Minute). Höchstwert 525600 (365 Tage).",
+  "emailLinking": {
+    "description": "Standardmäßig müssen Personen, deren E-Mail-Adresse bereits zu einem Konto gehört, bei der ersten SSO-Anmeldung dessen Passwort eingeben. Schalten Sie dies ein, um das Konto ohne Passwort zu verknüpfen, wenn der Anbieter die E-Mail-Adresse bestätigt. Danach wird das Konto an der Benutzer-ID des Anbieters erkannt, nicht an der E-Mail-Adresse.",
+    "enable": "Bestehende Konten über bestätigte E-Mail verknüpfen",
+    "relink": "Auch Konten übernehmen, die mit einer anderen SSO-Identität verknüpft sind",
+    "relinkHint": "Für den Wechsel des Identitätsanbieters. Schalten Sie es wieder aus, sobald sich alle angemeldet haben.",
+    "requirements": {
+      "title": "Vor dem Einschalten prüfen",
+      "trust": "Der Anbieter muss email_verified=true senden, und zwar nur für Adressen, die der Person nachweislich gehören.",
+      "passwordStillNeeded": "Konten, die Benutzer oder das System verwalten, Zwei-Faktor-Authentifizierung nutzen oder ein Passwort, aber eine unbestätigte E-Mail-Adresse haben, werden so nicht verknüpft. Behalten Sie ein Administratorkonto mit Passwort.",
+      "roles": "Ein übernommenes Konto verliert die Rollen des bisherigen Anbieters. Richten Sie zuerst hier die Rollenzuordnungen ein."
+    }
+  },
   "permissionSync": {
     "description": "Standardmäßig werden Rollen dieses Anbieters nur bei der Anmeldung aktualisiert. Schalten Sie dies ein, um die Rollen jedes angemeldeten Benutzers alle paar Minuten per Refresh-Token beim Identitätsanbieter erneut zu prüfen, damit Rollenänderungen ohne neue Anmeldung wirksam werden. Wie viele Minuten zwischen zwei Prüfungen liegen, legt das Abgleichsintervall fest.",
     "enable": "Berechtigungen während der Sitzung abgleichen",

@@ -58,6 +58,7 @@ export const SSO_AUDIT_ACTIONS = [
   'sso.provider.deleted',
   'sso.provisioning.sessions_revoked',
   'sso.provisioning.user_created',
+  'sso.provisioning.user_linked',
   'sso.provisioning.user_deleted',
   'sso.provisioning.permissions_synced',
 ] as const;

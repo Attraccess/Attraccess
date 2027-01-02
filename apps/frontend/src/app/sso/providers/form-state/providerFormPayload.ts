@@ -62,6 +62,7 @@ export function buildOidcPayload({
     clientSecret: base.clientSecret,
     // null turns session-time permission re-sync off
     permissionSyncTtlMinutes: base.permissionSyncTtlMinutes ?? null,
+    emailLinking: base.emailLinking,
     // blank claim paths fall back to the built-in given_name / family_name claims
     firstNameClaimPath: sanitizeOptional(base.firstNameClaimPath ?? undefined) ?? null,
     lastNameClaimPath: sanitizeOptional(base.lastNameClaimPath ?? undefined) ?? null,

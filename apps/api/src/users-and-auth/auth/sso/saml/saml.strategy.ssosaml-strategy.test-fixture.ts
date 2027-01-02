@@ -5,6 +5,7 @@ import { MetricsService } from '../../../../metrics/metrics.service';
 import { RbacService } from '../../../rbac/rbac.service';
 import { UsersService } from '../../../users/users.service';
 import { AuthService } from '../../auth.service';
+import { SsoEmailLinker } from '../account-resolution/sso-email-linker.service';
 import { SsoAccountResolver } from '../account-resolution/sso-account-resolver.service';
 import { SSOService } from '../sso.service';
 import { SSOSamlRequest } from './saml.types';
@@ -26,6 +27,7 @@ export function buildSamlModuleRef(deps: {
   const resolver = new SsoAccountResolver(
     { recordCreatedUser: jest.fn(), withTransaction, ...deps.users } as unknown as UsersService,
     auth as AuthService,
+    { tryLink: async () => null } as unknown as SsoEmailLinker,
   );
   const byToken = new Map<unknown, unknown>([
     [SsoAccountResolver, resolver],

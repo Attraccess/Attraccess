@@ -1,4 +1,4 @@
-import type { CreateSsoProviderDtoWritable, SsoProvider } from '@attraccess/react-query-client';
+import { SsoEmailLinking, type CreateSsoProviderDtoWritable, type SsoProvider } from '@attraccess/react-query-client';
 
 type StoredOidcConfiguration = NonNullable<SsoProvider['oidcConfiguration']>;
 type StoredSamlConfiguration = NonNullable<SsoProvider['samlConfiguration']>;
@@ -25,6 +25,7 @@ export function oidcFormValues(
     firstNameClaimPath: config.firstNameClaimPath ?? '',
     lastNameClaimPath: config.lastNameClaimPath ?? '',
     permissionSyncTtlMinutes: config.permissionSyncTtlMinutes ?? null,
+    emailLinking: config.emailLinking ?? SsoEmailLinking.OFF,
   };
 }
 

@@ -1,7 +1,7 @@
 import { registerSsoControllerFixture } from './sso.controller.sso-controller.test-fixture';
 import * as discovery from './providers/discovery-client';
 import type { SsoProviderRecord } from '@attraccess/application-models';
-import { toSsoProviderResponse } from './dto/sso-provider-response.dto';
+import { toPublicSsoProvider, toSsoProviderResponse } from './dto/sso-provider-response.dto';
 import { AuthenticationType, SSOProviderType } from '@attraccess/application-models';
 import { CreateSSOProviderDto } from './dto/create-sso-provider.dto';
 import { AuthenticatedRequest } from '@attraccess/plugins-backend-sdk';
@@ -34,7 +34,7 @@ describe('SsoController', () => {
   describe('getProviders', () => {
     it('should return an array of providers', async () => {
       const result = await fixture.controller.getAll();
-      expect(result).toEqual([toSsoProviderResponse(fixture.mockSSOProvider)]);
+      expect(result).toEqual([toPublicSsoProvider(fixture.mockSSOProvider)]);
       expect(fixture.ssoService.getAllProviders).toHaveBeenCalled();
     });
 
@@ -43,6 +43,15 @@ describe('SsoController', () => {
       jest.spyOn(license, 'verifyLicense').mockRejectedValueOnce(new LicenseError('the sso module is switched off'));
 
       await expect(fixture.controller.getAll()).resolves.toEqual([]);
+    });
+
+    it('tells only administrators whether accounts are linked by email', async () => {
+      const [listed] = await fixture.controller.getAll();
+      expect(listed.oidcConfiguration).toBeDefined();
+      expect(listed.oidcConfiguration).not.toHaveProperty('emailLinking');
+
+      const detail = await fixture.controller.getOneById('1');
+      expect(detail.oidcConfiguration).toMatchObject({ emailLinking: 'off' });
     });
   });
 

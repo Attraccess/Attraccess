@@ -1,4 +1,4 @@
-import { CreateSsoProviderDtoWritable, SsoProviderType } from '@attraccess/react-query-client';
+import { CreateSsoProviderDtoWritable, SsoEmailLinking, SsoProviderType } from '@attraccess/react-query-client';
 
 export const getDefaultOidcConfiguration = () => ({
   issuer: '',
@@ -11,6 +11,7 @@ export const getDefaultOidcConfiguration = () => ({
   jwksURL: '',
   signingAlgorithms: ['RS256'],
   permissionSyncTtlMinutes: null as number | null,
+  emailLinking: SsoEmailLinking.OFF as SsoEmailLinking,
   firstNameClaimPath: '' as string | null,
   lastNameClaimPath: '' as string | null,
 });

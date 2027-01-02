@@ -39,6 +39,7 @@ import { TypeOrmRbacStore } from '../../../database/adapters/users/typeorm-rbac.
 import { unitOfWorkFor } from '../../../database/adapters/shared-unit-of-work';
 import { TransactionContextResolver } from '../../../database/adapters/transaction-context';
 import { TypeOrmCredentialStore } from '../../../database/adapters/auth/typeorm-credential.store';
+import { SsoEmailLinker } from '../../../users-and-auth/auth/sso/account-resolution/sso-email-linker.service';
 import { SsoAccountResolver } from '../../../users-and-auth/auth/sso/account-resolution/sso-account-resolver.service';
 import { SSOSamlStrategy } from '../../../users-and-auth/auth/sso/saml/saml.strategy';
 import type { SSOSamlRequest } from '../../../users-and-auth/auth/sso/saml/saml.types';
@@ -200,7 +201,9 @@ beforeAll(async () => {
     { revokeAllUserSessions: async () => 0 } as unknown as SessionService,
   );
 
-  const resolver = new SsoAccountResolver(usersService, authService);
+  const resolver = new SsoAccountResolver(usersService, authService, {
+    tryLink: async () => null,
+  } as unknown as SsoEmailLinker);
 
   mockModuleRef = {
     get: (token: unknown): unknown => {
