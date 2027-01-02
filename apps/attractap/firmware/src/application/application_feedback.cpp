@@ -4,6 +4,7 @@
 // FEATURE: application-session
 
 #include "application.hpp"
+#include "../api/ota/ota_events.hpp"
 
 #ifdef HAS_LVGL_DISPLAY
 Application::RoutingKey Application::routingKey() const {
@@ -211,6 +212,9 @@ void Application::handleReaderError(const std::string &eventType, const std::str
       Display::resetScreen.setStatus(ResetScreen::STATUS_ERROR);
       Display::resetScreen.setStatusMessage(FirmwareI18n::readerError(code));
     }
+  } else if (eventType == OTA_FAILED_EVENT) {
+    // No beep: an update may fail again and again with nobody around.
+    Display::firmwareUpdateScreen.showFailed();
   }
   // Anything else is background traffic (resource list refreshes, language, firmware notices):
   // the API has logged it, and nobody is waiting on it.

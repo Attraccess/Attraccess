@@ -1,4 +1,5 @@
 #include "workflow.hpp"
+#include "api/ota/ota_events.hpp"
 
 void ReaderWorkflow::testFirmwareUpdate(bool reset)
 {
@@ -31,5 +32,11 @@ void ReaderWorkflow::testFirmwareUpdate(bool reset)
     assert(server.count("CARD_DETECTED") == resultsBefore);
     assert(nfc.card(0).keys[1] == VirtualNfc::factoryKey());
     assert(!nfc.isCardPresent());
+
+    // An aborted update says so until the restart; the progress that is still drawn does not hide it again.
+    api.reportError(OTA_FAILED_EVENT, "Firmware chunk request timeout");
+    pump(1000);
+    assert(lv_screen_active() == Display::firmwareUpdateScreen.getScreen());
+    expectTexts({"Aktualisierung fehlgeschlagen", "Der Attractap wird jetzt neu gestartet."});
     std::cout << "PASS OTA interrupts " << (reset ? "reset" : "enrollment") << " without card failures\n";
 }

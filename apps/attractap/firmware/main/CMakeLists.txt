@@ -134,6 +134,11 @@ if(CONFIG_MBEDTLS_CUSTOM_MEM_ALLOC AND NOT "${ATTRACTAP_APP}" STREQUAL "park")
     target_link_libraries(${COMPONENT_LIB} INTERFACE "-Wl,--require-defined=attractap_tls_memory_install")
 endif()
 
+if(NOT "${ATTRACTAP_APP}" STREQUAL "park")
+    # src/restart_core.cpp: every esp_restart() runs on core 0.
+    target_link_libraries(${COMPONENT_LIB} INTERFACE "-Wl,--wrap=esp_restart")
+endif()
+
 if(ATTRACTAP_UI)
     # Generic binary embedding does not align the start symbol. LVGL's RGB565
     # pixel reads require aligned data, so use the same explicit wrapper as host tests.

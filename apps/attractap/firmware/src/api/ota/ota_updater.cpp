@@ -2,6 +2,7 @@
 // FEATURE: firmware-ota
 
 #include "ota_updater.hpp"
+#include "ota_events.hpp"
 #include "esp_app_format.h"
 #include "../../platform.hpp"
 #include <algorithm>
@@ -187,7 +188,7 @@ void OtaUpdater::abortFirmwareUpdate(const char *reason)
 
     if (this->errorCallback)
     {
-        this->errorCallback("Firmware update failed", reason);
+        this->errorCallback(OTA_FAILED_EVENT, reason);
     }
 
     this->firmwareUpdateFailedTimeMs = millis();

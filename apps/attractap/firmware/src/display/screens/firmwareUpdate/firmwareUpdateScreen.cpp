@@ -72,6 +72,9 @@ void FirmwareUpdateScreen::init()
     lv_obj_set_align(logo, LV_ALIGN_CENTER);
     lv_obj_add_flag(logo, LV_OBJ_FLAG_CLICKABLE);
     lv_obj_remove_flag(logo, LV_OBJ_FLAG_SCROLLABLE);
+
+    if (this->failed)
+        this->renderFailed();
 }
 
 void FirmwareUpdateScreen::loop()
@@ -82,7 +85,7 @@ void FirmwareUpdateScreen::setAvailableVersion(std::string availablevVersion)
 {
     this->availableVersionCache = availablevVersion;
     this->logger.debugf("Updating available version to %s", availablevVersion.c_str());
-    if (!this->versionsLabel)
+    if (!this->versionsLabel || this->failed)
     {
         return;
     }
@@ -107,6 +110,21 @@ void FirmwareUpdateScreen::setProgress(int percent)
 
     this->logger.debugf("Updating firmware update progress %d", percent);
     lv_bar_set_value(this->progressBar, percent, LV_ANIM_OFF);
+}
+
+void FirmwareUpdateScreen::showFailed()
+{
+    this->failed = true;
+    if (this->screen)
+        this->renderFailed();
+}
+
+void FirmwareUpdateScreen::renderFailed()
+{
+    FirmwareI18n::setLabel(this->title, FirmwareI18n::Message::SoftwareUpdateFailed);
+    lv_obj_set_style_text_color(this->title, DisplayTheme::danger(), LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_set_style_bg_color(this->progressBar, DisplayTheme::danger(), LV_PART_INDICATOR | LV_STATE_DEFAULT);
+    FirmwareI18n::setLabel(this->versionsLabel, FirmwareI18n::Message::TheReaderWillRestartNow);
 }
 
 void FirmwareUpdateScreen::onScreenLeave()

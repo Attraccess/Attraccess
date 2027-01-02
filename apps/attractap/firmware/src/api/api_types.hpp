@@ -6,6 +6,7 @@
 #include <cstddef>
 #include <cstring>
 #include "introductions_types.hpp"
+#include "../psram_array.hpp"
 
 #include "maintenance_types.hpp"
 #include "billing_types.hpp"
@@ -266,7 +267,8 @@ struct ResourceList
         // The currency code ("EUR") when the signed-in person gets balance, prices and top-up here; empty without the
         // billing license, with an older server and while signed out.
         std::string billingCurrency;
-        ResourceBrief items[MAX_RESOURCES];
+        // About 13 KB, and the firmware keeps three lists for good (API, application, list screen): in PSRAM.
+        PsramArray<ResourceBrief, MAX_RESOURCES> items;
         // The card holder's own sessions on machines of other readers (or of none), soonest stop first. Only the first
         // ones are listed; the total counts all of them. Empty with an older server.
         std::vector<SessionElsewhere> sessionsElsewhere;

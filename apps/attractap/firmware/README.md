@@ -1419,6 +1419,11 @@ has not reported its metadata yet; that reset is only logged. Once the report
 exists on the server, the new reset replaces the record and the dump follows as
 an orphan, which the server matches to the report awaiting it by size and CRC.
 
+A restart the firmware asks for is a software reset and no crash. `esp_restart()` therefore always runs on
+core 0 (`src/restart_core.cpp`, linked with `--wrap=esp_restart`): on core 1, where the main task runs, ESP-IDF's
+`esp_restart_noos()` resets core 0 and then often hangs while stalling it, until its 1 s RTC watchdog resets the chip.
+Such a restart came up as `WDT` and was reported as a crash.
+
 After each sign-in the reader uploads the record, then its dump, from the API
 loop with one message in flight. Each 4 KiB chunk is read from flash in 512-byte
 pieces (the RGB panel shares the flash bus), so the upload's own buffers take
