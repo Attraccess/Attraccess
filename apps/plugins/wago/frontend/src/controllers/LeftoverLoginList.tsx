@@ -8,7 +8,7 @@ export function LeftoverLoginList({ logins }: { logins: LeftoverLogin[] }) {
     <>
       <ul className="wg:list-disc wg:pl-5">
         {logins.map((login) => (
-          <li key={`${login.server}/${login.username}`} className="wg:break-all">
+          <li key={`${login.server}/${login.username}`} className="wg:wrap-anywhere">
             {t('management.leftover.item', { username: login.username, server: login.server })}
           </li>
         ))}
