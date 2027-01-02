@@ -3,10 +3,10 @@ cmake_minimum_required(VERSION 3.22)
 # Firmware of the Touch P4 reader's radio chip (ESP32-C5): the esp-hosted co-processor, Wi-Fi and the Bluetooth
 # controller. The reader firmware carries this image and updates the C5 with it (src/board/touch_p4/radio).
 #
-# The version the C5 reports is what the reader compares, and only the version and the target cross the wire. It
-# therefore names the content: the esp-hosted release plus a hash of everything this image is built from.
+# The C5's version is what the reader compares (main/build_id.h). It therefore names the content: the esp-hosted
+# release plus a hash of everything this image is built from.
 set(_identity "")
-foreach(_input CMakeLists.txt sdkconfig.defaults main/CMakeLists.txt main/main.c main/idf_component.yml
+foreach(_input CMakeLists.txt sdkconfig.defaults partitions.csv main/CMakeLists.txt main/main.c main/build_id.h main/idf_component.yml
         ../esp-idf-version.txt)
     file(SHA256 "${CMAKE_CURRENT_LIST_DIR}/${_input}" _hash)
     string(APPEND _identity "${_hash}")

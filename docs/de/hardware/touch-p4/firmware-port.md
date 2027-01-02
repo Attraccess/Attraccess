@@ -46,8 +46,10 @@ python3 build_firmwares.py --unreleased   # Ausgabe in firmware_output_unrelease
    esptool --chip esp32p4 --port /dev/ttyACM0 write-flash 0x0 attractap_touch_p4_wifi_lan.bin
    ```
 
-**Spätere C5-Updates** brauchen keinen Adapter. Beim Start vergleicht der Leser den Build des C5 mit dem in
-seinem eigenen Image. Weichen sie ab, zeigt er einen Hinweis, schreibt den C5 über SDIO und setzt ihn zurück.
+**Spätere C5-Updates** brauchen keinen Adapter. Beim Start fragt der Leser den C5 nach seinem Build (über den
+Peer-Data-Kanal von esp-hosted, `radio-c5/main/build_id.h`: esp-hosted selbst meldet nur seine Release) und
+vergleicht ihn mit dem in seinem eigenen Image. Ein unverändertes esp-hosted-Image antwortet nicht und gilt
+als abweichend. Weichen sie ab, zeigt er einen Hinweis, schreibt den C5 über SDIO und setzt ihn zurück.
 Je Image versucht er es dreimal; danach läuft er mit dem weiter, was der C5 hat (Ethernet funktioniert in
 jedem Fall). Ein C5, der nicht antwortet, lässt sich so nicht aktualisieren: von Hand flashen (Schritt 1).
 Das deckt auch ein P4-Update ab, das zurückgerollt wird: Das vorige Image bringt seinen eigenen C5-Build mit.

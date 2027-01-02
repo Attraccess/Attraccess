@@ -13,11 +13,13 @@
 #include "esp_hosted_ota.h"
 #include "esp_system.h"
 #include "freertos/FreeRTOS.h"
+#include "freertos/semphr.h"
 #include "freertos/task.h"
 #include "nvs.h"
 
 #include "../../logger/logger.hpp"
 #include "../../platform.hpp"
+#include "../../../radio-c5/main/build_id.h"
 #include "logic/c5_update.hpp"
 
 // radio-c5/, built before the reader and embedded by main/CMakeLists.txt.
@@ -60,21 +62,46 @@ namespace
         return err == ESP_OK;
     }
 
+    SemaphoreHandle_t buildReplied = nullptr;
+    char buildReply[sizeof(runningVersion)] = {};
+
+    void onBuildReply(uint32_t, const uint8_t *data, size_t length, void *)
+    {
+        const size_t copied = length < sizeof(buildReply) - 1 ? length : sizeof(buildReply) - 1;
+        std::memcpy(buildReply, data, copied);
+        buildReply[copied] = '\0';
+        xSemaphoreGive(buildReplied);
+    }
+
+    // The C5's own build identity; false for an image that is not ours (it does not answer).
+    bool askBuild()
+    {
+        buildReplied = xSemaphoreCreateBinary();
+        if (!buildReplied) return false;
+        if (esp_hosted_register_custom_callback(ATTRACTAP_C5_MSG_BUILD_REPLY, onBuildReply, nullptr) != ESP_OK)
+            return false;
+        const uint8_t request = 0;
+        for (int attempt = 0; attempt < 3; attempt++)
+        {
+            if (esp_hosted_send_custom_data(ATTRACTAP_C5_MSG_BUILD_REQUEST, &request, sizeof(request)) == ESP_OK &&
+                xSemaphoreTake(buildReplied, pdMS_TO_TICKS(2000)) == pdTRUE)
+                return buildReply[0] != '\0';
+        }
+        return false;
+    }
+
     // false: the link to the C5 did not come up.
     bool connect()
     {
         if (esp_hosted_init() != 0 || esp_hosted_connect_to_slave() != 0) return false;
-        esp_hosted_app_desc_t desc = {};
-        if (esp_hosted_get_coprocessor_app_desc(&desc) == ESP_OK && desc.version[0] != '\0')
-            strlcpy(runningVersion, desc.version, sizeof(runningVersion));
+        esp_hosted_coprocessor_fwver_t version = {};
+        if (esp_hosted_get_coprocessor_fwversion(&version) != ESP_OK) return false;
+        if (askBuild())
+            strlcpy(runningVersion, buildReply, sizeof(runningVersion));
         else
-        {
-            // A release without this request: it answers, so it can be updated.
-            esp_hosted_coprocessor_fwver_t version = {};
-            if (esp_hosted_get_coprocessor_fwversion(&version) != ESP_OK) return false;
+            // Another image, such as a stock esp-hosted one: its release is all it can tell.
             snprintf(runningVersion, sizeof(runningVersion), "%u.%u.%u", static_cast<unsigned>(version.major1),
                      static_cast<unsigned>(version.minor1), static_cast<unsigned>(version.patch1));
-        }
         return true;
     }
 
@@ -93,6 +120,15 @@ namespace
         if (err == ESP_OK) err = esp_hosted_slave_ota_activate();
         if (err != ESP_OK) logger.errorf("C5 update failed: %s", esp_err_to_name(err));
         return err == ESP_OK;
+    }
+
+    // The state to keep running with: a link that stopped answering must not be handed to Wi-Fi and Bluetooth,
+    // whose calls would wait for it.
+    board::radio::State usableState()
+    {
+        esp_hosted_coprocessor_fwver_t version = {};
+        return esp_hosted_get_coprocessor_fwversion(&version) == ESP_OK ? board::radio::State::Ready
+                                                                        : board::radio::State::Failed;
     }
 
     // Returns the state to continue with; a successful update restarts the reader, which resets the C5 and checks
@@ -114,7 +150,7 @@ namespace
         case TouchP4::C5Action::GiveUp:
             logger.errorf("ESP32-C5 stays on %s: %u updates to %s failed", runningVersion,
                           static_cast<unsigned>(attempts.count), embedded);
-            return board::radio::State::Ready;
+            return usableState();
         case TouchP4::C5Action::Update:
             break;
         }
@@ -124,7 +160,7 @@ namespace
         if (!storeAttempts(&next))
         {
             logger.error("Cannot store the C5 update attempt: not updating");
-            return board::radio::State::Ready;
+            return usableState();
         }
         logger.errorf("Updating the ESP32-C5 from %s to %s (attempt %u)", runningVersion, embedded,
                       static_cast<unsigned>(next.count));
@@ -136,7 +172,7 @@ namespace
             esp_restart();
         }
         if (updateNotice) updateNotice(false);
-        return board::radio::State::Ready;
+        return usableState();
     }
 
     void radioTask(void *)

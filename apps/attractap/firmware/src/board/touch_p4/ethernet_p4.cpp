@@ -27,10 +27,15 @@ esp_err_t Ethernet::installDriver(esp_eth_handle_t *handle)
     logger.info("Initializing internal EMAC (RMII, IP101)");
 
     // Rule 4: the PHY leaves reset with its supply, before its configuration pins are settled. Pulse it here.
-    if (!board::expander::set(board::EXP_ETH_RST_N, false)) return ESP_FAIL;
-    delay(10);
-    board::expander::set(board::EXP_ETH_RST_N, true);
-    delay(20);
+    // A dead expander leaves the reset line pulled up, so the PHY may still answer: try the driver either way.
+    if (board::expander::set(board::EXP_ETH_RST_N, false))
+    {
+        delay(10);
+        board::expander::set(board::EXP_ETH_RST_N, true);
+        delay(20);
+    }
+    else
+        logger.error("IO expander not answering: PHY not reset");
 
     eth_esp32_emac_config_t emac_config = ETH_ESP32_EMAC_DEFAULT_CONFIG();
     emac_config.smi_gpio.mdc_num = PIN_ETH_MDC;

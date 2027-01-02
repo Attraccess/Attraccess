@@ -45,8 +45,9 @@ python3 build_firmwares.py --unreleased   # output in firmware_output_unreleased
    esptool --chip esp32p4 --port /dev/ttyACM0 write-flash 0x0 attractap_touch_p4_wifi_lan.bin
    ```
 
-**Later C5 updates** need no adapter. At start the reader compares the C5's build with the one inside its
-own image. If they differ, it shows a notice, writes the C5 over SDIO and resets it. It tries three times
+**Later C5 updates** need no adapter. At start the reader asks the C5 for its build (over esp-hosted's peer
+data channel, `radio-c5/main/build_id.h`: esp-hosted itself only reports its release) and compares it with
+the one inside its own image. A stock esp-hosted image does not answer and counts as different. If they differ, it shows a notice, writes the C5 over SDIO and resets it. It tries three times
 per image; after that it keeps running with whatever the C5 has (Ethernet works in any case). A C5 that
 does not answer cannot be updated this way: flash it by hand (step 1). This also covers a P4 update that
 rolls back: the previous image carries its own C5 build.
