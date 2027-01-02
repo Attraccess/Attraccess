@@ -28,7 +28,7 @@ interface FrontPanelProps {
 
 /** The live panel of one controller; the device page around it supplies the title and the navigation. */
 export function FrontPanel({ controllerId }: FrontPanelProps) {
-  const { t, tBackendMessage } = useWagoTranslations();
+  const { t, tBackendMessage, tExists } = useWagoTranslations();
   const [selection, setSelection] = useState<Selection | null>(null);
   const panel = useFrontPanel(controllerId, selection !== null);
   const model = useControllerModel(controllerId, panel.diagnostics.data);
@@ -56,7 +56,11 @@ export function FrontPanel({ controllerId }: FrontPanelProps) {
       {panel.diagnostics.data?.configuration.rejected && (
         <StatusAlert status="danger" title={t('panel.rejected')}>
           {panel.diagnostics.data.configuration.rejectionErrors
-            .map((error) => `${error.path}: ${tBackendMessage(error.code)}`)
+            .map((error) =>
+              tExists(`panel.rejectionReason.${error.code}`)
+                ? t(`panel.rejectionReason.${error.code}`)
+                : `${error.path}: ${tBackendMessage(error.code)}`,
+            )
             .join(', ')}
         </StatusAlert>
       )}

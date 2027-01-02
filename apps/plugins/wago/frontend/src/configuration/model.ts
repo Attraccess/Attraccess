@@ -106,7 +106,8 @@ export function pathLabel(
   }
   const match = path.match(/^(?:\$\.)?(logicalChannels|physicalPoints)\[(\d+)\](.*)$/);
   if (!match) {
-    if (path === '$') return t ? t('fields.configuration') : 'Configuration';
+    // `snapshot` is how a controller names the configuration as a whole.
+    if (path === '$' || path === 'snapshot') return t ? t('fields.configuration') : 'Configuration';
     const field = path.replace(/^\$\./, '');
     // A section path (`$.modbus`, `$.modbus.connections`) is a data field; an indexed path such as a controller
     // rejection (`snapshot.logicalChannels[1].physicalPointId`) keeps its full location.

@@ -73,6 +73,10 @@
   "readError": "Diese Konfiguration konnte nicht gelesen werden.",
   "loadError": "Controller-Konfiguration konnte nicht geladen werden.",
   "rejected": "Der Controller hat diese Konfiguration abgelehnt. Einstellungen korrigieren und erneut anwenden.",
+  "rejectionReason": {
+    "outputs_busy": "Schalten Sie die Ausgänge aus, die Sie ändern oder entfernen, und wenden Sie die Konfiguration erneut an.",
+    "configuration_commit_failed": "Der Controller konnte die Konfiguration nicht speichern."
+  },
   "conflict": "Die gespeicherte Konfiguration wurde während der Bearbeitung geändert.",
   "conflictHint": "Änderungen verwerfen, um die aktuellen Controller-Einstellungen zu laden und erneut anzuwenden.",
   "manualActive": {

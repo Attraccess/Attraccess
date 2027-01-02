@@ -73,6 +73,10 @@
   "readError": "Could not read this configuration.",
   "loadError": "Could not load controller configuration.",
   "rejected": "The controller rejected this configuration. Correct the settings and apply again.",
+  "rejectionReason": {
+    "outputs_busy": "Turn off the outputs you are changing or removing, then apply again.",
+    "configuration_commit_failed": "The controller could not save the configuration."
+  },
   "conflict": "The saved configuration changed while you were editing.",
   "conflictHint": "Discard your edits to load the current controller settings before applying again.",
   "manualActive": {

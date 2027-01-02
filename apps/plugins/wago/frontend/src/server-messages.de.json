@@ -1,4 +1,6 @@
 {
+  "switch outputs off before changing their routing": "Schalten Sie die Ausgänge aus, bevor Sie ihre Zuordnung ändern",
+  "failed to commit configuration": "Die Konfiguration konnte nicht gespeichert werden",
   "Pulsed behavior requires output and pulse capabilities and a positive integer durationMs.": "Für Impulse sind die Fähigkeiten Ausgang und Impuls sowie eine positive ganzzahlige Impulsdauer in Millisekunden erforderlich.",
   "invert requires a boolean and an input channel": "Die Invertierung benötigt einen booleschen Wert und einen Eingangskanal",
   "select {{outputs}} or {{inputs}}": "Wählen Sie {{outputs}} oder {{inputs}}",

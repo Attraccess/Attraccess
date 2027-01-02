@@ -70,8 +70,20 @@ function translations(language: 'en' | 'de') {
 }
 
 describe.each([
-  { language: 'en' as const, disconnect: 'On disconnect', modbus: 'Modbus', connections: 'Connections' },
-  { language: 'de' as const, disconnect: 'Bei Verbindungsabbruch', modbus: 'Modbus', connections: 'Verbindungen' },
+  {
+    language: 'en' as const,
+    disconnect: 'On disconnect',
+    modbus: 'Modbus',
+    connections: 'Connections',
+    configuration: 'Configuration',
+  },
+  {
+    language: 'de' as const,
+    disconnect: 'Bei Verbindungsabbruch',
+    modbus: 'Modbus',
+    connections: 'Verbindungen',
+    configuration: 'Konfiguration',
+  },
 ])('configuration path labels in $language', (expected) => {
   it("names a channel's field by the channel's own name", () => {
     const t = translations(expected.language);
@@ -84,6 +96,11 @@ describe.each([
     const t = translations(expected.language);
     expect(pathLabel('$.modbus', snapshot, {}, t)).toBe(expected.modbus);
     expect(pathLabel('$.modbus.connections', snapshot, {}, t)).toBe(expected.connections);
+  });
+
+  it('names a rejection of the whole configuration as such', () => {
+    const t = translations(expected.language);
+    expect(pathLabel('snapshot', snapshot, {}, t)).toBe(expected.configuration);
   });
 
   it('keeps the full location of a rejection path outside the configuration sections', () => {

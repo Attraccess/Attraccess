@@ -153,6 +153,7 @@ describe('controller live view', () => {
         rejectionErrors: JSON.stringify([
           { path: '$.logicalChannels[0].pulse', code: 'invalid_duration', message: 'SECRET' },
           { path: '$.SECRET', code: 'SECRET' },
+          { path: 'snapshot', code: 'outputs_busy', message: 'SECRET' },
         ]),
       }),
     );
@@ -166,6 +167,7 @@ describe('controller live view', () => {
       rejectionErrors: [
         { path: '$.logicalChannels[0].pulse', code: 'invalid_duration' },
         { path: '$', code: 'validation_error' },
+        { path: 'snapshot', code: 'outputs_busy' },
       ],
     });
   });
