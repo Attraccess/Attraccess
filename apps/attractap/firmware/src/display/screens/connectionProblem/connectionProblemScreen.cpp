@@ -158,7 +158,7 @@ void ConnectionProblemScreen::buildButtons()
     }, this, ScreenChrome::ContentWidth);
     for (lv_obj_t *button : {retryButton, settings, bluetoothButton}) lv_obj_set_height(button, ButtonHeight);
     // Takes the button's place while the Bluetooth window is open.
-    bluetoothStatus.create(screen);
+    bluetoothStatus.create(screen, Message::HelpBluetoothOpen);
     refreshRetry();
     refreshBluetooth();
 }

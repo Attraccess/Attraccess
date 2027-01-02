@@ -67,6 +67,10 @@ static void helpForPairedDevice()
     // Not while it has a session, and not without a PIN to protect it.
     CHECK(!mayOpen({true, true, true, true}));
     CHECK(!mayOpen({true, true, false, false}));
+    // Opening it gives new guesses at the PIN only on a device that is not paired, and only to someone at it.
+    CHECK(openingForgetsWrongPins(true, false));
+    CHECK(!openingForgetsWrongPins(true, true));
+    CHECK(!openingForgetsWrongPins(false, false));
     // It closes shortly after the device is back with its server.
     CHECK(w.request(asked, 2000000) == C::Open);
     CHECK(w.update(true, 2001000) == C::None);
@@ -125,6 +129,12 @@ static void readerModule()
     CHECK(after.onTry(false, true) == Next::Missing && !after.answers());
     // Plugged in again: back to work without a restart.
     CHECK(after.onTry(true, true) == Next::Working && after.answers());
+
+    // Soon while it is not clear yet, then seldom; more seldom when a look stops the screen for seconds.
+    CHECK(check.interval(false, 2700) == ReaderModule::RETRY_MS);
+    CHECK(after.interval(false, 5) == ReaderModule::CHECK_MS);
+    CHECK(after.interval(true, 100) == ReaderModule::CHECK_MS);
+    CHECK(after.interval(true, 2700) == ReaderModule::CHECK_SLOW_BUS_MS);
 }
 
 static void lineAssembly()

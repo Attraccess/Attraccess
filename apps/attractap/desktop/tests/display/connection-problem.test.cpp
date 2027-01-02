@@ -57,6 +57,12 @@ void testConnectionProblem(SdlDisplay &display, const std::filesystem::path &scr
             assert(!findLabelContaining(lv_screen_active(), "..."));
             capture(name + ".png");
         }
+        // The simulator has no Bluetooth: the text of an open window must fit the two lines it has on this screen.
+        const auto open = FirmwareI18n::Text::format(FirmwareI18n::Message::HelpBluetoothOpen,
+            {FirmwareI18n::Text::literal("10:00"), FirmwareI18n::Text::literal("Attractap Touch P4 71C8")}).render(language);
+        lv_point_t size;
+        lv_text_get_size(&size, open.c_str(), &attractap_font_montserrat_latin1_16, 0, 0, ScreenChrome::ContentWidth, LV_TEXT_FLAG_NONE);
+        assert(size.y <= 2 * lv_font_get_line_height(&attractap_font_montserrat_latin1_16));
     }
 
     State::setDefaultLanguage("de");

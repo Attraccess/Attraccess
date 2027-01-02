@@ -150,7 +150,7 @@ void SerialCommandHandler::sendErrorResponse(const std::string &topic, const cha
 
 bool SerialCommandHandler::pinIsSet()
 {
-    return Settings::getDeviceConfig().passCode != "0000";
+    return Settings::getDeviceConfig().hasPin();
 }
 
 bool SerialCommandHandler::validateNewCode(const char *code)

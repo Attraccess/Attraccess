@@ -58,6 +58,8 @@ static void attempts()
 
     expect("unknown authority", verdict({.useSSL = true, .transportError = 0x801A, .tlsError = 0x2700, .certificateFlags = 0x08}),
            Cause::Certificate, true, true);
+    // What ESP-IDF reports on a real reader: the error, but no reason.
+    expect("certificate without a reason", verdict({.useSSL = true, .transportError = 0x801A, .tlsError = 0x2700}), Cause::Certificate, true, true);
     require(!verdict({.useSSL = true, .transportError = 0x801A, .tlsError = 0x2700, .certificateFlags = 0x08}).wrongName, "no name mismatch");
     require(verdict({.useSSL = true, .transportError = 0x801A, .tlsError = 0x2700, .certificateFlags = 0x0c}).wrongName, "name mismatch missed");
 
@@ -200,6 +202,9 @@ static void policy()
     again.retry(40);
     again.tick(waiting, 40 + ProblemPolicy::RETRY_LIMIT_MS);
     require(!again.retrying(), "the retry never ended");
+    again.retry(200000);
+    again.tick({}, 200000 + ProblemPolicy::RETRY_WITHOUT_NETWORK_MS);
+    require(!again.retrying(), "the retry without a network never ended");
 
     // The secure session: a transport error is more specific, and a retry waits for a new report.
     ProblemPolicy session;
@@ -210,6 +215,25 @@ static void policy()
     require(session.retrying(), "the old report answered the retry");
     session.tick({.networkUp = true, .session = Cause::ServerUntrusted, .sessionReports = 2}, 30);
     require(!session.retrying() && session.shown() == Cause::ServerUntrusted, "the new report did not answer the retry");
+
+    // Another address: the error of the old server goes, and only a new report is about the new one.
+    const Status old{.networkUp = true, .session = Cause::ServerUntrusted, .sessionReports = 2};
+    session.tick(old, 40);
+    session.settingsChanged(50);
+    session.tick(old, 60);
+    require(session.shown() == Cause::None, "the old server's session error was shown for the new address");
+    session.tick({.networkUp = true, .session = Cause::ServerUntrusted, .sessionReports = 3}, 70);
+    require(session.shown() == Cause::ServerUntrusted, "the new server's session error was not shown");
+
+    // A reader that was connected shows it after the quiet minute.
+    ProblemPolicy replaced;
+    replaced.tick(ready, 0);
+    replaced.tick({.networkUp = true, .session = Cause::SessionFailed, .sessionReports = 1}, 1000);
+    require(replaced.shown() == Cause::None, "session problem shown in the first minute");
+    replaced.tick({.networkUp = true, .session = Cause::SessionFailed, .sessionReports = 1}, 61000);
+    replaced.tick({.networkUp = true, .session = Cause::SessionFailed, .sessionReports = 2}, 62000);
+    require(replaced.shown() == Cause::SessionFailed, "session problem not shown after the first minute");
+
     ProblemPolicy redirect;
     for (int i = 0; i < 2; ++i) redirect.onFailure(Cause::SslMismatch, false);
     redirect.tick({.networkUp = true, .session = Cause::SessionFailed, .sessionReports = 2}, 0);
@@ -222,15 +246,28 @@ static void policy()
     resumed.onFailure(Cause::Unreachable, false);
     resumed.tick(waiting, 1);
     require(resumed.shown() == Cause::Unreachable, "the error did not come back after the restart");
+    resumed.onFailure(Cause::ServerDown, false);
+    resumed.tick(waiting, 2);
+    require(resumed.shown() == Cause::Unreachable, "one odd failure after the restart changed the screen");
 }
 
 // The QR code opens a section of the documentation. scripts/docs/connection-help.test.mjs checks that each exists.
 static void causes()
 {
+    // What the LED guide and the web wizard tell people to count.
+    const auto blinks = [](std::initializer_list<Cause> list, uint8_t count) {
+        for (const Cause cause : list) require(blinkCount(cause) == count, std::string("wrong count for ") + code(cause));
+    };
+    blinks({Cause::Unreachable, Cause::ServerDown}, 1);
+    blinks({Cause::ProxyWebsocket, Cause::Address, Cause::SslMismatch, Cause::SessionFailed, Cause::ServerUntrusted}, 2);
+    blinks({Cause::Certificate}, 3);
+    blinks({Cause::Network}, 4);
+    blinks({Cause::ReaderModule}, 5);
+
     std::set<std::string> codes;
     for (const Cause cause : ALL_CAUSES)
     {
-        require(codes.insert(code(cause)).second && blinkCount(cause) >= 1 && blinkCount(cause) <= 5, std::string("bad cause ") + code(cause));
+        require(codes.insert(code(cause)).second, std::string("bad cause ") + code(cause));
         for (const char *language : {"en", "de"})
             require(helpUrl(cause, language) ==
                         std::string("https://docs.attraccess.com/") + language + "/attractap/connection-help#" + code(cause), "help address");

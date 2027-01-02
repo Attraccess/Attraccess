@@ -328,8 +328,7 @@ bool NFC::configureModule()
 
 void NFC::checkHardware(bool now)
 {
-    const uint32_t interval = this->module.answers() || ReaderModule::missing() ? ReaderModule::CHECK_MS : ReaderModule::RETRY_MS;
-    if (!now && millis() - this->lastHardwareCheckMs < interval)
+    if (!now && millis() - this->lastHardwareCheckMs < this->module.interval(ReaderModule::missing(), this->hardwareCheckTookMs))
     {
         return;
     }
@@ -341,6 +340,7 @@ void NFC::checkHardware(bool now)
         I2CBusGuard busGuard;
         version = this->pn532.getFirmwareVersion();
     }
+    this->hardwareCheckTookMs = millis() - this->lastHardwareCheckMs;
     const bool hadFailed = !this->module.answers();
     switch (this->module.onTry(version != 0, restartedForModule()))
     {

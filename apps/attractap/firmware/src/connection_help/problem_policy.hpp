@@ -87,6 +87,8 @@ namespace connection_help
             const uint32_t reports = lastSessionReports;
             *this = ProblemPolicy();
             lastSessionReports = reports;
+            // What the secure session said so far was about the old server.
+            oldSessionReports = reports;
             isLeaving = true;
             settingsChangedMs = nowMs;
         }
@@ -136,7 +138,11 @@ namespace connection_help
             }
             const Cause candidate = certain(status);
             if (candidate != Cause::None && (!wasReady || retryAnswered || (quietMinuteOver && stillFailing)))
+            {
                 shownCause = candidate;
+                // Back on the screen: from here on one odd failure changes nothing again.
+                resumed = false;
+            }
             if (isRetrying && (retryAnswered || nowMs - retryStartedMs >= RETRY_LIMIT_MS))
             {
                 isRetrying = false;
@@ -154,7 +160,7 @@ namespace connection_help
         {
             if (pending != Cause::None) return equalFailures >= needed(pending) ? pending : Cause::None;
             if (isRetrying && status.sessionReports == retrySessionReports) return Cause::None;
-            return status.session;
+            return status.sessionReports == oldSessionReports ? Cause::None : status.session;
         }
 
         uint8_t needed(Cause cause) const
@@ -188,6 +194,7 @@ namespace connection_help
         bool retryAnswered = false;
         uint32_t retryStartedMs = 0;
         uint32_t lastSessionReports = 0;
+        uint32_t oldSessionReports = 0;
         uint32_t retrySessionReports = 0;
     };
 }

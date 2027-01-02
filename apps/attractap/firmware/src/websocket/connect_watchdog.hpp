@@ -42,6 +42,8 @@ public:
             reset();
             return Action::None;
         }
+        // The association carries traffic (again): should that stop, it may be renewed once more.
+        if (networkWorks) linkRenewed = false;
         if (startMs == 0 || networkWorks)
         {
             startMs = nowMs ? nowMs : 1;
@@ -68,9 +70,9 @@ public:
     }
 
     /**
-     * The network link is down (or connection attempts are off): stop the clock, but remember a renewal.
+     * The network link is down (or connection attempts are off, or somebody is fixing the reader over Bluetooth): stop the clock, but remember a renewal.
      * Renewing the link drops it, so forgetting the renewal here would renew it every 30 s forever and
-     * never reach the reboot. Only a server connection clears the renewal.
+     * never reach the reboot. Only an answer from the server's side clears the renewal.
      */
     void pause()
     {

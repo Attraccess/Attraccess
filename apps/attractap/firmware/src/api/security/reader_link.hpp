@@ -13,6 +13,7 @@
 #include "../../clock/trusted_time.hpp"
 #include "../../logger/logger.hpp"
 #include "../../settings/reader_credentials.hpp"
+#include "../../settings/settings.hpp"
 #include "pairing_client.hpp"
 #include "reader_identity.hpp"
 #include "reader_key_store.hpp"
@@ -160,6 +161,7 @@ private:
     void onSessionConnected();
     // A handshake did not complete (not an unverifiable server): shown after a few in a row.
     void onHandshakeFailed();
+    void forgetOldServer();
     // The bootstrap session never reached a server we could verify: forget the pin, ask again.
     void abandonBootstrap();
     // Caller holds sessionMutex.
@@ -199,6 +201,7 @@ private:
     bool attemptsEnabled = true;
     uint32_t holdUntilMs = 0;
     bool holding = false;
+    AttraccessApiConfig server; // what the session problem and the hold are about
     uint32_t handshakeStartedMs = 0;
     std::function<void(const char *, size_t)> appMessage;
 #ifdef ESP_PLATFORM

@@ -116,7 +116,7 @@ bool Application::processConfigurationState()
   }
 
 #ifndef DEMO_MODE
-  bool pinIsSet = Settings::getDeviceConfig().passCode != "0000";
+  bool pinIsSet = Settings::getDeviceConfig().hasPin();
   if (!pinIsSet) {
     if (this->state == APPLICATION_STATE_PIN_NOT_SET) {
       return true;

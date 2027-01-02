@@ -144,8 +144,24 @@ void ReaderLink::post(Event event)
     events.push_back(std::move(event));
 }
 
+// What the old server did says nothing about a new one, and the new one is not made to wait for it.
+void ReaderLink::forgetOldServer()
+{
+    AttraccessApiConfig now = Settings::getAttraccessApiConfig();
+    if (now.hostname == server.hostname && now.port == server.port && now.useSSL == server.useSSL) return;
+    const bool changed = !server.hostname.empty();
+    server = std::move(now);
+    if (!changed) return;
+    untrusted = false;
+    bootstrapUntrusted = 0;
+    handshakeFailures = 0;
+    State::setSessionProblem(State::SESSION_PROBLEM_NONE);
+    if (holding) holdUntilMs = millis();
+}
+
 void ReaderLink::loop()
 {
+    forgetOldServer();
     socket.loop();
 
     std::deque<Event> pending;

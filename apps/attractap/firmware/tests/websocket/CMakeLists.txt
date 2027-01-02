@@ -21,3 +21,13 @@ add_executable(websocket-connection-help connection_help_test.cpp)
 target_include_directories(websocket-connection-help PRIVATE "${FIRMWARE_DIR}/src")
 add_test(NAME websocket-connection-help COMMAND websocket-connection-help)
 set_tests_properties(websocket-connection-help PROPERTIES TIMEOUT 5)
+# A copy of the source, so that its "../../certs/ca_index.hpp" is the short fake list and not a generated one.
+configure_file("${FIRMWARE_DIR}/src/websocket/certManager/AdaptiveCertManager.cpp"
+    "${CMAKE_CURRENT_BINARY_DIR}/fake/websocket/certManager/AdaptiveCertManager.cpp" COPYONLY)
+configure_file(fake-certs/ca_index.hpp "${CMAKE_CURRENT_BINARY_DIR}/fake/certs/ca_index.hpp" COPYONLY)
+add_executable(websocket-cert-manager cert_manager_test.cpp
+    "${CMAKE_CURRENT_BINARY_DIR}/fake/websocket/certManager/AdaptiveCertManager.cpp")
+target_include_directories(websocket-cert-manager PRIVATE shims "${FIRMWARE_DIR}/src" "${FIRMWARE_DIR}/src/websocket/certManager")
+target_compile_definitions(websocket-cert-manager PRIVATE ESP_PLATFORM=1 LOGGER_LEVEL_NUM=0)
+add_test(NAME websocket-cert-manager COMMAND websocket-cert-manager)
+set_tests_properties(websocket-cert-manager PROPERTIES TIMEOUT 5)

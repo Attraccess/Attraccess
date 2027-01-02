@@ -84,6 +84,7 @@ private:
     bool reselectCard();
 
     uint32_t lastHardwareCheckMs = 0;
+    uint32_t hardwareCheckTookMs = 0;
     ReaderModule::Check module;
     bool moduleConfigured = false;
     // Asks the module for its version when that is due, or `now`.

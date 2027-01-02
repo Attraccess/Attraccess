@@ -54,6 +54,14 @@ int main()
         require(answering.poll(true, 15 * 60 * 1000 + ConnectWatchdog::RENEW_LINK_AFTER_MS, false) == Action::RenewLink,
                 "the watchdog did not start counting when the answers stopped");
 
+        // An answer proves that the association works: when it stops again, it is renewed again before any restart.
+        ConnectWatchdog flapping;
+        flapping.poll(true, 1000, false);
+        require(flapping.poll(true, 1000 + ConnectWatchdog::RENEW_LINK_AFTER_MS, false) == Action::RenewLink, "did not renew");
+        flapping.poll(true, 60000, true);
+        require(flapping.poll(true, 60000 + ConnectWatchdog::RENEW_LINK_AFTER_MS, false) == Action::RenewLink,
+                "did not renew the link again after it had worked");
+
         // The restart did not help: the next one waits for an hour of uptime.
         ConnectWatchdog rebooted;
         rebooted.setRebootedInOutage(true);

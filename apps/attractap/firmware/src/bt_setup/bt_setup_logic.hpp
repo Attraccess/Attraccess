@@ -26,6 +26,9 @@ namespace bt_setup
         return !device.paired || (device.byUser && !device.authenticated && device.pinSet);
     }
 
+    // Whether opening the window gives new guesses at the PIN (PinGuard): only to someone at a device that is not paired.
+    constexpr bool openingForgetsWrongPins(bool byUser, bool paired) { return byUser && !paired; }
+
     // The commands a paired device takes over Bluetooth: read what is wrong, change the Wi-Fi and the server address.
     // Every one but the first checks the PIN. Never auth.code.set: whoever knows the PIN has no need to change it.
     inline bool helpCommandAllowed(const std::string &topic)

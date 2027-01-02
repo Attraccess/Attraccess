@@ -4,6 +4,7 @@
 #include "esp_heap_caps.h"
 #include "esp_system.h"
 #include "../psram_task.hpp"
+#include "../bt_setup/bt_setup.hpp"
 #include "../settings/kvstore.hpp"
 #include "../network/wifi/wifi.hpp"
 #include <cstdlib>
@@ -125,7 +126,9 @@ void Websocket::loop()
     }
 
     AttraccessApiConfig apiConfig = Settings::getAttraccessApiConfig();
-    this->checkConnectWatchdog(apiConfig);
+    // A restart would take the Bluetooth window from whoever is fixing the connection through it.
+    if (bt_setup::inUse()) this->connectWatchdog.pause();
+    else this->checkConnectWatchdog(apiConfig);
     bool apiConfigChanged = _lastApiConfig.hostname != apiConfig.hostname || _lastApiConfig.port != apiConfig.port || _lastApiConfig.useSSL != apiConfig.useSSL;
     if (apiConfigChanged)
     {

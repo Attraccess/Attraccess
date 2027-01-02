@@ -36,6 +36,11 @@ void testInit(Renderer &renderer)
     requireObject(screen.root, &lv_label_class, "Server: reader.example:443  (SSL)");
     renderer.capture("init-cert-search-english");
     FirmwareI18n::refreshTree(screen.root, "de");
+    // The next authority is in use, but nothing says the certificate is the problem: no "searching".
+    Fixtures::websocket.certSearching = false;
+    Fixtures::nowMs += 1000;
+    init.loop();
+    if (findObject(screen.root, &lv_label_class, "suche Zertifikat")) throw std::runtime_error("Certificate search shown without a certificate error");
     // A paired reader whose server fails the check against the pinned CA, then a session that keeps
     // failing (e.g. a proxy without the subprotocol): an error, in red, instead of "authenticating".
     Fixtures::websocket.connected = true;

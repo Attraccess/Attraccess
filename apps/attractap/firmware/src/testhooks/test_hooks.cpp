@@ -483,7 +483,6 @@ namespace TestHooks
             return true;
         }
 
-#ifdef DISPLAY_DRIVER_GT911
         if (topic == "rfid.module.hide")
         {
             if (!payload["hidden"].is<bool>())
@@ -496,6 +495,7 @@ namespace TestHooks
             return true;
         }
 
+#ifdef DISPLAY_DRIVER_GT911
         if (topic == "ui.touch.controller.get")
         {
             const Gt911Touch::Stats stats = Gt911Touch::stats();

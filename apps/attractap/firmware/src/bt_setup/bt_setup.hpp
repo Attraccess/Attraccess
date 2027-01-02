@@ -69,6 +69,9 @@ namespace bt_setup
     bool isOpen();
     // The web app is connected.
     bool linked();
+    // Somebody at the device works with the window: opened for help with the connection, or a browser is connected. Not
+    // the window an unpaired reader opens by itself at every boot.
+    bool inUse();
     uint32_t remainingMs(uint32_t now);
     // The advertised name; empty before the first window.
     const char *name();

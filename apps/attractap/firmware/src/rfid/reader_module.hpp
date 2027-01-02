@@ -28,6 +28,10 @@ namespace ReaderModule
 
     constexpr uint32_t RETRY_MS = 1000;
     constexpr uint32_t CHECK_MS = 10000;
+    // A bus that hangs (not a module that is merely absent) makes each look take seconds, during which the screen
+    // stands still: then look less often.
+    constexpr uint32_t SLOW_LOOK_MS = 500;
+    constexpr uint32_t CHECK_SLOW_BUS_MS = 60000;
     constexpr uint8_t TRIES = 3;
 
     class Check
@@ -46,6 +50,13 @@ namespace ReaderModule
             return restartedForIt ? Next::Missing : Next::Restart;
         }
         bool answers() const { return failures == 0; }
+
+        // How long to wait before the next look. `reported`: the module counts as missing already.
+        uint32_t interval(bool reported, uint32_t lastLookTookMs) const
+        {
+            if (failures != 0 && !reported) return RETRY_MS;
+            return reported && lastLookTookMs >= SLOW_LOOK_MS ? CHECK_SLOW_BUS_MS : CHECK_MS;
+        }
 
     private:
         uint8_t failures = 0;

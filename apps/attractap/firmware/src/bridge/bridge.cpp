@@ -39,7 +39,7 @@ namespace bridge
                 logger.info("Button held 3 s: Bluetooth setup open for 10 minutes");
                 break;
             case bt_setup::Request::Refused:
-                logger.info("Button held 3 s: no Bluetooth setup while the bridge is connected to its server");
+                logger.info("Button held 3 s: no Bluetooth setup while the bridge is connected to its server, or paired without a PIN");
                 break;
             default:
                 break;

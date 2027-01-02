@@ -22,16 +22,18 @@ inline constexpr Entry connectionHelpCatalog[] = {
     {Message::HelpServerDown, "Der Proxy antwortet, Attraccess dahinter nicht.\nStarten Sie Attraccess oder warten Sie, bis es gestartet ist.", "The proxy answers, but Attraccess behind it does not.\nStart Attraccess, or wait until it has started."},
     {Message::HelpSslTitle, "SSL-Einstellung passt nicht", "Wrong SSL setting"},
     {Message::HelpSsl, "Der Schalter \"SSL verwenden\" passt nicht zum Server.\nÄndern Sie ihn in den Einstellungen.", "The \"Use SSL\" switch does not match the server.\nChange it in Settings."},
-    {Message::HelpCertificateTitle, "Zertifikat ungültig", "Certificate not trusted"},
-    {Message::HelpCertificate, "Der Attractap vertraut dem Zertifikat nicht: selbst signiert, unvollständig oder falscher Name.\nPrüfen Sie das Zertifikat am Server.", "The Attractap does not trust the certificate: self-signed, incomplete or wrong name.\nCheck the certificate on the server."},
+    {Message::HelpCertificateTitle, "Zertifikat nicht vertrauenswürdig", "Certificate not trusted"},
+    {Message::HelpCertificate, "Der Attractap vertraut dem Zertifikat nicht: selbst signiert, unvollständig, falscher Name oder unbekannte Stelle.\nPrüfen Sie das Zertifikat am Server.", "The Attractap does not trust the certificate: self-signed, incomplete, wrong name or unknown authority.\nCheck the certificate on the server."},
     {Message::HelpUntrustedTitle, "Anderer Server", "Different server"},
-    {Message::HelpUntrusted, "Dieser Attractap ist mit einem anderen Attraccess gekoppelt.\nPrüfen Sie die Adresse oder koppeln Sie ihn neu.", "This Attractap is paired with another Attraccess.\nCheck the address, or pair it again."},
+    {Message::HelpUntrusted, "Dieser Attractap ist mit einem anderen Attraccess gekoppelt.\nPrüfen Sie die Adresse.\nSind Sie umgezogen? Scannen Sie den Code.", "This Attractap is paired with another Attraccess.\nCheck the address.\nHave you moved? Scan the code."},
     {Message::HelpSessionTitle, "Sichere Verbindung scheitert", "Secure connection fails"},
-    {Message::HelpSession, "Der Server antwortet, lässt den Attractap aber nicht herein.\nOft entfernt ein Proxy einen nötigen Header.", "The server answers but does not let the Attractap in.\nOften a proxy removes a header that is needed."},
+    {Message::HelpSession, "Der Server antwortet, lässt den Attractap aber nicht herein.\nPrüfen Sie den Proxy: Oft entfernt er einen nötigen Header.", "The server answers but does not let the Attractap in.\nCheck the proxy: it often removes a header that is needed."},
     {Message::HelpModuleTitle, "Kartenleser-Modul fehlt", "Card reader module not found"},
     {Message::HelpModule, "Das Modul für die Karten antwortet nicht.\nTrennen Sie den Attractap kurz vom Strom.\nHilft das nicht, prüfen Sie das Kabel zum Modul.", "The module that reads cards does not answer.\nUnplug the Attractap for a moment.\nIf that does not help, check the cable to the module."},
     {Message::HelpTrying, "Wird versucht ...", "Trying ..."},
     {Message::HelpOverBluetooth, "Hilfe per Bluetooth", "Help over Bluetooth"},
+    // {0}: the time left (mm:ss), {1}: the name to pick in the browser, on a line of its own.
+    {Message::HelpBluetoothOpen, "In Attraccess \"Verbindungshilfe\" öffnen · {0}\n{1}", "Open \"Connection help\" in Attraccess · {0}\n{1}"},
 };
 static_assert(sizeof(catalog) / sizeof(Entry) + sizeof(cardRelayCatalog) / sizeof(Entry) +
                       sizeof(networkStatusCatalog) / sizeof(Entry) + sizeof(sessionUsersCatalog) / sizeof(Entry) +

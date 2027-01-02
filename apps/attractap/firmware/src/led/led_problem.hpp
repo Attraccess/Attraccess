@@ -7,6 +7,8 @@
 
 #include <cstdint>
 
+#include "led_bt_setup.hpp"
+
 namespace LedProblem
 {
     enum class Light : uint8_t
@@ -20,13 +22,10 @@ namespace LedProblem
     constexpr uint32_t BLINK_MS = 300;
     constexpr uint32_t GAP_MS = 300;
     constexpr uint32_t PAUSE_MS = 1500;
-    constexpr uint32_t PULSE_MS = 150;
-    constexpr uint32_t PULSE_GAP_MS = 100;
-    constexpr uint32_t PULSES_MS = 2 * PULSE_MS + PULSE_GAP_MS;
 
     constexpr uint32_t roundMs(uint8_t blinks, bool setupOpen)
     {
-        return blinks * (BLINK_MS + GAP_MS) + PAUSE_MS + (setupOpen ? PULSES_MS + PAUSE_MS : 0);
+        return blinks * (BLINK_MS + GAP_MS) + PAUSE_MS + (setupOpen ? LedBtSetup::PULSES_MS + PAUSE_MS : 0);
     }
 
     inline Light light(uint32_t sinceMs, uint8_t blinks, bool setupOpen)
@@ -37,6 +36,6 @@ namespace LedProblem
         t -= redMs;
         if (!setupOpen || t < PAUSE_MS) return Light::Off;
         t -= PAUSE_MS;
-        return t < PULSE_MS || (t >= PULSE_MS + PULSE_GAP_MS && t < PULSES_MS) ? Light::Blue : Light::Off;
+        return LedBtSetup::isPulse(t) ? Light::Blue : Light::Off;
     }
 }

@@ -374,7 +374,7 @@ enum class Message {
     HelpNetworkTitle, HelpNetworkWifi, HelpNetworkNoWifi, HelpAddressTitle, HelpAddress, HelpUnreachableTitle, HelpUnreachable,
     HelpProxyTitle, HelpProxy, HelpServerDownTitle, HelpServerDown, HelpSslTitle, HelpSsl, HelpCertificateTitle,
     HelpCertificate, HelpUntrustedTitle, HelpUntrusted, HelpSessionTitle, HelpSession, HelpModuleTitle, HelpModule, HelpTrying,
-    HelpOverBluetooth,
+    HelpOverBluetooth, HelpBluetoothOpen,
     Count
 };
 struct Entry { Message id; const char *de; const char *en; };

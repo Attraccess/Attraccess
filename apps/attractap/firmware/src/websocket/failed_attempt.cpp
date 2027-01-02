@@ -138,6 +138,7 @@ void Websocket::applyAddressChange()
         std::lock_guard<std::mutex> lock(this->failedAttemptMutex);
         this->failedAttempt.reset();
     }
+    this->certificateSearching = false;
     resetReconnectBackoff();
     this->lastReconnectAttemptTime = millis() - this->nextRetryDelayMs;
 }

@@ -12,6 +12,7 @@
 #include "freertos/task.h"
 #include "sdkconfig.h"
 
+#include "../logger/logger.hpp"
 #include "../platform.hpp"
 
 using connection_help::Answer;
@@ -19,6 +20,8 @@ using connection_help::Check;
 
 namespace
 {
+    Logger logger("ServerCheck");
+
     constexpr int TIMEOUT_MS = 6000;
     // Headers of a server behind a proxy take about 2 KB; the JSON with the name follows them.
     constexpr size_t MAX_RESPONSE = 6144;
@@ -133,7 +136,21 @@ Answer ServerCheck::run(Check check, const AttraccessApiConfig &config, const ch
     Job job{check, config, caPem, {}, xSemaphoreCreateBinary()};
     if (!job.done) return {};
     TaskHandle_t task = nullptr;
-    if (xTaskCreatePinnedToCoreWithCaps(taskEntry, "ws_check", STACK, &job, 2, &task, tskNO_AFFINITY, STACK_CAPS) == pdPASS)
+    const auto start = [&]() {
+        return xTaskCreatePinnedToCoreWithCaps(taskEntry, "ws_check", STACK, &job, 2, &task, tskNO_AFFINITY, STACK_CAPS) == pdPASS;
+    };
+    bool started = start();
+    if (!started)
+    {
+        // The idle task frees the stack of the WebSocket task, which may not have happened yet.
+        delay(100);
+        started = start();
+    }
+    if (!started)
+    {
+        logger.error("Not enough memory to check the server: the cause may be imprecise");
+    }
+    else
     {
         xSemaphoreTake(job.done, portMAX_DELAY);
         vTaskDeleteWithCaps(task);

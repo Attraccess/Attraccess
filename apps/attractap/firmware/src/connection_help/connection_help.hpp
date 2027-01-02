@@ -29,7 +29,6 @@ public:
         Cause shown = Cause::None; // certain enough to tell the user
         Cause last = Cause::None;  // the last failed attempt, shown or not
         bool retrying = false;     // "Try again" has no answer yet
-        bool connected = false;    // nothing to explain
         Details details;
     };
 

@@ -201,7 +201,8 @@ bool AdaptiveCertManager::getCertificate(const char **certData, const char **cer
 
     // A locked (once-successful) certificate is always used, no matter how often
     // it failed since: connect failures with a known-good cert mean the server is
-    // unreachable, not that another CA would help. Only reset() unlocks it.
+    // unreachable, not that another CA would help. Only reset() or the success of
+    // another one in a fresh search replaces it.
     if (!freshSearch && successfulCertIndex >= 0 && isValidCertIndex(successfulCertIndex))
     {
         currentCertIndex = successfulCertIndex;

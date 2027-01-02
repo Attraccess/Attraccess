@@ -14,7 +14,6 @@ using connection_help::ProblemPolicy;
 static std::mutex mutex;
 static ProblemPolicy policy;
 static ConnectionHelp::Details lastDetails;
-static bool isReady = false;
 // The address and Wi-Fi the current judgement is about.
 static std::string judgedSettings;
 
@@ -58,7 +57,7 @@ void ConnectionHelp::retry()
 ConnectionHelp::Snapshot ConnectionHelp::snapshot()
 {
     std::lock_guard<std::mutex> lock(mutex);
-    return {policy.shown(), policy.last(), policy.retrying(), isReady, lastDetails};
+    return {policy.shown(), policy.last(), policy.retrying(), lastDetails};
 }
 
 bool ConnectionHelp::loop()
@@ -77,7 +76,6 @@ bool ConnectionHelp::loop()
                                  Settings::getNetworkConfig().ssid;
 
     std::lock_guard<std::mutex> lock(mutex);
-    isReady = status.ready;
     // Another address or Wi-Fi: what was wrong with the old one says nothing about it. The first look after a start
     // changes nothing, resumeOutage() may have come before it.
     if (settings != judgedSettings)

@@ -80,7 +80,7 @@ private:
     std::atomic<bool> connectionAttemptsEnabled{true};
     // disableConnectionAttempts() asks the connect task to destroy the client.
     std::atomic<bool> teardownRequested{false};
-    // destroyClient() is at work.
+    // The client belongs to an attempt that is over: what it still reports does not count.
     std::atomic<bool> clientRetired{false};
 
     void updateInfoFromAppState();
@@ -97,6 +97,7 @@ private:
     std::mutex clientStartMutex;
     esp_err_t startClient(esp_websocket_client_handle_t client);
     void destroyClient();
+    void beginAttempt();
 
     // Failed attempts (failed_attempt.cpp). The WebSocket task notes one, the connect task judges it.
     void noteAttemptError(const esp_websocket_event_data_t *data);

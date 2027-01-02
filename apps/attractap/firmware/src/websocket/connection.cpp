@@ -38,9 +38,6 @@ void Websocket::connectWebSocket()
         return;
     }
     lastReconnectAttemptTime = millis();
-    this->attemptOpened = false;
-    this->attemptAnswered = false;
-    this->attemptError = {};
 
     logger.info("connectWebSocket");
 
@@ -95,6 +92,8 @@ void Websocket::connectWebSocket()
         _lastApiConfig.useSSL == apiConfig.useSSL &&
         _clientCertIndex == certIndex;
 
+    // The previous client may still run. What it reports from here on belongs neither to this attempt nor to this server.
+    this->clientRetired = true;
     _lastApiConfig = apiConfig;
     setState(CONNECTING);
 
@@ -106,6 +105,7 @@ void Websocket::connectWebSocket()
     {
         logger.info("connectWebSocket: reusing existing client (stop+start)");
         esp_websocket_client_stop(existingClient);
+        beginAttempt();
         esp_err_t restartRet = startClient(existingClient);
         if (restartRet == ESP_OK)
         {
@@ -117,6 +117,7 @@ void Websocket::connectWebSocket()
     }
 
     destroyClient();
+    beginAttempt();
 
     std::string protocol = (apiConfig.useSSL) ? "wss" : "ws";
     std::string wsUrl = protocol + "://" + serverHostname + ":" + std::to_string(serverPort) + "/api/attractap/websocket";
@@ -205,6 +206,14 @@ esp_err_t Websocket::startClient(esp_websocket_client_handle_t client)
     return esp_websocket_client_start(client);
 }
 
+void Websocket::beginAttempt()
+{
+    this->attemptOpened = false;
+    this->attemptAnswered = false;
+    this->attemptError = {};
+    this->clientRetired = false;
+}
+
 void Websocket::destroyClient()
 {
     lockWsClient();
@@ -238,8 +247,6 @@ void Websocket::processWebSocketEvent(esp_event_base_t base, int32_t event_id, v
 
     esp_websocket_event_data_t *data = (esp_websocket_event_data_t *)event_data;
 
-    AttraccessApiConfig apiConfig = Settings::getAttraccessApiConfig();
-
     switch (event_id)
     {
     case WEBSOCKET_EVENT_CONNECTED:
@@ -247,10 +254,11 @@ void Websocket::processWebSocketEvent(esp_event_base_t base, int32_t event_id, v
         this->lastInboundFrameTime = millis();
         this->consecutiveConnectFailures = 0;
         // Only an SSL connect proves anything about the certificate; locking on a
-        // plain connect would pin index 0 and skip the sweep after a switch to SSL.
-        if (apiConfig.useSSL)
+        // plain connect would pin index 0 and skip the sweep after a switch to SSL. It counts for the server this
+        // client connected to: the settings may name another one by now.
+        if (this->_lastApiConfig.useSSL)
         {
-            this->_certManager.markSuccess(apiConfig.hostname + ":" + std::to_string(apiConfig.port));
+            this->_certManager.markSuccess(this->_lastApiConfig.hostname + ":" + std::to_string(this->_lastApiConfig.port));
         }
         this->certificateSearching = false;
         this->attemptOpened = true;
