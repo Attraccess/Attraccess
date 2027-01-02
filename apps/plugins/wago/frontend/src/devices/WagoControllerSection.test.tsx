@@ -122,6 +122,7 @@ describe('the controller card', () => {
       await screen.findByText(/could not reach “New MQTT”\. It is connected to “Workshop MQTT” again/),
     ).toBeTruthy();
     expect(screen.getByText('“wago-controller-fixture” on “Old MQTT”')).toBeTruthy();
+    expect(screen.getAllByRole('button', { name: 'Change connection' })).toHaveLength(1);
   });
 
   it('shows the root password only after asking, and hides it again', async () => {
