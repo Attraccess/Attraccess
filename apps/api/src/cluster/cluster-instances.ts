@@ -22,6 +22,11 @@ export function newInstanceId(name = resolveInstanceName()): string {
   return `${name}|${randomUUID()}`;
 }
 
+/** The name in an instance ID: `ATTRACCESS_INSTANCE_NAME`, else `<hostname>:<PORT>`. */
+export function instanceNameOf(instanceId: string): string {
+  return instanceId.slice(0, instanceId.lastIndexOf('|'));
+}
+
 /** One instance alone: it is always alive and never sees another one go. */
 export class LocalClusterInstances implements ClusterInstances {
   constructor(readonly id = newInstanceId()) {}

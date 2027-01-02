@@ -156,7 +156,6 @@ export class TwoFactorService {
     const detail = await this.getTwoFactorDetail(userId);
     if (!detail?.enabledAt || !detail.encryptedSecret) return 'not_enabled';
     if (!code?.trim()) return 'missing';
-    if (!/^\d{6}$/.test(this.normalizeCode(code))) return 'invalid';
     const secret = this.resolveTotpSecret(detail);
     return secret && (await this.isCodeValid(secret, code)) ? 'valid' : 'invalid';
   }
@@ -231,6 +230,8 @@ export class TwoFactorService {
 
   protected async isCodeValid(secret: string, code: string): Promise<boolean> {
     const trimmed = this.normalizeCode(code);
+    // otplib throws on anything but six digits; to the caller that is a wrong code like any other.
+    if (!/^\d{6}$/.test(trimmed)) return false;
     const { verify } = await this.loadOtplib();
     const result = await verify({
       secret,

@@ -164,6 +164,13 @@ export class TypeOrmOperationalAlertStore implements OperationalAlertStore {
     return rows[0] ? toRecord(rows[0]) : null;
   }
 
+  async removeAllOfType(type: string): Promise<OperationalAlertRecord[]> {
+    const rows = changed(
+      await this.source.query(`DELETE FROM "operational_alert" WHERE "type" = $1 RETURNING *`, [type]),
+    );
+    return rows.map(toRecord);
+  }
+
   async resolve(key: string, instanceId: string): Promise<OperationalAlertRecord | null> {
     await this.source.query(
       `UPDATE "operational_alert" SET "failingInstances" = "failingInstances" - $2::text ` +

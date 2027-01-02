@@ -13,6 +13,7 @@ export type SsoAuditInput = {
 };
 
 const NAME_CLAIM_KEYS = ['firstNameClaimPath', 'lastNameClaimPath'] as const;
+const OIDC_OPTIONAL_URLS = ['endSessionURL', 'jwksURL'] as const;
 
 /** How many of the keys that older snapshots lack are present. */
 function optionalKeyCount(config: Record<string, unknown>, keys: readonly string[]): number {
@@ -89,11 +90,24 @@ export function opaqueSamlEntityId(value: unknown): boolean {
   }
 }
 
+/** An endpoint: its URL, or empty when `omitted` names it. */
+function recordedUrl(config: Record<string, unknown>, key: string): boolean {
+  return safeUrl(config[key]) || (config[key] === '' && omittedField(config.omitted, key));
+}
+
+/** An endpoint that may be unset (null), or missing from snapshots recorded before it was included. */
+function recordedOptionalUrl(config: Record<string, unknown>, key: string): boolean {
+  return (config[key] ?? null) === null || recordedUrl(config, key);
+}
+
+function recordedEntityId(config: Record<string, unknown>, key: string): boolean {
+  return opaqueSamlEntityId(config[key]) || (config[key] === '' && omittedField(config.omitted, key));
+}
+
 export function omissionMetadata(value: unknown, allowed: readonly string[]): boolean {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
   const fields = value as Record<string, unknown>;
   return (
-    Object.keys(fields).length <= 10 &&
     Object.keys(fields).every((key) => allowed.includes(key)) &&
     Object.values(fields).every((metadata) => {
       const entry = dataFields(metadata, ['byteLength', 'count']);
@@ -142,6 +156,9 @@ export function oidcProviderConfiguration(value: unknown): boolean {
     'authorizationURL',
     'tokenURL',
     'userInfoURL',
+    'endSessionURL',
+    'jwksURL',
+    'signingAlgorithms',
     'clientId',
     'clientSecretConfigured',
     'scopes',
@@ -155,18 +172,23 @@ export function oidcProviderConfiguration(value: unknown): boolean {
   ]);
   return (
     !!config &&
-    // roleClaimPaths and the name claim paths are absent from snapshots recorded before they existed
-    Reflect.ownKeys(config).length === 11 + optionalKeyCount(config, ['roleClaimPaths', ...NAME_CLAIM_KEYS]) &&
+    // these keys are absent from snapshots recorded before they were included
+    Reflect.ownKeys(config).length ===
+      11 +
+        optionalKeyCount(config, ['roleClaimPaths', 'signingAlgorithms', ...OIDC_OPTIONAL_URLS, ...NAME_CLAIM_KEYS]) &&
     NAME_CLAIM_KEYS.every((key) => (config[key] ?? null) === null || typeof config[key] === 'string') &&
-    ['issuer', 'authorizationURL', 'tokenURL', 'userInfoURL'].every(
-      (key) => safeUrl(config[key]) || (config[key] === '' && omittedField(config.omitted, key)),
-    ) &&
+    ['issuer', 'authorizationURL', 'tokenURL', 'userInfoURL'].every((key) => recordedUrl(config, key)) &&
+    OIDC_OPTIONAL_URLS.every((key) => recordedOptionalUrl(config, key)) &&
     typeof config.clientId === 'string' &&
     config.clientId.length <= 96 &&
     typeof config.clientSecretConfigured === 'boolean' &&
-    [config.scopes, config.usernameClaimPaths, config.emailClaimPaths, config.roleClaimPaths ?? null].every(
-      (field) => field === null || stringArray(field),
-    ) &&
+    [
+      config.scopes,
+      config.usernameClaimPaths,
+      config.emailClaimPaths,
+      config.roleClaimPaths ?? null,
+      config.signingAlgorithms ?? null,
+    ].every((field) => field === null || stringArray(field)) &&
     (config.roleMappings === null || roleMappings(config.roleMappings)) &&
     omissionMetadata(config.omitted, [
       'name',
@@ -174,6 +196,9 @@ export function oidcProviderConfiguration(value: unknown): boolean {
       'authorizationURL',
       'tokenURL',
       'userInfoURL',
+      'endSessionURL',
+      'jwksURL',
+      'signingAlgorithms',
       'clientId',
       'scopes',
       'usernameClaimPaths',
@@ -190,6 +215,8 @@ export function samlProviderConfiguration(value: unknown): boolean {
     'entryPoint',
     'issuer',
     'audience',
+    'idpIssuer',
+    'logoutURL',
     'signRequest',
     'wantAssertionsSigned',
     'wantAuthnResponseSigned',
@@ -212,19 +239,19 @@ export function samlProviderConfiguration(value: unknown): boolean {
     ]);
   return (
     !!config &&
-    Reflect.ownKeys(config).length === 11 + optionalKeyCount(config, ['roleAttributeKeys', ...NAME_CLAIM_KEYS]) &&
+    Reflect.ownKeys(config).length ===
+      11 + optionalKeyCount(config, ['roleAttributeKeys', 'idpIssuer', 'logoutURL', ...NAME_CLAIM_KEYS]) &&
     NAME_CLAIM_KEYS.every((key) => (config[key] ?? null) === null || typeof config[key] === 'string') &&
     !!material &&
     Reflect.ownKeys(material).length === 4 &&
-    (safeUrl(config.entryPoint) || (config.entryPoint === '' && omittedField(config.omitted, 'entryPoint'))) &&
-    (opaqueSamlEntityId(config.issuer) || (config.issuer === '' && omittedField(config.omitted, 'issuer'))) &&
-    (config.audience === null ||
-      opaqueSamlEntityId(config.audience) ||
-      (config.audience === '' && omittedField(config.omitted, 'audience'))) &&
+    recordedUrl(config, 'entryPoint') &&
+    recordedOptionalUrl(config, 'logoutURL') &&
+    recordedEntityId(config, 'issuer') &&
+    (config.audience === null || recordedEntityId(config, 'audience')) &&
+    ((config.idpIssuer ?? null) === null || recordedEntityId(config, 'idpIssuer')) &&
     ['signRequest', 'wantAssertionsSigned', 'wantAuthnResponseSigned', 'forceAuthn'].every(
       (key) => typeof config[key] === 'boolean',
     ) &&
-    // roleAttributeKeys is absent from snapshots recorded before it existed
     [config.emailAttributeKeys, config.roleAttributeKeys ?? null].every(
       (field) => field === null || stringArray(field),
     ) &&
@@ -234,6 +261,8 @@ export function samlProviderConfiguration(value: unknown): boolean {
       'entryPoint',
       'issuer',
       'audience',
+      'idpIssuer',
+      'logoutURL',
       'emailAttributeKeys',
       'roleAttributeKeys',
       'firstNameClaimPath',
@@ -334,6 +363,24 @@ export function providerRoleRelease(value: unknown): boolean {
   }
 }
 
+/** What happened to the users of a deleted provider: the choice and counts, no names. */
+export function providerUserRelease(value: unknown): boolean {
+  if (typeof value !== 'string' || Buffer.byteLength(value, 'utf8') > 200) return false;
+  try {
+    const release = dataFields(JSON.parse(value), ['handling', 'linked', 'kept', 'deleted']);
+    return (
+      !!release &&
+      Reflect.ownKeys(release).length === 4 &&
+      (release.handling === null || release.handling === 'keep' || release.handling === 'delete') &&
+      [release.linked, release.kept, release.deleted].every(
+        (count) => Number.isSafeInteger(count) && (count as number) >= 0,
+      )
+    );
+  } catch {
+    return false;
+  }
+}
+
 export function validSsoDetails(
   event: Record<string, unknown>,
   subject: Record<string, unknown>,
@@ -350,9 +397,12 @@ export function validSsoDetails(
     return false;
   if (
     event.action === 'sso.provider.deleted' &&
-    // `roles` is absent from events recorded before it existed
-    ((detailKeys !== 'after,before' && detailKeys !== 'after,before,roles') ||
+    // `roles` and `users` are absent from events recorded before they existed
+    ((detailKeys !== 'after,before' &&
+      detailKeys !== 'after,before,roles' &&
+      detailKeys !== 'after,before,roles,users') ||
       (details.roles !== undefined && !providerRoleRelease(details.roles)) ||
+      (details.users !== undefined && !providerUserRelease(details.users)) ||
       subject.type !== 'sso.provider' ||
       !providerSnapshot(details.before) ||
       details.after !== 'null')
@@ -399,7 +449,7 @@ export function projectSsoAuditEvent(input: unknown): SsoAuditInput | null {
   const providerLifecycle = (event.action as string).startsWith('sso.provider.');
   if (providerLifecycle ? event.actorId === null : event.actorId !== null) return null;
   const subject = dataFields(event.subject, ['type', 'id']);
-  const details = dataFields(event.details, ['before', 'after', 'provider', 'changes', 'roles']);
+  const details = dataFields(event.details, ['before', 'after', 'provider', 'changes', 'roles', 'users']);
   if (!subject || !positive(subject.id) || (subject.type !== 'sso.provider' && subject.type !== 'user') || !details)
     return null;
   if (

@@ -52,10 +52,6 @@ export class PasswordPolicy {
   @ApiProperty({ description: 'How many previous passwords to remember (0 disables)', example: 0 })
   historySize!: number;
 
-  @Column({ type: 'integer', default: 0 })
-  @ApiProperty({ description: 'Forced rotation interval in days (0 disables)', example: 0 })
-  rotationDays!: number;
-
   @CreateDateColumn({ type: 'timestamptz' })
   @ApiProperty({ description: 'When the policy record was created' })
   createdAt!: Date;

@@ -10,6 +10,7 @@ import {
 
 import {
   WriteAdmissionError,
+  type WriteAdmission,
   type Snapshot,
   type PulseRoute,
   type DeviceAdapter,
@@ -119,7 +120,7 @@ export class OutputController extends OutputDisconnectPolicies {
     value: boolean,
     onWritten?: () => void,
     onCommitted?: () => void,
-    admit?: () => void,
+    admit?: WriteAdmission,
     pulseDuration?: number,
     ownership?: 'manual' | 'flow',
   ): Promise<boolean> {
@@ -146,7 +147,7 @@ export class OutputController extends OutputDisconnectPolicies {
     onWritten?: () => void,
     onCommitted?: () => void,
     configurationGeneration = this.configurationGeneration,
-    admit?: () => void,
+    admit?: WriteAdmission,
     pulseDuration?: number,
     ownership?: 'manual' | 'flow',
   ): Promise<boolean> {
@@ -158,6 +159,12 @@ export class OutputController extends OutputDisconnectPolicies {
     const key = route && routeKey(route);
     const pendingRoutes = state.pendingPulseRoutes;
     const hadPulse = state.pendingPulseChannelIds?.includes(channel.id);
+    const rollBack = () => {
+      if (!wasUncertain)
+        state.uncertainOutputChannelIds = (state.uncertainOutputChannelIds ?? []).filter((id) => id !== channel.id);
+      // Only a pulse reserved a route. Another channel may have finished or started one on this route since.
+      if (pulseDuration) this.rollBackPulseRoute(state, channel.id, key, pendingRoutes, hadPulse);
+    };
     if (pulseDuration) this.reservePulseRoute(state, channel.id, route, key, pendingRoutes);
     this.markWriteUncertain(channel.id);
     if (value && (this.options.device.prepareConfiguration || pulseDuration)) await this.options.saveState();
@@ -166,9 +173,15 @@ export class OutputController extends OutputDisconnectPolicies {
       await this.options.device.write(point, value, admit);
     } catch (error) {
       if (error instanceof WriteAdmissionError) {
-        this.rollBackRejectedWrite(state, channel.id, key, pendingRoutes, wasUncertain, hadPulse);
+        rollBack();
         await this.options.saveState();
         throw error;
+      }
+      if (this.options.device.writeMayHaveBeenTransmitted?.(error) === false) {
+        rollBack();
+        // A failed save leaves the more cautious state on disk. It must not hide the failed write from the caller,
+        // which retries a shutoff only when it sees `false`.
+        await this.options.saveState().catch(() => undefined);
       }
       this.reportFailedWrite(channel.id, error, onWritten);
       return false;
@@ -222,17 +235,14 @@ export class OutputController extends OutputDisconnectPolicies {
       ).filter((id) => id !== channelId);
   }
 
-  /** An admission rejection never reached the device: undo this write's reservations. */
-  protected rollBackRejectedWrite(
+  /** The pulse never reached the device: undo its reservation, but keep a pulse that was pending before it. */
+  protected rollBackPulseRoute(
     state: RuntimeState,
     channelId: string,
     key: string | undefined,
     pendingRoutes: PulseRoute[] | undefined,
-    wasUncertain: boolean | undefined,
     hadPulse: boolean | undefined,
   ): void {
-    if (!wasUncertain)
-      state.uncertainOutputChannelIds = (state.uncertainOutputChannelIds ?? []).filter((id) => id !== channelId);
     this.restorePulseRoute(key, pendingRoutes);
     if (!hadPulse) state.pendingPulseChannelIds = (state.pendingPulseChannelIds ?? []).filter((id) => id !== channelId);
   }

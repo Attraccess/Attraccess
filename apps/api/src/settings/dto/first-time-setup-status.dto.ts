@@ -2,7 +2,7 @@ import { ApiProperty } from '@nestjs/swagger';
 
 export class FirstTimeSetupStepsDto {
   @ApiProperty({
-    description: 'Whether the app settings step (URLs and license) is completed.',
+    description: 'Whether the application address is stored.',
     example: true,
   })
   app!: boolean;
@@ -14,14 +14,22 @@ export class FirstTimeSetupStepsDto {
   smtp!: boolean;
 
   @ApiProperty({
-    description: 'Whether at least one admin user has been created.',
+    description:
+      'Whether the stored license keys together give a valid license. A stored key alone is not enough. Always false ' +
+      'once the setup is no longer available.',
+    example: false,
+  })
+  license!: boolean;
+
+  @ApiProperty({
+    description: 'Whether at least one admin user has been created, or the setup is recorded as done.',
     example: false,
   })
   admin!: boolean;
 
   @ApiProperty({
     description:
-      'Whether the first admin user has verified their email. False during the unverified-admin limbo state.',
+      'Whether the first admin user has verified their email, or the setup is recorded as done. False during the unverified-admin limbo state.',
     example: false,
   })
   adminEmailVerified!: boolean;
@@ -29,7 +37,8 @@ export class FirstTimeSetupStepsDto {
 
 export class FirstTimeSetupStatusDto {
   @ApiProperty({
-    description: 'Whether first-time setup is still available (no users exist yet).',
+    description:
+      'Whether first-time setup is still available (no account yet, or only one whose email address is not confirmed, and the setup is not recorded as done).',
     example: true,
   })
   available!: boolean;

@@ -26,7 +26,7 @@ export const PluginCardFailureReason = {
   INVALID_UID: 'INVALID_UID',
   /** No card is enrolled for this UID. */
   CARD_NOT_FOUND: 'CARD_NOT_FOUND',
-  /** The card is enrolled but not active. */
+  /** The card is enrolled but not usable: not the user's active card, or its user is disabled or deleted. */
   CARD_NOT_ACTIVE: 'CARD_NOT_ACTIVE',
   /** The card type is not supported (for example a DESFire EV1). */
   CARD_NOT_SUPPORTED: 'CARD_NOT_SUPPORTED',

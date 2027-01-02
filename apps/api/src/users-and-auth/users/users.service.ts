@@ -22,7 +22,7 @@ import { randomBytes } from 'crypto';
 import { addDays } from 'date-fns';
 
 import type { TransactionContext } from '../../database/transaction-context';
-import { UNIT_OF_WORK, type TransactionScope, type UnitOfWork } from '../../database/unit-of-work';
+import { UNIT_OF_WORK, runWithRetry, type TransactionScope, type UnitOfWork } from '../../database/unit-of-work';
 
 import { UserDirectory } from './directory/user-directory';
 
@@ -40,7 +40,13 @@ import {
   UserListOptions,
 } from './accounts/user-accounts';
 
-import { USER_STORE, UserIdentityTakenError, type UserStore } from './user-store.port';
+import {
+  USER_STORE,
+  UserIdentityTakenError,
+  type FirstTimeSetupAccountSnapshot,
+  type RegisteredAccount,
+  type UserStore,
+} from './user-store.port';
 
 import { PaginatedResponse } from '../../types/response';
 
@@ -105,8 +111,8 @@ export class UsersService {
     this.accounts.recordCreatedUser(user);
   }
 
-  public async rollbackFailedRegistration(userId: number): Promise<void> {
-    return this.accounts.rollbackFailedRegistration(userId);
+  public async rollbackFailedRegistration(user: RegisteredAccount): Promise<boolean> {
+    return this.accounts.rollbackFailedRegistration(user);
   }
 
   public async releaseFirstTimeSetupAdminIdentifiers(context?: TransactionContext): Promise<UserRecord> {
@@ -114,10 +120,10 @@ export class UsersService {
   }
 
   public async rollbackFirstTimeSetupAdminReplacement(
-    replacementUserId: number,
-    existingAdmin: Pick<UserRecord, 'id' | 'username' | 'email'>,
-  ): Promise<void> {
-    return this.accounts.rollbackFirstTimeSetupAdminReplacement(replacementUserId, existingAdmin);
+    replacement: RegisteredAccount,
+    existingAdmin: FirstTimeSetupAccountSnapshot,
+  ): Promise<boolean> {
+    return this.accounts.rollbackFirstTimeSetupAdminReplacement(replacement, existingAdmin);
   }
 
   public validateUsernameOrThrow(username: string): void {
@@ -228,6 +234,11 @@ export class UsersService {
     return this.store.consumeEmailVerificationToken(userId, storedToken);
   }
 
+  /** Whether the token was stored: not when the user's address is no longer `email`, where the link is sent. */
+  async issuePasswordResetToken(userId: number, email: string, storedToken: string, expiresAt: Date): Promise<boolean> {
+    return this.store.issuePasswordResetToken(userId, email, storedToken, expiresAt);
+  }
+
   /** Single use, like {@link consumeEmailVerificationToken}, for the password reset token. */
   async consumePasswordResetToken(userId: number, storedToken: string): Promise<boolean> {
     return this.store.consumePasswordResetToken(userId, storedToken);
@@ -279,7 +290,7 @@ export class UsersService {
     const run = async (context: TransactionContext) => {
       // Like a single registration: only one creation at a time may see the installation empty.
       await this.store.lockAccountCreation(context);
-      const totalExisting = await this.store.countUsers({}, context);
+      const bootstrapping = await this.accounts.isFirstAccount(context);
 
       const newUsers = normalized.map((data) => {
         this.accounts.validateUsernameOrThrow(data.username);
@@ -305,7 +316,7 @@ export class UsersService {
 
       // Assign administrator role to the first user when bootstrapping; default roles for everyone else.
       // Pass the transaction so role assignments are part of the same unit of work.
-      if (options?.grantAllPermissionsToFirst && totalExisting === 0 && saved.length > 0) {
+      if (options?.grantAllPermissionsToFirst && bootstrapping && saved.length > 0) {
         await this.rbacService.assignRoleByKey(saved[0].id, 'administrator', context);
         for (const u of saved.slice(1)) {
           await this.rbacService.assignDefaultRoles(u.id, context);
@@ -361,20 +372,33 @@ export class UsersService {
 
   async deleteOne(id: number): Promise<void> {
     this.logger.debug(`Deleting user with ID: ${id}`);
-    await this.anonymizeAndSoftDelete(id);
-    this.metricsService.usersTotal.dec();
+    this.recordDeletedUser(await this.anonymizeAndSoftDelete(id));
     this.logger.debug(`User deleted with ID: ${id}`);
   }
 
-  async deleteMany(ids: number[]): Promise<void> {
-    if (!ids.length) {
-      return;
-    }
-    await this.uow.run(async (scope) => {
-      for (const id of ids) {
-        await this.anonymizeAndSoftDelete(id, scope);
-      }
-    });
+  /**
+   * Deletes many users inside the caller's transaction and returns those it deleted: a user with a running session is
+   * kept. The caller holds the administrator guard and has made sure that an administrator stays. Call
+   * {@link recordDeletedUser} for each of them once that transaction has committed.
+   */
+  async deleteManyWithin(
+    ids: number[],
+    context: TransactionContext,
+  ): Promise<Array<{ id: number; locale: string | null }>> {
+    return this.store.anonymizeUsers(
+      ids.map((id) => ({ id, ...this.deletedIdentity(id) })),
+      context,
+    );
+  }
+
+  /** `deleted` is what the deletion returned: null when the account was already deleted. */
+  recordDeletedUser(deleted: { locale: string | null } | null): void {
+    this.metricsService.usersTotal.dec();
+    this.recordDeletedLocale(deleted);
+  }
+
+  private recordDeletedLocale(deleted: { locale: string | null } | null): void {
+    if (deleted) this.metricsService.usersPerLocale.dec({ locale: deleted.locale ?? 'en' });
   }
 
   async requestSelfDeletion(userId: number): Promise<void> {
@@ -394,12 +418,12 @@ export class UsersService {
     await this.emailService.sendDeleteAccountConfirmationEmail(user, token);
   }
 
-  async confirmSelfDeletion(email: string, token: string): Promise<void> {
+  /** The id of the account deleted now, or null when the confirmation was already used. */
+  async confirmSelfDeletion(email: string, token: string): Promise<number | null> {
     const expected = this.tokenHashService.hashToken(token);
-    // Raw tokens support confirmations created before tokens were stored as hashes.
-    const user = await this.store.findForDeletionConfirmation(normalizeEmail(email), [expected, token]);
+    const user = await this.store.findForDeletionConfirmation(normalizeEmail(email), expected);
 
-    if (!user || (user.deleteAccountToken !== expected && user.deleteAccountToken !== token)) {
+    if (!user || user.deleteAccountToken !== expected) {
       throw new DeleteAccountTokenInvalidException();
     }
 
@@ -408,29 +432,29 @@ export class UsersService {
     }
 
     if (user.deletedAt) {
-      return;
+      return null;
     }
 
-    await this.anonymizeAndSoftDelete(user.id);
+    const deleted = await this.anonymizeAndSoftDelete(user.id);
+    this.recordDeletedLocale(deleted);
+    return deleted ? user.id : null;
   }
 
-  private async anonymizeAndSoftDelete(id: number, context?: TransactionContext): Promise<void> {
+  /** The name and address that replace those of a deleted account; both stay unique. */
+  private deletedIdentity(id: number): { username: string; email: string } {
+    const username = `deleted-user-${id}-${randomBytes(6).toString('base64url').slice(0, 8)}`;
+    return { username, email: normalizeEmail(`${username}@deleted.local`) };
+  }
+
+  private async anonymizeAndSoftDelete(id: number): Promise<{ locale: string | null } | null> {
     // ponytail: wrap check-then-delete in a transaction to close the TOCTOU race where two concurrent
-    // deletions of the last two administrators could both pass the isLastAdministrator guard and both proceed
-    const run = async (transaction: TransactionContext) => {
+    // deletions of the last two administrators could both pass the isLastAdministrator guard and both proceed. Repeated when it collides with someone changing the same account right now.
+    return runWithRetry(this.uow, async (transaction) => {
       if (await this.rbacService.isLastAdministrator(id, transaction)) {
         throw new ForbiddenException('Cannot delete the last administrator');
       }
 
-      const suffix = randomBytes(6).toString('base64url').slice(0, 8);
-      const result = await this.store.anonymizeUser(
-        id,
-        {
-          username: `deleted-user-${id}-${suffix}`,
-          email: normalizeEmail(`deleted-user-${id}-${suffix}@deleted.local`),
-        },
-        transaction,
-      );
+      const result = await this.store.anonymizeUser(id, this.deletedIdentity(id), transaction);
 
       switch (result.outcome) {
         case 'not-found':
@@ -438,16 +462,10 @@ export class UsersService {
         case 'active-usage':
           throw new UserHasActiveUsageSessionsException();
         case 'already-deleted':
-          return;
+          return null;
         case 'anonymized':
-          this.metricsService.usersPerLocale.dec({ locale: result.locale ?? 'en' });
+          return { locale: result.locale };
       }
-    };
-
-    if (context) {
-      await run(context);
-    } else {
-      await this.uow.run(run);
-    }
+    });
   }
 }

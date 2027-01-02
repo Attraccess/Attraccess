@@ -1,4 +1,5 @@
 import type { ResourceHealthRecord, ResourceMaintenanceRecord } from '@attraccess/application-models';
+import { healthEntryPlugin } from '@attraccess/shared';
 import { readableMaintenanceReason } from '../../../../resources/maintenances/maintenance-reason-text';
 import type { OpenMaintenanceRequests } from '../../../../resources/maintenances/maintenance-request-store.port';
 
@@ -93,7 +94,8 @@ export function faultText(
   language: ReaderClock['language'] = 'en',
 ): string {
   const reason = (fault.reason ?? '').trim() || (language === 'de' ? 'Störung' : 'Unhealthy');
-  const identifier = (fault.identifier ?? '').trim();
+  // A plugin's stored identifier means nothing to a person; its reason names what is wrong.
+  const identifier = healthEntryPlugin(fault.identifier) ? '' : (fault.identifier ?? '').trim();
   return identifier ? `${identifier}: ${reason}` : reason;
 }
 
@@ -103,7 +105,7 @@ export function detailedFault(fault: ResourceHealthRecord, clock: ReaderClock) {
   return {
     id: fault.id,
     text: shorten(faultText(fault, clock.language), 300),
-    name: shorten((fault.identifier ?? '').trim(), 80),
+    name: shorten(healthEntryPlugin(fault.identifier) ?? (fault.identifier ?? '').trim(), 80),
     reportedAt: reportedAt.toISOString(),
     reportedAtUtcOffsetMinutes: clock.offsetMinutes(reportedAt),
   };

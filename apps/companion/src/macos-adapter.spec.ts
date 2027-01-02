@@ -1,7 +1,7 @@
 // jest.mock is hoisted before imports — keep it here.
 /* eslint-disable import-x/first */
 jest.mock('electron', () => ({
-  app: { relaunch: jest.fn(), quit: jest.fn() },
+  app: { getLocale: () => 'en-US', relaunch: jest.fn(), quit: jest.fn() },
   dialog: { showMessageBox: jest.fn().mockResolvedValue({ response: 0 }) },
   shell: { showItemInFolder: jest.fn() },
 }));
@@ -23,12 +23,14 @@ jest.mock('./macos-lock', () => ({
   hasAccessibilityPermission: jest.fn().mockReturnValue(true),
   promptAccessibilityPermission: jest.fn(),
   installLaunchAgent: jest.fn(),
+  repairLaunchAgent: jest.fn(),
 }));
 
 import { MacosAdapter } from './macos-adapter';
 import { app, dialog, shell } from 'electron';
 import { execFileSync } from 'child_process';
 import * as fs from 'fs';
+import { repairLaunchAgent } from './macos-lock';
 /* eslint-enable import-x/first */
 
 const APP = '/Applications/Attraccess Companion.app';
@@ -160,4 +162,9 @@ describe('MacosAdapter.applyUpdate', () => {
     expect(dialog.showMessageBox).toHaveBeenCalledTimes(1);
     expect(app.quit).not.toHaveBeenCalled();
   });
+});
+
+it('repairs the launch agent', async () => {
+  await new MacosAdapter().repairStartupEntry();
+  expect(repairLaunchAgent).toHaveBeenCalledTimes(1);
 });

@@ -1,0 +1,35 @@
+{
+  "titleNamed": "Session on {{machine}} not ended",
+  "repeated": "It did not work this time either.",
+  "hint": "You can try again, or tell the people who manage this machine.",
+  "retry": "Retry",
+  "close": "Close",
+  "noConnection": {
+    "title": "No answer from the server",
+    "description": "Check your connection. The session may still be running, so please try again."
+  },
+  "contact": {
+    "button": "Contact manager",
+    "sent": "Message sent",
+    "sentHint": "The people who manage this machine have received your message.",
+    "nobody": "There is nobody to contact for this machine.",
+    "rateLimited": "You are sending messages too quickly. Please wait a moment and try again.",
+    "failed": "The message could not be sent. Please try again."
+  },
+  "force": {
+    "button": "Force end",
+    "title": "End the session anyway?",
+    "message": "The machine may still be on. Go to the machine and make sure that it is switched off.",
+    "confirm": "Force end",
+    "cancel": "Cancel"
+  },
+  "ended": {
+    "title": "Session ended, machine may still be on",
+    "titleNamed": "Session on {{machine}} ended, machine may still be on",
+    "forced": "The device did not react as expected. Please check that the machine is switched off.",
+    "maintenance-started": "The device did not react as expected. The machine is now in maintenance.",
+    "maintenance-active": "The device did not react as expected. The machine is already in maintenance.",
+    "maintenance-requested": "The device did not react as expected. A maintenance request was filed.",
+    "maintenance-request-failed": "The device did not react as expected, and the maintenance request could not be filed. Please tell the people who manage this machine."
+  }
+}

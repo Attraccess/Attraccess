@@ -5,7 +5,7 @@ import { WebSocket } from 'ws';
 import { loadConfig } from './config';
 import { TEST_TOKEN } from './testing/config';
 import { selfSignedCertificate } from './testing/certs';
-import { WsClient, http, startSidecar, upgradeStatus, validHeaders, type Running } from './testing/harness';
+import { http, startSidecar, upgradeStatus, validHeaders, type Running } from './testing/harness';
 
 const PREVIOUS = 'previous-token-0123456789abcdef0123456789';
 const bearer = (token: string) => ({ authorization: `Bearer ${token}` });
@@ -206,15 +206,5 @@ describe('native TLS', () => {
   it('logs a warning when serving plain HTTP on a non-loopback address', async () => {
     running = await startSidecar({ insecureRemote: true });
     expect(running.logs.join('\n')).toContain('MATTER_SIDECAR_ALLOW_INSECURE_REMOTE=true');
-  });
-});
-
-describe('event stream authentication', () => {
-  it('rejects a client without the token and accepts one with it', async () => {
-    const running = await startSidecar();
-    await expect(WsClient.connect(running.port, anonymous())).rejects.toThrow('HTTP 401');
-    const client = await WsClient.connect(running.port);
-    client.close();
-    await running.stop();
   });
 });

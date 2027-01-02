@@ -4,6 +4,9 @@
 
 Mit der Abrechnung bezahlt jede Person, was sie verbraucht, zum Beispiel Strom, Material und Verschleiß. Jede Person hat ein Guthaben in Attraccess: Man lädt es auf, und jede Sitzung zieht ihren Preis davon ab.
 
+> [!NOTE]
+> Die Abrechnung braucht das Modul **Zahlungen** (`billing`) in Ihrer Lizenz. Solange es fehlt oder [ausgeschaltet](settings/overview.md#module) ist, wird nichts berechnet, und Preise und Guthaben werden nicht angezeigt.
+
 ![Ihr Guthaben und Ihre Transaktionen](../../_media/app/de/billing-own.webp)
 
 ```mermaid
@@ -15,7 +18,7 @@ flowchart LR
 ```
 
 > [!NOTE]
-> Die Abrechnung ist ein lizenziertes Modul. Ohne sie gibt es in der Seitenleiste kein **Zahlungen**. Siehe [Lizenzschlüssel](settings/overview.md#lizenzschlüssel).
+> Die Abrechnung ist ein lizenziertes Modul. Ohne sie gibt es in der Seitenleiste kein **Zahlungen**. Siehe [Lizenz](settings/overview.md#lizenz).
 
 ## Für alle
 
@@ -33,6 +36,8 @@ flowchart LR
 3. Klicken Sie auf **Jetzt … aufladen**. Der Betrag erscheint auf dem Lesegerät.
 4. Bezahlen Sie dort mit Ihrer Bankkarte. Es kann bis zu einer Minute dauern, bis das Geld auf Ihrem Guthaben ist.
 
+Eine Aufladung, die niemand am Lesegerät abschließt, wird nach etwa einem Tag als **Fehlgeschlagen** markiert. Meldet SumUp die Zahlung später, wird das Geld trotzdem Ihrem Guthaben gutgeschrieben.
+
 Sie können auch [an einem Attractap-Reader aufladen](attractap/using-the-reader.md#guthaben-aufladen). Steht dort **Aufladen nicht verfügbar**, ist kein Lesegerät eingerichtet; fragen Sie einen Administrator.
 
 ## Für Administratoren
@@ -42,7 +47,7 @@ Sie können auch [an einem Attractap-Reader aufladen](attractap/using-the-reader
 | Festlegen, was eine Maschine kostet                 | [Preise einer Maschine](billing/configuration.md)                 |
 | Bargeld auf ein Guthaben buchen oder es korrigieren | [Ein Guthaben von Hand ändern](#ein-guthaben-von-hand-ändern)     |
 | Jemandem Rabatt geben                               | [Rabatte und kostenlose Nutzung](#rabatte-und-kostenlose-nutzung) |
-| Geld zurückgeben                                    | [Erstatten](billing/transactions.md#eine-transaktion-erstatten)   |
+| Eine Sitzung oder Aufladung erstatten               | [Erstatten](billing/transactions.md#eine-transaktion-erstatten)   |
 | Kartenzahlung annehmen                              | [Kartenzahlung mit SumUp](#kartenzahlung-mit-sumup)               |
 | Eine Liste aller Zahlungen bekommen                 | [Exportieren](billing/transactions.md#alle-zahlungen-als-liste)   |
 
@@ -73,6 +78,8 @@ Sie brauchen ein SumUp-Konto und ein Karten-Lesegerät von SumUp.
 
 > [!WARNING]
 > SumUp meldet über das Internet zurück, wenn eine Zahlung fertig ist. Unter [Einstellungen → Allgemein](settings/overview.md#anwendungseinstellungen) muss die **Öffentliche Internet-URL** deshalb eine Adresse sein, die mit `https://` beginnt und von außen erreichbar ist.
+
+Wenn Sie eine Kartenzahlung bei SumUp zurückzahlen, ändert sich das Guthaben in Attraccess nicht. [Erstatten Sie die Aufladung auch in Attraccess](billing/transactions.md#eine-transaktion-erstatten), mit demselben Betrag. Bis dahin behält die Person das Guthaben.
 
 ## Erforderliche Berechtigung
 

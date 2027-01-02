@@ -310,6 +310,14 @@ namespace LayoutCheck
         return object;
     }
 
+    // The clock is not hidden itself when its footer is.
+    inline bool hidden(lv_obj_t *object)
+    {
+        for (; object; object = lv_obj_get_parent(object))
+            if (lv_obj_has_flag(object, LV_OBJ_FLAG_HIDDEN)) return true;
+        return false;
+    }
+
     // Problems found on the active screen, or on the plugin step that covers it; empty when the layout is clean.
     inline std::vector<std::string> problems(lv_obj_t *screen = lv_screen_active())
     {
@@ -328,7 +336,7 @@ namespace LayoutCheck
         // covered by it.
         for (const auto &part : Display::chromeParts())
         {
-            if (!part.object || lv_obj_has_flag(part.object, LV_OBJ_FLAG_HIDDEN)) continue;
+            if (!part.object || hidden(part.object)) continue;
             if (step && lv_obj_get_index(topLevel(part.object)) < lv_obj_get_index(step)) continue;
             lv_area_t box;
             lv_obj_get_coords(part.object, &box);

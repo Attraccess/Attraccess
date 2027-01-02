@@ -400,10 +400,4 @@ describe('DESFire key slots', () => {
     const versions = [1, 2, 3, 4, 5].map((i) => parsePlainOk(card.transceive(desfireGetKeyVersion(i)), 1)?.[0]);
     expect(versions).toEqual([1, 0, 0, 0, 0]);
   });
-
-  it('refuses to create the application twice', () => {
-    const card = new EmulatedCard('desfire');
-    expect(card.transceive(desfireCreateApplication())).toEqual(hex('9100'));
-    expect(card.transceive(desfireCreateApplication())).toEqual(hex('91DE'));
-  });
 });

@@ -68,7 +68,7 @@ Before you change your email address or add a passkey, Attraccess asks once more
 - **Passkey**, if you already have one
 - **Company sign-in**: you sign in at your organization again and come back. Then you have 10 minutes for the change, and you fill in the fields again.
 
-After several wrong attempts your account is [locked for a while](settings/security.md#auth-rate-limiting-and-account-lockout).
+After several wrong attempts your account is [locked for a while](settings/security.md#auth-rate-limiting-and-account-lockout). An administrator can unlock it sooner.
 
 ## Notifications
 
@@ -80,7 +80,7 @@ Open **Date and time** to choose how dates and times are written. **Use app lang
 
 ## Your RFID cards
 
-You find your cards under **RFID-Cards** in the sidebar, on a phone under **More**. The entry is only there if your workshop uses card readers.
+You find your cards under **RFID Cards** in the sidebar, on a phone under **More**. The entry is only there if your workshop uses card readers.
 
 - **New card:** select **Enroll RFID Card**, choose a reader and hold the card to it
 - **Lost card:** select **Deactivate** right away. Nobody can use it any more
@@ -94,12 +94,13 @@ These rows are for people who connect programs with Attraccess, and not everybod
 
 ## Delete your account
 
-1. Open **Delete account** and select **Delete account**
-2. Select **Send confirmation email**
-3. Open the link in the email and select **Delete account**
+1. If you still have your RFID card, [delete it at a reader](attractap/rfid-cards.md#delete-a-card) first, so that no old key stays on it
+2. Open **Delete account** and select **Delete account**
+3. Select **Send confirmation email**
+4. Open the link in the email and select **Delete account**
 
 > [!WARNING]
-> This cannot be undone. Your name and email address are removed, you are signed out and can never sign in with this account again. Past sessions stay in the records of the workshop without your name.
+> This cannot be undone. Your name, email address, RFID cards, passkeys, API tokens, roles, project memberships and notifications are removed, you are signed out and can never sign in with this account again. Past sessions, billing records, form answers with their photos, introductions, messages and your own projects stay in the records of the workshop without your name.
 
 Deleting is not possible while one of your sessions is running, or if you are the only administrator.
 

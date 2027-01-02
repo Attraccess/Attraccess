@@ -40,6 +40,31 @@ describe('flow templates', () => {
     );
   });
 
+  it('writes null for a value that is missing or that JSON cannot say', () => {
+    const template = '{ "machine": {{json resource.name}}, "value": {{json value}} }';
+    expect(JSON.parse(compileFlowTemplate(template, { value: 1 }))).toEqual({ machine: null, value: 1 });
+    expect(compileFlowTemplate('{"v": {{json missing}} }', {})).toBe('{"v": null }');
+    expect(compileFlowTemplate('{{json value}}', { value: Symbol('x') })).toBe('null');
+    // The value itself stays as it is, also inside an object.
+    expect(compileFlowTemplate('{{json value}}', { value: { a: undefined, b: 'undefined', c: 0 } })).toBe(
+      '{"b":"undefined","c":0}',
+    );
+  });
+
+  it.each([
+    ['does not parse', '{{#if ready}}secret'],
+    ['calls a function that does not exist', '{{toUpper name}}'],
+  ])('refuses a template that %s as a mistake in the flow, without quoting it', (_what, template) => {
+    let refusal: unknown;
+    try {
+      compileFlowTemplate(template, { name: 'Lathe' });
+    } catch (error) {
+      refusal = error;
+    }
+    expect(refusal).toBeInstanceOf(FlowExecutionError);
+    expect((refusal as Error).message).not.toContain('secret');
+  });
+
   it.each(['add', 'subtract', 'multiply', 'divide'])('requires exactly two operands for %s', (helper) => {
     for (const operands of ['1', '1 2 3']) {
       expect(() => compileFlowTemplate(`{{${helper} ${operands}}}`, {})).toThrow(

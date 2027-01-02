@@ -52,13 +52,6 @@ beforeEach(() => {
 });
 afterEach(cleanup);
 
-it('shows the diagnostics of a paired reader', () => {
-  state.reader = { id: 1, name: 'Workshop', pairingState: 'paired' };
-  renderPage('/attractap/readers/1/diagnostics');
-  expect(screen.getByText('diagnostics-1')).toBeTruthy();
-  expect(screen.queryByText('not-found')).toBeNull();
-});
-
 // The API answers 404 for a reader that is not paired yet: its diagnostics must not render at all.
 it('shows not found, and no diagnostics, when the API answers 404', () => {
   state.error = { status: 404 };

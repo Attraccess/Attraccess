@@ -81,18 +81,6 @@ describe('CardSessionService', () => {
     second();
   });
 
-  it('keeps the card session while any of several holds is open', () => {
-    const service = new CardSessionService();
-    const socket = makeSocket();
-    service.issue(socket, 7, 'en');
-    const first = service.hold(socket);
-    const second = service.hold(socket);
-    first();
-    jest.advanceTimersByTime(UNLOCKED_TIMEOUT_MS + CARD_SESSION_GRACE_MS * 3);
-    expect(service.current(socket)).not.toBeNull();
-    second();
-  });
-
   describe('resume', () => {
     const LIFETIME = UNLOCKED_TIMEOUT_MS + CARD_SESSION_GRACE_MS;
 

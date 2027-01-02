@@ -14,6 +14,10 @@ const state = vi.hoisted(() => ({
   roleName: (role: { name: string }) => role.name,
   roleDescription: (role: { description: string }) => role.description,
 }));
+vi.mock('../../../components/licenseRefusal/useLicensedModules', () => ({
+  useLicensedModules: () => ({ isSettled: true, isModuleLicensed: () => true }),
+}));
+
 vi.mock('@attraccess/plugins-frontend-ui', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@attraccess/plugins-frontend-ui')>()),
   ...(await (() => ({

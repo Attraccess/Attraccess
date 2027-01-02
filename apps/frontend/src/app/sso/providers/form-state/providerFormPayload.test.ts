@@ -40,3 +40,25 @@ describe('name claim paths in the provider payload', () => {
     expect(payload.lastNameClaimPath).toBe('surname');
   });
 });
+
+describe('optional SAML texts in the provider payload', () => {
+  const samlPayload = (samlConfiguration: object, isEditing: boolean) =>
+    buildSamlPayload({
+      formValues: { name: 'p', type: 'SAML', samlConfiguration } as unknown as FormValues,
+      emailAttributeKeys: [],
+      roleAttributeKeys: [],
+      samlRoleMappingEntries: [],
+      isEditing,
+      providerDetails: undefined,
+    });
+
+  it('trims them, clears emptied ones on a stored provider and leaves them out for a new one', () => {
+    const filled = { audience: ' members ', spSigningCertificate: ' CERT ' };
+    expect(samlPayload(filled, true)).toMatchObject({ audience: 'members', spSigningCertificate: 'CERT' });
+    const empty = { audience: ' ', spSigningCertificate: '', spSigningPrivateKey: '', provisioningSecret: ' ' };
+    expect(samlPayload(empty, true)).toMatchObject({ audience: null, spSigningCertificate: null });
+    expect(samlPayload(empty, true)).not.toHaveProperty('spSigningPrivateKey');
+    expect(samlPayload(empty, true)).not.toHaveProperty('provisioningSecret');
+    expect(samlPayload(empty, false)).toMatchObject({ audience: undefined, spSigningCertificate: undefined });
+  });
+});

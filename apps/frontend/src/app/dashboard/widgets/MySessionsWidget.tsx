@@ -30,6 +30,7 @@ import {
   useEndOwnSession,
   useEndSessionErrorMessage,
 } from '../../resourceOverview/activeUsageSessionsBanner/useEndOwnSession';
+import { getSessionEndFailure } from '../../resources/usage/endSession/getSessionEndFailure';
 import { SESSION_EVENTS } from '../../resources/usage/sessionEvents';
 import { SessionTimer } from '../../resources/usage/components/SessionTimer';
 import { itemsPerSize, MoreLink, WidgetEmpty, WidgetError, WidgetList, WidgetLoading } from './widgetParts';
@@ -57,7 +58,10 @@ function SessionRow({
   const { user } = useAuth();
   const queryClient = useQueryClient();
   const toast = useToastMessage();
-  const endOwnSession = useEndOwnSession();
+  const { endOwnSession, dialog: endFailedDialog } = useEndOwnSession({
+    onEnded: () => void queryClient.invalidateQueries({ queryKey: [useGetAllResourcesKey] }),
+    onSuccess: () => toast.success({ title: t('my-sessions.stopped', { name: resource.name }) }),
+  });
   const { isRestricted } = useNetworkRestriction();
   const endSessionErrorMessage = useEndSessionErrorMessage();
   // Shares its cache with the resource card and detail page.
@@ -78,9 +82,10 @@ function SessionRow({
 
   const stop = async () => {
     try {
-      await endOwnSession(resource.id);
-      toast.success({ title: t('my-sessions.stopped', { name: resource.name }) });
+      await endOwnSession(resource.id, resource.name);
     } catch (error) {
+      // The dialog for a device that did not do its part takes over from the confirmation.
+      if (getSessionEndFailure(error)) return;
       toast.error(endSessionErrorMessage(error));
       // Keeps the confirmation open so the user can retry.
       throw error;
@@ -135,6 +140,7 @@ function SessionRow({
             </Button>
           )}
         />
+        {endFailedDialog}
       </div>
     </GrowRow>
   );

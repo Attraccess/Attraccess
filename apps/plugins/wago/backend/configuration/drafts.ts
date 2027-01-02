@@ -2,7 +2,7 @@ import { WagoConfigurationRevision } from './revision.entity';
 
 import { WagoAudit, wagoAuditSummary } from '../audit/index';
 
-import { ConflictException, NotFoundException, BadRequestException } from '@nestjs/common';
+import { ConflictException, HttpException, NotFoundException, BadRequestException } from '@nestjs/common';
 
 import { type PluginAuditPrincipal, type PluginTransactionScope } from '@attraccess/plugins-backend-sdk';
 
@@ -30,6 +30,16 @@ import type { WagoConfigurationDraft, WagoConfigurationDraftInput } from './draf
 import { applySelectedChanges, parsePresetProvenance } from '../controllers/model';
 
 import { WagoRegistry } from '../controllers/registry';
+
+/** Runs a parser of client content; what it refuses is the client's error, not the server's. */
+function parseContent<T>(parse: () => T): T {
+  try {
+    return parse();
+  } catch (error) {
+    if (error instanceof HttpException) throw error;
+    throw new BadRequestException(error instanceof Error ? error.message : 'invalid configuration');
+  }
+}
 
 export abstract class WagoDrafts extends WagoRegistry {
   async revisionsFor(
@@ -59,24 +69,23 @@ export abstract class WagoDrafts extends WagoRegistry {
     application: WagoPresetApplication,
     selectedPaths: string[],
     previewedDraftHash: string,
-    snapshotOrPrincipal?: WagoConfigurationSnapshot | PluginAuditPrincipal,
+    submitted?: WagoConfigurationSnapshot,
     principal?: PluginAuditPrincipal,
   ): Promise<Pick<WagoConfigurationDraft, 'snapshot'>> {
-    if (snapshotOrPrincipal && 'version' in snapshotOrPrincipal) {
+    if (submitted) {
       const { controllerModel } = await this.claimedController(controllerId);
-      return {
+      return parseContent(() => ({
         snapshot: canonicalSnapshot(
-          selectPresetChanges(snapshotOrPrincipal, application, selectedPaths, previewedDraftHash, controllerModel),
+          selectPresetChanges(submitted, application, selectedPaths, previewedDraftHash, controllerModel),
         ),
-      };
+      }));
     }
-    if (snapshotOrPrincipal && 'userId' in snapshotOrPrincipal) principal ??= snapshotOrPrincipal;
     return this.withConfigurationLock(controllerId, async () => {
       const draft = await this.draftForPreset(controllerId);
       const snapshot = JSON.parse(draft.snapshot) as WagoConfigurationSnapshot;
       if (previewedDraftHash !== configurationHash(snapshot))
         throw new ConflictException('selected preset changes no longer match the configuration draft');
-      const candidate = applyPreset(snapshot, application);
+      const candidate = parseContent(() => applyPreset(snapshot, application));
       const diff = configurationDiff(snapshot, candidate);
       const validPaths = new Set(diff.map((change) => change.path));
       if (!Array.isArray(selectedPaths) || selectedPaths.some((path) => !validPaths.has(path)))
@@ -170,11 +179,7 @@ export abstract class WagoDrafts extends WagoRegistry {
     const draft = await this.drafts.findOne({ where: { controllerId } });
     const source =
       snapshot ?? (draft ? JSON.parse(draft.snapshot) : { version: 1, physicalPoints: [], logicalChannels: [] });
-    try {
-      return previewConfigurationPreset(source, application, controllerModel);
-    } catch (error) {
-      throw new BadRequestException(error instanceof Error ? error.message : 'invalid preset');
-    }
+    return parseContent(() => previewConfigurationPreset(source, application, controllerModel));
   }
 
   presets() {
@@ -201,7 +206,7 @@ export abstract class WagoDrafts extends WagoRegistry {
       ) {
         throw new ConflictException('Saved draft changed. Reload it before saving your edits.');
       }
-      const validatedMetadata = metadata === undefined ? undefined : editorMetadata(metadata);
+      const validatedMetadata = metadata === undefined ? undefined : parseContent(() => editorMetadata(metadata));
       const previousMetadata = this.metadataFromProvenance(previous?.presetProvenance);
       const before = previous ? JSON.parse(previous.snapshot) : null;
       const candidate = snapshot as WagoConfigurationSnapshot;

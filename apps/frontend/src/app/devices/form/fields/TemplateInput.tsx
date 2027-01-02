@@ -3,7 +3,7 @@ import { buttonVariants } from '@heroui/styles';
 import { BracesIcon } from 'lucide-react';
 import { useRef, type ComponentProps } from 'react';
 import type { DraftArgument } from '../model/draft';
-import { placeholderOf } from '../model/withArgument';
+import { placedKeyOf, placeholderOf } from '../model/withArgument';
 import { useFormTranslations } from '../useFormTranslations';
 import type { SuggestionSource } from '../samples/suggestions';
 import { SuggestingTextInput } from './SuggestingTextInput';
@@ -57,9 +57,10 @@ export function TemplateInput({ inputs, source, ...field }: Readonly<TemplateInp
           </DropdownTrigger>
           <DropdownPopover>
             <DropdownMenu aria-label={t('actions.insert')} onAction={(key) => insert(String(key))}>
-              {inputs.map(({ uid, key, name }) => (
-                <DropdownItem key={uid} id={key} textValue={name || key}>
-                  {name || key}
+              {inputs.map((input) => (
+                // Inserted under the key the request can use, also while another one is being typed.
+                <DropdownItem key={input.uid} id={placedKeyOf(input)} textValue={input.name || input.key}>
+                  {input.name || input.key}
                 </DropdownItem>
               ))}
             </DropdownMenu>

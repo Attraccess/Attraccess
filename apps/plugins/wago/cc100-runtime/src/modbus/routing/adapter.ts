@@ -9,13 +9,17 @@ import {
   type ModbusConfiguration,
 } from '../../../../modbus/model';
 
+import { monotonicNow } from '../../monotonic-clock';
+
 import { type DeviceAdapter, type Snapshot } from '../../runtime';
 
 import { type WriteAdmission, WriteAdmissionError, type MeasurementReading } from '../../runtime/types';
 
 import { decodeRaw, encode, readPdu, writePdu, ModbusException } from '../protocol/protocol';
 
-import { ModbusTransportError, type ModbusTransport, QueuedModbusTransport } from '../transport/transport';
+import { refusedBeforeTransmission } from '../transport/errors';
+
+import { type ModbusTransport, QueuedModbusTransport } from '../transport/transport';
 
 import { CumulativeCounter } from './cumulative-counter';
 
@@ -61,6 +65,9 @@ export class ModbusDeviceRouter implements DeviceAdapter {
 
   protected due = new Map<string, number>();
 
+  /** Time of the first Modbus poll: each controller has its own schedule, so a fleet does not publish in step. */
+  protected pollOrigin?: number;
+
   protected active = new Set<string>();
 
   protected generation = 0;
@@ -98,12 +105,12 @@ export class ModbusDeviceRouter implements DeviceAdapter {
     const action = profile.actions.find((action) => action.id === binding.actionId);
     if (!action) throw new Error('point has no named action');
     const cached = this.outputSamples.get(point.id);
-    if (cached && cached.expiresAt > Date.now()) {
+    if (cached && cached.expiresAt > monotonicNow()) {
       if ('error' in cached.result) throw cached.result.error;
       return cached.result.value;
     }
     const generation = this.generation;
-    const expiresAt = Date.now() + (device.pollIntervalMs ?? 5000);
+    const expiresAt = monotonicNow() + (device.pollIntervalMs ?? 5000);
     try {
       const bytes = await transport.request(
         device.unitId,
@@ -129,10 +136,7 @@ export class ModbusDeviceRouter implements DeviceAdapter {
 
   writeMayHaveBeenTransmitted(error: unknown): boolean {
     if (error instanceof WriteAdmissionError) return false;
-    return !(
-      error instanceof ModbusTransportError &&
-      ['modbus_queue_full', 'modbus_configuration_changed'].includes(error.code)
-    );
+    return !refusedBeforeTransmission(error);
   }
 
   async write(point: Point, value: boolean, admit?: WriteAdmission): Promise<void> {
@@ -303,6 +307,15 @@ export class ModbusDeviceRouter implements DeviceAdapter {
     }
   }
 
+  /**
+   * The next time on a schedule all readings share. Counting from each reading's own last poll would keep one that was
+   * enabled later, or was busy with a guard read, apart from its neighbours and split their request block for good.
+   */
+  protected nextPoll(now: number, interval: number): number {
+    this.pollOrigin ??= now;
+    return this.pollOrigin + (Math.floor((now - this.pollOrigin) / interval) + 1) * interval;
+  }
+
   shouldPoll(point: Point, now: number): boolean {
     if (!point.modbus) {
       const key = `onboard:${point.id}`;
@@ -315,7 +328,7 @@ export class ModbusDeviceRouter implements DeviceAdapter {
     if (!m) return false;
     const key = this.measurementSource(point);
     if (this.active.has(key) || now < (this.due.get(key) ?? 0)) return false;
-    this.due.set(key, now + (device.pollIntervalMs ?? m.pollIntervalMs));
+    this.due.set(key, this.nextPoll(now, device.pollIntervalMs ?? m.pollIntervalMs));
     return true;
   }
 

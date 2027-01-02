@@ -171,7 +171,7 @@ void API::createMaintenanceRequest(uint32_t resourceId, const char *reason)
     this->sendResourceAction("CREATE_MAINTENANCE_REQUEST", payload);
 }
 
-void API::stopResourceUsageSession(uint32_t resourceId, uint32_t usageId, const char *maintenanceReason)
+void API::stopResourceUsageSession(uint32_t resourceId, uint32_t usageId, const char *maintenanceReason, bool force)
 {
     this->logger.info("Stopping resource usage session");
     JsonDocument doc;
@@ -182,6 +182,7 @@ void API::stopResourceUsageSession(uint32_t resourceId, uint32_t usageId, const 
         payload["usageId"] = usageId;
     }
     if (maintenanceReason && *maintenanceReason) payload["maintenanceRequest"]["reason"] = maintenanceReason;
+    if (force) payload["force"] = true;
     CardSessionIdBuf cardSession;
     if (copyCardSessionId(cardSession)) payload["cardSessionId"] = cardSession; // keeps the server's card session alive
     this->sendResourceAction("STOP_RESOURCE_USAGE_SESSION", payload);

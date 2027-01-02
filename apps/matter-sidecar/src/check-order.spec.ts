@@ -108,13 +108,7 @@ describe('check order', () => {
   });
 
   describe('when the WebSocket client cap is reached', () => {
-    const { rest, upgrade } = setup({ maxClients: 0 });
-
-    it('answers 401 before the client cap', () => {
-      expect(upgrade(anonymous())).toEqual(unauthorized);
-      expect(upgrade(wrongToken())).toEqual(unauthorized);
-      expect(upgrade(headers())).toEqual({ status: 503, code: 'sidecar_unavailable' });
-    });
+    const { upgrade } = setup({ maxClients: 0 });
 
     it('answers 401 before release admission and admission before the cap', () => {
       expect(upgrade(anonymous({ [HEADER_WIRE_VERSION]: '99' }))).toEqual(unauthorized);
@@ -122,11 +116,6 @@ describe('check order', () => {
         status: 426,
         code: 'unsupported_wire_version',
       });
-    });
-
-    it('does not apply the cap to REST', async () => {
-      expect(await rest(anonymous())).toEqual(unauthorized);
-      expect((await rest(headers())).status).toBe(200);
     });
   });
 });

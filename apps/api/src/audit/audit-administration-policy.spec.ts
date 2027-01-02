@@ -5,7 +5,8 @@ import {
   safeRequestedSpec,
 } from './policies/administration';
 import { SERVER_SETTINGS_DEFAULTS } from '../settings/server-settings';
-import { systemSettingChanges } from '../settings/settings-administration.service';
+import { SettingsAdministrationService, systemSettingChanges } from '../settings/settings-administration.service';
+import { projectAuditRow } from './recorder/audit-row';
 
 const event: AdministrationAuditEvent = {
   action: 'mqtt_server.created',
@@ -100,6 +101,32 @@ describe('administration audit policy', () => {
       ).not.toBeNull();
     for (const details of [{ failurePhase: 'runtime' }, { error: 'connect mqtt://user:secret@broker failed' }])
       expect(projectAdministrationAuditEvent({ ...failure, details: { ...failure.details, ...details } })).toBeNull();
+  });
+
+  it('accepts a restored device from the system, but no change of its setting', () => {
+    const restored: AdministrationAuditEvent = {
+      action: 'device.state_restored',
+      actorId: null,
+      subjectType: 'device',
+      subjectId: 7,
+      outcome: 'succeeded',
+      details: {
+        provider: 'matter',
+        deviceId: '1',
+        deviceName: 'Relay',
+        partKey: 'main',
+        actionName: 'Off',
+        actionOutcome: 'confirmed',
+      },
+    };
+    expect(projectAdministrationAuditEvent(restored)).toEqual(restored);
+    const changed = {
+      ...restored,
+      action: 'device.interruption_updated' as const,
+      details: { afterInterruption: 'off', previousAfterInterruption: 'restore' },
+    };
+    expect(projectAdministrationAuditEvent(changed)).toBeNull();
+    expect(projectAdministrationAuditEvent({ ...changed, actorId: 1 })).not.toBeNull();
   });
 
   it('rejects incorrect targets and incomplete or inconsistent principals', () => {
@@ -338,5 +365,63 @@ describe('administration audit policy', () => {
     const [{ before, after }] = audited({ trustProxy: proxies });
     expect(before).toBe('removed: 10.0.0.0/8');
     expect(after).toMatch(/^added: 192\.168\.0\.0\/24, .*…$/);
+  });
+
+  describe('switching the recording of plugin domains', () => {
+    const actor = { id: 42, authenticationMethod: 'session' as const };
+    const audited = async (before: string[], after: string[]) => {
+      const record = jest.fn().mockResolvedValue({ status: 'recorded' });
+      const settings = (plugin_domains_disabled: string[]) => ({
+        enabled: true,
+        domains: ['administration'],
+        retention_days: 90,
+        plugin_domains_disabled,
+      });
+      await new SettingsAdministrationService(
+        {
+          getAuditSettings: async () => settings(before),
+          updateAuditSettings: async () => settings(after),
+        } as never,
+        { record } as never,
+      ).updateAuditSettings({}, actor);
+      return record.mock.calls.map(([change]) => {
+        const row = projectAuditRow(change);
+        expect(row).toMatchObject({ domain: 'administration', action: 'settings.updated' });
+        return change.details;
+      });
+    };
+    const settingKey = 'audit.plugin_domains_disabled';
+    const longList = Array.from(
+      { length: 64 },
+      (_, i) => `plugin_${String.fromCharCode(97 + Math.floor(i / 26), 97 + (i % 26))}${'_x'.repeat(11)}`,
+    );
+
+    it('is recorded for one domain, off and on again', async () => {
+      expect(await audited([], ['wago'])).toEqual([{ settingKey, before: '', after: 'wago' }]);
+      expect(await audited(['wago', 'smart_locks'], ['smart_locks'])).toEqual([
+        { settingKey, before: 'wago,smart_locks', after: 'smart_locks' },
+      ]);
+    });
+
+    it('is recorded for a long list as what was removed and added', async () => {
+      expect(await audited(longList.slice(0, 63), longList)).toEqual([
+        { settingKey, before: 'removed: ', after: `added: ${longList[63]}` },
+      ]);
+      expect(await audited(longList, longList.slice(1))).toEqual([
+        { settingKey, before: `removed: ${longList[0]}`, after: 'added: ' },
+      ]);
+      const [all] = await audited([], longList);
+      expect(all.before).toBe('removed: ');
+      expect(all.after).toMatch(/^added: plugin_aa.*…$/);
+    });
+
+    it('refuses values that are not domain names', () => {
+      for (const after of ['Wago', 'wago, other', 'wago;', 'added: Wago', `a${'b'.repeat(32)}`]) {
+        const details = { settingKey, before: '', after };
+        expect(
+          projectAdministrationAuditEvent({ ...event, action: 'settings.updated', subjectType: 'setting', details }),
+        ).toBeNull();
+      }
+    });
   });
 });

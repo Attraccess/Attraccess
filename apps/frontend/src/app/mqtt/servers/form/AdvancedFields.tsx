@@ -1,6 +1,6 @@
 import { LabeledSwitch } from '@attraccess/plugins-frontend-ui';
-import { Input, Label, TextField } from '@heroui/react';
 import { Select } from '../../../../components/select/index';
+import { ClientIdFields } from './ClientIdFields';
 import type { MqttServerFormValues } from './serverForm';
 import { useEditorTranslations } from './useEditorTranslations';
 
@@ -9,24 +9,19 @@ const QOS_LEVELS = [0, 1, 2] as const;
 interface AdvancedFieldsProps {
   values: MqttServerFormValues;
   onChange: (patch: Partial<MqttServerFormValues>) => void;
+  /** Marks what the chosen client ID mode still needs. */
+  showErrors: boolean;
   dataCyPrefix: string;
 }
 
 /** Client ID and the QoS and retain defaults. They sit in a collapsed section, on the edit page and in the wizard. */
-export function AdvancedFields({ values, onChange, dataCyPrefix }: Readonly<AdvancedFieldsProps>) {
+export function AdvancedFields({ values, onChange, showErrors, dataCyPrefix }: Readonly<AdvancedFieldsProps>) {
   const { t } = useEditorTranslations();
   const qosItems = QOS_LEVELS.map((level) => ({ key: String(level), label: t(`fields.qosOption.${level}`) }));
 
   return (
     <div className="flex flex-col gap-4 w-full">
-      <TextField value={values.clientId ?? ''} onChange={(clientId) => onChange({ clientId })} className="w-full">
-        <Label>{t('fields.clientId')}</Label>
-        <Input
-          name="clientId"
-          placeholder={t('fields.clientIdPlaceholder')}
-          data-cy={`${dataCyPrefix}-client-id-input`}
-        />
-      </TextField>
+      <ClientIdFields values={values} onChange={onChange} showErrors={showErrors} dataCyPrefix={dataCyPrefix} />
 
       <Select
         label={t('fields.publishQos')}

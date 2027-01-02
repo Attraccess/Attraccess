@@ -3,6 +3,7 @@ import type { DeviceText } from '@attraccess/plugins-backend-sdk';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { IsIn, IsOptional, IsString, Matches, MaxLength } from 'class-validator';
 import { DeviceTextDto } from '../../directory/device-model.dto';
+import { DevicePictureDto } from '../../pictures/device-picture.dto';
 import { DEFINITION } from './definition';
 
 export const DEFAULT_PREFIX = 'homeassistant';
@@ -73,6 +74,9 @@ export class DiscoveredDeviceDto {
 
   @ApiProperty({ type: AddedDeviceDto, isArray: true, description: 'Devices that were already made from it' })
   alreadyAdded!: AddedDeviceDto[];
+
+  @ApiProperty({ type: DevicePictureDto })
+  picture!: DevicePictureDto;
 }
 
 export class DiscoveredServerDto {

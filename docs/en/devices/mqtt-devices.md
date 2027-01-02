@@ -1,6 +1,6 @@
 # MQTT Devices
 
-<!-- llms-description: How to add an MQTT device: find it on your MQTT servers, start from a template (Tasmota, Zigbee2MQTT, ESPHome) or define its states, events and actions yourself. -->
+<!-- llms-description: How to add an MQTT device: find it on your MQTT servers, start from a template (Tasmota, ESPHome) or define its states, events and actions yourself. -->
 
 An **MQTT device** is a device that sends and receives messages over one of your [MQTT servers](devices/mqtt/server-setup.md): Tasmota plugs, Zigbee sensors behind Zigbee2MQTT, ESPHome boards and many more. New to MQTT? Read [what MQTT is](devices/mqtt/overview.md) first.
 
@@ -36,17 +36,17 @@ If a device is missing, press **Search again**. Under **Advanced** you can chang
 
 Later changes of the announcement are not followed: add the device again if it changed a lot.
 
+Found devices show a [picture](devices/overview.md#pictures-of-devices) if Attraccess recognizes them: the logo of Zigbee2MQTT, Tasmota or ESPHome.
+
 ## Templates
 
 Press **My device is not listed**. Choose the template, the MQTT server (only asked when you have several) and enter what it asks for. Press **Continue**, check the name and press **Create device**.
 
-| Template                | What you get                                                                  |
-| ----------------------- | ----------------------------------------------------------------------------- |
-| **Tasmota plug (MQTT)** | On/off, power, energy counter, voltage, current, online state; switching      |
-| **Zigbee2MQTT plug**    | On/off, power, energy counter, voltage, current; switching                    |
-| **Zigbee2MQTT sensor**  | Temperature and humidity, a contact, motion or a water leak, with the battery |
-| **ESPHome over MQTT**   | Online state, a switch, a power sensor and an energy sensor                   |
-| **Switch (MQTT)**       | Anything that switches with two texts on one topic                            |
+| Template                | What you get                                                             |
+| ----------------------- | ------------------------------------------------------------------------ |
+| **Tasmota plug (MQTT)** | On/off, power, energy counter, voltage, current, online state; switching |
+| **ESPHome over MQTT**   | Online state, a switch, a power sensor and an energy sensor              |
+| **Switch (MQTT)**       | Anything that switches with two texts on one topic                       |
 
 ### Tasmota plug
 
@@ -59,11 +59,7 @@ Tasmota sends measurements only every five minutes. For limits such as "power ab
 
 ### Zigbee2MQTT
 
-1. Choose **Zigbee2MQTT plug** or **Zigbee2MQTT sensor** and enter the **Friendly name** exactly as in Zigbee2MQTT. Keep the **Base topic** `zigbee2mqtt` unless you changed it there.
-2. For a sensor, choose what it measures.
-3. Tick **Availability is switched on in Zigbee2MQTT** only if it is. It is off there by default, and the device would then never count as online here.
-
-A Zigbee button is an [event](#events): topic `zigbee2mqtt/<button name>`, **Only messages with a certain value count**, place `action`, value `single`.
+Use the [Zigbee2MQTT plugin](plugins/zigbee2mqtt/overview.md): it offers the devices of Zigbee2MQTT without topics to type. Devices that you added as MQTT devices before keep working, and you can [replace them by their Zigbee device](plugins/zigbee2mqtt/overview.md#replace-mqtt-devices): your flows then use the Zigbee device.
 
 ### ESPHome
 
@@ -125,13 +121,19 @@ An action is a message that Attraccess sends, for example to switch on.
 | **Give up after (seconds)**                  | 30 for new actions. Everything that started the flow waits that long too. Empty: no limit   |
 
 > [!WARNING]
-> Without an answer topic, "done" only means that the message was sent, **not that the device did something**. An action is never repeated by itself.
+> Without an answer topic, "done" only means that the message was sent, **not that the device did something**. A flow never repeats an action by itself; only [after an interruption](devices/overview.md#after-an-interruption) Attraccess restores what the action set last, if it [sets a state](#sets-state).
 
 **Try it** really runs the action. Make sure nobody is in danger.
 
 #### Inputs
 
 With **Inputs** a flow passes a value to an action, for example a brightness. **Insert input** puts it into the topic or message as `{{args.brightness}}`. It is inserted as it is: in JSON, write the quotes around a text yourself, `{"name": "{{args.name}}"}`. An input that has to be filled in needs a value in the flow or a **Preset value**.
+
+#### Sets state
+
+Under **Sets state** you say which lasting state an action leaves the device in, for example _on_ or the brightness from an input. Attraccess can then [restore it after an interruption](devices/overview.md#after-an-interruption). Do not add a state for anything that must never happen by itself: opening, unlocking, toggling, a pulse, or a relay that switches itself off again, such as one for a door opener.
+
+Templates and **Find devices** fill it in for switches and lights. Two actions with exactly the keys `on` and `off` count as on and off by themselves: Attraccess restores them even if you enter nothing here. You can change this for each device under [**After an interruption**](devices/overview.md#after-an-interruption). For all other actions, nothing is restored until you add a state.
 
 ### Keys
 
@@ -149,6 +151,8 @@ Flows find a state, event, action or input by its **Key** (under **More settings
 | A value does not fit, such as text for a number | Only this value is **Not available**, never 0 |
 
 When the connection is back, the first values start no flow, unless a node is set to [check the current value after an interruption](flows/device-nodes.md#after-an-interruption).
+
+A device without an **Availability** topic does not say that it was away. What flows set is then restored only after the MQTT server or Attraccess was gone, or after its values were **Outdated**.
 
 ## Limits
 

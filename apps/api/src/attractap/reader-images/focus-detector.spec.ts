@@ -24,6 +24,8 @@ describe('FocusDetector with U²-Netp on the CPU', () => {
   const detector = new FocusDetector();
   let warn: jest.SpyInstance;
   beforeAll(() => {
+    // Accuracy is tested here, not speed: a busy machine needs longer than the 5 s of production.
+    detector['timeoutMs'] = 25_000;
     warn = jest.spyOn(detector['logger'], 'warn').mockImplementation();
   });
   afterAll(() => detector.beforeApplicationShutdown());

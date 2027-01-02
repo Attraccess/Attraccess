@@ -1,3 +1,4 @@
+import { useId } from 'react';
 import { Input, Label, Spinner, TextField } from '@heroui/react';
 import { useParams } from 'react-router-dom';
 import { SsoProviderType } from '@attraccess/react-query-client';
@@ -13,14 +14,15 @@ import de from './de.json';
 
 /** Creates or edits one SSO provider. Mount it only for SSO managers and when the license includes `sso`. */
 export const SSOProviderEditor = () => {
-  const { t } = useTranslations({ en, de });
+  const { t, language } = useTranslations({ en, de });
+  const saveHintId = useId();
 
   const { providerId: providerIdParam } = useParams<{ providerId: string }>();
   const parsedProviderId = providerIdParam ? Number(providerIdParam) : undefined;
   const providerId = parsedProviderId !== undefined && Number.isFinite(parsedProviderId) ? parsedProviderId : undefined;
 
   const form = useSSOProviderForm(providerId);
-  const setupUrls = useSSOProviderSetupUrls(providerId);
+  const setupUrls = useSSOProviderSetupUrls(providerId, language);
 
   const {
     isEditing,
@@ -30,6 +32,7 @@ export const SSOProviderEditor = () => {
     isSamlProvider,
     isMutationPending,
     isSaveDisabled,
+    isSigningMaterialMissing,
     handleSelectChange,
     handleSubmit,
     handleCancel,
@@ -57,7 +60,7 @@ export const SSOProviderEditor = () => {
             onChange={(v) => setFormValues((prev) => ({ ...prev, name: v }))}
           >
             <Label>{t('name')}</Label>
-            <Input placeholder="e.g. Company OIDC" data-cy="sso-provider-form-name-input" />
+            <Input placeholder={t('namePlaceholder')} data-cy="sso-provider-form-name-input" />
           </TextField>
 
           <div className="flex flex-col gap-1">
@@ -81,7 +84,17 @@ export const SSOProviderEditor = () => {
 
         <SetupInstructionsSection isSamlProvider={isSamlProvider} setupUrls={setupUrls} onCopy={copyValue} />
 
-        <div className="flex justify-end gap-3 pt-6 border-t border-default-200">
+        <div className="flex flex-wrap items-center justify-end gap-3 pt-6 border-t border-default-200">
+          {isSigningMaterialMissing && (
+            <p
+              id={saveHintId}
+              role="status"
+              className="w-full text-sm text-danger"
+              data-cy="sso-provider-form-signing-material-missing"
+            >
+              {t('signingMaterialsMissing')}
+            </p>
+          )}
           <Button variant="secondary" onPress={handleCancel} data-cy="sso-provider-form-cancel-button">
             {t('cancel')}
           </Button>
@@ -90,6 +103,7 @@ export const SSOProviderEditor = () => {
             onPress={handleSubmit}
             isDisabled={isSaveDisabled}
             isPending={isMutationPending}
+            aria-describedby={isSigningMaterialMissing ? saveHintId : undefined}
             data-cy="sso-provider-form-save-button"
           >
             {t('save')}

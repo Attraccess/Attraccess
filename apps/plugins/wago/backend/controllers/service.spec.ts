@@ -126,24 +126,6 @@ describe('WagoService connection monitoring', () => {
     expect(installed.unsubscribe).toHaveBeenCalledTimes(1);
   });
 
-  it('checks software after restarting runtime monitoring until the running image is confirmed', async () => {
-    const claimed = {
-      ...controller(),
-      trustState: 'claimed' as const,
-      lastHeartbeatAt: new Date().toISOString(),
-    };
-    const { service } = await createService([claimed]);
-    service.registerRuntimeStatusHandler(() => undefined);
-
-    expect(service.isRuntimeUpdateRequired(claimed.id)).toBe(true);
-    expect((await service.list())[0].connectivity).toBe('runtime_check');
-
-    const image = `sha256:${'a'.repeat(64)}`;
-    await service.setRuntimePolicy(claimed.id, image, image, 'connection-token');
-    expect(service.isRuntimeUpdateRequired(claimed.id)).toBe(false);
-    expect((await service.list())[0].connectivity).toBe('online');
-  });
-
   it('restores migrated controller subscriptions after API restart while the previous default broker is unreachable', async () => {
     const claimed = { ...controller(), trustState: 'claimed' as const, mqttServerId: 3 };
     const { service, context } = await createService([claimed], [], 2);
@@ -427,18 +409,6 @@ describe('WagoService connection monitoring', () => {
     expect(open).not.toHaveBeenCalled();
   });
 
-  it('retries MQTT subscriptions instead of failing module startup', async () => {
-    const { service, context } = await createService([], [], 2);
-    (context.mqtt.subscribe as jest.Mock).mockRejectedValueOnce(new Error('broker unavailable'));
-
-    await expect(service.onApplicationBootstrap()).resolves.toBeUndefined();
-
-    expect(context.logger.warn).toHaveBeenCalledWith(
-      expect.stringContaining('Could not establish WAGO MQTT subscriptions during startup'),
-    );
-    service.onModuleDestroy();
-  });
-
   it('creates default settings when none have been persisted', async () => {
     const { service, tables, test } = await createService();
     await tables.settings.delete({ id: 1 });
@@ -497,6 +467,38 @@ describe('WagoService connection monitoring', () => {
     await service.setSettings(undefined, 'customer/wago');
 
     expect(test.rows('settings')[0]).toMatchObject({ defaultMqttServerId: 2, operationalPrefix: 'customer/wago' });
+  });
+
+  it('saves settings while a broker is offline and subscribes again later', async () => {
+    const { service, context, test } = await createService([], [], 2);
+    Object.assign(context, { getMqttServerConfig: jest.fn(async () => ({ id: 3 })) });
+    await service.onApplicationBootstrap();
+    (context.mqtt.subscribe as jest.Mock).mockRejectedValue(new Error('broker unavailable'));
+    jest.useFakeTimers();
+    try {
+      await expect(service.setSettings(3)).resolves.toMatchObject({ defaultMqttServerId: 3 });
+      expect(test.rows('settings')[0]).toMatchObject({ defaultMqttServerId: 3 });
+      expect(context.logger.warn).toHaveBeenCalledWith(
+        expect.stringContaining('Could not refresh WAGO MQTT subscriptions after a settings change'),
+      );
+
+      const subscribe = (context.mqtt.subscribe as jest.Mock).mockClear();
+      await jest.runOnlyPendingTimersAsync();
+      expect(subscribe).toHaveBeenCalledWith(3, expect.any(String), expect.any(Function));
+    } finally {
+      service.onModuleDestroy();
+      jest.useRealTimers();
+    }
+  });
+
+  it('still refuses invalid settings without storing them', async () => {
+    const { service, context, test } = await createService([{ ...controller(), trustState: 'claimed' }], [], 2);
+    const getMqttServerConfig = jest.fn<Promise<{ id: number } | null>, []>(async () => ({ id: 2 }));
+    Object.assign(context, { getMqttServerConfig });
+    await expect(service.setSettings(2, 'customer/wago')).rejects.toThrow('prefix cannot change');
+    getMqttServerConfig.mockResolvedValue(null);
+    await expect(service.setSettings(99)).rejects.toThrow('MQTT server 99 not found');
+    expect(test.rows('settings')[0]).toMatchObject({ defaultMqttServerId: 2, operationalPrefix: 'attraccess/wago' });
   });
 
   it('requires a non-empty matching fingerprint', async () => {

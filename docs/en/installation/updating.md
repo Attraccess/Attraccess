@@ -27,21 +27,26 @@ If you may manage the system settings, a banner on every page tells you about a 
 3. Choose a time when no machine is in use.
 4. Check in this table whether your update needs extra steps:
 
-| You update from                             | Read this first                                                                                                                                                        |
-| ------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Any version that sets `AUTH_SESSION_SECRET` | [Fewer environment variables](#fewer-environment-variables). **Every installation** has to delete some variables once.                                                 |
-| balena                                      | [Update a balena device](installation/balena-update.md)                                                                                                                |
-| A version before **2.1**                    | [Flows Now Use Devices](#flows-now-use-devices). Some flows may be stopped, and all plugin nodes are removed.                                                          |
-| A version **1.x**                           | [Moving from SQLite to PostgreSQL](#moving-from-sqlite-to-postgresql). You need a database service, and plugins start empty.                                           |
-| A version before the license server         | [License server and telemetry](#license-server-and-telemetry-after-an-upgrade). It starts by itself.                                                                   |
-| Attractap firmware before **2.6.0**         | [Every reader pairs again](attractap/pairing.md#after-the-upgrade-every-reader-pairs-again). The first start deletes all readers with their names, links and settings. |
-| balena with **Duplicati**                   | [From Duplicati to the restic sidecar](#balena-from-duplicati-to-the-restic-sidecar). Attraccess does not start without the new backup settings.                       |
+| You update from                                                 | Read this first                                                                                                                                                        |
+| --------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Any version that sets `AUTH_SESSION_SECRET`                     | [Fewer environment variables](#fewer-environment-variables). **Every installation** has to delete some variables once.                                                 |
+| balena                                                          | [Update a balena device](installation/balena-update.md)                                                                                                                |
+| Any version that sets a variable with `SSL_`                    | [SSL settings now take effect](#ssl-settings-now-take-effect). Attraccess may switch between `http` and `https`, or not start.                                         |
+| Any version with SAML and a stored Service Provider certificate | [SAML sign-in requests are signed only when switched on](#saml-sign-in-requests-are-signed-only-when-switched-on). Signing in may stop working.                        |
+| A version before **2.1**                                        | [Flows Now Use Devices](#flows-now-use-devices). Some flows may be stopped, and all plugin nodes are removed.                                                          |
+| A version **1.x**                                               | [Moving from SQLite to PostgreSQL](#moving-from-sqlite-to-postgresql). You need a database service, and plugins start empty.                                           |
+| A version before the license server                             | [License server and telemetry](#license-server-and-telemetry-after-an-upgrade). It starts by itself.                                                                   |
+| Attractap firmware before **2.6.0**                             | [Every reader pairs again](attractap/pairing.md#after-the-upgrade-every-reader-pairs-again). The first start deletes all readers with their names, links and settings. |
+| balena with **Duplicati**                                       | [From Duplicati to the restic sidecar](#balena-from-duplicati-to-the-restic-sidecar). Attraccess does not start without the new backup settings.                       |
 
 > [!WARNING]
 > **Attraccess stops until the old variables are gone.** It now needs only `DATABASE_URL`. Keep `AUTH_SESSION_SECRET` for the first start, and read [Fewer environment variables](#fewer-environment-variables) **before** you update.
 
 > [!WARNING]
 > **Updating to 2.1 can stop flows that switch or bill machines.** Such a machine is then no longer switched off or billed by Attraccess until you repair the flow. Make a backup of the database first: without it there is no way back.
+
+> [!WARNING]
+> **Do you set a variable that starts with `SSL_`?** Attraccess may switch between `http` and `https`, or not start. Read [SSL settings now take effect](#ssl-settings-now-take-effect) **before** you update.
 
 ## Docker Compose
 
@@ -62,6 +67,12 @@ Then check:
 3. Under **Settings → Plugins**, update the plugins.
 
 **With the Matter plugin:** update the sidecar before the plugin. The commands above do that. Until both match, the Matter page shows `incompatible`, and Attraccess keeps running. If [plugins update by themselves](plugins/installing-plugins.md#automatic-updates), the plugin may be faster; load the sidecar first or set the **Plugin automatic update policy** of the Matter plugin to **Off** ([settings for a single plugin](plugins/installing-plugins.md#settings-for-a-single-plugin)). More: [Matter: upgrades and version skew](plugins/matter/operator.md#upgrades-and-version-skew).
+
+## Companion PCs
+
+The [Companion app](devices/companion.md#updates-of-the-app) on your PCs installs the version that comes with your server by itself, once the PC is unlocked. Its updates carry the signature of the Attraccess project. Updates from a server that you build yourself are not installed automatically: install the app on those PCs by hand. A Mac that was set up from a DMG file needs one installation by hand. On Linux, check after the update from 1.8 to 1.9 that the app is running, and start it by hand if it is not: until then Attraccess cannot lock that PC.
+
+[Companion for iPad](devices/companion-ipad.md#_1-build-and-install-the-app) never updates itself: build, sign and install its new versions by hand.
 
 ## Portainer
 
@@ -206,6 +217,32 @@ If `AUTH_SESSION_SECRET` was changed at some time without converting the data, s
 Stop Attraccess, restore the database **and** the storage directory from the backup you made before the update, set the old variables again and start the previous version. Everything that happened since the backup is lost.
 
 You can also restore a database backup from before the update into the new version. Attraccess then converts it again. It finds the old secret in the storage directory (`secrets/previous-secrets.json`). If that folder is missing, for example because you restored the old storage too, set `AUTH_SESSION_SECRET` once more for one start and delete it afterwards.
+
+## SSL settings now take effect
+
+Only if you set a variable that starts with `SSL_`. Check it before you update, and change only these. Leave the [old variables](#fewer-environment-variables) as they are for the first start:
+
+| You have set                                                                               | What to do                                                                                                                                                                                                                           |
+| ------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Both `SSL_KEY_FILE` and `SSL_CERT_FILE`, behind a proxy with HTTPS                         | Remove both. Otherwise the proxy no longer reaches Attraccess.                                                                                                                                                                       |
+| Both, without a proxy, and you use Attractap readers                                       | Readers accept only certificates from a public authority such as Let's Encrypt. If yours is another one, remove both. Otherwise follow the steps below.                                                                              |
+| Both, without a proxy and without readers                                                  | Follow the steps below. The port now answers only `https`.                                                                                                                                                                           |
+| `SSL_GENERATE_SELF_SIGNED_CERTIFICATES=false`, or another word for off such as `0` or `no` | This now means off, and `https` becomes `http`. Set it to `true` to keep `https`. If you want `http`, [switch it off in the right order](installation/ssl-setup.md#option-2-self-signed-certificates), otherwise you cannot sign in. |
+| `SSL_GENERATE_SELF_SIGNED_CERTIFICATES` to a text that means neither on nor off            | Attraccess does not start. Use `true` or `false`.                                                                                                                                                                                    |
+| Only one of the two files, or files and a self-signed certificate                          | Attraccess does not start. [Choose one option](installation/ssl-setup.md).                                                                                                                                                           |
+
+If Attraccess now uses your own certificate:
+
+1. Check that your files are [readable and complete](installation/ssl-setup.md#option-3-your-own-certificate).
+2. After the update, set **Settings → General → Application URL** to the `https` address.
+3. Switch your Attractap readers to SSL, [as described here](installation/ssl-setup.md#option-3-your-own-certificate).
+4. If you use Prometheus, [set `scheme: https`](monitoring/prometheus-grafana.md#customising-the-bundled-configs).
+
+## SAML sign-in requests are signed only when switched on
+
+Only if you use [SAML](user-management/sso-saml.md) with a stored **Service Provider certificate** and **private key**. Until now these alone made Attraccess sign its sign-in requests. Now the switch **Sign AuthnRequests** decides. While an **Identity Provider logout URL** is set, requests are always signed.
+
+If your service only accepts signed requests, turn **Sign AuthnRequests** on before you update. Otherwise nobody can sign in through it after the update.
 
 ## Flows Now Use Devices
 
@@ -444,18 +481,18 @@ If the device was already updated without step 1, the Duplicati settings are gon
 
 ## License server and telemetry after an upgrade
 
-From the version with the [license server](installation/license-server.md) on, Attraccess connects to `https://license.attraccess.com` by itself. It fetches licenses and sends one report a day with counts. The report is stored with the address of your installation, so it is not anonymous; see [Privacy / GDPR](installation/license-server.md#privacy-gdpr).
+From the version with the [license server](installation/license-server.md) on, Attraccess connects to `https://license.attraccess.com` by itself. The connection is for the license, and Attraccess also sends one report a day with counts. The report is stored with the address of your installation, so it is not anonymous; see [Privacy / GDPR](installation/license-server.md#privacy-gdpr).
 
 If you don't want that, add one of these lines to your configuration **before** the update:
 
 ```bash
 # No contact at all
 LICENSE_SERVER_ENABLED=false
-# Or: licenses yes, daily report no
+# Or: only no daily report
 TELEMETRY_ENABLED=false
 ```
 
-License keys you pasted yourself stay as they are.
+Do you have a paid license? Then contact us before you switch the license server off: [contact@attraccess.com](mailto:contact@attraccess.com).
 
 ## See Also
 

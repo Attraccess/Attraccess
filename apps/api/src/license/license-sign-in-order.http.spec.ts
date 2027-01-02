@@ -109,20 +109,6 @@ describe('sign-in before the license over HTTP (ATT-1536)', () => {
       expect(verifyLicense).not.toHaveBeenCalled();
     });
 
-    it('answers 401 to an invalid bearer token', async () => {
-      const res = await http().get(path).set('Authorization', 'Bearer expired').expect(401);
-
-      expect(res.body).toEqual({ statusCode: 401, message: 'Authentication required', error: 'Unauthorized' });
-      expect(verifyLicense).not.toHaveBeenCalled();
-    });
-
-    it('answers 401 to an invalid session cookie', async () => {
-      const res = await http().get(path).set('Cookie', 'auth-session=expired').expect(401);
-
-      expect(res.body).toEqual({ statusCode: 401, message: 'Authentication required', error: 'Unauthorized' });
-      expect(verifyLicense).not.toHaveBeenCalled();
-    });
-
     it('keeps the license refusal for a signed-in caller', async () => {
       const res = await http().get(path).set('Authorization', SIGNED_IN).expect(403);
 

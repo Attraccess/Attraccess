@@ -46,5 +46,6 @@
       "me": "Nur meine",
       "all": "Alle Benutzer"
     }
-  }
+  },
+  "refreshError": "Die Nutzungshistorie konnte nicht neu geladen werden. Die Liste ist möglicherweise nicht aktuell."
 }

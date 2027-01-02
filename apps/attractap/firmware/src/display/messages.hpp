@@ -4,7 +4,7 @@
 #include <string>
 #include <vector>
 #include "../state/language.hpp"
-#include "messages.catalog.resource-page.hpp"
+#include "messages.catalog.session-failure.hpp"
 
 // Firmware-owned text is identified independently of its displayed wording.
 namespace FirmwareI18n {
@@ -30,6 +30,7 @@ inline const char *messageText(Message id, const std::string &locale) {
     constexpr size_t billingEnd = introductionsEnd + sizeof(billingCatalog) / sizeof(billingCatalog[0]);
     constexpr size_t pluginScreensEnd = billingEnd + sizeof(pluginScreensCatalog) / sizeof(pluginScreensCatalog[0]);
     constexpr size_t sessionsEnd = pluginScreensEnd + sizeof(sessionsCatalog) / sizeof(sessionsCatalog[0]);
+    constexpr size_t resourcePageEnd = sessionsEnd + sizeof(resourcePageCatalog) / sizeof(resourcePageCatalog[0]);
     const auto &entry = index < mainEntries        ? catalog[index]
                         : index < cardRelayEnd     ? cardRelayCatalog[index - mainEntries]
                         : index < networkStatusEnd ? networkStatusCatalog[index - cardRelayEnd]
@@ -45,7 +46,8 @@ inline const char *messageText(Message id, const std::string &locale) {
                                                     : index < billingEnd ? billingCatalog[index - introductionsEnd]
                                                     : index < pluginScreensEnd ? pluginScreensCatalog[index - billingEnd]
                                                     : index < sessionsEnd ? sessionsCatalog[index - pluginScreensEnd]
-                                                    : resourcePageCatalog[index - sessionsEnd];
+                                                    : index < resourcePageEnd ? resourcePageCatalog[index - sessionsEnd]
+                                                    : sessionFailureCatalog[index - resourcePageEnd];
     return Language::text(entry.en, entry.de, locale);
 }
 
@@ -84,7 +86,16 @@ struct Text {
         return result;
     }
 };
-inline Text formError(const std::string &code) {
+// `min` and `max` are the limits of a number field, empty when not set. Without them (not a number at all, or a
+// server that does not send them) the number is only called invalid.
+inline Text formError(const std::string &code, const std::string &min = "", const std::string &max = "") {
+    if (code == "INVALID_NUMBER" && !(min.empty() && max.empty())) {
+        const Text lowest = Text::literal(min) /* i18n-data: Limit of a number field, as it can be typed. */;
+        const Text highest = Text::literal(max) /* i18n-data: Limit of a number field, as it can be typed. */;
+        if (max.empty()) return Text::format(Message::NumberTooSmall, {lowest});
+        if (min.empty()) return Text::format(Message::NumberTooLarge, {highest});
+        return Text::format(Message::NumberOutOfRange, {lowest, highest});
+    }
     if (code == "REQUIRED_FIELD") return Message::RequiredField;
     if (code == "INVALID_NUMBER") return Message::InvalidNumber;
     if (code == "INVALID_SELECTION") return Message::InvalidSelection;
@@ -118,6 +129,7 @@ inline Text knownReaderError(const std::string &code) {
     if (code == "SessionChangeInterruptedError") return Message::ErrorSessionChangeInterrupted;
     if (code == "SESSION_NOT_ACTIVE") return Message::ErrorSessionNotActive;
     if (code == "NOT_ALLOWED_TO_END_SESSION") return Message::ErrorNotAllowedToEndSession;
+    if (code == "NOT_ALLOWED_TO_FORCE_END") return Message::ErrorNotAllowedToForceEnd;
     if (code == "PROJECT_SWITCH_SESSION_CHANGED") return Message::ErrorSwitchSessionChanged;
     if (code == "INSUFFICIENT_BALANCE") return Message::InsufficientBalance;
     if (code == "SUMUP_NOT_ENABLED") return Message::ErrorSumupNotEnabled;

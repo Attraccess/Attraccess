@@ -1,4 +1,10 @@
-import type { CreateMqttServerDto } from '@attraccess/react-query-client';
+import {
+  MqttClientIdMode,
+  MqttClientIdNamePosition,
+  type CreateMqttServerDto,
+  type MqttServer,
+} from '@attraccess/react-query-client';
+import { clientIdBody } from './clientIdForm';
 
 /** What the cards edit: the fields of the create request (the password is only sent when it was typed). */
 export type MqttServerFormValues = CreateMqttServerDto;
@@ -11,6 +17,9 @@ export const EMPTY_SERVER_FORM: MqttServerFormValues = {
   host: '',
   port: 1883,
   clientId: '',
+  clientIdMode: MqttClientIdMode.AUTOMATIC,
+  clientIdNamePosition: MqttClientIdNamePosition.AFTER,
+  clientIdsByServer: [],
   username: '',
   password: '',
   useTls: false,
@@ -21,6 +30,28 @@ export const EMPTY_SERVER_FORM: MqttServerFormValues = {
   defaultPublishRetain: false,
   defaultSubscribeQos: 0,
 };
+
+/** The form values of a stored server. */
+export function toFormValues(server: MqttServer): MqttServerFormValues {
+  return {
+    name: server.name,
+    host: server.host,
+    port: server.port,
+    clientId: server.clientId ?? '',
+    clientIdMode: server.clientIdMode,
+    clientIdNamePosition: server.clientIdNamePosition,
+    clientIdsByServer: server.clientIdsByServer,
+    username: server.username ?? '',
+    password: '',
+    useTls: server.useTls,
+    caCert: server.caCert ?? '',
+    tlsInsecure: server.tlsInsecure ?? false,
+    tlsServername: server.tlsServername ?? '',
+    defaultPublishQos: server.defaultPublishQos ?? 0,
+    defaultPublishRetain: server.defaultPublishRetain ?? false,
+    defaultSubscribeQos: server.defaultSubscribeQos ?? 0,
+  };
+}
 
 /** A port is a whole number from 1 to 65535, as the API checks it. */
 export function isValidPort(port: number | undefined): boolean {
@@ -38,7 +69,12 @@ export function isConnectionFormValid(values: MqttServerFormValues): boolean {
  */
 export function toServerBody(values: MqttServerFormValues): CreateMqttServerDto {
   const { password, ...others } = values;
-  const body: CreateMqttServerDto = { ...others, name: others.name.trim(), host: others.host.trim() };
+  const body: CreateMqttServerDto = {
+    ...others,
+    ...clientIdBody(values),
+    name: others.name.trim(),
+    host: others.host.trim(),
+  };
   if (password) body.password = password;
   return body;
 }
@@ -54,7 +90,7 @@ export function textToPort(text: string): number {
 
 /** The values a connection test depends on. A test result is outdated once these differ. */
 export function connectionFingerprint(values: MqttServerFormValues, clearPassword: boolean): string {
-  const { host, port, useTls, caCert, tlsServername, tlsInsecure, username, password, clientId } = values;
+  const { host, port, useTls, caCert, tlsServername, tlsInsecure, username, password } = values;
   return JSON.stringify([
     host,
     port,
@@ -64,7 +100,7 @@ export function connectionFingerprint(values: MqttServerFormValues, clearPasswor
     tlsInsecure,
     username,
     password,
-    clientId,
+    clientIdBody(values),
     clearPassword,
   ]);
 }

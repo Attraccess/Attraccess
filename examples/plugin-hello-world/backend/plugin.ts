@@ -7,21 +7,24 @@
 //
 // It is built in isolation (own bundler, own node_modules resolution) exactly
 // like a third-party plugin would be — see ../build.mjs and ../README.md.
+//
+// The host provides the SDK at runtime (build.mjs marks it external), so the
+// plugin shares the host's sign-in guard instead of carrying its own copy.
+import { Auth } from '@attraccess/plugins-backend-sdk';
 import type { PluginBackendModule, PluginContext, SystemEvent } from '@attraccess/plugins-backend-sdk';
 import { Controller, DynamicModule, Get, Inject, Injectable, OnModuleInit } from '@nestjs/common';
 
 /**
  * The injection token the host uses to hand each plugin its PluginContext.
- * Recreated locally (NOT imported as a runtime value) so the built artifact has
- * zero runtime dependency on the SDK package: `Symbol.for()` resolves against the
- * process-global registry, so this is the exact same symbol the host registers.
+ * `Symbol.for()` resolves against the process-global registry, so this is the
+ * exact same symbol the host registers.
  */
 const PLUGIN_CONTEXT = Symbol.for('attraccess.plugin.context');
 
 /**
  * Typed host SystemEvent this plugin subscribes to. `SystemEvent` is imported as
  * a TYPE only (erased at build time); the enum value is supplied as a string
- * literal cast so the artifact keeps zero runtime dependency on the SDK.
+ * literal cast.
  * Subscribing requires the `LISTEN_EVENTS` permission declared in plugin.json.
  */
 const RESOURCE_USAGE_STARTED = 'RESOURCE_USAGE_STARTED' as SystemEvent;
@@ -68,6 +71,11 @@ class HelloWorldService implements OnModuleInit {
 
 // A controller is mounted into the host's router, so this adds
 // `GET /hello-world/greetings` to the Attraccess API.
+//
+// The host has no global sign-in check: a route without `@Auth()` (or `@AuthAny()`,
+// `@SessionAuth()`) answers everybody who can reach the server. This one returns
+// user names, so it needs a sign-in. On the class it covers every route.
+@Auth()
 @Controller('hello-world')
 class HelloWorldController {
   // Inject by an EXPLICIT token. esbuild (used by build.mjs) does not emit

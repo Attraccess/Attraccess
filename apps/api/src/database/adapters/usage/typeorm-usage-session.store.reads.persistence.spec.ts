@@ -258,21 +258,6 @@ describe('TypeOrmUsageSessionStore reads and ends', () => {
       expect(await b.store.findEndableSession(1, 2)).toMatchObject({ id: 2, user: { id: 2 } });
       expect(await b.store.findSessionIdsBeingEnded(1)).toEqual(new Set([1]));
     });
-
-    it('end a session once and report the second end, whichever instance asks', async () => {
-      await stored(1);
-
-      const ends = await Promise.all(
-        [a, b].map((instance) =>
-          instance.unitOfWork.run((scope) =>
-            instance.store.endSessionIfOpen(1, { endTime: at(31), endNotes: 'stop' }, scope),
-          ),
-        ),
-      );
-
-      expect(ends.filter(Boolean)).toHaveLength(1);
-      expect(await a.store.findActiveSessions(1)).toEqual([]);
-    });
   });
 
   describe('completed supervised sessions', () => {

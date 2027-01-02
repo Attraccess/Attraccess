@@ -118,6 +118,7 @@ describe('several API instances on one Valkey', () => {
       validateSupervisedStart: async () => undefined,
       assertSupportsSupervision: async () => ({ id: RESOURCE_ID }),
       getActiveSession: async () => null,
+      resolveStartRequest: async (_resourceId: number, dto: object) => dto,
       getActiveSessionsForResource: async () => [],
       startSession: async (resourceId: number, requester: { id: number }) => {
         startedSessions.push(requester.id);
@@ -597,7 +598,7 @@ describe('several API instances on one Valkey', () => {
       const refusal = settled[loser] as PromiseRejectedResult;
       expect(refusal.status).toBe('rejected');
       expect(refusal.reason).toBeInstanceOf(ConflictException);
-      expect(refusal.reason.message).toBe('You already have a supervision request waiting at a reader');
+      expect(refusal.reason.message).toBe('SUPERVISION_REQUEST_ALREADY_WAITING');
       await waitFor(() => readers[winner].ofType(AttractapEventType.SUPERVISION_START).length === 1);
       expect(readers[loser].ofType(AttractapEventType.SUPERVISION_START)).toHaveLength(0);
 

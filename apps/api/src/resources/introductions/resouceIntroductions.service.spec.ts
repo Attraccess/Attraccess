@@ -40,8 +40,13 @@ describe('ResourceIntroductionsService notifications', () => {
       lastHistoryItem: jest.fn().mockResolvedValue(null),
       latestGrant: jest.fn(),
       listForResource: jest.fn().mockResolvedValue([]),
+      listForUser: jest.fn(),
       historyOfUser: jest.fn().mockResolvedValue([]),
-      create: jest.fn().mockImplementation(async () => introduction()),
+      create: jest
+        .fn()
+        .mockImplementation(async (_resourceId, _userId, tutorUserId) =>
+          introduction({ tutorUserId: tutorUserId ?? null }),
+        ),
       setTutor: jest.fn().mockResolvedValue(undefined),
       addHistoryItem: jest.fn().mockImplementation(async (introductionId, action, comment, performedByUserId) => ({
         id: 20,
@@ -143,6 +148,12 @@ describe('ResourceIntroductionsService notifications', () => {
     store.findOfUser.mockResolvedValue(introduction({ tutorUserId: 4 }));
     await service.grant(7, 3, undefined, { tutorUserId: 4 });
     expect(store.setTutor).not.toHaveBeenCalled();
+    await service.grant(7, 3, undefined, { tutorUserId: 5 });
+    expect(store.setTutor).toHaveBeenCalledWith(10, 5);
+  });
+
+  it('sets the tutor of this grant when a concurrent request created the introduction with another one', async () => {
+    store.create.mockResolvedValue(introduction({ tutorUserId: 4 }));
     await service.grant(7, 3, undefined, { tutorUserId: 5 });
     expect(store.setTutor).toHaveBeenCalledWith(10, 5);
   });

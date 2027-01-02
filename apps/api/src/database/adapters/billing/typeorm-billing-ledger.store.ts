@@ -12,7 +12,7 @@ import {
 import { BillingTransaction, BillingTransactionItem, ResourceUsage, User } from '@attraccess/database-entities';
 import { BadRequestException, Inject, Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { EntityManager, IsNull, Not, Repository } from 'typeorm';
+import { EntityManager, IsNull, Not, Raw, Repository } from 'typeorm';
 import { AUDIT_RECORDER, type AuditRecorder } from '../../../audit/recorder/audit-event';
 import {
   BillingAuditFactory,
@@ -21,6 +21,8 @@ import {
   NewBillingTransaction,
   NewRefund,
   RefundOutcome,
+  NewManualTransaction,
+  ManualTransactionOutcome,
   SettleUsageChargeInput,
   ContinuedUsagePart,
   RunningUsagePricing,
@@ -34,6 +36,27 @@ import { findRelations } from '../find-options';
 
 /** The line the billing factor adds to a bill; it is no charge of its own. */
 const BILLING_FACTOR_ITEM = 'BILLING_FACTOR';
+
+/** SQL: the usage has a price. */
+const hasPrice = (usage: string) => `(
+  "${usage}"."creditsPerUsage" IS DISTINCT FROM 0
+  OR "${usage}"."sessionDurationCreditsPerMinute" IS DISTINCT FROM 0
+  OR "${usage}"."operatingDurationCreditsPerMinute" IS DISTINCT FROM 0
+  OR EXISTS (
+    SELECT 1 FROM jsonb_array_elements(COALESCE("${usage}"."meterRates", '[]'::jsonb)) "meter"
+    WHERE ("meter"->>'creditsPerUnit')::numeric > 0
+  )
+)`;
+
+/**
+ * SQL: the usage `part` has neither a price nor a bill. Before a part with a price it started while billing was
+ * missing, so the later parts are not rounded with it. Between free parts it is only free: a free part without billing
+ * items loses its bill when it is settled.
+ */
+const IS_UNBILLED = `(
+  NOT ${hasPrice('part')}
+  AND NOT EXISTS (SELECT 1 FROM "billing_transaction" "own" WHERE "own"."resourceUsageId" = "part"."id")
+)`;
 
 const DETAIL_RELATIONS = ['initiator', 'resourceUsage', 'resourceUsage.resource', 'refundOf', 'items'];
 
@@ -132,15 +155,20 @@ export class TypeOrmBillingLedgerStore implements BillingLedgerStore {
       .manager(context)
       .query(
         `WITH RECURSIVE "chain" AS (
-           SELECT "id", "previousUsageId", "startTime", "attributedOperatingDurationInMinutes",
-                  "projectSwitchCharging", 1 AS "depth"
-           FROM "resource_usage" WHERE "id" = $1
+           SELECT "part"."id", "part"."previousUsageId", "part"."startTime",
+                  "part"."attributedOperatingDurationInMinutes", "part"."projectSwitchCharging", 1 AS "depth",
+                  ${hasPrice('part')} AS "hasPrice"
+           FROM "resource_usage" "part"
+           WHERE "part"."id" = $1 AND NOT (${IS_UNBILLED} AND EXISTS (
+             SELECT 1 FROM "resource_usage" "next" WHERE "next"."previousUsageId" = $1 AND ${hasPrice('next')}
+           ))
            UNION ALL
            SELECT "part"."id", "part"."previousUsageId", "part"."startTime",
-                  "part"."attributedOperatingDurationInMinutes", "part"."projectSwitchCharging", "chain"."depth" + 1
+                  "part"."attributedOperatingDurationInMinutes", "part"."projectSwitchCharging", "chain"."depth" + 1,
+                  ${hasPrice('part')}
            FROM "resource_usage" "part"
            JOIN "chain" ON "part"."id" = "chain"."previousUsageId"
-           WHERE "chain"."projectSwitchCharging" = $2
+           WHERE "chain"."projectSwitchCharging" = $2 AND NOT (${IS_UNBILLED} AND "chain"."hasPrice")
          )
          SELECT "chain"."startTime", "chain"."attributedOperatingDurationInMinutes", "chain"."projectSwitchCharging",
            (SELECT COALESCE(SUM("item"."unitPrice" * "item"."quantity"), 0)::text
@@ -192,6 +220,10 @@ export class TypeOrmBillingLedgerStore implements BillingLedgerStore {
     return row ? toTransactionRecord(row) : null;
   }
 
+  hasUsageTransaction(usageId: number, context?: BillingTransactionContext): Promise<boolean> {
+    return this.contexts.manager(context).existsBy(BillingTransaction, { resourceUsageId: usageId });
+  }
+
   async insertTransaction(
     input: NewBillingTransaction,
     options: { context?: BillingTransactionContext; audit?: BillingAuditFactory } = {},
@@ -203,6 +235,33 @@ export class TypeOrmBillingLedgerStore implements BillingLedgerStore {
       await this.audit.record(options.audit(saved.id), options.context);
     }
     return toTransactionRecord(saved as BillingTransaction);
+  }
+
+  /**
+   * The user row is locked FOR NO KEY UPDATE, not FOR UPDATE: inserts take a KEY SHARE lock on users through their
+   * foreign keys, which FOR UPDATE would block. The balance is read by the locking query itself, so a charge that
+   * waited sees what the earlier one committed.
+   */
+  insertManualTransaction(input: NewManualTransaction): Promise<ManualTransactionOutcome> {
+    return this.contexts.run(undefined, async (manager) => {
+      const user = await manager.findOne(User, {
+        where: { id: input.userId },
+        select: { id: true, creditBalance: true },
+        lock: { mode: 'for_no_key_update' },
+      });
+      if (!user) return { status: 'not-found' };
+      if (input.failOnInsufficientBalance && input.amount < 0 && user.creditBalance + input.amount < 0) {
+        return { status: 'insufficient-balance' };
+      }
+
+      const saved = await manager.getRepository(BillingTransaction).save({
+        userId: input.userId,
+        initiatorId: input.initiatorId,
+        amount: input.amount,
+        status: BillingTransactionStatus.Completed,
+      });
+      return { status: 'inserted', transaction: toTransactionRecord(saved as BillingTransaction) };
+    });
   }
 
   /**
@@ -218,13 +277,12 @@ export class TypeOrmBillingLedgerStore implements BillingLedgerStore {
         .setLock('for_no_key_update')
         .getOne();
       if (!original) return { status: 'rejected', reason: 'not-found' };
+      // Read from the locked row: a status change that commits while this refund waits counts.
+      if (original.status !== BillingTransactionStatus.Completed)
+        return { status: 'rejected', reason: 'not-completed' };
 
-      const refunded = await manager
-        .createQueryBuilder(BillingTransaction, 'refund')
-        .select('COALESCE(SUM(ABS(refund.amount)), 0)', 'total')
-        .where('refund.refundOfId = :id', { id: original.id })
-        .getRawOne<{ total: string | number }>();
-      const amount = signedRefundAmount(Number(original.amount), Number(refunded?.total ?? 0), input.amount);
+      const refunded = await this.sumRefunds(manager, original.id);
+      const amount = signedRefundAmount(Number(original.amount), refunded, input.amount);
       if (amount === null) return { status: 'rejected', reason: 'exceeds-refundable' };
 
       const saved = await manager.getRepository(BillingTransaction).save({
@@ -238,6 +296,19 @@ export class TypeOrmBillingLedgerStore implements BillingLedgerStore {
       await this.audit.record(input.audit(refund), scope);
       return { status: 'refunded', refund };
     });
+  }
+
+  sumRefundedAmount(transactionId: number): Promise<number> {
+    return this.sumRefunds(this.transactions.manager, transactionId);
+  }
+
+  private async sumRefunds(manager: EntityManager, originalId: number): Promise<number> {
+    const refunded = await manager
+      .createQueryBuilder(BillingTransaction, 'refund')
+      .select('COALESCE(SUM(ABS(refund.amount)), 0)', 'total')
+      .where('refund.refundOfId = :id', { id: originalId })
+      .getRawOne<{ total: string | number }>();
+    return Number(refunded?.total ?? 0);
   }
 
   settleUsageCharge(
@@ -322,8 +393,12 @@ export class TypeOrmBillingLedgerStore implements BillingLedgerStore {
     return row ? toTransactionRecord(row) : null;
   }
 
-  async listPendingTransactions(): Promise<BillingTransactionRecord[]> {
-    const rows = await this.transactions.findBy({ status: BillingTransactionStatus.Pending });
+  async listPendingTransactionsByReferencePrefix(prefix: string): Promise<BillingTransactionRecord[]> {
+    const rows = await this.transactions.findBy({
+      status: BillingTransactionStatus.Pending,
+      // Not LIKE: `_` in the prefix would match any character.
+      externalReference: Raw((reference) => `starts_with(${reference}, :prefix)`, { prefix }),
+    });
     return rows.map(toTransactionRecord);
   }
 

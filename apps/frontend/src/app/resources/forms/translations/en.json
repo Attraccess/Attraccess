@@ -8,10 +8,18 @@
       "projectReassign": "Complete forms before changing the project"
     },
     "description": "Please fill out the required fields to continue.",
+    "descriptionSkippable": "Please fill out the required fields. If you skip, the session ends and nothing you entered is saved.",
     "submit": "Submit forms",
     "cancel": "Cancel",
+    "skip": {
+      "one": "Skip form",
+      "many": "Skip forms"
+    },
     "fieldRequired": "This field is required",
     "numberInvalid": "Enter a valid number",
+    "numberTooSmall": "Enter a number of at least {{min}}",
+    "numberTooLarge": "Enter a number of at most {{max}}",
+    "numberOutOfRange": "Enter a number from {{min}} to {{max}}",
     "datetimeInvalid": "Enter a valid date",
     "booleanLabel": "Confirm",
     "booleanYes": "Yes",
@@ -24,6 +32,20 @@
     "imageTooMany": {
       "one": "At most {{count}} photo is allowed.",
       "many": "At most {{count}} photos are allowed."
+    }
+  },
+  "loadFailed": {
+    "start": {
+      "title": "Session not started",
+      "description": "The forms could not be loaded. Please try again."
+    },
+    "takeover": {
+      "title": "Session not taken over",
+      "description": "The forms could not be loaded. Please try again."
+    },
+    "end": {
+      "title": "Session not ended",
+      "description": "The forms could not be loaded, so the session is still running. Please try again."
     }
   }
 }

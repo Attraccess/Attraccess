@@ -28,7 +28,6 @@ function toDraftPolicy(p: PasswordPolicyDto): UpdatePasswordPolicyDto {
     checkCommonPasswords: p.checkCommonPasswords,
     minZxcvbnScore: p.minZxcvbnScore,
     historySize: p.historySize,
-    rotationDays: p.rotationDays,
   };
 }
 

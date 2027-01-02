@@ -1,3 +1,5 @@
+import { isBillingLicensed } from '../../../billing/billing-license';
+import { LicenseService } from '../../../license/license.service';
 import type { AutoEndReason } from '../session-duration/session-duration.rules';
 import { ResourceFlowNodeType, isMeterBoundaryKind, isProjectChangeKind } from '@attraccess/application-models';
 import type {
@@ -36,6 +38,11 @@ import { ResourceOperatingAttributionService } from '../../operating-intervals/r
 import { OperatingShare } from '../../operating-intervals/operating-share';
 
 import { LOCK_TTL_MS, SWEEP_EVERY_MS } from '../sessions/session-change-coordination';
+import {
+  DESIRED_STATE_STORE,
+  type DesiredStateStore,
+  type DeviceSessionEnd,
+} from '../../../devices/desired-state/desired-state-store.port';
 import { SessionChangeTurns } from '../sessions/session-change-turns';
 import { AuditActor } from '../../../audit/recorder/audit-event';
 import type { PreStartOrigin } from '@attraccess/plugins-backend-sdk';
@@ -155,9 +162,17 @@ export class UsageLifecycle {
     private readonly turns: SessionChangeTurns,
     @Optional() private readonly operatingAttributionService: ResourceOperatingAttributionService | undefined,
     private readonly flowExecutorService: ResourceFlowsExecutorService,
+    @Inject(DESIRED_STATE_STORE)
+    private readonly deviceStates: Pick<DesiredStateStore, 'undoAttempt' | 'settleEnd'>,
+    private readonly licenseService: LicenseService,
     @Optional()
     private readonly metering?: ResourceMeteringService,
   ) {}
+
+  /** Resolve before opening a transaction: the license is read outside of it. */
+  isBillingAvailable(): Promise<boolean> {
+    return isBillingLicensed(this.licenseService);
+  }
 
   /**
    * Runs one short, atomic database phase of a session change. External effects (device commands, payments, mails)
@@ -175,9 +190,9 @@ export class UsageLifecycle {
     return Boolean(this.metering);
   }
 
-  /** The final meter total of a session, `not-metered` without metering. */
-  async collectFinal(usageId: number, at: Date): Promise<FinalCollection> {
-    return (await this.metering?.collectFinal(usageId, at)) ?? { status: 'not-metered' };
+  /** The final meter total of a session, `not-metered` without metering. No retry starts after `retryUntil`. */
+  async collectFinal(usageId: number, at: Date, retryUntil?: Date): Promise<FinalCollection> {
+    return (await this.metering?.collectFinal(usageId, at, retryUntil)) ?? { status: 'not-metered' };
   }
 
   /**
@@ -201,14 +216,21 @@ export class UsageLifecycle {
     return (await this.metering?.findStartRefusals(resourceId)) ?? [];
   }
 
-  /** Attributes operating time, settles the meter and charges an ended session; returns the charge transaction id. */
+  /**
+   * Attributes operating time, settles the meter and charges an ended session; returns the charge transaction id.
+   * A session is charged only when billing is there now (`billing`) and was there at its start (it has a bill).
+   */
   async settleEndedSession(
     scope: TransactionScope,
     endedSession: UsageSessionWithParties,
     final: FinalCollection,
+    billing: boolean,
   ): Promise<number | undefined> {
     const operatingShare = await this.persistAttributedOperatingDuration(endedSession, scope);
-    await this.metering?.settleInTransaction(scope, endedSession.id, final);
+    const billed = billing && (await this.billingService.hasUsageBill(endedSession.id, scope));
+    if (!billed) await this.billingService.discardUsageBill(endedSession.id, scope);
+    await this.metering?.settleInTransaction(scope, endedSession.id, final, billed);
+    if (!billed) return undefined;
     const charge = operatingShare?.shared
       ? await this.billingService.chargeForResourceUsage(endedSession, scope, operatingShare)
       : await this.billingService.chargeForResourceUsage(endedSession, scope);
@@ -224,10 +246,11 @@ export class UsageLifecycle {
     usageId: number,
     end: SessionEnd,
     final: FinalCollection,
+    billing: boolean,
   ): Promise<EndedAndSettled | null> {
     if (!(await this.sessions.endSessionIfOpen(usageId, end, scope))) return null;
     const ended = await this.sessions.findSessionWithRelations(usageId, 'ended', scope);
-    return { ended, chargeTransactionId: await this.settleEndedSession(scope, ended, final) };
+    return { ended, chargeTransactionId: await this.settleEndedSession(scope, ended, final, billing) };
   }
 
   /** {@link endAndSettleIfOpen}, refused with `conflictMessage` when the usage had already ended. */
@@ -236,16 +259,23 @@ export class UsageLifecycle {
     usageId: number,
     end: SessionEnd,
     final: FinalCollection,
+    billing: boolean,
     conflictMessage: string,
   ): Promise<EndedAndSettled> {
-    const result = await this.endAndSettleIfOpen(scope, usageId, end, final);
+    const result = await this.endAndSettleIfOpen(scope, usageId, end, final, billing);
     if (!result) throw new ConflictException(conflictMessage);
     return result;
   }
 
   async applyLifecycleDrafts(context: TransactionScope, attempt: UsageLifecycleAttempt): Promise<void> {
     try {
-      await this.sessions.applyAttemptDrafts(attempt, context);
+      // Billing items of a session that has no bill (it started without billing) are dropped.
+      const billed = new Map<number, boolean>();
+      for (const { usageId } of attempt.billingItems) {
+        if (!billed.has(usageId)) billed.set(usageId, await this.billingService.hasUsageBill(usageId, context));
+      }
+      const billingItems = attempt.billingItems.filter((item) => billed.get(item.usageId));
+      await this.sessions.applyAttemptDrafts({ ...attempt, billingItems }, context);
     } catch (error) {
       if (error instanceof MissingBillingTransactionError || error instanceof FormImageUnavailableError) {
         throw new ConflictException(error.message);
@@ -254,8 +284,14 @@ export class UsageLifecycle {
     }
   }
 
-  async abortLifecycleAttempt(attemptId: string, resourceId: number): Promise<void> {
+  /** `alsoRecord` writes what has to be stored about the aborted attempt, in the transaction that removes it. */
+  async abortLifecycleAttempt(
+    attemptId: string,
+    resourceId: number,
+    alsoRecord?: (scope: TransactionScope) => Promise<void>,
+  ): Promise<void> {
     const aborted = await this.transaction(async (scope) => {
+      await alsoRecord?.(scope);
       const attempt = await this.sessions.findAttempt(attemptId, resourceId, scope);
       if (!attempt) return false;
       await this.discardAttemptState(scope, attempt);
@@ -269,8 +305,17 @@ export class UsageLifecycle {
       );
   }
 
-  /** Removes the tentative session of an attempt and gives the session it was about to end back to the meter. */
+  /** The session ended: settles what still counts of what flows set on devices. */
+  async settleDevicesOfEnd(scope: TransactionScope, attemptId: string, end: DeviceSessionEnd): Promise<void> {
+    await this.deviceStates.settleEnd(attemptId, end, scope);
+  }
+
+  /**
+   * Removes the tentative session of an attempt, gives the session it was about to end back to the meter, and forgets
+   * what its flows set on devices, so an earlier state is not replaced by one that never came about.
+   */
   private async discardAttemptState(scope: TransactionScope, attempt: UsageLifecycleAttempt): Promise<void> {
+    await this.deviceStates.undoAttempt(attempt.id, scope);
     if (attempt.candidateUsageId !== null) {
       await this.metering?.discardCandidate(scope, attempt.candidateUsageId);
       await this.sessions.deletePendingSession(attempt.candidateUsageId, scope);
@@ -406,7 +451,10 @@ export class UsageLifecycle {
     triggerNodeType: ResourceFlowNodeType,
     payload: object,
     description: string,
-    options: Pick<FlowExecutionOptions, 'lifecycleAttemptId' | 'lifecycleCandidateCancellation' | 'actorUserId'>,
+    options: Pick<
+      FlowExecutionOptions,
+      'lifecycleAttemptId' | 'lifecycleCandidateCancellation' | 'actorUserId' | 'failedSteps'
+    >,
   ): Promise<void> {
     try {
       await this.flowExecutorService.runFlow(resourceId, triggerNodeType, payload, scope, options);

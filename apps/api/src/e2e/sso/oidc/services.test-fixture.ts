@@ -89,7 +89,10 @@ export function createOidcTestServices(dataSource: DataSource) {
     usersService,
     tokenHashService,
     mockMetricsService,
-    { getPolicy: async () => ({ historySize: 0 }) } as unknown as PasswordPolicyService,
+    {
+      resolveRole: async () => undefined,
+      getEffectivePolicy: async () => ({ historySize: 0 }),
+    } as unknown as PasswordPolicyService,
     { revokeAllUserSessions: async () => 0 } as unknown as SessionService,
   );
 

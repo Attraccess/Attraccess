@@ -4,6 +4,9 @@
 
 With billing, people pay for what they use, for example for electricity, material and wear. Everyone has a balance in Attraccess: people top it up, and each session takes its price from it.
 
+> [!NOTE]
+> Billing needs the **Billing** module (`billing`) in your license. While it is missing or [switched off](settings/overview.md#modules), nothing is charged and no prices or balances are shown.
+
 ![Your balance and your transactions](../../_media/app/en/billing-own.webp)
 
 ```mermaid
@@ -15,7 +18,7 @@ flowchart LR
 ```
 
 > [!NOTE]
-> Billing is a licensed module. Without it, there is no **Billing** in the sidebar. See [License Keys](settings/overview.md#license-keys).
+> Billing is a licensed module. Without it, there is no **Billing** in the sidebar. See [License](settings/overview.md#license).
 
 ## For everyone
 
@@ -33,6 +36,8 @@ flowchart LR
 3. Click **Topup**. The amount appears on the card reader.
 4. Pay there with your bank card. It can take up to a minute until the money is on your balance.
 
+A top-up that nobody finishes at the card reader is marked **Failed** after about a day. If SumUp reports the payment later, the money is still added to your balance.
+
 You can also [top up at an Attractap reader](attractap/using-the-reader.md#top-up-your-balance). If the page says **Top-up unavailable**, no card reader is set up; ask an administrator.
 
 ## For administrators
@@ -42,7 +47,7 @@ You can also [top up at an Attractap reader](attractap/using-the-reader.md#top-u
 | Set what a machine costs                      | [Prices of a machine](billing/configuration.md)          |
 | Add cash to somebody's balance, or correct it | [Change a balance by hand](#change-a-balance-by-hand)    |
 | Give somebody a discount                      | [Discounts and free use](#discounts-and-free-use)        |
-| Give money back                               | [Refund](billing/transactions.md#refund-a-transaction)   |
+| Refund a session or a top-up                  | [Refund](billing/transactions.md#refund-a-transaction)   |
 | Accept card payments                          | [Card payments with SumUp](#card-payments-with-sumup)    |
 | Get a list of all payments                    | [Export](billing/transactions.md#all-payments-as-a-list) |
 
@@ -73,6 +78,8 @@ You need a SumUp account and a SumUp card reader.
 
 > [!WARNING]
 > SumUp reports back over the internet when a payment is done. Under [Settings → General](settings/overview.md#application-settings), the **Public Internet URL** must therefore be an address that starts with `https://` and can be reached from outside.
+
+If you pay back a card payment at SumUp, the balance in Attraccess does not change. Also [refund the top-up in Attraccess](billing/transactions.md#refund-a-transaction), with the same amount. Until then the person keeps the credit.
 
 ## Required Permission
 

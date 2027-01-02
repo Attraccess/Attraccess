@@ -6,7 +6,7 @@ guide and exercises every core capability:
 
 | Part               | File                                                 | What it shows                                                                                                                                          |
 | ------------------ | ---------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Backend controller | [`backend/plugin.ts`](backend/plugin.ts)             | Adds `GET /hello-world/greetings` to the host API.                                                                                                     |
+| Backend controller | [`backend/plugin.ts`](backend/plugin.ts)             | Adds `GET /hello-world/greetings` to the host API, for signed-in users only (`@Auth()`).                                                               |
 | Host data lookups  | [`backend/plugin.ts`](backend/plugin.ts)             | Reads usernames via `context.hostData.users` (needs `READ_USERS`).                                                                                     |
 | Event handler      | [`backend/plugin.ts`](backend/plugin.ts)             | Subscribes to `RESOURCE_USAGE_STARTED` via `context.onEvent` (needs `LISTEN_EVENTS`).                                                                  |
 | MQTT handler       | [`backend/plugin.ts`](backend/plugin.ts)             | Subscribes and publishes through the host MQTT connection (needs `ACCESS_MQTT_SERVERS`).                                                               |
@@ -70,7 +70,7 @@ zip its contents manually: `cd package && zip -r ../plugin-hello-world.zip .`
 Open the admin **Plugins** page, click **Upload Plugin**, and select
 `plugin-hello-world.zip`. The server unpacks it and restarts. After the restart:
 
-- `GET /hello-world/greetings` returns a greeting per user.
+- `GET /hello-world/greetings` returns a greeting per user to anyone signed in, and `401` to everybody else.
 - The `/hello-world` page is reachable in the app for any logged-in user.
 - Starting a resource usage session logs a line from the plugin's event handler.
 - With an MQTT server of ID 1, the plugin logs the greeting it sends itself. Without a usable one it logs a warning and
@@ -79,6 +79,9 @@ Open the admin **Plugins** page, click **Upload Plugin**, and select
 
 ## Notes
 
+- **The route needs a sign-in.** The greetings contain user names, so the controller carries `@Auth()`. The host does not
+  protect plugin routes by itself: without `@Auth()`, `@AuthAny()` or `@SessionAuth()` a route answers everybody who can
+  reach the server. Keep one of them on every controller you add, and pass permission keys to restrict it further.
 - **Recommended approach:** the frontend builds its UI from the host's own
   libraries — `@heroui/react` (components) and `lucide-react` (icons) — so it
   looks native and inherits light/dark theming for free. Both are listed in the

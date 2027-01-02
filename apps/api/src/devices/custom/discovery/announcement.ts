@@ -11,6 +11,8 @@ export interface AnnouncedEntity {
   objectId: string;
   config: Config;
   device: Config | null;
+  /** What made the announcement, such as Zigbee2MQTT. */
+  origin: Config | null;
 }
 
 /** What a device announcement says once for all its entities. */
@@ -47,6 +49,7 @@ function ofDevice(given: Config, root: Config, objectId: string): AnnouncedEntit
       objectId: key,
       config: { ...shared, ...own },
       device: isConfig(root.device) ? root.device : null,
+      origin: isConfig(root.origin) ? root.origin : null,
     };
   });
 }
@@ -70,5 +73,6 @@ export function announcedEntities(prefix: string, topic: string, text: string): 
   const config = expanded(given);
   if (component === 'device') return ofDevice(given, config, objectId);
   const device = isConfig(config.device) ? config.device : null;
-  return [{ component, id: textOr(config.unique_id, levels.slice(0, -1).join('/')), objectId, config, device }];
+  const origin = isConfig(config.origin) ? config.origin : null;
+  return [{ component, id: textOr(config.unique_id, levels.slice(0, -1).join('/')), objectId, config, device, origin }];
 }

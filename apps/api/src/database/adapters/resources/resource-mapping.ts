@@ -21,6 +21,7 @@ export const toResourceRecord = (entity: Resource): ResourceRecord => {
     metadata: entity.metadata,
     allowTakeOver: entity.allowTakeOver,
     askMaintenanceCheckOnSessionEnd: entity.askMaintenanceCheckOnSessionEnd,
+    failedSessionEndAction: entity.failedSessionEndAction,
     healthNotificationGracePeriodSeconds: entity.healthNotificationGracePeriodSeconds,
     maxParallelSessions: entity.maxParallelSessions,
     maxSessionDurationMinutes: entity.maxSessionDurationMinutes,

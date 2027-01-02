@@ -98,7 +98,7 @@ Die Lampe steht jetzt auf der Geräteseite, lässt sich dort ausprobieren und in
 | Fragt ein Gerät nach einem Wert, wenn es dazu aufgefordert wird                | Zeitlimits, „nicht verfügbar“, Zähler                                                |
 | Führt eine Aktion einmal aus und sagt, wie es ausging                          | Fehlereinstellungen, mehrere Teile auf einmal, das Ergebnis im Flow                  |
 
-Attraccess speichert nichts von dem, was ein Anbieter sagt. Gespeicherte Flow-Knoten verweisen nur über Schlüssel darauf.
+Attraccess speichert nichts von dem, was ein Anbieter sagt, außer den [Bildern](#bilder), die er liefert. Gespeicherte Flow-Knoten verweisen nur über Schlüssel darauf.
 
 ## Einen Anbieter registrieren
 
@@ -170,29 +170,64 @@ Regeln:
 - Schreiben Sie die Einheit in `unit` und geben Sie den Wert in dieser Einheit an. Ein Zähler, der nur wächst, hat `cumulative: true`: Ein Absinken startet dann nie einen Flow.
 - `readable: true` nur, wenn sich das Gerät selbst nach dem Wert fragen lässt. Ohne die Angabe liefert Lesen den zuletzt gemeldeten Wert.
 - `attention` nennt, worum sich ein Administrator kümmern sollte, zum Beispiel eine leere Batterie, mit Schweregrad und einem `link`. Es erscheint bei der Ressource unter **Handlungsbedarf**. Verlinken Sie eine Seite von Attraccess, auf der es sich lösen lässt: die Geräteseite (`/devices/<Anbieter>/<ID>`), einen ihrer Tabs (`/devices/<Anbieter>/<ID>/<Tab>`) oder die Einstellungen.
+- `kind` sagt in ein, zwei Wörtern und in beiden Sprachen, was das Gerät ist, zum Beispiel `{ en: 'Lamp', de: 'Lampe' }`. Es steht hinter dem Namen Ihres Plugins.
 - `removable: true` lässt die Geräteseite **Löschen** anbieten, `renamable: true` ein Namensfeld unter **Einstellungen**. Ohne sie bietet die Seite beides nicht an. Die zugehörigen Methoden des Anbieters werden dann aufgerufen, siehe [Umbenennen und löschen](#umbenennen-und-löschen).
 - Für das Gerät selbst gibt es keinen `link`: Die Seite hat Attraccess.
 - `health` ist `reachable`, `sleeping`, `stale`, `unreachable`, `faulted` oder `unknown`. Verwenden Sie nur, was zutrifft.
 
 ### Alles, was eine Beschreibung enthalten kann
 
-| Feld                          | Wozu es dient                                                                                                                                                                                                   |
-| ----------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Teil: `secondary`             | Der Teil enthält nur, was zum ganzen Gerät gehört, etwa seine Batterie. Neben anderen Teilen ist er nie vorausgewählt                                                                                           |
-| Zustand: `type`               | `boolean`, `number`, `enum`, `text` oder `datetime`                                                                                                                                                             |
-| Zustand: `options`            | Die Werte eines `enum`. Bei `boolean` freiwillige Namen für `'true'` und `'false'`                                                                                                                              |
-| Zustand: `unit`, `min`, `max` | Stehen neben dem Wert und in den Knoteneinstellungen                                                                                                                                                            |
-| Ereignis: `filters`           | Felder der Ereignisdaten, die ein Flow vergleichen kann: `choice`, `text` oder `number`                                                                                                                         |
-| Ereignis: `recoversMissed`    | Sie können Ereignisse nachmelden, die geschahen, während Sie das Gerät nicht hörten (`missed: true`)                                                                                                            |
-| Aktion: `arguments`           | `text` (auf Wunsch `multiline`), `number` (`min`, `max`, `step`, `unit` und `control`: `slider`, `position` oder `colorTemperature`), `boolean`, `choice`, `color` (`#rrggbb`) oder `duration` (ganze Sekunden) |
-| Argument: `required`          | Ohne die Angabe darf das Argument leer bleiben und wird dann nicht an `execute` übergeben                                                                                                                       |
-| Aktion: `timeoutSeconds`      | Wie lange Attraccess auf das Ergebnis wartet. `null` wartet ohne Grenze. Antworten Sie früher, wenn Sie mehr wissen                                                                                             |
-| Aktion: `confirms`            | Das Gerät kann die Aktion bestätigen. Bei `false` gilt `sent` als erledigt                                                                                                                                      |
-| Aktion: `guard`               | Siehe [Testaktionen und `guard`](#testaktionen-und-guard)                                                                                                                                                       |
+| Feld                          | Wozu es dient                                                                                                                                                                                                                                                                                                      |
+| ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Teil: `secondary`             | Der Teil enthält nur, was zum ganzen Gerät gehört, etwa seine Batterie. Neben anderen Teilen ist er nie vorausgewählt                                                                                                                                                                                              |
+| Zustand: `type`               | `boolean`, `number`, `enum`, `text` oder `datetime`                                                                                                                                                                                                                                                                |
+| Zustand: `mqtt`               | Bei einem Gerät mit `mqttAddress`: `property`, das Feld seiner Nachricht mit dem Wert (`color.x` für eines in einem anderen). Dazu `factor`, wenn der Wert das Feld mal etwas ist (`null`: anders berechnet), und `onValue` und `offValue` bei einem `boolean`. Wird verglichen, bevor ein MQTT-Gerät ersetzt wird |
+| `sleeps`                      | `true` für ein Gerät, das als `sleeping` und nicht als `unreachable` gilt, solange es schweigt                                                                                                                                                                                                                     |
+| Zustand: `options`            | Die Werte eines `enum`. Bei `boolean` freiwillige Namen für `'true'` und `'false'`                                                                                                                                                                                                                                 |
+| Zustand: `unit`, `min`, `max` | Stehen neben dem Wert und in den Knoteneinstellungen                                                                                                                                                                                                                                                               |
+| Ereignis: `filters`           | Felder der Ereignisdaten, die ein Flow vergleichen kann: `choice`, `text` oder `number`                                                                                                                                                                                                                            |
+| Ereignis: `recoversMissed`    | Sie können Ereignisse nachmelden, die geschahen, während Sie das Gerät nicht hörten (`missed: true`)                                                                                                                                                                                                               |
+| Aktion: `arguments`           | `text` (auf Wunsch `multiline`), `number` (`min`, `max`, `step`, `unit` und `control`: `slider`, `position` oder `colorTemperature`), `boolean`, `choice`, `color` (`#rrggbb`) oder `duration` (ganze Sekunden)                                                                                                    |
+| Argument: `required`          | Ohne die Angabe darf das Argument leer bleiben und wird dann nicht an `execute` übergeben                                                                                                                                                                                                                          |
+| Aktion: `timeoutSeconds`      | Wie lange Attraccess auf das Ergebnis wartet. `null` wartet ohne Grenze. Antworten Sie früher, wenn Sie mehr wissen                                                                                                                                                                                                |
+| Aktion: `confirms`            | Das Gerät kann die Aktion bestätigen. Bei `false` gilt `sent` als erledigt                                                                                                                                                                                                                                         |
+| Aktion: `guard`               | Siehe [Testaktionen und `guard`](#testaktionen-und-guard)                                                                                                                                                                                                                                                          |
+| Aktion: `sets`                | Die dauerhaften Zustände, die die Aktion setzt, siehe [Zustände, die wiederhergestellt werden](#zustände-die-wiederhergestellt-werden)                                                                                                                                                                             |
+| Aktion: `mqtt`                | Bei einem Gerät mit `mqttAddress`: jedes Feld, das seine Nachricht an `<topic>/set` setzt, je mit `property` und `value` oder mit `argument` und `factor`. `implied` für das, was auch ohne Senden geschieht. Ohne die Angabe bleiben Flows mit dieser Aktion beim MQTT-Gerät                                      |
+| `features`                    | Eigene Codes, die Ihre Seiten lesen, etwa um einen Einstellungsabschnitt nur bei Geräten zu zeigen, die ihn brauchen                                                                                                                                                                                               |
+| `replacedBy`                  | Ein anderes Gerät steht für dieses, siehe [Ersetzte Geräte](#ersetzte-geräte)                                                                                                                                                                                                                                      |
+| `mqttAddress`                 | `{ serverId, topic }` eines Geräts, das Sie über MQTT erreichen. Attraccess erkennt daran ein MQTT-Gerät mit diesen Topics. Zum Ersetzen bietet es bisher nur Geräte von Zigbee2MQTT an                                                                                                                            |
+
+### Ersetzte Geräte
+
+Hardware kann zu einem anderen Anbieter wechseln, zum Beispiel von WLAN zu Zigbee. Sagen Sie es in der Beschreibung: `replacedBy: { provider, deviceId, parts }`, wobei `parts` Ihre Teil-Schlüssel denen des anderen Geräts zuordnet. Solange sich das andere Gerät beschreiben lässt, lassen Listen und Auswahlfelder Ihres weg. Über seine Adresse und in Flows, die es nennen, bleibt es nutzbar.
+
+`POST /api/devices/{provider}/{deviceId}/replacement` (Berechtigung `resources.update`) stellt diese Flows auf das andere Gerät um; `.../replacement/preview` sagt nur, was geschehen würde. Ein Flow wird ganz oder gar nicht geändert, und nur dort, wo das andere Gerät dasselbe bietet: Art, Typ, Einheit und jedes Argument und jeder Filter. Die Geräteseite listet, was bleibt. Nennt das andere Gerät etwas anders, sagen Sie mit `matches`, was was ist; `.../replacement/matching` listet, was die Flows nutzen, mit Vorschlägen.
 
 ### Wenn Sie keine Auskunft geben können
 
 `list()` und `describe()` **werfen einen Fehler**, wenn gerade niemand Auskunft geben kann. Eine leere Liste heißt „es gibt keine“, und `null` heißt „dieses Gerät gibt es nicht mehr“: Attraccess zeigt Flow-Knoten dann als defekt an.
+
+### Bilder
+
+Ein Gerät kann Bilder für sich nennen, und der Anbieter liefert sie. Beides ist optional.
+
+```ts
+const description = { ...describe(relay), picture: { product: relay.model, logo: 'acme' } };
+
+const provider: DeviceProvider = {
+  // …
+  async picture({ kind, key, signal }) {
+    return kind === 'logo' && key === 'acme' ? ACME_LOGO : null; // PNG-, JPEG- oder WebP-Bytes
+  },
+};
+```
+
+- `product` und `logo` sind frei wählbare Schlüssel, eindeutig innerhalb Ihres Anbieters, höchstens 200 Zeichen lang. Geräte mit demselben Schlüssel teilen sich das Bild. Schreiben Sie kein Geheimnis in einen Schlüssel.
+- `picture()` gibt höchstens 5 MB als PNG, JPEG oder WebP zurück, oder `null`, wenn es kein Bild gibt. Attraccess fragt im Hintergrund, einmal je Schlüssel, verkleinert das Bild auf 256 px, behält es und liefert es selbst aus. `signal` wird nach 30 Sekunden abgebrochen.
+- Nach `null` fragt es nach einer Woche erneut, nach einem Fehler zuerst nach einer Stunde und dann seltener. Eine neue Version Ihres Plugins wird erneut gefragt; das alte Bild bleibt, bis eine Antwort da ist.
+- Liefern Sie Bytes, die Teil Ihres Backends sind (zum Beispiel eine Base64-Konstante) oder die das Backend selbst lädt, keine URL einer Frontend-Datei. Lädt Ihr Plugin Bilder von einer Website, weisen Sie die Administratoren darauf hin.
+- Ein eigenes Bild eines Administrators für ein Gerät hat immer Vorrang.
 
 ## Der Anbieter
 
@@ -324,10 +359,25 @@ Attraccess prüft die Angaben gegen Ihre Beschreibung, bevor es `execute` aufruf
 | `unreachable` | Nicht gesendet, weil das Gerät nicht erreichbar war                                         |
 
 - `reason` ist ein kurzer, gleichbleibender Code oder ein Satz, `data` die Antwort des Geräts. Beides landet im Flow und in seinem Protokoll. Schreiben Sie dort nie Geheimnisse hinein.
+- `reasonText` (`{ en, de }`) ist der Satz aus `reason` in beiden Sprachen. Die Geräteseite zeigt ihn in der Sprache der Person. Füllen Sie `reason` trotzdem: Das Flow-Protokoll und ältere Versionen von Attraccess lesen nur dieses Feld.
 - Ein abgelehntes Promise heißt: unbekannt, was passiert ist.
 - `executionId` benennt genau diese eine Ausführung. Läuft ein Knoten noch einmal, etwa in einer Schleife, bekommt er eine neue. Senden Sie sie mit, wenn das Gerät eine doppelt empfangene Nachricht erkennen kann, und senden Sie selbst eine Aktion nie zweimal.
-- `origin` ist `flow` oder `test` (jemand hat die Aktion auf der Geräteseite ausprobiert). `flow` nennt Durchlauf und Knoten für Ihr eigenes Protokoll.
+- `origin` ist `flow`, `test` (jemand hat die Aktion auf der Geräteseite ausprobiert) oder `restore` (siehe [`sets`](#zustände-die-wiederhergestellt-werden)). `flow` nennt Durchlauf und Knoten für Ihr eigenes Protokoll.
 - Attraccess prüft keine Berechtigungen Ihres Plugins: Wer Flows bearbeiten darf, darf jedes Gerät verwenden. Lehnen Sie Aktionen ab, die nie aus einem Flow laufen dürfen.
+
+### Zustände, die wiederhergestellt werden
+
+Attraccess merkt sich, was Flows zuletzt eingestellt haben, und [stellt es nach einer Unterbrechung wieder her](devices/overview.md#nach-einer-unterbrechung). Dafür sagt eine Aktion in `sets`, welche dauerhaften Zustände sie setzt, den wichtigsten zuerst:
+
+```ts
+{ key: 'off', name: { en: 'Turn off', de: 'Ausschalten' }, ..., sets: [{ state: 'on', value: false }] },
+{ key: 'dim', name: { en: 'Brightness', de: 'Helligkeit' }, ..., arguments: [level], sets: [{ state: 'level', argument: 'level' }] },
+```
+
+- `state` ist der Schlüssel eines Zustands desselben Teils oder ein eigener Name, wenn das Gerät ihn nicht meldet. `value` ist fest, `argument` nennt ein Argument mit `required`. Bei einem Ein/Aus-Zustand gilt eine Zahl als ein, außer sie ist 0. `value: null` beendet, was eine andere Aktion gesetzt hatte, so wie eine Farbtemperatur eine Farbe beendet.
+- Nur für das, was sich jederzeit später wiederholen darf. **Nie** für Umschalten, einen Impuls, Entriegeln oder Öffnen, eine Bewegung, eine Nachricht oder einen Auftrag.
+- Wird die `health` des Geräts wieder `reachable`, vergleicht Attraccess und ruft `execute` mit derselben Aktion und denselben Argumenten auf, mit `origin: 'restore'` und `flow: null`. Einen Zustand mit `readable` fragt es mit `read` ab. Melden Sie `health` ehrlich: Ohne Wechsel wird nichts wiederhergestellt.
+- Das Feld ist freiwillig. Ohne es wird von der Aktion nichts gemerkt oder wiederhergestellt.
 
 ### Umbenennen und löschen
 
@@ -426,6 +476,7 @@ getDeviceUi(): PluginDeviceUi {
 - `getDeviceUi()` ist optional. Ohne sie haben die Geräte trotzdem die gemeinsamen Seiten, nur ohne Ihre Schritte und Einstellungen.
 - Ergänzen Sie keinen Seitenleisten-Eintrag und keine Seite für Ihre Geräte. Hatte Ihr Plugin welche, geben Sie eine Route zurück, die auf `/devices?provider=<Schlüssel>` weiterleitet, damit Lesezeichen weiter funktionieren.
 - Was das **Plugin als Ganzes** betrifft (eine Verbindung, Standardwerte, eine Übersicht aller Geräte), gehört in die Admin-Einstellungen: Geben Sie in `getSlotContributions()` einen Beitrag für `ADMIN_SETTINGS_SLOT` zurück. Er erscheint als eigener Abschnitt unter **Einstellungen**.
+- `deleteNotice` ist ein optionaler Satz für die Rückfrage beim **Löschen** Ihrer Geräte: was das Löschen sonst noch bewirkt, zum Beispiel dass das Gerät auch sein Netzwerk verlässt.
 
 ## Tests
 

@@ -23,9 +23,12 @@ const state = vi.hoisted(() => ({
   canLogoutEverywhere: true,
 }));
 
-// The bell reads the unread count itself; it is tested in notifications/centre.
+// The bell and the alert icon read their data themselves; they are tested next to their components.
 vi.mock('../../notifications/centre/NotificationBell', () => ({
   NotificationBell: () => <button type="button">Notifications</button>,
+}));
+vi.mock('../../../components/SystemAlertBanner/SystemAlertIcon', () => ({
+  SystemAlertIcon: () => <button type="button">System alerts</button>,
 }));
 vi.mock('../../../hooks/useAuth', () => ({
   useAuth: () => ({
@@ -67,6 +70,8 @@ vi.mock('../../routes/index', () => ({
       authRequired: path,
     })),
 }));
+
+vi.mock('../../../hooks/useOffersCentralLogout', () => ({ useOffersCentralLogout: () => true }));
 
 vi.mock('@attraccess/react-query-client', () => ({
   useGetLicenseInformation: () => ({ data: { valid: true, modules: state.modules } }),
@@ -411,7 +416,7 @@ describe('"More" sheet', () => {
         .getAllByRole('link')
         .map((link) => link.textContent);
     const [mainList] = within(dialog).getAllByRole('list');
-    expect(tiles(mainList)).toEqual(['RFID-Cards', 'Billing', 'CSV Export', 'Users', 'Settings', 'Reservations']);
+    expect(tiles(mainList)).toEqual(['RFID Cards', 'Billing', 'Statistics', 'Users', 'Settings', 'Reservations']);
     expect(
       within(dialog)
         .getAllByRole('heading', { level: 2 })
@@ -419,11 +424,10 @@ describe('"More" sheet', () => {
     ).toEqual(['Devices', '3D Printers']);
     expect(tiles(within(dialog).getByRole('region', { name: 'Devices' }))).toEqual([
       'All devices',
-      'Readers',
+      'Attractaps',
       'Flows',
       'Forms',
       'MQTT',
-      'Companion',
       'WAGO',
     ]);
     expect(tiles(within(dialog).getByRole('region', { name: '3D Printers' }))).toEqual(['BambuLab']);
@@ -446,8 +450,8 @@ describe('"More" sheet', () => {
 
     const dialog = screen.getByRole('dialog', { name: 'Mehr' });
     // Short label, with the full one for screen readers.
-    expect(within(dialog).getByRole('link', { name: 'Attractap-Lesegeräte' })).toHaveTextContent(/^Lesegeräte$/);
-    expect(within(dialog).getByRole('link', { name: 'Companion-App' })).toHaveTextContent(/^Companion$/);
+    expect(within(dialog).getByRole('link', { name: 'Attractap (RFID-Terminal)' })).toHaveTextContent(/^Attractaps$/);
+    expect(within(dialog).queryByRole('link', { name: /Companion/ })).toBeNull();
     // No short label: the sidebar's.
     expect(within(dialog).getByRole('link', { name: 'Einstellungen' })).toBeInTheDocument();
     expect(moreButton()).toHaveAccessibleName('Menü schließen');
@@ -495,10 +499,12 @@ describe('"More" sheet', () => {
 });
 
 describe('mobile app bar', () => {
-  it('carries the notification bell', () => {
+  it('carries the notification bell and the system alert icon', () => {
     renderMobile();
 
-    expect(within(byCy('mobile-app-bar')).getByRole('button', { name: 'Notifications' })).toBeInTheDocument();
+    const bar = within(byCy('mobile-app-bar'));
+    expect(bar.getByRole('button', { name: 'Notifications' })).toBeInTheDocument();
+    expect(bar.getByRole('button', { name: 'System alerts' })).toBeInTheDocument();
   });
 
   it("shows the page header's title, hidden from screen readers", () => {

@@ -13,6 +13,8 @@ import type { AuditRecorder } from '../../../audit/recorder/audit-event';
 import { EncryptionService } from '../../../encryption/encryption.service';
 import { MqttServerUpdateChecks } from '../../../mqtt/mqtt-server-update-checks';
 import type { MqttServerStore } from '../../../mqtt/mqtt-server-store.port';
+import { testPictures } from '../../pictures/device-picture.test-fixture';
+import { MqttDevicePictureLookupService } from '../discovery/mqtt-device-picture-lookup.service';
 import { DeviceProviderRegistry } from '../../provider-registry.service';
 import { HttpDeviceActionsService } from '../actions/http-device-actions.service';
 import { MqttDeviceActionsService } from '../actions/mqtt-device-actions.service';
@@ -42,6 +44,8 @@ export class CustomDeviceRig {
   } as unknown as ConfigService);
   readonly serverChecks = new MqttServerUpdateChecks();
   readonly registry = new DeviceProviderRegistry();
+  readonly pictures: ReturnType<typeof testPictures>;
+  readonly pictureLookup: MqttDevicePictureLookupService;
   readonly topics: MqttTopicsService;
   readonly polls = new HttpPollsService();
   readonly httpDevices: HttpDeviceService;
@@ -88,7 +92,17 @@ export class CustomDeviceRig {
       this.broker.service,
       audit,
     );
-    this.discovery = new MqttDeviceDiscoveryService(this.mqttDevices, this.broker.service, this.topics, servers);
+    this.pictures = testPictures(this.registry);
+    this.pictureLookup = new MqttDevicePictureLookupService(this.mqttDevices, this.broker.service, this.topics);
+    this.pictureLookup.listenMs = 30;
+    this.discovery = new MqttDeviceDiscoveryService(
+      this.mqttDevices,
+      this.broker.service,
+      this.topics,
+      this.pictureLookup,
+      this.pictures.service,
+      servers,
+    );
     this.discovery.listenMs = 30;
   }
 

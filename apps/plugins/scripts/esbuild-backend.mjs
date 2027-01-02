@@ -18,6 +18,7 @@ import { build } from 'esbuild';
 import { dirname, resolve } from 'node:path';
 import { mkdirSync, rmSync } from 'node:fs';
 import { parseArgs } from 'node:util';
+import { dtoMetadataPlugin } from './dto-metadata.mjs';
 
 const HOST_SHARED_EXTERNALS = [
   '@nestjs/common',
@@ -82,7 +83,11 @@ for (const { entry, outfile } of pairs) {
     external: [...HOST_SHARED_EXTERNALS, ...OPTIONAL_NATIVE_EXTERNALS],
     ...(values.tsconfig
       ? { tsconfig: resolve(process.cwd(), values.tsconfig) }
-      : { tsconfigRaw: { compilerOptions: { experimentalDecorators: true, emitDecoratorMetadata: true } } }),
+      : { tsconfigRaw: { compilerOptions: { experimentalDecorators: true } } }),
+    // esbuild emits no decorator metadata; this adds the little that request validation needs.
+    plugins: [
+      dtoMetadataPlugin({ entries: [entry], tsconfig: values.tsconfig && resolve(process.cwd(), values.tsconfig) }),
+    ],
     logLevel: 'info',
   });
 }

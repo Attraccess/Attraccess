@@ -453,7 +453,7 @@ export class PluginModule {
         getImplementationClass().hostRefs().get(PluginBleService),
       ),
       cards: createHostCardsContext(manifest, getImplementationClass().hostRefs()),
-      devices: createPluginDevicesContext(manifest.name, getImplementationClass().hostRefs()),
+      devices: createPluginDevicesContext(manifest.name, getImplementationClass().hostRefs(), manifest.version),
       readers: createHostReadersContext(manifest.id, getImplementationClass().hostRefs()),
       startBlocked: {
         invalidate: ({ resourceId }) => {
@@ -472,9 +472,9 @@ export class PluginModule {
         publish(serverId, topic, payload, options) {
           return getImplementationClass().pluginMqtt().publish(serverId, topic, payload, options);
         },
-        refreshConnection(serverId) {
-          return getImplementationClass().pluginMqtt().refreshConnection(serverId);
-        },
+        refreshConnection: (serverId) => getImplementationClass().pluginMqtt().refreshConnection(serverId),
+        onConnection: (serverId, listener) =>
+          getImplementationClass().pluginMqtt().onConnection(manifest.id, base.logger, serverId, listener),
       },
       get events(): EventEmitter2 {
         return getImplementationClass().requireRef(getImplementationClass().eventsRef, 'EventEmitter2');

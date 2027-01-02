@@ -21,6 +21,7 @@ function setup() {
   };
   const usage = {
     startSession: jest.fn().mockResolvedValue({}),
+    resolveStartRequest: jest.fn(async (_resourceId: number, dto: object) => dto),
     endSession: jest.fn().mockResolvedValue({ id: 99, userId: 1 }),
     extendSession: jest.fn().mockResolvedValue({ id: 99, userId: 1 }),
   };

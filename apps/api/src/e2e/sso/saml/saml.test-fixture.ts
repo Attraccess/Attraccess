@@ -123,6 +123,10 @@ beforeAll(async () => {
   // ── Database setup ─────────────────────────────────────────────────────────
 
   dataSource = await createTestDataSource({ synchronize: true });
+  // a login is only bound to a provider that exists
+  await dataSource.query(
+    `INSERT INTO "sso_provider" ("id", "name", "type") SELECT n, 'Provider ' || n, 'SAML' FROM generate_series(1, 50) AS n`,
+  );
 
   // ── Build real services backed by PostgreSQL ────────────────────────────────────
   userRepo = dataSource.getRepository(User);
@@ -189,7 +193,10 @@ beforeAll(async () => {
     usersService,
     tokenHashService,
     mockMetricsService,
-    { getPolicy: async () => ({ historySize: 0 }) } as unknown as PasswordPolicyService,
+    {
+      resolveRole: async () => undefined,
+      getEffectivePolicy: async () => ({ historySize: 0 }),
+    } as unknown as PasswordPolicyService,
     { revokeAllUserSessions: async () => 0 } as unknown as SessionService,
   );
 

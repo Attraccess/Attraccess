@@ -77,11 +77,18 @@ describe('WaitExecutor', () => {
     expect(resolved).toHaveBeenCalledWith({ payload: input });
   });
 
-  it('returns the exact input object reference as payload', async () => {
-    const input = { ref: Symbol('x') };
-    const promise = executor.execute(makeNode({ duration: 1, unit: 'seconds' }), input);
-    await jest.advanceTimersByTimeAsync(1000);
-    const result = await promise;
-    expect(result.payload).toBe(input);
+  it.each([
+    { hours: 600, what: 'more than one timer can take' },
+    { hours: 1_800, what: 'more than three timers can take' },
+  ])('waits the full time for $hours hours ($what)', async ({ hours }) => {
+    const resolved = jest.fn();
+    const promise = executor.execute(makeNode({ duration: hours, unit: 'hours' }), {}).then(resolved);
+
+    await jest.advanceTimersByTimeAsync(hours * 3_600_000 - 1);
+    expect(resolved).not.toHaveBeenCalled();
+
+    await jest.advanceTimersByTimeAsync(1);
+    await promise;
+    expect(resolved).toHaveBeenCalledTimes(1);
   });
 });

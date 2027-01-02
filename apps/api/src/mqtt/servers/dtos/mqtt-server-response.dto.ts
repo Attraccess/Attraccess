@@ -1,5 +1,12 @@
 import { ApiProperty, ApiSchema } from '@nestjs/swagger';
-import type { MqttServerRecord } from '@attraccess/application-models';
+import {
+  MQTT_CLIENT_ID_MODES,
+  MQTT_CLIENT_ID_NAME_POSITIONS,
+  type MqttClientIdMode,
+  type MqttClientIdNamePosition,
+  type MqttServerRecord,
+} from '@attraccess/application-models';
+import { MqttServerClientIdDto } from './mqtt-server-client-id.dto';
 
 /** An MQTT server as returned by the API. The password is never part of a response. */
 @ApiSchema({ name: 'MqttServer' })
@@ -26,8 +33,31 @@ export class MqttServerDto {
   })
   hasPassword!: boolean;
 
-  @ApiProperty({ description: 'Client ID for MQTT connection', example: 'attraccess-client-1', required: false })
+  @ApiProperty({
+    description: 'How the client ID is chosen',
+    enum: MQTT_CLIENT_ID_MODES,
+    enumName: 'MqttClientIdMode',
+    example: 'automatic',
+  })
+  clientIdMode!: MqttClientIdMode;
+
+  @ApiProperty({
+    description: 'The entered client ID; null in the modes automatic and per_server',
+    example: 'workshop',
+    required: false,
+  })
   clientId!: string | null;
+
+  @ApiProperty({
+    description: "Mode with_server_name: the server's name before or after clientId",
+    enum: MQTT_CLIENT_ID_NAME_POSITIONS,
+    enumName: 'MqttClientIdNamePosition',
+    example: 'after',
+  })
+  clientIdNamePosition!: MqttClientIdNamePosition;
+
+  @ApiProperty({ description: 'Mode per_server: the client ID of each API server', type: [MqttServerClientIdDto] })
+  clientIdsByServer!: MqttServerClientIdDto[];
 
   @ApiProperty({ description: 'Whether to use TLS/SSL', example: false })
   useTls!: boolean;
@@ -77,7 +107,10 @@ export function toMqttServerDto(server: MqttServerRecord): MqttServerDto {
     port: server.port,
     username: server.username,
     hasPassword: Boolean(server.password),
+    clientIdMode: server.clientIdMode,
     clientId: server.clientId,
+    clientIdNamePosition: server.clientIdNamePosition,
+    clientIdsByServer: server.clientIdsByServer,
     useTls: server.useTls,
     caCert: server.caCert,
     tlsInsecure: server.tlsInsecure,

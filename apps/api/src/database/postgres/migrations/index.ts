@@ -43,8 +43,24 @@ import { SystemAlertEmailTemplate1797800000001 } from './1797800000001-system-al
 import { MqttServerDropManagementPort1797900000000 } from './1797900000000-mqtt-server-drop-management-port';
 import { DeviceWithoutTypeAndModel1797900000001 } from './1797900000001-device-without-type-and-model';
 import { FlowEditLease1798000000000 } from './1798000000000-flow-edit-lease';
+import { RetrainingEmailConditionals1798100000000 } from './1798100000000-retraining-email-conditionals';
+import { CompanionAutoLogoff1798100000000 } from './1798100000000-companion-auto-logoff';
+import { MqttClientIdModes1798200000000 } from './1798200000000-mqtt-client-id-modes';
 import { ListSortCollation1798300000000 } from './1798300000000-list-sort-collation';
+import { InstallationState1798400000000 } from './1798400000000-installation-state';
 import { OrphanedSsoRoleAssignments1798500000000 } from './1798500000000-orphaned-sso-role-assignments';
+import { FailedSessionEnd1798600000000 } from './1798600000000-failed-session-end';
+import { MachineHelpConversations1798600000001 } from './1798600000001-machine-help-conversations';
+import { DevicePictures1798700000000 } from './1798700000000-device-pictures';
+import { SsoAccessRemovedEmailTemplate1798800000000 } from './1798800000000-sso-access-removed-email-template';
+import { PasswordPolicyDropRotation1798900000000 } from './1798900000000-password-policy-drop-rotation';
+import { UniqueResourceIntroductions1798900000000 } from './1798900000000-unique-resource-introductions';
+import { DeletedAccountRecords1798900000001 } from './1798900000001-deleted-account-records';
+import { CompanionIpad1799000000000 } from './1799000000000-companion-ipad';
+import { MqttDeviceKeptBeside1799100000000 } from './1799100000000-mqtt-device-kept-beside';
+import { DeviceDesiredStates1799200000000 } from './1799200000000-device-desired-states';
+import { CompanionPinAudit1799300000000 } from './1799300000000-companion-pin-audit';
+import { StatisticsSavedViews1799400000000 } from './1799400000000-statistics-saved-views';
 
 /** The released PostgreSQL migration track, in order. Later schema changes are appended here as new migrations. */
 export const postgresMigrations = [
@@ -93,6 +109,22 @@ export const postgresMigrations = [
   MqttServerDropManagementPort1797900000000,
   DeviceWithoutTypeAndModel1797900000001,
   FlowEditLease1798000000000,
+  RetrainingEmailConditionals1798100000000,
+  CompanionAutoLogoff1798100000000,
+  MqttClientIdModes1798200000000,
   ListSortCollation1798300000000,
+  InstallationState1798400000000,
   OrphanedSsoRoleAssignments1798500000000,
+  FailedSessionEnd1798600000000,
+  MachineHelpConversations1798600000001,
+  DevicePictures1798700000000,
+  SsoAccessRemovedEmailTemplate1798800000000,
+  PasswordPolicyDropRotation1798900000000,
+  UniqueResourceIntroductions1798900000000,
+  DeletedAccountRecords1798900000001,
+  CompanionIpad1799000000000,
+  MqttDeviceKeptBeside1799100000000,
+  DeviceDesiredStates1799200000000,
+  CompanionPinAudit1799300000000,
+  StatisticsSavedViews1799400000000,
 ];

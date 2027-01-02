@@ -3,8 +3,7 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { GroupDetailsForm } from './index';
 const state = vi.hoisted(() => ({
-  group: { name: 'Workshop', description: 'Old description', isHidden: false } as
-    { name: string; description: string; isHidden: boolean } | undefined,
+  group: undefined as Record<string, unknown> | undefined,
   loading: false,
   error: undefined as Error | undefined,
   update: vi.fn(),
@@ -44,7 +43,14 @@ vi.mock('../../../components/toastProvider', () => ({
 }));
 beforeEach(() => {
   vi.clearAllMocks();
-  state.group = { name: 'Workshop', description: 'Old description', isHidden: false };
+  state.group = {
+    name: 'Workshop',
+    description: 'Old description',
+    isHidden: false,
+    retrainingMaxAgeDays: 365,
+    retrainingMaxInactivityDays: 90,
+    retrainingBlocksAccess: true,
+  };
   state.loading = false;
   state.error = undefined;
   state.update.mockResolvedValue(undefined);
@@ -60,6 +66,30 @@ function mount() {
     </MemoryRouter>,
   );
 }
+const savedRule = { retrainingMaxAgeDays: 365, retrainingMaxInactivityDays: 90, retrainingBlocksAccess: true };
+it('shows the saved retraining rule and switches a trigger off when its field is emptied', async () => {
+  mount();
+  const age = screen.getByRole('spinbutton', { name: 'Retrain after (days since training)' });
+  const inactivity = screen.getByRole('spinbutton', { name: 'Retrain after inactivity (days)' });
+  const blocks = screen.getByRole('switch', { name: 'Block access until retrained' });
+  expect(age).toHaveValue(365);
+  expect(inactivity).toHaveValue(90);
+  expect(blocks).toBeChecked();
+  fireEvent.change(age, { target: { value: '' } });
+  fireEvent.change(inactivity, { target: { value: '30' } });
+  fireEvent.click(blocks);
+  fireEvent.click(screen.getByRole('button', { name: 'Save Changes' }));
+  await waitFor(() =>
+    expect(state.update).toHaveBeenCalledWith({
+      path: { id: 7 },
+      body: expect.objectContaining({
+        retrainingMaxAgeDays: null,
+        retrainingMaxInactivityDays: 30,
+        retrainingBlocksAccess: false,
+      }),
+    }),
+  );
+});
 it('saves trimmed details and visibility, refreshes the group and reports errors', async () => {
   mount();
   const name = screen.getByRole('textbox', { name: /Group Name/ });
@@ -70,12 +100,12 @@ it('saves trimmed details and visibility, refreshes the group and reports errors
   fireEvent.change(screen.getByPlaceholderText('Enter group description (optional)'), {
     target: { value: '  New description  ' },
   });
-  fireEvent.click(screen.getByRole('switch'));
+  fireEvent.click(screen.getByRole('switch', { name: /Hide from users/ }));
   fireEvent.click(screen.getByRole('button', { name: 'Save Changes' }));
   await waitFor(() =>
     expect(state.update).toHaveBeenCalledWith({
       path: { id: 7 },
-      body: { name: 'New workshop', description: 'New description', isHidden: true },
+      body: { name: 'New workshop', description: 'New description', isHidden: true, ...savedRule },
     }),
   );
   act(() => state.callbacks.update.onSuccess());
@@ -89,7 +119,7 @@ it('saves trimmed details and visibility, refreshes the group and reports errors
   fireEvent.click(screen.getByRole('button', { name: 'Save Changes' }));
   expect(state.update).toHaveBeenLastCalledWith({
     path: { id: 7 },
-    body: { name: 'New workshop', description: undefined, isHidden: true },
+    body: { name: 'New workshop', description: '', isHidden: true, ...savedRule },
   });
 });
 it('requires delete confirmation and navigates away after success', async () => {

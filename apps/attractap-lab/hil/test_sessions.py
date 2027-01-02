@@ -193,6 +193,49 @@ def test_extend_and_end_by_touch(reader, floor, emulator, hooks, picture):
     sign_out(hooks, timeout=20)
 
 
+@pytest.fixture
+def silent_device(api, admin, laser):
+    """Ending a session on the laser switches off a device that does not answer."""
+    status, device = api.call("POST", "/devices/http", {"name": "Silent plug", "definition": {
+        "actions": [{"key": "off", "name": "Off", "request": {"connectionId": None, "path": "http://127.0.0.1:9/off"}}],
+    }}, token=admin)
+    assert status == 201, device
+    flows = f"/resources/{laser['id']}/flows"
+    status, flow = api.call("POST", flows, {"name": "Lab silent plug"}, token=admin)
+    assert status == 201, flow
+    nodes = [{"id": "lab-stopped", "type": "input.resource.usage.stopped", "position": {"x": 0, "y": 0}, "data": {}},
+             {"id": "lab-off", "type": "output.device.control", "position": {"x": 0, "y": 200},
+              "data": {"provider": "http", "deviceId": device["id"], "parts": ["main"], "action": "off", "label": "off",
+                       "failureBehavior": "fail-flow"}}]
+    edges = [{"id": "lab-edge", "source": "lab-stopped", "target": "lab-off",
+              "sourceHandle": "output", "targetHandle": "input"}]
+    status, body = api.call("PUT", f"{flows}/{flow['id']}/canvas", {"nodes": nodes, "edges": edges}, token=admin)
+    assert status == 200, body
+    yield device["id"]
+    api.call("DELETE", f"{flows}/{flow['id']}", token=admin)
+    api.call("DELETE", f"/devices/http/{device['id']}", token=admin)
+
+
+def test_end_that_a_device_prevents_can_be_forced(reader, floor, silent_device, emulator, hooks, picture):
+    login(reader, emulator, hooks, PROFILE)
+    emulator.command("remove")
+    running = [usage for usage in floor.sessions if not floor.has_ended(usage)]
+    open_other_sessions(hooks)
+    hooks.tap_text("End", timeout=10)
+    hooks.wait_for("Cancel", timeout=10)
+    hooks.tap_text("End")
+    hooks.wait_for("End anyway", screen="SessionEndFailureScreen", timeout=30)
+    picture("end-failed")
+    assert not any(map(floor.has_ended, running)), "the first failed try ended a session"
+    hooks.tap_text("End anyway")
+    hooks.wait_for("Cancel", timeout=10)
+    picture("force-question")
+    hooks.tap_text("End")
+    wait_until(lambda: sum(map(floor.has_ended, running)) == 1, "the forced end on the server")
+    picture("forced")
+    sign_out(hooks, timeout=20)
+
+
 def warn(floor, hooks, machine):
     """Own session on ``machine`` that reaches the five-minute mark a few seconds from now."""
     wait_idle(hooks)

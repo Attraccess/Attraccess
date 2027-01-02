@@ -147,6 +147,20 @@ test('sitemap, robots.txt, llms.txt, CNAME and 404 page are published', () => {
     assert.ok(served(file), file);
 });
 
+test('a removed page forwards to its replacement and is not in the sitemap', () => {
+  for (const language of ['en', 'de']) {
+    const removed = `/${language}/devices/self-defined-devices`;
+    const target = `/${language}/devices/overview`;
+    const html = read(served(removed));
+    assert.ok(html.includes(`<meta http-equiv="refresh" content="0; url=${target}" />`), removed);
+    assert.ok(html.includes(`<link rel="canonical" href="https://docs.attraccess.com${target}" />`), removed);
+    assert.ok(html.includes(`<html lang="${language}">`), removed);
+    assert.doesNotMatch(html, /noindex/, removed);
+    assert.ok(served(target), target);
+    assert.ok(!read('sitemap.xml').includes(removed), removed);
+  }
+});
+
 test('old "#/" links and the bare domain open the right page', () => {
   const window = {};
   new Function('window', read('assets/site-pages.js'))(window);

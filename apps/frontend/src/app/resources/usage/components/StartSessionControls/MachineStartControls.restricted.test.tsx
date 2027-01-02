@@ -3,7 +3,10 @@ import { render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { NetworkRestrictedAction } from '@attraccess/application-models';
 import { MachineStartControls } from './MachineStartControls';
+import { StartOnlyContext } from './startOnlyContext';
+import en from './translations/en.json';
 
+const NO_SESSION = en.machine.noActiveSession;
 const state = vi.hoisted(() => ({ restricted: new Set<string>() }));
 
 vi.mock('../../../../../hooks/useNetworkRestriction', () => ({
@@ -20,6 +23,18 @@ describe('MachineStartControls outside the allowed network', () => {
     render(<MachineStartControls {...props} />);
     expect(startButton()).toBeDisabled();
     expect(screen.getByRole('note')).toHaveTextContent('Only available from the local network.');
+  });
+
+  it('says that there is no session unless what it is a part of does', () => {
+    const { unmount } = render(<MachineStartControls {...props} />);
+    expect(screen.getByText(NO_SESSION)).toBeInTheDocument();
+    unmount();
+    render(
+      <StartOnlyContext.Provider value={true}>
+        <MachineStartControls {...props} />
+      </StartOnlyContext.Provider>,
+    );
+    expect(screen.queryByText(NO_SESSION)).toBeNull();
   });
 
   it('judges a start that needs a supervisor as a supervision request', () => {

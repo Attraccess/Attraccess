@@ -142,11 +142,12 @@ What each instance keeps to itself, also with Valkey:
 - **Timers.** Scheduled jobs, for example the evaluation of maintenance schedules, run on every instance.
 - **Live updates** of most topics reach only browsers connected to the same instance. Mass introductions and supervision
   are shared, see below.
-- **A Companion PC** can only be reached from the instance it is connected to.
+- **A Companion PC or iPad** can only be reached from the instance it is connected to.
 - **MQTT connections and the plugin event bus.**
 - **Most rate limits**, for example of sign-in, requests that send email, messages and MCP. Shared through Valkey are only
   the request limit of API tokens, the wrong-code counts of reader pairing and mass introductions, and the password
-  attempts per SSO account link. An account lockout is stored in the database.
+  attempts per SSO account link. An account lockout is stored in the database. Unlocking an account clears
+  its wrong attempts on every instance.
 
 What PostgreSQL provides for all instances: exact balances, usage integrity, single winners on unique keys, atomic
 rotation of sessions and tokens, and a **leader** for work that only one instance may do:
@@ -177,7 +178,8 @@ With `VALKEY_URL` set, these hold across API instances. Without it the same guar
   old one is cleaned up, a flow armed through the old socket ends then.
 - **Mass introductions**: sessions, participants and wrong-code counters live in Valkey with native TTLs. A user is
   introduced at most once per session (an atomic join claim; a concurrent join waits for the winner), five wrong codes
-  per minute count across instances, and a session ends exactly once. A session started at the reader itself ends with
+  per minute count across instances, and a session ends exactly once. Of concurrent starts by one introducer for one
+  target, exactly one session stays. A session started at the reader itself ends with
   that reader's connection; one started on the web only loses the reader, and its QR code keeps working.
 - **Supervision requests**: pending requests live in Valkey. Approve, reject, expiry, requester abort, reader cancel
   and card settle each take the request out of pending in one atomic step, so a request settles at most once and starts

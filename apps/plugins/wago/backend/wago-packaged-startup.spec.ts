@@ -1,34 +1,15 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import type { Type } from '@nestjs/common';
-import type { PluginBackendModule, PluginContext } from '@attraccess/plugins-backend-sdk';
-import { execFileSync } from 'node:child_process';
-import { mkdtemp, readFile, rm } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
-import { dirname, join, resolve } from 'node:path';
-import { runInThisContext } from 'node:vm';
+import type { PluginContext } from '@attraccess/plugins-backend-sdk';
+import { resolve } from 'node:path';
+import { loadBuiltPlugin } from '../../scripts/built-plugin.test-utils';
 import { HostModule } from './host-module.test-fixture';
 
-it('resolves the packaged commissioning and managed-runtime providers to the same Wago service', async () => {
-  const directory = await mkdtemp(join(tmpdir(), 'wago-packaged-startup-'));
-  const bundle = join(directory, 'dist', 'index.js');
+it('resolves the packaged setup and managed-runtime providers to the same Wago service', async () => {
   let module: TestingModule | undefined;
   try {
     // Bundled re-exports must not evaluate decorator side effects before their service token is assigned.
-    execFileSync(process.execPath, [
-      resolve(__dirname, '../../scripts/esbuild-backend.mjs'),
-      '--entry',
-      resolve(__dirname, 'plugin.ts'),
-      '--outfile',
-      bundle,
-    ]);
-    const bundledModule = { exports: {} };
-    const load = runInThisContext(
-      `(function(require, module, exports, __filename, __dirname) {${await readFile(bundle, 'utf8')}\n})`,
-      { filename: bundle },
-    );
-    // Resolve host packages through the same Jest runtime as Nest's testing module.
-    load(require, bundledModule, bundledModule.exports, bundle, dirname(bundle));
-    const plugin = (bundledModule.exports as { default: PluginBackendModule }).default;
+    const plugin = await loadBuiltPlugin(resolve(__dirname, 'plugin.ts'));
     const context = {} as PluginContext;
     const registration = plugin.register(context);
     const compiled = await Test.createTestingModule({ imports: [HostModule, registration] }).compile();
@@ -40,12 +21,12 @@ it('resolves the packaged commissioning and managed-runtime providers to the sam
     };
     const wago = provider('WagoService');
     const managed = provider('WagoManagedRuntimeService');
-    const commissioning = provider('WagoCommissioningService');
+    const setups = provider('WagoSetupService');
     expect(Reflect.get(managed, 'wago')).toBe(wago);
-    expect(Reflect.get(commissioning, 'wago')).toBe(wago);
-    expect(Reflect.get(commissioning, 'managedRuntime')).toBe(managed);
+    expect(Reflect.get(setups, 'wago')).toBe(wago);
+    expect(Reflect.get(setups, 'managed')).toBe(managed);
   } finally {
     await module?.close();
-    await rm(directory, { recursive: true, force: true });
   }
-});
+  // Builds the real bundle, which looks up the DTO classes of its controllers first.
+}, 120_000);

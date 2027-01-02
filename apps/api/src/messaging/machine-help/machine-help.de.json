@@ -1,0 +1,4 @@
+{
+  "ownSession": "Hallo, hier ist {userName}. Ich kann meine Sitzung an {resourceName} nicht beenden, weil ein Gerät nicht wie erwartet reagiert. Die Maschine ist möglicherweise noch eingeschaltet. Können Sie helfen?",
+  "otherSession": "Hallo, hier ist {userName}. Ich kann die Sitzung von {sessionUserName} an {resourceName} nicht beenden, weil ein Gerät nicht wie erwartet reagiert. Die Maschine ist möglicherweise noch eingeschaltet. Können Sie helfen?"
+}

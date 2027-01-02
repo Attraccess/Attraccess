@@ -1,0 +1,87 @@
+{
+  "name": "printer-edit-tag-en",
+  "kind": "screen",
+  "verdict": "accept",
+  "note": "Written by reader-pages.spec.ts of the 3D Printers plugin.",
+  "payload": {
+    "screenId": "scrAAAAAAAAAAAAAAAAAAA",
+    "revision": 1,
+    "resourceId": 1,
+    "owner": "printers",
+    "cardSessionId": "cs-1",
+    "serverNowMs": 1797340320000,
+    "back": "action",
+    "title": "H2S Workshop",
+    "body": {
+      "t": "canvas",
+      "s": [
+        {
+          "b": [0, 4, 456, 32],
+          "x": "Edit A2: PETG orange",
+          "z": 0,
+          "h": 1
+        },
+        {
+          "b": [0, 60, 456, 32],
+          "x": "PETG orange",
+          "z": 3,
+          "h": 1
+        },
+        {
+          "b": [0, 100, 456, 80],
+          "x": "The printer knows this spool by its tag.",
+          "h": 1,
+          "m": 1,
+          "c": 5
+        },
+        {
+          "b": [0, 290, 190, 56],
+          "f": 2,
+          "x": "Read tag again",
+          "c": 4,
+          "i": "rfid",
+          "v": 1
+        },
+        {
+          "b": [326, 290, 130, 56],
+          "f": 6,
+          "x": "Done",
+          "c": 8,
+          "i": "save"
+        }
+      ]
+    },
+    "tabs": [
+      {
+        "id": "tab-print",
+        "text": "Print",
+        "symbol": "print"
+      },
+      {
+        "id": "tab-filament",
+        "text": "Filament",
+        "symbol": "filament",
+        "selected": true
+      },
+      {
+        "id": "tab-heat",
+        "text": "Heat",
+        "symbol": "heat"
+      },
+      {
+        "id": "tab-move",
+        "text": "Move",
+        "symbol": "move"
+      }
+    ],
+    "status": {
+      "text": "Ready",
+      "tone": "success"
+    },
+    "headerButton": {
+      "id": "light",
+      "symbol": "light",
+      "selected": true
+    }
+  }
+}

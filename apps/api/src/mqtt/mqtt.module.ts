@@ -5,6 +5,7 @@ import { MqttServerController } from './servers/mqtt-server.controller';
 import { MqttServerService } from './servers/mqtt-server.service';
 import { MqttConnectionTestService } from './servers/mqtt-connection-test.service';
 import { MqttServerStatusService } from './servers/mqtt-server-status.service';
+import { MqttClientIds } from './mqtt-client-ids';
 import { MqttClientService } from './mqtt-client.service';
 import { MqttServerHostProviderService } from './mqtt-server-host.provider';
 import { ConfigModule } from '@nestjs/config';
@@ -24,6 +25,7 @@ import { MqttServerUpdateChecks } from './mqtt-server-update-checks';
     MqttConnectionTestService,
     MqttServerStatusService,
     MqttServerUpdateChecks,
+    MqttClientIds,
     MqttClientService,
     MqttServerHostProviderService,
     MqttCredentialProvisioningService,

@@ -38,6 +38,8 @@ flowchart LR
 
 Der Name, den Sie beim Hinzufügen vergeben, bleibt: Später lässt sich ein Shelly in Attraccess nicht umbenennen.
 
+Shelly-Geräte zeigen als [Bild](devices/overview.md#bilder-der-geräte) das Shelly-Logo. Produktfotos von Shelly-Geräten liefert Attraccess nicht mit; Sie können für jedes Gerät ein eigenes hochladen. Das Logo gehört seinem Inhaber.
+
 ## Neues Gerät über Bluetooth einrichten
 
 So nehmen Sie einen fabrikneuen Shelly aus Ihrem Browser heraus in Ihr WLAN auf.
@@ -141,4 +143,8 @@ Attraccess braucht kein MQTT, um einen Shelly zu nutzen. **Shelly-MQTT** ist fü
 
 - Schalten Sie MQTT auf einem Gen1-Gerät ein, schaltet es dort Shelly Cloud ab. Gen1-Geräte haben kein MQTT über TLS.
 - Ein automatisch angelegter Benutzer wird entfernt, wenn Sie das Gerät löschen, MQTT ausschalten oder andere Zugangsdaten wählen. Schlägt das fehl, zeigt Attraccess seinen Namen, damit Sie ihn von Hand entfernen können; beim Löschen des Geräts steht das nur im Log des Servers.
-- Ein Gen4-Gerät im Zigbee-Modus erreichen Sie stattdessen über [Zigbee2MQTT](devices/mqtt-devices.md#zigbee2mqtt).
+- Ein Gen4-Gerät im Zigbee-Modus erreichen Sie stattdessen über [Zigbee2MQTT](plugins/zigbee2mqtt/overview.md).
+
+### Zigbee
+
+Ein Gen4-Shelly mit Zigbee-Funkmodul kann stattdessen über Zigbee arbeiten: **Einstellungen** → **Zigbee** → **Auf Zigbee umstellen**. Siehe [Einen Gen4-Shelly auf Zigbee umstellen](plugins/zigbee2mqtt/overview.md#einen-gen4-shelly-auf-zigbee-umstellen).

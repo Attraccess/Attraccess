@@ -3,7 +3,6 @@ import { ResourceFlowNodeType, SupervisionMode } from '@attraccess/application-m
 import { EndUsageSessionExecutor } from '../../flows/node-executors/end-usage-session.executor';
 import { NodeExecutionContext } from '../../flows/node-executors/node-executor.interface';
 import { MachineBusyError } from '../errors/machine-busy.error';
-import { ResourceInUseError } from '../errors/resource-in-use.error';
 import { SessionChangeInterruptedError } from '../errors/session-change-interrupted.error';
 import { FakeValkey } from '../sessions/fake-valkey.test-fixture';
 import { forkUsageInstance, usageInternals } from '../sessions/fixtures/compose.test-fixture';
@@ -469,23 +468,6 @@ describe('Shared machines: restart, waiting and audit', () => {
       parked.release();
       await holder;
       expect(await sessionOwners()).toEqual([second.id]);
-    });
-
-    it('does not make a machine limited to one session wait at all', async () => {
-      await setLimit(1);
-      setWaitMs(60_000);
-      const parked = parkFlows();
-      const first = scope.usage.startSession(1, scope.users[0], {});
-      await parked.entered;
-      const [second] = await addUsers(1);
-      const startedAt = Date.now();
-      await expect(scope.usage.startSession(1, second, {})).rejects.toThrow(
-        'A usage lifecycle operation is already in progress',
-      );
-      expect(Date.now() - startedAt).toBeLessThan(2000);
-      parked.release();
-      await first;
-      await expect(scope.usage.startSession(1, second, {})).rejects.toBeInstanceOf(ResourceInUseError);
     });
   });
 

@@ -10,7 +10,8 @@ export type SecondController = {
   controller: MatterController;
   fabricId: string;
   /** Joins the device that has an open commissioning window, with the manual code or the QR payload. */
-  commissionWithCode(code: string): Promise<string>;
+  /** `timeoutSeconds`: how long to look for a device that accepts the code. */
+  commissionWithCode(code: string, timeoutSeconds?: number): Promise<string>;
   stop(): Promise<void>;
 };
 
@@ -26,8 +27,11 @@ export async function startSecondController(label = 'Other ecosystem'): Promise<
   return {
     controller,
     fabricId: facts.fabricId,
-    async commissionWithCode(code) {
-      const peer = await controller.serverNode.peers.commission({ pairingCode: code, timeout: Seconds(60) });
+    async commissionWithCode(code, timeoutSeconds = 60) {
+      const peer = await controller.serverNode.peers.commission({
+        pairingCode: code,
+        timeout: Seconds(timeoutSeconds),
+      });
       return String(peer.state.commissioning.peerAddress?.nodeId);
     },
     async stop() {

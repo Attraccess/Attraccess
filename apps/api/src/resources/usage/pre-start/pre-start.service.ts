@@ -19,6 +19,7 @@ import type { AuthenticationMethod } from '@attraccess/application-models';
 export interface PreStartInput {
   resourceId: number;
   user: User;
+  /** As resolved by `ResourceUsageService.resolveStartRequest`. */
   forceTakeOver?: boolean;
   projectId?: number;
   origin: PreStartOrigin;

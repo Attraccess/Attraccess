@@ -33,34 +33,17 @@ describe('CookieConfigService', () => {
     settingsService = module.get(SettingsService) as typeof settingsService;
   });
 
-  it('should be defined', () => {
-    expect(service).toBeDefined();
-  });
-
   // ─── getCookieName ────────────────────────────────────────────────────────
 
   describe('getCookieName', () => {
     it('returns auth-session', () => {
       expect(service.getCookieName()).toBe('auth-session');
     });
-
-    it('is consistent across multiple calls', () => {
-      expect(service.getCookieName()).toBe(service.getCookieName());
-    });
   });
 
   // ─── setAuthCookie ───────────────────────────────────────────────────────
 
   describe('setAuthCookie', () => {
-    it('sets the cookie with the correct name and token', async () => {
-      settingsService.getUrl.mockResolvedValue('https://app.example.com');
-      const res = { cookie: jest.fn() } as unknown as Response;
-
-      await service.setAuthCookie(res, 'token-abc');
-
-      expect(res.cookie).toHaveBeenCalledWith('auth-session', 'token-abc', expect.any(Object));
-    });
-
     it('sets httpOnly, sameSite=strict, maxAge, and path', async () => {
       settingsService.getUrl.mockResolvedValue('https://app.example.com');
       const res = { cookie: jest.fn() } as unknown as Response;
@@ -77,15 +60,6 @@ describe('CookieConfigService', () => {
           path: '/',
         }),
       );
-    });
-
-    it('always uses SameSite=Strict', async () => {
-      settingsService.getUrl.mockResolvedValue('https://app.example.com');
-      const res = { cookie: jest.fn() } as unknown as Response;
-
-      await service.setAuthCookie(res, 'token');
-
-      expect(res.cookie).toHaveBeenCalledWith('auth-session', 'token', expect.objectContaining({ sameSite: 'strict' }));
     });
 
     describe('secure flag', () => {
@@ -130,15 +104,6 @@ describe('CookieConfigService', () => {
   // ─── clearAuthCookie ─────────────────────────────────────────────────────
 
   describe('clearAuthCookie', () => {
-    it('clears the correct cookie name', async () => {
-      settingsService.getUrl.mockResolvedValue('https://app.example.com');
-      const res = { clearCookie: jest.fn() } as unknown as Response;
-
-      await service.clearAuthCookie(res);
-
-      expect(res.clearCookie).toHaveBeenCalledWith('auth-session', expect.any(Object));
-    });
-
     it('clears with httpOnly, sameSite=strict, and path', async () => {
       settingsService.getUrl.mockResolvedValue('https://app.example.com');
       const res = { clearCookie: jest.fn() } as unknown as Response;

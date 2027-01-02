@@ -5,6 +5,7 @@ import { DeviceWatchService } from '../device-watch.service';
 import { partOf, stateOf } from '../model/device-model';
 import type { DeviceRef } from '../model/node-config';
 import { shownHealth } from '../model/shown-health';
+import { DevicePictureService } from '../pictures/device-picture.service';
 import type { DeviceFlowWithNodesDto, DeviceNodeUseDto } from './device-directory.dto';
 import { DeviceLookupService } from './device-lookup.service';
 import type { DevicePartDto, DeviceSummaryDto, DeviceValueDto } from './device-model.dto';
@@ -41,20 +42,30 @@ export class DevicePresenterService {
     private readonly lookup: DeviceLookupService,
     private readonly devices: DeviceWatchService,
     private readonly view: DeviceViewService,
+    private readonly devicePictures: DevicePictureService,
   ) {}
 
   /** `description`: null for a device that is missing. */
-  summary(device: DeviceRef, description: DeviceDescription | null): DeviceSummaryDto {
+  summary(device: DeviceRef, description: DeviceDescription | null): Omit<DeviceSummaryDto, 'picture'> {
     return {
       provider: device.provider,
       providerName: this.lookup.nameOf(device.provider),
       id: device.deviceId,
       name: description?.name ?? this.devices.model(device.provider, device.deviceId)?.name ?? device.deviceId,
+      ...(description?.kind ? { kind: description.kind } : {}),
       health: this.health(device, description),
       removable: description?.removable ?? false,
       renamable: description?.renamable ?? false,
       attention: description?.attention ?? [],
+      features: description?.features ?? [],
     };
+  }
+
+  /** The pictures of each device, in the order given; fetching what is missing does not hold up the answer. */
+  pictures(devices: readonly { device: DeviceRef; description: DeviceDescription | null }[]) {
+    return this.devicePictures.views(
+      devices.map(({ device, description }) => ({ ...device, picture: description?.picture })),
+    );
   }
 
   /** A provider may learn how a device is only by observing it. */
@@ -82,7 +93,12 @@ export class DevicePresenterService {
   parts(device: DeviceRef, description: DeviceDescription): DevicePartDto[] {
     return mainPartsFirst(description).map((part) => ({
       ...part,
-      states: part.states.map((state) => ({ ...state, reading: this.view.reading(device, part.key, state) })),
+      // Where a message holds something is between the provider and Attraccess.
+      states: part.states.map(({ mqtt: _mqtt, ...state }) => ({
+        ...state,
+        reading: this.view.reading(device, part.key, state),
+      })),
+      actions: part.actions.map(({ mqtt: _mqtt, ...action }) => action),
     }));
   }
 

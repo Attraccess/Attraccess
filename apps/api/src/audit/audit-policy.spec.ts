@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import { EndedDespiteDevice } from '@attraccess/application-models';
 import {
   projectAttractapAuditEvent,
   projectIdentityAuditEvent,
@@ -26,6 +27,17 @@ describe('audit storage safe snapshot', () => {
     };
     expect(projectResourceAuditEvent(deletion)).toEqual(deletion);
     expect(projectResourceAuditEvent({ ...deletion, details: { password: 'raw-secret' } })).toBeNull();
+  });
+
+  it.each(Object.values(EndedDespiteDevice))('keeps a session end despite its device: %s', (endedDespite) => {
+    const event = {
+      action: 'usage_session.ended' as const,
+      operationId: randomUUID(),
+      actorId: 42,
+      subjectId: 7,
+      details: { usageId: 3, usageUserId: 4, endedDespite },
+    };
+    expect(projectResourceAuditEvent(event)).toEqual(event);
   });
 
   it.each(['meter.archived', 'meter.restored', 'meter.deleted'] as const)(

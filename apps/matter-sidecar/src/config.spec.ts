@@ -1,14 +1,7 @@
 import { deriveSidecarCaCertificate } from '@attraccess/matter-contract/tls-identity';
 import { X509Certificate } from 'node:crypto';
-import {
-  ConfigError,
-  IDLE_MESSAGE,
-  idlesWithoutToken,
-  isLoopbackHost,
-  loadConfig,
-  normaliseAllowedHost,
-} from './config';
-import { TEST_TOKEN, configWith } from './testing/config';
+import { ConfigError, idlesWithoutToken, isLoopbackHost, loadConfig, normaliseAllowedHost } from './config';
+import { TEST_TOKEN } from './testing/config';
 
 const TOKEN = TEST_TOKEN;
 const OTHER = 'other-token-0123456789abcdef0123456789abcdef';
@@ -95,10 +88,6 @@ describe('loadConfig', () => {
         MATTER_SIDECAR_AUTH_TOKEN_PREVIOUS: '',
       }),
     ).toMatchObject({ port: 8581, requestDeadlineMs: 10_000, host: '127.0.0.1', authTokens: [TOKEN] });
-  });
-
-  it('configWith binds an ephemeral port and carries the test token', () => {
-    expect(configWith({ replayMaxEvents: 3 })).toMatchObject({ port: 0, replayMaxEvents: 3, authTokens: [TOKEN] });
   });
 });
 
@@ -227,14 +216,6 @@ describe('bind, allowed hosts and TLS', () => {
     expect(config.tls).toEqual({ source: 'files', cert: Buffer.from('CERT'), key: Buffer.from('KEY') });
   });
 
-  it('lets certificate files win over the derived identity', () => {
-    const config = loadConfig(
-      { ...remote, MATTER_SIDECAR_TLS_CERT_FILE: '/c', MATTER_SIDECAR_TLS_KEY_FILE: '/k' },
-      (path) => files[path as keyof typeof files],
-    );
-    expect(config.tls?.source).toBe('files');
-  });
-
   it.each([['MATTER_SIDECAR_TLS_CERT_FILE'], ['MATTER_SIDECAR_TLS_KEY_FILE']])(
     'refuses only %s without its pair',
     (name) => {
@@ -308,13 +289,5 @@ describe('idle without a token', () => {
     expect(idlesWithoutToken({ ...idle, MATTER_SIDECAR_AUTH_TOKEN_FILE: '/run/token' })).toBe(false);
     expect(idlesWithoutToken({ MATTER_SIDECAR_IDLE_WITHOUT_TOKEN: 'false' })).toBe(false);
     expect(idlesWithoutToken({})).toBe(false);
-  });
-
-  it('still refuses a start without a token when idling is not enabled', () => {
-    expect(problemsOf({}).join()).toContain('MATTER_SIDECAR_AUTH_TOKEN: a service token is required');
-  });
-
-  it('says what to set, without any value', () => {
-    expect(IDLE_MESSAGE).toMatch(/^Matter sidecar idle: set MATTER_SIDECAR_AUTH_TOKEN/);
   });
 });

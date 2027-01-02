@@ -19,7 +19,7 @@ During the update nobody can sign in at the reader for a moment. A Lite shows [b
 
 ## Check the version
 
-Open **Devices** > **Attractap Readers**. Every reader shows its version:
+Open **Devices** > **Attractap (RFID terminal)**. Every reader shows its version:
 
 ![The list of readers; one of them still shows an old and a new version](../../_media/app/en/attractap-readers.webp)
 

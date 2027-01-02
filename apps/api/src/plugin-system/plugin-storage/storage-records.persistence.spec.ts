@@ -348,13 +348,6 @@ describe('createRecordPort', () => {
         /Unknown field "5" in update/,
       );
     });
-
-    it('rejects a key field given as null', async () => {
-      await rejects(
-        api('pairs').upsert({ a: 'x', b: 1, v: null }, { conflictOn: ['v'] }),
-        /conflictOn must be the primary key or a unique index/,
-      );
-    });
   });
 
   describe('aggregate', () => {

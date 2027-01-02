@@ -10,7 +10,6 @@ export interface PasswordPolicyConfig {
   checkCommonPasswords: boolean;
   minZxcvbnScore: number;
   historySize: number;
-  rotationDays: number;
 }
 
 export const DEFAULT_PASSWORD_POLICY: PasswordPolicyConfig = {
@@ -25,7 +24,6 @@ export const DEFAULT_PASSWORD_POLICY: PasswordPolicyConfig = {
   checkCommonPasswords: true,
   minZxcvbnScore: 3,
   historySize: 0,
-  rotationDays: 0,
 };
 
 export type PublicPasswordPolicy = Pick<

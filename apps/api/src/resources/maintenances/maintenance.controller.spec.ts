@@ -65,10 +65,6 @@ describe('ResourceMaintenanceController', () => {
     service = module.get<ResourceMaintenanceService>(ResourceMaintenanceService);
   });
 
-  it('should be defined', () => {
-    expect(controller).toBeDefined();
-  });
-
   describe('createMaintenance', () => {
     it('should create a maintenance and pass the authenticated user id', async () => {
       const dto = {

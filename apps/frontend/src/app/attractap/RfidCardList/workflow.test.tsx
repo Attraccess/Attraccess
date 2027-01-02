@@ -21,6 +21,7 @@ const state = vi.hoisted(() => ({
   resetFails: null as unknown,
   deleteUidOnly: vi.fn(),
   deleteUidOnlyFails: null as unknown,
+  toggleFails: null as unknown,
   allowUidOnlyCards: false,
   settingsLoaded: true,
 }));
@@ -52,10 +53,14 @@ vi.mock('@attraccess/react-query-client', () => ({
       else options.onSuccess();
     },
   }),
-  useToggleCardActive: (_mutationKey: unknown, options: { onSuccess: () => void }) => ({
+  useToggleCardActive: (
+    _mutationKey: unknown,
+    options: { onSuccess: () => void; onError: (error: unknown) => void },
+  ) => ({
     mutateAsync: async (data: unknown) => {
       state.toggle(data);
-      options.onSuccess();
+      if (state.toggleFails) options.onError(state.toggleFails);
+      else options.onSuccess();
     },
   }),
   useDeleteUidOnlyCard: (
@@ -142,6 +147,7 @@ beforeEach(() => {
   state.enrollFails = null;
   state.resetFails = null;
   state.deleteUidOnlyFails = null;
+  state.toggleFails = null;
   state.allowUidOnlyCards = false;
   state.settingsLoaded = true;
 });
@@ -191,6 +197,21 @@ it.each([
   await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
   expect(state.invalidate).toHaveBeenCalledWith({ queryKey: ['cards'] });
 });
+it('shows the translated API error when a card cannot be activated', async () => {
+  state.toggleFails = { message: 'Bad Request', body: { message: 'CARD_OWNER_DELETED' } };
+  render(
+    <MemoryRouter>
+      <RfidCardList />
+    </MemoryRouter>,
+  );
+  await userEvent.click(within(await openRowMenu('CC-DD')).getByRole('menuitem', { name: 'Activate' }));
+  await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Activate' }));
+  expect(state.toastError).toHaveBeenCalledWith({
+    title: 'Card owner deleted',
+    description: 'This card belongs to a deleted user and cannot be reset or activated.',
+  });
+});
+
 it('enrolls on the selected reader', () => {
   const view = render(
     <MemoryRouter>
@@ -238,10 +259,10 @@ it('lists and enrolls cards for the selected user instead of the acting admin', 
 });
 
 it.each([
-  ['READER_OFFLINE', 'Reader not connected'],
-  ['READER_BUSY', 'Reader busy'],
+  ['READER_OFFLINE', 'Attractap not connected'],
+  ['READER_BUSY', 'Attractap busy'],
   ['READER_FIRMWARE_UPDATE_REQUIRED', 'Firmware update required'],
-  ['READER_NOT_ALLOWED_TO_WRITE_CARDS', 'Reader not allowed'],
+  ['READER_NOT_ALLOWED_TO_WRITE_CARDS', 'Attractap not allowed'],
 ])('tells the user why the reader refused (%s) in their language, not the raw code', (code, title) => {
   state.enrollFails = Object.assign(new Error('Refused'), { body: { message: code } });
   render(
@@ -268,7 +289,7 @@ it('reports a failed reset through the same translated reasons', async () => {
   await userEvent.click(within(await openRowMenu('AA-BB')).getByRole('menuitem', { name: 'Delete' }));
   fireEvent.change(screen.getByRole('combobox', { name: 'Select Attractap' }), { target: { value: '4' } });
   fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Delete' }));
-  expect(state.toastError).toHaveBeenCalledWith(expect.objectContaining({ title: 'Reader busy' }));
+  expect(state.toastError).toHaveBeenCalledWith(expect.objectContaining({ title: 'Attractap busy' }));
 });
 
 it('marks a UID-only card with a warning chip, and says so when the setting is off', () => {
@@ -329,7 +350,7 @@ it('shows the translated API error when a card cannot be deleted without a reade
   await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Delete' }));
   expect(state.toastError).toHaveBeenCalledWith({
     title: 'Secure card',
-    description: 'Only UID-only cards are deleted without a reader. Reset this card through a reader.',
+    description: 'Only UID-only cards are deleted without an Attractap. Reset this card through an Attractap.',
   });
 });
 

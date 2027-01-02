@@ -18,11 +18,15 @@ const state = vi.hoisted(() => ({
   success: vi.fn(),
   error: vi.fn(),
   apiError: vi.fn(),
-  options: {} as { onSuccess: () => void; onError: (error: unknown) => void },
+  sso: 'licensed',
+  options: {} as { onSuccess: (saved: unknown, variables: unknown) => void; onError: (error: unknown) => void },
 }));
 vi.mock('@attraccess/plugins-frontend-ui', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@attraccess/plugins-frontend-ui')>()),
   ...(await (() => ({ useTranslations: () => ({ t: (key: string) => key, tExists: () => true }) }))()),
+}));
+vi.mock('../../components/licenseRefusal/useModuleLicense', () => ({
+  useModuleLicense: () => ({ status: state.sso, refusal: null }),
 }));
 vi.mock('../../components/toastProvider', () => ({
   useToastMessage: () => ({ success: state.success, error: state.error, apiError: state.apiError }),
@@ -54,6 +58,7 @@ vi.mock('@attraccess/react-query-client', async (importOriginal) => {
 beforeEach(() => {
   vi.clearAllMocks();
   state.mutate.mockResolvedValue(undefined);
+  state.sso = 'licensed';
 });
 afterEach(cleanup);
 function apiError(message: unknown) {
@@ -92,7 +97,8 @@ describe.each([
       ...(admin ? { path: { id: 7 } } : {}),
       body: email ? { email: 'new@example.test' } : { username: 'new-name' },
     });
-    act(() => state.options.onSuccess());
+    const [submitted] = state.mutate.mock.calls[0];
+    act(() => state.options.onSuccess({ ...state.user, ...submitted.body }, submitted));
     expect(state.invalidate.mock.calls).toEqual(
       admin
         ? [
@@ -130,5 +136,71 @@ describe.each([
     expect(state.error).toHaveBeenLastCalledWith({ title: 'errors.oncePerDay' });
     expect(state.success).not.toHaveBeenCalled();
     expect(state.invalidate).not.toHaveBeenCalled();
+  });
+});
+describe('changing a username while the user is loaded again', () => {
+  const form = <ChangeUsernameForm userId={7} />;
+  const input = () => screen.getByRole('textbox', { name: 'username.label' });
+  const stored = state.user;
+  afterEach(() => {
+    state.user = stored;
+  });
+
+  it('keeps the typed name when something else about the user changed', () => {
+    const view = render(form);
+    fireEvent.change(input(), { target: { value: 'typed' } });
+    state.user = { ...stored, email: 'changed@example.test' };
+    view.rerender(<ChangeUsernameForm userId={7} />);
+    expect(input()).toHaveValue('typed');
+  });
+
+  it('starts from the stored name of another user', () => {
+    const view = render(form);
+    fireEvent.change(input(), { target: { value: 'typed' } });
+    state.user = { ...stored, username: 'second' };
+    view.rerender(<ChangeUsernameForm userId={8} />);
+    expect(input()).toHaveValue('second');
+  });
+
+  it('shows the stored name after a save, and later names from the server', () => {
+    const view = render(form);
+    fireEvent.change(input(), { target: { value: ' Typed ' } });
+    act(() =>
+      state.options.onSuccess({ ...stored, username: 'typed' }, { path: { id: 7 }, body: { username: ' Typed ' } }),
+    );
+    expect(input()).toHaveValue('typed');
+    state.user = { ...stored, username: 'renamed' };
+    view.rerender(<ChangeUsernameForm userId={7} />);
+    expect(input()).toHaveValue('renamed');
+  });
+});
+
+describe('changing the username of another user', () => {
+  const form = <ChangeUsernameForm userId={7} />;
+  const stored = state.user;
+  afterEach(() => {
+    state.user = stored;
+  });
+
+  it('is not offered for SSO users', () => {
+    state.user = { ...stored, authenticationDetails: [{ type: 'sso', providerId: 1 }] } as typeof stored;
+    render(form);
+    expect(screen.getByRole('textbox', { name: 'username.label' })).toHaveAttribute('readonly');
+    expect(screen.getByText('username.ssoManaged')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'actions.save' })).toBeNull();
+  });
+
+  it('is offered for a linked user while the SSO module is missing', () => {
+    state.sso = 'missing';
+    state.user = { ...stored, authenticationDetails: [{ type: 'sso', providerId: 1 }] } as typeof stored;
+    render(form);
+    expect(screen.getByRole('textbox', { name: 'username.label' })).not.toHaveAttribute('readonly');
+    expect(screen.getByRole('button', { name: 'actions.save' })).toBeTruthy();
+  });
+
+  it('says in words that the name is taken', () => {
+    render(form);
+    act(() => state.options.onError(apiError('Username already exists')));
+    expect(state.error).toHaveBeenCalledWith({ title: 'errors.taken' });
   });
 });

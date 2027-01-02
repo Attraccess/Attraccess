@@ -1,7 +1,11 @@
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter, useNavigate } from 'react-router-dom';
+import { ReactNode } from 'react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { usePtrStore } from '../../stores/ptr.store';
+import { useToastPlacementStore } from '../../stores/toastPlacement.store';
 import { Layout } from './layout';
+import { UnauthorizedLayout } from '../unauthorized/unauthorized-layout/layout';
 const state = vi.hoisted(() => ({
   authenticated: true,
   needsTwoFactorSetup: false,
@@ -9,6 +13,10 @@ const state = vi.hoisted(() => ({
   mediaListeners: new Set<() => void>(),
   live: {} as { enabled: boolean; onUpdate: () => void },
 }));
+vi.mock('../../components/licenseRefusal/useModuleLicense', () => ({
+  useModuleLicense: () => ({ status: 'licensed', refusal: null }),
+}));
+
 vi.mock('../../hooks/useAuth', () => ({
   useAuth: () => ({
     user: { id: 7 },
@@ -43,6 +51,7 @@ vi.mock('../../components/UpdateNotificationBanner', () => ({
 vi.mock('../../components/PluginRestartBanner', () => ({
   PluginRestartBanner: () => <div>Plugin restart banner</div>,
 }));
+vi.mock('../../components/SignedOutControls', () => ({ SignedOutControls: () => <div>Signed-out controls</div> }));
 vi.mock('../serverNotAvailable', () => ({ ServerNotAvailable: () => <div>Server status</div> }));
 vi.mock('../messaging/GlobalMessagingLive', () => ({
   GlobalMessagingLive: ({ enabled }: { enabled: boolean }) => <div>Messaging {String(enabled)}</div>,
@@ -52,6 +61,9 @@ vi.mock('../notifications/GlobalSystemNotificationsLive', () => ({
 }));
 vi.mock('../notifications/GlobalPushNotifications', () => ({
   GlobalPushNotifications: ({ enabled }: { enabled: boolean }) => <div>Push {String(enabled)}</div>,
+}));
+vi.mock('../../components/LicenseMissingBanner', () => ({
+  LicenseMissingBanner: () => <div>License missing banner</div>,
 }));
 vi.mock('../../components/SystemAlertBanner', () => ({ SystemAlertBanner: () => <div>System alert banner</div> }));
 vi.mock('../notifications/centre/NotificationCentreLive', () => ({
@@ -107,7 +119,40 @@ it('renders unauthenticated content with server status and disables live subscri
   expect(screen.getByText('Page contents')).toBeTruthy();
   expect(screen.getByText('Server status')).toBeTruthy();
   expect(screen.queryByRole('complementary')).toBeNull();
+  expect(screen.queryByText('License missing banner')).toBeNull();
   expect(state.live.enabled).toBe(false);
+});
+it('gives signed-out pages the normal page margin and one set of controls', () => {
+  state.authenticated = false;
+  open();
+  expect(screen.getAllByText('Signed-out controls')).toHaveLength(1);
+  expect(screen.getByText('Page contents').parentElement).toHaveClass('p-4', 'md:p-6', 'lg:p-8');
+});
+it('leaves the margin and the controls to a page that brings its own full-page layout', () => {
+  state.authenticated = false;
+  const page = (content: ReactNode) => (
+    <MemoryRouter>
+      <Layout>{content}</Layout>
+    </MemoryRouter>
+  );
+  const { container, rerender } = render(page(<UnauthorizedLayout>Sign in</UnauthorizedLayout>));
+  expect(screen.getAllByText('Signed-out controls')).toHaveLength(1);
+  expect(screen.getAllByRole('main')).toHaveLength(1);
+  expect(container.querySelector('.p-4')).toBeNull();
+
+  rerender(page(<p>Changelog</p>));
+  expect(screen.getAllByText('Signed-out controls')).toHaveLength(1);
+  expect(screen.getByRole('main')).toHaveClass('p-4');
+});
+it('gives a signed-out page of full height the whole area below the controls', () => {
+  state.authenticated = false;
+  render(
+    <MemoryRouter>
+      <Layout isFullHeight>Editor</Layout>
+    </MemoryRouter>,
+  );
+  expect(screen.getByRole('main')).toHaveClass('flex-1', 'min-h-0', 'overflow-hidden');
+  expect(screen.getByRole('main')).not.toHaveClass('p-4');
 });
 it('keeps the mobile bars out of the unauthenticated layout below md', () => {
   state.authenticated = false;
@@ -116,6 +161,25 @@ it('keeps the mobile bars out of the unauthenticated layout below md', () => {
   expect(screen.getByText('Page contents')).toBeTruthy();
   expect(screen.queryByText('Mobile app bar')).toBeNull();
   expect(screen.queryByText('Mobile navigation')).toBeNull();
+});
+it('leaves a page of full height its own scrolling, and pulling it down does not reload it', () => {
+  const page = (isFullHeight: boolean) => (
+    <MemoryRouter>
+      <Layout isFullHeight={isFullHeight}>
+        <p>Editor</p>
+      </Layout>
+    </MemoryRouter>
+  );
+  const { rerender } = render(page(true));
+  expect(screen.getByRole('main')).toHaveClass('overflow-hidden');
+  expect(screen.getByRole('main')).not.toHaveClass('p-4');
+  expect(usePtrStore.getState().pullToRefreshIsEnabled).toBe(false);
+  // Its buttons are where toasts would lie.
+  expect(useToastPlacementStore.getState().isBottomTaken).toBe(true);
+  rerender(page(false));
+  expect(screen.getByRole('main')).toHaveClass('overflow-auto', 'p-4');
+  expect(usePtrStore.getState().pullToRefreshIsEnabled).toBe(true);
+  expect(useToastPlacementStore.getState().isBottomTaken).toBe(false);
 });
 it('persists the desktop sidebar collapse', () => {
   const view = open();
@@ -161,12 +225,14 @@ it('refreshes billing data on live updates and gates subscriptions during two-fa
 it('shows the system alert banner and keeps the notification centre live once signed in', () => {
   const view = open();
   expect(screen.getByText('System alert banner')).toBeTruthy();
+  expect(screen.getByText('License missing banner')).toBeTruthy();
   expect(screen.getByText('Notification centre true')).toBeTruthy();
   view.unmount();
   // During two-factor setup the user cannot act on an alert yet.
   state.needsTwoFactorSetup = true;
   open();
   expect(screen.queryByText('System alert banner')).toBeNull();
+  expect(screen.queryByText('License missing banner')).toBeNull();
   expect(screen.getByText('Notification centre false')).toBeTruthy();
 });
 

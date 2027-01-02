@@ -31,10 +31,16 @@ const RELEASING_EVENTS: ReadonlySet<AttractapEventType> = new Set([
   AttractapEventType.LOCK_DOOR,
 ]);
 
+/** What the card holder may do about their own session on a machine that is not attached to the reader. */
+const OWN_SESSION_EVENTS: ReadonlySet<AttractapEventType> = new Set([
+  AttractapEventType.STOP_RESOURCE_USAGE_SESSION,
+  AttractapEventType.CONTACT_MACHINE_MANAGER,
+]);
+
 /**
  * Allows the action on a machine that is not attached to the reader when the card holder's own session runs there
- * (ATT-1569). Only ending that session accepts it: a STOP names it in `usageId`; the pages of its end forms name no
- * session and pass 'any'.
+ * (ATT-1569). Only ending that session, and asking for help when it cannot be ended, accept it: they name it in
+ * `usageId`; the pages of its end forms name no session and pass 'any'.
  */
 export interface OwnSessionElsewhere {
   usageId: unknown;
@@ -114,14 +120,14 @@ export class ResourceActionGuard {
     return true;
   }
 
-  /** The unattached machine, if this action ends the card holder's own session on it; otherwise nothing. */
+  /** The unattached machine, if this action is about the card holder's own session on it; otherwise nothing. */
   private async machineOfOwnSession(
     resourceId: number,
     eventType: AttractapEventType,
     userId: number | null,
     elsewhere?: OwnSessionElsewhere | 'any',
   ): Promise<UsageSessionResource | undefined> {
-    if (!elsewhere || userId == null || eventType !== AttractapEventType.STOP_RESOURCE_USAGE_SESSION) return undefined;
+    if (!elsewhere || userId == null || !OWN_SESSION_EVENTS.has(eventType)) return undefined;
     if (!isDatabaseId(resourceId) || (elsewhere !== 'any' && !isDatabaseId(elsewhere.usageId))) return undefined;
     const own = (await this.resourceUsageService.getActiveSessionsForResource(resourceId)).filter(
       (session) => session.userId === userId,

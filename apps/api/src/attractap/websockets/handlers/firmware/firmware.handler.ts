@@ -6,12 +6,20 @@ import { AttractapFirmwareService } from '../../../firmware.service';
 import { MetricsService } from '../../../../metrics/metrics.service';
 import { AttractapFirmware } from '../../../dtos/firmware.dto';
 import { validateReaderUiCapabilities } from '../../../../resources/forms/reader-ui.validation';
+import { MAX_MESSAGE_BYTES } from '../../../security/session-framing';
 import { parseReportedBuild } from '../../../security/session-security-state';
 import { AttractapUiHandler } from '../ui/ui.handler';
 import { ConversionTransferService } from '../../../secure-conversion/conversion-transfer.service';
 import { SecuredReaderUpdates } from '../../../secure-conversion/secured-reader-updates';
 import { parseBleCapability } from '../ble/ble-wire';
+import { closeOtaFile } from '../../ota-file';
 import { AuthenticatedWebSocket, AttractapEvent, AttractapEventType } from '../../websocket.types';
+
+/**
+ * Largest firmware chunk one request gets. Readers with PSRAM ask for this much, one flash erase block
+ * (firmware/src/api/ota/ota_updater.hpp); the BLE bridge and firmware before 2.34.0 ask for 4 KiB.
+ */
+export const MAX_FIRMWARE_CHUNK_BYTES = MAX_MESSAGE_BYTES;
 
 @Injectable()
 export class AttractapFirmwareHandler {
@@ -67,8 +75,7 @@ export class AttractapFirmwareHandler {
         return;
       }
 
-      const maxChunk = 4096; // hard cap chunk size
-      const safeLen = Math.min(length, maxChunk, total - offset);
+      const safeLen = Math.min(length, MAX_FIRMWARE_CHUNK_BYTES, total - offset);
 
       // Lazily open file descriptor
       if (!socket.state.ota.fd) {
@@ -112,6 +119,7 @@ export class AttractapFirmwareHandler {
     socket.state.cardRelay = data.payload?.capabilities?.cardRelay === true;
     socket.state.sessionDuration = data.payload?.capabilities?.sessionDuration === true;
     socket.state.projectSwitch = data.payload?.capabilities?.projectSwitch === true;
+    socket.state.sessionEndFailure = data.payload?.capabilities?.sessionEndFailure === true;
     socket.state.sessionOverview = data.payload?.capabilities?.sessionOverview === true;
     socket.state.maintenance = data.payload?.capabilities?.maintenance === true;
     socket.state.documentation = data.payload?.capabilities?.documentation === true;
@@ -167,6 +175,7 @@ export class AttractapFirmwareHandler {
       reportedSecureVersion,
     );
     if (!offer) return false;
+    closeOtaFile(socket);
     socket.state.ota = { path: offer.image.path, size: offer.image.size } as AuthenticatedWebSocket['state']['ota'];
     await socket.sendMessage(
       new AttractapEvent(AttractapEventType.READER_FIRMWARE_UPDATE_REQUIRED, {
@@ -216,7 +225,8 @@ export class AttractapFirmwareHandler {
         return false;
       }
 
-      // Store OTA context for this socket
+      // Store OTA context for this socket; a new offer starts from the beginning
+      closeOtaFile(socket);
       socket.state.ota = { path: firmwarePath, size } as AuthenticatedWebSocket['state']['ota'];
 
       await socket.sendMessage(

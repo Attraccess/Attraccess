@@ -111,6 +111,11 @@ export function createFakeFlowTriggerStore(world: FakeFlowWorld) {
         .slice(0, limit),
     ),
     findInactivityTargets: jest.fn(async () => []),
+    findHeartbeatNodes: jest.fn(async () =>
+      byType(ResourceFlowNodeType.OUTPUT_RESOURCE_HEALTH_HEARTBEAT)
+        .filter(isEnabled)
+        .map((node) => ({ node, paused: node.flow?.paused ?? false })),
+    ),
     findTestTriggerNodes: jest.fn(async () => []),
     findResource: jest.fn(async (resourceId: number) => ({
       id: resourceId,

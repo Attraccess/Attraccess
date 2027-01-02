@@ -84,7 +84,8 @@
     "staleAfterMinutes": "Outdated after (minutes without a message)",
     "staleAfterMinutesHint": "Empty: the last value stays valid however long the device is silent.",
     "remove": "Remove state {{name}}",
-    "removeTitle": "Remove the state {{name}}?"
+    "removeTitle": "Remove the state {{name}}?",
+    "setBy": "Actions that set this state: {{actions}}. Before you save, choose another state in them, or remove this one there too."
   },
   "events": {
     "title": "Events",
@@ -155,6 +156,24 @@
     "no": "No",
     "remove": "Remove input {{name}}",
     "removeTitle": "Remove the input {{name}}?"
+  },
+  "sets": {
+    "title": "Sets state",
+    "intro": "For an action that leaves the device in a lasting state, such as on or off. After a power cut or a lost connection, Attraccess can then restore this state. Do not add a state for anything that must never happen by itself: opening, unlocking, a pulse, or a relay that switches itself off again, such as one for a door opener.",
+    "knownSwitch": "Attraccess recognises this action as on or off and restores that after an interruption, even if you enter nothing here. You can change this on the page of the device under “After an interruption”. If the device switches itself off again, such as a door opener, choose “Only switch off” or “Do nothing” there.",
+    "add": "Add state",
+    "state": "State",
+    "notReported": "A state the device does not report",
+    "ownKey": "Name of the state",
+    "ownKeyHint": "For example relay. Use the same name in every action that sets it.",
+    "becomes": "Becomes",
+    "on": "On",
+    "off": "Off",
+    "fixed": "Always the same value",
+    "fixedValue": "Value",
+    "fromInput": "What the input “{{name}}” says",
+    "inputMayBeEmpty": "This input does not have to be filled in. If a flow leaves it empty, nothing is remembered.",
+    "remove": "Remove {{name}} from what is set"
   },
   "choices": {
     "title": "Choices",

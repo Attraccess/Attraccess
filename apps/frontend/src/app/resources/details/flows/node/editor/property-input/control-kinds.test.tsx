@@ -6,6 +6,10 @@ import { useTranslationState } from '@attraccess/plugins-frontend-ui';
 import { PropertyInput, type Property } from './index';
 import { initializeValue, isValueValid } from './schema-values';
 
+vi.mock('../../../../../../../components/licenseRefusal/useModuleLicense', () => ({
+  useModuleLicense: () => ({ status: 'licensed', refusal: null }),
+}));
+
 vi.mock('@attraccess/react-query-client', () => ({
   useGetBillingConfiguration: () => ({ data: { minorUnit: 2 } }),
 }));

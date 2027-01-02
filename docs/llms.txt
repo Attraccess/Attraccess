@@ -17,7 +17,7 @@ The documentation pages are plain Markdown files. English pages live under https
 - [Mobile Usage (PWA)](https://docs.attraccess.com/en/end-user/mobile-pwa.md): How to put Attraccess on your phone's home screen, find your way around on a phone, and what happens when an update is ready.
 
 ## English: Getting Started
-- [Overview](https://docs.attraccess.com/en/getting-started/overview.md): What Attraccess can do for a workshop, lab or production site, which parts it consists of, and how licensing and activation work.
+- [Overview](https://docs.attraccess.com/en/getting-started/overview.md): What Attraccess can do for a workshop, lab or production site, which parts it consists of, and who may use it for free.
 - [System Requirements](https://docs.attraccess.com/en/getting-started/requirements.md): Lists the server, network, client and optional component requirements for running Attraccess as a Docker container.
 - [Quick Start](https://docs.attraccess.com/en/getting-started/quick-start.md): Step-by-step guide to get Attraccess running in minutes with Docker Compose and complete the first-time setup.
 
@@ -28,8 +28,8 @@ The documentation pages are plain Markdown files. English pages live under https
 - [Set up a balena device](https://docs.attraccess.com/en/installation/balena-setup.md): How to set up Attraccess on a balena device with only a domain and a backup target, find the passwords, choose DNS and certificate, replace a device, change the main secret and solve startup messages.
 - [Update a balena device](https://docs.attraccess.com/en/installation/balena-update.md): How to update an existing balena device to the version that creates its passwords itself - fresh backup first, two starts, which device and fleet variables to delete, and how to go back.
 - [Environment Variables](https://docs.attraccess.com/en/installation/environment-variables.md): Reference of all environment variables of Attraccess: database, storage, logs, sessions, plugins, license server, backups, Coolify and balena, and where moved settings are now.
-- [License server and telemetry](https://docs.attraccess.com/en/installation/license-server.md): How licenses reach Attraccess from the license server by themselves, exactly which data your installation sends, and how to switch it off.
-- [SSL Setup](https://docs.attraccess.com/en/installation/ssl-setup.md): How to give Attraccess an HTTPS address with Nginx Proxy Manager or Traefik, and how to use a self-signed certificate for tests.
+- [License server and telemetry](https://docs.attraccess.com/en/installation/license-server.md): What the connection to the license server is for, exactly which data your installation sends, and how to switch it off.
+- [SSL Setup](https://docs.attraccess.com/en/installation/ssl-setup.md): How to give Attraccess an HTTPS address with Nginx Proxy Manager or Traefik, how to use your own certificate, and a self-signed one for tests.
 - [Updating](https://docs.attraccess.com/en/installation/updating.md): How to update Attraccess with Docker, Portainer or Coolify, which environment variables to delete, and the special steps for 2.1 (flows) and for coming from 1.x (SQLite).
 - [Backup & Restore](https://docs.attraccess.com/en/installation/backup-restore.md): What a backup of Attraccess must contain, how to make and restore one with Docker Compose, Coolify and on balena, and what to keep besides it.
 
@@ -46,7 +46,7 @@ The documentation pages are plain Markdown files. English pages live under https
 - [Running It Reliably](https://docs.attraccess.com/en/best-practices/operation.md): Our advice for everyday operation: a plan for outages, backups, updates, roles, people who leave, and what to check every month and every year.
 
 ## English: User Management
-- [Overview](https://docs.attraccess.com/en/user-management/overview.md): Find, edit, disable and delete user accounts, set passwords, and what you may change on accounts with more permissions than yours.
+- [Overview](https://docs.attraccess.com/en/user-management/overview.md): The page of a user and the permission each task on it needs, disabling and deleting accounts, and what you may change on accounts with more permissions than yours.
 - [Creating Users](https://docs.attraccess.com/en/user-management/creating-users.md): The four ways to get an account (invitation, CSV import, self-registration, single sign-on), and what an account can do before its email address is confirmed.
 - [Roles and Permissions](https://docs.attraccess.com/en/user-management/permissions.md): How roles give permissions, the built-in roles, giving roles to users, creating your own roles, the full permission list, plugin permissions and roles from single sign-on.
 - [SSO Overview](https://docs.attraccess.com/en/user-management/sso-overview.md): How people sign in with their organization account through OIDC or SAML, how to map groups to roles, link existing accounts and sign out everywhere.
@@ -66,6 +66,7 @@ The documentation pages are plain Markdown files. English pages live under https
 - [Maintenance](https://docs.attraccess.com/en/resources/maintenance.md): Block a machine for maintenance, let people report problems, and set up schedules that start a maintenance by usage hours, sessions or time.
 - [Usage Tracking](https://docs.attraccess.com/en/resources/usage-tracking.md): How sessions work: start and end, automatic stop and extending, takeover, shared machines, projects, and who sees the usage history.
 - [CSV Export](https://docs.attraccess.com/en/resources/csv-export.md): Download usage, hours and payments as a CSV file: choose period and columns, save templates, and what the figures mean.
+- [Statistics](https://docs.attraccess.com/en/resources/statistics.md): Evaluate usage: your own figures with an anonymous comparison, and with permission those of all or selected members, filtered by resource and time range, and saved as views.
 
 ## English: Forms
 - [Overview](https://docs.attraccess.com/en/forms/overview.md): Forms ask people for information or a confirmation when they start or end a session, for one machine, a group or all machines.
@@ -117,8 +118,9 @@ The documentation pages are plain Markdown files. English pages live under https
 ## English: Devices
 - [All Devices](https://docs.attraccess.com/en/devices/overview.md): What a device is in Attraccess, which kind of device to choose, how to add, test and delete devices, the Devices tile of a resource and the permissions.
 - [HTTP Devices](https://docs.attraccess.com/en/devices/http-devices.md): How to add an HTTP device or web service: address and login, values read over HTTP, actions as HTTP requests, with worked examples and limits.
-- [MQTT Devices](https://docs.attraccess.com/en/devices/mqtt-devices.md): How to add an MQTT device: find it on your MQTT servers, start from a template (Tasmota, Zigbee2MQTT, ESPHome) or define its states, events and actions yourself.
+- [MQTT Devices](https://docs.attraccess.com/en/devices/mqtt-devices.md): How to add an MQTT device: find it on your MQTT servers, start from a template (Tasmota, ESPHome) or define its states, events and actions yourself.
 - [Companion PCs](https://docs.attraccess.com/en/devices/companion.md): Install the Companion app on Windows, macOS or Linux PCs so that Attraccess locks and unlocks them with a session, and use idle time, open programs and USB devices in flows.
+- [Companion for iPad](https://docs.attraccess.com/en/devices/companion-ipad.md): Build, sign and install the Companion app on a supervised iPad so that Attraccess locks and unlocks it with a session, and what happens when the app is closed at the end of a session.
 - [MQTT](https://docs.attraccess.com/en/devices/mqtt/overview.md): Explains MQTT in plain words, with the post office as a picture, and shows the way from an MQTT server to devices that flows use.
 - [MQTT Server Setup](https://docs.attraccess.com/en/devices/mqtt/server-setup.md): How to connect Attraccess to an MQTT server and test the connection, what its status means, and how to run Mosquitto or use RabbitMQ.
 - [MQTT Message Explorer](https://docs.attraccess.com/en/devices/mqtt/message-explorer.md): How to watch live MQTT messages and send test messages for any configured MQTT server, on the server page and in the flow editor, with the limits.
@@ -147,11 +149,11 @@ The documentation pages are plain Markdown files. English pages live under https
 
 ## English: WAGO
 - [Overview](https://docs.attraccess.com/en/plugins/wago/overview.md): The WAGO plugin connects WAGO CC100 controllers over MQTT to switch outputs, read inputs and Modbus meters and trigger flows; overview and prerequisites.
-- [Guided WAGO CC100 Commissioning](https://docs.attraccess.com/en/plugins/wago/cc100-commissioning.md): Guide to commission a WAGO CC100 controller in an on-premises, air-gapped installation, including MQTT claim and recovery.
+- [Guided WAGO CC100 Commissioning](https://docs.attraccess.com/en/plugins/wago/cc100-commissioning.md): How to set up a WAGO CC100 controller in Attraccess: find it on the network, confirm, wait, and what to do when the setup fails.
 - [WAGO CC100 Docker Runtime](https://docs.attraccess.com/en/plugins/wago/cc100-runtime.md): Configure the WAGO CC100 Docker runtime: terminals and live controls, MQTT server or SSH address changes, and deployment paths.
-- [WAGO Production Support](https://docs.attraccess.com/en/plugins/wago/production-support.md): States tested WAGO CC100 compatibility, broker settings, enforced and measured limits, runbooks and what is not promised.
+- [WAGO Production Support](https://docs.attraccess.com/en/plugins/wago/production-support.md): States WAGO CC100 compatibility, broker settings, enforced limits, runbooks and what is not promised.
 - [WAGO Recovery Runbooks](https://docs.attraccess.com/en/plugins/wago/recovery-runbooks.md): Six runbooks for operating the WAGO CC100 integration, such as credential compromise, broker outage and controller replacement.
-- [WAGO Threat Model and Pen-Test Brief](https://docs.attraccess.com/en/plugins/wago/threat-model.md): Threat model and pen-test brief for the WAGO CC100 integration, covering actors, trust boundaries and attack surfaces.
+- [WAGO Threat Model](https://docs.attraccess.com/en/plugins/wago/threat-model.md): Threat model for the WAGO CC100 integration, covering actors, trust boundaries and attack surfaces.
 - [WAGO Safety Boundary](https://docs.attraccess.com/en/plugins/wago/safety-boundary.md): States that the WAGO integration is for operational control, not a safety function, with a wording checklist for reviewers.
 
 ## English: Matter
@@ -165,14 +167,17 @@ The documentation pages are plain Markdown files. English pages live under https
 - [Adding, Sharing and Removing Devices](https://docs.attraccess.com/en/plugins/matter/commissioning.md): Step by step: add a Matter device with its setup code over the network or Bluetooth, share it with another app such as Apple Home, or remove it.
 - [Backup and Restore](https://docs.attraccess.com/en/plugins/matter/backup-restore.md): Your normal Attraccess backup already contains Matter. Which key you need to restore it, and what to do with devices after restoring an older backup.
 - [Permissions](https://docs.attraccess.com/en/plugins/matter/permissions.md): Which permission lets people see, add, manage and switch Matter devices, which roles have them, and why Update Resources also opens doors.
+- [Overview](https://docs.attraccess.com/en/plugins/printers/overview.md): Connect Bambu Lab, Prusa, OctoPrint and Klipper printers: live progress, pause and cancel, filament and heating, own files, print history, material billing, flows and the reader.
+- [Set Up the Slicer](https://docs.attraccess.com/en/plugins/printers/slicer.md): Add the optional OrcaSlicer sidecar so members can slice models for the workshop's 3D printers in Attraccess, on Docker Compose, Coolify or another computer.
 
 ## English: Plugins
 - [RabbitMQ](https://docs.attraccess.com/en/plugins/rabbitmq/overview.md): Watch and manage a RabbitMQ broker on the page of its MQTT server in Attraccess: status, users, connections and statistics, with the permissions and limits.
 - [Shelly](https://docs.attraccess.com/en/plugins/shelly/overview.md): Add Shelly plugs, switches, lights, covers and meters over the network or Bluetooth, use them in flows, bill from their energy counter and manage passwords, firmware and MQTT.
 - [Status Wall](https://docs.attraccess.com/en/plugins/status-wall/overview.md): The Status Wall plugin shows on a big screen which machines are ready, in use or under maintenance, live and without signing in.
+- [Zigbee2MQTT](https://docs.attraccess.com/en/plugins/zigbee2mqtt/overview.md): Connect Zigbee2MQTT to Attraccess: pair Zigbee devices, rename, switch and remove them, use them in flows, update their firmware and move a Gen4 Shelly to Zigbee.
 
 ## English: System Settings
-- [Overview](https://docs.attraccess.com/en/settings/overview.md): Administrator overview of the Settings page: where each setting is, application settings, license keys, and who can see machines and their use.
+- [Overview](https://docs.attraccess.com/en/settings/overview.md): Administrator overview of the Settings page: where each setting is, application settings, license, and who can see machines and their use.
 - [Security](https://docs.attraccess.com/en/settings/security.md): Who may sign in and register, two-factor and password rules, sign-in throttling, network restriction, the main secret, trusted proxies, approved websites and fail2ban.
 - [Audit log](https://docs.attraccess.com/en/settings/audit-log.md): How to find out who changed what and when in Attraccess, how to export events, what is recorded, and how to set recording and retention.
 - [System alerts](https://docs.attraccess.com/en/settings/system-alerts.md): How Attraccess tells the people who can fix it about lasting SSO, email and MQTT failures, and how the notification centre keeps every notification.
@@ -233,7 +238,7 @@ The documentation pages are plain Markdown files. English pages live under https
 - [Mobile Nutzung (PWA)](https://docs.attraccess.com/de/end-user/mobile-pwa.md): Wie Sie Attraccess auf den Startbildschirm Ihres Smartphones legen, sich dort zurechtfinden und was bei einem Update passiert.
 
 ## Deutsch: Erste Schritte
-- [Überblick](https://docs.attraccess.com/de/getting-started/overview.md): Was Attraccess für Werkstatt, Labor oder Produktion leistet, aus welchen Teilen es besteht und wie Lizenzierung und Aktivierung funktionieren.
+- [Überblick](https://docs.attraccess.com/de/getting-started/overview.md): Was Attraccess für Werkstatt, Labor oder Produktion leistet, aus welchen Teilen es besteht und wer es kostenlos nutzen darf.
 - [Systemanforderungen](https://docs.attraccess.com/de/getting-started/requirements.md): Listet die Anforderungen an Server, Netzwerk, Clients und optionale Komponenten für den Betrieb von Attraccess als Docker-Container auf.
 - [Schnellstart](https://docs.attraccess.com/de/getting-started/quick-start.md): Schritt-für-Schritt-Anleitung, um Attraccess mit Docker Compose in wenigen Minuten zu starten und die Ersteinrichtung abzuschließen.
 
@@ -244,8 +249,8 @@ The documentation pages are plain Markdown files. English pages live under https
 - [balena-Gerät einrichten](https://docs.attraccess.com/de/installation/balena-setup.md): So richten Sie Attraccess auf einem balena-Gerät ein: Variablen, Passwörter, DNS und Zertifikat, Gerät ersetzen, Hauptgeheimnis ändern und Startmeldungen beheben.
 - [balena-Gerät aktualisieren](https://docs.attraccess.com/de/installation/balena-update.md): So aktualisieren Sie ein bestehendes balena-Gerät, das seine Passwörter danach selbst erzeugt: Backup, zwei Starts, zu löschende Variablen und der Weg zurück.
 - [Umgebungsvariablen](https://docs.attraccess.com/de/installation/environment-variables.md): Alle Umgebungsvariablen von Attraccess: Datenbank, Speicher, Protokolle, Sitzungen, Plugins, Lizenzserver, Backups, Coolify und balena, und wo umgezogene Einstellungen jetzt stehen.
-- [Lizenzserver und Telemetrie](https://docs.attraccess.com/de/installation/license-server.md): Wie Lizenzen von selbst vom Lizenzserver zu Attraccess kommen, welche Daten Ihre Installation genau sendet und wie Sie das abschalten.
-- [SSL einrichten](https://docs.attraccess.com/de/installation/ssl-setup.md): Wie Sie Attraccess mit dem Nginx Proxy Manager oder Traefik eine HTTPS-Adresse geben und für Tests ein selbst-signiertes Zertifikat nutzen.
+- [Lizenzserver und Telemetrie](https://docs.attraccess.com/de/installation/license-server.md): Wozu die Verbindung zum Lizenzserver dient, welche Daten Ihre Installation genau sendet und wie Sie das abschalten.
+- [SSL einrichten](https://docs.attraccess.com/de/installation/ssl-setup.md): Wie Sie Attraccess mit dem Nginx Proxy Manager oder Traefik eine HTTPS-Adresse geben, Ihr eigenes Zertifikat nutzen und für Tests ein selbst-signiertes.
 - [Aktualisierung](https://docs.attraccess.com/de/installation/updating.md): Attraccess mit Docker, Portainer oder Coolify aktualisieren, welche Umgebungsvariablen Sie löschen und die besonderen Schritte für 2.1 (Flows) und den Umstieg von 1.x (SQLite).
 - [Backup & Wiederherstellung](https://docs.attraccess.com/de/installation/backup-restore.md): Was ein Backup von Attraccess enthalten muss, wie Sie es mit Docker Compose, Coolify und auf balena erstellen und wiederherstellen und was Sie zusätzlich aufbewahren.
 
@@ -262,7 +267,7 @@ The documentation pages are plain Markdown files. English pages live under https
 - [Zuverlässig betreiben](https://docs.attraccess.com/de/best-practices/operation.md): Unser Rat für den Alltag: ein Plan für Ausfälle, Backups, Updates, Rollen, Personen, die gehen, und was Sie jeden Monat und jedes Jahr prüfen sollten.
 
 ## Deutsch: Benutzerverwaltung
-- [Überblick](https://docs.attraccess.com/de/user-management/overview.md): Benutzerkonten finden, bearbeiten, deaktivieren und löschen, Passwörter setzen und was Sie bei Konten mit mehr Berechtigungen als Ihren ändern dürfen.
+- [Überblick](https://docs.attraccess.com/de/user-management/overview.md): Die Seite eines Benutzers und welche Berechtigung jede Aufgabe dort braucht, Konten deaktivieren und löschen und was Sie bei Konten mit mehr Berechtigungen als Ihren ändern dürfen.
 - [Benutzer anlegen](https://docs.attraccess.com/de/user-management/creating-users.md): Die vier Wege zu einem Konto (Einladung, CSV-Import, Selbstregistrierung, Single Sign-on) und was ein Konto kann, bevor seine E-Mail-Adresse bestätigt ist.
 - [Rollen und Berechtigungen](https://docs.attraccess.com/de/user-management/permissions.md): Wie Rollen Berechtigungen geben, die mitgelieferten Rollen, Rollen vergeben und selbst erstellen, alle Berechtigungen, Plugin-Berechtigungen und Rollen aus Single Sign-on.
 - [SSO Überblick](https://docs.attraccess.com/de/user-management/sso-overview.md): Wie sich Personen per OIDC oder SAML mit dem Konto ihrer Organisation anmelden, Gruppen zu Rollen werden, bestehende Konten verknüpft und alle abgemeldet werden.
@@ -282,6 +287,7 @@ The documentation pages are plain Markdown files. English pages live under https
 - [Wartung](https://docs.attraccess.com/de/resources/maintenance.md): Maschinen für die Wartung sperren, Probleme melden lassen und Zeitpläne anlegen, die nach Nutzungsstunden, Sitzungen oder Zeit eine Wartung starten.
 - [Nutzungsverfolgung](https://docs.attraccess.com/de/resources/usage-tracking.md): Wie Sitzungen funktionieren: Start und Ende, automatisches Stoppen und Verlängern, Übernahme, gemeinsame Maschinen, Projekte und Nutzungshistorie.
 - [CSV-Export](https://docs.attraccess.com/de/resources/csv-export.md): Nutzung, Stunden und Zahlungen als CSV-Datei herunterladen: Zeitraum und Spalten wählen, Vorlagen speichern und die Zahlen verstehen.
+- [Statistik](https://docs.attraccess.com/de/resources/statistics.md): Nutzung auswerten: die eigenen Zahlen mit anonymem Vergleich, und mit Berechtigung die aller oder ausgewählter Mitglieder, gefiltert nach Ressource und Zeitraum, und als Ansichten gespeichert.
 
 ## Deutsch: Formulare
 - [Überblick](https://docs.attraccess.com/de/forms/overview.md): Formulare fragen beim Start oder Ende einer Sitzung nach Angaben oder einer Bestätigung, für eine Maschine, eine Gruppe oder alle Maschinen.
@@ -333,8 +339,9 @@ The documentation pages are plain Markdown files. English pages live under https
 ## Deutsch: Geräte
 - [Alle Geräte](https://docs.attraccess.com/de/devices/overview.md): Was ein Gerät in Attraccess ist, welche Geräteart passt, wie Sie Geräte hinzufügen, testen und löschen, die Kachel „Geräte“ einer Ressource und die Berechtigungen.
 - [HTTP-Geräte](https://docs.attraccess.com/de/devices/http-devices.md): So fügen Sie ein HTTP-Gerät oder einen Webdienst hinzu: Adresse und Anmeldung, über HTTP gelesene Werte, Aktionen als HTTP-Anfragen, mit Beispielen und Grenzen.
-- [MQTT-Geräte](https://docs.attraccess.com/de/devices/mqtt-devices.md): So fügen Sie ein MQTT-Gerät hinzu: auf Ihren MQTT-Servern finden, mit einer Vorlage (Tasmota, Zigbee2MQTT, ESPHome) anfangen oder Zustände, Ereignisse und Aktionen selbst festlegen.
+- [MQTT-Geräte](https://docs.attraccess.com/de/devices/mqtt-devices.md): So fügen Sie ein MQTT-Gerät hinzu: auf Ihren MQTT-Servern finden, mit einer Vorlage (Tasmota, ESPHome) anfangen oder Zustände, Ereignisse und Aktionen selbst festlegen.
 - [Companion-PCs](https://docs.attraccess.com/de/devices/companion.md): Die Companion-App auf PCs mit Windows, macOS oder Linux installieren, damit Attraccess sie mit einer Sitzung sperrt und entsperrt, und Untätigkeit, Programme und USB-Geräte in Flows nutzen.
+- [Companion für iPad](https://docs.attraccess.com/de/devices/companion-ipad.md): Die Companion-App bauen, signieren und auf einem betreuten iPad installieren, damit Attraccess es mit einer Sitzung sperrt und entsperrt, und was am Sitzungsende bei geschlossener App geschieht.
 - [MQTT](https://docs.attraccess.com/de/mqtt/overview.md): Erklärt MQTT in einfachen Worten am Bild eines Postamts und zeigt den Weg vom MQTT-Server zu Geräten, die Flows verwenden.
 - [MQTT-Server einrichten](https://docs.attraccess.com/de/mqtt/server-setup.md): So verbinden Sie Attraccess mit einem MQTT-Server und testen die Verbindung, was der Status bedeutet und wie Sie Mosquitto betreiben oder RabbitMQ nutzen.
 - [MQTT-Nachrichten-Explorer](https://docs.attraccess.com/de/mqtt/message-explorer.md): Wie Sie MQTT-Nachrichten live ansehen und Testnachrichten für jeden eingerichteten MQTT-Server senden, auf der Serverseite und im Flow-Editor, mit den Grenzen.
@@ -363,11 +370,11 @@ The documentation pages are plain Markdown files. English pages live under https
 
 ## Deutsch: WAGO
 - [Überblick](https://docs.attraccess.com/de/plugins/wago/overview.md): Das Plugin WAGO verbindet WAGO-CC100-Controller über MQTT, um Ausgänge zu schalten, Eingänge und Modbus-Zähler zu lesen und Flows auszulösen; Überblick und Voraussetzungen.
-- [Geführte WAGO-CC100-Inbetriebnahme](https://docs.attraccess.com/de/plugins/wago/cc100-commissioning.md): Anleitung zur Inbetriebnahme eines WAGO-CC100-Controllers in einer lokalen, vom Internet getrennten Installation, einschließlich MQTT-Claim und Wiederherstellung.
+- [Geführte WAGO-CC100-Inbetriebnahme](https://docs.attraccess.com/de/plugins/wago/cc100-commissioning.md): So richten Sie eine WAGO-CC100-Steuerung in Attraccess ein: im Netzwerk finden, bestätigen, warten und was bei einem Fehlschlag zu tun ist.
 - [WAGO-CC100-Docker-Laufzeit](https://docs.attraccess.com/de/plugins/wago/cc100-runtime.md): WAGO-CC100-Docker-Laufzeitumgebung konfigurieren: Klemmen und Live-Steuerung, Wechsel von MQTT-Server oder SSH-Adresse sowie Bereitstellungswege.
-- [WAGO-Produktivbetrieb und Kompatibilität](https://docs.attraccess.com/de/plugins/wago/production-support.md): Nennt die getestete WAGO-CC100-Kompatibilität, Broker-Einstellungen, erzwungene und gemessene Grenzen, Runbooks und was nicht zugesagt wird.
+- [WAGO-Produktivbetrieb und Kompatibilität](https://docs.attraccess.com/de/plugins/wago/production-support.md): Nennt die WAGO-CC100-Kompatibilität, Broker-Einstellungen, erzwungene Grenzen, Runbooks und was nicht zugesagt wird.
 - [WAGO-Wiederherstellungs-Runbooks](https://docs.attraccess.com/de/plugins/wago/recovery-runbooks.md): Sechs Runbooks für den Betrieb der WAGO-CC100-Integration, etwa bei Zugangsdaten-Kompromittierung, Broker-Ausfall und Controller-Austausch.
-- [WAGO-Bedrohungsmodell und Pen-Test-Briefing](https://docs.attraccess.com/de/plugins/wago/threat-model.md): Bedrohungsmodell und Pen-Test-Briefing für die WAGO-CC100-Integration mit Akteuren, Vertrauensgrenzen und Angriffsflächen.
+- [WAGO-Bedrohungsmodell](https://docs.attraccess.com/de/plugins/wago/threat-model.md): Bedrohungsmodell für die WAGO-CC100-Integration mit Akteuren, Vertrauensgrenzen und Angriffsflächen.
 - [WAGO-Sicherheitsgrenze](https://docs.attraccess.com/de/plugins/wago/safety-boundary.md): Legt fest, dass die WAGO-Integration der betrieblichen Steuerung und keiner Sicherheitsfunktion dient, mit einer Formulierungs-Checkliste für Prüfer.
 
 ## Deutsch: Matter
@@ -381,14 +388,17 @@ The documentation pages are plain Markdown files. English pages live under https
 - [Geräte hinzufügen, teilen und entfernen](https://docs.attraccess.com/de/plugins/matter/commissioning.md): Schritt für Schritt: ein Matter-Gerät mit seinem Code über Netzwerk oder Bluetooth hinzufügen, mit Apps wie Apple Home teilen oder entfernen.
 - [Backup und Wiederherstellung](https://docs.attraccess.com/de/plugins/matter/backup-restore.md): Ihr normales Attraccess-Backup enthält Matter schon. Welchen Schlüssel Sie zum Wiederherstellen brauchen und was nach einem älteren Backup mit den Geräten zu tun ist.
 - [Berechtigungen](https://docs.attraccess.com/de/plugins/matter/permissions.md): Welche Berechtigung zum Ansehen, Hinzufügen, Verwalten und Schalten von Matter-Geräten nötig ist, welche Rollen sie haben und warum Ressourcen bearbeiten auch Türen öffnet.
+- [Überblick](https://docs.attraccess.com/de/plugins/printers/overview.md): Bambu-Lab-, Prusa-, OctoPrint- und Klipper-Drucker anbinden: Fortschritt, Pausieren und Abbrechen, Filament und Heizen, eigene Dateien, Druckverlauf, Materialabrechnung, Flows und Lesegerät.
+- [Den Slicer einrichten](https://docs.attraccess.com/de/plugins/printers/slicer.md): Den optionalen OrcaSlicer-Sidecar ergänzen, damit Mitglieder Modelle für die 3D-Drucker der Werkstatt in Attraccess slicen, mit Docker Compose, Coolify oder auf einem anderen Rechner.
 
 ## Deutsch: Plugins
 - [RabbitMQ](https://docs.attraccess.com/de/plugins/rabbitmq/overview.md): Einen RabbitMQ-Broker auf der Seite seines MQTT-Servers in Attraccess beobachten und verwalten: Status, Benutzer, Verbindungen und Statistiken, mit Berechtigungen und Grenzen.
 - [Shelly](https://docs.attraccess.com/de/plugins/shelly/overview.md): Shelly-Steckdosen, Schalter, Lichter, Rollläden und Zähler über Netzwerk oder Bluetooth hinzufügen, in Flows verwenden, danach abrechnen und Passwörter, Firmware und MQTT pflegen.
 - [Status Wall](https://docs.attraccess.com/de/plugins/status-wall/overview.md): Das Statuswand-Plugin zeigt auf einem großen Bildschirm live und ohne Anmeldung, welche Maschinen frei, in Benutzung oder in Wartung sind.
+- [Zigbee2MQTT](https://docs.attraccess.com/de/plugins/zigbee2mqtt/overview.md): Zigbee2MQTT mit Attraccess verbinden: Zigbee-Geräte koppeln, umbenennen, schalten und entfernen, in Flows nutzen, ihre Firmware aktualisieren und einen Gen4-Shelly auf Zigbee umstellen.
 
 ## Deutsch: Systemeinstellungen
-- [Überblick](https://docs.attraccess.com/de/settings/overview.md): Übersicht der Einstellungen für Administratoren: wo welche Einstellung steht, Anwendungseinstellungen, Lizenzschlüssel und wer Maschinen und ihre Nutzung sieht.
+- [Überblick](https://docs.attraccess.com/de/settings/overview.md): Übersicht der Einstellungen für Administratoren: wo welche Einstellung steht, Anwendungseinstellungen, Lizenz und wer Maschinen und ihre Nutzung sieht.
 - [Sicherheit](https://docs.attraccess.com/de/settings/security.md): Wer sich anmelden und registrieren darf, Zwei-Faktor- und Passwortregeln, Anmeldedrosselung, Netzwerkbeschränkung, das Hauptgeheimnis, vertrauenswürdige Proxys, zugelassene Websites und fail2ban.
 - [Audit-Protokoll](https://docs.attraccess.com/de/settings/audit-log.md): Wie Sie herausfinden, wer in Attraccess wann was geändert hat, Ereignisse exportieren, was protokolliert wird und wie Sie Aufzeichnung und Aufbewahrung einstellen.
 - [Systemwarnungen](https://docs.attraccess.com/de/settings/system-alerts.md): Wie Attraccess die Personen, die es beheben können, über dauerhafte SSO-, E-Mail- und MQTT-Fehler informiert und wie die Benachrichtigungszentrale jede Benachrichtigung aufbewahrt.

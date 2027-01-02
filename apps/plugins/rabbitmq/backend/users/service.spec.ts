@@ -63,6 +63,45 @@ describe('RabbitMQ user management', () => {
       hashing_algorithm: 'rabbit_password_hashing_sha256',
     });
   });
+  // RabbitMQ 4 leaves the hash out of GET /users/:name.
+  it('keeps the password of a broker that only exports the hash with its definitions', async () => {
+    request.mockResolvedValueOnce({ name: 'device', tags: [], has_password: true }).mockResolvedValueOnce({
+      users: [
+        { name: 'other', password_hash: 'not-this-one' },
+        { name: 'device', password_hash: 'stored-hash', hashing_algorithm: 'rabbit_password_hashing_sha256' },
+      ],
+    });
+    await service.upsertUser(2, 'device', { tags: ['management'] });
+    expect(request).toHaveBeenNthCalledWith(2, { ...config, managementPort: null }, 'GET', '/definitions');
+    expect(request).toHaveBeenLastCalledWith({ ...config, managementPort: null }, 'PUT', '/users/device', {
+      tags: 'management',
+      password_hash: 'stored-hash',
+      hashing_algorithm: 'rabbit_password_hashing_sha256',
+    });
+  });
+  it('keeps a user without a password without one', async () => {
+    request.mockResolvedValueOnce({ name: 'device', tags: [], password_hash: '' });
+    await service.upsertUser(2, 'device', { tags: [] });
+    expect(request).toHaveBeenLastCalledWith(expect.anything(), 'PUT', '/users/device', {
+      tags: '',
+      password_hash: '',
+    });
+  });
+  it.each<[string, () => Promise<unknown>]>([
+    ['without the user', async () => ({ users: [] })],
+    ['with a null hash', async () => ({ users: [{ name: 'device', password_hash: null }] })],
+    ['without content', async () => undefined],
+    ['that does not exist', async () => Promise.reject(new HttpException('missing', 404))],
+  ])('writes nothing when the broker answers with an export %s', async (_case, definitions) => {
+    request
+      .mockResolvedValueOnce({ name: 'device', tags: [], password_hash: null })
+      .mockImplementationOnce(definitions);
+    await expect(service.upsertUser(2, 'device', { tags: [] })).rejects.toMatchObject({
+      message: expect.stringContaining('Enter a new password'),
+      status: 502,
+    });
+    expect(request).not.toHaveBeenCalledWith(expect.anything(), 'PUT', expect.anything(), expect.anything());
+  });
   it('requires a password for new users and does not write a partial account', async () => {
     request.mockRejectedValueOnce(new HttpException('missing', 404));
     await expect(service.upsertUser(2, 'device', {})).rejects.toThrow('Password is required');

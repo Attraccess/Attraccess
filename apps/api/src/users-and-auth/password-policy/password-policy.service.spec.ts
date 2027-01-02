@@ -171,22 +171,6 @@ describe('PasswordPolicyService', () => {
       expect(fixture.credentials.findLocalPasswordHash).not.toHaveBeenCalled();
       expect(fixture.store.recentHistoryHashes).not.toHaveBeenCalled();
     });
-
-    it('archiveCurrentPasswordToHistory saves the current hash and prunes', async () => {
-      const currentHash = await bcrypt.hash(currentPassword, 4);
-      fixture.state.policy = fixture.buildRow({ historySize: 2 });
-      fixture.credentials.findLocalPasswordHash.mockResolvedValue(currentHash);
-
-      await fixture.service.archiveCurrentPasswordToHistory(11);
-      expect(fixture.store.recordHistory).toHaveBeenCalledWith(11, currentHash, 2);
-    });
-
-    it('archiveCurrentPasswordToHistory is a no-op when historySize is 0', async () => {
-      fixture.state.policy = fixture.buildRow({ historySize: 0 });
-      fixture.credentials.findLocalPasswordHash.mockResolvedValue('some-hash');
-      await fixture.service.archiveCurrentPasswordToHistory(11);
-      expect(fixture.store.recordHistory).not.toHaveBeenCalled();
-    });
   });
 
   describe('role overrides', () => {
@@ -331,7 +315,7 @@ describe('PasswordPolicyService', () => {
 
     it('runs the change, the validation and the audit row in one unit of work', async () => {
       await fixture.service.updatePolicy({ minLength: 14 }, fixture.audit);
-      expect(fixture.store.findPolicy).toHaveBeenCalledWith(fixture.scope);
+      expect(fixture.store.lockPolicy).toHaveBeenCalledWith(fixture.scope);
       expect(fixture.store.savePolicy).toHaveBeenCalledWith({ minLength: 14 }, fixture.scope);
       expect(fixture.store.listOverrides).toHaveBeenCalledWith(fixture.scope);
     });

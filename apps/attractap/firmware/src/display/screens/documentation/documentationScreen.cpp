@@ -184,7 +184,7 @@ void DocumentationScreen::buildPage()
     if (pageView.pageCount > 1) buildBottomRow();
     lv_obj_update_layout(screen);
 
-    pictures.begin(scroller, actions.onPhone);
+    pictures.begin(scroller);
     blocks.build(scroller, pageView.reply->payload["blocks"].as<JsonArrayConst>(), pictures, actions.onLink);
     if (last && pageView.truncated)
     {

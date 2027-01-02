@@ -52,6 +52,8 @@ export function toBillingTransactionDto(
     initiator: toUserSummaryRelation(detail.initiator),
     resourceUsage: detail.resourceUsage,
     refundOf: detail.refundOf ? toBillingTransactionDto(detail.refundOf) : detail.refundOf,
+    // Only the single-transaction response computes it; everywhere else the key stays absent.
+    ...(detail.refundableAmount !== undefined && { refundableAmount: detail.refundableAmount }),
   };
 }
 

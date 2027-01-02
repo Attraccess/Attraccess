@@ -133,10 +133,6 @@
     "historySize": {
       "label": "Größe der Passwort-Historie",
       "description": "Wiederverwendung der letzten N Passwörter blockieren. 0 deaktiviert die Historie."
-    },
-    "rotationDays": {
-      "label": "Erzwungene Rotation (Tage)",
-      "description": "Passwortwechsel nach N Tagen erzwingen. 0 deaktiviert die Rotation."
     }
   },
   "preview": {
@@ -211,6 +207,7 @@
   },
   "errorToast": {
     "title": "Passwortrichtlinie konnte nicht gespeichert werden",
-    "description": "Bitte Werte prüfen und erneut versuchen."
+    "description": "Bitte Werte prüfen und erneut versuchen.",
+    "lengthConflict": "Die Mindestlänge wäre größer als die maximale Länge, in den globalen Regeln oder zusammen mit einer rollenspezifischen Übersteuerung. Bitte ändern Sie einen der beiden Werte."
   }
 }

@@ -3,6 +3,7 @@ import React from 'react';
 import { act, render, screen, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { CsvInvite } from './index';
+import { COLUMN_FIELD_NAME_KEYS } from './csvColumnChoices';
 import { CSV_ROW_ERROR_REASON_KEYS, type CsvRowError, getCsvRowErrorReasonKey } from './csvRowErrors';
 import en from './en.json';
 import de from './de.json';
@@ -82,7 +83,7 @@ describe('CsvInvite', () => {
       .map((row) => Array.from(row.querySelectorAll('td, th'), (cell) => cell.textContent));
 
     expect(rows).toEqual([
-      ['#0', 'email', en.errors.reasons.COLUMN_MISSING, '-'],
+      [en.errors.wholeFile, 'email', en.errors.reasons.COLUMN_MISSING, '-'],
       ['#2', en.inputs.fieldMapping.email, en.errors.reasons.DUPLICATE_IN_DB, 'a@example.com'],
       ['#3', 'Mail Column', 'SOMETHING_NEW', 'b'],
       ['#4', en.inputs.fieldMapping.username, en.errors.reasons.INVALID_USERNAME_FORMAT, 'bad name!'],
@@ -93,18 +94,19 @@ describe('CsvInvite', () => {
   it.each([
     ['English', en],
     ['German', de],
-  ])('provides %s translations for every CSV row error reason', (_locale, translations) => {
+  ])('provides %s translations for every CSV row error reason and field name', (_locale, translations) => {
     const missingColumn: CsvRowError = { row: 0, field: 'email', message: 'REQUIRED' };
     const keys = [
       ...Object.keys(CSV_ROW_ERROR_REASON_KEYS).map((message) => getCsvRowErrorReasonKey({ row: 1, message })),
       getCsvRowErrorReasonKey(missingColumn),
-      'inputs.fieldMapping.email',
-      'inputs.fieldMapping.username',
-      'errors.fields.firstName',
-      'errors.fields.lastName',
+      ...Object.values(COLUMN_FIELD_NAME_KEYS),
     ];
 
     keys.forEach((key) => expect(translate(translations, key as string), key).toBeTruthy());
+  });
+
+  it('names the fields in the missing column warning in both languages', () => {
+    for (const translations of [en, de]) expect(translations.missingColumns).toContain('{{fields}}');
   });
 
   it('keeps the English and German CSV row error reasons in parity', () => {

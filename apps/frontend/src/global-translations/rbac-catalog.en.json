@@ -7,31 +7,62 @@
   },
   "permissions": {
     "resources": {
-      "read": { "label": "Read Resources", "description": "Allows reading resource information" },
-      "create": { "label": "Create Resources", "description": "Allows creating new resources" },
-      "update": { "label": "Update Resources", "description": "Allows updating existing resources" },
-      "delete": { "label": "Delete Resources", "description": "Allows deleting resources" },
+      "read": {
+        "label": "Read Resources",
+        "description": "Allows reading resource information"
+      },
+      "create": {
+        "label": "Create Resources",
+        "description": "Allows creating new resources"
+      },
+      "update": {
+        "label": "Update Resources",
+        "description": "Allows updating existing resources"
+      },
+      "delete": {
+        "label": "Delete Resources",
+        "description": "Allows deleting resources"
+      },
       "access": {
-        "manage": { "label": "Manage Resource Access", "description": "Allows managing who can access resources" }
+        "manage": {
+          "label": "Manage Resource Access",
+          "description": "Allows managing who can access resources"
+        }
       },
       "maintenance": {
         "manage": {
           "label": "Manage Resource Maintenance",
           "description": "Allows managing resource maintenance schedules and requests"
+        },
+        "healthOnly": {
+          "label": "Manage resource health",
+          "description": "Mark resources healthy and use them while they are out of order."
         }
       },
       "reports": {
         "export": {
           "label": "Export Resource Reports",
-          "description": "Opens the CSV export area: resource usage and hours reports; with billing.read and the billing license module also the billing transactions export (including user emails)"
+          "description": "Shows the statistics of all members and opens the CSV export area: resource usage and hours reports"
         }
       }
     },
     "users": {
-      "read": { "label": "Read Users", "description": "Allows reading user information" },
-      "create": { "label": "Create Users", "description": "Allows creating new users" },
-      "update": { "label": "Update Users", "description": "Allows updating existing users" },
-      "delete": { "label": "Delete Users", "description": "Allows deleting users" },
+      "read": {
+        "label": "Read Users",
+        "description": "Allows reading user information"
+      },
+      "create": {
+        "label": "Create Users",
+        "description": "Allows creating new users"
+      },
+      "update": {
+        "label": "Update Users",
+        "description": "Allows updating existing users"
+      },
+      "delete": {
+        "label": "Delete Users",
+        "description": "Allows deleting users"
+      },
       "rfid-cards": {
         "manage": {
           "label": "Manage User RFID Cards",
@@ -45,22 +76,48 @@
         }
       },
       "roles": {
-        "manage": { "label": "Manage User Roles", "description": "Allows assigning and revoking roles for users" }
+        "manage": {
+          "label": "Manage User Roles",
+          "description": "Allows assigning and revoking roles for users"
+        }
+      },
+      "api-tokens": {
+        "manage": {
+          "label": "Manage API Tokens",
+          "description": "Allows creating, viewing, updating, and revoking personal API tokens"
+        }
       }
     },
     "system": {
       "settings": {
-        "manage": { "label": "Manage System Settings", "description": "Allows changing system configuration" }
+        "manage": {
+          "label": "Manage System Settings",
+          "description": "Allows changing system configuration"
+        }
       },
-      "sso": { "manage": { "label": "Manage SSO", "description": "Allows managing SSO provider configuration" } },
+      "sso": {
+        "manage": {
+          "label": "Manage SSO",
+          "description": "Allows managing SSO provider configuration"
+        }
+      },
       "plugins": {
-        "manage": { "label": "Manage Plugins", "description": "Allows installing and configuring plugins" }
+        "manage": {
+          "label": "Manage Plugins",
+          "description": "Allows installing and configuring plugins"
+        }
+      },
+      "audit": {
+        "read": {
+          "label": "Read audit log",
+          "description": "Read retained administration audit events"
+        }
       }
     },
     "billing": {
       "read": {
         "label": "Read Billing",
-        "description": "Allows reading billing information and transactions"
+        "description": "Allows reading billing information and transactions; together with Export Resource Reports also the billing transactions export (including user emails)"
       },
       "manage": {
         "label": "Manage Billing",

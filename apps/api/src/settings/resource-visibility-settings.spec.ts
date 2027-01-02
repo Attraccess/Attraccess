@@ -4,6 +4,7 @@ import { Test } from '@nestjs/testing';
 import supertest from 'supertest';
 import { DualAuthGuard } from '@attraccess/plugins-backend-sdk';
 import { SettingsController } from './settings.controller';
+import { FirstTimeSetupMailService } from './first-time-setup-mail.service';
 import { SettingsAdministrationService } from './settings-administration.service';
 import { SettingsService } from './settings.service';
 import { RESOURCES_KEYS, RESOURCES_PARENT } from './constants';
@@ -53,6 +54,7 @@ describe('resource activity visibility setting (ATT-1149)', () => {
         providers: [
           { provide: SettingsService, useValue: settingsService },
           SettingsAdministrationService,
+          { provide: FirstTimeSetupMailService, useValue: {} },
           { provide: AUDIT_RECORDER, useValue: audit },
         ],
       })
@@ -147,6 +149,7 @@ describe('resource activity visibility setting (ATT-1149)', () => {
         providers: [
           { provide: SettingsService, useValue: settingsService },
           SettingsAdministrationService,
+          { provide: FirstTimeSetupMailService, useValue: {} },
           { provide: AUDIT_RECORDER, useValue: { record: jest.fn().mockResolvedValue({ status: 'recorded' }) } },
         ],
       })

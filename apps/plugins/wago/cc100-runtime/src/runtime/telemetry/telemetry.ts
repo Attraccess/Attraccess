@@ -1,5 +1,6 @@
 import { boundFaultText, boundReport } from '../bounded';
 import { CAPABILITIES } from '../identity/protocol';
+import { refusedBeforeTransmission } from '../../modbus/transport/errors';
 import { RuntimeStatePublication } from './state-publication';
 import { type ValidationError } from '../types';
 import { runtimeVersion } from '../../../manifest.json';
@@ -69,7 +70,7 @@ export abstract class RuntimeTelemetry extends RuntimeStatePublication {
 
   protected publishFault(channelId: string, error: unknown): Promise<void> {
     let fault =
-      error && typeof error === 'object' && 'code' in error && 'message' in error
+      error && typeof error === 'object' && 'code' in error && 'message' in error && !refusedBeforeTransmission(error)
         ? (error as { code: string; message: string })
         : {
             code: 'device_write_failed',

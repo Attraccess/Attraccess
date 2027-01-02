@@ -2,17 +2,14 @@ import { CheckIcon, Trash2Icon, XIcon } from 'lucide-react';
 import { useQueryClient } from '@tanstack/react-query';
 import { TableRowActions, useTranslations } from '@attraccess/plugins-frontend-ui';
 import {
-  ApiError,
   NfcCard,
   UseGetAllCardsKeyFn,
   useDeleteUidOnlyCard,
   useToggleCardActive,
 } from '@attraccess/react-query-client';
-import { useToastMessage } from '../../../components/toastProvider';
-import API_ERROR_TRANSLATIONS_DE from '../../../global-translations/api-errors.de.json';
-import API_ERROR_TRANSLATIONS_EN from '../../../global-translations/api-errors.en.json';
 import de from './de.json';
 import en from './en.json';
+import { useCardOperationErrorToast } from './useCardOperationErrorToast';
 
 interface NfcCardRowActionsProps {
   card: NfcCard;
@@ -20,24 +17,18 @@ interface NfcCardRowActionsProps {
 }
 
 export function NfcCardRowActions({ card, onDeleteClick }: Readonly<NfcCardRowActionsProps>) {
-  const { t, tExists } = useTranslations({
-    de: { ...de, api: API_ERROR_TRANSLATIONS_DE },
-    en: { ...en, api: API_ERROR_TRANSLATIONS_EN },
-  });
+  const { t } = useTranslations({ de, en });
   const queryClient = useQueryClient();
-  const toast = useToastMessage();
+  const showError = useCardOperationErrorToast();
   const { mutateAsync: toggleActive } = useToggleCardActive(undefined, {
     onSuccess: () => queryClient.invalidateQueries({ queryKey: UseGetAllCardsKeyFn({}, []) }),
-    onError: (error) => {
-      if (toast.licenseRefusal(error)) return;
-      toast.error({ title: t('nfcCardsTable.toggleError'), description: (error as Error).message });
-    },
+    onError: showError,
   });
 
   // Nothing is written to a UID-only card, so it is deleted right away, without a reader.
   const { mutateAsync: deleteUidOnly } = useDeleteUidOnlyCard(undefined, {
     onSuccess: () => queryClient.invalidateQueries({ queryKey: UseGetAllCardsKeyFn({}, []) }),
-    onError: (error) => toast.apiError({ error: error as ApiError, t, tExists, baseTranslationKey: 'api' }),
+    onError: showError,
   });
   const isUidOnly = card.type === 'uid-only';
 

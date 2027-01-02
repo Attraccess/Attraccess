@@ -11,7 +11,7 @@ import { Harness, createHarness } from '../testing/harness.test-utils';
 import { BackgroundServices, createBackgroundServices } from '../testing/background-services.test-utils';
 import { TILE_READER } from '../testing/reader.test-utils';
 import { shortName } from './details-texts';
-import { READER_LINE_CHARS, nextLocalMidnight, readerName, readerTexts, readerTime } from './texts';
+import { READER_LINE_CHARS, nextLocalMidnight, readerName, readerTime } from './texts';
 
 // Harness zone is Europe/Berlin (UTC+2 in June): 12:00Z is 14:00 local.
 const HOLDER = 10;
@@ -192,20 +192,6 @@ describe('ReaderUiService', () => {
       expect(row(attributed)).toBe('Res., check in by 10:15');
       expect(body(attributed)).toBe('Reserved by user10 10:00-16:00 (check in by 10:15)');
       for (const slot of [out, manager, managerDe, attributed]) expectHostValid(slot);
-    });
-
-    it('check-in row: "check in by" while it fits 24 characters, without "by" for a weekday time', () => {
-      const clock = (lang: 'en' | 'de') => ({ lang, timeZone: 'Europe/Berlin', now: new Date('2026-06-01T08:05:00Z') });
-      const today = new Date('2026-06-01T08:15:00Z');
-      expect(readerTexts.rowCheckInBy(today, clock('en'))).toBe('Res., check in by 10:15');
-      expect(readerTexts.rowCheckInBy(today, clock('de'))).toBe('Res., Check-in bis 10:15');
-      const wednesday = new Date('2026-06-03T08:15:00Z');
-      expect(readerTexts.rowCheckInBy(wednesday, clock('en'))).toBe('Res., check-in Wed 10:15');
-      expect(readerTexts.rowCheckInBy(wednesday, clock('de'))).toBe('Res., Check-in Mi 10:15');
-      for (const lang of ['en', 'de'] as const) {
-        for (const at of [today, wednesday])
-          expect(readerTexts.rowCheckInBy(at, clock(lang)).length).toBeLessThanOrEqual(24);
-      }
     });
 
     it('check-in row with the weekday prefix when the deadline is on another day', async () => {

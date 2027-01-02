@@ -39,13 +39,6 @@ describe('toGeometry', () => {
     expect(position.count).toBe(6);
   });
 
-  it('computes vertex normals', () => {
-    const geometry = toGeometry(twoTriangleMesh());
-    const normal = geometry.getAttribute('normal');
-    expect(normal).toBeDefined();
-    expect(normal.count).toBe(6);
-  });
-
   it('orients normals from winding order, not just their presence', () => {
     // Both triangles wind counter-clockwise around +Z, so every vertex normal must point +Z —
     // this would flip to -Z (or go inconsistent) if a caller silently reversed winding order.

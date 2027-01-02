@@ -16,11 +16,13 @@ import { useAuth } from '../../../../../hooks/useAuth';
 import { useResourceIntroducerNames } from '../../../../../hooks/useResourceIntroducerNames';
 import { useToastMessage } from '../../../../../components/toastProvider';
 import { cardWritingBlocker, pairedReadersOnly } from '../../../../attractap/cardWriting';
+import { type DeviceFailureText, useDeviceFailureText } from '../../deviceFailure/useDeviceFailureText';
 import API_ERROR_TRANSLATIONS_DE from '../../../../../global-translations/api-errors.de.json';
 import API_ERROR_TRANSLATIONS_EN from '../../../../../global-translations/api-errors.en.json';
 import en from './translations/en.json';
 import de from './translations/de.json';
 import { type Phase, SupervisedStartBody } from './SupervisedStartBody';
+import { useModuleLicense } from '../../../../../components/licenseRefusal/useModuleLicense';
 
 /** The 30s supervisor-approval window, mirrored from the backend. */
 export const APPROVAL_TIMEOUT_SECONDS = 30;
@@ -47,9 +49,11 @@ export function SupervisedStartModal({
   });
   const toast = useToastMessage();
   const refreshNetworkRestriction = useRefreshNetworkRestrictionOnError();
+  const { describeError } = useDeviceFailureText();
   const { user } = useAuth();
 
   const [phase, setPhase] = useState<Phase>('select');
+  const [deviceFailure, setDeviceFailure] = useState<DeviceFailureText | null>(null);
   const [secondsLeft, setSecondsLeft] = useState(APPROVAL_TIMEOUT_SECONDS);
   const [waitingAtReader, setWaitingAtReader] = useState<string | null>(null);
 
@@ -64,17 +68,20 @@ export function SupervisedStartModal({
     [candidates, user?.id],
   );
 
-  const { data: allReaders } = useGetReaders();
+  const hasReaders = useModuleLicense('attractap').status === 'licensed';
+  const { data: allReaders } = useGetReaders({}, undefined, { enabled: hasReaders });
 
   const { resourceReaders, otherReaders } = useMemo(() => {
     // Supervision runs on the reader's screen and relays the introducer's card, like card writing:
     // the server refuses readers without a display or on firmware before 2.0.0.
-    const capable = pairedReadersOnly(allReaders).filter((reader) => cardWritingBlocker(reader) === null);
+    const capable = pairedReadersOnly(hasReaders ? (allReaders ?? []) : []).filter(
+      (reader) => cardWritingBlocker(reader) === null,
+    );
     return {
       resourceReaders: capable.filter((reader) => reader.resources?.some((r) => r.id === resourceId)),
       otherReaders: capable.filter((reader) => !reader.resources?.some((r) => r.id === resourceId)),
     };
-  }, [allReaders, resourceId]);
+  }, [allReaders, hasReaders, resourceId]);
 
   const { mutate: requestSupervisedSession } = useResourceUsageRequestSupervisedSession();
 
@@ -128,12 +135,24 @@ export function SupervisedStartModal({
             }
             setPhase('error');
             // Say why, e.g. READER_FIRMWARE_UPDATE_REQUIRED, READER_BUSY or READER_OFFLINE.
-            toast.apiError({ error: error as ApiError, t, tExists, baseTranslationKey: 'api' });
+            const failure = describeError(error, 'start');
+            setDeviceFailure(failure);
+            if (!failure) toast.apiError({ error: error as ApiError, t, tExists, baseTranslationKey: 'api' });
           },
         },
       );
     },
-    [onApproved, refreshNetworkRestriction, requestBody, requestSupervisedSession, resourceId, t, tExists, toast],
+    [
+      describeError,
+      onApproved,
+      refreshNetworkRestriction,
+      requestBody,
+      requestSupervisedSession,
+      resourceId,
+      t,
+      tExists,
+      toast,
+    ],
   );
 
   const handleSelectSupervisor = useCallback(
@@ -171,9 +190,11 @@ export function SupervisedStartModal({
       <DrawerBody>
         <SupervisedStartBody
           phase={phase}
+          deviceFailure={deviceFailure}
           waitingAtReader={waitingAtReader}
           secondsLeft={secondsLeft}
           isLoadingCandidates={isLoadingCandidates}
+          hasReaders={hasReaders}
           supervisors={supervisors}
           resourceReaders={resourceReaders}
           otherReaders={otherReaders}

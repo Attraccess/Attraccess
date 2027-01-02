@@ -32,6 +32,9 @@ enum class Message {
     PleaseCompleteTheHighlightedFields,
     RequiredField,
     InvalidNumber,
+    NumberTooSmall,
+    NumberTooLarge,
+    NumberOutOfRange,
     TapToEnter,
     User,
     Duration,
@@ -328,7 +331,7 @@ enum class Message {
     TooManyRequests, TryAgainInAMinute, NoServerAnswer, Retry, Finished, NoPermission, ResourceNoLongerAvailable,
     Documentation, OnThePhone, DocumentationOnThePhone, ScanWithPhoneCamera, LinkFromDocumentation,
     DocumentationContents, DocumentationLoading, DocumentationNotLoaded, DocumentationGone, DocumentationTooLong,
-    ContinueOnThePhone, PictureLoading, PictureOf, PictureWithoutDescription, TapToSeeOnThePhone,
+    ContinueOnThePhone, PictureLoading, PictureOf, PictureWithoutDescription,
     SignOutTapToKeepReading, GrantIntroduction, GrantIntroductionHint, TapCard,
     CardOfIntroducedPerson, PersonToIntroduce, IntroductionFor, OnlyResource, GroupNamed, ResourceCountInGroup, OneResourceInGroup,
     OtherCard, NextPerson, SavingIntroduction, IntroductionSaved, PersonMayUseResource, PersonMayUseGroup,
@@ -363,6 +366,11 @@ enum class Message {
     NoIntroducerAskTeamShort, AlsoFaulty, SessionLasts, RunningInText, IdleInText, AboutThisResource, MaintenanceHeading, FaultsHeading,
     MaintenanceAndFaultsHeading, WeekdayAndTime, StartedAt, FurtherFault, FurtherFaults,
     RatePerUnit,
+    SessionNotEnded, EndNoAnswer, EndRefused, EndUnconfirmed, EndStepFailed, FailedThisTimeToo, SessionNotStarted, StartNoAnswer,
+    StartRefused, StartUnconfirmed, StartStepFailed, FailedDevice, FailureReason, ContactManager, ContactingManager,
+    ManagerContacted, NoManagerToContact, TooManyMessages, ManagerNotContacted, ForceEnd, ForceEndTitle, ForceEndHint,
+    ErrorNotAllowedToForceEnd, MachineMayStillBeOn, DespiteMaintenanceStarted, DespiteMaintenanceActive,
+    DespiteMaintenanceRequested, DespiteRequestFailed,
     Count
 };
 struct Entry { Message id; const char *de; const char *en; };

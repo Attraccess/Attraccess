@@ -75,6 +75,17 @@ export function TransactionDetailsModalView({
     if (!isOpen) setUsageOpen(false);
   }, [isOpen]);
 
+  // Refunding everything removes the button the refund drawer would put focus back on. Focus is then left on the page,
+  // out of reach of the window's own Escape handling.
+  useEffect(() => {
+    if (!isOpen || isUsageOpen) return;
+    const closeFromPage = (event: KeyboardEvent) => {
+      if (event.key === 'Escape' && event.target === document.body) close();
+    };
+    document.addEventListener('keydown', closeFromPage);
+    return () => document.removeEventListener('keydown', closeFromPage);
+  }, [isOpen, isUsageOpen, close]);
+
   const minorUnit = configuration?.minorUnit ?? 2;
   const formatCredits = useCreditsFormatter(minorUnit);
 
@@ -100,13 +111,18 @@ export function TransactionDetailsModalView({
             <ModalHeader>
               <div className="flex w-full items-center justify-between gap-2">
                 <ModalHeading>{t('title')}</ModalHeading>
-                <RefundModal userId={userId} transactionId={transactionId}>
-                  {(onOpen) => (
-                    <Button variant="danger-soft" onPress={onOpen}>
-                      {t('actions.refund')}
-                    </Button>
-                  )}
-                </RefundModal>
+                {transaction?.status === BillingTransactionStatus.COMPLETED && (
+                  <RefundModal userId={userId} transactionId={transactionId}>
+                    {/* Only the button goes when a reload fails: an open refund drawer keeps its amount. */}
+                    {(onOpen) =>
+                      !error && (
+                        <Button variant="danger-soft" onPress={onOpen}>
+                          {t('actions.refund')}
+                        </Button>
+                      )
+                    }
+                  </RefundModal>
+                )}
               </div>
             </ModalHeader>
             <ModalBody>

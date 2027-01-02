@@ -107,6 +107,18 @@ export class OperationalAlertService implements OperationalAlerts {
   }
 
   /**
+   * {@link resolveEverywhere} for every alert of a type, also the pending ones, which would otherwise open on a later
+   * sweep: nobody can fix them, their feature is gone.
+   */
+  async resolveAllOfType(type: string): Promise<void> {
+    try {
+      for (const removed of await this.store.removeAllOfType(type)) await this.closed(removed);
+    } catch (error) {
+      this.logger.warn(`Failed to resolve the system alerts of type ${type}: ${(error as Error).message}`);
+    }
+  }
+
+  /**
    * The open alerts the user can fix, decided now: a user who got the permission since the alert opened sees it,
    * one who lost it no longer does.
    */

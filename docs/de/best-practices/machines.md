@@ -11,19 +11,19 @@ Eine Maschine ist in einer Minute angelegt. Ob sie gern benutzt wird, hängt von
 
 - Fest angeschlossene Maschinen und Drehstrom sind Sache einer Elektrofachkraft.
 - Prüfen Sie, wie viel Leistung Ihre smarte Steckdose verträgt. Viele Werkstattmaschinen brauchen beim Anlaufen mehr.
-- Sorgen Sie dafür, dass keine Maschine von selbst anläuft, wenn der Strom zurückkommt. Fehlt dieser Schutz, lassen Sie ihn nachrüsten.
+- Sorgen Sie dafür, dass keine Maschine von selbst anläuft, wenn der Strom zurückkommt. Fehlt dieser Schutz, lassen Sie ihn nachrüsten. Während einer laufenden Sitzung schaltet Attraccess den Strom nach einem Stromausfall wieder ein. Wählen Sie für die Steckdose oder das Relais einer Maschine, die dann nicht anlaufen darf, [**Nur ausschalten**](devices/overview.md#nach-einer-unterbrechung).
 
 ## Was Sie abschalten sollten
 
 Den Strom abzuschalten ist der einfachste Weg, eine Maschine zu sperren. Aber nicht jede Maschine verträgt das.
 
-| Maschine                                | Unser Rat                                                                                                                                   | Denn                                                                       |
-| --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
-| Bohrmaschine, Schleifer, Tischkreissäge | Strom mit der Sitzung schalten                                                                                                              | Ohne Sitzung kann sie niemand benutzen                                     |
-| 3D-Drucker                              | Strom anlassen, zumindest am Ende der Sitzung                                                                                               | Er muss abkühlen, und ein langer Druck darf nicht abbrechen                |
-| Lasercutter, Fräse mit PC               | Den [PC](devices/companion.md) sperren und die Maschine anlassen, oder ihren Freigabe-Eingang von einer Elektrofachkraft anschließen lassen | Plötzlicher Stromausfall kann Werkstück, Maschine oder Dateien beschädigen |
-| Absaugung                               | Mit der Maschine schalten und [etwas nachlaufen lassen](flows/recipes.md#die-absaugung-zwei-minuten-nachlaufen-lassen)                      | Nach dem letzten Schnitt sind noch Staub und Dämpfe in der Luft            |
-| Handwerkzeug, Werkbänke                 | Nichts schalten, nur die Nutzung festhalten                                                                                                 | Der Aufwand lohnt sich nicht                                               |
+| Maschine                                | Unser Rat                                                                                                                                                   | Denn                                                                       |
+| --------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
+| Bohrmaschine, Schleifer, Tischkreissäge | Strom mit der Sitzung schalten                                                                                                                              | Ohne Sitzung kann sie niemand benutzen                                     |
+| 3D-Drucker                              | Strom anlassen, zumindest am Ende der Sitzung, oder [erst nach dem Druck ausschalten](plugins/printers/overview.md#drucker-an-einer-geschalteten-steckdose) | Er muss abkühlen, und ein langer Druck darf nicht abbrechen                |
+| Lasercutter, Fräse mit PC               | Den [PC](devices/companion.md) sperren und die Maschine anlassen, oder ihren Freigabe-Eingang von einer Elektrofachkraft anschließen lassen                 | Plötzlicher Stromausfall kann Werkstück, Maschine oder Dateien beschädigen |
+| Absaugung                               | Mit der Maschine schalten und [etwas nachlaufen lassen](flows/recipes.md#die-absaugung-zwei-minuten-nachlaufen-lassen)                                      | Nach dem letzten Schnitt sind noch Staub und Dämpfe in der Luft            |
+| Handwerkzeug, Werkbänke                 | Nichts schalten, nur die Nutzung festhalten                                                                                                                 | Der Aufwand lohnt sich nicht                                               |
 
 So schalten Sie: [Einfacher Modus](flows/simple-mode.md).
 

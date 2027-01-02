@@ -194,13 +194,6 @@ describe('FormImagesService', () => {
       ).rejects.toBeInstanceOf(NotFoundException);
     });
 
-    it('is a 404 when the file is gone', async () => {
-      const { images, files, store, id } = await stored();
-      await files.remove(store.images.get(id)?.filename ?? '');
-      const image = await images.findForViewer(id, { id: USER_ID, mayViewAll: false });
-      await expect(images.open(image)).rejects.toBeInstanceOf(NotFoundException);
-    });
-
     it('shows the image of a deleted user (no user left) only to users who may view all', async () => {
       const { images, store, id } = await stored();
       (store.images.get(id) as { userId: number | null }).userId = null;

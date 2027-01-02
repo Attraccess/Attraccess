@@ -39,6 +39,15 @@ describe('CompanionGatewayService', () => {
     expect(socket.sendEvent).not.toHaveBeenCalled();
   });
 
+  it('tells a connected PC its new automatic sign-out time', () => {
+    const socket = makeSocket(3);
+    service.sockets.set(socket.id, socket);
+    service.sendAutoLogoffChanged(3, 90);
+    expect(socket.sendEvent).toHaveBeenCalledWith(CompanionEventType.COMPANION_AUTO_LOGOFF_CHANGED, {
+      autoLogoffSeconds: 90,
+    });
+  });
+
   describe('sendLockCommand', () => {
     it('returns true and calls sendEvent on connected device', async () => {
       const socket = makeSocket(3);

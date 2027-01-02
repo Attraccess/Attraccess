@@ -1,8 +1,19 @@
 export const APP_PARENT = 'app';
 export const SMTP_PARENT = 'smtp';
 
+/** What the installation records about itself. */
+export const INSTALLATION_PARENT = 'installation';
+
+export const INSTALLATION_KEYS = {
+  /** Present once an account had a confirmed email address. The application never removes it. */
+  setupCompleted: 'setup_completed',
+} as const;
+
 /** Emitted after the stored license keys were saved (added, replaced or removed). The plugin system re-evaluates its license gates. */
 export const LICENSE_KEY_CHANGED_EVENT = 'settings.license-key-changed';
+
+/** Emitted after settings of the audit log were saved on this API node. */
+export const AUDIT_SETTINGS_CHANGED_EVENT = 'settings.audit-changed';
 
 /**
  * The argument of {@link LICENSE_KEY_CHANGED_EVENT}: `stored` (the default, also when no argument is given) for keys
@@ -22,6 +33,8 @@ export const APP_KEYS = {
   /** JSON array of the license keys (encrypted). */
   licenseKeys: 'license_keys',
   defaultLanguage: 'default_language',
+  /** JSON array of the licensed modules an administrator switched off (plain). */
+  disabledLicenseModules: 'disabled_license_modules',
   /**
    * JSON array of TEST license keys (plain, not encrypted: they are worthless), written only by `pnpm serve --license`
    * (scripts/dev/dev-license.mts) and read only by development builds (src/license/test-licenses.gate.ts).

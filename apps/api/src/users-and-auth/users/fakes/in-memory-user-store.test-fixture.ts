@@ -12,6 +12,8 @@ import type { TransactionScope, UnitOfWork } from '../../../database/unit-of-wor
 import type {
   DeleteAccountRequest,
   EmailChangeSnapshot,
+  FirstTimeSetupAccountSnapshot,
+  RegisteredAccount,
   UserIdentity,
   UserLookup,
   UserStore,
@@ -96,6 +98,7 @@ export class InMemoryUserStore implements UserStore {
   /** Makes the next `updateUser` fail with this error. */
   failNextUpdateWith?: Error;
   activeUsageUserIds = new Set<number>();
+  setupCompleted = false;
 
   seed(...users: Array<Partial<UserAccount>>): UserAccount[] {
     return users.map((user) => {
@@ -150,6 +153,10 @@ export class InMemoryUserStore implements UserStore {
     return first ? { ...first } : null;
   }
 
+  async findUserIdsWithActiveUsage(userIds: number[]) {
+    return userIds.filter((id) => this.activeUsageUserIds.has(id));
+  }
+
   async listUsers(query: UserListQuery) {
     const matching = this.active()
       .filter((user) => !query.ids || query.ids.includes(user.id))
@@ -167,6 +174,14 @@ export class InMemoryUserStore implements UserStore {
     this.calls.push('lockAccountCreation');
   }
 
+  async isSetupCompleted() {
+    return this.setupCompleted;
+  }
+
+  async recordSetupCompleted(_context?: TransactionContext) {
+    this.setupCompleted = true;
+  }
+
   async insertUser(user: NewUser) {
     const [saved] = await this.insertUsers([user]);
     return saved;
@@ -182,6 +197,7 @@ export class InMemoryUserStore implements UserStore {
         isEmailVerified: user.isEmailVerified,
       });
       this.users.push(record);
+      this.setupCompleted ||= record.isEmailVerified;
       return record;
     });
   }
@@ -198,23 +214,33 @@ export class InMemoryUserStore implements UserStore {
     for (const [key, value] of Object.entries(patch)) {
       if (value !== undefined) (user as unknown as Record<string, unknown>)[key] = value;
     }
+    this.setupCompleted ||= patch.isEmailVerified === true;
   }
 
   async claimFirstTimeSetupAccount(userId: number, identity: UserIdentity) {
     const user = this.users.find((candidate) => candidate.id === userId);
     if (!user || user.isEmailVerified || this.active().some((other) => other.id !== userId)) return false;
-    Object.assign(user, identity);
+    Object.assign(user, identity, {
+      emailVerificationToken: null,
+      emailVerificationTokenExpiresAt: null,
+      passwordResetToken: null,
+      passwordResetTokenExpiresAt: null,
+    });
     return true;
   }
 
-  async restoreFirstTimeSetupAccount(replacementUserId: number, original: { id: number } & UserIdentity) {
-    this.users = this.users.filter((user) => user.id !== replacementUserId);
+  async restoreFirstTimeSetupAccount(replacement: RegisteredAccount, original: FirstTimeSetupAccountSnapshot) {
+    if (!(await this.discardUser(replacement))) return false;
     const user = this.users.find((candidate) => candidate.id === original.id);
-    if (user) Object.assign(user, { username: original.username, email: original.email });
+    const { username, email, emailVerificationToken, emailVerificationTokenExpiresAt } = original;
+    if (user) Object.assign(user, { username, email, emailVerificationToken, emailVerificationTokenExpiresAt });
+    return true;
   }
 
-  async discardUser(userId: number) {
-    this.users = this.users.filter((user) => user.id !== userId);
+  async discardUser({ id, email }: RegisteredAccount) {
+    const before = this.users.length;
+    this.users = this.users.filter((user) => user.id !== id || user.email !== email || user.isEmailVerified);
+    return this.users.length < before;
   }
 
   async discardUnacceptedInvitations(userIds: number[]) {
@@ -226,19 +252,33 @@ export class InMemoryUserStore implements UserStore {
     const user = this.users.find((candidate) => candidate.id === userId);
     if (!user || user.emailVerificationToken !== storedToken) return false;
     Object.assign(user, { isEmailVerified: true, emailVerificationToken: null, emailVerificationTokenExpiresAt: null });
+    this.setupCompleted = true;
+    return true;
+  }
+
+  async issuePasswordResetToken(userId: number, email: string, storedToken: string, expiresAt: Date) {
+    const user = this.active().find((candidate) => candidate.id === userId && candidate.email === email);
+    if (!user) return false;
+    Object.assign(user, { passwordResetToken: storedToken, passwordResetTokenExpiresAt: expiresAt });
     return true;
   }
 
   async consumePasswordResetToken(userId: number, storedToken: string) {
     const user = this.users.find((candidate) => candidate.id === userId);
     if (!user || user.passwordResetToken !== storedToken) return false;
-    Object.assign(user, { passwordResetToken: null, passwordResetTokenExpiresAt: null });
+    Object.assign(user, {
+      passwordResetToken: null,
+      passwordResetTokenExpiresAt: null,
+      isEmailVerified: true,
+      emailVerificationToken: null,
+      emailVerificationTokenExpiresAt: null,
+    });
     return true;
   }
 
-  async revertEmailChange(userId: number, issuedToken: string, previous: EmailChangeSnapshot) {
+  async revertEmailChange(userId: number, storedToken: string, previous: EmailChangeSnapshot) {
     const user = this.users.find((candidate) => candidate.id === userId);
-    if (!user || user.emailVerificationToken !== issuedToken) return false;
+    if (!user || user.emailVerificationToken !== storedToken) return false;
     Object.assign(user, previous);
     return true;
   }
@@ -252,10 +292,10 @@ export class InMemoryUserStore implements UserStore {
     }
   }
 
-  async findForDeletionConfirmation(email: string, tokens: string[]) {
+  async findForDeletionConfirmation(email: string, tokenHash: string) {
     return (
-      this.users.find((user) => user.email === email && tokens.includes(user.deleteAccountToken ?? '')) ??
-      this.users.find((user) => user.deletedAt && tokens.includes(user.deleteAccountToken ?? '')) ??
+      this.users.find((user) => user.email === email && user.deleteAccountToken === tokenHash) ??
+      this.users.find((user) => user.deletedAt && user.deleteAccountToken === tokenHash) ??
       this.users.find((user) => user.email === email) ??
       null
     );
@@ -268,5 +308,14 @@ export class InMemoryUserStore implements UserStore {
     if (this.activeUsageUserIds.has(userId)) return { outcome: 'active-usage' };
     Object.assign(user, identity, { isEmailVerified: false, deletedAt: new Date() });
     return { outcome: 'anonymized', locale: user.locale };
+  }
+
+  async anonymizeUsers(users: Array<UserIdentity & { id: number }>): Promise<Array<{ id: number; locale: string }>> {
+    const retired: Array<{ id: number; locale: string }> = [];
+    for (const { id, ...identity } of users) {
+      const result = await this.anonymizeUser(id, identity);
+      if (result.outcome === 'anonymized') retired.push({ id, locale: result.locale });
+    }
+    return retired;
   }
 }

@@ -9,6 +9,7 @@
     },
     "identifier": {
       "label": "Quelle",
+      "plugin": "Plugin {{plugin}}",
       "default": "Standard"
     },
     "lastSeen": "Zuletzt gemeldet"

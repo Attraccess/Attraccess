@@ -6,6 +6,8 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { EncryptionService } from '../../encryption/encryption.service';
 import { CronTimer } from '../../metrics/instrumentation/cron/cron.helper';
 import { ExternalCallTimer } from '../../metrics/instrumentation/external/external.helper';
+import { licenseStub } from '../../license/license-stub.test-fixture';
+import { LicenseService } from '../../license/license.service';
 import { SettingsService } from '../../settings/settings.service';
 import { BillingService } from '../charges/billing.service';
 import { LiveNotificationsService } from '../live-notifications/live-notifications.service';
@@ -15,6 +17,8 @@ import { SumUpService } from './sumup.service';
 
 jest.mock('@sumup/sdk', () => {
   return {
+    // The real error classes: the service tells SumUp's "not found" apart by its class.
+    ...jest.requireActual('@sumup/sdk'),
     SumUp: jest.fn().mockImplementation(() => ({
       get: mockSumUpGet,
       merchants: { get: mockMerchantsGet },
@@ -55,7 +59,7 @@ export function registerSumUpServiceFixture() {
     insertTransaction: jest.fn(),
     findTransactionByExternalReference: jest.fn(),
     findTransactionRecord: jest.fn(),
-    listPendingTransactions: jest.fn(),
+    listPendingTransactionsByReferencePrefix: jest.fn(),
     updateTransactionStatus: jest.fn(),
   };
 
@@ -82,6 +86,8 @@ export function registerSumUpServiceFixture() {
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const mockAuditService: any = { record: jest.fn() };
+
+  let license: ReturnType<typeof licenseStub>;
 
   let service: SumUpService;
 
@@ -124,6 +130,7 @@ export function registerSumUpServiceFixture() {
 
     mockSettingsService.getPublicInternetUrl.mockResolvedValue('https://example.com');
 
+    license = licenseStub();
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         SumUpService,
@@ -134,6 +141,7 @@ export function registerSumUpServiceFixture() {
         { provide: LiveNotificationsService, useValue: mockLiveNotificationsService },
         { provide: BillingService, useValue: mockBillingService },
         { provide: AUDIT_RECORDER, useValue: mockAuditService },
+        { provide: LicenseService, useValue: license.service },
         { provide: CronTimer, useValue: { time: <T>(_n: string, fn: () => Promise<T>) => fn() } },
         {
           provide: ExternalCallTimer,
@@ -183,6 +191,9 @@ export function registerSumUpServiceFixture() {
     },
     get mockAuditService() {
       return mockAuditService;
+    },
+    get license() {
+      return license;
     },
     get service() {
       return service;

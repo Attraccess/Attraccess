@@ -69,7 +69,8 @@ export function ScadaFeedForm({ mqttServerId }: Readonly<{ mqttServerId: number 
     onError: failed,
   });
 
-  if (isError) {
+  // Only when the feed was never loaded: a failed refresh must not take away what is being edited.
+  if (isError && !feed) {
     return (
       <div className="flex flex-col gap-2">
         <StatusAlert status="danger" data-cy="scada-feed-load-error">

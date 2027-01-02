@@ -1,12 +1,15 @@
 import '@testing-library/jest-dom/vitest';
 import React from 'react';
-import { act, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { RegistrationForm } from './registrationForm';
 import { TestWrapper } from '../../test-utils/wrappers';
 import en from './registrationForm.en.json';
 import de from './registrationForm.de.json';
+import { LicenseRefusalCode } from '@attraccess/application-models';
+import { ApiError } from '@attraccess/react-query-client';
+import apiDe from '../../global-translations/api-errors.de.json';
 import apiEn from '../../global-translations/api-errors.en.json';
 
 const mutateMock = vi.fn();
@@ -21,7 +24,9 @@ const change = vi.hoisted(() => ({
   mutate: vi.fn(),
   options: undefined as undefined | { onSuccess?: () => void; onError?: (error: unknown) => void },
 }));
-const createAccountOptions = vi.hoisted(() => ({ current: undefined as undefined | { onSuccess?: () => void } }));
+const createAccountOptions = vi.hoisted(() => ({
+  current: undefined as undefined | { onSuccess?: () => void; onError?: (error: unknown) => void },
+}));
 const labels = { en, de };
 
 vi.mock('@attraccess/plugins-frontend-ui', async (importOriginal) => ({
@@ -80,14 +85,24 @@ vi.mock('@attraccess/react-query-client', () => ({
     },
   }),
   useFindManyKey: 'useFindManyKey',
+  UseGetCurrentKeyFn: () => ['useGetCurrentKey'],
   UseFindManyKeyFn: () => ['useFindManyKey'],
-  ApiError: class ApiError extends Error {},
+  ApiError: class ApiError extends Error {
+    constructor(
+      readonly status: number,
+      readonly body: unknown,
+    ) {
+      super('ApiError');
+    }
+  },
   AuthenticationType: { LOCAL_PASSWORD: 'LOCAL_PASSWORD' },
 }));
 
-vi.mock('../../components/PasswordPolicyHints', () => ({
-  PasswordPolicyHints: () => <div data-testid="policy-hints" />,
-  generateStrongPassword: () => 'GeneratedStrong-12345!',
+vi.mock('../../components/PasswordPolicyHints', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../../components/PasswordPolicyHints')>()),
+  PasswordPolicyHints: ({ serverErrors }: { serverErrors?: { code: string }[] }) => (
+    <div data-testid="policy-hints">{serverErrors?.map((error) => error.code).join()}</div>
+  ),
 }));
 
 function renderForm() {
@@ -195,6 +210,21 @@ describe('RegistrationForm', () => {
     });
   });
 
+  it('sends the account once when the button is pressed twice before the form shows the request', async () => {
+    const user = userEvent.setup();
+    renderForm();
+    await user.type(screen.getByLabelText('Username'), 'jane');
+    await user.type(screen.getByLabelText('Email address'), 'jane@example.org');
+    await user.type(screen.getByLabelText('Password'), 'correct-horse-battery-staple-42');
+    await user.type(screen.getByLabelText('Confirm your password'), 'correct-horse-battery-staple-42');
+    await user.dblClick(screen.getByRole('button', { name: 'Create account' }));
+    expect(mutateMock).toHaveBeenCalledTimes(1);
+
+    act(() => createAccountOptions.current?.onError?.(new Error('offline')));
+    await user.click(screen.getByRole('button', { name: 'Create account' }));
+    expect(mutateMock).toHaveBeenCalledTimes(2);
+  });
+
   async function register(user: ReturnType<typeof userEvent.setup>) {
     renderForm();
     await user.type(screen.getByLabelText('Username'), 'jane');
@@ -204,6 +234,277 @@ describe('RegistrationForm', () => {
     await user.click(screen.getByRole('button', { name: 'Create account' }));
     act(() => createAccountOptions.current?.onSuccess?.());
   }
+
+  describe('errors', () => {
+    const scrollIntoView = vi.fn();
+    const FakeApiError = ApiError as unknown as new (status: number, body: unknown) => Error;
+    const fail = (status: number, body: unknown) =>
+      act(() => createAccountOptions.current?.onError?.(new FakeApiError(status, body)));
+
+    /** What a screen reader is told on top of the focused field: the form's own status line, before the fields. */
+    const announcement = () => screen.getAllByRole('status')[0].textContent;
+
+    beforeEach(() => {
+      scrollIntoView.mockReset();
+      Element.prototype.scrollIntoView = scrollIntoView;
+    });
+
+    async function submit(user: ReturnType<typeof userEvent.setup>, labels: typeof en = en) {
+      renderForm();
+      await user.type(screen.getByLabelText(labels.username), 'jane');
+      await user.type(screen.getByLabelText(labels.email), 'jane@example.org');
+      await user.type(screen.getByLabelText(labels.password), 'correct-horse-battery-staple-42');
+      await user.type(screen.getByLabelText(labels.passwordConfirmation), 'correct-horse-battery-staple-42');
+      await user.click(screen.getByRole('button', { name: labels.createAccountButton }));
+    }
+
+    it.each([
+      ['username', 400, 'Username already exists', 'Username already exists'],
+      ['username', 400, 'Invalid username format', 'Invalid username format'],
+      ['username', 400, 'Invalid username length', 'Invalid username length'],
+      ['email', 400, 'Email already exists', 'Email already exists'],
+      ['email', 403, 'ForbiddenSignupDomainException', 'ForbiddenSignupDomainException'],
+      ['email', 400, ['email must be an email'], null],
+    ] as const)('explains at the %s field: %s %s', async (field, status, message, apiKey) => {
+      for (const [language, labels, api] of [
+        ['en', en, apiEn],
+        ['de', de, apiDe],
+      ] as const) {
+        locale.current = language;
+        const user = userEvent.setup();
+        await submit(user, labels);
+        fail(status, { message });
+
+        const input = screen.getByLabelText(labels[field]);
+        expect(input).toHaveAccessibleDescription(
+          expect.stringContaining(apiKey ? api[apiKey].description : labels.invalidEmail),
+        );
+        expect(input).toBeInvalid();
+        expect(input).toHaveFocus();
+        expect(scrollIntoView).toHaveBeenCalled();
+        expect(screen.queryByRole('alert')).toBeNull();
+        // Read with the field that took the focus; twice would be too much.
+        expect(announcement()).toBe('');
+        cleanup();
+      }
+    });
+
+    it.each([
+      ['Username already exists', 'Username', 'Email address'],
+      ['Email already exists', 'Email address', 'Username'],
+    ] as const)('keeps "%s" until that field changes, also in another language', async (message, own, other) => {
+      const user = userEvent.setup();
+      await submit(user);
+      fail(400, { message });
+
+      await user.type(screen.getByLabelText(other), 'x');
+      expect(screen.getByLabelText(own)).toHaveAccessibleDescription(
+        expect.stringContaining(apiEn[message].description),
+      );
+      locale.current = 'de';
+      await user.type(screen.getByLabelText(other), 'x');
+      const input = screen.getByLabelText(own === 'Username' ? de.username : de.email);
+      expect(input).toHaveAccessibleDescription(expect.stringContaining(apiDe[message].description));
+      await user.type(input, '2');
+      expect(screen.queryByText(apiDe[message].description)).toBeNull();
+      expect(input).toBeValid();
+    });
+
+    it('announces the error of a field that already has the focus', async () => {
+      const user = userEvent.setup();
+      await submit(user);
+      await user.type(screen.getByLabelText('Email address'), '{Enter}');
+      fail(400, { message: 'Email already exists' });
+      expect(announcement()).toBe(apiEn['Email already exists'].description);
+    });
+
+    it.each([
+      ['Email address', { message: 'Email already exists' }],
+      ['Password', { message: 'x', policyErrors: [{ code: 'COMMON_PASSWORD' }] }],
+    ])('ignores an answer about a value that changed while the request ran: %s', async (label, body) => {
+      const user = userEvent.setup();
+      await submit(user);
+      await user.type(screen.getByLabelText(label), 'x');
+      fail(400, body);
+      expect(screen.getByLabelText('Email address')).toBeValid();
+      expect(screen.getByTestId('policy-hints')).toBeEmptyDOMElement();
+      expect(scrollIntoView).not.toHaveBeenCalled();
+    });
+
+    it('can be sent again after an answer that no longer counted', async () => {
+      const user = userEvent.setup();
+      await submit(user);
+      await user.type(screen.getByLabelText('Email address'), 'x');
+      fail(400, { message: 'Email already exists' });
+      await user.click(screen.getByRole('button', { name: 'Create account' }));
+      expect(mutateMock).toHaveBeenCalledTimes(2);
+    });
+
+    it.each(['Password', 'First name (optional)'])(
+      'leaves the focus with whoever types in "%s" meanwhile',
+      async (label) => {
+        const user = userEvent.setup();
+        await submit(user);
+        await user.type(screen.getByLabelText(label), 'x');
+        fail(400, { message: 'Username already exists' });
+        expect(screen.getByLabelText(label)).toHaveFocus();
+        expect(screen.getByLabelText('Username')).toBeInvalid();
+        expect(announcement()).toBe(apiEn['Username already exists'].description);
+      },
+    );
+
+    it('explains a license refusal in the form', async () => {
+      await submit(userEvent.setup());
+      fail(403, { message: 'x', code: LicenseRefusalCode.UsageLimitReached, usageLimits: ['users'] });
+      const alert = screen.getByRole('alert');
+      expect(alert).toHaveTextContent(/license/i);
+      expect(alert.compareDocumentPosition(screen.getByRole('button', { name: 'Create account' }))).toBe(
+        Node.DOCUMENT_POSITION_FOLLOWING,
+      );
+    });
+
+    it('does not blame the email field for another rejected value', async () => {
+      await submit(userEvent.setup());
+      fail(400, { message: ['firstName must be a string'] });
+      expect(screen.getByRole('alert')).toHaveTextContent('firstName must be a string');
+      expect(screen.getByLabelText('Email address')).toBeValid();
+    });
+
+    it('shows an error without a field above the button and removes it with the next attempt', async () => {
+      const user = userEvent.setup();
+      await submit(user);
+      fail(429, { message: 'TooManyAuthAttempts', retryAfterSeconds: 30 });
+
+      const alert = screen.getByRole('alert');
+      const button = screen.getByRole('button', { name: 'Create account' });
+      expect(alert).toHaveTextContent('Please wait 30 seconds');
+      expect(scrollIntoView.mock.contexts[0]).toContainElement(alert);
+      expect(alert.compareDocumentPosition(button)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+
+      await user.click(button);
+      expect(mutateMock).toHaveBeenCalledTimes(2);
+      expect(screen.queryByRole('alert')).toBeNull();
+    });
+
+    it.each([
+      ['no connection', () => new TypeError('Failed to fetch'), 'serverUnreachable'],
+      ['mail not set up', () => new FakeApiError(400, { message: 'MailNotConfiguredException' }), 'mailNotConfigured'],
+    ] as const)('explains %s in the language of the visitor', async (_name, error, key) => {
+      for (const [language, labels] of [
+        ['en', en],
+        ['de', de],
+      ] as const) {
+        locale.current = language;
+        await submit(userEvent.setup(), labels);
+        act(() => createAccountOptions.current?.onError?.(error()));
+        const alert = screen.getByRole('alert');
+        expect(alert).toHaveTextContent(labels.errors[key].title);
+        expect(alert).toHaveTextContent(labels.errors[key].description);
+        expect(alert).not.toHaveTextContent(/fetch|SMTP/);
+        cleanup();
+      }
+    });
+
+    it('fails at once without a connection instead of waiting for one', () => {
+      renderForm();
+      expect(createAccountOptions.current).toMatchObject({ networkMode: 'always' });
+    });
+
+    it('can be sent again unchanged, which removes the field error', async () => {
+      const user = userEvent.setup();
+      await submit(user);
+      fail(403, { message: 'ForbiddenSignupDomainException' });
+      await user.click(screen.getByRole('button', { name: 'Create account' }));
+      expect(mutateMock).toHaveBeenCalledTimes(2);
+      const email = screen.getByLabelText('Email address');
+      expect(email).toBeValid();
+
+      fail(403, { message: 'ForbiddenSignupDomainException' });
+      expect(email).toHaveFocus();
+    });
+
+    it('brings rejected passwords into view at the password', async () => {
+      const user = userEvent.setup();
+      await submit(user);
+      fail(400, { message: 'x', policyErrors: [{ code: 'COMMON_PASSWORD' }] });
+      expect(screen.getByTestId('policy-hints')).toHaveTextContent('COMMON_PASSWORD');
+      expect(scrollIntoView.mock.contexts[0]).toContainElement(screen.getByTestId('policy-hints'));
+      // The keyboard of a phone would open over the message.
+      expect(screen.getByLabelText('Password')).not.toHaveFocus();
+
+      await user.click(screen.getByRole('button', { name: 'Create account' }));
+      expect(screen.getByTestId('policy-hints')).toBeEmptyDOMElement();
+    });
+
+    it('explains an invalid address after leaving the field, not while typing', async () => {
+      const user = userEvent.setup();
+      renderForm();
+      const email = screen.getByLabelText('Email address');
+      await user.click(email);
+      await user.tab();
+      expect(screen.queryByText(en.invalidEmail)).toBeNull();
+
+      await user.type(email, 'jane@example');
+      expect(screen.queryByText(en.invalidEmail)).toBeNull();
+      await user.tab();
+      expect(screen.getByText(en.invalidEmail)).toBeInTheDocument();
+
+      await user.type(screen.getByLabelText('Username'), 'jane');
+      await user.type(screen.getByLabelText('Password'), 'correct-horse-battery-staple-42');
+      await user.type(screen.getByLabelText('Confirm your password'), 'correct-horse-battery-staple-42{Enter}');
+      expect(screen.getByRole('button', { name: 'Create account' })).toBeDisabled();
+      expect(mutateMock).not.toHaveBeenCalled();
+
+      await user.type(email, '.org');
+      expect(screen.queryByText(en.invalidEmail)).toBeNull();
+    });
+
+    it('waits for the end of a click before the message moves the clicked button', async () => {
+      const user = userEvent.setup();
+      renderForm();
+      await user.type(screen.getByLabelText('Email address'), 'jane@example');
+      const button = screen.getAllByRole('button', { name: 'Show password' })[0];
+      await user.pointer({ keys: '[MouseLeft>]', target: button });
+      expect(screen.getByLabelText('Email address')).not.toHaveFocus();
+      expect(screen.queryByText(en.invalidEmail)).toBeNull();
+      await user.pointer({ keys: '[/MouseLeft]', target: button });
+      expect(await screen.findByText(en.invalidEmail)).toBeInTheDocument();
+    });
+
+    // On a touch screen the focus moves between lifting the finger and the click.
+    it('waits for the click of a tap before the message moves the tapped button', async () => {
+      const user = userEvent.setup();
+      renderForm();
+      const email = screen.getByLabelText('Email address');
+      await user.type(email, 'jane@example');
+      const button = screen.getAllByRole('button', { name: 'Show password' })[0];
+      fireEvent.pointerDown(button, { button: 0, pointerType: 'touch' });
+      fireEvent.pointerUp(button, { button: 0, pointerType: 'touch' });
+      await act(() => new Promise((resolve) => setTimeout(resolve, 20)));
+      act(() => email.blur());
+      expect(screen.queryByText(en.invalidEmail)).toBeNull();
+      fireEvent.click(button);
+      expect(await screen.findByText(en.invalidEmail)).toBeInTheDocument();
+    });
+
+    it('shows the message after a tap that never becomes a click', async () => {
+      const user = userEvent.setup();
+      renderForm();
+      const email = screen.getByLabelText('Email address');
+      await user.type(email, 'jane@example');
+      fireEvent.pointerDown(document.body, { button: 0, pointerType: 'touch' });
+      fireEvent.pointerUp(document.body, { button: 0, pointerType: 'touch' });
+      act(() => email.blur());
+      expect(screen.queryByText(en.invalidEmail)).toBeNull();
+      expect(await screen.findByText(en.invalidEmail)).toBeInTheDocument();
+    });
+
+    it('lets browsers fill in the username and the email address', () => {
+      renderForm();
+      expect(screen.getByLabelText('Username')).toHaveAttribute('autocomplete', 'username');
+      expect(screen.getByLabelText('Email address')).toHaveAttribute('autocomplete', 'email');
+    });
+  });
 
   describe('after registering', () => {
     it('replaces the form with a focused check-your-email screen without 2FA or storage', async () => {

@@ -149,11 +149,12 @@ Was jede Instanz auch mit Valkey für sich behält:
 - **Zeitgeber.** Geplante Aufgaben, etwa die Auswertung der Wartungspläne, laufen auf jeder Instanz.
 - **Live-Updates** der meisten Themen erreichen nur Browser, die mit derselben Instanz verbunden sind.
   Sammeleinweisungen und Aufsicht sind geteilt, siehe unten.
-- **Ein Companion-PC** ist nur von der Instanz aus erreichbar, mit der er verbunden ist.
+- **Ein Companion-PC oder -iPad** ist nur von der Instanz aus erreichbar, mit der er verbunden ist.
 - **MQTT-Verbindungen und der Plugin-Event-Bus.**
 - **Die meisten Rate Limits**, etwa von Anmeldung, Anfragen mit E-Mail-Versand, Nachrichten und MCP. Über Valkey geteilt
   sind nur das Anfragelimit der API-Tokens, die Zählung falscher Codes bei der Reader-Kopplung und bei
-  Sammeleinweisungen und die Passwortversuche je SSO-Kontoverknüpfung. Eine Kontosperre steht in der Datenbank.
+  Sammeleinweisungen und die Passwortversuche je SSO-Kontoverknüpfung. Eine Kontosperre steht in der Datenbank. Das
+  Entsperren eines Kontos löscht seine Fehlversuche auf allen Instanzen.
 
 Was PostgreSQL für alle Instanzen liefert: exakte Guthaben, Nutzungsintegrität, genau einen Gewinner bei
 Unique-Schlüsseln, atomare Rotation von Sitzungen und Tokens und einen **Leader** für Arbeit, die nur eine Instanz tun darf:
@@ -187,7 +188,8 @@ des einen Prozesses.
   gestarteter Ablauf dann.
 - **Sammeleinweisungen**: Sitzungen, Teilnehmende und Zähler falscher Codes liegen mit nativen TTLs in Valkey. Jede
   Person wird je Sitzung höchstens einmal eingewiesen (atomare Beitritts-Sperre; ein gleichzeitiger Beitritt wartet auf
-  den Gewinner), fünf falsche Codes je Minute zählen über alle Instanzen, und eine Sitzung endet genau einmal. Eine am
+  den Gewinner), fünf falsche Codes je Minute zählen über alle Instanzen, und eine Sitzung endet genau einmal. Von
+  gleichzeitigen Starts einer einweisenden Person für dasselbe Ziel bleibt genau eine Sitzung bestehen. Eine am
   Reader selbst gestartete Sitzung endet mit der Verbindung dieses Readers; eine im Web gestartete verliert nur den Reader,
   und ihr QR-Code gilt weiter.
 - **Aufsichtsanfragen**: Offene Anfragen liegen in Valkey. Genehmigen, Ablehnen, Ablauf, Abbruch durch die anfragende

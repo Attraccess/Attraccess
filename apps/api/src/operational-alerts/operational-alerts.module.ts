@@ -3,6 +3,7 @@ import { OperationalAlertsPersistenceModule } from '../database/adapters/operati
 import { EmailPersistenceModule } from '../database/adapters/email/email-persistence.module';
 import { MqttPersistenceModule } from '../database/adapters/mqtt/mqtt-persistence.module';
 import { EmailModule } from '../email/email.module';
+import { LicenseModule } from '../license/license.module';
 import { MetricsModule } from '../metrics/metrics.module';
 import { MqttModule } from '../mqtt/mqtt.module';
 import { NotificationsModule } from '../notifications/notifications.module';
@@ -25,6 +26,7 @@ import { SystemAlertsController } from './system-alerts.controller';
     EmailPersistenceModule,
     MqttPersistenceModule,
     EmailModule,
+    LicenseModule,
     MetricsModule,
     MqttModule,
     NotificationsModule,

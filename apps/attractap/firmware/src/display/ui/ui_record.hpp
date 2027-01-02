@@ -14,8 +14,8 @@
 
 namespace ui
 {
-    // Calendar and Timeline exist on plugin screens only (ui_screen_record.hpp).
-    enum class NodeType : uint8_t { Col, Row, Text, Badge, Icon, Button, Progress, Countdown, Spacer, Calendar, Timeline };
+    // Calendar, Timeline and Canvas exist on plugin screens only (ui_screen_record.hpp).
+    enum class NodeType : uint8_t { Col, Row, Text, Badge, Icon, Button, Progress, Countdown, Spacer, Calendar, Timeline, Canvas };
     enum class Tone : uint8_t { None, Primary, Success, Warning, Danger };
     enum class TextStyle : uint8_t { Body, Title, Small, Large, Display }; // Large and Display: screens only
     enum class Icon : uint8_t { Ok, Warning, Bell, Lock, Clock };

@@ -11,16 +11,23 @@ export class LinuxMetricsAdapter extends SystemMetricsAdapter {
   private foregroundProc: ChildProcess | null = null;
   private usbStop: (() => void) | null = null;
   private lastForeground: ForegroundAppInfo | null = null;
+  /** Counts start() and stop(), so that a start() that is still waiting knows it was overtaken. */
+  private run = 0;
 
-  async start(): Promise<void> {
+  async start(reportForeground = true): Promise<void> {
     // USB: libusb events via 'usb' package
     this.usbStop = startUsbWatcher(
       (d) => this.emit('usbDeviceAdded', d),
       (d) => this.emit('usbDeviceRemoved', d),
     );
 
+    if (!reportForeground) return;
+
     // Foreground: emit initial state, then watch via xprop -spy
-    this.lastForeground = await this.queryForeground();
+    const run = ++this.run;
+    const current = await this.queryForeground();
+    if (run !== this.run) return;
+    this.lastForeground = current;
     this.emit('foregroundAppChanged', this.lastForeground);
 
     this.foregroundProc = spawn('xprop', ['-spy', '-root', '_NET_ACTIVE_WINDOW'], {
@@ -42,6 +49,7 @@ export class LinuxMetricsAdapter extends SystemMetricsAdapter {
   }
 
   stop(): void {
+    this.run++;
     this.foregroundProc?.kill();
     this.foregroundProc = null;
     this.usbStop?.();

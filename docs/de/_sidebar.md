@@ -59,6 +59,7 @@
   - [Wartung](resources/maintenance.md)
   - [Nutzungsverfolgung](resources/usage-tracking.md)
   - [CSV-Export](resources/csv-export.md)
+  - [Statistik](resources/statistics.md)
 
 - **Formulare**
   - [Überblick](forms/overview.md)
@@ -110,6 +111,7 @@
   - [HTTP-Geräte](devices/http-devices.md)
   - [MQTT-Geräte](devices/mqtt-devices.md)
   - [Companion-PCs](devices/companion.md)
+  - [Companion für iPad](devices/companion-ipad.md)
   - [MQTT](mqtt/overview.md)
   - [MQTT-Server einrichten](mqtt/server-setup.md)
   - [MQTT-Nachrichten-Explorer](mqtt/message-explorer.md)
@@ -140,7 +142,7 @@
     - [WAGO-CC100-Docker-Laufzeit](plugins/wago/cc100-runtime.md)
     - [WAGO-Produktivbetrieb und Kompatibilität](plugins/wago/production-support.md)
     - [WAGO-Wiederherstellungs-Runbooks](plugins/wago/recovery-runbooks.md)
-    - [WAGO-Bedrohungsmodell und Pen-Test-Briefing](plugins/wago/threat-model.md)
+    - [WAGO-Bedrohungsmodell](plugins/wago/threat-model.md)
     - [WAGO-Sicherheitsgrenze](plugins/wago/safety-boundary.md)
   - **Matter**
     - [Überblick](plugins/matter/overview.md)
@@ -153,9 +155,13 @@
     - [Geräte hinzufügen, teilen und entfernen](plugins/matter/commissioning.md)
     - [Backup und Wiederherstellung](plugins/matter/backup-restore.md)
     - [Berechtigungen](plugins/matter/permissions.md)
+  - 3D-Drucker
+    - [Überblick](plugins/printers/overview.md)
+    - [Den Slicer einrichten](plugins/printers/slicer.md)
   - [RabbitMQ](plugins/rabbitmq/overview.md)
   - [Shelly](plugins/shelly/overview.md)
   - [Status Wall](plugins/status-wall/overview.md)
+  - [Zigbee2MQTT](plugins/zigbee2mqtt/overview.md)
 
 - **Systemeinstellungen**
   - [Überblick](settings/overview.md)

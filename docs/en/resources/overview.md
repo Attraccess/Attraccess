@@ -41,7 +41,7 @@ Open **Resources** in the sidebar. Resources without a group are listed under **
 | **Out of Order**   | A connected device [reports a problem](flows/node-types.md#health-changed) |
 
 - **Search** finds a resource by its name.
-- The **filter** button inside the search field narrows the list. **I am already introduced / authorized** is on at first. Turn it off to see machines you still need an introduction for.
+- The **filter** button inside the search field narrows the list. **I am already introduced / authorized** is on at first. People without any introduction see **Show all machines** instead of an empty list. Turn the filter off to see machines you still need an introduction for.
 - The **scanner** button reads the [QR code](resources/qr-codes.md) on a machine and opens its page.
 - If you have running sessions, a banner offers **Show mine** and **End all**. **End all** skips sessions that need a form at the end; end those on the page of the resource.
 
@@ -58,14 +58,14 @@ You can also [hide a whole group](resources/resource-groups.md#hiding-a-group) f
 
 A [role](user-management/permissions.md) such as **Resource Manager** gives people these rights:
 
-| Permission                      | Allows                                                               |
-| ------------------------------- | -------------------------------------------------------------------- |
-| **Create Resources**            | Create resources                                                     |
-| **Update Resources**            | Change settings, documentation, groups and forms; use every resource |
-| **Delete Resources**            | Delete resources                                                     |
-| **Manage Resource Access**      | Manage introductions, introducers and maintainers                    |
-| **Manage Resource Maintenance** | Manage maintenance of every resource                                 |
-| **Export Resource Reports**     | Use the [CSV export](resources/csv-export.md)                        |
+| Permission                      | Allows                                                                                               |
+| ------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| **Create Resources**            | Create resources                                                                                     |
+| **Update Resources**            | Change settings, documentation, groups and forms; use every resource                                 |
+| **Delete Resources**            | Delete resources                                                                                     |
+| **Manage Resource Access**      | Manage introductions, introducers and maintainers                                                    |
+| **Manage Resource Maintenance** | Manage maintenance of every resource                                                                 |
+| **Export Resource Reports**     | See everybody's [statistics](resources/statistics.md), use the [CSV export](resources/csv-export.md) |
 
 ## See Also
 

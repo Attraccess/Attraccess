@@ -1,6 +1,7 @@
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter, useLocation } from 'react-router-dom';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { Providers } from '@attraccess/ui';
 import { ConfirmDeleteAccount } from './index';
 import en from './en.json';
 import de from './de.json';
@@ -12,10 +13,17 @@ const state = vi.hoisted(() => ({
   currentUser: undefined as { status: string; fetchStatus: string } | undefined,
   pending: false,
   existing: [] as string[],
-  options: {} as { onSuccess: () => void; onError: (error: Error) => void; onSettled: () => void },
+  signedIn: false,
+  options: {} as {
+    onSuccess: (result: { alreadyDeleted: boolean }) => void;
+    onError: (error: Error) => void;
+    onSettled: () => void;
+  },
 }));
-const t = (key: string, vars?: { email?: string; retryAfterSeconds?: number }) =>
-  [key, vars?.email ?? vars?.retryAfterSeconds].filter((part) => part !== undefined).join(':');
+const t = (key: string, vars?: { email?: string; wait?: string }) =>
+  [key, vars?.email ?? (key.includes('TooManyAuthAttempts') ? vars?.wait : undefined)]
+    .filter((part) => part !== undefined)
+    .join(':');
 vi.mock('@attraccess/plugins-frontend-ui', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@attraccess/plugins-frontend-ui')>()),
   useTranslations: () => ({
@@ -27,6 +35,7 @@ vi.mock('@attraccess/plugins-frontend-ui', async (importOriginal) => ({
   }),
   useUrlQuery: () => state.query,
 }));
+vi.mock('../../hooks/useAuth', () => ({ useAuth: () => ({ isAuthenticated: state.signedIn }) }));
 vi.mock('@tanstack/react-query', () => ({
   useQueryClient: () => ({
     invalidateQueries: state.invalidate,
@@ -49,6 +58,7 @@ beforeEach(() => {
   state.query = new URLSearchParams('token=one-use-token&email=user%40example.com');
   state.pending = false;
   state.existing = [];
+  state.signedIn = false;
   state.currentUser = { status: 'error', fetchStatus: 'idle' };
 });
 afterEach(() => {
@@ -60,10 +70,12 @@ function Location() {
 }
 function mount() {
   return render(
-    <MemoryRouter initialEntries={['/confirm-delete-account']}>
-      <ConfirmDeleteAccount />
-      <Location />
-    </MemoryRouter>,
+    <Providers>
+      <MemoryRouter initialEntries={['/confirm-delete-account']}>
+        <ConfirmDeleteAccount />
+        <Location />
+      </MemoryRouter>
+    </Providers>,
   );
 }
 const apiError = (message: string) => Object.assign(new Error(message), { body: { message } });
@@ -129,7 +141,7 @@ it('does not send a second request while pending and disables Cancel', () => {
 
 it('shows success, invalidates the current user and returns to login', () => {
   mount();
-  act(() => state.options.onSuccess());
+  act(() => state.options.onSuccess({ alreadyDeleted: false }));
   expect(screen.getByText('success.title')).toBeTruthy();
   expect(state.invalidate).toHaveBeenCalledWith({ queryKey: ['current-user'] });
   expect(state.reset).not.toHaveBeenCalled();
@@ -141,7 +153,7 @@ it('shows success, invalidates the current user and returns to login', () => {
 it('keeps a different signed-in user when leaving the success dialog', () => {
   state.currentUser = { status: 'success', fetchStatus: 'idle' };
   mount();
-  act(() => state.options.onSuccess());
+  act(() => state.options.onSuccess({ alreadyDeleted: false }));
   press('success.backToLogin');
   expect(state.reset).not.toHaveBeenCalled();
   expectStartPage();
@@ -163,29 +175,47 @@ it.each([
   press('error.tryAgain');
   expect(state.mutate).toHaveBeenCalledTimes(2);
   expect(state.mutate).toHaveBeenLastCalledWith({ body: { token: 'one-use-token', email: 'user@example.com' } });
-  act(() => state.options.onSuccess());
+  act(() => state.options.onSuccess({ alreadyDeleted: false }));
   expect(screen.getByText('success.title')).toBeTruthy();
 });
 
-it.each([
-  'DeleteAccountTokenInvalidException',
-  'DeleteAccountTokenExpiredException',
-  'Cannot delete the last administrator',
-])('does not offer a retry for %s', (message) => {
-  state.existing = [`apiErrors.${message}`];
+it('does not offer a retry to the last administrator', () => {
+  state.existing = ['apiErrors.Cannot delete the last administrator'];
   mount();
-  act(() => state.options.onError(apiError(message)));
-  expect(screen.getByText(`apiErrors.${message}`)).toBeTruthy();
+  act(() => state.options.onError(apiError('Cannot delete the last administrator')));
+  expect(screen.getByText('apiErrors.Cannot delete the last administrator')).toBeTruthy();
   expect(screen.queryByRole('button', { name: 'error.tryAgain' })).toBeNull();
   press('error.backToLogin');
   expectStartPage();
+});
+
+it.each(['DeleteAccountTokenInvalidException', 'DeleteAccountTokenExpiredException'])(
+  'shows the common dead link display after %s',
+  (message) => {
+    mount();
+    act(() => state.options.onError(apiError(message)));
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('deadLink.title');
+    expect(screen.getByText('deadLink.advice')).toBeTruthy();
+    expect(screen.queryByRole('alertdialog')).toBeNull();
+    press('signIn');
+    expectStartPage();
+  },
+);
+
+it('leads a signed-in visitor of a dead link to the account page', () => {
+  state.signedIn = true;
+  state.query = new URLSearchParams('');
+  mount();
+  expect(screen.getByRole('button', { name: 'openApp' })).toBeTruthy();
+  press('deadLink.account');
+  expect(screen.getByTestId('location').textContent).toBe('/account');
 });
 
 it('shows the description of an error that translates to a title and description, and allows a retry', () => {
   state.existing = ['apiErrors.TooManyAuthAttempts.title', 'apiErrors.TooManyAuthAttempts.description'];
   mount();
   act(() => state.options.onError(Object.assign(new Error('429'), { body: { message: 'TooManyAuthAttempts' } })));
-  expect(screen.getByText('apiErrors.TooManyAuthAttempts.description')).toBeTruthy();
+  expect(screen.getByText('apiErrors.TooManyAuthAttempts.description:a moment')).toBeTruthy();
   expect(screen.getByRole('button', { name: 'error.tryAgain' })).toBeTruthy();
 });
 
@@ -197,22 +227,72 @@ it('shows the rate limit message with the waiting time', () => {
       Object.assign(new Error('429'), { body: { message: 'TooManyAuthAttempts', retryAfterSeconds: 30 } }),
     ),
   );
-  expect(screen.getByText('apiErrors.TooManyAuthAttempts:30')).toBeTruthy();
+  expect(screen.getByText('apiErrors.TooManyAuthAttempts:30 seconds')).toBeTruthy();
 });
 
-it.each(['token=&email=', 'token=abc', '', 'token=abc&email=user%40example.com.%20Call%20us%20now'])(
-  'shows the invalid link dialog for "%s" without an API call',
-  (search) => {
-    state.query = new URLSearchParams(search);
-    mount();
-    expect(screen.getByText('apiErrors.invalidLink')).toBeTruthy();
-    expect(state.mutate).not.toHaveBeenCalled();
-    expect(screen.getAllByRole('button')).toHaveLength(1);
-    press('error.backToLogin');
-    expectStartPage();
-  },
-);
+it.each([
+  'token=&email=',
+  'token=abc',
+  '',
+  'token=abc&email=user%40exam',
+  'token=abc&email=user%40example.com.%20Call%20us%20now',
+])('shows the dead link display for "%s" without an API call', (search) => {
+  state.query = new URLSearchParams(search);
+  mount();
+  expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('deadLink.title');
+  expect(state.mutate).not.toHaveBeenCalled();
+  // Besides the page's own controls (language, appearance) there is only the way to sign in.
+  const notice = document.querySelector('[data-cy="dead-link-notice"]') as HTMLElement;
+  expect(within(notice).getAllByRole('button')).toHaveLength(1);
+  press('signIn');
+  expectStartPage();
+});
 
 it('has the same translation keys in English and German', () => {
   expect(keys(de).sort()).toEqual(keys(en).sort());
+});
+
+const succeed = (alreadyDeleted: boolean) =>
+  act(() => {
+    state.options.onSuccess({ alreadyDeleted });
+    state.options.onSettled();
+  });
+const fail = (status: number | undefined) =>
+  act(() => {
+    state.options.onError(Object.assign(apiError('Internal'), { status }));
+    state.options.onSettled();
+  });
+
+it('shows the common display for a link that was used before', () => {
+  mount();
+  press('confirm.action');
+  succeed(true);
+  expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('deadLink.title');
+  expect(screen.queryByText('success.title')).toBeNull();
+});
+
+it.each([undefined, 500])('ends in success when trying again after status %s had deleted the account', (status) => {
+  mount();
+  press('confirm.action');
+  fail(status);
+  press('error.tryAgain');
+  succeed(true);
+  expect(screen.getByText('success.title')).toBeTruthy();
+});
+
+it('treats a used link as used after a refusal that deleted nothing', () => {
+  mount();
+  press('confirm.action');
+  fail(429);
+  press('error.tryAgain');
+  succeed(true);
+  expect(screen.getByText('deadLink.title')).toBeTruthy();
+});
+
+it('offers a signed-in visitor the app, not the sign-in page, beside an error', () => {
+  state.signedIn = true;
+  mount();
+  press('confirm.action');
+  fail(500);
+  expect(screen.getByRole('button', { name: 'error.openApp' })).toBeTruthy();
 });

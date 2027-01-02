@@ -13,14 +13,28 @@ export const CREDENTIAL_STORE = Symbol.for('attraccess.auth.credential-store');
 /** Where the password and single sign-on credentials of users live. Password hashes only leave through verification. */
 export interface CredentialStore {
   findUserIdBySso(providerType: SSOProviderType, providerId: number, subject: string): Promise<number | null>;
-  findSso(userId: number): Promise<SsoCredentialRecord | null>;
+  findSso(userId: number, context?: TransactionContext): Promise<SsoCredentialRecord | null>;
+  /** The users who are not deleted and are linked to the provider. */
+  findSsoUserIds(providerType: SSOProviderType, providerId: number, context?: TransactionContext): Promise<number[]>;
+  removeSsoByProvider(providerType: SSOProviderType, providerId: number, context: TransactionContext): Promise<void>;
+  removeSsoByUser(userId: number, context: TransactionContext): Promise<void>;
+  /**
+   * Locks an SSO provider against its deletion until the transaction ends; false when there is no such provider. Take
+   * it before {@link lockSsoLink} and the administrator guard.
+   */
+  lockSsoProvider(providerId: number, context: TransactionContext): Promise<boolean>;
+  /** Queues with role syncs and disconnects of the user's SSO link until the transaction ends. */
+  lockSsoLink(userId: number, context: TransactionContext): Promise<void>;
   updateSsoSubject(credentialId: number, subject: string): Promise<void>;
   /**
    * The bcrypt hash of the user's local password, for verification only. Null when the user has no local password
    * credential; an empty string when the credential exists without a hash.
    */
   findLocalPasswordHash(userId: number): Promise<string | null>;
-  /** Adds a credential, in the caller's transaction when one is given. */
+  /**
+   * Adds a credential, in the caller's transaction when one is given. An SSO link is refused when its provider is
+   * gone; while it is being deleted, the addition waits for that.
+   */
   add(userId: number, credential: NewCredential, context?: TransactionContext): Promise<CredentialRecord>;
   /**
    * Sets the local password hash (creating the credential when there is none). With `rememberPrevious` > 0 the

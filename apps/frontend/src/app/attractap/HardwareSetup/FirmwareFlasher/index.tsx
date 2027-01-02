@@ -219,7 +219,7 @@ export function FirmwareFlasher(props: Props) {
           <AlertContent>
             <AlertTitle>{t('errors.' + flashError.type)}</AlertTitle>
           </AlertContent>
-          <div>{(flashError.details as string) || 'Unknown error occurred'}</div>
+          <div>{(flashError.details as string) || t('errors.unknown')}</div>
 
           <Button variant="primary" onPress={startFlash}>
             {t('action.retryFlash')}

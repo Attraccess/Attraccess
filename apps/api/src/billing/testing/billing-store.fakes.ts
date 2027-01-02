@@ -20,6 +20,8 @@ import {
   RunningUsagePricing,
   NewRefund,
   RefundOutcome,
+  NewManualTransaction,
+  ManualTransactionOutcome,
   SettleUsageChargeInput,
 } from '../ports/billing-ledger.port';
 
@@ -141,6 +143,11 @@ export class FakeBillingLedgerStore implements BillingLedgerStore {
     return Promise.resolve(found ? { ...found } : null);
   }
 
+  hasUsageTransaction(usageId: number, context?: BillingTransactionContext): Promise<boolean> {
+    this.contexts.push(context);
+    return Promise.resolve(this.transactions.some((t) => t.resourceUsageId === usageId));
+  }
+
   insertTransaction(
     input: NewBillingTransaction,
     options: { context?: BillingTransactionContext; audit?: BillingAuditFactory } = {},
@@ -157,13 +164,29 @@ export class FakeBillingLedgerStore implements BillingLedgerStore {
     return Promise.resolve(record);
   }
 
+  /** Checks and books in one go, like behind the row lock of the database. */
+  async insertManualTransaction(input: NewManualTransaction): Promise<ManualTransactionOutcome> {
+    const { userId, initiatorId, amount, failOnInsufficientBalance } = input;
+    const balance = this.balances.get(userId);
+    if (balance === undefined) return { status: 'not-found' };
+    if (failOnInsufficientBalance && amount < 0 && balance + amount < 0) return { status: 'insufficient-balance' };
+    const transaction = await this.insertTransaction({
+      userId,
+      initiatorId,
+      amount,
+      status: BillingTransactionStatus.Completed,
+    });
+    return { status: 'inserted', transaction };
+  }
+
   /** Runs synchronously, so concurrent refunds see each other like they do behind the row lock of the database. */
   insertRefund(input: NewRefund): Promise<RefundOutcome> {
     const original = this.transactions.find((t) => t.id === input.originalId);
     if (!original) return Promise.resolve({ status: 'rejected', reason: 'not-found' });
-    const alreadyRefunded = this.transactions
-      .filter((t) => t.refundOfId === original.id)
-      .reduce((sum, t) => sum + Math.abs(t.amount), 0);
+    if (original.status !== BillingTransactionStatus.Completed) {
+      return Promise.resolve({ status: 'rejected', reason: 'not-completed' });
+    }
+    const alreadyRefunded = this.refundedAmountOf(original.id);
     const amount = signedRefundAmount(original.amount, alreadyRefunded, input.amount);
     if (amount === null) return Promise.resolve({ status: 'rejected', reason: 'exceeds-refundable' });
     const refund: BillingTransactionRecord = {
@@ -180,6 +203,14 @@ export class FakeBillingLedgerStore implements BillingLedgerStore {
     this.applyBalance(refund);
     this.audits.push({ event: input.audit(refund), context: undefined });
     return Promise.resolve({ status: 'refunded', refund });
+  }
+
+  async sumRefundedAmount(transactionId: number): Promise<number> {
+    return this.refundedAmountOf(transactionId);
+  }
+
+  private refundedAmountOf(originalId: number): number {
+    return this.transactions.filter((t) => t.refundOfId === originalId).reduce((sum, t) => sum + Math.abs(t.amount), 0);
   }
 
   settleUsageCharge(
@@ -240,8 +271,12 @@ export class FakeBillingLedgerStore implements BillingLedgerStore {
     return Promise.resolve(this.transactions.find((t) => t.externalReference === reference) ?? null);
   }
 
-  listPendingTransactions(): Promise<BillingTransactionRecord[]> {
-    return Promise.resolve(this.transactions.filter((t) => t.status === BillingTransactionStatus.Pending));
+  listPendingTransactionsByReferencePrefix(prefix: string): Promise<BillingTransactionRecord[]> {
+    return Promise.resolve(
+      this.transactions.filter(
+        (t) => t.status === BillingTransactionStatus.Pending && t.externalReference?.startsWith(prefix),
+      ),
+    );
   }
 
   hasRunningUsageBill(userId: number): Promise<boolean> {
@@ -272,12 +307,15 @@ export class FakeBillingLedgerStore implements BillingLedgerStore {
     return Promise.resolve(this.receipts.get(transactionId) ?? null);
   }
 
-  /** Mirrors the database triggers: a completed transaction moves the balance once. */
+  /** Mirrors the database triggers: a transaction counts towards the balance while it is completed. */
   private applied = new Set<number>();
   private applyBalance(record: BillingTransactionRecord): void {
-    if (record.status !== BillingTransactionStatus.Completed || this.applied.has(record.id)) return;
-    this.applied.add(record.id);
-    this.balances.set(record.userId, (this.balances.get(record.userId) ?? 0) + record.amount);
+    const counts = record.status === BillingTransactionStatus.Completed;
+    if (counts === this.applied.has(record.id)) return;
+    if (counts) this.applied.add(record.id);
+    else this.applied.delete(record.id);
+    const change = counts ? record.amount : -record.amount;
+    this.balances.set(record.userId, (this.balances.get(record.userId) ?? 0) + change);
   }
 }
 

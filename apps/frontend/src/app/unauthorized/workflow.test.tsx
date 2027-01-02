@@ -135,7 +135,7 @@ it('decodes an account-link token, submits its password and redirects only on su
     ),
   );
   expect(state.toastError).toHaveBeenLastCalledWith(
-    expect.objectContaining({ description: expect.stringContaining('42') }),
+    expect.objectContaining({ description: expect.stringContaining('42 seconds') }),
   );
   act(() =>
     state.callbacks?.onError(
@@ -143,7 +143,7 @@ it('decodes an account-link token, submits its password and redirects only on su
     ),
   );
   expect(state.toastError).toHaveBeenLastCalledWith(
-    expect.objectContaining({ title: 'Account temporarily locked', description: expect.stringContaining('60') }),
+    expect.objectContaining({ title: 'Account temporarily locked', description: expect.stringContaining('1 minute') }),
   );
   expect(screen.getByRole('dialog')).toBeTruthy();
   act(() => state.callbacks?.onSuccess());
@@ -216,7 +216,7 @@ describe('account-link modal errors and exits', () => {
   );
 
   it.each([
-    ['SSO_ALREADY_LINKED', 'This account is already linked to SSO.'],
+    ['SSO_ALREADY_LINKED', 'This account is already linked to SSO. Ask an administrator to disconnect it.'],
     [
       'PASSWORD_REQUIRED',
       'This account has no password yet. Use “Forgot password?” on the sign-in page to set one, then try again.',

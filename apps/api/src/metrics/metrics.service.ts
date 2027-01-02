@@ -36,6 +36,7 @@ export class MetricsService implements OnModuleInit {
   public readonly resourceMaintenanceOverdue: Gauge<string>;
 
   public readonly attractapDevicesConnected: Gauge<string>;
+  public readonly attractapModuleAvailable: Gauge<string>;
   public readonly readerUiOpenAlerts: Gauge<string>;
   public readonly attractapReaderConnected: Gauge<string>;
   public readonly attractapNfcTapsTotal: Counter<string>;
@@ -94,6 +95,7 @@ export class MetricsService implements OnModuleInit {
     this.resourceMaintenanceOverdue = resources.resourceMaintenanceOverdue;
     const devices = createDevicesMetrics(this.registry);
     this.attractapDevicesConnected = devices.attractapDevicesConnected;
+    this.attractapModuleAvailable = devices.attractapModuleAvailable;
     this.readerUiOpenAlerts = devices.readerUiOpenAlerts;
     this.attractapReaderConnected = devices.attractapReaderConnected;
     this.attractapNfcTapsTotal = devices.attractapNfcTapsTotal;

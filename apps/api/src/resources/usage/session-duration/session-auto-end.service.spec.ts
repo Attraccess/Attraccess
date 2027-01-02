@@ -37,6 +37,25 @@ describe('SessionAutoEndService.endOverdueSessions', () => {
     expect(deadlines.findOverdue).toHaveBeenCalledTimes(2);
   });
 
+  it('tries a session whose end failed again in a pass of its own, so that it holds up no other', async () => {
+    let isBroken = true;
+    const { service, usage } = build(async (id) => {
+      if (id === 1 && isBroken) throw new Error('nobody opened the app');
+      return { id };
+    });
+    const tried = () => usage.endSessionAutomatically.mock.calls.splice(0).map(([, usageId]) => usageId);
+    await service.endOverdueSessions(now);
+    expect(tried()).toEqual([1, 2, 3]);
+    expect(await service.endOverdueSessions(now)).toBe(0);
+    expect(tried()).toEqual([]);
+    await service.retryFailedEnds(now);
+    expect(tried()).toEqual([1]);
+    isBroken = false;
+    await service.retryFailedEnds(now);
+    await service.retryFailedEnds(now);
+    expect(tried()).toEqual([1]);
+  });
+
   it('keeps ending the others when one fails', async () => {
     const { service, usage } = build(async (id) => {
       if (id === 1) throw new Error('flow failed');

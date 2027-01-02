@@ -110,6 +110,7 @@ export function createServices() {
     generateCardKey: AttractapService.prototype.generateCardKey,
   };
   const cardStore: any = {
+    recordSeen: jest.fn().mockResolvedValue(undefined),
     findPendingEnroll: jest.fn(
       async (uid: string) => pending.find((c) => c.uid === uid && c.kind === 'enroll') ?? null,
     ),

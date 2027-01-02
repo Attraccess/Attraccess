@@ -402,35 +402,6 @@ describe('SSOOIDCStrategy - claim path resolution', () => {
     );
   });
 
-  it('syncs with zero assignments when no roleMappings configured (no-op for fresh providers)', async () => {
-    const existingUser = { id: 222, username: 'existing', email: 'existing@example.com' } as AuthenticatedSessionUser;
-
-    const usersService = {
-      findOne: jest.fn(async () => existingUser),
-      updateOne: jest.fn(),
-      createOne: jest.fn(),
-    };
-
-    const authService = {
-      findUserIdBySSO: jest.fn(async () => existingUser.id),
-      addAuthenticationDetails: jest.fn(),
-    };
-
-    const rbacService = { syncSsoRoles: jest.fn().mockResolvedValue(undefined) };
-
-    const strategy = fixture.createStrategy({}, usersService, authService, rbacService);
-
-    const profile = {
-      id: 'ext-roles',
-      emails: [{ value: 'existing@example.com' }],
-      _json: { roles: ['some-role'] },
-    } as unknown as Profile;
-
-    await strategy.validateProfile('https://issuer', profile);
-
-    expect(rbacService.syncSsoRoles).toHaveBeenCalledWith(existingUser.id, [], SSOProviderType.OIDC, 1);
-  });
-
   it('revokes previously granted SSO roles after the mapping has been cleared', async () => {
     const existingUser = { id: 223, username: 'existing', email: 'existing@example.com' } as AuthenticatedSessionUser;
 
@@ -629,11 +600,6 @@ describe('SSOOIDCStrategy - claim path resolution', () => {
       expect(sync).toHaveBeenCalledWith(337, [], SSOProviderType.OIDC, 1);
     });
 
-    it('keeps roles when none of the configured paths is present, even if default locations are', async () => {
-      const sync = await syncWith({ roleClaimPaths: ['custom.roles'] }, { groups: ['admins'] });
-      expect(sync).not.toHaveBeenCalled();
-    });
-
     it('revokes when a configured path is present but empty', async () => {
       const sync = await syncWith({ roleClaimPaths: ['custom.roles'] }, { custom: { roles: [] } });
       expect(sync).toHaveBeenCalledWith(337, [], SSOProviderType.OIDC, 1);
@@ -669,15 +635,6 @@ describe('SSOOIDCStrategy - claim path resolution', () => {
       return { scope: internal._scope, skipUserProfile: internal._skipUserProfile };
     }
 
-    it('filters configured `openid` from scopes so it is not passed twice', () => {
-      const strategy = fixture.createStrategy(
-        { scopes: ['openid', 'email', 'profile'] },
-        { findOne: jest.fn(), updateOne: jest.fn(), buildUsernameFromSSOClaim: jest.fn(), createOne: jest.fn() },
-        { findUserIdBySSO: jest.fn(), addAuthenticationDetails: jest.fn() },
-      );
-      expect(readOptions(strategy).scope).toEqual(['email', 'profile']);
-    });
-
     it('filters `openid` case-insensitively and trimmed from configured scopes', () => {
       const strategy = fixture.createStrategy(
         { scopes: [' OpenID ', 'Email', 'profile'] },
@@ -690,15 +647,6 @@ describe('SSOOIDCStrategy - claim path resolution', () => {
     it('uses default scopes (without openid) when scopes is unset', () => {
       const strategy = fixture.createStrategy(
         {},
-        { findOne: jest.fn(), updateOne: jest.fn(), buildUsernameFromSSOClaim: jest.fn(), createOne: jest.fn() },
-        { findUserIdBySSO: jest.fn(), addAuthenticationDetails: jest.fn() },
-      );
-      expect(readOptions(strategy).scope).toEqual(['email', 'profile']);
-    });
-
-    it('uses default scopes (without openid) when scopes was cleared to null', () => {
-      const strategy = fixture.createStrategy(
-        { scopes: null },
         { findOne: jest.fn(), updateOne: jest.fn(), buildUsernameFromSSOClaim: jest.fn(), createOne: jest.fn() },
         { findUserIdBySSO: jest.fn(), addAuthenticationDetails: jest.fn() },
       );

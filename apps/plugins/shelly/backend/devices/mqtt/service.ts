@@ -24,7 +24,8 @@ import { DeviceCredentialsService, type DeviceTarget } from '../credentials/serv
 import { toDeviceCommunicationException } from '../device-errors';
 import { DeviceRegistryService, type MqttProvisioning } from '../registry/service';
 import type { ShellyDevice } from '../registry/storage';
-import { validateMqttConfig, validateTopicPart, type MqttConfigBody, type MqttConfigRequest } from './validation';
+import { validateMqttConfig, validateTopicPart, type MqttConfigRequest } from './validation';
+import type { ShellyMqttConfigDto } from '../dto';
 
 // The host hands each plugin its PluginContext under this token; recreated locally (see plugin.ts).
 const PLUGIN_CONTEXT = Symbol.for('attraccess.plugin.context');
@@ -236,7 +237,7 @@ export class ShellyMqttService {
    * Validates, creates or rotates the broker user when asked to, pushes the settings (the device restarts), records
    * the broker user, and removes one the device no longer uses. Returns the new state.
    */
-  async configure(device: DeviceWithGeneration, body: MqttConfigBody | undefined): Promise<MqttConfigureResponse> {
+  async configure(device: DeviceWithGeneration, body: ShellyMqttConfigDto): Promise<MqttConfigureResponse> {
     const read = await this.readDevice(device);
     if (read.zigbeeMode) throw new ConflictException(ZIGBEE_MODE_MESSAGE);
     const request = validateMqttConfig(body, read.state, device.generation);

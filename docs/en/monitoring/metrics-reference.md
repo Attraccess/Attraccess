@@ -115,6 +115,7 @@ attraccess_resource_maintenance_overdue > 0
 | Metric                                                | Type    | Labels                      | Description                                                                                                                                                                                                                                                                                                                                                                                                                 |
 | ----------------------------------------------------- | ------- | --------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `attraccess_attractap_devices_connected`              | Gauge   | --                          | Number of connected Attractap RFID readers                                                                                                                                                                                                                                                                                                                                                                                  |
+| `attraccess_attractap_module_available`               | Gauge   | --                          | Whether the Attractap module is in the license and switched on: 1 = yes, 0 = no. Without it no reader is connected, and the reader alerts stay quiet                                                                                                                                                                                                                                                                        |
 | `attraccess_attractap_reader_connected`               | Gauge   | `reader_id`, `reader_name`  | Connection of each reader: 1 = connected, 0 = not                                                                                                                                                                                                                                                                                                                                                                           |
 | `attraccess_attractap_nfc_taps_total`                 | Counter | `reader_id`                 | Total RFID tap events                                                                                                                                                                                                                                                                                                                                                                                                       |
 | `attraccess_attractap_firmware_updates_total`         | Counter | `reader_id`                 | Total firmware update events                                                                                                                                                                                                                                                                                                                                                                                                |
@@ -149,7 +150,7 @@ sum(
   (attraccess_attractap_devices_connected == bool 0)
   *
   (max_over_time(attraccess_attractap_devices_connected[1h]) > bool 0)
-) or vector(0)
+) unless on() (max(attraccess_attractap_module_available) == 0) or vector(0)
 ```
 
 ## Machine operation
@@ -246,7 +247,7 @@ sum by (outcome) (increase(attraccess_plugin_ble_notifications_total{outcome!="d
 
 **Duration buckets:** 100ms, 500ms, 1s, 5s, 15s, 30s, 1min, 5min, 15min, 30min
 
-**Job names:** `sumup_poll`, `session_cleanup`, `maintenance_evaluator`, `flow_daily_cleanup`, `flow_minute_tick`, `session_auto_end`, `maintenance_start_watch`.
+**Job names:** `sumup_poll`, `session_cleanup`, `maintenance_evaluator`, `flow_daily_cleanup`, `flow_minute_tick`, `session_auto_end`, `session_auto_end_retry`, `maintenance_start_watch`.
 
 ### Example PromQL Queries
 

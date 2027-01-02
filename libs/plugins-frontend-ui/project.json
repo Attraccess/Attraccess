@@ -6,6 +6,9 @@
   "tags": ["type:lib", "scope:plugin-sdk"],
   "// targets": "to see all targets run: nx show project plugins-frontend-ui --web",
   "targets": {
+    "build": {
+      "inputs": ["production", "^production", "generatedClients"]
+    },
     "nx-release-publish": {
       "options": {
         "packageRoot": "dist/{projectRoot}",

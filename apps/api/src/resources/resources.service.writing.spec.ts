@@ -1,7 +1,7 @@
 import { AUDIT_RECORDER } from '../audit/recorder/audit-event';
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
-import { DocumentationType, ResourceType, type ResourceRecord } from '@attraccess/application-models';
+import { FailedSessionEndAction, ResourceType, type ResourceRecord } from '@attraccess/application-models';
 
 import { EventEmitter2 } from '@nestjs/event-emitter';
 
@@ -148,49 +148,6 @@ describe('ResourcesService', () => {
       },
       scope,
     );
-
-    it('should update an existing resource', async () => {
-      const resourceId = 1;
-      const updateDto: UpdateResourceDto = {
-        name: 'Updated Resource',
-        type: ResourceType.Machine,
-        description: 'Updated Description',
-        documentationType: DocumentationType.URL,
-        documentationUrl: 'https://example.com/updated',
-        metadata: { template: 'default', area: 'A2' },
-      };
-
-      const existingResource = createMockResource({
-        id: resourceId,
-        name: 'Old Resource',
-        description: 'Old Description',
-        documentationType: DocumentationType.MARKDOWN,
-        documentationMarkdown: '# Old Documentation',
-        documentationUrl: null,
-        imageFilename: null,
-      });
-
-      const updatedResource = createMockResource({
-        id: resourceId,
-        name: updateDto.name,
-        description: updateDto.description,
-        documentationType: updateDto.documentationType,
-        documentationMarkdown: null,
-        documentationUrl: updateDto.documentationUrl,
-        imageFilename: null,
-        maintenances: [],
-        metadata: updateDto.metadata ?? null,
-      });
-
-      jest.spyOn(updateResourceScope.service, 'getResourceById').mockResolvedValue(existingResource);
-      updateResourceScope.resourceRepository.save.mockResolvedValue(updatedResource);
-
-      const result = await updateResourceScope.service.updateResource(resourceId, updateDto);
-
-      expect(result).toEqual(updatedResource);
-      expect(updateResourceScope.service.getResourceById).toHaveBeenCalledWith(resourceId);
-      expect(updateResourceScope.resourceRepository.save).toHaveBeenCalled();
-    });
 
     it('audits changed safe fields without metadata or documentation', async () => {
       const existingResource = createMockResource({ id: 1, name: 'Old', type: ResourceType.Lock });
@@ -345,6 +302,37 @@ describe('ResourcesService', () => {
       expect(saved.healthNotificationGracePeriodSeconds).toBe(0);
       expect(updateResourceScope.audit.record).toHaveBeenCalledWith(
         expect.objectContaining({ details: { changedFields: '["healthNotificationGracePeriodSeconds"]' } }),
+      );
+    });
+
+    it('audits the failed-end setting, and the documentation fields under one name', async () => {
+      const existingResource = createMockResource({
+        id: 1,
+        documentationMarkdown: null,
+        documentationUrl: null,
+        failedSessionEndAction: FailedSessionEndAction.REQUEST_MAINTENANCE,
+      });
+      jest.spyOn(updateResourceScope.service, 'getResourceById').mockResolvedValue(existingResource);
+      updateResourceScope.resourceRepository.save.mockImplementation(async (resource) => resource);
+
+      const saved = await updateResourceScope.service.updateResource(
+        1,
+        {
+          failedSessionEndAction: FailedSessionEndAction.KEEP_RUNNING,
+          documentationMarkdown: '# Saw',
+          documentationUrl: 'https://example.com/saw',
+        },
+        undefined,
+        { id: 9 },
+      );
+
+      expect(saved).toMatchObject({
+        failedSessionEndAction: FailedSessionEndAction.KEEP_RUNNING,
+        documentationMarkdown: '# Saw',
+        documentationUrl: 'https://example.com/saw',
+      });
+      expect(updateResourceScope.audit.record).toHaveBeenCalledWith(
+        expect.objectContaining({ details: { changedFields: '["documentation","failedSessionEndAction"]' } }),
       );
     });
 

@@ -35,7 +35,7 @@ import {
   UseGetResourceBillingConfigurationKeyFn,
   useUpdateResourceBillingConfiguration,
 } from '@attraccess/react-query-client';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useAuth } from '../../../../../hooks/useAuth';
 import { Button, StandardDrawer, useTranslations } from '@attraccess/plugins-frontend-ui';
 import en from './en.json';
@@ -68,7 +68,7 @@ export function ResourceBillingInfoEditor(props: Readonly<ResourceBillingInfoEdi
 
   const { data: configuration } = useGetBillingConfiguration();
   const { data: resourceBillingConfiguration } = useGetResourceBillingConfiguration({ path: { resourceId } });
-  const { mutate: updateConfiguration, isPending: isSaving } = useUpdateResourceBillingConfiguration(undefined, {
+  const { mutate: updateConfiguration } = useUpdateResourceBillingConfiguration(undefined, {
     onSuccess: () => {
       toast.success({
         title: t('success.toast.title'),
@@ -114,8 +114,8 @@ export function ResourceBillingInfoEditor(props: Readonly<ResourceBillingInfoEdi
   );
 
   const { data: meters = [] } = useListResourceMeters({ path: { resourceId } });
-  const { mutateAsync: setMeterRate, isPending: ratesPending } = useSetResourceMeterRate();
-  const { mutateAsync: setMeterAllocation, isPending: allocationsPending } = useSetResourceMeterAllocation();
+  const { mutateAsync: setMeterRate } = useSetResourceMeterRate();
+  const { mutateAsync: setMeterAllocation } = useSetResourceMeterAllocation();
   const [rates, setRates] = useState<Record<number, string>>({});
   const [allocations, setAllocations] = useState<Record<number, ResourceMeterAllocation>>({});
   useEffect(() => {
@@ -170,8 +170,13 @@ export function ResourceBillingInfoEditor(props: Readonly<ResourceBillingInfoEdi
     // `isOpen`: what was changed but not saved must not come back, and be saved, the next time.
   }, [resourceBillingConfiguration, configuration, isOpen]);
 
+  // One save is several requests with gaps between them: the ref keeps Enter from starting a second save, the state
+  // shows the first one on the button.
+  const inFlight = useRef(false);
+  const [isSaving, setIsSaving] = useState(false);
+
   const onSubmit = useCallback(async () => {
-    if (!configuration) {
+    if (!configuration || inFlight.current) {
       return;
     }
 
@@ -188,6 +193,11 @@ export function ResourceBillingInfoEditor(props: Readonly<ResourceBillingInfoEdi
       // Invalid prices are shown by the fields; validate every meter before saving any.
       return;
     }
+    const setSaving = (saving: boolean) => {
+      inFlight.current = saving;
+      setIsSaving(saving);
+    };
+    setSaving(true);
     try {
       for (const rate of parsedRates)
         await setMeterRate({
@@ -209,17 +219,21 @@ export function ResourceBillingInfoEditor(props: Readonly<ResourceBillingInfoEdi
       ]);
     } catch (error) {
       toast.apiError({ error: error as Error, t, tExists, baseTranslationKey: 'api' });
+      setSaving(false);
       return;
     }
-    updateConfiguration({
-      path: { resourceId: resourceId },
-      body: {
-        creditsPerUsage: userCurrencyToDbCurrency(creditsPerUsage, configuration.minorUnit),
-        creditsPerMinute: userCurrencyToDbCurrency(creditsPerMinute, configuration.minorUnit),
-        creditsPerOperatingMinute: userCurrencyToDbCurrency(creditsPerOperatingMinute, configuration.minorUnit),
-        projectSwitchCharging,
+    updateConfiguration(
+      {
+        path: { resourceId: resourceId },
+        body: {
+          creditsPerUsage: userCurrencyToDbCurrency(creditsPerUsage, configuration.minorUnit),
+          creditsPerMinute: userCurrencyToDbCurrency(creditsPerMinute, configuration.minorUnit),
+          creditsPerOperatingMinute: userCurrencyToDbCurrency(creditsPerOperatingMinute, configuration.minorUnit),
+          projectSwitchCharging,
+        },
       },
-    });
+      { onSettled: () => setSaving(false) },
+    );
   }, [
     updateConfiguration,
     resourceId,
@@ -257,7 +271,13 @@ export function ResourceBillingInfoEditor(props: Readonly<ResourceBillingInfoEdi
           <DrawerHeading className="text-lg font-semibold">{t('title')}</DrawerHeading>
         </DrawerHeader>
         <DrawerBody>
-          <Form onSubmit={onSubmit} className="flex flex-col gap-4">
+          <Form
+            onSubmit={(event) => {
+              event.preventDefault();
+              void onSubmit();
+            }}
+            className="flex flex-col gap-4"
+          >
             <NumberField
               value={creditsPerUsage}
               minValue={0}
@@ -353,7 +373,7 @@ export function ResourceBillingInfoEditor(props: Readonly<ResourceBillingInfoEdi
           </Form>
         </DrawerBody>
         <DrawerFooter>
-          <Button variant="primary" onPress={onSubmit} isPending={isSaving || ratesPending || allocationsPending}>
+          <Button variant="primary" onPress={onSubmit} isPending={isSaving}>
             {t('actions.save')}
           </Button>
         </DrawerFooter>

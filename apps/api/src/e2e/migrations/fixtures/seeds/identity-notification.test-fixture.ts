@@ -21,6 +21,7 @@ import {
   PushSubscription,
   Role,
   RoleNetworkAction,
+  StatisticsSavedView,
   TwoFactorAdminCode,
   TwoFactorIdentityCheck,
   TwoFactorRecoveryCode,
@@ -111,7 +112,6 @@ export async function migrationIdentityNotificationSeeds(dataSource: DataSource,
     checkCommonPasswords: null,
     minZxcvbnScore: null,
     historySize: null,
-    rotationDays: null,
   }));
 
   const conversation = await ensureEntity(conversationRepo, () => ({}));
@@ -177,6 +177,15 @@ export async function migrationIdentityNotificationSeeds(dataSource: DataSource,
     itemType: 'page' as const,
     itemId: '/resources',
     position: 0,
+  }));
+
+  await ensureEntity(dataSource.getRepository(StatisticsSavedView), () => ({
+    userId: primaryUser.id,
+    name: `Seed view ${seedTag}`,
+    nameKey: `seed view ${seedTag}`,
+    period: 'last12m' as const,
+    userIds: [primaryUser.id],
+    resourceIds: [],
   }));
 
   await ensureEntity(pushSubscriptionRepo, () => ({

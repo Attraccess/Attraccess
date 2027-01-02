@@ -3,6 +3,7 @@ import type { DiscoveredDeviceDto } from '@attraccess/react-query-client';
 import { Button, Card, Disclosure } from '@heroui/react';
 import { PlusIcon } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import { AwaitedDeviceThumbnail } from '../shared/AwaitedDeviceThumbnail';
 import { devicePath } from '../shared/devicePaths';
 import { useStartTranslations } from './useStartTranslations';
 
@@ -26,6 +27,7 @@ export function FoundDeviceCard({ device, onAdd }: Readonly<FoundDeviceCardProps
   return (
     <Card className="gap-2 p-4" data-cy="device-found">
       <div className="flex items-start gap-3">
+        <AwaitedDeviceThumbnail picture={device.picture} size="md" />
         <div className="min-w-0 flex-1 text-sm wrap-anywhere">
           <h3 className="font-medium">{name}</h3>
           {ownId !== name && (

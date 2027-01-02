@@ -16,7 +16,11 @@ const schemas = [
     name: 'ResourceUsage',
     target: ResourceUsage,
     tableName: 'resource_usage',
-    columns: { id: { type: Number, primary: true }, resourceId: { type: Number } },
+    columns: {
+      id: { type: Number, primary: true },
+      resourceId: { type: Number },
+      endTime: { type: Date, nullable: true },
+    },
   }),
   new EntitySchema<BillingTransaction>({
     name: 'BillingTransaction',
@@ -51,6 +55,7 @@ const schemas = [
 describe('Additional billing items around finalization', () => {
   let source: DataSource;
   let executor: BillingSetAdditionalItemsExecutor;
+  let store: TypeOrmFlowBillingItemStore;
   const item = { name: 'Energy', description: 'Meter', externalReference: 'meter-1', quantity: 3, unitPrice: 5 };
   const node = { resourceId: 1, data: item } as unknown as FlowNodeRecord;
   const ctx = { compileTemplate: (template: string) => template } as NodeExecutionContext;
@@ -63,9 +68,14 @@ describe('Additional billing items around finalization', () => {
       .getRepository(BillingTransaction)
       .save({ id: 1, resourceUsageId: 1, status: BillingTransactionStatus.Pending, amount: 0 });
     const unitOfWork = unitOfWorkFor(source);
+    store = new TypeOrmFlowBillingItemStore(source, unitOfWork);
     executor = new BillingSetAdditionalItemsExecutor(
-      { getActiveSessionsForResource: jest.fn().mockResolvedValue([{ id: 1 }]) } as unknown as ResourceUsageService,
-      new TypeOrmFlowBillingItemStore(source, unitOfWork),
+      {
+        getActiveSessionsForResource: jest.fn().mockResolvedValue([{ id: 1 }]),
+        findLatestPartId: jest.fn(async (usageId: number) => usageId),
+        isBillingAvailable: jest.fn().mockResolvedValue(true),
+      } as unknown as ResourceUsageService,
+      store,
       unitOfWork,
     );
   });
@@ -89,6 +99,41 @@ describe('Additional billing items around finalization', () => {
 
     expect(await source.getRepository(BillingTransactionItem).find()).toEqual(before);
     expect(await source.getRepository(BillingTransaction).findOneBy({ id: 1 })).toMatchObject({ status, amount: -15 });
+  });
+
+  it('takes an item for a usage without a bill, which started without billing, and stores nothing', async () => {
+    await source.getRepository(ResourceUsage).save({ id: 2, resourceId: 1 });
+
+    await expect(
+      source.transaction((manager) =>
+        store.addToPendingBill({ usageId: 2, resourceId: 1 }, item, legacyEngineTransactionScope(manager)),
+      ),
+    ).resolves.toBe(true);
+
+    expect(await source.getRepository(BillingTransactionItem).count()).toBe(0);
+    expect(await source.getRepository(BillingTransaction).count()).toBe(1);
+  });
+
+  it('refuses an item for an ended usage without a bill: a free part loses its bill when it is settled', async () => {
+    await source.getRepository(ResourceUsage).save({ id: 2, resourceId: 1, endTime: new Date() });
+
+    await expect(
+      source.transaction((manager) =>
+        store.addToPendingBill({ usageId: 2, resourceId: 1 }, item, legacyEngineTransactionScope(manager)),
+      ),
+    ).resolves.toBe(false);
+  });
+
+  it('refuses an item for a usage whose bill is completed', async () => {
+    await source.getRepository(BillingTransaction).update(1, { status: BillingTransactionStatus.Completed });
+
+    await expect(
+      source.transaction((manager) =>
+        store.addToPendingBill({ usageId: 1, resourceId: 1 }, item, legacyEngineTransactionScope(manager)),
+      ),
+    ).resolves.toBe(false);
+
+    expect(await source.getRepository(BillingTransactionItem).count()).toBe(0);
   });
 
   it('appends and deduplicates legitimate pending event-flow items', async () => {

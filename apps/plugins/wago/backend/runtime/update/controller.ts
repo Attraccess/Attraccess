@@ -30,6 +30,7 @@ export class WagoUpdatesController {
     return this.network.status(id);
   }
 
+  // No DTO class: the network change parser refuses unknown keys.
   @Post('controllers/:id/network-change')
   @Header('Cache-Control', 'no-store')
   changeNetwork(@Param('id', ParseIntPipe) id: number, @Body() body: unknown, @Req() request: AuthenticatedRequest) {
@@ -51,17 +52,12 @@ export class WagoUpdatesController {
     return this.managed.status(id);
   }
 
-  @Get('commissioning/sessions/:id/managed-access')
-  sessionStatus(@Param('id', ParseIntPipe) id: number) {
-    return this.managed.sessionStatus(id);
-  }
-
   @Post('controllers/:id/runtime-update/retry')
   retryRuntime(@Param('id', ParseIntPipe) id: number) {
     return this.managed.retryRuntime(id);
   }
 
-  @Post('commissioning/sessions/:id/root-recovery')
+  @Post('setup/:id/root-recovery')
   @Header('Cache-Control', 'no-store')
   @Header('Pragma', 'no-cache')
   recovery(
@@ -74,19 +70,8 @@ export class WagoUpdatesController {
     return this.managed.recoverPassword(id, wagoAuditPrincipal(request));
   }
 
-  @Post('commissioning/sessions/:id/managed-access/retry')
+  @Post('setup/:id/access-retry')
   retry(@Param('id', ParseIntPipe) id: number) {
     return this.managed.retryAccess(id);
-  }
-
-  @Post('commissioning/sessions/:id/managed-access/restore')
-  restore(
-    @Param('id', ParseIntPipe) id: number,
-    @Body() body: { confirm?: boolean },
-    @Req() request: AuthenticatedRequest,
-  ) {
-    if (body?.confirm !== true || Object.keys(body).length !== 1)
-      throw new BadRequestException('Confirm bootstrap SSH restoration');
-    return this.managed.restoreAccess(id, wagoAuditPrincipal(request));
   }
 }

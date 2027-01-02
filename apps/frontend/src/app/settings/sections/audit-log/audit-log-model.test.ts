@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import en from './en.json';
 import de from './de.json';
-import { ApiError, AuditSortField, SortDirection } from '@attraccess/react-query-client';
+import { ApiError, AuditSortField, EndedDespiteDevice, SortDirection } from '@attraccess/react-query-client';
 import type { AuditEntryDto, AuditMetaDto } from '@attraccess/react-query-client';
 import {
   auditCsv,
@@ -12,6 +12,7 @@ import {
   exportAuditEntries,
   filterRequest,
   filterVocabulary,
+  lateHappenedAt,
   rejectsEventPrefix,
   pluginDomainLabel,
   pluginDomains,
@@ -94,6 +95,23 @@ describe('audit export and filtering', () => {
     expect(csv).toContain('old');
     expect(csv).toContain('new');
     expect(csv).toContain('"api-token","19","demo-fixture","2001:db8::1","\'=diagnostic"');
+  });
+  it('exports how many photos an entry has, and nothing else about them', () => {
+    const photo = { camera: 'front', state: 'stored', reason: null } as const;
+    const lines = auditCsv([
+      { ...entry, photos: [photo, { camera: 'back', state: 'missing', reason: 'in_use' }] },
+      entry,
+    ]).split('\r\n');
+    const index = lines[0].split(',').indexOf('"Photos"');
+    expect(lines.slice(1).map((line) => line.split(',')[index])).toEqual(['"1"', '"0"']);
+    expect(lines.join()).not.toContain('in_use');
+  });
+  it('knows an entry that arrived later than it happened', () => {
+    const at = '2026-12-27T12:00:00.000Z';
+    const late = '2026-12-27T09:00:00.000Z';
+    expect(lateHappenedAt({ ...entry, at, details: { happenedAt: late } })).toBe(late);
+    expect(lateHappenedAt({ ...entry, at, details: { happenedAt: '2026-12-27T11:59:58.000Z' } })).toBeUndefined();
+    expect(lateHappenedAt({ ...entry, at, details: {} })).toBeUndefined();
   });
   it('exports the actor display name as "Actor" and the username in its own column', () => {
     const lines = auditCsv([
@@ -229,6 +247,14 @@ describe('audit export and filtering', () => {
     );
     expect(displayValue('{"truncated":')).toBe('{"truncated":');
   });
+  it('shows an empty value, such as an empty list, as a dash', () => {
+    const [change] = changes({ ...entry, details: { before: '', after: 'wago' } });
+    expect([displayValue(change.before), displayValue(change.after)]).toEqual(['—', 'wago']);
+  });
+  it('still shows a rule that no longer exists in an older password policy entry', () => {
+    const details = { before: '{"minLength":12,"rotationDays":0}', after: '{"minLength":12,"rotationDays":90}' };
+    expect(changes({ ...entry, details })).toEqual([{ field: 'rotationDays', before: 0, after: 90 }]);
+  });
   it('shows explicitly recorded changed fields when snapshots are absent or partial', () => {
     expect(changes({ ...entry, details: { changedFields: '["name","enabled"]', 'after.enabled': 0 } })).toEqual([
       { field: 'enabled', before: undefined, after: 0 },
@@ -248,4 +274,28 @@ describe('project switch audit entry', () => {
     expect(translations.fields).toHaveProperty('newUsageId');
     expect(translations.fields).toHaveProperty('previousProjectId');
   });
+});
+
+describe('session end despite a failed device', () => {
+  it.each([
+    ['en', en],
+    ['de', de],
+  ])('has a label for the field and each of its values in %s', (_language, { fields, fieldValues }) => {
+    expect(fields.endedDespite).toBeTruthy();
+    const labels: Record<string, string> = fieldValues.endedDespite;
+    expect(Object.keys(labels).sort()).toEqual(Object.values(EndedDespiteDevice).sort());
+    expect(new Set(Object.values(labels).filter(Boolean)).size).toBe(Object.values(EndedDespiteDevice).length);
+  });
+});
+
+it('shows a provider setting that is no longer left out without an empty list of omissions', () => {
+  const recorded = (configuration: unknown) => JSON.stringify({ id: 5, configuration });
+  const details = {
+    before: recorded({ issuer: '', omitted: { issuer: { byteLength: 0 } } }),
+    after: recorded({ issuer: 'https://idp.example/', omitted: {} }),
+  };
+  expect(changes({ ...entry, details } as AuditEntryDto).map(({ field }) => field)).toEqual([
+    'configuration.issuer',
+    'configuration.omitted.issuer.byteLength',
+  ]);
 });

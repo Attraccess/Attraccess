@@ -27,6 +27,7 @@ vi.mock('@attraccess/plugins-frontend-ui', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@attraccess/plugins-frontend-ui')>()),
   ...(await (() => ({ useTranslations: () => ({ t: (key: string) => key }) }))()),
 }));
+vi.mock('../../hooks/useOffersCentralLogout', () => ({ useOffersCentralLogout: () => true }));
 vi.mock('../../hooks/useAuth', () => ({
   useAuth: () => ({
     isAuthenticated: state.authenticated,
@@ -168,7 +169,7 @@ it('shows the auto-logoff countdown and explicit sign-out only for authenticated
     </MemoryRouter>,
   );
   expect(state.countdown).toHaveBeenCalledWith(30);
-  expect(screen.getByRole('progressbar', { name: 'Auto sign-out countdown' })).toHaveAttribute('aria-valuenow', '50');
+  expect(screen.getByRole('progressbar', { name: 'autoLogoff' })).toHaveAttribute('aria-valuenow', '50');
   fireEvent.click(screen.getByRole('button', { name: 'signOut' }));
   expect(state.logout).toHaveBeenCalledOnce();
   view.unmount();
@@ -181,6 +182,7 @@ it('shows the auto-logoff countdown and explicit sign-out only for authenticated
   );
   expect(state.countdown).toHaveBeenLastCalledWith(null);
   expect(screen.queryByRole('button', { name: 'signOut' })).toBeNull();
+  expect(screen.getAllByRole('button', { name: 'Theme' })).toHaveLength(1);
   expect(screen.getByText('Screensaver enabled')).toBeTruthy();
   expect(screen.queryByRole('progressbar')).toBeNull();
 });

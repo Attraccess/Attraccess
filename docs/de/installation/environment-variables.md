@@ -2,7 +2,7 @@
 
 <!-- llms-description: Alle Umgebungsvariablen von Attraccess: Datenbank, Speicher, Protokolle, Sitzungen, Plugins, Lizenzserver, Backups, Coolify und balena, und wo umgezogene Einstellungen jetzt stehen. -->
 
-Umgebungsvariablen sind die Einstellungen, die Attraccess **beim Start** liest. Sie brauchen sie für die technische Seite des Servers. Alles andere, zum Beispiel E-Mail-Server, Sprachen und Lizenzen, stellen Sie in der Anwendung unter [Einstellungen](settings/overview.md) ein.
+Umgebungsvariablen sind die Einstellungen, die Attraccess **beim Start** liest. Sie brauchen sie für die technische Seite des Servers. Alles andere, zum Beispiel E-Mail-Server und Sprachen, stellen Sie in der Anwendung unter [Einstellungen](settings/overview.md) ein.
 
 ```mermaid
 flowchart LR
@@ -92,7 +92,7 @@ Die Konsole lesen Sie mit `docker compose logs -f attraccess`. Eine Protokolldat
 | Variable                   | Standard            | Beschreibung                                                                                                                                                                                              |
 | -------------------------- | ------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `VALKEY_URL`               | –                   | Adresse eines Valkey- oder Redis-Servers für Sitzungen, z. B. `redis://valkey:6379` (`rediss://` mit Verschlüsselung). Ohne sie liegen Sitzungen in der Datenbank. Coolify und balena setzen sie für Sie. |
-| `ATTRACCESS_INSTANCE_NAME` | `<hostname>:<PORT>` | Name dieser Instanz, nur mit `VALKEY_URL` verwendet. Jede Instanz braucht einen eigenen, der nach einem Neustart gleich bleibt. Kein `\|` darin.                                                          |
+| `ATTRACCESS_INSTANCE_NAME` | `<hostname>:<PORT>` | Name dieser Instanz, verwendet mit `VALKEY_URL` und in [MQTT-Client-IDs](mqtt/server-setup.md#client-id). Jede Instanz braucht einen eigenen, der nach einem Neustart gleich bleibt. Kein `\|` darin.     |
 
 Die meisten Installationen betreiben Attraccess einmal und brauchen nichts davon. Wenn Sie **mehrere Instanzen** hinter einem Load Balancer betreiben:
 
@@ -115,32 +115,32 @@ Attraccess kann neue Passwörter mit [bekannten Datenlecks](settings/security.md
 
 ## Plugins
 
-| Variable                      | Standard                 | Beschreibung                                                                                                                                                          |
-| ----------------------------- | ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `PLUGIN_DIR`                  | `<STORAGE_ROOT>/plugins` | Ordner für die installierten Plugins                                                                                                                                  |
-| `DISABLE_PLUGINS`             | aus                      | Jeder Wert startet Attraccess ohne Plugins, zum Beispiel um ein defektes zu finden                                                                                    |
-| `RESTART_BY_EXIT`             | aus                      | Jeder Wert: Nach einer Plugin- oder Lizenzänderung beendet sich Attraccess, und Docker oder systemd muss es wieder starten. Sonst startet Attraccess sich selbst neu. |
-| `ATTRACCESS_PLUGIN_CHANNEL`   | `latest`                 | `latest` für veröffentlichte Plugins, `next` für Nightly-Builds. Nightly-Images nutzen `next`. Siehe [Release-Kanäle](plugins/installing-plugins.md#release-kanäle).  |
-| `READER_UI_HOOK_TIMEOUT_MS`   | `1500`                   | Wie lange ein Reader auf ein Plugin wartet, bevor er weitermacht, in Millisekunden. Höchstens 3.000.                                                                  |
-| `READER_UI_BREAKER_THRESHOLD` | `5`                      | Nach so vielen Fehlern hintereinander wird ein Plugin eine Weile nicht mehr nach seinen Reader-Anzeigen gefragt                                                       |
+| Variable                      | Standard                 | Beschreibung                                                                                                                                                         |
+| ----------------------------- | ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `PLUGIN_DIR`                  | `<STORAGE_ROOT>/plugins` | Ordner für die installierten Plugins                                                                                                                                 |
+| `DISABLE_PLUGINS`             | `false`                  | `true` startet Attraccess ohne Plugins, zum Beispiel um ein defektes zu finden                                                                                       |
+| `RESTART_BY_EXIT`             | `false`                  | `true`: Nach einer Plugin- oder Lizenzänderung beendet sich Attraccess, und Docker oder systemd muss es wieder starten. Sonst startet Attraccess sich selbst neu.    |
+| `ATTRACCESS_PLUGIN_CHANNEL`   | `latest`                 | `latest` für veröffentlichte Plugins, `next` für Nightly-Builds. Nightly-Images nutzen `next`. Siehe [Release-Kanäle](plugins/installing-plugins.md#release-kanäle). |
+| `READER_UI_HOOK_TIMEOUT_MS`   | `1500`                   | Wie lange ein Reader auf ein Plugin wartet, bevor er weitermacht, in Millisekunden. Höchstens 3.000.                                                                 |
+| `READER_UI_BREAKER_THRESHOLD` | `5`                      | Nach so vielen Fehlern hintereinander wird ein Plugin eine Weile nicht mehr nach seinen Reader-Anzeigen gefragt                                                      |
 
-> [!WARNING]
-> Bei `DISABLE_PLUGINS`, `RESTART_BY_EXIT` und `SSL_GENERATE_SELF_SIGNED_CERTIFICATES` bedeutet **jeder** Wert „an“, auch `false`. Zum Ausschalten entfernen Sie die Zeile.
+`DISABLE_PLUGINS` und `RESTART_BY_EXIT` nehmen `true` oder `false` an. Bei jedem anderen Wort startet Attraccess nicht und nennt die Variable im Log.
 
 ## Lizenzserver und Telemetrie
 
 | Variable                 | Standard                         | Beschreibung                                                                 |
 | ------------------------ | -------------------------------- | ---------------------------------------------------------------------------- |
 | `LICENSE_SERVER_ENABLED` | `true`                           | `false`: gar kein Kontakt zum [Lizenzserver](installation/license-server.md) |
-| `TELEMETRY_ENABLED`      | `true`                           | `false`: kein täglicher Bericht. Lizenzen kommen weiter an.                  |
+| `TELEMETRY_ENABLED`      | `true`                           | `false`: kein täglicher Bericht                                              |
 | `LICENSE_SERVER_URL`     | `https://license.attraccess.com` | Adresse des Lizenzservers                                                    |
 
 ## SSL / TLS
 
-| Variable                                | Standard | Beschreibung                                                                                                                                     |
-| --------------------------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `SSL_GENERATE_SELF_SIGNED_CERTIFICATES` | aus      | Jeder Wert: Attraccess nutzt ein selbst erstelltes Zertifikat. [Nur für Tests](installation/ssl-setup.md#option-2-selbst-signierte-zertifikate). |
-| `SSL_KEY_FILE`, `SSL_CERT_FILE`         | –        | Haben keine Wirkung. Verwenden Sie für Ihr eigenes Zertifikat einen [Reverse Proxy](installation/ssl-setup.md).                                  |
+| Variable                                | Standard | Beschreibung                                                                                                                                       |
+| --------------------------------------- | -------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `SSL_GENERATE_SELF_SIGNED_CERTIFICATES` | `false`  | `true`: Attraccess nutzt ein selbst erstelltes Zertifikat. [Nur für Tests](installation/ssl-setup.md#option-2-selbst-signierte-zertifikate).       |
+| `SSL_KEY_FILE`                          | –        | Schlüssel [Ihres eigenen Zertifikats](installation/ssl-setup.md#option-3-ihr-eigenes-zertifikat), ohne Passwort. Nicht hinter einem Reverse Proxy. |
+| `SSL_CERT_FILE`                         | –        | Ihr eigenes Zertifikat, danach die Zwischenzertifikate. Setzen Sie immer beide Dateien; der Port antwortet dann nur noch mit `https`.              |
 
 ## Matter-Sidecar
 
@@ -154,6 +154,19 @@ Nur für das [Matter-Plugin](plugins/matter/overview.md). So richten Sie ihn ein
 | `MATTER_SIDECAR_PORT`            | `8581`                                     | Port des Sidecars. Ändern Sie auf balena auch `MATTER_SIDECAR_URL`.                                                       |
 | `MATTER_SIDECAR_CA_FILE`         | –                                          | CA-Datei (PEM), nur wenn der Sidecar ein eigenes Zertifikat von Ihnen hat                                                 |
 | `MATTER_SIDECAR_IMAGE`           | `ghcr.io/attraccess/matter-sidecar:latest` | Image des Sidecars; `:next` mit einem Nightly-Attraccess                                                                  |
+
+## Slicer-Sidecar
+
+Nur für das Slicen mit dem [3D-Drucker-Plugin](plugins/printers/overview.md). Einrichtung: [Den Slicer einrichten](plugins/printers/slicer.md). Ohne diese Variablen tragen Sie Adresse und Token im Browser ein.
+
+| Variable                         | Vorgabe                                    | Beschreibung                                              |
+| -------------------------------- | ------------------------------------------ | --------------------------------------------------------- |
+| `SLICER_SIDECAR_URL`             | –                                          | Adresse des Sidecars, z. B. `https://slicer-sidecar:8582` |
+| `SLICER_SIDECAR_AUTH_TOKEN`      | –                                          | Das gemeinsame Token, aus `openssl rand -base64 48`       |
+| `SLICER_SIDECAR_AUTH_TOKEN_FILE` | –                                          | Stattdessen eine Datei mit dem Token                      |
+| `SLICER_SIDECAR_IMAGE`           | `ghcr.io/attraccess/slicer-sidecar:latest` | Image des Sidecars; `:next` bei einem Nightly-Attraccess  |
+
+Diese liest der Sidecar selbst, und das Image setzt die ersten drei bereits: `SLICER_SIDECAR_BIND_HOST` (`0.0.0.0`), `SLICER_SIDECAR_PORT` (`8582`) und `SLICER_SIDECAR_ALLOWED_HOSTS` (`slicer-sidecar`; tragen Sie hier den Hostnamen der Adresse ein, falls er abweicht). `SLICER_SIDECAR_MAX_CONCURRENT` ist `4`, wenn Sie nichts anderes setzen.
 
 ## Monitoring
 

@@ -11,6 +11,16 @@
       "executor": "nx:run-commands",
       "// dependsOn": "tsc follows the StandardModal/StandardDrawer re-exports into plugins-frontend-ui source, which imports the generated react-query-client. The implicit-dependency exclusion above drops that edge (it would close a build cycle through api:swagger-build), so the generate step is listed here.",
       "dependsOn": ["generate", "^generate", "react-query-client:generate"],
+      "// inputs": "`^production` misses the libraries behind the excluded edge, so their sources are listed here.",
+      "inputs": [
+        "default",
+        "^production",
+        "generatedClients",
+        "{workspaceRoot}/libs/plugins-frontend-ui/src/**/*",
+        "{workspaceRoot}/libs/react-query-client/src/**/*",
+        "{workspaceRoot}/libs/shared/src/**/*",
+        { "externalDependencies": ["typescript", "@typescript/native"] }
+      ],
       "options": {
         "command": "tsc --noEmit -p tsconfig.lib.json",
         "cwd": "libs/plugins-frontend-sdk"

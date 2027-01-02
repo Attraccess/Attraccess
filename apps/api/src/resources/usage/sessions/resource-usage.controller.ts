@@ -342,19 +342,21 @@ export class ResourceUsageController {
     @Body() dto: StartUsageSessionDto,
     @Req() req: AuthenticatedRequest,
   ): Promise<UsageSessionResponse> {
+    const start = await this.resourceUsageService.resolveStartRequest(resourceId, dto);
     // Before the plugin pre-start gate: a refused request must not trigger any side effect.
-    await this.assertReleaseAllowed(
-      req,
-      dto.forceTakeOver ? NetworkRestrictedAction.UsageTakeover : NetworkRestrictedAction.UsageStart,
-      resourceId,
-    );
+    // Whoever may not use the machine needs both: the answer must not tell them if it is in use.
+    const both = dto.forceTakeOver && !(await this.resourceUsageService.canControllResource(resourceId, req.user));
+    if (both || start.forceTakeOver)
+      await this.assertReleaseAllowed(req, NetworkRestrictedAction.UsageTakeover, resourceId);
+    if (both || !start.forceTakeOver)
+      await this.assertReleaseAllowed(req, NetworkRestrictedAction.UsageStart, resourceId);
     const origin = releaseOriginOf(req.user);
-    const confirmedStepKeys = await this.preStart.gateHttp(resourceId, req.user, dto, {
+    const confirmedStepKeys = await this.preStart.gateHttp(resourceId, req.user, start, {
       origin,
       authenticationMethod: req.user.authenticationMethod,
       ...(req.user.apiTokenId === undefined ? {} : { apiTokenId: req.user.apiTokenId }),
     });
-    const started = await this.resourceUsageService.startSession(resourceId, req.user, dto, {
+    const started = await this.resourceUsageService.startSession(resourceId, req.user, start, {
       auditOrigin: auditActorOf(req.user),
       origin,
       confirmedStepKeys,
@@ -384,11 +386,13 @@ export class ResourceUsageController {
     status: 404,
     description: 'Resource or session not found',
   })
+  @ApiResponse({ status: 403, description: 'You may not end this session, force its end or skip its form; see `code`' })
+  @ApiResponse({ status: 503, description: 'A device failed (`DEVICE_ACTION_FAILED`); the session is still running' })
   async endSession(
     @Param('resourceId', ParseIntPipe) resourceId: number,
     @Body() dto: EndUsageSessionDto,
     @Req() req: AuthenticatedRequest,
-  ): Promise<UsageSessionResponse & { maintenanceRequestFiled?: boolean }> {
+  ): Promise<UsageSessionResponse & Pick<EndedUsageSessionResponseDto, 'maintenanceRequestFiled' | 'endedDespite'>> {
     await this.networkRestriction.assertAllowed(req, NetworkRestrictedAction.UsageEnd, resourceId);
     const ended = await this.resourceUsageService.endSession(resourceId, req.user, dto, {
       auditOrigin: auditActorOf(req.user),
@@ -407,6 +411,7 @@ export class ResourceUsageController {
       ended && {
         ...usageSessionResponseFor(req.user)(ended),
         ...(maintenanceRequestFiled === undefined ? {} : { maintenanceRequestFiled }),
+        ...(ended.endedDespite === undefined ? {} : { endedDespite: ended.endedDespite }),
       }
     );
   }

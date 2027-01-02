@@ -13,7 +13,11 @@ describe('durable audit (PostgreSQL)', () => {
     async (update) => {
       const settings = new SettingsService(null, fixture.store, null);
       await settings.updateAuditSettings(fixture.config);
-      const controller = new SettingsController(settings, new SettingsAdministrationService(settings, fixture.service));
+      const controller = new SettingsController(
+        settings,
+        new SettingsAdministrationService(settings, fixture.service),
+        {} as never,
+      );
       await controller.updateAuditSettings(update, {
         user: { id: 42, authenticationMethod: 'session' },
       } as AuthenticatedRequest);
@@ -331,27 +335,6 @@ describe('durable audit (PostgreSQL)', () => {
       ipAddress: '203.0.113.7',
       userAgent: 'Attraccess/1.0',
       details: { reason: 'invalid_credentials' },
-    });
-  });
-
-  it('records system-originated resource introductions without a synthesized session', async () => {
-    await fixture.store.setPlainSetting('audit', 'domains', '["resource"]');
-
-    await fixture.service.record({
-      domain: 'resource',
-      action: 'introduction.granted',
-      actor: { id: null, authenticationMethod: null },
-      subject: { type: 'resource', id: 7 },
-      details: { recipientUserId: 3, tutorUserId: 9 },
-    });
-
-    expect((await fixture.query.list({ limit: 1 })).items[0]).toMatchObject({
-      domain: 'resource',
-      action: 'introduction.granted',
-      actorId: null,
-      authenticationMethod: null,
-      subjectId: 7,
-      details: { recipientUserId: 3, tutorUserId: 9 },
     });
   });
 

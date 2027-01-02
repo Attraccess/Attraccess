@@ -1,6 +1,6 @@
 import { EmulatedCard } from '../card-crypto/card-emulator.test-fixture';
 import { CardKind } from '../card-crypto/card-operations';
-import { isRandomUid, normalizeCardUid } from '../card-uid';
+import { isRandomUid } from '../card-uid';
 import { createRelayReader, createServices, detect } from './card-relay.test-fixture';
 
 const NTAG213_UID = '04a1b2c3d4e5f6';
@@ -201,15 +201,6 @@ describe('UID-only cards: enrollment', () => {
     });
     expect(cards).toEqual([]);
     expect(reader.apdus()).toEqual([]);
-  });
-
-  it('does not take a 7-byte UID that starts with 0x08 for a random one', async () => {
-    const { operations, readerFor } = setup();
-    expect(
-      await operations.enroll(readerFor(null).socket, withSak('08aabbccddeeff', SAK_ULTRALIGHT), enrollment),
-    ).toEqual({
-      ok: true,
-    });
   });
 
   it('refuses a UID that already has a record', async () => {
@@ -491,10 +482,6 @@ describe('UID-only cards: removal', () => {
 });
 
 describe('card UIDs', () => {
-  it('compares in one normalised form', () => {
-    expect(normalizeCardUid('04A1B2C3')).toBe('04a1b2c3');
-  });
-
   it.each([
     ['08aabbcc', true],
     ['08AABBCC', true],

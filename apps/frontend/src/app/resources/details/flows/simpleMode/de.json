@@ -18,7 +18,7 @@
   },
   "health": {
     "label": "Ressource als ungesund markieren, solange ein Gerät nicht erreichbar oder gestört ist",
-    "help": "Neue Sitzungen sind dann gesperrt und die Wartenden werden benachrichtigt. Ist das Gerät wieder erreichbar, ist die Ressource wieder gesund."
+    "help": "Neue Sitzungen sind dann gesperrt und die Personen, die die Maschine warten, werden benachrichtigt. Ist das Gerät wieder erreichbar, ist die Ressource wieder gesund."
   },
   "mode": {
     "notFitting": {

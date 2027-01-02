@@ -14,6 +14,7 @@ import {
   ExportTypeKey,
   parseRangeSearchParams,
 } from './range-search-params';
+import { useModuleLicense } from '../../components/licenseRefusal/useModuleLicense';
 import de from './de.json';
 import en from './en.json';
 
@@ -23,6 +24,7 @@ export function CsvExport() {
   const { t } = useTranslations({ de, en });
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
+  const hasBilling = useModuleLicense('billing').status === 'licensed';
 
   // Coming back from a configuration page keeps the range that was in its URL.
   const initial = useMemo(() => parseRangeSearchParams(searchParams), [searchParams]);
@@ -54,7 +56,12 @@ export function CsvExport() {
 
   return (
     <div className="mx-auto w-full max-w-5xl px-4 md:px-6 lg:px-8 py-6 flex flex-col gap-6">
-      <PageHeader title={t('title')} subtitle={t('subtitle')} noMargin />
+      <PageHeader
+        title={t('title')}
+        subtitle={t(hasBilling ? 'subtitle' : 'subtitleWithoutBilling')}
+        backTo="/statistics"
+        noMargin
+      />
 
       <DateRangeSection
         preset={preset}

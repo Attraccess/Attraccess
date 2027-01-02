@@ -134,12 +134,6 @@ describe('ProjectsController', () => {
       expect(projectAccessService.getAccessOrThrow).toHaveBeenCalledWith(2, 20);
       expect(result).toEqual(expect.objectContaining({ id: 20, logo: 'projects/20/logo.png' }));
     });
-
-    it('should throw NotFoundException when project is missing', async () => {
-      const req = { user: { id: 3 } };
-      projectAccessService.getAccessOrThrow.mockRejectedValueOnce(new NotFoundException());
-      await expect(controller.getOne(req as AuthenticatedRequest, 999)).rejects.toBeInstanceOf(NotFoundException);
-    });
   });
 
   describe('deleteOne', () => {

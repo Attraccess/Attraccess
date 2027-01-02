@@ -122,8 +122,17 @@ export const SetupInstructionsSection = ({ isSamlProvider, setupUrls, onCopy }: 
       </dl>
 
       <div className="flex flex-wrap gap-3 text-xs">
-        {docsSsoProvidersUrl && <Link href={docsSsoProvidersUrl}>{t('docsSsoProviders')}</Link>}
-        {docsAuthentikPermissionsUrl && <Link href={docsAuthentikPermissionsUrl}>{t('docsAuthentikPermissions')}</Link>}
+        {/* A new tab: in this one the app's router would take over the same-origin docs address and find no page. */}
+        {docsSsoProvidersUrl && (
+          <Link href={docsSsoProvidersUrl} target="_blank" rel="noreferrer">
+            {t('docsSsoProviders')}
+          </Link>
+        )}
+        {docsAuthentikPermissionsUrl && (
+          <Link href={docsAuthentikPermissionsUrl} target="_blank" rel="noreferrer">
+            {t('docsAuthentikPermissions')}
+          </Link>
+        )}
       </div>
     </section>
   );

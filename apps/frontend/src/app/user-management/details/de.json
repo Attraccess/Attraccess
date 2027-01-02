@@ -1,37 +1,73 @@
 {
   "details": {
-    "title": "Benutzerdetails",
     "externalIdentifier": "Externe ID: {{identifier}}"
   },
   "profile": {
-    "title": "Profil"
-  },
-  "security": {
-    "title": "Sicherheit"
-  },
-  "permissions": {
-    "title": "Rollen & Berechtigungen"
+    "title": "Profil",
+    "fields": "Name, Benutzername, E‑Mail",
+    "tile": "Name, E‑Mail",
+    "tileSso": "E-Mail"
   },
   "sso": {
     "title": "SSO",
-    "notLinked": "Kein SSO-Konto verknüpft.",
-    "notLinkedHint": "Einen Anbieter verbinden, um SSO für diesen Benutzer zu aktivieren.",
     "notLinkedChip": "Nicht verknüpft",
-    "linked": "{{count}} verknüpft",
     "provider": "Anbieter",
-    "userId": "SSO-Benutzer-ID"
-  },
-  "effectivePermissions": {
-    "caption": "Ergeben sich aus den Rollen dieses Benutzers. Um sie zu ändern, passen Sie die Rollen an.",
-    "title": "Effektive Berechtigungen",
-    "empty": "Keine Berechtigungen zugewiesen.",
-    "loading": "Berechtigungen werden geladen…",
-    "uncategorized": "Sonstige"
+    "userId": "SSO-Benutzer-ID",
+    "providerDeleted": "Dieser Anbieter wurde gelöscht. Der Benutzer kann sich damit nicht anmelden.",
+    "loading": "SSO-Verknüpfung wird geladen …",
+    "linkFailed": "Die SSO-Verknüpfung konnte nicht geladen werden.",
+    "retry": "Erneut versuchen",
+    "disconnect": {
+      "button": "SSO trennen",
+      "title": "Von SSO trennen?",
+      "description": "{{name}} kann sich dann nicht mehr mit SSO anmelden, sondern meldet sich mit einem Passwort an.",
+      "descriptionSelf": "Sie können sich dann nicht mehr mit SSO anmelden, sondern melden sich mit einem Passwort an.",
+      "descriptionProviderDeleted": "{{name}} kann sich dann wieder mit einem Passwort anmelden.",
+      "descriptionProviderDeletedSelf": "Sie können sich dann wieder mit einem Passwort anmelden.",
+      "descriptionDisabled": "{{name}} ist danach nicht mehr mit SSO verknüpft.",
+      "sessions": "Der Benutzer wird abgemeldet.",
+      "sessionsSelf": "Ihre anderen Sitzungen werden abgemeldet.",
+      "email": "Der Benutzer erhält eine E-Mail mit einem Link, um ein Passwort festzulegen.",
+      "emailSelf": "Sie erhalten eine E-Mail mit einem Link, um ein Passwort festzulegen.",
+      "disabled": "Das Konto ist deaktiviert, daher wird keine E-Mail versendet.",
+      "noEmail": "Es wird keine E-Mail versendet: Setzen Sie für diesen Benutzer selbst ein Passwort.",
+      "selfNoEmail": "Sie können Ihr eigenes Konto nicht trennen, solange E-Mail nicht eingerichtet ist.",
+      "confirm": "Trennen",
+      "cancel": "Abbrechen",
+      "roles": {
+        "label": "Rollen von diesem Anbieter",
+        "intro": "Der Benutzer hat diese Rollen vom Anbieter: {{roles}}. Was soll damit geschehen?",
+        "convert": {
+          "label": "Als manuelle Rollen behalten",
+          "description": "Der Benutzer behält die Rollen. Sie gelten danach als manuell zugewiesen."
+        },
+        "delete": {
+          "label": "Rollen entfernen",
+          "description": "Der Benutzer verliert die Rollen sofort. Der letzte Administrator behält seine Rolle als manuelle Rolle."
+        }
+      },
+      "refusal": {
+        "MISSING_ROLE_MANAGEMENT": "Sie können die Rollen nicht entfernen: Dafür benötigen Sie die Berechtigung „Benutzerrollen verwalten“.",
+        "ROLES_EXCEED_OWN_PERMISSIONS": "Sie können die Rollen nicht entfernen: Darin sind Berechtigungen enthalten, die Sie selbst nicht haben."
+      },
+      "success": {
+        "title": "Von SSO getrennt",
+        "emailSent": "Eine E-Mail mit einem Link zum Festlegen eines Passworts ist unterwegs.",
+        "noEmail": "Setzen Sie für diesen Benutzer selbst ein Passwort.",
+        "disabled": "Das Konto ist deaktiviert, daher wurde keine E-Mail versendet.",
+        "administratorKept": "Die Administratorrolle wurde behalten: Dies ist der letzte Administrator.",
+        "sessionsLeftOpen": "Der Benutzer konnte nicht abgemeldet werden. Sobald ein Passwort gesetzt wird, enden die noch offenen Sitzungen.",
+        "sessionsLeftOpenSelf": "Ihre anderen Sitzungen konnten nicht beendet werden. Sie enden, sobald Sie ein Passwort festlegen."
+      }
+    },
+    "sheetTitle": "Single Sign-on",
+    "providerDeletedShort": "{{{provider}}}: Anbieter gelöscht",
+    "explanation": "{{{name}}} meldet sich über diesen Anbieter an, deshalb gibt es hier kein Passwort zu setzen.",
+    "afterDisconnect": "Nach dem Trennen meldet sich {{{name}}} mit einem Passwort an und erhält dafür eine E-Mail mit einem Link zum Festlegen."
   },
   "delete": {
     "title": "Benutzer löschen",
     "description": "Löscht den Benutzer und anonymisiert die persönlichen Daten. Dies kann nicht rückgängig gemacht werden.",
-    "selfDisabled": "Sie können Ihr eigenes Konto hier nicht löschen.",
     "actions": {
       "open": "Benutzer löschen",
       "confirm": "Benutzer löschen",
@@ -46,7 +82,6 @@
       "description": "{{name}} wurde gelöscht."
     }
   },
-  "disabledChip": "Deaktiviert",
   "disable": {
     "title": "Kontozugang",
     "enabledDescription": "Beim Deaktivieren enden alle Sitzungen des Benutzers. Er kann sich nicht anmelden, und seine API-Tokens und RFID-Karten werden abgelehnt, bis Sie ihn wieder aktivieren.",
@@ -67,8 +102,21 @@
       "enabledDescription": "{{name}} kann sich wieder anmelden."
     }
   },
+  "lockout": {
+    "lockedUntil": "Gesperrt bis {{time}}",
+    "description": "Zu viele falsche Passwörter. Nach dem Entsperren kann die Person es sofort wieder versuchen.",
+    "ownDescription": "Zu viele falsche Passwörter. Die Sperre endet von selbst, oder eine andere Administratorin oder ein anderer Administrator hebt sie auf.",
+    "unlock": "Entsperren",
+    "loadError": "Es konnte nicht geprüft werden, ob das Konto gesperrt ist. Laden Sie die Seite neu.",
+    "success": {
+      "title": "Benutzer entsperrt",
+      "description": "Die Person kann sich wieder anmelden."
+    }
+  },
   "rfidCards": {
-    "manage": "RFID-Karten verwalten"
+    "title": "RFID-Karten",
+    "none": "Keine",
+    "active": "{{count}} aktiv"
   },
   "notFound": {
     "title": "Benutzer nicht gefunden",
@@ -80,5 +128,53 @@
     "description": "Der Server ist nicht erreichbar oder hat einen Fehler gemeldet.",
     "retry": "Erneut versuchen"
   },
-  "loading": "Benutzer wird geladen"
+  "loading": "Benutzer wird geladen",
+  "statistics": "Statistik",
+  "disabledChip": "Deaktiviert",
+  "close": "Schließen",
+  "edit": "Bearbeiten",
+  "open": "Öffnen",
+  "back": "Zurück zur Benutzerliste",
+  "topicLoadError": "Konnte nicht geladen werden",
+  "status": {
+    "active": "Aktiv",
+    "locked": "Gesperrt"
+  },
+  "usernameAndId": "{{{username}}} · ID {{id}}",
+  "account": {
+    "title": "Konto",
+    "disable": "Deaktivieren",
+    "enable": "Aktivieren",
+    "delete": "Löschen",
+    "disableOrDelete": "Deaktivieren oder löschen",
+    "enableOrDelete": "Aktivieren oder löschen",
+    "ownAccount": "Ihr eigenes Konto können Sie nicht deaktivieren oder löschen."
+  },
+  "password": {
+    "title": "Passwort",
+    "set": "Gesetzt",
+    "notSet": "Nicht gesetzt",
+    "sso": "Nicht genutzt, Anmeldung über SSO",
+    "setNew": "Neu setzen",
+    "reset": "Zurücksetzen",
+    "sheetTitle": "Neues Passwort setzen"
+  },
+  "roles": {
+    "title": "Rollen",
+    "none": "Keine",
+    "notAllowed": "Um sie zu sehen, brauchen Sie die Berechtigung „Benutzerrollen verwalten“."
+  },
+  "twoFactor": {
+    "title": "Zwei-Faktor-Anmeldung",
+    "tileTitle": "Zwei-Faktor",
+    "request": "Wiederherstellung angefragt",
+    "recoveryPending": "Wiederherstellung läuft",
+    "sso": "Über den SSO-Anbieter geregelt",
+    "ssoShort": "SSO-Anbieter",
+    "setUp": "Eingerichtet",
+    "notSetUp": "Nicht eingerichtet",
+    "requestShort": "Anfrage offen",
+    "recoveryPendingShort": "Einrichtung offen"
+  },
+  "topicLoadErrorTile": "Nicht geladen. Erneut versuchen"
 }

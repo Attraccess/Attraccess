@@ -2,10 +2,10 @@ import type { DeviceListItemDto } from '@attraccess/react-query-client';
 import type { DataTableColumn } from '@attraccess/plugins-frontend-ui';
 import { DeviceHealthChip } from '../shared/DeviceHealthChip';
 import { deviceName } from '../shared/deviceName';
-import { DeviceIcon } from '../shared/DeviceIcon';
-import { useProviderName } from '../shared/useProviderName';
+import { DeviceThumbnail } from '../shared/DeviceThumbnail';
+import { useDeviceKind } from '../shared/useDeviceKind';
 import { useSharedTranslations } from '../shared/useSharedTranslations';
-import { deviceHealthKey } from './deviceHealthKey';
+import { deviceHealthKey } from '../shared/deviceHealthKey';
 import { DeviceFlowsCell } from './DeviceFlowsCell';
 import { DeviceRowActions } from './DeviceRowActions';
 import { DeviceValuesCell } from './DeviceValuesCell';
@@ -14,7 +14,7 @@ import { useListTranslations } from './useListTranslations';
 export function useDeviceColumns(): DataTableColumn<DeviceListItemDto>[] {
   const { t } = useListTranslations();
   const { t: tShared } = useSharedTranslations();
-  const providerName = useProviderName();
+  const deviceKind = useDeviceKind();
   return [
     {
       id: 'name',
@@ -26,7 +26,7 @@ export function useDeviceColumns(): DataTableColumn<DeviceListItemDto>[] {
       searchValue: (device) => [deviceName(device, tShared)],
       cell: (device) => (
         <div className="flex items-center gap-2">
-          <DeviceIcon />
+          <DeviceThumbnail picture={device.picture} />
           <span className="min-w-32 font-medium wrap-anywhere">{deviceName(device, tShared)}</span>
         </div>
       ),
@@ -36,8 +36,8 @@ export function useDeviceColumns(): DataTableColumn<DeviceListItemDto>[] {
       header: t('columns.provider'),
       sortable: true,
       searchable: true,
-      sortValue: providerName,
-      cell: providerName,
+      sortValue: deviceKind,
+      cell: deviceKind,
     },
     {
       id: 'health',

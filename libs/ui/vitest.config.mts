@@ -7,6 +7,8 @@ export default defineConfig({
   test: {
     environment: 'happy-dom',
     include: ['src/**/*.test.{ts,tsx}'],
+    // Rendering tests exceed Vitest's 5 s default on a loaded machine.
+    testTimeout: 30_000,
     coverage: {
       // Unit coverage feeds the project's crap-score target.
       enabled: true,

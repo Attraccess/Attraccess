@@ -104,7 +104,12 @@ function show(path: string) {
 }
 
 const field = (path: string) => document.querySelector<HTMLInputElement>(`[data-cy="device-field-${path}"]`);
-const type = (path: string, value: string) => fireEvent.change(field(path) as HTMLInputElement, { target: { value } });
+/** Enters a value and leaves the field, as somebody filling in the form does. */
+const type = (path: string, value: string) => {
+  const input = field(path) as HTMLInputElement;
+  fireEvent.change(input, { target: { value } });
+  fireEvent.blur(input);
+};
 const press = (name: string | RegExp) => userEvent.click(screen.getByRole('button', { name }));
 const cy = (name: string) => document.querySelector(`[data-cy="${name}"]`) as HTMLElement;
 
@@ -219,6 +224,131 @@ describe('a new HTTP device', () => {
     expect(field('actions.0.request.path')).toHaveValue('{{args.level}}');
     type('actions.0.arguments.0.name', 'Brightness');
     expect(field('actions.0.request.path')).toHaveValue('{{args.brightness}}');
+  });
+
+  describe.each([
+    ['HTTP', 'actions.0.request.path'],
+    ['MQTT', 'actions.0.request.topic'],
+  ])('with a hand-written placeholder in an action of an %s device', (kind, TEXT) => {
+    const NAME = 'actions.0.arguments.0.name';
+    const KEY = 'actions.0.arguments.0.key';
+    const startWithPlaceholders = async () => {
+      show(`/devices/${kind.toLowerCase()}/new`);
+      if (kind === 'MQTT') await press('My device is not listed');
+      await press('Start empty');
+      await press('Add action');
+      await press('Add input');
+      type(TEXT, '{{args.value}}/{{args.speed}}');
+    };
+    const retype = async (path: string, text: string) => {
+      await userEvent.clear(field(path) as HTMLElement);
+      await userEvent.type(field(path) as HTMLElement, text);
+    };
+
+    it('leaves it alone while a longer name passes through it', async () => {
+      await startWithPlaceholders();
+      await retype(NAME, 'Speed max');
+      await userEvent.tab();
+      expect(field(TEXT)).toHaveValue('{{args.speed_max}}/{{args.speed}}');
+    });
+
+    it('takes it once the name ends there, and moves both on a later rename', async () => {
+      await startWithPlaceholders();
+      await retype(NAME, 'Speed');
+      await userEvent.tab();
+      expect(field(TEXT)).toHaveValue('{{args.speed}}/{{args.speed}}');
+      await retype(NAME, 'Rpm');
+      await userEvent.tab();
+      expect(field(TEXT)).toHaveValue('{{args.rpm}}/{{args.rpm}}');
+    });
+
+    it('waits while another window is in front, as the name may go on', async () => {
+      await startWithPlaceholders();
+      await retype(NAME, 'Speed');
+      // The browser blurs the field but leaves it the active element.
+      fireEvent.blur(field(NAME) as HTMLElement);
+      expect(field(TEXT)).toHaveValue('{{args.value}}/{{args.speed}}');
+      await userEvent.type(field(NAME) as HTMLElement, ' max');
+      await userEvent.tab();
+      expect(field(TEXT)).toHaveValue('{{args.speed_max}}/{{args.speed}}');
+    });
+
+    it('does the same for a typed key', async () => {
+      await startWithPlaceholders();
+      for (const more of screen.getAllByRole('button', { name: /More settings/ })) {
+        if (!field(KEY)) await userEvent.click(more);
+      }
+      await retype(KEY, 'speed_max');
+      await userEvent.tab();
+      expect(field(TEXT)).toHaveValue('{{args.speed_max}}/{{args.speed}}');
+    });
+
+    it('saves the same while the name field still has the focus', async () => {
+      await startWithPlaceholders();
+      await retype(NAME, 'Speed max');
+      // Without the focus leaving the field.
+      fireEvent.click(screen.getByRole('button', { name: 'Create device' }));
+      await waitFor(() => expect(api.create).toHaveBeenCalled());
+      const { arguments: inputs, request } = sent(api.create).body.definition.actions[0];
+      expect(inputs[0].key).toBe('speed_max');
+      expect(JSON.stringify(request)).toContain('{{args.speed_max}}/{{args.speed}}');
+    });
+  });
+
+  describe('with an input whose key is typed by hand', () => {
+    const KEY = 'actions.0.arguments.0.key';
+    const PATH = 'actions.0.request.path';
+    const startWithInput = async () => {
+      await start();
+      type('name', 'Plug');
+      type('connections.0.baseUrl', 'http://192.168.1.20');
+      await press('Add action');
+      type('actions.0.name', 'Set');
+      await press('Add input');
+      type('actions.0.arguments.0.name', 'Level');
+      type(PATH, '/set?v={{args.level}}');
+      // Several cards have such settings: open them until the input's key shows.
+      for (const more of screen.getAllByRole('button', { name: /More settings/ })) {
+        if (!field(KEY)) await userEvent.click(more);
+      }
+    };
+
+    it('saves the key with the placeholders that use it', async () => {
+      await startWithInput();
+      for (const key of ['', 'p', 'power']) type(KEY, key);
+      expect(field(PATH)).toHaveValue('/set?v={{args.power}}');
+      await press('Create device');
+      expect(sent(api.create).body.definition.actions[0]).toMatchObject({
+        arguments: [{ key: 'power' }],
+        request: { path: '/set?v={{args.power}}' },
+      });
+      expect(sent(api.create).body.definition.actions[0].arguments[0]).not.toHaveProperty('placedKey');
+    });
+
+    it('sends an emptied key as it is, so that the API reports it at the field', async () => {
+      await startWithInput();
+      type(KEY, '');
+      // Inserted meanwhile under the key the path still uses.
+      await press('Insert input: Path');
+      await userEvent.click(await screen.findByRole('menuitem', { name: 'Level' }));
+      expect(field(PATH)?.value).not.toContain('{{args.}}');
+      expect(field(PATH)?.value.match(/\{\{args\.level\}\}/g)).toHaveLength(2);
+
+      api.create.mockRejectedValue(invalid({ path: KEY, message: 'Use letters' }));
+      await press('Create device');
+      expect(sent(api.create).body.definition.actions[0].arguments[0].key).toBe('');
+      await waitFor(() => expect(field(KEY)).toHaveAttribute('aria-invalid', 'true'));
+    });
+
+    it('takes the key of another input once that one is removed', async () => {
+      await startWithInput();
+      await press('Add input');
+      type('actions.0.arguments.1.name', 'Other');
+      type(KEY, 'other');
+      expect(field(PATH)).toHaveValue('/set?v={{args.level}}');
+      await press('Remove input Other');
+      expect(field(PATH)).toHaveValue('/set?v={{args.other}}');
+    });
   });
 
   it('asks before it is left with changes', async () => {
@@ -425,6 +555,7 @@ describe('a saved MQTT device', () => {
               name: 'Dim',
               request: { ...mqtt, payload: '{{args.level}}' },
               arguments: [{ key: 'level', name: 'Level', type: 'number', default: 50, unit: '%' }],
+              sets: [{ state: 'on', value: true }],
             },
           ],
         },
@@ -459,6 +590,16 @@ describe('a saved MQTT device', () => {
     expect(within(dialog).getByRole('link', { name: 'Start (Laser)' })).toBeInTheDocument();
     await userEvent.click(within(dialog).getByRole('button', { name: 'Remove' }));
     await waitFor(() => expect(screen.queryByRole('button', { name: 'Dim' })).toBeNull());
+  });
+
+  it('names the actions that set a state before it is removed, and saves none in its place', async () => {
+    await press('Remove state Is on');
+    const dialog = await screen.findByRole('alertdialog', { name: 'Remove the state Is on?' });
+    expect(within(dialog).getByText(/Actions that set this state: Dim\./)).toBeInTheDocument();
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Remove' }));
+    await press('Save');
+    await waitFor(() => expect(api.update).toHaveBeenCalled());
+    expect(sent(api.update).body.definition.actions[0].sets).toEqual([{ state: null, value: true, argument: null }]);
   });
 
   it('tests the connection', async () => {

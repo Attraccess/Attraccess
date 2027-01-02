@@ -122,13 +122,14 @@ describe('ResourceUsageService', () => {
         ResourceFlowNodeType.INPUT_RESOURCE_USAGE_STOPPED,
         expect.objectContaining({ endNotes: 'Auto-ended' }),
         undefined,
-        { lifecycleAttemptId: expect.any(String), actorUserId: 1 },
+        { lifecycleAttemptId: expect.any(String), actorUserId: 1, failedSteps: [] },
       );
     });
 
     it.each([
       {
         failure: 'an acknowledgement timeout',
+        thrown: { failureKind: 'acknowledgement-timeout', details: { usageId: 1, canForceEnd: false } },
         error: new ExternalEffectFailureError(
           'MQTT acknowledgement timed out',
           new Error('MQTT acknowledgement timed out'),
@@ -137,14 +138,15 @@ describe('ResourceUsageService', () => {
       },
       {
         failure: 'an error node failure',
+        thrown: new FlowExecutionError('Bitte die Tür schließen'),
         error: new FlowExecutionError('Bitte die Tür schließen'),
       },
-    ])('leaves the session active when $failure is propagated', async ({ error }) => {
+    ])('leaves the session active when $failure is propagated', async ({ error, thrown }) => {
       ownSession();
       const end = jest.spyOn(scope.store, 'endSessionIfOpen');
       scope.flows.runFlow.mockRejectedValueOnce(error);
 
-      await expect(scope.service.endSession(1, owner, { notes: 'Auto-ended' })).rejects.toBe(error);
+      await expect(scope.service.endSession(1, owner, { notes: 'Auto-ended' })).rejects.toMatchObject(thrown);
 
       expect(scope.events.emitAsync).not.toHaveBeenCalled();
       expect(emitted(scope, ResourceUsageSessionEndedEvent.EVENT_NAME)).toEqual([]);
@@ -159,8 +161,20 @@ describe('ResourceUsageService', () => {
         ResourceFlowNodeType.INPUT_RESOURCE_USAGE_STOPPED,
         expect.any(Object),
         undefined,
-        { lifecycleAttemptId: expect.any(String), actorUserId: 1 },
+        { lifecycleAttemptId: expect.any(String), actorUserId: 1, failedSteps: [] },
       );
+    });
+
+    it('throws the refusal of the flow itself when a device step failed on it', async () => {
+      ownSession();
+      const refusal = new FlowExecutionError('cannot divide by zero');
+      scope.flows.runFlow.mockRejectedValueOnce(
+        new ExternalEffectFailureError('step failed', new Error('node failed', { cause: refusal })),
+      );
+
+      await expect(scope.service.endSession(1, owner, {})).rejects.toBe(refusal);
+
+      expect(scope.store.sessionById(1)).toMatchObject({ endTime: null });
     });
 
     it('returns the no-activity-ended session with its configured end notes in usage history immediately', async () => {
@@ -259,7 +273,7 @@ describe('ResourceUsageService', () => {
           ResourceFlowNodeType.INPUT_RESOURCE_USAGE_STOPPED,
           expect.objectContaining({ endNotes: notes }),
           undefined,
-          { lifecycleAttemptId: expect.any(String), actorUserId: 88 },
+          { lifecycleAttemptId: expect.any(String), actorUserId: 88, failedSteps: [] },
         );
       });
 
@@ -275,7 +289,7 @@ describe('ResourceUsageService', () => {
           ResourceFlowNodeType.INPUT_RESOURCE_USAGE_STOPPED,
           expect.objectContaining({ endNotes: '[By #88 - manager] Introducer stop' }),
           undefined,
-          { lifecycleAttemptId: expect.any(String), actorUserId: 88 },
+          { lifecycleAttemptId: expect.any(String), actorUserId: 88, failedSteps: [] },
         );
       });
 
@@ -294,7 +308,7 @@ describe('ResourceUsageService', () => {
           ResourceFlowNodeType.INPUT_RESOURCE_USAGE_STOPPED,
           expect.objectContaining({ endNotes: '[By #88 - manager] Group introducer stop' }),
           undefined,
-          { lifecycleAttemptId: expect.any(String), actorUserId: 88 },
+          { lifecycleAttemptId: expect.any(String), actorUserId: 88, failedSteps: [] },
         );
       });
 
@@ -336,7 +350,7 @@ describe('ResourceUsageService', () => {
           ResourceFlowNodeType.INPUT_RESOURCE_USAGE_STOPPED,
           expect.objectContaining({ endNotes: '[By #61 - supervisor] Supervisor stop' }),
           undefined,
-          { lifecycleAttemptId: expect.any(String), actorUserId: 61 },
+          { lifecycleAttemptId: expect.any(String), actorUserId: 61, failedSteps: [] },
         );
       });
 

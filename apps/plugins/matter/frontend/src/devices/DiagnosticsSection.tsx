@@ -48,7 +48,6 @@ function raw(node: NodeDetailView): string {
           key: profile.key,
           variant: profile.variant,
           support: profile.support,
-          tested: profile.tested,
           missing: profile.missing,
         })),
       })),

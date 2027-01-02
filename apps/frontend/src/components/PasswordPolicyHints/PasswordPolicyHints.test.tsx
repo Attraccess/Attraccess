@@ -1,8 +1,7 @@
 import { cleanup, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import type { PublicPasswordPolicy } from '@attraccess/shared';
+import type { PolicyError, PublicPasswordPolicy } from '@attraccess/shared';
 import { PasswordPolicyHints } from './PasswordPolicyHints';
-import { generateStrongPassword } from './generatePassword';
 const state = vi.hoisted(() => ({ score: 0 }));
 vi.mock('@attraccess/plugins-frontend-ui', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@attraccess/plugins-frontend-ui')>()),
@@ -30,7 +29,6 @@ beforeEach(() => {
 });
 afterEach(() => {
   cleanup();
-  vi.unstubAllGlobals();
 });
 it('marks unsatisfied composition rules and shows server rejection reasons', () => {
   const view = render(
@@ -129,23 +127,22 @@ it('does not show a short password as green when the policy sets no minimum scor
   render(<PasswordPolicyHints password="x" username="" email="" policy={{ ...policy, minZxcvbnScore: 0 }} />);
   expect(screen.getByRole('meter').className).not.toContain('meter--success');
 });
-it('generates requested composition and length with a secure randomness source', () => {
-  const password = generateStrongPassword({
-    length: 32,
-    requireUppercase: true,
-    requireLowercase: true,
-    requireDigit: true,
-    requireSpecial: true,
-  });
-  expect(password).toHaveLength(32);
-  expect(password).toMatch(/[A-Z]/);
-  expect(password).toMatch(/[a-z]/);
-  expect(password).toMatch(/[2-9]/);
-  expect(password).toMatch(/[^A-Za-z0-9]/);
-  expect(generateStrongPassword({ length: 4 })).toHaveLength(16);
-  expect(generateStrongPassword()).toHaveLength(20);
-});
-it('fails explicitly when secure randomness is unavailable', () => {
-  vi.stubGlobal('crypto', undefined);
-  expect(() => generateStrongPassword()).toThrow('Web Crypto-capable environment');
+const tooWeak: PolicyError = { code: 'ZXCVBN_SCORE', params: { score: 1, required: 3 } };
+it.each<[string, number, PolicyError[], 'shown' | 'read out' | 'absent']>([
+  ['the checklist already fails the strength rule', 0, [tooWeak], 'read out'],
+  ['the checklist passes but the server refuses', 4, [tooWeak], 'shown'],
+  ['the password is also too common', 4, [tooWeak, { code: 'COMMON_PASSWORD', params: {} }], 'absent'],
+])('says "too easy to guess" once: %s', (_name, score, serverErrors, expected) => {
+  state.score = score;
+  render(
+    <PasswordPolicyHints
+      password="Strong-Passphrase-42!"
+      username=""
+      email=""
+      policy={policy}
+      serverErrors={serverErrors}
+    />,
+  );
+  const line = screen.queryByText('serverErrors.ZXCVBN_SCORE')?.closest('li');
+  expect(line ? (line.classList.contains('sr-only') ? 'read out' : 'shown') : 'absent').toBe(expected);
 });

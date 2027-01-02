@@ -20,7 +20,7 @@ const hoisted = vi.hoisted(() => ({
   successToast: vi.fn(),
   errorToast: vi.fn(),
   isPending: false,
-  license: { valid: true, modules: ['maintenance'] } as { valid: boolean; modules: string[] } | undefined,
+  license: { valid: true, modules: ['maintenance', 'attractap'] } as { valid: boolean; modules: string[] } | undefined,
   preferences: {
     categories: [
       { category: 'messages', channels: { email: true, push: false, toast: true } },
@@ -142,7 +142,7 @@ beforeEach(() => {
   hoisted.pushState.isBusy = false;
   hoisted.pushState.isLoadingKey = false;
   hoisted.locale = 'en';
-  hoisted.license = { valid: true, modules: ['maintenance'] };
+  hoisted.license = { valid: true, modules: ['maintenance', 'attractap'] };
 });
 
 afterEach(() => {
@@ -162,19 +162,6 @@ describe('NotificationPreferencesForm', () => {
     expect(screen.getAllByText('Messages').length).toBeGreaterThan(0);
   });
 
-  it('renders notification categories with email, push, and toast columns', () => {
-    renderForm();
-
-    expect(screen.getAllByText('Messages').length).toBeGreaterThan(0);
-    expect(screen.getAllByText('Maintenance requests').length).toBeGreaterThan(0);
-    expect(screen.getAllByText('Resource health').length).toBeGreaterThan(0);
-    expect(screen.getAllByText('RFID cards').length).toBeGreaterThan(0);
-    expect(screen.getAllByText('Access changes').length).toBeGreaterThan(0);
-    expect(screen.getAllByText('Email').length).toBeGreaterThan(0);
-    expect(screen.getAllByText('Push').length).toBeGreaterThan(0);
-    expect(screen.getAllByText('In-app').length).toBeGreaterThan(0);
-  });
-
   it('renders notification channel labels above each grouped category list', () => {
     renderForm();
 
@@ -184,7 +171,6 @@ describe('NotificationPreferencesForm', () => {
     expect(within(generalLabels).getByText('Push')).toBeInTheDocument();
     expect(within(generalLabels).getByText('In-app')).toBeInTheDocument();
     expect(screen.getByTestId('notification-channel-labels-resourceManagers')).toBeInTheDocument();
-    expect(screen.getByTestId('notification-channel-labels-admins')).toBeInTheDocument();
 
     expect(screen.getByTestId('notification-preferences-mobile')).toBeInTheDocument();
     expect(screen.getByTestId('notification-preferences-mobile')).toHaveTextContent('Maintenance requests');
@@ -202,6 +188,8 @@ describe('NotificationPreferencesForm', () => {
     expect(within(general).getByText('Messages')).toBeInTheDocument();
     expect(within(general).getByText('RFID cards')).toBeInTheDocument();
     expect(within(general).getByText('Project invitations')).toBeInTheDocument();
+    expect(within(general).getByText('Access changes')).toBeInTheDocument();
+    expect(within(general).getByText('Account security')).toBeInTheDocument();
 
     const resourceManagers = screen.getByTestId('notification-group-resourceManagers');
     expect(within(resourceManagers).getByText('Introducers and maintainers')).toBeInTheDocument();
@@ -211,12 +199,8 @@ describe('NotificationPreferencesForm', () => {
     expect(within(resourceManagers).getByText('Maintenance requests')).toBeInTheDocument();
     expect(within(resourceManagers).getByText('Resource health')).toBeInTheDocument();
 
-    const admins = screen.getByTestId('notification-group-admins');
-    expect(within(admins).getByText('Admins')).toBeInTheDocument();
-    expect(
-      within(admins).getByText('Notifications tied to system-level or access-management permissions.'),
-    ).toBeInTheDocument();
-    expect(within(admins).getByText('Access changes')).toBeInTheDocument();
+    // Without system alerts nothing is left for admins only.
+    expect(screen.queryByTestId('notification-group-admins')).not.toBeInTheDocument();
   });
 
   it('offers system alerts only to the people who can fix SSO, email or MQTT problems', () => {
@@ -227,7 +211,28 @@ describe('NotificationPreferencesForm', () => {
     hoisted.permissions = ['resources.update'];
     renderForm();
 
-    expect(within(screen.getByTestId('notification-group-admins')).getByText('System alerts')).toBeInTheDocument();
+    const admins = screen.getByTestId('notification-group-admins');
+    expect(within(admins).getByText('System alerts')).toBeInTheDocument();
+    expect(within(admins).getByText('Notifications tied to system-level permissions.')).toBeInTheDocument();
+    expect(within(admins).queryByText('Access changes')).not.toBeInTheDocument();
+  });
+
+  it.each([
+    [['maintenance', 'sso'], true],
+    [['maintenance'], false],
+  ])('counts the SSO permission for system alerts only with the sso module (%j)', (modules, isOffered) => {
+    hoisted.license = { valid: true, modules };
+    hoisted.permissions = ['system.sso.manage'];
+    renderForm();
+    expect(screen.queryByText('System alerts') !== null).toBe(isOffered);
+  });
+
+  it('hides the NFC card category without the attractap module', () => {
+    hoisted.license = { valid: true, modules: ['maintenance'] };
+    renderForm();
+
+    expect(screen.queryByText('RFID cards')).not.toBeInTheDocument();
+    expect(screen.getAllByText('Messages').length).toBeGreaterThan(0);
   });
 
   it('renders the German RFID card label and description', () => {

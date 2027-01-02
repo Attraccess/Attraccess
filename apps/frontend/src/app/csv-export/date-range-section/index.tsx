@@ -1,8 +1,8 @@
 // Date range section for CSV export — preset chips, calendar, summary pill
 // FEATURE: CSV export — step 1 of new export flow
-import { Card, DateValue, RangeCalendar, RangeValue } from '@heroui/react';
-import { CalendarDate } from '@internationalized/date';
+import { Card, DateValue, RangeValue } from '@heroui/react';
 import { CalendarRangeIcon } from 'lucide-react';
+import { CustomRangeCalendar } from './custom-range-calendar';
 import { PresetChips } from './preset-chips';
 import { SelectedRangePill } from './selected-range-pill';
 import { Preset } from './compute-range';
@@ -14,9 +14,6 @@ interface Props {
   onRangeChange: (range: RangeValue<DateValue>) => void;
   t: (key: string, vars?: Record<string, string | number>) => string;
 }
-
-const renderWeekdayHeader = (day: string) => <RangeCalendar.HeaderCell>{day}</RangeCalendar.HeaderCell>;
-const renderDayCell = (date: CalendarDate) => <RangeCalendar.Cell date={date} />;
 
 export function DateRangeSection(props: Props) {
   const { preset, range, onPresetChange, onRangeChange, t } = props;
@@ -45,23 +42,12 @@ export function DateRangeSection(props: Props) {
 
         {preset === 'custom' && (
           <div className="border-t border-border pt-4">
-            <RangeCalendar
-              value={range ?? null}
-              onChange={(value) => onRangeChange(value)}
-              id="date-range"
-              aria-label={t('rangeCalendar.label')}
-              data-cy="csv-export-range-calendar"
-            >
-              <RangeCalendar.Header>
-                <RangeCalendar.Heading />
-                <RangeCalendar.NavButton slot="previous" />
-                <RangeCalendar.NavButton slot="next" />
-              </RangeCalendar.Header>
-              <RangeCalendar.Grid>
-                <RangeCalendar.GridHeader>{renderWeekdayHeader}</RangeCalendar.GridHeader>
-                <RangeCalendar.GridBody>{renderDayCell}</RangeCalendar.GridBody>
-              </RangeCalendar.Grid>
-            </RangeCalendar>
+            <CustomRangeCalendar
+              range={range}
+              onRangeChange={onRangeChange}
+              label={t('rangeCalendar.label')}
+              dataCy="csv-export-range-calendar"
+            />
           </div>
         )}
       </Card.Content>

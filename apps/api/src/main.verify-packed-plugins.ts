@@ -196,6 +196,7 @@ const settingsStore = {
 async function withDatabase<T>(work: (url: string) => Promise<T>): Promise<T> {
   const adminUrl = process.env.TEST_DATABASE_URL || process.env.DATABASE_URL;
   if (!adminUrl) throw new Error('TEST_DATABASE_URL (an administrative PostgreSQL connection URL) is required');
+  // A killed run leaves it to the cleanup of the API tests (TEST_DATABASE in test-utils/test-database-server.ts).
   const name = `att_packed_plugins_${randomBytes(4).toString('hex')}`;
   const admin = new Client({ connectionString: adminUrl });
   await admin.connect();
@@ -223,7 +224,7 @@ function prepareHostEnvironment(workDir: string, databaseUrl: string, channel: '
     LICENSE_SERVER_ENABLED: 'false',
     TELEMETRY_ENABLED: 'false',
   });
-  // Any non-empty value of DISABLE_PLUGINS, even "false", disables plugins.
+  // The caller's shell must not decide how the host under test runs.
   for (const name of ['DISABLE_PLUGINS', 'VALKEY_URL', 'PORT', 'MAIN_SECRET_DIR', ...REMOVED_VARIABLES])
     delete process.env[name];
   return pluginDir;

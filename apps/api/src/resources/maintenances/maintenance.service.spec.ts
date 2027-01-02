@@ -36,10 +36,6 @@ describe('MaintenanceService', () => {
     );
   });
 
-  it('should be defined', () => {
-    expect(fixture.service).toBeDefined();
-  });
-
   describe('maintenance listing', () => {
     it.each([
       [true, false, false],

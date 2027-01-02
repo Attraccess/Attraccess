@@ -412,13 +412,13 @@ describe('the transport follows from the code', () => {
       'its readers are all offline',
       { available: true, readers: [{ readerId: 2, name: 'Office', available: false }] },
       'matter-reader-none-available',
-      'No reader is reachable right now.',
+      'No Attractap is reachable right now.',
     ],
     [
       'its reader list could not be read',
       { available: true, readers: [], readersError: 'carrier_reader_offline' },
       'matter-reader-list-error',
-      'The reader is offline.',
+      'The Attractap is offline.',
     ],
   ])('says so at a dead end when %s', async (_name, readers, testId, text) => {
     bluetooth.listBleReaders.mockResolvedValue(readers);
@@ -465,7 +465,9 @@ describe('the reader path', () => {
     expect(screen.getByTestId('matter-bluetooth-carrier')).toHaveAttribute('data-carrier', 'reader');
     expect(screen.queryByTestId('matter-bluetooth-carrier-switch')).not.toBeInTheDocument();
     // One reader is available (the other is offline): it is used and scanned without a choice.
-    expect(screen.getByTestId('matter-bluetooth-carrier')).toHaveTextContent('Connects through the reader “Workshop”.');
+    expect(screen.getByTestId('matter-bluetooth-carrier')).toHaveTextContent(
+      'Connects through the Attractap “Workshop”.',
+    );
     expect(screen.queryByTestId('matter-reader-choice')).not.toBeInTheDocument();
     await waitFor(() => expect(bluetooth.scanBleReader).toHaveBeenCalledWith(1), SLOW);
     const row = await screen.findByTestId(`matter-reader-device-${DEVICE}`, {}, SLOW);
@@ -509,7 +511,7 @@ describe('the reader path', () => {
     const { MatterApiError } = await import('./matterApi');
     bluetooth.scanBleReader.mockRejectedValueOnce(new MatterApiError('busy', 409, 'carrier_reader_busy'));
     const user = await openBluetoothStep();
-    expect(await screen.findByTestId('matter-reader-scan-error')).toHaveTextContent('The reader is busy.');
+    expect(await screen.findByTestId('matter-reader-scan-error')).toHaveTextContent('The Attractap is busy.');
     await user.click(screen.getByTestId('matter-reader-scan'));
     await screen.findByTestId(`matter-reader-device-${DEVICE}`);
   });
@@ -543,7 +545,7 @@ describe('the reader path', () => {
     });
     const user = await openBluetoothStep();
     // Two available readers: the person picks one; nothing is scanned before.
-    expect(screen.getByTestId('matter-bluetooth-carrier')).toHaveTextContent('Connects through an Attractap reader.');
+    expect(screen.getByTestId('matter-bluetooth-carrier')).toHaveTextContent('Connects through an Attractap.');
     expect(bluetooth.scanBleReader).not.toHaveBeenCalled();
     await user.click(within(screen.getByTestId('matter-reader-1')).getByRole('radio'));
     await findChosenCard();
@@ -659,7 +661,7 @@ describe('the reader path', () => {
     // The device without a signal value says so in words.
     expect(within(list).getAllByRole('option').at(-1)).toHaveTextContent('Signal: Unknown');
     // A visible caption names the grid.
-    expect(screen.getByRole('listbox', { name: 'Devices near the reader' })).toBe(list);
+    expect(screen.getByRole('listbox', { name: 'Devices near the Attractap' })).toBe(list);
     expect(list.style.maxHeight).toBe('min(36rem, 60dvh)');
   });
 
@@ -780,7 +782,7 @@ describe('the browser path', () => {
     const user = await openBluetoothStep();
     // This browser is used; a reader is available too, so the other way is one secondary click away.
     expect(screen.getByTestId('matter-bluetooth-carrier')).toHaveTextContent('Connects through this browser.');
-    expect(screen.getByTestId('matter-bluetooth-carrier-switch')).toHaveTextContent('Use a reader instead');
+    expect(screen.getByTestId('matter-bluetooth-carrier-switch')).toHaveTextContent('Use an Attractap instead');
     const start = screen.getByTestId('matter-bluetooth-start');
     expect(start).toHaveTextContent('Choose device and add');
     expect(start).toBeDisabled();
@@ -910,7 +912,7 @@ describe('progress and failures of a Bluetooth session', () => {
     ['ble_disconnected', 'disconnected', 'The device ended the Bluetooth connection.'],
     ['wrong_device', undefined, 'choose the device the code belongs to'],
     ['network_unsupported', undefined, 'neither Wi-Fi nor a network cable'],
-    ['carrier_unavailable', 'reader_busy', 'The reader was busy.'],
+    ['carrier_unavailable', 'reader_busy', 'The Attractap was busy.'],
     ['carrier_unavailable', 'reader_firmware', 'Ask an administrator to update Attraccess'],
     ['carrier_unavailable', 'reader_access_denied', 'no longer allows plugins to use Bluetooth'],
     ['carrier_unavailable', 'out_of_range', 'out of range'],

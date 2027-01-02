@@ -12,9 +12,11 @@ import { BUILT_IN_WIDGETS } from './builtInWidgets';
 import { BUILT_IN_WIDGET_IDS } from './ids';
 import { MessagesUnreadChip, MessagesWidget } from './MessagesWidget';
 import { MySessionsWidget } from './MySessionsWidget';
+import { MyUsageWidget } from './MyUsageWidget';
 import { ReadersWidget } from './ReadersWidget';
 import { ResourcesInUseWidget } from './ResourcesInUseWidget';
 import { ResourcesWidget } from './ResourcesWidget';
+import { TotalUsageWidget } from './TotalUsageWidget';
 import { UnverifiedUsersChip, UsersWidget } from './UsersWidget';
 import * as sdk from '@attraccess/react-query-client/sdk';
 import { sdkResult } from '../../../test-utils/sdk-mock';
@@ -580,7 +582,7 @@ describe('ReadersWidget', () => {
     );
     const { container } = renderWidget(<ReadersWidget {...at('small')} />);
 
-    expect(await screen.findByText('No paired readers yet')).toBeInTheDocument();
+    expect(await screen.findByText('No paired Attractaps yet')).toBeInTheDocument();
     expect(offline(container)).toBeNull();
   });
 
@@ -624,9 +626,64 @@ describe('ReadersWidget', () => {
       sdkResult([{ id: 1, name: 'Door', pairingState: 'paired', lastConnection: hoursAgo(1) }]),
     );
     const { container } = renderWidget(<ReadersWidget {...at('medium')} />);
-    expect(await screen.findByText('All readers connected')).toBeInTheDocument();
+    expect(await screen.findByText('All Attractaps connected')).toBeInTheDocument();
     expect(offline(container)).toHaveTextContent('0/1');
     expect(offline(container)).toHaveClass('text-success');
+  });
+});
+
+describe('usage widgets', () => {
+  const overview = {
+    today: { sessions: 1, minutes: 90, activeMembers: 1 },
+    year: { sessions: 210, minutes: 24_630, activeMembers: 38 },
+    topResources: [
+      { resourceId: 4, resourceName: 'Printer', sessions: 90, minutes: 18_000 },
+      { resourceId: 2, resourceName: 'Laser', sessions: 40, minutes: 3_000 },
+    ],
+  };
+
+  it.each([
+    ['small', 0],
+    ['medium', 0],
+    ['large', 2],
+  ] as const)('shows today and this year on a %s tile', async (size, resources) => {
+    vi.mocked(sdk.getMyUsageOverview).mockResolvedValue(sdkResult(overview));
+    const { container } = renderWidget(<MyUsageWidget {...at(size)} />);
+
+    expect(await screen.findByText('410.5 h')).toBeInTheDocument();
+    expect(container).toHaveTextContent(/Today.*1\.5 h/);
+    expect(container).not.toHaveTextContent('active member');
+    expect(container.querySelectorAll('[data-cy="dashboard-usage-resource"]')).toHaveLength(resources);
+  });
+
+  it('adds the active members for the usage of everybody and links the most used resources', async () => {
+    vi.mocked(sdk.getUsageOverview).mockResolvedValue(sdkResult(overview));
+    vi.mocked(sdk.getAllResources).mockResolvedValue(sdkResult({ data: [{ id: 4 }, { id: 2 }], total: 2 }) as never);
+    renderWidget(<TotalUsageWidget {...at('large')} />);
+
+    expect(await screen.findByText('38 active members')).toBeInTheDocument();
+    expect(screen.getByText('1 active member')).toBeInTheDocument();
+    expect(screen.getByText('1 session')).toBeInTheDocument();
+    await waitFor(() => expect(hrefs()).toEqual(['/resources/4', '/resources/2']));
+  });
+
+  it('names a used resource the viewer may not open without linking to it', async () => {
+    vi.mocked(sdk.getMyUsageOverview).mockResolvedValue(sdkResult(overview));
+    const list = vi.mocked(sdk.getAllResources).mockResolvedValue(sdkResult({ data: [{ id: 2 }], total: 1 }) as never);
+    renderWidget(<MyUsageWidget {...at('large')} />);
+
+    await waitFor(() => expect(hrefs()).toEqual(['/resources/2']));
+    expect(screen.getByText('Printer')).toBeInTheDocument();
+    expect(list).toHaveBeenCalledWith(expect.objectContaining({ query: { ids: [4, 2], limit: 2 } }));
+  });
+
+  it.each([
+    ['getMyUsageOverview', MyUsageWidget],
+    ['getUsageOverview', TotalUsageWidget],
+  ] as const)('says when %s fails', async (operation, Widget) => {
+    vi.mocked(sdk[operation]).mockRejectedValue(new Error('offline') as never);
+    renderWidget(<Widget {...at('medium')} />);
+    expect(await screen.findByText('This widget could not be loaded.')).toBeInTheDocument();
   });
 });
 
@@ -649,6 +706,8 @@ describe('BUILT_IN_WIDGETS', () => {
       'recently-used': { sizes: ['small', 'medium', 'large'], defaultSize: 'medium' },
       resources: { sizes: ['medium', 'large'], defaultSize: 'medium' },
       'resources-in-use': { sizes: ['small', 'medium', 'large'], defaultSize: 'medium' },
+      'my-usage': { sizes: ['small', 'medium', 'large'], defaultSize: 'medium' },
+      'total-usage': { sizes: ['small', 'medium', 'large'], defaultSize: 'medium' },
       users: { sizes: ['medium', 'large'], defaultSize: 'medium' },
       'billing-balance': { sizes: ['small', 'medium'], defaultSize: 'small' },
       readers: { sizes: ['small', 'medium'], defaultSize: 'small' },

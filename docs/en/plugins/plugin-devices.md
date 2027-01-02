@@ -98,7 +98,7 @@ The lamp is now listed on the Devices page, can be tried out there, and can be u
 | Asks a device for a value when told to                      | Time limits, "not available", metering                                    |
 | Does an action once and says how it went                    | Failure settings, several parts at once, the result in the flow           |
 
-Attraccess stores nothing a provider says. Saved flow nodes only refer to it by keys.
+Attraccess stores nothing a provider says, except the [pictures](#pictures) it hands over. Saved flow nodes only refer to it by keys.
 
 ## Register a provider
 
@@ -170,29 +170,64 @@ Rules:
 - Put the unit in `unit` and give the value in this unit. A counter that only grows has `cumulative: true`: a drop then never starts a flow.
 - `readable: true` only when the device itself can be asked for the value. Without it, a read answers with the last reported value.
 - `attention` lists what an administrator should look at, for example an empty battery, with a severity and a `link`. It appears under **Needs attention** of the resource. Link to a page of Attraccess where it can be solved: the device page (`/devices/<provider>/<id>`), one of its tabs (`/devices/<provider>/<id>/<tab>`) or the Settings page.
+- `kind` says in a word or two, in both languages, what the device is, such as `{ en: 'Lamp', de: 'Lampe' }`. It appears behind the name of your plugin.
 - `removable: true` makes the device page offer **Delete**, and `renamable: true` a name field under **Settings**. Without them the page offers neither. The matching methods of the provider are then called, see [Rename and delete](#rename-and-delete).
 - There is no `link` for the device itself: Attraccess has the page.
 - `health` is `reachable`, `sleeping`, `stale`, `unreachable`, `faulted` or `unknown`. Use only those that apply.
 
 ### Everything a description can hold
 
-| Field                       | What it is for                                                                                                                                                                                            |
-| --------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Part: `secondary`           | The part holds only what belongs to the whole device, such as its battery. It is never preselected next to other parts                                                                                    |
-| State: `type`               | `boolean`, `number`, `enum`, `text` or `datetime`                                                                                                                                                         |
-| State: `options`            | The values of an `enum`. For a `boolean`, optional names of `'true'` and `'false'`                                                                                                                        |
-| State: `unit`, `min`, `max` | Shown next to the value and used in the node settings                                                                                                                                                     |
-| Event: `filters`            | Fields of the event's data that a flow can compare: `choice`, `text` or `number`                                                                                                                          |
-| Event: `recoversMissed`     | You can report events that happened while you could not hear the device (`missed: true`)                                                                                                                  |
-| Action: `arguments`         | `text` (optional `multiline`), `number` (`min`, `max`, `step`, `unit`, and `control`: `slider`, `position` or `colorTemperature`), `boolean`, `choice`, `color` (`#rrggbb`) or `duration` (whole seconds) |
-| Argument: `required`        | Without it the argument may stay empty and is then not passed to `execute`                                                                                                                                |
-| Action: `timeoutSeconds`    | How long Attraccess waits for the outcome. `null` waits without a limit. Answer earlier when you know more                                                                                                |
-| Action: `confirms`          | The device can confirm the action. With `false`, `sent` counts as done                                                                                                                                    |
-| Action: `guard`             | See [Test actions and `guard`](#test-actions-and-guard)                                                                                                                                                   |
+| Field                       | What it is for                                                                                                                                                                                                                                                                                                        |
+| --------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Part: `secondary`           | The part holds only what belongs to the whole device, such as its battery. It is never preselected next to other parts                                                                                                                                                                                                |
+| State: `type`               | `boolean`, `number`, `enum`, `text` or `datetime`                                                                                                                                                                                                                                                                     |
+| State: `mqtt`               | Of a device with an `mqttAddress`: `property`, the field of its message that holds the value (`color.x` for one inside another). Also `factor` when the value is the field times something (`null`: computed in another way), and `onValue` and `offValue` of a `boolean`. Compared before an MQTT device is replaced |
+| `sleeps`                    | `true` for a device that counts as `sleeping`, not as `unreachable`, while it is silent                                                                                                                                                                                                                               |
+| State: `options`            | The values of an `enum`. For a `boolean`, optional names of `'true'` and `'false'`                                                                                                                                                                                                                                    |
+| State: `unit`, `min`, `max` | Shown next to the value and used in the node settings                                                                                                                                                                                                                                                                 |
+| Event: `filters`            | Fields of the event's data that a flow can compare: `choice`, `text` or `number`                                                                                                                                                                                                                                      |
+| Event: `recoversMissed`     | You can report events that happened while you could not hear the device (`missed: true`)                                                                                                                                                                                                                              |
+| Action: `arguments`         | `text` (optional `multiline`), `number` (`min`, `max`, `step`, `unit`, and `control`: `slider`, `position` or `colorTemperature`), `boolean`, `choice`, `color` (`#rrggbb`) or `duration` (whole seconds)                                                                                                             |
+| Argument: `required`        | Without it the argument may stay empty and is then not passed to `execute`                                                                                                                                                                                                                                            |
+| Action: `timeoutSeconds`    | How long Attraccess waits for the outcome. `null` waits without a limit. Answer earlier when you know more                                                                                                                                                                                                            |
+| Action: `confirms`          | The device can confirm the action. With `false`, `sent` counts as done                                                                                                                                                                                                                                                |
+| Action: `guard`             | See [Test actions and `guard`](#test-actions-and-guard)                                                                                                                                                                                                                                                               |
+| Action: `sets`              | The lasting states the action sets, see [States that are restored](#states-that-are-restored)                                                                                                                                                                                                                         |
+| Action: `mqtt`              | Of a device with an `mqttAddress`: every field its message to `<topic>/set` sets, each with `property` and `value`, or `argument` and `factor`. `implied` for what happens as well without being sent. Without it, flows that use the action stay with the MQTT device                                                |
+| `features`                  | Codes of your own that your pages read, for example to show a settings section only for devices that need it                                                                                                                                                                                                          |
+| `replacedBy`                | Another device stands for this one, see [Replaced devices](#replaced-devices)                                                                                                                                                                                                                                         |
+| `mqttAddress`               | `{ serverId, topic }` of a device you reach over MQTT. Attraccess recognises an MQTT device that uses these topics. So far it offers to replace one only by a device of Zigbee2MQTT                                                                                                                                   |
+
+### Replaced devices
+
+Hardware can move to another provider, for example from Wi-Fi to Zigbee. Say so in the description: `replacedBy: { provider, deviceId, parts }`, where `parts` maps your part keys to those of the other device. While the other device can be described, lists and pickers leave yours out. It stays reachable by its address and usable by the flows that name it.
+
+`POST /api/devices/{provider}/{deviceId}/replacement` (permission `resources.update`) changes those flows to the other device; `.../replacement/preview` only says what would happen. A flow is changed as a whole or not at all, and only where the other device offers the same: kind, type, unit and every argument and filter. The device page lists what stays. Where the other device calls something differently, send `matches` to say what is what; `.../replacement/matching` lists what the flows use, with suggestions.
 
 ### When you cannot answer
 
 `list()` and `describe()` **throw** when nobody can say now. An empty list means "there are none", and `null` means "this device no longer exists": Attraccess then shows flow nodes as broken.
+
+### Pictures
+
+A device can name pictures for itself, and the provider hands them over. Both are optional.
+
+```ts
+const description = { ...describe(relay), picture: { product: relay.model, logo: 'acme' } };
+
+const provider: DeviceProvider = {
+  // …
+  async picture({ kind, key, signal }) {
+    return kind === 'logo' && key === 'acme' ? ACME_LOGO : null; // PNG, JPEG or WebP bytes
+  },
+};
+```
+
+- `product` and `logo` are keys of your choice, unique within your provider, at most 200 characters. Devices with the same key share the picture. Do not put a secret into a key.
+- `picture()` returns at most 5 MB of PNG, JPEG or WebP, or `null` when there is none. Attraccess asks in the background, once per key, shrinks the picture to 256 px, keeps it and serves it itself. `signal` is aborted after 30 seconds.
+- After `null` it asks again after a week, after an error first after an hour and then less often. A new version of your plugin is asked again; the old picture stays until there is an answer.
+- Hand over bytes that are part of your backend (for example a base64 constant) or that the backend loads itself, not a URL of a frontend file. If your plugin loads pictures from a site, tell the administrator.
+- An administrator's own picture for a device always comes first.
 
 ## The provider
 
@@ -324,10 +359,25 @@ Attraccess checks the arguments against your description before it calls `execut
 | `unreachable` | Not sent, because the device could not be reached                                       |
 
 - `reason` is a short stable code or a sentence, and `data` what the device answered. Both reach the flow and its log, so never put secrets there.
+- `reasonText` (`{ en, de }`) is the sentence of `reason` in both languages. The device page shows it in the language of the person. Fill `reason` all the same: the flow log and older versions of Attraccess read only that.
 - A rejected promise means: unknown what happened.
 - `executionId` names this one execution. A node that runs again, as in a loop, gets a new one. Send it along when the device can recognise a message it received twice, and never send an action twice yourself.
-- `origin` is `flow` or `test` (somebody tried the action on the device page). `flow` names the run and the node for your own log.
+- `origin` is `flow`, `test` (somebody tried the action on the device page) or `restore` (see [`sets`](#states-that-are-restored)). `flow` names the run and the node for your own log.
 - Attraccess does not check permissions of your plugin: whoever may edit flows may use every device. Refuse actions that must never run from a flow.
+
+### States that are restored
+
+Attraccess remembers what flows set last and [restores it after an interruption](devices/overview.md#after-an-interruption). For that an action says in `sets` which lasting states it sets, the main one first:
+
+```ts
+{ key: 'off', name: { en: 'Turn off', de: 'Ausschalten' }, ..., sets: [{ state: 'on', value: false }] },
+{ key: 'dim', name: { en: 'Brightness', de: 'Helligkeit' }, ..., arguments: [level], sets: [{ state: 'level', argument: 'level' }] },
+```
+
+- `state` is the key of a state of the same part, or a name of your own if the device does not report it. `value` is fixed; `argument` names a `required` argument. For an on/off state, a number counts as on unless it is 0. `value: null` ends what another action had set, as a colour temperature ends a colour.
+- Only for what may be repeated at any later time. **Never** for a toggle, a pulse, unlocking or opening, a movement, a message or a job.
+- When the `health` of the device becomes `reachable` again, Attraccess compares and calls `execute` with the same action and arguments, `origin: 'restore'` and `flow: null`. A `readable` state is asked for with `read`. Report `health` honestly: without a change there is no restore.
+- The field is optional. Without it, nothing of the action is remembered or restored.
 
 ### Rename and delete
 
@@ -423,6 +473,7 @@ getDeviceUi(): PluginDeviceUi {
 - `isVisible` hides a kind, section or tab, for example for users without a permission of your plugin. A section or tab gets the `device` (`PluginDeviceDetails`: provider, id, name, `removable`, `renamable`, health) for it.
 - Keys are stable and unique in your plugin. A tab must not use `overview`, `settings` or `flows`.
 - The host renders every piece inside an error boundary: a piece that throws does not break the page.
+- `deleteNotice` is one optional sentence for the **Delete** confirmation of your devices, for what else deleting does, for example that the device also leaves its network.
 - `getDeviceUi()` is optional. Without it the devices still have the common pages, only without your add steps and settings.
 - Do not add a sidebar item or a page for your devices. If your plugin had them, return a route that redirects to `/devices?provider=<key>`, so that bookmarks still work.
 - What concerns the **plugin as a whole** (a connection, defaults, an overview of all devices) belongs to the admin settings: return a contribution for `ADMIN_SETTINGS_SLOT` from `getSlotContributions()`. It appears as its own section under **Settings**.

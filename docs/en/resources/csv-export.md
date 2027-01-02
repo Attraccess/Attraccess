@@ -8,7 +8,7 @@ Do you need the numbers outside Attraccess, for example for an invoice, a fundin
 
 ## Exporting Data
 
-1. Open **CSV Export** in the sidebar.
+1. Open **Statistics** and click **CSV export** at the top of the page.
 2. Choose the period, for example **Last month**, or **Custom**.
 3. Click **Configure & Export** on the export you need.
 4. Check the preview. If you like, change the [columns](#choosing-columns) or pick a [template](#templates).
@@ -19,6 +19,8 @@ Do you need the numbers outside Attraccess, for example for an invoice, a fundin
 | **Resource Usage**         | One row per session: who, when, how long, notes            | **Export Resource Reports**                                                               |
 | **Resource Hours Summary** | One row per machine: sessions, person hours, machine hours | **Export Resource Reports**                                                               |
 | **Billing Transactions**   | One row per payment, charge or refund                      | **Export Resource Reports** and **Read Billing**, plus the billing module in your license |
+
+Rows of deleted accounts stay in the usage and billing files with a placeholder name such as `deleted-user-12-…`, and deleted machines keep their name.
 
 > [!WARNING]
 > The files can contain names, email addresses and notes. Treat them as personal data.

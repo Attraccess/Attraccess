@@ -1,3 +1,4 @@
+import { EndedDespiteDevice } from '@attraccess/application-models';
 import { ApiProperty, ApiSchema } from '@nestjs/swagger';
 import { ResourceUsageResponseDto } from './resource-usage-response.dto';
 
@@ -11,4 +12,13 @@ export class EndedUsageSessionResponseDto extends ResourceUsageResponseDto {
     type: Boolean,
   })
   maintenanceRequestFiled?: boolean;
+
+  @ApiProperty({
+    description:
+      'Only present when the session ended although a device did not do its part, so the machine may still be on: whether the end was forced, or what happened to the machine after the second failed try.',
+    required: false,
+    enum: EndedDespiteDevice,
+    enumName: 'EndedDespiteDevice',
+  })
+  endedDespite?: EndedDespiteDevice;
 }

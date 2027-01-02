@@ -1,6 +1,7 @@
 import { ADMINISTRATION_AUDIT_ACTIONS } from './administration';
 import { ATTRACTAP_AUDIT_ACTIONS } from './attractap';
 import { IDENTITY_AUDIT_ACTIONS } from './identity';
+import { AUDIT_DOMAIN_NAME } from './projection';
 import { RESOURCE_AUDIT_ACTIONS } from './resources';
 
 /**
@@ -89,7 +90,7 @@ export const ALL_CORE_AUDIT_ACTIONS: readonly string[] = [
 
 /** One dot-separated lowercase name segment, as accepted in domains, actions and subject types. */
 export const AUDIT_NAME_SEGMENT = '[a-z][a-z0-9_-]*';
-export const AUDIT_DOMAIN_QUERY_PATTERN = /^[a-z][a-z_]{0,31}$/;
+export const AUDIT_DOMAIN_QUERY_PATTERN = new RegExp(`^${AUDIT_DOMAIN_NAME}$`);
 export const AUDIT_ACTION_QUERY_PATTERN = new RegExp(`^${AUDIT_NAME_SEGMENT}(?:\\.${AUDIT_NAME_SEGMENT})*$`);
 export const AUDIT_SUBJECT_TYPE_QUERY_PATTERN = AUDIT_ACTION_QUERY_PATTERN;
 export const AUDIT_EVENT_PREFIX_QUERY_PATTERN = new RegExp(`^${AUDIT_NAME_SEGMENT}(?:\\.${AUDIT_NAME_SEGMENT})*\\.?$`);

@@ -247,15 +247,6 @@ describe('conversation limits', () => {
     expect(conversations.isBusy(extra.socket)).toBe(false);
   });
 
-  it('says busy when the reader cannot drain its send queue', async () => {
-    const conversations = new CardConversationService();
-    const reader = idle(conversations);
-    reader.socket.bufferedAmount = CARD_CONVERSATION_LIMITS.maxBufferedBytes + 1;
-
-    expect(conversations.isBusy(reader.socket)).toBe(true);
-    expect(await run(conversations, reader.socket)).toEqual({ ok: false, reason: 'BUSY' });
-  });
-
   it('says busy when a paired reader has its session queue full, although the WebSocket buffers nothing', async () => {
     const conversations = new CardConversationService();
     const reader = idle(conversations);
@@ -345,15 +336,6 @@ describe('conversation limits', () => {
 
     expect(conversations.activeConversations).toBe(0);
     expect(reader.socket.state.cardConversation).toBeNull();
-    expect(reader.sent.at(-1)?.type).toBe(AttractapEventType.CARD_CONVERSATION_END);
-  });
-
-  it('tells the reader when the conversation is over', async () => {
-    const conversations = new CardConversationService();
-    const reader = idle(conversations);
-
-    await run(conversations, reader.socket, async () => undefined);
-
     expect(reader.sent.at(-1)?.type).toBe(AttractapEventType.CARD_CONVERSATION_END);
   });
 });

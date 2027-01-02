@@ -17,7 +17,7 @@
     },
     "admins": {
       "label": "Admins",
-      "description": "Benachrichtigungen zu systemweiten oder zugriffsbezogenen Berechtigungen."
+      "description": "Benachrichtigungen, die von systemweiten Berechtigungen abhängen."
     },
     "plugin": {
       "description": "Von diesem Plugin bereitgestellte Kategorien"

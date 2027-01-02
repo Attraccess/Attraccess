@@ -1,4 +1,4 @@
-import type { MqttDeviceDefinition } from '@attraccess/application-models';
+import type { MqttDeviceDefinition, MqttDevicePicture } from '@attraccess/application-models';
 import { MqttDevice } from '@attraccess/database-entities';
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
@@ -33,6 +33,22 @@ export class TypeOrmMqttDeviceStore implements MqttDeviceStore {
 
   delete(id: string): Promise<boolean> {
     return this.rows.delete(id);
+  }
+
+  async setPicture(id: string, picture: MqttDevicePicture): Promise<void> {
+    await this.devices.query(
+      `UPDATE "mqtt_device" SET "definition" = jsonb_set("definition", '{picture}', $2::jsonb) WHERE "id" = $1`,
+      [id, JSON.stringify(picture)],
+    );
+  }
+
+  async keptBeside(): Promise<ReadonlyMap<string, string>> {
+    const rows = await this.devices.find({ select: { id: true, keptBeside: true } });
+    return new Map(rows.flatMap(({ id, keptBeside }) => (keptBeside ? [[id, keptBeside] as const] : [])));
+  }
+
+  async setKeptBeside(id: string, other: string): Promise<void> {
+    await this.devices.update({ id }, { keptBeside: other });
   }
 
   async findOnServer(serverId: number): Promise<Pick<MqttDeviceRecord, 'id' | 'name'>[]> {

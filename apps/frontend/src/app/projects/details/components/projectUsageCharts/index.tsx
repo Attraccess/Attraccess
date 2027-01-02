@@ -26,9 +26,17 @@ import { useGetProjectUsageStats } from '@attraccess/react-query-client';
 import en from './en.json';
 import de from './de.json';
 import { TopResourcesTable } from './TopResourcesTable';
-import { HOURS_FORMAT, MINUTES_PER_HOUR } from '../hours';
+import {
+  CHART_COLORS,
+  TOOLTIP_CONTAINER_CLASS,
+  TOOLTIP_DOT_CLASS,
+  TOOLTIP_LABEL_CLASS,
+  TOOLTIP_VALUE_CLASS,
+} from '../../../../../utils/chartStyles';
+import { HOURS_FORMAT, MINUTES_PER_HOUR } from '../../../../../utils/hours';
 import type { Payload as TooltipPayload } from 'recharts/types/component/DefaultTooltipContent';
 import type { TooltipContentProps } from 'recharts/types/component/Tooltip';
+import { useModuleLicense } from '../../../../../components/licenseRefusal/useModuleLicense';
 
 export type ChartTooltipPayload = TooltipPayload;
 
@@ -38,24 +46,9 @@ export type ProjectUsageChartsProps = {
   projectId: number;
 };
 
-export const CHART_COLORS = {
-  sessions: { base: 'var(--chart-sessions)', active: 'var(--chart-sessions-active)' },
-  personHours: { base: 'var(--chart-minutes)', active: 'var(--chart-minutes-active)' },
-  machineHours: { base: 'var(--chart-machine)', active: 'var(--chart-machine-active)' },
-  spend: 'var(--chart-spend)',
-};
-
-export const TOOLTIP_CONTAINER_CLASS =
-  'rounded-lg border border-border bg-surface/95 px-3 py-2 text-foreground shadow-xl backdrop-blur-md';
-
-export const TOOLTIP_DOT_CLASS = 'h-2 w-2 rounded-full';
-
-export const TOOLTIP_LABEL_CLASS = 'text-xs font-medium text-muted';
-
-export const TOOLTIP_VALUE_CLASS = 'ml-auto font-semibold text-foreground';
-
 export function ProjectUsageCharts({ projectId }: ProjectUsageChartsProps) {
   const { t } = useTranslations({ en, de });
+  const hasBilling = useModuleLicense('billing').status === 'licensed';
   const formatNumber = useNumberFormatter();
   const formatHours = useNumberFormatter(HOURS_FORMAT);
   const formatDate = useDateTimeFormatter({ showTime: false });
@@ -181,7 +174,9 @@ export function ProjectUsageCharts({ projectId }: ProjectUsageChartsProps) {
       <Card className="min-h-[360px]">
         <Card.Header>
           <div>
-            <p className="font-semibold">{t('charts.timeSeries.title')}</p>
+            <p className="font-semibold">
+              {t(hasBilling ? 'charts.timeSeries.title' : 'charts.timeSeries.titleWithoutSpend')}
+            </p>
             <p className="text-xs text-muted">{t('charts.title')}</p>
           </div>
         </Card.Header>
@@ -205,12 +200,14 @@ export function ProjectUsageCharts({ projectId }: ProjectUsageChartsProps) {
                   tickFormatter={formatHours}
                   label={{ value: t('tooltip.hours'), angle: -90, position: 'insideLeft', fill: 'var(--muted)' }}
                 />
-                <YAxis
-                  yAxisId="spend"
-                  orientation="right"
-                  stroke="var(--muted)"
-                  label={{ value: t('tooltip.spend'), angle: 90, position: 'insideRight', fill: 'var(--muted)' }}
-                />
+                {hasBilling && (
+                  <YAxis
+                    yAxisId="spend"
+                    orientation="right"
+                    stroke="var(--muted)"
+                    label={{ value: t('tooltip.spend'), angle: 90, position: 'insideRight', fill: 'var(--muted)' }}
+                  />
+                )}
                 <Tooltip content={renderTimeSeriesTooltip} cursor={{ stroke: 'var(--border)' }} />
                 <Legend labelStyle={{ color: 'var(--foreground)' }} inactiveColor="var(--muted)" />
                 <Line
@@ -238,18 +235,20 @@ export function ProjectUsageCharts({ projectId }: ProjectUsageChartsProps) {
                   dot={false}
                   activeDot={{ fill: CHART_COLORS.machineHours.active, stroke: 'var(--surface)' }}
                 />
-                <Line
-                  type="monotone"
-                  legendType="plainline"
-                  dataKey="spend"
-                  stroke={CHART_COLORS.spend}
-                  yAxisId="spend"
-                  name={`${t('tooltip.spend')} (${data?.summary.currency ?? ''})`}
-                  strokeWidth={2}
-                  strokeDasharray="6 4"
-                  dot={false}
-                  activeDot={{ fill: CHART_COLORS.spend, stroke: 'var(--surface)' }}
-                />
+                {hasBilling && (
+                  <Line
+                    type="monotone"
+                    legendType="plainline"
+                    dataKey="spend"
+                    stroke={CHART_COLORS.spend}
+                    yAxisId="spend"
+                    name={`${t('tooltip.spend')} (${data?.summary.currency ?? ''})`}
+                    strokeWidth={2}
+                    strokeDasharray="6 4"
+                    dot={false}
+                    activeDot={{ fill: CHART_COLORS.spend, stroke: 'var(--surface)' }}
+                  />
+                )}
               </LineChart>
             </ResponsiveContainer>
           )}

@@ -61,15 +61,6 @@ export class PasswordPolicyOverride {
   @ApiProperty({ description: 'Override password history size', example: 5, nullable: true, required: false })
   historySize!: number | null;
 
-  @Column({ type: 'integer', nullable: true })
-  @ApiProperty({
-    description: 'Override forced rotation interval in days',
-    example: 90,
-    nullable: true,
-    required: false,
-  })
-  rotationDays!: number | null;
-
   @CreateDateColumn({ type: 'timestamptz' })
   @ApiProperty({ description: 'When the override row was created' })
   createdAt!: Date;

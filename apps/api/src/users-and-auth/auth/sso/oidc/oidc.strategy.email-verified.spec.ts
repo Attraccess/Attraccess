@@ -104,12 +104,6 @@ describe('SSOOIDCStrategy - email_verified', () => {
     expect(audit).not.toHaveBeenCalledWith(7, true);
   });
 
-  it('records the user_created audit only for a newly created user', async () => {
-    const { audit, strategy } = setup();
-    await strategy.validateProfile('issuer', profile());
-    expect(audit).toHaveBeenCalledWith(50, true);
-  });
-
   it('lets an explicit false from userinfo win over true in the id token', async () => {
     const { users, strategy } = setup();
     await strategy.validateProfile('issuer', profile(), undefined, { email_verified: true }, { email_verified: false });

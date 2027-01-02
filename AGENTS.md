@@ -5,6 +5,7 @@ RULES:
 - do not commit auto-generated code (e.g. react-query api client)
 - do not manually modify the CHANGELOG.md, it is auto generated
 - do not commit specs/plan files, repo is code/docs only.
+- never approve a waiting deployment (a GitHub environment review) unless the owner explicitly asks for that run.
 - every page linked from a docs sidebar needs `<!-- llms-description: <one sentence> -->` below its H1 (Prettier keeps one blank line between them), written in the page's language. After any sidebar or description change run `node scripts/docs/generate-llms-txt.mjs` and commit `docs/llms.txt` (it is a published file, not generated code); CI fails otherwise.
 
 ## Worktree Bootstrap
@@ -18,7 +19,8 @@ database: it needs the shared dev PostgreSQL from `services.docker-compose.yml`
 (the bootstrap starts it with Docker when nothing answers; set `POSTGRES_PORT`
 when 5432 is taken, or `DEV_POSTGRES_URL` for an existing server). Tests that
 need a database read `TEST_DATABASE_URL`, an admin connection from which
-per-test databases are created. For Attractap firmware work, run `INSTALL_ESP_IDF=true
+per-test databases are created; API test runs remove `att_*` leftovers there (24 hours, unused templates 7 days),
+so never give a database you want to keep such a name. For Attractap firmware work, run `INSTALL_ESP_IDF=true
 ./scripts/setup-dev-dependencies.sh` in the new worktree to install the
 project-local ESP-IDF v6.0.2 toolchain at `.tools/esp-idf`. The completion
 marker is created only after setup succeeds. If bootstrap fails, rerun that
@@ -44,12 +46,25 @@ sources change), and a lite typecheck
 (`scripts/checks/typecheck-staged.mjs`). It runs CI's `tsc` commands, with incremental
 build info, for the projects that own staged TypeScript files. It skips code
 generation and dependent projects. Lint, tests, the CRAP score and the full
-typecheck run only in CI. Before pushing, run the affected ones locally with
-`pnpm nx affected -t typecheck,lint,test,crap-score --base=origin/main`, or
-everything with `pnpm precommit:all`. PR and
+typecheck run only in CI. PR and
 merge-queue CI also typecheck and build every project, so a change can fail
 there in a project it does not touch; `scripts/ci/ci-nx-exclude.mjs` shows the
 commands.
+
+Before pushing, check what you changed, not everything it affects:
+
+- Lint the projects you changed: `pnpm nx run-many -t lint -p <project>,<project>`.
+- Run their tests. In `api`, `frontend` and `plugin-wago` run only the spec files of the code you changed, for
+  example `pnpm nx test api --testPathPatterns=src/billing` or
+  `pnpm exec vitest run --config apps/frontend/vitest.config.ts src/app/billing`.
+- When you change a library or a shared contract, also run the specs of the code that uses it.
+- Leave the CRAP score, dependent projects and full suites to CI. Run them locally only to reproduce a CI failure,
+  or when CI cannot run the change. `pnpm nx affected -t typecheck,lint,test,crap-score --base=origin/main` runs
+  them for affected projects, `pnpm precommit:all` runs everything.
+
+Several agents often share one machine. Run one heavy command (full suite, build, `affected`, `run-many`) at a time,
+and look at `uptime` first: when the load average is above twice the number of cores, timeouts and failed timing
+assertions say little about your change. Wait, or let CI run it.
 
 - `pnpm format` formats every file; `pnpm format:check` only reports. The skip
   list, with a reason per group, is `.prettierignore`. CI's `lint-and-typecheck`
@@ -97,6 +112,12 @@ Flags:
 - `pnpm serve` — both (default)
 - `pnpm serve --with-matter` — also run the Matter sidecar (port in the banner and in `.dev-serve-ports.json` as
   `matterSidecar`) and install the Matter plugin
+- `pnpm serve --with-slicer` — also run the slicer sidecar (`slicerSidecar` in `.dev-serve-ports.json`) and install the
+  3D Printers plugin. It runs in Docker; the first start builds the image (about 2 GB). To run it from source instead,
+  set `SLICER_ORCA_PATH` (the `AppRun` of an extracted OrcaSlicer AppImage) and `SLICER_PROFILES_DIR`
+  (`resources/profiles` of OrcaSlicer's source, same version) in the environment
+- `pnpm serve --with-wago-runtime` — also rebuild the WAGO CC100 runtime (Docker Buildx with ARMv7), install it into the
+  API's storage and install the WAGO plugin; needed again only after runtime changes
 - `pnpm serve --with-plugin=<name>[,<name>]` — build and install plugins from `apps/plugins` before the API starts
 - `pnpm serve --tui` asks interactively what to include; agents should pass flags (the picker needs a terminal)
 

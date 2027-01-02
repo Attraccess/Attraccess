@@ -7,6 +7,7 @@ import {
   type DeviceDescription,
   type DeviceObservation,
   type DeviceObserver,
+  type DevicePictureRequest,
   type DeviceProvider,
   type DeviceProviderRegistration,
   type DeviceReading,
@@ -30,6 +31,7 @@ import { readComponents } from '../state/read-components';
 import { ShellyActionService } from './action.service';
 import { ShellyContactService } from './contact.service';
 import { describeDevice, toReading } from './describe';
+import { SHELLY_LOGO } from './logo';
 import { problemOf } from './failures';
 import { ShellyHealthBook } from './health';
 import { ShellyObservation } from './observation';
@@ -87,6 +89,11 @@ export class ShellyDeviceProvider implements DeviceProvider, OnModuleInit, OnApp
     const heard = new Set([...this.observations].map((observation) => observation.heardId));
     void this.contacts.refresh(({ hardwareId }) => hardwareId === null || !heard.has(hardwareId));
     return devices.map((device) => this.describeRecord(device));
+  }
+
+  /** Every Shelly shows the Shelly logo. */
+  async picture({ kind, key }: DevicePictureRequest): Promise<Uint8Array | null> {
+    return kind === 'logo' && key === 'shelly' ? Buffer.from(SHELLY_LOGO, 'base64') : null;
   }
 
   async describe(deviceId: string): Promise<DeviceDescription | null> {

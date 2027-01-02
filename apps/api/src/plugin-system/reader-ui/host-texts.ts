@@ -9,7 +9,9 @@ export type HostReasonCode =
   | 'STEP_EXPIRED'
   | 'STEP_UNKNOWN'
   /** A required form has an image field, and the reader's firmware cannot show one (ATT-879). */
-  | 'FORM_PHOTO_UNSUPPORTED';
+  | 'FORM_PHOTO_UNSUPPORTED'
+  /** The reader asked for a takeover, but there is none on this machine now: free, or shared by several people. */
+  | 'MACHINE_FREE_AGAIN';
 
 /**
  * Block codes only the host may send. Readers and the web treat them as host decisions (Lite plays its own
@@ -20,6 +22,7 @@ export const HOST_RESERVED_BLOCK_CODES: readonly string[] = [
   'CONFIRMATION_UNAVAILABLE',
   'FORM_PHOTO_UNSUPPORTED',
   'HOOK_UNAVAILABLE',
+  'MACHINE_FREE_AGAIN',
   'STEP_EXPIRED',
   'STEP_UNKNOWN',
 ];
@@ -62,6 +65,13 @@ const TEXTS: Record<HostReasonCode, Record<ReaderUiLanguage, { title: string; bo
   FORM_PHOTO_UNSUPPORTED: {
     en: { title: 'Form with photo', body: 'Please complete this form in the web app.' },
     de: { title: 'Formular mit Foto', body: 'Formular mit Foto bitte in der Web-App ausfüllen.' },
+  },
+  MACHINE_FREE_AGAIN: {
+    en: { title: 'Takeover not needed', body: 'The status of this machine has changed. Please start again.' },
+    de: {
+      title: 'Keine Übernahme nötig',
+      body: 'Der Status dieser Maschine hat sich geändert. Bitte starten Sie erneut.',
+    },
   },
 };
 

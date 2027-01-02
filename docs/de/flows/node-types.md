@@ -26,7 +26,7 @@ Startet, wenn eine Sitzung beginnt. Die Person wartet, bis der Flow fertig ist. 
 
 ### Nutzung beendet
 
-Startet, wenn eine Sitzung endet, zum Beispiel um den Strom auszuschalten oder einen Abrechnungsposten zu ergänzen. Schlägt der Flow fehl, endet die Sitzung nicht. Er startet **nicht**, wenn jemand [die Sitzung übernimmt](#nutzung-übernommen).
+Startet, wenn eine Sitzung endet, zum Beispiel um den Strom auszuschalten oder einen Abrechnungsposten zu ergänzen. Schlägt der Flow fehl, endet die Sitzung nicht; liegt es an einem Gerät, gibt es [einen Ausweg](resources/usage-tracking.md#wenn-sich-eine-sitzung-nicht-beenden-lässt). Er startet **nicht**, wenn jemand [die Sitzung übernimmt](#nutzung-übernommen).
 
 **Daten:** die Sitzung mit `endTime` und `endNotes`, `formSubmissions`, `activeSessions`. Nach einer [Aufteilung auf Projekte](#projekt-gewechselt-aufteilung) ist `startTime` der Beginn des letzten Teils und `sessionStartTime` der Beginn der ganzen Sitzung.
 
@@ -115,7 +115,11 @@ Startet, wenn jemand ein Problem mit einer Ressource meldet.
 
 ### Abrechnungsposten hinzufügen
 
-Aktion für Maschinen; in der App heißt sie „Abrechnungs Position hinzufügen“. Setzt einen Posten auf die Rechnung der Sitzung, zum Beispiel Verbrauchsmaterial. Danach kann nichts folgen. Sie braucht eine Sitzung, die noch nicht abgerechnet ist.
+Aktion für Maschinen; in der App heißt sie „Abrechnungsposition hinzufügen“. Setzt einen Posten auf die Rechnung der Sitzung, zum Beispiel Verbrauchsmaterial. Danach kann nichts folgen. Welche Sitzung das ist, hängt vom Flow ab:
+
+- **Nutzung beendet**, **Nutzung übernommen**, **Projekt gewechselt (Aufteilung)**: die Sitzung oder der Teil, der endet.
+- Ein anderer Flow, dessen Daten eine Sitzung nennen (`usageId` oder `id`), zum Beispiel nach einem Tastendruck während der Sitzung: diese Sitzung, solange sie noch läuft und noch nicht abgerechnet ist. Wurde sie inzwischen auf Projekte aufgeteilt, kommt der Posten auf die Rechnung des Teils, der jetzt läuft. Er kommt nie auf eine Sitzung, die jemand anderes danach begonnen hat.
+- Ein Flow, dessen Daten keine nennen, zum Beispiel durch ein Gerät, eine Variable oder einen Zähler gestartet: die neueste laufende Sitzung.
 
 | Einstellung          | Bedeutung                                                                                                                                                                                |
 | -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

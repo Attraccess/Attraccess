@@ -1,4 +1,4 @@
-import { FLOW_REPAIR_PROBLEM_CODES, type FlowRepairProblem } from '@attraccess/application-models';
+import { type FlowRepairProblem } from '@attraccess/application-models';
 import { problemText } from './problem-text';
 
 const problem = (about: Partial<FlowRepairProblem>): FlowRepairProblem => ({
@@ -51,9 +51,5 @@ describe('problemText', () => {
     ['missing_companion_pc', { deviceId: 4 }, /PC 4/],
   ] as const)('%s with %j', (code, details, text) => {
     expect(problemText(problem({ code, details }))).toMatch(text);
-  });
-
-  it.each(FLOW_REPAIR_PROBLEM_CODES)('has a text for %s', (code) => {
-    expect(problemText(problem({ code, details: { message: 'm' } })).length).toBeGreaterThan(2);
   });
 });

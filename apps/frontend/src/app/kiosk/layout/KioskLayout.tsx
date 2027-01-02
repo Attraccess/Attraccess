@@ -7,17 +7,19 @@ import { AttraccessLogo } from '@attraccess/ui';
 import { useAutoLogoff } from '../hooks/useAutoLogoff';
 import { KioskScreensaver } from '../KioskScreensaver';
 import { useAuth } from '../../../hooks/useAuth';
+import { useOffersCentralLogout } from '../../../hooks/useOffersCentralLogout';
 import { ThemeToggle } from '../../../components/themeToggle';
-
-const en = { signOut: 'Sign out' };
-const de = { signOut: 'Abmelden' };
+import de from './de.json';
+import en from './en.json';
 
 // Inactivity countdown shown as a thin bar at the very top of the page that
 // drains as the timer runs down and refills on activity (like the attractap UI).
 function AutoLogoffBar({ fraction }: { fraction: number }) {
+  const { t } = useTranslations({ en, de });
+
   return (
     <ProgressBar
-      aria-label="Auto sign-out countdown"
+      aria-label={t('autoLogoff')}
       value={Math.max(0, Math.min(1, fraction)) * 100}
       color="danger"
       // gap-0: drop the grid gap left by the (absent) label row so the bar sits flush at top.
@@ -55,6 +57,7 @@ export function KioskLayout({ children }: PropsWithChildren) {
     logoutProviderNotice,
   } = useAuth();
   const { t } = useTranslations({ en, de });
+  const offersCentralLogout = useOffersCentralLogout();
   const { remaining } = useAutoLogoff(isAuthenticated ? autoLogoffSeconds : null);
 
   return (
@@ -68,7 +71,7 @@ export function KioskLayout({ children }: PropsWithChildren) {
       <KioskScreensaver enabled={!isAuthenticated && !logoutPending} />
       <div className="min-h-full flex flex-col">
         {autoLogoffSeconds && remaining !== null && <AutoLogoffBar fraction={remaining / autoLogoffSeconds} />}
-        {(isAuthenticated || logoutPending) && (
+        {isAuthenticated || logoutPending ? (
           <div className="sticky top-0 z-40 flex items-start justify-between gap-4 bg-background p-3">
             <div className="flex min-w-0 flex-col gap-1 max-w-[65vw]">
               <div className="flex flex-wrap gap-2">
@@ -76,20 +79,28 @@ export function KioskLayout({ children }: PropsWithChildren) {
                   <LogOutIcon className="w-4 h-4" />
                   {logoutPending ? logoutPendingLabel : t('signOut')}
                 </Button>
-                <ConfirmableButton
-                  status="warning"
-                  label={logoutEverywhereLabel}
-                  icon={<LogOutIcon className="w-4 h-4" />}
-                  isDisabled={logoutPending || !canLogoutEverywhere}
-                  onConfirm={logoutEverywhere}
-                  buttonProps={{ variant: 'ghost', size: 'sm', 'aria-describedby': 'kiosk-central-logout-hint' }}
-                  confirm={{ title: logoutEverywhereConfirmTitle, message: logoutEverywhereConfirmMessage }}
-                />
+                {offersCentralLogout && (
+                  <ConfirmableButton
+                    status="warning"
+                    label={logoutEverywhereLabel}
+                    icon={<LogOutIcon className="w-4 h-4" />}
+                    isDisabled={logoutPending || !canLogoutEverywhere}
+                    onConfirm={logoutEverywhere}
+                    buttonProps={{ variant: 'ghost', size: 'sm', 'aria-describedby': 'kiosk-central-logout-hint' }}
+                    confirm={{ title: logoutEverywhereConfirmTitle, message: logoutEverywhereConfirmMessage }}
+                  />
+                )}
               </div>
-              <p id="kiosk-central-logout-hint" className="text-xs text-muted">
-                {canLogoutEverywhere ? logoutProviderNotice : logoutUnavailableReason}
-              </p>
+              {offersCentralLogout && (
+                <p id="kiosk-central-logout-hint" className="text-xs text-muted">
+                  {canLogoutEverywhere ? logoutProviderNotice : logoutUnavailableReason}
+                </p>
+              )}
             </div>
+            <ThemeToggle />
+          </div>
+        ) : (
+          <div className="flex justify-end px-3 pb-3 pt-[calc(0.75rem+var(--page-top-inset))]">
             <ThemeToggle />
           </div>
         )}

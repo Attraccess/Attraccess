@@ -73,7 +73,13 @@ export class ResourceMeterDto {
   @ApiProperty() name!: string;
   @ApiProperty() creditsPerUnit!: number;
   @ApiProperty({ enum: METER_ALLOCATIONS, enumName: 'ResourceMeterAllocation' }) allocation!: MeterAllocation;
-  @ApiProperty({ description: 'Total recorded consumption, including outside sessions' }) lifetimeValue!: string;
+  @ApiProperty({
+    type: String,
+    nullable: true,
+    description:
+      'Total recorded consumption, including outside sessions. Null for viewers who may not see whether the resource is in use',
+  })
+  lifetimeValue!: string | null;
   @ApiProperty({ type: String, nullable: true }) counterValue!: string | null;
   @ApiProperty({ type: String, format: 'date-time', nullable: true }) latestObservedAt!: Date | null;
   @ApiProperty({ type: MeterSessionDto, nullable: true, description: 'The earliest running session' })

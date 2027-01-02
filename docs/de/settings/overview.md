@@ -1,6 +1,6 @@
 # Systemeinstellungen
 
-<!-- llms-description: Übersicht der Einstellungen für Administratoren: wo welche Einstellung steht, Anwendungseinstellungen, Lizenzschlüssel und wer Maschinen und ihre Nutzung sieht. -->
+<!-- llms-description: Übersicht der Einstellungen für Administratoren: wo welche Einstellung steht, Anwendungseinstellungen, Lizenz und wer Maschinen und ihre Nutzung sieht. -->
 
 Unter **Einstellungen** in der Seitenleiste legen Administratoren fest, wie Attraccess für alle arbeitet. Die Seite ist ein Verzeichnis: Wählen Sie einen Bereich, oder tippen Sie den gesuchten Begriff in **Einstellung suchen…**.
 
@@ -10,25 +10,26 @@ Sie sehen nur die Bereiche, die Sie öffnen dürfen. Die meisten brauchen die Be
 
 ## Was in welchem Bereich steht
 
-| Bereich                      | Was Sie dort tun                                                                                                                                                                   |
-| ---------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Allgemein**                | Adressen, Sprache, [Upload-Größe](#adresse-uploads-und-bild-cache), [Lizenzschlüssel](#lizenzschlüssel), [wer Maschinen sieht](#sichtbarkeit-der-maschinenliste) und deren Nutzung |
-| **E-Mail**                   | Einen [Mailserver](setup/smtp-email.md) verbinden und die [E-Mail-Vorlagen](setup/email-templates.md) bearbeiten                                                                   |
-| **Nachrichten**              | [Grenzen für Nachrichten](#grenzen-für-nachrichten-und-push-schlüssel) und die Schlüssel für Push-Benachrichtigungen                                                               |
-| **Über**                     | Version, verfügbares Update und Kennzahlen dieser Instanz                                                                                                                          |
-| **Sicherheit**               | Zwei-Faktor-Pflicht, Registrierung, Passwortregeln, [Verbindungen](settings/security.md#zugelassene-websites), [Netzwerkbeschränkung](settings/security.md#netzwerkbeschränkung)   |
-| **Reader-Sicherheit**        | [Sicherheit der Kartenleser](attractap/reader-security.md)                                                                                                                         |
-| **Rollen**                   | [Rollen und ihre Berechtigungen](user-management/permissions.md)                                                                                                                   |
-| **Single Sign-on**           | [Anmeldung mit einem Konto von anderswo](user-management/sso-overview.md) (braucht **SSO verwalten**)                                                                              |
-| **Überwachung**              | Schlüssel und Schalter für die [technische Überwachung](monitoring/setup.md)                                                                                                       |
-| **RFID-Kartenregistrierung** | Wie [Karten eingerichtet werden](attractap/rfid-cards.md)                                                                                                                          |
-| **Auditprotokoll**           | [Wer was wann geändert hat](settings/audit-log.md)                                                                                                                                 |
-| **Plugins**                  | [Plugins installieren und aktualisieren](plugins/installing-plugins.md) (braucht **Plugins verwalten**)                                                                            |
+| Bereich                      | Was Sie dort tun                                                                                                                                                                 |
+| ---------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Allgemein**                | Adressen, Sprache, [Upload-Größe](#adresse-uploads-und-bild-cache), [wer Maschinen sieht](#sichtbarkeit-der-maschinenliste) und deren Nutzung                                    |
+| **Lizenz**                   | [Lizenzschlüssel, Module und der Lizenzserver](#lizenz)                                                                                                                          |
+| **E-Mail**                   | Einen [Mailserver](setup/smtp-email.md) verbinden und die [E-Mail-Vorlagen](setup/email-templates.md) bearbeiten                                                                 |
+| **Nachrichten**              | [Grenzen für Nachrichten](#grenzen-für-nachrichten-und-push-schlüssel) und die Schlüssel für Push-Benachrichtigungen                                                             |
+| **Über**                     | Version, verfügbares Update und Kennzahlen dieser Instanz                                                                                                                        |
+| **Sicherheit**               | Zwei-Faktor-Pflicht, Registrierung, Passwortregeln, [Verbindungen](settings/security.md#zugelassene-websites), [Netzwerkbeschränkung](settings/security.md#netzwerkbeschränkung) |
+| **Attractap-Sicherheit**     | [Sicherheit der Kartenleser](attractap/reader-security.md)                                                                                                                       |
+| **Rollen**                   | [Rollen und ihre Berechtigungen](user-management/permissions.md)                                                                                                                 |
+| **Single Sign-on**           | [Anmeldung mit einem Konto von anderswo](user-management/sso-overview.md) (braucht **SSO verwalten**)                                                                            |
+| **Überwachung**              | Schlüssel und Schalter für die [technische Überwachung](monitoring/setup.md)                                                                                                     |
+| **RFID-Kartenregistrierung** | Wie [Karten eingerichtet werden](attractap/rfid-cards.md)                                                                                                                        |
+| **Audit-Protokoll**          | [Wer was wann geändert hat](settings/audit-log.md)                                                                                                                               |
+| **Plugins**                  | [Plugins installieren und aktualisieren](plugins/installing-plugins.md) (braucht **Plugins verwalten**)                                                                          |
 
 Plugins können eigene Bereiche mit ihrem Namen ergänzen, zum Beispiel **Matter**, **Shelly** oder **WAGO**. Dort steht, was das ganze Plugin betrifft. Seine Geräte finden Sie auf den [Geräteseiten](devices/overview.md#die-seite-eines-geräts).
 
 > [!TIP]
-> Eine Änderung gilt erst, wenn Sie in der Leiste unten auf der Seite auf **Speichern** klicken. Einiges, zum Beispiel Lizenzschlüssel, gilt sofort.
+> Eine Änderung gilt erst, wenn Sie in der Leiste unten auf der Seite auf **Speichern** klicken. Einiges, zum Beispiel Lizenzschlüssel und Module, gilt sofort.
 
 ## Anwendungseinstellungen
 
@@ -55,39 +56,38 @@ Plugins können eigene Bereiche mit ihrem Namen ergänzen, zum Beispiel **Matter
 
 Nur was Attraccess braucht, bevor es seine Datenbank öffnen kann, und einige technische Optionen sind [Umgebungsvariablen](installation/environment-variables.md).
 
-## Lizenzschlüssel
+## Lizenz
 
-Unter **Allgemein** zeigt **Lizenzschlüssel** jeden Schlüssel, was er freischaltet und wie lange er gilt. Der [Lizenzserver](installation/license-server.md) kann Schlüssel von selbst liefern.
+Öffnen Sie **Einstellungen → Lizenz** für die Lizenzschlüssel, die genutzten Module und den Lizenzserver.
 
-![Lizenzschlüssel und die Karte Lizenzserver](../../_media/app/de/settings-licenses.webp)
+Privatpersonen nutzen für ihr Hobby die kostenlose Lizenz, ebenso kleine gemeinnützige Organisationen, wenn sie die [Bedingungen](getting-started/overview.md#lizenzierung) erfüllen. Alle anderen wenden sich bitte an uns: [contact@attraccess.com](mailto:contact@attraccess.com).
 
-So fügen Sie einen Schlüssel hinzu:
+### Module
 
-1. Öffnen Sie **Einstellungen → Allgemein** und gehen Sie zu **Lizenzschlüssel**.
-2. Klicken Sie auf **Lizenzschlüssel hinzufügen** und fügen Sie den Schlüssel ein. Für die [nicht-kommerzielle Nutzung](getting-started/overview.md#aktivierung) klicken Sie stattdessen auf **Community-/Non-Profit-Lizenz verwenden**.
-3. Attraccess prüft den Schlüssel. Ist er ungültig oder abgelaufen, sehen Sie den Grund, und es wird nichts gespeichert.
+Die Liste **Module** hat einen Schalter für jedes Modul, das Ihre Lizenz enthält. Schalten Sie aus, was Sie nicht nutzen. Eine Änderung gilt sofort und für alle. Nur ein Plugin-Modul braucht einen Neustart des Servers, der von selbst geschieht. Bevor ein Modul ausgeschaltet wird, sagt Attraccess, was dann endet.
 
-Bewahren Sie eine eigene Kopie auf: Ein gespeicherter Schlüssel wird nie wieder angezeigt. Die Liste zeigt nur einen kurzen Fingerabdruck.
+Ein fehlendes Modul verhält sich so, als hätte es nie existiert. Das ist gleich, ob Sie es ausgeschaltet haben, Ihre Lizenz es nicht enthält, die Lizenz abgelaufen oder ungültig ist oder kein Schlüssel vorhanden ist:
 
-| Abzeichen     | Woher der Schlüssel kommt                               | Entfernen                       |
-| ------------- | ------------------------------------------------------- | ------------------------------- |
-| **Manuell**   | Sie haben ihn hier hinzugefügt. Bis zu 20 sind möglich. | **Entfernen** im Menü der Zeile |
-| **Verwaltet** | Vom Lizenzserver. Zählt nicht zu den 20.                | Verschwindet von selbst         |
+- Seine Menüeinträge, Seiten, Reiter, Spalten, Berechtigungen und E-Mail-Vorlagen verschwinden, in der Weboberfläche und auf den Readern.
+- Es blockiert nichts und tut nichts Neues.
+- Seine Daten bleiben in der Datenbank und gelten wieder, wenn das Modul zurückkommt.
 
-**Mehrere Schlüssel ergänzen sich:**
-
-- Sie können jedes Modul nutzen, das einer der Schlüssel freischaltet.
-- Bei der Zahl der Benutzer und Ressourcen zählt der großzügigste Schlüssel. Die Grenze 0 bedeutet unbegrenzt, ebenso eine Grenze, die kein Schlüssel setzt.
-- Ein abgelaufener oder ungültiger Schlüssel ist in der Liste markiert und gewährt nichts. Die anderen gelten weiter.
+| Modul         | Solange es fehlt                                                                                                                                                                                                                                                                                    |
+| ------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Zahlungen** | Nichts wird berechnet und kein Guthaben geprüft. Eine Nutzung wird nur berechnet, wenn das Modul bei ihrem Beginn und bei ihrem Ende vorhanden war; nichts wird nachberechnet. Eine bei SumUp begonnene [Aufladung](billing/overview.md) wird trotzdem gutgeschrieben.                              |
+| **Wartung**   | Ressourcen in Wartung sind nutzbar, **auch solche, die gesperrt sind, weil sie unsicher sind**. Kein Wartungsplan startet eine Wartung. Der [Zustand der Maschine](resources/overview.md) ist davon unabhängig und wirkt weiter; die Berechtigung dafür heißt dann **Ressourcenzustand verwalten**. |
+| **SSO**       | Niemand kann sich mit SSO anmelden. Verknüpfte Personen können **Passwort vergessen?** nutzen und sich mit Passwort anmelden. Deaktivieren Sie Konten, die keinen Zugang haben dürfen. Kommt SSO zurück, gilt die Verknüpfung wieder und die Anmeldung mit Passwort wird abgelehnt.                 |
+| **Attractap** | Die Reader werden getrennt. Kopplung und Karten bleiben erhalten; die Reader arbeiten später ohne neues Koppeln.                                                                                                                                                                                    |
+| **SCADA**     | Der Live-Feed wird beendet.                                                                                                                                                                                                                                                                         |
+| **Balena**    | Die Balena-Seite mit Neustart und Herunterfahren verschwindet. Das Modul gibt es nur auf balena-Geräten.                                                                                                                                                                                            |
+| **Plugins**   | Das Plugin des Moduls (zum Beispiel WAGO oder Reservierungen) wird mit einem Neustart des Servers entladen. Seine Daten bleiben erhalten.                                                                                                                                                           |
 
 > [!WARNING]
-> Sind Schlüssel gespeichert, aber keiner davon ist gültig, startet Attraccess nicht.
-
-Entscheidet eine Änderung darüber, ob ein Plugin laufen darf, startet Attraccess von selbst neu. Siehe [Lizenz fehlt](plugins/installing-plugins.md#lizenz-fehlt).
+> Eine abgelaufene Lizenz wirkt wie ein ausgeschaltetes Modul. Ressourcen in Wartung werden nutzbar, und SSO-verknüpfte Personen können ein Passwort setzen.
 
 ### Lizenzserver
 
-Die Karte **Lizenzserver** zeigt, ob die Verbindung steht, wann sie zuletzt genutzt wurde und den letzten Fehler. **Jetzt synchronisieren** fragt sofort nach neuen Schlüsseln. Die Karte sagt auch, ob täglich ein Nutzungsbericht gesendet wird; [diese Seite](installation/license-server.md) erklärt, was darin steht und wie Sie ihn abschalten. Attraccess arbeitet weiter, solange der Server nicht erreichbar ist.
+Die Karte **Lizenzserver** zeigt, ob die Verbindung steht, wann sie zuletzt genutzt wurde und den letzten Fehler. Die Karte sagt auch, ob täglich ein Nutzungsbericht gesendet wird; [diese Seite](installation/license-server.md) erklärt, was darin steht und wie Sie ihn abschalten. Attraccess arbeitet weiter, solange der Server nicht erreichbar ist.
 
 ## Sichtbarkeit der Maschinenliste
 
@@ -141,7 +141,7 @@ Unter **Allgemein** legt **Wer die Ressourcennutzung sehen darf** fest, wer sieh
 | **Alle mit „Ressourcen lesen“** (Standard)     | Alle mit der Berechtigung **Ressourcen lesen**                                                                                                                            |
 | **Nur in die Ressource eingewiesene Personen** | Eingewiesene Personen (direkt oder über eine Gruppe), Einweiser und Wartende der Ressource sowie alle mit **Ressourcen bearbeiten** oder **Ressourcen-Zugriff verwalten** |
 
-Bei der zweiten Option finden alle anderen die Maschine weiter in der Liste, sehen aber nicht, ob sie benutzt wird. Erlaubt die Maschine [beaufsichtigte Nutzung](resources/introductions.md#beaufsichtigungsmodus), sehen sie **Verfügbar** oder **In Benutzung**, ohne Namen.
+Bei der zweiten Option finden alle anderen die Maschine weiter in der Liste, sehen aber nicht, ob sie benutzt wird. Auch der Gesamtwert ihrer [Zähler](flows/energy-metering.md) bleibt ihnen verborgen, denn eine steigende Zahl würde es verraten. Erlaubt die Maschine [beaufsichtigte Nutzung](resources/introductions.md#beaufsichtigungsmodus), sehen sie **Verfügbar** oder **In Benutzung**, ohne Namen.
 
 Die eigene Sitzung sehen Sie immer. Die Namen der Einweiser und Wartenden bleiben sichtbar, damit man weiß, wen man fragen kann. E-Mail-Adressen werden nie angezeigt.
 

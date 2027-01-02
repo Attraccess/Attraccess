@@ -24,7 +24,7 @@ Gibt es an der Maschine einen Kartenleser, können Sie auch Ihre Karte verwenden
 | ![Ressourcenliste auf dem Smartphone mit Suchfeld und Status jeder Maschine](../../_media/app/de/end-user-resources.webp) | ![Filter mit den Schaltern für Maschinen, die Sie benutzen, und Maschinen, für die Sie eingewiesen sind](../../_media/app/de/end-user-resources-filter.webp) |
 
 > [!TIP]
-> **Fehlt eine Maschine oder ist die Liste leer?** Zuerst zeigt die Liste nur Maschinen, für die Sie schon eingewiesen sind. Wählen Sie die Filter-Schaltfläche neben dem Suchfeld und schalten Sie **ich bin bereits Eingewiesen / Berechtigt** aus.
+> **Fehlt eine Maschine oder ist die Liste leer?** Zuerst zeigt die Liste nur Maschinen, für die Sie schon eingewiesen sind. Ist sie leer, wählen Sie **Alle Maschinen anzeigen**. Sonst wählen Sie die Filter-Schaltfläche neben dem Suchfeld und schalten Sie **ich bin bereits Eingewiesen / Berechtigt** aus.
 
 **Klebt ein QR-Code an der Maschine?** Scannen Sie ihn mit der Kamera Ihres Smartphones oder mit der QR-Schaltfläche neben dem Suchfeld. Er führt Sie direkt zur Maschine. Manche Codes starten oder beenden die Sitzung sofort.
 
@@ -86,6 +86,12 @@ Möchten Sie eine Notiz hinterlassen, öffnen Sie das Menü neben der Schaltflä
 
 > [!WARNING]
 > Beenden Sie Ihre Sitzung immer, wenn Sie fertig sind. Sonst blockiert sie die Maschine für andere und kostet Sie womöglich weiter Geld.
+
+**„Sitzung nicht beendet“?** Ein Gerät an der Maschine hat nicht reagiert, deshalb läuft Ihre Sitzung noch.
+
+1. Wählen Sie **Erneut versuchen**
+2. Hilft das nicht, wählen Sie **Verantwortliche benachrichtigen**. Eine fertige Nachricht geht an die Personen, die sich um die Maschine kümmern
+3. Meldet Attraccess, dass die Maschine **möglicherweise noch an** ist, stellen Sie sicher, dass sie ausgeschaltet ist
 
 ## Unter Aufsicht arbeiten
 

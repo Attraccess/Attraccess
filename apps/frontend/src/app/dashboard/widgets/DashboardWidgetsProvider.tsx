@@ -5,7 +5,7 @@ import type { DashboardWidgetSize, PluginDashboardWidget } from '@attraccess/plu
 import { useAuth } from '../../../hooks/useAuth';
 import { useLicensedModules } from '../../../components/licenseRefusal/useLicensedModules';
 import usePluginState from '../../plugins/plugin.state';
-import { useCanOpenPage } from './access';
+import { useCanOpenPage, useIsPageOfMissingModule } from './access';
 import { BUILT_IN_WIDGETS } from './builtInWidgets';
 import { pluginGalleryGroupId, pluginGroupTitle } from './groups';
 import { BUILT_IN_WIDGET_IDS } from './ids';
@@ -113,14 +113,20 @@ function useComputedDashboardWidgets(): DashboardWidgets {
   const { isSettled: isLicenseSettled } = useLicensedModules();
   const arePluginsInitialized = usePluginState((state) => state.isInitialized);
   const canOpen = useCanOpenPage();
+  const isPageHidden = useIsPageOfMissingModule();
+  const { user, hasPermission } = useAuth();
+  const userId = user?.id ?? 0;
   const pluginWidgets = usePluginWidgets();
   // A plugin widget that is gone keeps the title it last had, so its placeholder stays recognisable.
   const pluginTitles = useRef(new Map<string, string>());
   pluginWidgets.forEach((widget) => pluginTitles.current.set(widget.id, widget.title));
 
   return useMemo(() => {
-    const builtIns = BUILT_IN_WIDGETS.filter((widget) => canOpen(widget.page)).map(
-      ({ id, icon: Icon, page, group, sizes, defaultSize, hasFields, Body, HeaderExtra }): DashboardWidget => ({
+    const viewer = { id: userId, canSeeOthers: hasPermission('resources.reports.export') };
+    const builtIns = BUILT_IN_WIDGETS.filter(
+      (widget) => canOpen(widget.page) && (!widget.permission || hasPermission(widget.permission)),
+    ).map(
+      ({ id, icon: Icon, page, search, group, sizes, defaultSize, hasFields, Body, HeaderExtra }): DashboardWidget => ({
         id,
         title: t(`${id}.title`),
         description: t(`${id}.description`),
@@ -129,7 +135,7 @@ function useComputedDashboardWidgets(): DashboardWidgets {
         keywords: t(`${id}.keywords`)
           .split(',')
           .map((keyword) => keyword.trim()),
-        href: page,
+        href: search ? `${page}?${search(viewer)}` : page,
         sizes,
         defaultSize,
         hasFields,
@@ -141,9 +147,10 @@ function useComputedDashboardWidgets(): DashboardWidgets {
     return {
       widgets: [...builtIns, ...pluginWidgets],
       titleOf: (id: string) => (BUILT_IN_IDS.has(id) ? t(`${id}.title`) : pluginTitles.current.get(id)),
+      isHidden: (id: string) => BUILT_IN_WIDGETS.some((widget) => widget.id === id && isPageHidden(widget.page)),
       isReady: isLicenseSettled && arePluginsInitialized,
     };
-  }, [t, canOpen, pluginWidgets, isLicenseSettled, arePluginsInitialized]);
+  }, [t, canOpen, isPageHidden, hasPermission, userId, pluginWidgets, isLicenseSettled, arePluginsInitialized]);
 }
 
 export function DashboardWidgetsProvider({ children }: PropsWithChildren) {

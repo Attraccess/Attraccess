@@ -26,7 +26,8 @@ import {
   ApiResponse,
 } from '@nestjs/swagger';
 import { CookieConfigService } from '../../../common/services/cookie-config.service';
-import { LicenseModuleType } from '../../../license/license.service';
+import { LicenseModuleType, LicenseService } from '../../../license/license.service';
+import { isModuleAvailable } from '../../../license/module-available';
 import { RequiresLicense, SkipLicenseCheck } from '../../../license/require-license.decorator';
 import { MetricsService } from '../../../metrics/metrics.service';
 import { SsoProviderResponseDto, toSsoProviderResponse } from './dto/sso-provider-response.dto';
@@ -41,6 +42,7 @@ import { extractProvisioningToken, optionalProviderId, parseProviderId } from '.
 import { withoutSignInParams } from './sso-redirect-target';
 import { CreateSessionResponse } from '../auth.types';
 import { AccountLinkingExceptionFilter } from './oidc/account-linking.exception-filter';
+import { SsoSignInFailureFilter } from './sso-sign-in-failure.exception-filter';
 import { SsoIdentityCheckExceptionFilter } from '../identity-check/sso-identity-check.exception-filter';
 import { pendingSsoIdentityCheck } from '../identity-check/sso-identity-check-request';
 import { SsoConfirmationService } from '../identity-check/sso-confirmation.service';
@@ -83,6 +85,7 @@ export class SSOController {
     private readonly cookieConfigService: CookieConfigService,
     private readonly metricsService: MetricsService,
     private readonly ipThrottle: SsoIpThrottleService,
+    private readonly licenseService: LicenseService,
   ) {}
 
   private readonly logger = new Logger(SSOController.name);
@@ -97,11 +100,12 @@ export class SSOController {
     isArray: true,
   })
   async getAll(): Promise<SsoProviderResponseDto[]> {
+    // Public, for the sign-in page: without the SSO module there is nothing to sign in with.
+    if (!(await isModuleAvailable(this.licenseService, LicenseModuleType.SSO))) return [];
     return (await this.providers.getAll()).map(toSsoProviderResponse);
   }
 
   @Post('/link-account')
-  @SkipLicenseCheck()
   @ApiOperation({
     summary: 'Link an account to an SSO identity via a signed token',
     operationId: 'linkUserToExternalAccount',
@@ -400,6 +404,7 @@ export class SSOController {
   })
   @ApiQuery(PURPOSE_QUERY)
   @UseGuards(SSOOIDCGuard, SSOOIDCPassportGuard)
+  @UseFilters(SsoSignInFailureFilter)
   async loginWithOidc(): Promise<HttpStatus.OK> {
     return HttpStatus.OK;
   }
@@ -433,7 +438,8 @@ export class SSOController {
     required: true,
   })
   @UseGuards(SSOOIDCGuard, SSOOIDCPassportGuard)
-  @UseFilters(AccountLinkingExceptionFilter, SsoIdentityCheckExceptionFilter)
+  // The last filter that matches wins, so the catch-all comes first.
+  @UseFilters(SsoSignInFailureFilter, AccountLinkingExceptionFilter, SsoIdentityCheckExceptionFilter)
   async oidcLoginCallback(
     @Req() request: AuthenticatedRequest,
     @Query('redirectTo') redirectToQuery: string | undefined,
@@ -469,6 +475,7 @@ export class SSOController {
   })
   @ApiQuery(PURPOSE_QUERY)
   @UseGuards(SSOSamlGuard, SSOSamlPassportGuard)
+  @UseFilters(SsoSignInFailureFilter)
   async loginWithSaml(): Promise<HttpStatus.OK> {
     return HttpStatus.OK;
   }
@@ -487,7 +494,8 @@ export class SSOController {
     description: 'The ID of the SSO provider',
   })
   @UseGuards(SSOSamlGuard, SSOSamlPassportGuard)
-  @UseFilters(AccountLinkingExceptionFilter, SsoIdentityCheckExceptionFilter)
+  // The last filter that matches wins, so the catch-all comes first.
+  @UseFilters(SsoSignInFailureFilter, AccountLinkingExceptionFilter, SsoIdentityCheckExceptionFilter)
   async samlLoginCallback(
     @Req() request: AuthenticatedRequest,
     @Res({ passthrough: true }) response: Response,

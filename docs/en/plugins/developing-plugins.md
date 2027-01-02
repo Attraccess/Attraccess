@@ -43,6 +43,7 @@ The backend half reaches Attraccess only through the **PluginContext**, which ch
 | show something on card readers                    | [Reader UI and start hooks](#reader-ui-and-start-hooks)                                            |
 | add a page or a sidebar entry                     | [Frontend plugins](#frontend-plugins), [Routes](#routes)                                           |
 | add something to an existing page                 | [Slots](#slots-embedded-extension-points)                                                          |
+| let people start a session on my own page         | [Start a session from your page](#start-a-session-from-your-page)                                  |
 | offer a dashboard widget                          | [Dashboard widgets](#dashboard-widgets)                                                            |
 | build tables, dialogs and buttons like Attraccess | [Shared UI components](#shared-ui-components)                                                      |
 | translate my plugin                               | [Translations](#translations-and-language-switching)                                               |
@@ -177,12 +178,14 @@ Updates and downgrades must satisfy both the target version's dependencies and i
 ## License requirements
 
 A plugin can require an Attraccess license. The host enforces the requirement with the same license logic as core
-features (a valid key, optionally with named modules), so a plugin never re-implements a license check.
+features (a valid license, optionally with named modules), so a plugin never re-implements a license check.
 
 A plugin without its own license terms is under the core license (see the `LICENSE.md` of the repository), including
-its free use by private individuals and non-profit organizations. A plugin with its own commercial license is not
+its [free use](getting-started/overview.md#licensing) by private individuals and small, proven non-profit organizations. A plugin with its own commercial license is not
 covered by that non-profit permission: it ships its own `LICENSE.md` and declares its paid module as below. The
-non-profit key grants the core modules only and **never a plugin module**.
+free license covers the core modules only and **never a plugin module**.
+
+A module an administrator [switched off](settings/overview.md#modules) counts as missing: the plugin is not loaded, and `context.license` reports the module as absent. A refusal of a switched-off module has the code `LICENSE_MODULE_DISABLED`.
 
 ### Declaring a requirement
 
@@ -193,17 +196,16 @@ Add an optional `license` block. In a ZIP plugin it belongs in `plugin.json`; in
 { "license": { "required": true, "modules": ["wago"] } }
 ```
 
-| Field      | Type       | Meaning                                                                                                              |
-| ---------- | ---------- | -------------------------------------------------------------------------------------------------------------------- |
-| `modules`  | `string[]` | License modules without which the plugin must not load at all. A non-empty list implies `required`.                  |
-| `required` | `boolean`  | The plugin needs a valid Attraccess license (the non-profit key counts) but no specific module. Defaults to `false`. |
+| Field      | Type       | Meaning                                                                                                        |
+| ---------- | ---------- | -------------------------------------------------------------------------------------------------------------- |
+| `modules`  | `string[]` | License modules without which the plugin must not load at all. A non-empty list implies `required`.            |
+| `required` | `boolean`  | The plugin needs a valid Attraccess license (the free one counts) but no specific module. Defaults to `false`. |
 
 Anything declared here is a hard requirement. The host evaluates the license **once at startup**, before it loads any
 plugin. If the requirement is not met, the plugin is not loaded at all: no backend, migrations, flow nodes, audit
 domains, reader UI, hooks or frontend. **Settings → Plugins** shows it as **License missing**, with the missing modules.
-If the license cannot be determined (no key, a key that does not verify, unreadable settings), a gated plugin counts as
-unlicensed. A fresh install has no key until an administrator enters one in Settings, so its gated plugins load after
-the next restart. A plugin that has a required dependency on an unlicensed plugin does not load either; it shows the
+If the license cannot be determined (no license, one that does not verify, unreadable settings), a gated plugin counts as
+unlicensed. A fresh install has no license yet, so its gated plugins load only after it has one and has restarted. A plugin that has a required dependency on an unlicensed plugin does not load either; it shows the
 usual dependency error.
 
 Not loading for license reasons is not a failure: the plugin is not quarantined, and it loads after the next restart
@@ -214,11 +216,8 @@ npm plugins, set `attraccess.host` to the first version that enforces it; the ho
 plugin's `attraccessVersion` is not compared with the host version, so an old host loads a ZIP plugin without the
 gate.
 
-The license is the combination of all stored license keys. When an administrator adds or removes a key, the host checks
-the plugins again. It restarts automatically exactly when that changes whether at least one gated plugin loads. An
-invalid, expired or unverifiable key is not added, and there is no restart while keys are stored and none of them is
-valid, because the host refuses to start then. There is no periodic re-check: an expired license is noticed at the next
-startup.
+When the license changes, the host checks the plugins again. It restarts automatically exactly when that changes whether
+at least one gated plugin loads. There is no periodic re-check: an expired license is noticed at the next startup.
 
 ### Deciding at runtime
 
@@ -234,7 +233,7 @@ plugin.
 | `license.hasModule(module)`     | `true` only if the license is valid and grants the module. `false` when it cannot be determined.                                      |
 | `license.verify(requirements?)` | Resolves if the license is valid and satisfies `{ modules?, usageLimits? }`, otherwise throws a `PluginLicenseError` with a `reason`. |
 
-Every call checks the license anew (a local signature check, no network request), so a plugin sees a changed key
+Every call checks the license anew (locally, without a network request), so a plugin sees a changed license
 without a restart. An invalid license reports no modules and no usage limits. In hot paths, such as per message or per
 reader event, check once per operation rather than per item.
 
@@ -278,7 +277,7 @@ function Reports() {
 ```
 
 `ModuleNotLicensed` from `@attraccess/plugins-frontend-ui` is the same state the host's own pages show when their
-module is missing. Your plugin supplies the text. Pass `settingsLink` (`{ label, href: '/settings/general' }`) only to users who
+module is missing. Your plugin supplies the text. Pass `settingsLink` (`{ label, href: '/settings/license' }`) only to users who
 may change the license.
 
 ## Backend plugins
@@ -346,6 +345,43 @@ Attraccess puts `/api` in front of your controller path, so this example answers
 > [!WARNING]
 > A route without `@Auth()`, `@AuthAny()` or `@SessionAuth()` is open to everybody who can reach the server. Put one on every controller, see [Using the keys](#using-the-keys).
 
+### Validating request bodies
+
+Type a request body as a **class** with [`class-validator`](https://github.com/typestack/class-validator) rules. An interface, a type alias or an inline type does not exist at runtime, so nothing can check it.
+
+```ts
+import { Body, Post, ValidationPipe } from '@nestjs/common';
+import { ApiBody, ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { IsBoolean, IsOptional, IsString } from 'class-validator';
+
+class GreetingDto {
+  @ApiProperty({ type: String })
+  @IsString()
+  name!: string;
+
+  @ApiPropertyOptional({ type: Boolean })
+  @IsOptional()
+  @IsBoolean()
+  shout?: boolean;
+}
+
+// In the controller:
+@Post('greetings')
+@ApiBody({ type: GreetingDto })
+greet(@Body(new ValidationPipe({ expectedType: GreetingDto, whitelist: true, transform: true })) body: GreetingDto) {
+  return { greeting: body.shout ? body.name.toUpperCase() : body.name };
+}
+```
+
+A wrong body is answered with `400` and a message per field, and unknown fields are dropped.
+
+- **Name the class for the pipe.** The server's own validation only knows the class when the build writes it into the bundle, and esbuild does not. `expectedType` needs no such information. The build of the plugins in this repository (`apps/plugins/scripts/esbuild-backend.mjs`) writes it, so those use a plain `@Body() body: GreetingDto`.
+- **Name it for the API documentation too.** Without `@ApiBody({ type: GreetingDto })` the documentation shows no body, and AI assistants cannot fill one in. The build in this repository makes it unnecessary.
+- **Lists need their own pipe.** Use `@Body(new ParseArrayPipe({ items: GreetingDto, whitelist: true })) body: GreetingDto[]`. A `GreetingDto[]` or `Partial<GreetingDto>` on its own is not checked, and the build in this repository refuses it.
+- **Types are strict.** `"false"` is not accepted for a boolean, nor `123` for a string.
+- **Give every `@ApiProperty` a `type`.** The API documentation cannot work it out from the bundle.
+- **`@Query()` classes are checked the same way.** Query values are text and are not converted on their own: use `@Type(() => Number)` for a number. For a boolean, write your own `@Transform`, because `@Type(() => Boolean)` turns `"false"` into `true`.
+
 ### The PluginContext
 
 `register(context)` receives a `PluginContext` — your gateway to the host:
@@ -366,6 +402,7 @@ Attraccess puts `/api` in front of your controller path, so this example answers
 | `context.getMqttServerConfig(serverId)`                   | Resolve an MQTT server's connection settings including the decrypted password, or `null` for an unknown server.                                                                | `ACCESS_MQTT_SERVERS`    |
 | `context.mqtt.subscribe(serverId, topicFilter, handler)`  | Subscribe through the host's shared MQTT connection; resolves after broker acknowledgement.                                                                                    | `ACCESS_MQTT_SERVERS`    |
 | `context.mqtt.publish(serverId, topic, payload, options)` | Publish through the host's shared MQTT connection.                                                                                                                             | `ACCESS_MQTT_SERVERS`    |
+| `context.mqtt.onConnection?.(serverId, listener)`         | Be told when the connection to the server is lost or back, not its current state. Optional: check before use.                                                                  | `ACCESS_MQTT_SERVERS`    |
 | `context.mqtt.refreshConnection?.(serverId)`              | Reconnect with the current server settings and restore all subscriptions, for example after a changed password. Optional: check before use.                                    | `ACCESS_MQTT_SERVERS`    |
 | `context.getMqttCredentialProvisioning()`                 | Create, rotate and revoke broker accounts for your devices. See [Broker accounts for devices](#broker-accounts-for-devices).                                                   | `ACCESS_MQTT_SERVERS`    |
 | `context.flows.trigger(nodeType, matches, payload)`       | Start the flows that contain a trigger node of your plugin. See [Flow nodes](#flow-nodes).                                                                                     | `TRIGGER_FLOWS`          |
@@ -978,6 +1015,23 @@ await context.mqtt.publish(1, 'devices/kitchen/set', '{"on":true}', { qos: 1 });
 subscription.unsubscribe();
 ```
 
+`message.retained` says that the broker had kept the message. A subscription also gets the kept messages when another one already holds the same filter.
+
+`publish` fails after a limited time when the server cannot be reached or does not acknowledge. Without an acknowledgement the message may still have been sent. `mayHaveBeenSent(error)` from the SDK tells the two apart. If it returns `true`, do not treat the failure as "not delivered": for example, do not revoke a credential that the device may already use.
+
+```ts
+import { mayHaveBeenSent } from '@attraccess/plugins-backend-sdk';
+
+try {
+  await context.mqtt.publish(serverId, topic, JSON.stringify(credential), { qos: 1 });
+} catch (error) {
+  if (!mayHaveBeenSent(error)) await revoke(credential);
+  throw error;
+}
+```
+
+`onConnection(serverId, listener)` calls your listener when the connection is made or lost from now on, not with the state it has at that moment. Until the first call you do not know whether the server is connected; a message that arrives or a `publish` that succeeds shows that it is. It returns a function that stops listening; Attraccess also stops it when your plugin stops.
+
 Your handler gets one message at a time. While it works, up to 100 messages wait per subscription; further ones are
 dropped. Hand slow work to a queue of your own.
 
@@ -1287,7 +1341,7 @@ flowchart LR
 ```
 
 A plugin only describes **data** (a "Reader UI schema v1" node tree). No plugin code runs on the reader; the
-host validates, sanitizes and renders it. Admins configure this under **Reader display**, see
+host validates, sanitizes and renders it. Admins configure this under **Attractap display**, see
 [Reader display](attractap/reader-ui.md).
 
 | What                | Declared as                                                               | Permission     |
@@ -1453,6 +1507,44 @@ If `onAction` takes longer than 4 s, throws or returns an invalid screen, the re
 screen. A timed-out action may still finish in your plugin, so make repeated actions safe. The screen also closes when the
 user signs out or the plugin is switched off for the resource or the reader.
 
+#### Drawn screens with tabs
+
+Touch readers can show screens you draw yourself, with up to four tabs at the bottom. Attraccess 2.1.0 introduced this
+with the reader firmware 2.33.0, so declare Attraccess 2.1.0 as your minimum. `supportsReaderTabs(ctx.capabilities)` tells whether a
+reader takes such screens; for one that does not, the host refuses `tabs` and `canvas`.
+
+```ts
+return {
+  screen: {
+    key: 'filament',
+    title: 'Printer',
+    status: { text: 'Ready', tone: 'success' },
+    headerButton: { id: 'light', symbol: 'light', selected: true },
+    tabs: [
+      { id: 'print', text: 'Print', symbol: 'print' },
+      { id: 'filament', text: 'Filament', symbol: 'filament', selected: true },
+    ],
+    body: {
+      t: 'canvas',
+      shapes: [
+        { line: [60, 120, 60, 200, 228, 200], color: '#1f79c1', width: 4 },
+        { box: [20, 20, 80, 90], symbol: 'spool', color: '#1f79c1', level: 64, id: 'edit', value: 0 },
+        { box: [20, 120, 80, 44], fill: 'surface-secondary', text: 'Load', id: 'load', value: 0 },
+      ],
+    },
+  },
+};
+```
+
+- **The canvas** is the whole `body`: 456 x 346 pixels in which you place boxes, lines and parts of a ring. Later shapes
+  lie over earlier ones, and every shape has to lie within it. Colours are names of the reader's theme or `#rrggbb`. A box
+  or part of a ring with an `id` is a button; make it at least 44 pixels wide and high.
+- **Tabs**, `status` beside the title and `headerButton` frame the screen. A tap on a tab calls `onAction` with its `id`;
+  answer with its screen. A tab with `attention` has a dot.
+- **`refreshScreen(ctx)`** of your provider returns the open screen as it looks now, or `null` to leave it. The host asks
+  every 1.5 s and sends it only if something changed. Keep it quick and read-only, and check the rights as in `onAction`.
+  It does not keep the person signed in, and the reader waits with a new picture while a finger is down.
+
 | Screen limit                          | Value                                               |
 | ------------------------------------- | --------------------------------------------------- |
 | Nodes (body and actions) / UI payload | 32 / 3072 bytes UTF-8                               |
@@ -1462,6 +1554,9 @@ user signs out or the plugin is switched off for the resource or the reader.
 | Timeline                              | 1500 minutes, 288 slices, 7 ticks, 5 legend entries |
 | `state`                               | 4096 bytes as JSON                                  |
 | Taps                                  | 40 per 10 s and reader; more are ignored            |
+| Canvas                                | 72 shapes, 2 to 4 points per line                   |
+| Tabs / text of a tab / `status`       | 4 / 12 / 20 characters                              |
+| UI payload with tabs                  | 3584 bytes UTF-8                                    |
 
 ### Time zone on readers
 
@@ -1695,9 +1790,9 @@ const sessionEndHook: SessionEndHook = async (ctx) => ({
   confirmation with a bad step key) all count as a hook failure. The default is **fail closed**: the start is
   blocked with "Temporarily unavailable".
 - A `block` whose `reason` is invalid (missing, spoofing a core status, or using a host code such as
-  `CONFIRMATION_REQUIRED`, `CONFIRMATION_UNAVAILABLE`, `HOOK_UNAVAILABLE`, `STEP_EXPIRED`, `STEP_UNKNOWN` or
-  `FORM_PHOTO_UNSUPPORTED`) still blocks, even under fail open, with "Temporarily unavailable". It is audited and
-  does not count towards the circuit breaker.
+  `CONFIRMATION_REQUIRED`, `CONFIRMATION_UNAVAILABLE`, `HOOK_UNAVAILABLE`, `STEP_EXPIRED`, `STEP_UNKNOWN`,
+  `FORM_PHOTO_UNSUPPORTED` or `MACHINE_FREE_AGAIN`) still blocks, even under fail open, with "Temporarily
+  unavailable". It is audited and does not count towards the circuit breaker.
 - After 5 consecutive failures a circuit breaker opens for that plugin: the failure policy is applied without
   calling the hook, after 60 s the next call goes through as a probe and closes the breaker when it succeeds, and
   an admin alert is raised. Session-end hooks have their own breaker. Admins can clear the alert early, or choose
@@ -1868,6 +1963,8 @@ route props (`path`, `element`, ...) with an `authRequired` field:
 | `[]`                                       | Nobody.                                  |
 
 Set `noLayout: true` for a page without sidebar and header, for example a wall display.
+
+Set `fullHeight: true` for a page that fills the area beside the sidebar, for example an editor. It gets no padding, and the area does not scroll: give your outer element `height: 100%` and let its parts scroll.
 
 See [Permissions](user-management/permissions.md) for the full list of available permission keys.
 
@@ -2040,13 +2137,13 @@ The resource detail page is made of sections: a card on wide screens, a small su
 phones and in the manager region. A `resource.overview` contribution describes one with `ResourceOverviewContribution`.
 All of these members are optional:
 
-| Member       | Meaning                                                                                                                |
-| ------------ | ---------------------------------------------------------------------------------------------------------------------- |
-| `zone`       | `action` (inside the action card, no summary card), `schedule`, `reference` (default) or `manage` (implies `managers`) |
-| `audience`   | `everyone` (default) or `managers` (viewers with `resources.update`); ignored for the `manage` zone                    |
-| `title`      | Name of the card and drawer                                                                                            |
-| `icon`       | Icon of the card and drawer                                                                                            |
-| `useSection` | A React hook that returns what the page needs to know while the body is closed                                         |
+| Member       | Meaning                                                                                                                                                                               |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `zone`       | `action` (inside the action card, no summary card), `controls` (a card of its own directly below the action card), `schedule`, `reference` (default) or `manage` (implies `managers`) |
+| `audience`   | `everyone` (default) or `managers` (viewers with `resources.update`); ignored for the `manage` zone                                                                                   |
+| `title`      | Name of the card and drawer                                                                                                                                                           |
+| `icon`       | Icon of the card and drawer                                                                                                                                                           |
+| `useSection` | A React hook that returns what the page needs to know while the body is closed                                                                                                        |
 
 `render()` stays the body. `useSection(context)` returns:
 
@@ -2062,6 +2159,9 @@ All of these members are optional:
 All `href` values are in-app paths. The host calls the hook in one component per contribution, whenever the page is
 shown, so fetch only what the summary needs and keep dialogs that must appear on their own out of the body. A hook or
 body that throws hides only its own section.
+
+A `controls` section is for operating the machine itself. Its card is open on every screen size and the host draws only
+the frame, so start the body with your own heading.
 
 A `manage` section is always for managers: viewers without `resources.update` never see it, and its hook does not run
 for them, whatever `audience` says.
@@ -2683,6 +2783,26 @@ emits a single `frontend/style.css` — point the `styles` field of your manifes
 HeroUI _components_ need none of this (they are styled by the host), only the
 utility classes in your own markup do.
 
+## Start a session from your page
+
+A page or dialog of your plugin can let people start a session without leaving it. `PluginSessionStart` shows the same
+controls as the page of the resource: introductions, supervision, projects, notes, forms, the time estimate, price and
+balance, maintenance, taking over, parallel sessions and what other plugins ask before a start.
+
+```tsx
+import { PluginSessionStart } from '@attraccess/plugins-frontend-sdk';
+
+<PluginSessionStart
+  resourceId={resourceId}
+  onSession={() => setStep('print')}
+  fallback={<a href={`/resources/${resourceId}`}>Open the resource</a>}
+/>;
+```
+
+`onSession` is called once the signed-in person has a running session on the resource, also when it was running
+already. The host starts the session, not your plugin: your backend must still check for one before it does anything
+that needs it. Hosts without this feature show the `fallback`.
+
 ## Live updates
 
 Open pages can show changes at once, without asking again and again. The host shares its signed-in live connection with
@@ -2811,9 +2931,9 @@ so they share the workspace toolchain, caching and CI.
   SDK libraries, other Nx inputs) changed since then. A plugin that was never published, or has no recorded commit,
   is always published. Changes merged in a failed run are therefore picked up by the next green one, and an older
   run finishing late never moves a tag backwards.
-  - **Nightly** (main, once a night after all build, test and hardware gates pass) publishes the `package.json` version
-    without its prerelease suffix plus `-nightly.<run>.<attempt>` (e.g. `0.2.0-nightly.1180.1`) under `next`, in
-    the same gated outcome as the `nightly-<sha>` image.
+  - **Nightly** (main, once a week after all build, test and hardware gates pass, and after the owner approved the
+    run) publishes the `package.json` version without its prerelease suffix plus `-nightly.<run>.<attempt>` (e.g.
+    `0.2.0-nightly.1180.1`) under `next`, in the same gated outcome as the `nightly-<sha>` image.
   - **Release** publishes the `package.json` version without its prerelease suffix (`0.2.0-alpha.0` becomes
     `0.2.0`) under `latest`. The release checks every planned version before publishing any; if one already
     exists, raise that plugin's major, minor or patch number (changing only the prerelease suffix is not
@@ -2823,8 +2943,11 @@ so they share the workspace toolchain, caching and CI.
     version already exists or a planned plugin was never published to npm. CI publishes through npm trusted
     publishing, which npm sets up only for a package it already has, so publish a new plugin to npm once by hand
     (with a version other than the one the release will publish, a prerelease will do) and set up trusted
-    publishing for `release.yml` before its first release. Only the `publish-plugins` job publishes, after the lab
-    tests and the `plugins` job have passed.
+    publishing, allowing `npm publish`: for `docker-nightly-latest.yml` with the environment `nightly-publish` right
+    before the owner approves its first nightly, and for `release.yml` with the environment `release-publish` right
+    before its first release. npm drops an entry that does not publish within 2 days
+    ([Publishing environments](https://github.com/Attraccess/Attraccess/blob/main/CONTRIBUTING.md#publishing-environments)).
+    Only the `publish-plugins` job publishes, after the lab tests and the `plugins` job have passed.
   - The tags are explained under [Release channels](plugins/installing-plugins.md#release-channels).
   - **Plugin load guard:** the `plugins` job of pull requests, nightlies and releases also runs
     `pnpm nx run api:verify-packed-plugins` after packing. It installs every packed plugin tarball under its npm
@@ -2844,7 +2967,9 @@ so they share the workspace toolchain, caching and CI.
     that publishes until a release publishes builds it loads; a scheduled run on an already published commit skips
     the check. The release checks `latest` in its own job, "Check published plugin packages", after the
     `publish-plugins` job, with read-only permissions; the image builds wait for it. After a publish, the check waits (up to 10 minutes)
-    until npm no longer serves the version the publish replaced, because npm's cache can lag a few minutes.
+    until npm no longer serves the version the publish replaced, because npm's cache can lag a few minutes. It
+    fails if the list of plugins the run published gets lost or arrives incomplete from `publish-plugins`, because the
+    check could then pass on the previous builds.
   - Preview the plan locally against the real registry with
     `node apps/plugins/scripts/plugin-publish-plan.mjs --channel=next --dry-run` (or `--channel=latest`); add
     `--out=plan.json` for the machine-readable plan, and `--check` to also fail on a plugin npm has never seen, as

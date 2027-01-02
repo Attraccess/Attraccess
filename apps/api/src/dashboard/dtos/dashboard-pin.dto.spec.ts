@@ -34,4 +34,11 @@ describe('UpdateDashboardPinsDto', () => {
   ])('rejects %j', async (body, property) => {
     expect(await errorsOf(body)).toContain(property);
   });
+
+  // An array passed as valid and then failed in the database.
+  const pin = { itemType: 'page', itemId: '/projects' };
+  it.each([[[]], [[pin]]])('rejects %j as a pin', async (given) => {
+    expect(await errorsOf({ kind: 'add', item: given })).toEqual(['item']);
+    expect(await errorsOf({ kind: 'move', item: pin, before: given })).toEqual(['before']);
+  });
 });

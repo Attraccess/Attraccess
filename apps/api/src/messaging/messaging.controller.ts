@@ -23,7 +23,7 @@ import { ContactResponseDto } from './dtos/contactResponse.dto';
 import { SendMessageDto } from './dtos/sendMessage.dto';
 import { ListMessagesQueryDto } from './dtos/listMessagesQuery.dto';
 import { ListMessagesResponseDto } from './dtos/listMessagesResponse.dto';
-import { ConversationListItemDto } from './dtos/conversationListItem.dto';
+import { ConversationListItemDto, ConversationTopicDto } from './dtos/conversationListItem.dto';
 import { UnreadCountResponseDto } from './dtos/unreadCountResponse.dto';
 import { ResourceActivityVisibilityService } from '../resources/usage/authorization/resource-activity-visibility.service';
 import { ResourceListVisibilityService } from '../resources/visibility/resource-list-visibility.service';
@@ -144,16 +144,22 @@ export class MessagingController {
   @ApiResponse({ status: 200, description: 'The inbox conversations', type: [ConversationListItemDto] })
   async listConversations(@Req() req: AuthenticatedRequest): Promise<ConversationListItemDto[]> {
     const items = await this.messagingService.listConversations(req.user.id);
-    // An introduction about a machine hidden from the viewer names it no more than a message reference does (ATT-843).
-    const introduced = items.flatMap((item) =>
-      item.introduction?.resourceId != null ? [item.introduction.resourceId] : [],
-    );
-    const visible = new Set(await this.listVisibility.filterVisible(req.user, introduced));
-    return items.map((item) =>
-      item.introduction?.resourceId != null && !visible.has(item.introduction.resourceId)
-        ? { ...item, introduction: { ...item.introduction, resourceId: null, resourceName: null } }
-        : item,
-    );
+    // A group conversation about a machine hidden from the viewer names it no more than a message reference does
+    // (ATT-843).
+    const about = items.flatMap(({ introduction, machineHelp }) => {
+      const resourceId = (introduction ?? machineHelp)?.resourceId;
+      return resourceId == null ? [] : [resourceId];
+    });
+    const visible = new Set(await this.listVisibility.filterVisible(req.user, about));
+    const shown = (topic: ConversationTopicDto | null) =>
+      topic?.resourceId != null && !visible.has(topic.resourceId)
+        ? { ...topic, resourceId: null, resourceName: null }
+        : topic;
+    return items.map((item) => ({
+      ...item,
+      introduction: shown(item.introduction),
+      machineHelp: shown(item.machineHelp),
+    }));
   }
 
   @Get('unread-count')

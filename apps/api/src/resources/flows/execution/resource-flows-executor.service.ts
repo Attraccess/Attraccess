@@ -15,6 +15,8 @@ import { FLOW_TRIGGER_STORE, type FlowButton, FlowTriggerStore } from '../flow-t
 
 import { EventEmitter2, OnEvent } from '@nestjs/event-emitter';
 
+import { FlowDefinitionsChangedEvent } from '../events/flow-definitions-changed.event';
+
 import { ResourceFlowChangedEvent } from '../events/resource-flow-changed.event';
 
 import { ResourceFlowVariablesService } from '../variables/resource-flow-variables.service';
@@ -62,6 +64,11 @@ import { isGlobalFlowNode, triggerAppliesToResourceType } from './flow-node-quer
 import { FLOW_EDIT_LEASE_STORE, type FlowEditLeaseStore } from '../edit-session/flow-edit-lease.port';
 
 import { FlowTestRuns } from '../edit-session/flow-test-runs';
+
+const OPENS_DOOR: ReadonlySet<ResourceFlowNodeType> = new Set([
+  ResourceFlowNodeType.INPUT_RESOURCE_DOOR_UNLOCKED,
+  ResourceFlowNodeType.INPUT_RESOURCE_DOOR_UNLATCHED,
+]);
 
 @Injectable()
 export class ResourceFlowsExecutorService {
@@ -238,7 +245,7 @@ export class ResourceFlowsExecutorService {
     eventData: UsageEventData,
   ) {
     this.logger.debug(`Looking for flow nodes of type '${eventType}' for resource ID: ${resourceId}`);
-    await this.runFlow(resourceId, eventType, eventData);
+    await this.runFlow(resourceId, eventType, eventData, undefined, { opensDoor: OPENS_DOOR.has(eventType) });
   }
 
   protected async handleResourceUsage(usage: UsageSession, inputType: ResourceFlowNodeType) {
@@ -323,6 +330,12 @@ export class ResourceFlowsExecutorService {
   @Cron(CronExpression.EVERY_MINUTE)
   public async checkHealthHeartbeats() {
     return this.monitor.checkHealthHeartbeats();
+  }
+
+  /** Someone began or ended editing a flow, among others. */
+  @OnEvent(FlowDefinitionsChangedEvent.EVENT_NAME)
+  public async flowsChanged() {
+    await this.monitor.trackHeartbeatPauses();
   }
 
   public async startFlow(

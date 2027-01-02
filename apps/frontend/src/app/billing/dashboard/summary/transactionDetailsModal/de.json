@@ -3,7 +3,7 @@
   "loading": "Transaktion wird geladen…",
   "status": {
     "pending": "Ausstehend",
-    "completed": "Abgeschlossen",
+    "completed": "Erfolgreich",
     "failed": "Fehlgeschlagen"
   },
   "meta": {

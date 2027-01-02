@@ -1,11 +1,13 @@
 import { GLOBAL_FLOWS, flowsOfResource } from './named-flows.service';
-import { BadRequestException, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ConflictException, NotFoundException } from '@nestjs/common';
 import { ResourceFlowNodeType } from '@attraccess/application-models';
 import {
   openFlowCanvasDatabase,
   startToDeviceCanvas,
   testActor,
 } from '../../database/adapters/flows/flow-canvas-database.test-fixture';
+import { TypeOrmFlowEditLeaseStore } from '../../database/adapters/flows/typeorm-flow-edit-lease.store';
+import { unitOfWorkFor } from '../../database/adapters/shared-unit-of-work';
 
 const T = ResourceFlowNodeType;
 
@@ -66,6 +68,85 @@ describe('NamedFlowsService with a database', () => {
       db.namedFlows.saveCanvas(GLOBAL_FLOWS, db.flow.id, startToDeviceCanvas('g'), testActor),
     ).resolves.toMatchObject({
       nodes: [{ id: 'g-start' }, { id: 'g-device' }],
+    });
+  });
+
+  describe('a canvas rewritten from what was read before', () => {
+    const owner = () => flowsOfResource(db.resource.id);
+    const moved = (canvas: Awaited<ReturnType<typeof db.graph.loadCanvas>>) => ({
+      ...canvas,
+      nodes: canvas.nodes.map((node) =>
+        node.id === 'r-device' ? { ...node, data: { ...node.data, deviceId: 'new' } } : node,
+      ),
+    });
+    const deviceId = async () => (await db.nodes.findOneByOrFail({ id: 'r-device' })).data.deviceId;
+    let read: Awaited<ReturnType<typeof db.graph.loadCanvas>>;
+    beforeEach(async () => {
+      await saveCanvasOfResourceFlow(db, startToDeviceCanvas('r'), testActor);
+      read = await db.graph.loadCanvas(db.resourceFlow.id);
+      db.audit.record.mockClear();
+    });
+
+    it('is written with its edges, and audited with who did it', async () => {
+      await db.namedFlows.rewriteCanvas(owner(), db.resourceFlow.id, read, moved(read), testActor);
+      expect(await deviceId()).toBe('new');
+      expect(await db.edges.count({ where: { flowId: db.resourceFlow.id } })).toBe(1);
+      expect(db.audit.record).toHaveBeenCalledTimes(1);
+      expect(db.audit.record).toHaveBeenCalledWith(
+        expect.objectContaining({ actor: testActor, subject: expect.objectContaining({ id: db.resource.id }) }),
+        expect.anything(),
+      );
+    });
+
+    it('is not written when the flow changed meanwhile', async () => {
+      const edited = startToDeviceCanvas('r');
+      edited.nodes[1].data = { ...edited.nodes[1].data, deviceId: 'edited' };
+      await saveCanvasOfResourceFlow(db, edited, testActor);
+      db.audit.record.mockClear();
+      await expect(
+        db.namedFlows.rewriteCanvas(owner(), db.resourceFlow.id, read, moved(read), testActor),
+      ).rejects.toBeInstanceOf(ConflictException);
+      expect(await deviceId()).toBe('edited');
+      expect(db.audit.record).not.toHaveBeenCalled();
+    });
+
+    it('is not written when the last look inside the transaction refuses, and sees what was committed by then', async () => {
+      const leases = new TypeOrmFlowEditLeaseStore(db.source, unitOfWorkFor(db.source));
+      const now = new Date();
+      await leases.acquire(
+        db.resourceFlow.id,
+        { userId: 3, username: 'editor' } as never,
+        now,
+        new Date(+now + 60_000),
+      );
+      const seen: unknown[] = [];
+      const writing = db.namedFlows.rewriteCanvas(
+        owner(),
+        db.resourceFlow.id,
+        read,
+        moved(read),
+        testActor,
+        async (scope) => {
+          seen.push(await leases.read(db.resourceFlow.id, now, scope));
+          throw new Error('somebody edits the flow');
+        },
+      );
+      await expect(writing).rejects.toThrow('somebody edits the flow');
+      expect(seen).toEqual([expect.objectContaining({ holder: expect.objectContaining({ userId: 3 }) })]);
+      expect(await deviceId()).toBe('plug');
+      expect(db.audit.record).not.toHaveBeenCalled();
+    });
+
+    it('is reported as not found when the flow was deleted before or during the write', async () => {
+      const replace = db.graph.replaceCanvas.bind(db.graph);
+      jest.spyOn(db.graph, 'replaceCanvas').mockImplementationOnce(async (...args) => {
+        await db.flows.delete({ id: db.resourceFlow.id });
+        return replace(...args);
+      });
+      const write = () => db.namedFlows.rewriteCanvas(owner(), db.resourceFlow.id, read, moved(read), testActor);
+      await expect(write()).rejects.toBeInstanceOf(NotFoundException);
+      await expect(write()).rejects.toBeInstanceOf(NotFoundException);
+      expect(await db.nodes.count()).toBe(0);
     });
   });
 

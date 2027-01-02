@@ -55,7 +55,7 @@ Without a resource, `resource` is missing in the data, and nodes that act on a r
 - **Buttons and meters** are not available: **Button**, **Metering start**, **Metering collection**, **Metering ready** and **Report meter** only work in the flow of a resource. A file with such a node is refused.
 - **Variables:** the dialog shows the scopes **Flow** and **Global**. Nodes can still use the **Resource** scope, for the resource of the event.
 - **Send to flow** can also look for receivers **By name**: a global flow then continues in the flows of the machine that caused the event. See [Send to flow](flows/node-types.md#send-to-flow).
-- **Send health heartbeat** only watches resources that have sent a heartbeat since the last start of Attraccess.
+- **Send health heartbeat** only watches resources that have sent a heartbeat since the last start of Attraccess. While somebody edits the flow it reports nothing; afterwards every resource has its full timeout again, and one that stays silent then becomes unhealthy. If you switch the flow off or change **Name of this check**, the node starts from scratch: it watches a resource again from its next heartbeat.
 - **Flow logs** can show all global flows together.
 
 ## See Also

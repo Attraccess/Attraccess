@@ -45,10 +45,6 @@ describe('license flags', () => {
       expect(isLicenseFlag(flag)).toBe(false);
   });
 
-  it('keeps the stored TEST key without --license', () => {
-    expect(parseLicenseFlags([])).toBeUndefined();
-  });
-
   it('parses presets, module lists, limits and the lifetime; the last value of a repeated flag counts', () => {
     expect(parseLicenseFlags(['--license=all'])).toEqual({ preset: 'all', modules: [] });
     expect(parseLicenseFlags(['--license=none'])).toEqual({ preset: 'none', modules: [] });

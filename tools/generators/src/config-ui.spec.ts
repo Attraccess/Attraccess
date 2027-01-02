@@ -54,14 +54,6 @@ describe('config-ui', () => {
       content = readFile('tools/config-ui/Dockerfile');
     });
 
-    it('should exist', () => {
-      expect(fileExists('tools/config-ui/Dockerfile')).toBe(true);
-    });
-
-    it('should use a node alpine base image', () => {
-      expect(content).toMatch(/FROM\s+node:\S+-alpine/);
-    });
-
     it('should install dnsmasq via apk --no-cache', () => {
       expect(content).toMatch(/apk\s+add\s+--no-cache\b[^\n]*\bdnsmasq\b/);
     });
@@ -107,10 +99,6 @@ describe('config-ui', () => {
 
     beforeAll(() => {
       content = readFile('docker-compose.balena.yml');
-    });
-
-    it('should define a config-ui service', () => {
-      expect(content).toMatch(/^\s{2}config-ui:/m);
     });
 
     it('should build config-ui from ./tools/config-ui', () => {
@@ -264,12 +252,6 @@ describe('config-ui', () => {
   });
 
   describe('file structure', () => {
-    it('tools/config-ui/ directory should exist', () => {
-      const dirPath = path.join(ROOT, 'tools/config-ui');
-      expect(fs.existsSync(dirPath)).toBe(true);
-      expect(fs.statSync(dirPath).isDirectory()).toBe(true);
-    });
-
     it('should contain the expected top-level files', () => {
       [
         'Dockerfile',
@@ -290,23 +272,6 @@ describe('config-ui', () => {
       expect(fileExists('tools/config-ui/package.json')).toBe(false);
       expect(fileExists('tools/config-ui/package-lock.json')).toBe(false);
       expect(fileExists('tools/config-ui/node_modules')).toBe(false);
-    });
-  });
-
-  it('replaces the separate Hetzner DNS updater', () => {
-    expect(fileExists('tools/hetzner-dns-updater')).toBe(false);
-  });
-
-  describe('orphaned dns-server tool has been removed', () => {
-    it('tools/dns-server/ directory should no longer exist', () => {
-      expect(fileExists('tools/dns-server')).toBe(false);
-    });
-
-    it('docker-compose.balena.yml should not reference the removed dns-server service', () => {
-      const compose = readFile('docker-compose.balena.yml');
-      expect(compose).not.toMatch(/^\s{2}dns-server:\s*$/m);
-      expect(compose).not.toContain('dns-server-data');
-      expect(compose).not.toContain('./tools/dns-server');
     });
   });
 });

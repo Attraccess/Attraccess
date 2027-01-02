@@ -4,12 +4,17 @@ import { Auth, AuthenticatedRequest } from '@attraccess/plugins-backend-sdk';
 import { ResourceRetrainingService } from './resourceRetraining.service';
 import { RetrainingStatusResponseDto } from './dtos/retrainingStatus.response.dto';
 import { ResourceListVisible } from '../visibility/resource-list-visible.interceptor';
+import { ResourceUsageService } from '../usage/sessions/resource-usage.service';
 
+// Registered in ResourceUsageModule: it needs the usage service, whose module imports the retraining module.
 @ApiTags('Resources')
 @ResourceListVisible()
 @Controller('resources/:resourceId/retraining')
 export class ResourceRetrainingController {
-  constructor(private readonly resourceRetrainingService: ResourceRetrainingService) {}
+  constructor(
+    private readonly resourceRetrainingService: ResourceRetrainingService,
+    private readonly resourceUsageService: ResourceUsageService,
+  ) {}
 
   @Get('status')
   @Auth()
@@ -27,11 +32,14 @@ export class ResourceRetrainingController {
     @Req() req: AuthenticatedRequest,
   ): Promise<RetrainingStatusResponseDto> {
     const status = await this.resourceRetrainingService.getResourceRetrainingStatus(resourceId, req.user.id);
+    // The status only knows introductions; a role can still let the user start the resource.
+    const blocksAccess =
+      status.blocksAccess && !(await this.resourceUsageService.canControllResource(resourceId, req.user));
     return {
       hasIntroduction: status.hasIntroduction,
       applies: status.applies,
       isDue: status.isDue,
-      blocksAccess: status.blocksAccess,
+      blocksAccess,
       dueAt: status.dueAt ? status.dueAt.toISOString() : null,
       reason: status.reason,
     };

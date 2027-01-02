@@ -111,7 +111,7 @@ describe('commissioning through the sidecar', () => {
 
   it('reports a wrong passcode as pase_failed and leaves the device alone', async () => {
     const light = await device();
-    const running = await rig({ tuning: TEST_PAA });
+    const running = await rig({ tuning: { commissioning: { trustTestPaa: true, discoveryTimeoutMs: 20_000 } } });
     const wrong = setupCodesFor({
       passcode: light.passcode === 20202021 ? 20202022 : 20202021,
       discriminator: light.discriminator,

@@ -1,6 +1,6 @@
 # Benutzerverwaltung
 
-<!-- llms-description: Benutzerkonten finden, bearbeiten, deaktivieren und löschen, Passwörter setzen und was Sie bei Konten mit mehr Berechtigungen als Ihren ändern dürfen. -->
+<!-- llms-description: Die Seite eines Benutzers und welche Berechtigung jede Aufgabe dort braucht, Konten deaktivieren und löschen und was Sie bei Konten mit mehr Berechtigungen als Ihren ändern dürfen. -->
 
 Hier helfen Sie Personen, die nicht hineinkommen, geben ihnen mehr Rechte oder sperren jemanden aus, der gegangen ist. Unter **Benutzer** in der Seitenleiste finden Sie alle, die ein Konto haben. Sie brauchen dafür die Berechtigung **Benutzer lesen**.
 
@@ -10,20 +10,24 @@ Suchen Sie nach dem Namen, oder zeigen Sie mit **Filter** nur Personen mit einer
 
 ## Die Seite eines Benutzers
 
-![Seite eines Benutzers mit Profil, Sicherheit, Rollen und Kontozugang](../../_media/app/de/users-details.webp)
+![Seite eines Benutzers mit dem Konto links und rechts dem, was die Person nutzen darf](../../_media/app/de/users-details.webp)
 
-| Bereich                          | Was Sie dort tun                                                                                                                      | Berechtigung                               |
-| -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------ |
-| **Profil**                       | Name, Benutzername und E-Mail-Adresse ändern. Eine neue Adresse muss bestätigt sein, bevor sich die Person wieder anmelden kann.      | **Benutzer bearbeiten**                    |
-| **Sicherheit**                   | Ein neues Passwort festlegen. Die Person wird überall abgemeldet.                                                                     | **Benutzer bearbeiten**                    |
-| **Rollen & Berechtigungen**      | [Rollen geben oder entziehen](user-management/permissions.md#einem-benutzer-eine-rolle-geben)                                         | **Benutzerrollen verwalten**               |
-| **Effektive Berechtigungen**     | Sehen, was die Person mit allen Rollen zusammen darf                                                                                  | **Benutzerrollen verwalten**               |
-| **Zwei-Faktor-Anmeldung**        | [Jemandem helfen, der die Authenticator-App verloren hat](user-management/two-factor-auth.md#wiederherstellung-durch-administratoren) | **Zwei-Faktor-Anmeldung wiederherstellen** |
-| **Kontozugang**                  | [Das Konto deaktivieren oder aktivieren](#benutzer-deaktivieren)                                                                      | **Benutzer bearbeiten**                    |
-| **Benutzer löschen**             | [Das Konto löschen](#benutzer-löschen)                                                                                                | **Benutzer löschen**                       |
-| **RFID-Karten verwalten** (oben) | [Karten](attractap/rfid-cards.md) der Person ansehen, hinzufügen, sperren und entfernen                                               | **RFID-Karten von Benutzern verwalten**    |
+Die Seite zeigt den Zustand des Kontos (**Aktiv**, **Gesperrt** oder **Deaktiviert**), was Sie tun können und [was die Person nutzen darf](resources/introductions.md#einweisungen-einer-person). Auf einem breiten Bildschirm steht das Konto links, auf einem schmaleren als Kacheln oben. Formulare öffnen sich erst, wenn Sie sie brauchen. Sie sehen nur, was Sie sehen oder tun dürfen.
 
-Namen von Personen mit Single Sign-on lassen sich hier nicht ändern: Sie kommen vom Anmeldedienst. Ihre eigene E-Mail-Adresse und Ihr Passwort ändern Sie auf Ihrer [Kontoseite](end-user/account.md).
+| Eintrag                           | Was Sie dort tun                                                                                                                      | Berechtigung                                                                       |
+| --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
+| **Rollen**                        | [Rollen geben oder entziehen](user-management/permissions.md#einem-benutzer-eine-rolle-geben)                                         | **Benutzerrollen verwalten**                                                       |
+| **Passwort**                      | Ein neues Passwort festlegen. Die Person wird überall abgemeldet.                                                                     | **Benutzer bearbeiten**                                                            |
+| **Zwei-Faktor-Anmeldung**         | [Jemandem helfen, der die Authenticator-App verloren hat](user-management/two-factor-auth.md#wiederherstellung-durch-administratoren) | **Zwei-Faktor-Anmeldung wiederherstellen**                                         |
+| **SSO**                           | [Die Person von Single Sign-on trennen](user-management/sso-overview.md#eine-person-trennen)                                          | **Benutzer bearbeiten**                                                            |
+| **RFID-Karten**                   | [Karten](attractap/rfid-cards.md) der Person ansehen, hinzufügen, sperren und entfernen                                               | **RFID-Karten von Benutzern verwalten**                                            |
+| **Profil**                        | Name, Benutzername und E-Mail-Adresse ändern. Eine neue Adresse muss bestätigt sein, bevor sich die Person wieder anmelden kann.      | **Benutzer bearbeiten**                                                            |
+| **Statistik**                     | Die Nutzung der Person ansehen. Auf einem schmalen Bildschirm im Menü **⋮**.                                                          | **Ressourcen-Berichte exportieren**                                                |
+| **Deaktivieren oder löschen**     | Das Konto [deaktivieren oder aktivieren](#benutzer-deaktivieren) oder [löschen](#benutzer-löschen)                                    | **Benutzer bearbeiten**, **Benutzer löschen**                                      |
+| **Entsperren** (solange gesperrt) | Das Konto nach zu vielen falschen Passwörtern [entsperren](settings/security.md#drosselung-und-kontosperre)                           | **Benutzer bearbeiten**                                                            |
+| **Was darf … nutzen?**            | [Einweisungen gewähren und widerrufen](resources/introductions.md#einweisungen-einer-person)                                          | **Ressourcen bearbeiten** zum Ansehen, **Ressourcen-Zugriff verwalten** zum Ändern |
+
+Namen und Benutzernamen von Personen mit Single Sign-on lassen sich hier nicht ändern: Sie kommen vom Anmeldedienst. Ihre eigene E-Mail-Adresse und Ihr Passwort ändern Sie auf Ihrer [Kontoseite](end-user/account.md).
 
 ## Benutzer deaktivieren
 
@@ -32,7 +36,7 @@ Deaktivieren Sie ein Konto, wenn jemand eine Zeit lang keinen Zugang haben soll.
 ![Rückfrage vor dem Deaktivieren eines Benutzers](../../_media/app/de/users-disable.webp)
 
 1. Öffnen Sie den Benutzer.
-2. Klicken Sie unter **Kontozugang** auf **Benutzer deaktivieren** und bestätigen Sie.
+2. Klicken Sie auf **Deaktivieren oder löschen** (auf einem schmalen Bildschirm auf die Kachel **Konto**), dann auf **Benutzer deaktivieren**, und bestätigen Sie.
 
 Ab dann gilt:
 
@@ -45,16 +49,29 @@ Ab dann gilt:
 ## Benutzer löschen
 
 > [!WARNING]
-> Beim Löschen werden die persönlichen Daten endgültig entfernt. Das lässt sich nicht rückgängig machen. Frühere Sitzungen bleiben ohne den Namen der Person in den Aufzeichnungen.
+> Beim Löschen werden die persönlichen Daten endgültig entfernt. Das lässt sich nicht rückgängig machen.
 
-1. Öffnen Sie den Benutzer.
-2. Klicken Sie auf **Benutzer löschen** und bestätigen Sie.
+1. Hat die Person eine RFID-Karte, [löschen Sie zuerst die Karte an einem Reader](attractap/rfid-cards.md#eine-karte-löschen).
+2. Öffnen Sie den Benutzer.
+3. Klicken Sie auf **Deaktivieren oder löschen** (auf einem schmalen Bildschirm auf die Kachel **Konto**), dann auf **Benutzer löschen**, und bestätigen Sie.
 
 Das geht nicht, solange die Person eine laufende Sitzung hat.
 
+| Wird entfernt                                                              | Bleibt ohne den Namen der Person                                |
+| -------------------------------------------------------------------------- | --------------------------------------------------------------- |
+| Name, E-Mail-Adresse, Passwort, Passkeys und Zwei-Faktor-Authentifizierung | Frühere Sitzungen, Abrechnungen und Formularantworten mit Fotos |
+| RFID-Karten, API-Tokens und verbundene Programme                           | Einweisungen und ihr Verlauf                                    |
+| Rollen, das Recht einzuweisen, Projektmitgliedschaften und Einladungen     | Nachrichten, Wartungen und eigene Projekte                      |
+| Benachrichtigungen und ihre Einstellungen                                  |                                                                 |
+
+Das [Audit-Protokoll](settings/audit-log.md) behält seine Einträge, zeigt die Person aber nur noch als Nummer, zum Beispiel **#13**. Nur Einträge, in denen ein Name erfasst wurde, behalten ihn.
+
+> [!TIP]
+> Eine Karte, die Sie nicht vorher an einem Reader gelöscht haben, lässt sich trotzdem für jemand anderen registrieren. Der alte Schlüssel bleibt aber darauf und belegt einen ihrer wenigen Plätze für Attraccess. Karten, die nur über ihre Nummer registriert sind (UID-only-Karten), tragen keinen Schlüssel.
+
 ## Benutzer mit mehr Berechtigungen als Sie
 
-Sie können nur dann das Passwort festlegen, die E-Mail-Adresse ändern oder jemanden löschen, wenn Sie alle Berechtigungen dieser Person selbst haben. Ein **Benutzer-Verwalter** kann also Mitgliedern helfen, aber keinem Administrator.
+Sie können nur dann das Passwort festlegen, die E-Mail-Adresse ändern, jemanden entsperren, löschen oder [von SSO trennen](user-management/sso-overview.md#eine-person-trennen), wenn Sie alle Berechtigungen dieser Person selbst haben. Ein **Benutzer-Verwalter** kann also Mitgliedern helfen, aber keinem Administrator.
 
 Ihr eigenes Konto können Sie hier weder deaktivieren noch löschen, ebenso wenig den letzten aktiven Administrator.
 

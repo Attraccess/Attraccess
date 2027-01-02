@@ -4,9 +4,10 @@ import { randomBytes } from 'crypto';
 import { genSalt, hash, compare } from 'bcrypt';
 import { createReadStream, existsSync, readFileSync, statSync } from 'fs';
 import { join } from 'path';
+import type { Readable } from 'stream';
 import { HandshakeLimiter } from '../attractap/security/handshake-limiter';
 import { COMPANION_MAX_ACTIVE_BCRYPT, COMPANION_MAX_WAITING_BCRYPT } from './companion-connection-limits';
-import { COMPANION_DEVICE_STORE, type CompanionDeviceStore } from './companion-device.port';
+import { COMPANION_DEVICE_STORE, type CompanionDeviceStore, type CompanionSelfReport } from './companion-device.port';
 import { CompanionManifestDto, CompanionVersionDto } from './dtos/companion.dto';
 
 @Injectable()
@@ -48,7 +49,7 @@ export class CompanionService {
     return { version: this.manifest.version, buildId: this.manifest.buildId };
   }
 
-  getBinaryStream(platform: string, arch: string): { stream: NodeJS.ReadableStream; size: number; filename: string } {
+  getBinaryStream(platform: string, arch: string): { stream: Readable; size: number; filename: string } {
     if (!this.manifest) {
       throw new NotFoundException('No companion manifest available');
     }
@@ -71,13 +72,16 @@ export class CompanionService {
   // --- Device management ---
 
   /** Throws when `signal` aborts before the device is stored. */
-  async createDevice(signal?: AbortSignal): Promise<{ device: CompanionDeviceRecord; token: string }> {
+  async createDevice(
+    signal?: AbortSignal,
+    platform?: string,
+  ): Promise<{ device: CompanionDeviceRecord; token: string }> {
     const token = randomBytes(32).toString('hex');
     const tokenHash = await this.whenHashingIsFree(async () => hash(token, await genSalt(10)), signal);
     signal?.throwIfAborted();
     const name = randomBytes(3).toString('base64url').slice(0, 4);
 
-    const device = await this.devices.registerDevice({ name, tokenHash });
+    const device = await this.devices.registerDevice({ name, tokenHash, platform });
     this.logger.log(`Registered new companion device id=${device.id}`);
     return { device, token };
   }
@@ -103,19 +107,15 @@ export class CompanionService {
     }
   }
 
-  async touchLastConnection(device: CompanionDeviceRecord, appVersion?: string): Promise<void> {
-    await this.devices.recordConnection(device.id, appVersion);
+  async touchLastConnection(
+    device: CompanionDeviceRecord,
+    appVersion?: string,
+    about?: CompanionSelfReport,
+  ): Promise<void> {
+    await this.devices.recordConnection(device.id, appVersion, about);
   }
 
   async findAll(): Promise<CompanionDeviceRecord[]> {
     return this.devices.listDevices();
-  }
-
-  async updateName(id: number, name: string): Promise<CompanionDeviceRecord> {
-    return this.devices.renameDevice(id, name);
-  }
-
-  async delete(id: number): Promise<void> {
-    await this.devices.deleteDevice(id);
   }
 }

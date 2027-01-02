@@ -174,7 +174,7 @@ resolves with `BUSY`.
 | `CANCELLED`                  | The API is shutting down or unloading your plugin.                                                           |
 | `INVALID_UID`                | The UID is not 4 to 32 hex characters.                                                                       |
 | `CARD_NOT_FOUND`             | No card is enrolled for this UID.                                                                            |
-| `CARD_NOT_ACTIVE`            | The card is enrolled but not the user's active card.                                                         |
+| `CARD_NOT_ACTIVE`            | The card is enrolled but not usable: not the user's active card, or its user is disabled or deleted.         |
 | `CARD_NOT_SUPPORTED`         | The card type is not supported, or it is a UID-only card while UID-only cards are not allowed.               |
 | `CARD_AUTHENTICATION_FAILED` | The card did not prove the stored key: a copied UID, a foreign card or a tampered answer.                    |
 

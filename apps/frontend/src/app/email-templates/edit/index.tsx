@@ -1,5 +1,8 @@
 import {
   EmailTemplateType,
+  UseEmailTemplateControllerFindOneKeyFn as findOneEmailTemplateKey,
+  type EmailTemplate,
+  type ListedEmailTemplateDto,
   useEmailTemplateControllerFindOne as useFindOneEmailTemplate,
   useEmailTemplateControllerUpdate as useUpdateEmailTemplate,
   useEmailTemplateControllerResetToDefault as useResetTemplateToDefault,
@@ -19,10 +22,12 @@ import {
   Skeleton,
   Chip,
 } from '@heroui/react';
+import { useQueryClient } from '@tanstack/react-query';
 import { ArrowLeft, Braces, Languages, RotateCcw } from 'lucide-react';
 import { buttonVariants } from '@heroui/styles';
-import { MjmlVisualEditor } from './MjmlVisualEditor';
+import { MjmlVisualEditor, type MjmlVisualEditorHandle } from './MjmlVisualEditor';
 import { TranslationsSection } from './TranslationsSection';
+import { useEditorLanguage } from './useEditorLanguage';
 import { CHROME_CLASS, extractTemplateFragment, splitHead, wrapInLayoutChrome } from './mjmlLayout';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
@@ -59,7 +64,11 @@ export function EditEmailTemplatePage() {
   const headMjmlRef = useRef('');
   const isWrappedRef = useRef(false);
   const layoutBodyRef = useRef('');
+  // The template as it was loaded, and what the canvas was seeded with for it. Wrapping rewrites markup (`<br />` to
+  // `<br/>`), so as long as the canvas reported no change the loaded template counts, not what is left after unwrapping.
+  const loadedRef = useRef({ fragment: '', seed: '' });
   const [editorSeed, setEditorSeed] = useState(0);
+  const editorRef = useRef<MjmlVisualEditorHandle>(null);
 
   const seedEditor = useCallback((fragment: string) => {
     const { head, body: layoutBody } = splitHead(layoutBodyRef.current);
@@ -68,6 +77,7 @@ export function EditEmailTemplatePage() {
     isWrappedRef.current = wrapped !== null;
     initialBodyRef.current = wrapped ?? fragment;
     bodyRef.current = wrapped ?? fragment;
+    loadedRef.current = { fragment, seed: bodyRef.current };
     setEditorSeed((seed) => seed + 1);
   }, []);
 
@@ -80,16 +90,52 @@ export function EditEmailTemplatePage() {
     }
   }, [template.data, layoutSettled, layout.data, seedEditor]);
 
+  /** The template as shown in the canvas, or null when it cannot be taken out of the layout around it. */
+  const readFragment = useCallback((): string | null => {
+    if (bodyRef.current === loadedRef.current.seed) return loadedRef.current.fragment;
+    return isWrappedRef.current ? extractTemplateFragment(bodyRef.current) : bodyRef.current;
+  }, []);
+
   const handleBodyChange = useCallback((mjml: string) => {
     bodyRef.current = mjml;
   }, []);
 
-  const updateTemplate = useUpdateEmailTemplate();
-  const onSave = useCallback(() => {
-    if (!templateType) return;
-    const body = isWrappedRef.current ? extractTemplateFragment(bodyRef.current) : bodyRef.current;
+  const editorLanguage = useEditorLanguage(language, async () => {
+    await editorRef.current?.flush();
+    // Before the first seed there is no canvas to carry over, and the null still has to ask for that seed.
+    if (initialBodyRef.current !== null) initialBodyRef.current = bodyRef.current;
+  });
+
+  const queryClient = useQueryClient();
+  // The canvas starts from what is cached, so without this a template opened again would show, and save, the old one.
+  const cacheStored = (stored: EmailTemplate, { path }: { path: { type: string } }) => {
+    const queryKey = findOneEmailTemplateKey({ path: { type: path.type as EmailTemplateType } });
+    // The answer lacks which plugin the template is from.
+    queryClient.setQueryData<ListedEmailTemplateDto>(queryKey, (current) => current && { ...current, ...stored });
+    queryClient.invalidateQueries({ queryKey });
+  };
+  const updateTemplate = useUpdateEmailTemplate(undefined, { onSuccess: cacheStored });
+  // One save is the flush and the request: the ref keeps a second press from starting another.
+  const saveInFlight = useRef(false);
+  const [isSaving, setIsSaving] = useState(false);
+  const onSave = useCallback(async () => {
+    if (!templateType || saveInFlight.current) return;
+    const setSaving = (saving: boolean) => {
+      saveInFlight.current = saving;
+      setIsSaving(saving);
+    };
+    setSaving(true);
+    try {
+      await editorRef.current?.flush();
+    } catch {
+      toast.error({ title: t('toast.saveError') });
+      setSaving(false);
+      return;
+    }
+    const body = readFragment();
     if (body === null) {
       toast.error({ title: t('toast.saveError'), description: t('toast.extractError') });
+      setSaving(false);
       return;
     }
     updateTemplate.mutate(
@@ -101,11 +147,12 @@ export function EditEmailTemplatePage() {
           const message = Array.isArray(responseBody?.message) ? responseBody?.message[0] : responseBody?.message;
           toast.error({ title: t('toast.saveError'), description: message });
         },
+        onSettled: () => setSaving(false),
       },
     );
-  }, [updateTemplate, subject, templateType, toast, t]);
+  }, [updateTemplate, subject, templateType, toast, t, readFragment]);
 
-  const resetTemplate = useResetTemplateToDefault();
+  const resetTemplate = useResetTemplateToDefault(undefined, { onSuccess: cacheStored });
   const onResetConfirm = useCallback(async () => {
     if (!templateType) return;
     try {
@@ -142,11 +189,12 @@ export function EditEmailTemplatePage() {
   // canvas edit would force the page re-renders the ref setup exists to avoid.
   const [translationsOpen, setTranslationsOpen] = useState(false);
   const [translationsContent, setTranslationsContent] = useState('');
-  const openTranslations = useCallback(() => {
-    const body = (isWrappedRef.current ? extractTemplateFragment(bodyRef.current) : null) ?? bodyRef.current;
-    setTranslationsContent(subject + '\n' + body);
+  const openTranslations = useCallback(async () => {
+    // Without the flush the drawer lists the keys of what the canvas reported last.
+    await editorRef.current?.flush().catch(() => undefined);
+    setTranslationsContent(subject + '\n' + (readFragment() ?? bodyRef.current));
     setTranslationsOpen(true);
-  }, [subject]);
+  }, [subject, readFragment]);
 
   return (
     <div className="h-full flex flex-col gap-3" data-cy="edit-email-template-page">
@@ -231,7 +279,9 @@ export function EditEmailTemplatePage() {
             variant="primary"
             size="sm"
             onPress={onSave}
-            isPending={updateTemplate.isPending}
+            isPending={isSaving}
+            // Nothing is loaded yet that could be saved; it would empty the stored template.
+            isDisabled={editorSeed === 0}
             data-cy="edit-email-template-save-button"
           >
             {t('actions.save')}
@@ -246,10 +296,11 @@ export function EditEmailTemplatePage() {
           </div>
         ) : (
           <MjmlVisualEditor
-            key={`${editorSeed}-${language}`}
+            key={`${editorSeed}-${editorLanguage}`}
+            ref={editorRef}
             initialValue={initialBodyRef.current}
             onChange={handleBodyChange}
-            language={language}
+            language={editorLanguage}
             headMjml={headMjmlRef.current || undefined}
             lockClass={isWrappedRef.current ? CHROME_CLASS : undefined}
             exportFullDocument={isWrappedRef.current}

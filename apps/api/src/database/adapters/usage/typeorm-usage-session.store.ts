@@ -1,7 +1,6 @@
 import {
   BillingTransaction,
   BillingTransactionItem,
-  FormImage,
   FormSubmission,
   Resource,
   ResourceMeter,
@@ -9,14 +8,13 @@ import {
   ResourceUsage,
   ResourceUsageLifecycleAttempt,
 } from '@attraccess/database-entities';
-import {
-  FormFieldType,
-  ResourceUsageAction,
-  parseFormImageIds,
-  UsageSessionEndReason,
+import { ResourceUsageAction, UsageSessionEndReason } from '@attraccess/application-models';
+import type {
+  ListSort,
+  SupervisionMode,
+  UsageHistorySortField,
+  UsageSessionResource,
 } from '@attraccess/application-models';
-import type { SupervisionMode, UsageSessionResource } from '@attraccess/application-models';
-import type { ListSort, UsageHistorySortField } from '@attraccess/application-models';
 import type {
   UsageBillingItemDraft,
   UsageLifecycleAttempt,
@@ -25,12 +23,11 @@ import type {
   UsageSessionWithParties,
 } from '@attraccess/application-models';
 import { Injectable } from '@nestjs/common';
-import { EntityManager, FindOptionsWhere, In, IsNull, MoreThanOrEqual } from 'typeorm';
+import { FindOptionsWhere, In, IsNull, MoreThanOrEqual } from 'typeorm';
 import {
   ContinuationDraft,
   DoorActionDraft,
   MachineCapacity,
-  FormImageUnavailableError,
   MissingBillingTransactionError,
   PendingSessionDraft,
   SessionPage,
@@ -47,6 +44,9 @@ import {
   findContinuationId,
   inheritDeadline,
 } from './usage-continuations';
+import { applyLocks } from '../companion/session-change-locks';
+import { attachFormImages } from './attempt-drafts';
+import { createPending } from './pending-session-start';
 import * as projectChanges from './project-change-queries';
 import { findRecentlyUsedResourceIds } from './recently-used-queries';
 import { toUsageLifecycleAttempt, toUsageSession } from './usage-session-mapping';
@@ -423,44 +423,7 @@ export class TypeOrmUsageSessionStore implements UsageSessionStore {
     draft: PendingSessionDraft,
     context?: TransactionContext,
   ): Promise<UsageSessionWithParties> {
-    const manager = this.managers.resolve(context);
-    const { resourceId, userId } = draft;
-    const usageData: Partial<ResourceUsage> = {
-      resourceId,
-      usageAction: ResourceUsageAction.Usage,
-      userId,
-      startTime: draft.startTime,
-      startNotes: draft.startNotes,
-      endTime: null,
-      endNotes: null,
-      isFinalized: false,
-      lifecyclePending: true,
-      sessionDurationCreditsPerMinute: draft.sessionDurationCreditsPerMinute,
-      operatingDurationCreditsPerMinute: draft.operatingDurationCreditsPerMinute,
-      creditsPerUsage: draft.creditsPerUsage,
-      meterRates: draft.meterRates,
-    };
-    if (draft.supervisorUserId !== undefined) usageData.supervisorUserId = draft.supervisorUserId;
-    if (draft.projectId !== undefined) usageData.projectId = draft.projectId;
-    if (draft.autoEndAt) {
-      usageData.autoEndAt = draft.autoEndAt;
-      usageData.maxAutoEndAt = draft.maxAutoEndAt ?? null;
-      usageData.estimatedDurationMinutes = draft.estimatedDurationMinutes ?? null;
-      usageData.autoEndWarnedOffsetMinutes = draft.autoEndWarnedOffsetMinutes ?? null;
-    }
-
-    const { identifiers } = await manager.createQueryBuilder().insert().into(ResourceUsage).values(usageData).execute();
-
-    const createdSession = await manager.findOne(ResourceUsage, {
-      where: { id: identifiers[0].id as number },
-      relations: { resource: true, user: true, project: true },
-    });
-    if (!createdSession) throw new Error('Failed to retrieve the newly created session.');
-
-    // Use the user read inside this transaction, not the potentially stale authentication object.
-    createdSession.billingFactor = createdSession.user.billingFactor;
-    await manager.update(ResourceUsage, createdSession.id, { billingFactor: createdSession.billingFactor });
-    return toSessionWithParties(createdSession);
+    return toSessionWithParties(await createPending(this.managers.resolve(context), draft));
   }
 
   createContinuationSession(draft: ContinuationDraft, context: TransactionContext): Promise<UsageSessionWithParties> {
@@ -527,6 +490,7 @@ export class TypeOrmUsageSessionStore implements UsageSessionStore {
 
   async applyAttemptDrafts(attempt: UsageLifecycleAttempt, context?: TransactionContext): Promise<void> {
     const manager = this.managers.resolve(context);
+    await applyLocks(manager, attempt.id);
     for (const submission of attempt.formSubmissions) {
       const saved = await manager.save(FormSubmission, {
         formId: submission.formId,
@@ -535,7 +499,7 @@ export class TypeOrmUsageSessionStore implements UsageSessionStore {
         action: submission.action,
         data: submission.data,
       } as Partial<FormSubmission>);
-      await this.attachImages(manager, saved.id, submission);
+      await attachFormImages(manager, saved.id, submission);
     }
     for (const { usageId, quantity, ...item } of attempt.billingItems) {
       const transaction = await manager.findOne(BillingTransaction, { where: { resourceUsageId: usageId } });
@@ -554,27 +518,6 @@ export class TypeOrmUsageSessionStore implements UsageSessionStore {
         await manager.save(BillingTransactionItem, { billingTransactionId: transaction.id, ...item, quantity });
       }
     }
-  }
-
-  /**
-   * Hands the images an answer lists to the saved submission, in the same transaction. An image that is gone, already
-   * attached or not the submitter's stops the whole change.
-   */
-  private async attachImages(
-    manager: EntityManager,
-    submissionId: number,
-    submission: UsageLifecycleAttempt['formSubmissions'][number],
-  ): Promise<void> {
-    const ids = Object.values(submission.data)
-      .filter((answer) => answer.fieldDefinition.type === FormFieldType.IMAGE)
-      .flatMap((answer) => parseFormImageIds(answer.value));
-    if (!ids.length) return;
-    const result = await manager.update(
-      FormImage,
-      { id: In(ids), submissionId: IsNull(), userId: submission.userId ?? -1 },
-      { submissionId },
-    );
-    if (result.affected !== new Set(ids).size) throw new FormImageUnavailableError();
   }
 
   async recordDoorAction(draft: DoorActionDraft): Promise<UsageSessionWithParties> {

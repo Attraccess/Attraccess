@@ -1,4 +1,4 @@
-import { ENROLLMENT_CODE_ALPHABET, generateEnrollmentCode, normalizeEnrollmentCode } from './enrollment-code';
+import { ENROLLMENT_CODE_ALPHABET, generateEnrollmentCode } from './enrollment-code';
 
 // Normalisation and formatting are tested with the shared code in libs/shared.
 describe('enrollment codes', () => {
@@ -12,10 +12,5 @@ describe('enrollment codes', () => {
     let calls = 0;
     generateEnrollmentCode(() => ++calls < 5);
     expect(calls).toBe(5);
-  });
-
-  it('generates codes that survive normalisation unchanged', () => {
-    const code = generateEnrollmentCode();
-    expect(normalizeEnrollmentCode(code)).toBe(code);
   });
 });

@@ -1,5 +1,5 @@
 import { ApiProperty } from '@nestjs/swagger';
-import { IsString, IsOptional, IsDate, IsArray, IsInt, IsObject, ValidateNested } from 'class-validator';
+import { IsBoolean, IsString, IsOptional, IsDate, IsArray, IsInt, IsObject, ValidateNested } from 'class-validator';
 import { Type } from 'class-transformer';
 import { FormSubmissionRequestDto } from '../../forms/dto';
 import { CreateMaintenanceRequestDto } from '../../maintenances/dtos/create-maintenance-request.dto';
@@ -57,4 +57,24 @@ export class EndUsageSessionDto {
   @ValidateNested()
   @Type(() => CreateMaintenanceRequestDto)
   maintenanceRequest?: CreateMaintenanceRequestDto;
+
+  @ApiProperty({
+    description:
+      'Ends the session although a device does not do its part when the machine is switched off. The stop flow still runs once, and a flow that refuses the end on purpose still refuses it. Only for people who manage the machine; others get the code NOT_ALLOWED_TO_FORCE_END.',
+    required: false,
+    type: Boolean,
+  })
+  @IsBoolean()
+  @IsOptional()
+  force?: boolean;
+
+  @ApiProperty({
+    description:
+      "Ends somebody else's session without the forms that are required when a session ends. Refused for your own session with the code OWN_SESSION_FORM_REQUIRED.",
+    required: false,
+    type: Boolean,
+  })
+  @IsBoolean()
+  @IsOptional()
+  skipForms?: boolean;
 }

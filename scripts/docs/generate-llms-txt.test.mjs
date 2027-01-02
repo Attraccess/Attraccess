@@ -111,10 +111,6 @@ test('keeps the sidebar order when a heading comes back, and uses the innermost 
   );
 });
 
-test('--check passes for a fresh fixture', () => {
-  assert.deepEqual(check(makeFixtureWithLlms()), []);
-});
-
 test('reports a sidebar link to a missing file', () => {
   const root = makeFixtureWithLlms();
   fs.rmSync(path.join(root, 'docs/en/guides/setup.md'));

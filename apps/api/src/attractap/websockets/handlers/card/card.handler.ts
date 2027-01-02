@@ -45,7 +45,7 @@ import { AttractapSupervisionHandler } from '../supervision/supervision.handler'
 import { AttractapFormsHandler } from '../forms/forms.handler';
 import { IdentityCheckService } from '../../../identity-check/identity-check.service';
 import { CardSessionService } from '../ui/card-session.service';
-import { CARD_WRITE_START_ERRORS, assertReaderRelaysCards } from './card-write-errors';
+import { CARD_WRITE_START_ERRORS, assertCardResettable, assertReaderRelaysCards } from './card-write-errors';
 import type { EnrollPayload, ResetPayload } from './card-arm-payloads';
 import { assertReaderPaired } from '../../../reader-pairing';
 import type { AuditAuthenticationMethod as AuthenticationMethod } from '@attraccess/application-models';
@@ -306,12 +306,7 @@ export class AttractapCardHandler implements OnModuleInit {
     if (local.length > 0) assertReaderRelaysCards(local);
     const nfcCard = await this.attractapService.getNFCCardByID(data.cardId);
 
-    if (!nfcCard) {
-      throw new NotFoundException(CARD_WRITE_START_ERRORS.CARD_NOT_FOUND);
-    }
-    if (nfcCard.type === 'uid-only') {
-      throw new BadRequestException(CARD_WRITE_START_ERRORS.CARD_IS_UID_ONLY);
-    }
+    assertCardResettable(nfcCard);
 
     if (await this.identityChecks.hasArmed(data.readerId)) {
       throw new ConflictException(CARD_WRITE_START_ERRORS.READER_BUSY);

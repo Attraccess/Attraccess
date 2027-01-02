@@ -97,7 +97,7 @@ An action is a request that makes the device do something.
 | **Wait until the device or server answered** | On by default. Off: the flow goes on at once, and a failure only appears in the log       |
 | **Give up after (seconds)**                  | 30 for new actions. Everything that started the flow waits that long too. Empty: no limit |
 
-An action is **done** when the device answers with a status from 200 to 299. Any other status, or no answer in time, is a **failure**; without an answer, the device may still have acted. An action is never repeated by itself.
+An action is **done** when the device answers with a status from 200 to 299. Any other status, or no answer in time, is a **failure**; without an answer, the device may still have acted. A flow never repeats an action by itself; only [after an interruption](devices/overview.md#after-an-interruption) Attraccess restores what the action set last, if it [sets a state](#sets-state).
 
 > [!WARNING]
 > **Try it** really runs the action. Make sure nobody is in danger.
@@ -105,6 +105,12 @@ An action is **done** when the device answers with a status from 200 to 299. Any
 #### Inputs
 
 With **Inputs** a flow passes a value to an action, for example a brightness. **Insert input** puts it into the path or content as `{{args.brightness}}`. It is inserted as it is: in JSON, write the quotes around a text yourself, `{"name": "{{args.name}}"}`; in a path, spaces are not converted. An input that has to be filled in needs a value in the flow or a **Preset value**.
+
+#### Sets state
+
+Under **Sets state** you say which lasting state an action leaves the device in, for example _on_ or the brightness from an input. Attraccess can then [restore it after an interruption](devices/overview.md#after-an-interruption). Do not add a state for anything that must never happen by itself: opening, unlocking, toggling, a pulse, or a relay that switches itself off again, such as one for a door opener.
+
+Templates fill it in for switches and lights. Two actions with exactly the keys `on` and `off` count as on and off by themselves: Attraccess restores them even if you enter nothing here. You can change this for each device under [**After an interruption**](devices/overview.md#after-an-interruption). For all other actions, nothing is restored until you add a state.
 
 ### Keys
 
@@ -120,6 +126,8 @@ Flows find a state, action or input by its **Key** (under **More settings**). It
 | A value does not fit, such as text for a number | Only this value is **Not available**, never 0  |
 
 When the connection is back, the first values start no flow, unless a node is set to [check the current value after an interruption](flows/device-nodes.md#after-an-interruption).
+
+Attraccess keeps asking a device whose state it should [restore after an interruption](devices/overview.md#after-an-interruption), even if no flow waits for its values. This needs at least one state: a device **without any state** is never asked, so Attraccess does not notice when it was away. What flows set on it is then restored only after a restart of Attraccess. Add a state, for example whether it is on.
 
 ## Limits
 

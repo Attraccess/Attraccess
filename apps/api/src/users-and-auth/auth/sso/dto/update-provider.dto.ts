@@ -12,7 +12,15 @@ import {
   Max,
   Min,
 } from 'class-validator';
-import { IsNameClaimPath, IsRolePathList, IsStoredStringList, IsStringArrayRecord } from './validators';
+import { IsOptionalButNotNull } from '../../../../common/validation/is-optional-but-not-null';
+import {
+  IsCertificate,
+  IsNameClaimPath,
+  IsNotBlank,
+  IsRolePathList,
+  IsStoredStringList,
+  IsStringArrayRecord,
+} from './validators';
 
 export class UpdateOIDCConfigurationDto {
   @ApiProperty({
@@ -63,8 +71,8 @@ export class UpdateOIDCConfigurationDto {
     example: 'https://sso.example.com/auth/realms/example',
     required: false,
   })
-  @IsString()
-  @IsOptional()
+  @IsOptionalButNotNull()
+  @IsNotBlank()
   issuer?: string;
 
   @ApiProperty({
@@ -72,8 +80,8 @@ export class UpdateOIDCConfigurationDto {
     example: 'https://sso.example.com/auth/realms/example/protocol/openid-connect/auth',
     required: false,
   })
-  @IsString()
-  @IsOptional()
+  @IsOptionalButNotNull()
+  @IsNotBlank()
   authorizationURL?: string;
 
   @ApiProperty({
@@ -81,8 +89,8 @@ export class UpdateOIDCConfigurationDto {
     example: 'https://sso.example.com/auth/realms/example/protocol/openid-connect/token',
     required: false,
   })
-  @IsString()
-  @IsOptional()
+  @IsOptionalButNotNull()
+  @IsNotBlank()
   tokenURL?: string;
 
   @ApiProperty({
@@ -90,8 +98,8 @@ export class UpdateOIDCConfigurationDto {
     example: 'https://sso.example.com/auth/realms/example/protocol/openid-connect/userinfo',
     required: false,
   })
-  @IsString()
-  @IsOptional()
+  @IsOptionalButNotNull()
+  @IsNotBlank()
   userInfoURL?: string;
 
   @ApiProperty({
@@ -99,8 +107,8 @@ export class UpdateOIDCConfigurationDto {
     example: 'attraccess-client',
     required: false,
   })
-  @IsString()
-  @IsOptional()
+  @IsOptionalButNotNull()
+  @IsNotBlank()
   clientId?: string;
 
   @ApiProperty({
@@ -208,47 +216,42 @@ export class UpdateSAMLConfigurationDto {
     description: 'Identity Provider SSO entry point URL',
     required: false,
   })
-  @IsOptional()
-  @IsString()
+  @IsOptionalButNotNull()
+  @IsNotBlank()
   entryPoint?: string;
 
   @ApiProperty({
     description: 'Service Provider issuer that IdP expects',
     required: false,
   })
-  @IsOptional()
-  @IsString()
+  @IsOptionalButNotNull()
+  @IsNotBlank()
   issuer?: string;
-
-  @ApiProperty({
-    description: 'Optional Assertion Consumer Service override',
-    required: false,
-  })
-  @IsOptional()
-  @IsString()
-  callbackUrl?: string;
 
   @ApiProperty({
     description: 'Base64 encoded IdP certificate without PEM boundaries',
     required: false,
   })
-  @IsOptional()
-  @IsString()
+  @IsOptionalButNotNull()
+  @IsCertificate()
   certificate?: string;
 
   @ApiProperty({
-    description: 'Audience restriction to validate against',
+    description: 'Audience restriction to validate against; null or blank uses the issuer',
     required: false,
+    nullable: true,
+    type: String,
   })
   @IsOptional()
   @IsString()
-  audience?: string;
+  audience?: string | null;
 
   @ApiProperty({
-    description: 'Whether AuthnRequests should be signed by Attraccess',
+    description:
+      'Whether AuthnRequests should be signed by Attraccess. They are always signed while a logout URL is set.',
     required: false,
   })
-  @IsOptional()
+  @IsOptionalButNotNull()
   @IsBoolean()
   signRequest?: boolean;
 
@@ -256,7 +259,7 @@ export class UpdateSAMLConfigurationDto {
     description: 'Require signed assertions inside the response',
     required: false,
   })
-  @IsOptional()
+  @IsOptionalButNotNull()
   @IsBoolean()
   wantAssertionsSigned?: boolean;
 
@@ -264,7 +267,7 @@ export class UpdateSAMLConfigurationDto {
     description: 'Require the overall response to be signed',
     required: false,
   })
-  @IsOptional()
+  @IsOptionalButNotNull()
   @IsBoolean()
   wantAuthnResponseSigned?: boolean;
 
@@ -272,7 +275,7 @@ export class UpdateSAMLConfigurationDto {
     description: 'Force IdP to re-authenticate the subject',
     required: false,
   })
-  @IsOptional()
+  @IsOptionalButNotNull()
   @IsBoolean()
   forceAuthn?: boolean;
 
@@ -344,13 +347,15 @@ export class UpdateSAMLConfigurationDto {
   roleMappings?: Record<string, string[]>;
 
   @ApiProperty({
-    description: 'PEM encoded Service Provider certificate used when signing requests',
+    description: 'PEM encoded Service Provider certificate used when signing requests; null removes it',
     required: false,
+    nullable: true,
+    type: String,
   })
   @IsOptional()
   @IsString()
   @IsNotEmpty()
-  spSigningCertificate?: string;
+  spSigningCertificate?: string | null;
 
   @ApiProperty({
     description: 'PEM encoded Service Provider private key used for signing requests (stored encrypted)',
@@ -369,8 +374,8 @@ export class UpdateSSOProviderDto {
     example: 'Company Keycloak',
     required: false,
   })
-  @IsString()
-  @IsOptional()
+  @IsOptionalButNotNull()
+  @IsNotBlank()
   name?: string;
 
   @ApiProperty({

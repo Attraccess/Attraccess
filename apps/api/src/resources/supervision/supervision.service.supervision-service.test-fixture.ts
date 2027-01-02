@@ -19,6 +19,7 @@ export function registerSupervisionServiceFixture() {
     validateSupervisedStart: jest.Mock;
     startSession: jest.Mock;
     assertSupportsSupervision: jest.Mock;
+    resolveStartRequest: jest.Mock;
   };
 
   let introducers: { getMany: jest.Mock };
@@ -40,6 +41,7 @@ export function registerSupervisionServiceFixture() {
       validateSupervisedStart: jest.fn().mockResolvedValue(undefined),
       startSession: jest.fn().mockResolvedValue(startedSession),
       assertSupportsSupervision: jest.fn().mockResolvedValue({ id: 5 }),
+      resolveStartRequest: jest.fn(async (_resourceId: number, request: object) => request),
     };
     introducers = {
       getMany: jest.fn().mockResolvedValue([

@@ -1,6 +1,7 @@
 import { BrowserWindow } from 'electron';
 import * as path from 'path';
 import { state } from './state';
+import { appLanguage } from './translate';
 
 export interface WizardOpts {
   requirePin?: 'settings' | 'quit' | 'admin-override';
@@ -17,6 +18,9 @@ export function openWizardWindow(opts: WizardOpts = {}): void {
     }
   }
 
+  // Entering the PIN counts for one window only.
+  state.pinVerified = false;
+  state.pinPurpose = opts.requirePin === 'quit' ? 'quit' : 'settings';
   const win = new BrowserWindow({
     width: 520,
     height: 460,
@@ -29,12 +33,13 @@ export function openWizardWindow(opts: WizardOpts = {}): void {
     },
   });
 
+  const lang = appLanguage();
   // dev: load the Vite HMR server; prod: __dirname is out/, renderer/dist/ has the build
   const devUrl = process.env.COMPANION_DEV_RENDERER_URL;
   if (devUrl) {
-    win.loadURL(devUrl);
+    win.loadURL(`${devUrl}?lang=${lang}`);
   } else {
-    win.loadFile(path.join(__dirname, '../renderer/dist/index.html'));
+    win.loadFile(path.join(__dirname, '../renderer/dist/index.html'), { query: { lang } });
   }
   // Admin-override PIN dialog must appear above screen-saver-level kiosk overlays
   if (opts.requirePin === 'admin-override') {
@@ -51,6 +56,7 @@ export function openWizardWindow(opts: WizardOpts = {}): void {
   });
   win.on('closed', () => {
     state.mainWindow = null;
+    state.pinVerified = false;
   });
   state.mainWindow = win;
 }

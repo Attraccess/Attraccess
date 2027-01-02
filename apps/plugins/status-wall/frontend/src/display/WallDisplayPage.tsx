@@ -42,7 +42,8 @@ export function WallDisplayPage() {
   }
 
   const counts = STATES.map((state) => ({ state, count: tiles.filter((tile) => tile.state === state).length }));
-  const offline = wall.isError && wall.data !== undefined;
+  // Without any data yet, every poll starts out as "not failed" again: the number of failures does not flicker.
+  const offline = wall.data === undefined ? wall.errorUpdateCount > 0 : wall.isError;
 
   return (
     <div
@@ -79,7 +80,7 @@ export function WallDisplayPage() {
       </header>
 
       <main ref={grid.ref} className="sw:flex sw:min-h-0 sw:flex-1 sw:items-center sw:justify-center">
-        {wall.isPending ? (
+        {wall.data === undefined ? (
           <Spinner size="lg" />
         ) : tiles.length === 0 ? (
           <p className="sw:text-2xl sw:text-muted" data-cy="status-wall-empty">

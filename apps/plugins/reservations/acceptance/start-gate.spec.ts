@@ -116,7 +116,10 @@ describe.each([['session' as const], ['api-token' as const]])('host start gate w
     const moduleRef = await Test.createTestingModule({
       controllers: [ResourceUsageController],
       providers: [
-        { provide: ResourceUsageService, useValue: { startSession } },
+        {
+          provide: ResourceUsageService,
+          useValue: { startSession, resolveStartRequest: async (_resourceId: number, dto: object) => dto },
+        },
         { provide: ResourceActivityVisibilityService, useValue: {} },
         { provide: HostPreStartService, useValue: hostPreStart },
         { provide: SessionEndNotifier, useValue: {} },

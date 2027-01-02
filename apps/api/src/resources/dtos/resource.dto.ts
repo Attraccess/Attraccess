@@ -2,6 +2,7 @@ import { ApiProperty } from '@nestjs/swagger';
 import {
   AutoIntroductionTarget,
   DocumentationType,
+  FailedSessionEndAction,
   ResourceType,
   SupervisionMode,
   type ResourceRecord,
@@ -33,6 +34,15 @@ export class Resource {
     default: true,
   })
   askMaintenanceCheckOnSessionEnd!: boolean;
+
+  @ApiProperty({
+    description:
+      'What happens when the second try to end a session fails too because the device does not do its part: end it and start a maintenance, end it and file a maintenance request, or keep it running. Machines only. Without the maintenance license module sessions always keep running.',
+    enum: FailedSessionEndAction,
+    enumName: 'FailedSessionEndAction',
+    default: FailedSessionEndAction.REQUEST_MAINTENANCE,
+  })
+  failedSessionEndAction!: FailedSessionEndAction;
 
   @ApiProperty({
     description: 'Seconds a health problem must last before maintainers are notified. 0 notifies immediately.',
@@ -246,6 +256,7 @@ export function toResourceDto(record: ResourceRecord, viewer: UsageSessionViewer
   const dto: Resource = {
     allowTakeOver: record.allowTakeOver,
     askMaintenanceCheckOnSessionEnd: record.askMaintenanceCheckOnSessionEnd,
+    failedSessionEndAction: record.failedSessionEndAction,
     healthNotificationGracePeriodSeconds: record.healthNotificationGracePeriodSeconds,
     maxParallelSessions: record.maxParallelSessions,
     maxSessionDurationMinutes: record.maxSessionDurationMinutes,

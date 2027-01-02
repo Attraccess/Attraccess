@@ -21,7 +21,7 @@ sequenceDiagram
 
 You need the permission **Update Resources**. The reader must already know [its network and your server](attractap/setup.md#step-1-give-the-reader-its-pin-network-and-server).
 
-1. **Scan the QR code** on the reader with your phone and sign in. Or open **Devices** > **Attractap Readers** and click **Pair** next to the reader under **Not paired**.
+1. **Scan the QR code** on the reader with your phone and sign in. Or open **Devices** > **Attractap (RFID terminal)** and click **Pair** next to the reader under **Not paired**.
 2. Enter the code from the reader if it is not filled in yet, and click **Continue**.
 3. Choose whether it is **a new reader** or takes over one you already have.
 4. Give it a name if you like, and click **Approve**.

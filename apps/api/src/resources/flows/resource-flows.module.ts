@@ -30,6 +30,11 @@ import { DevicesModule } from '../../devices/devices.module';
 import { DEVICE_FLOW_STARTER, DeviceTriggerService } from '../../devices/flow/device-trigger.service';
 import { ResourceOperatingIntervalModule } from '../operating-intervals/resource-operating-interval.module';
 import { ResourceListVisibilityModule } from '../visibility/resource-list-visibility.module';
+import { UsagePersistenceModule } from '../../database/adapters/usage/usage-persistence.module';
+import { DeviceReplacementController } from './device-replacement/device-replacement.controller';
+import { DeviceReplacementService } from './device-replacement/device-replacement.service';
+import { MqttReplacementController } from './device-replacement/mqtt-replacement.controller';
+import { MqttReplacementService } from './device-replacement/mqtt-replacement.service';
 
 @Module({
   imports: [
@@ -39,6 +44,7 @@ import { ResourceListVisibilityModule } from '../visibility/resource-list-visibi
     ResourceHealthModule,
     DevicesModule,
     ResourceOperatingIntervalModule,
+    UsagePersistenceModule,
   ],
   // The log controllers come first: their `logs` routes must be matched before the `:flowId` routes.
   controllers: [
@@ -54,6 +60,8 @@ import { ResourceListVisibilityModule } from '../visibility/resource-list-visibi
     ResourceFlowVariablesController,
     ResourceFlowScopedVariablesController,
     GlobalFlowVariablesController,
+    DeviceReplacementController,
+    MqttReplacementController,
   ],
   providers: [
     FlowLogRecorderService,
@@ -68,6 +76,8 @@ import { ResourceListVisibilityModule } from '../visibility/resource-list-visibi
     ResourceFlowVariableTriggerService,
     { provide: DEVICE_FLOW_STARTER, useExisting: ResourceFlowsExecutorService },
     DeviceTriggerService,
+    DeviceReplacementService,
+    MqttReplacementService,
   ],
   exports: [ResourceFlowsService, ResourceFlowsExecutorService, ResourceFlowVariablesService, FlowLogRecorderService],
 })

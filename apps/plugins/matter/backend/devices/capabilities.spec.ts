@@ -63,7 +63,6 @@ describe('Matter standard profiles on the device API', () => {
     expect(plug.profiles[0]).toMatchObject({
       variant: 'plug',
       support: 'supported',
-      tested: 'not_tested',
       safetyClass: 'non_safety',
       commands: [
         { id: 'on', available: true },
@@ -73,19 +72,6 @@ describe('Matter standard profiles on the device API', () => {
     });
     // A Temperature Sensor (listed first) with humidity is a temperature sensor.
     expect(sensor.profile).toBe('temperature');
-  });
-
-  it('marks a tested product on the node detail and on the state read, for the tested profile only', async () => {
-    h.fake.nodes = [
-      node('5', { vendorId: 0x1534, productId: 0x1109, endpoints: [endpoint(0, [0x0028]), endpointOf(1, SMART_PLUG)] }),
-    ];
-    hold(SMART_PLUG.reports);
-    const testedOf = (list: { key: string; tested: string }[]) =>
-      list.filter((entry) => entry.tested === 'tested_by_attraccess').map((entry) => entry.key);
-    const [, plug] = (await controller.getNode('5')).endpoints;
-    expect(plug.profiles.length).toBeGreaterThan(1);
-    expect(testedOf(plug.profiles)).toEqual(['onOff']);
-    expect(testedOf(await capabilities(1))).toEqual(['onOff']);
   });
 
   it('serves the current values under named state keys with normalized capabilities', async () => {
@@ -201,11 +187,5 @@ describe('Matter standard profiles on the device API', () => {
     expect(profiles.filter((profile) => profile.safetyClass !== 'non_safety').map((profile) => profile.key)).toEqual([
       'doorLock',
     ]);
-    // The tested products ship with the catalogue; a profile without any has an empty list.
-    expect(profiles.every((profile) => Array.isArray(profile.testedByAttraccess))).toBe(true);
-    expect(profiles.find((profile) => profile.key === 'onOff')?.testedByAttraccess).toContainEqual({
-      vendorId: 0x1534,
-      productId: 0x1109,
-    });
   });
 });

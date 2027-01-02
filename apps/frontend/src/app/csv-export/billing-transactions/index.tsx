@@ -13,7 +13,7 @@ import { CsvExportConfigContent } from '../export-config';
 import { EXPORT_QUERY_OPTIONS } from '../export-config/query-options';
 import { useFetchAllPages } from '../export-config/useFetchAllPages';
 import { FieldDefinition, metadataFields } from '../export-config/csv';
-import { useMemo } from 'react';
+import { useCallback, useMemo } from 'react';
 import { dbCurrencyToUserCurrency } from '@attraccess/shared';
 
 export function BillingTransactionsExport(props: ExporterProps) {
@@ -29,14 +29,24 @@ export function BillingTransactionsExport(props: ExporterProps) {
     undefined,
     EXPORT_QUERY_OPTIONS,
   );
-  const { data, hasNextPage } = query;
+  const { data, hasNextPage, refetch } = query;
   // Only fetch the remaining pages after the user clicked export.
   const fetchAll = useFetchAllPages(query);
   const fetchStatus = fetchAll.rowsStatus;
 
   const billingTransactions = useMemo(() => data?.pages.flatMap((page) => page.data) ?? [], [data]);
 
-  const { data: billingConfiguration, status: billingConfigurationFetchStatus } = useGetBillingConfiguration();
+  const {
+    data: billingConfiguration,
+    status: billingConfigurationFetchStatus,
+    refetch: refetchBillingConfiguration,
+  } = useGetBillingConfiguration();
+
+  // The page needs both queries, so Refresh also asks again for a configuration that failed to load.
+  const refresh = useCallback(() => {
+    void refetch();
+    if (billingConfigurationFetchStatus === 'error') void refetchBillingConfiguration();
+  }, [refetch, billingConfigurationFetchStatus, refetchBillingConfiguration]);
 
   const formatDateTimeFull = useDateTimeFormatter({ showDate: true, showTime: true, showSeconds: true });
 
@@ -48,11 +58,11 @@ export function BillingTransactionsExport(props: ExporterProps) {
     // Field keys are persisted in export templates: never rename an existing key.
     return [
       { label: t('columns.id'), key: 'id', getter: (item) => item.id.toString(), selectedByDefault: true },
-      { label: t('columns.user'), key: 'user', getter: (item) => item.user.username, selectedByDefault: true },
+      { label: t('columns.user'), key: 'user', getter: (item) => item.user?.username ?? '', selectedByDefault: true },
       {
         label: t('columns.userDisplayName'),
         key: 'userDisplayName',
-        getter: (item) => formatUserDisplayName(item.user),
+        getter: (item) => (item.user ? formatUserDisplayName(item.user) : ''),
       },
       {
         label: t('columns.createdAt'),
@@ -123,6 +133,8 @@ export function BillingTransactionsExport(props: ExporterProps) {
       exportType={CsvExportType.BILLING_TRANSACTIONS}
       queryStatus={queryStatus}
       items={billingTransactions as BillingTransactionExportRowDto[]}
+      totalCount={data?.pages.at(-1)?.total}
+      refetch={refresh}
       fields={columns}
       filename="billing-transactions.csv"
       allPagesLoaded={!hasNextPage}

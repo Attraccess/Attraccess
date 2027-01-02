@@ -11,6 +11,7 @@ export type AuthAuditType =
   | 'unverified_email_change'
   | 'password_reset_complete'
   | 'delete_account_confirm'
+  | 'link_check'
   | 'api_token'
   | 'sso_link_account'
   | 'sso_provisioning';
@@ -103,6 +104,7 @@ function formatLine(fields: AuthAuditFields): string {
   return parts.join(' ');
 }
 
+/** Control characters go too: log readers such as fail2ban treat more of them as white space than JavaScript does. */
 function sanitize(value: string): string {
-  return String(value).replace(/[\s"]+/g, '_');
+  return String(value).replace(/[\s\p{Cc}"]+/gu, '_');
 }

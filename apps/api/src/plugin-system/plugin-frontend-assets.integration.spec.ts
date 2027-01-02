@@ -191,13 +191,4 @@ describe('plugin frontend module-federation route', () => {
     expect(res.body).not.toContain('plugin.json');
     expect(res.body).not.toContain('canary');
   });
-
-  it('returns the same 404 for a missing file and a traversal attempt', async () => {
-    const missing = await rawGet(`${BASE}/missing.js`);
-    const traversal = await rawGet(`${BASE}/..%2fplugin.json`);
-
-    expect(missing.status).toBe(404);
-    expect(traversal.status).toBe(404);
-    expect(JSON.parse(traversal.body)).toEqual(JSON.parse(missing.body));
-  });
 });

@@ -43,7 +43,7 @@ flowchart TD
 - **Repairs get harder.** Installing the firmware over USB no longer works.
 - **It can go wrong.** If the power fails at the wrong moment while you secure it, the reader may be broken for good.
 
-**Not every reader can be secured.** Open its settings and the **Pairing** tab: if there is no button **Secure this reader**, this version of Attraccess can't secure it.
+**Not every reader can be secured.** Open its settings and the **Pairing** tab: if there is no button **Secure this Attractap**, this version of Attraccess can't secure it.
 
 More about the right amount of protection: [How much security do you need?](best-practices/security.md)
 
@@ -74,7 +74,7 @@ Every [paired](attractap/pairing.md) reader already talks to the server encrypte
 
 ## Set up
 
-Open **Settings** > **Reader security**. You need the permission **Manage System Settings**.
+Open **Settings** > **Attractap security**. You need the permission **Manage System Settings**.
 
 ![The keys with their status and the buttons for the recovery key](../../_media/app/en/attractap-security-keys.webp)
 
@@ -124,7 +124,7 @@ If something is missing, the button is grey and says what.
 ### Steps
 
 1. Open the settings of the reader and there the **Pairing** tab.
-2. Click **Secure this reader** and read the warning.
+2. Click **Secure this Attractap** and read the warning.
 3. Type the name of the reader and click **Run preflight**. This only checks; nothing changes yet.
 4. If all checks are fine, click **Start**.
 5. Wait for **Secured**. The page shows every step.
@@ -164,7 +164,7 @@ What changes **forever**:
 - It can no longer be flashed or set up over USB.
 - It cannot be moved to another Attraccess installation. Removing the pairing does not change that.
 
-If a reader shows **No signing key for this reader**, it gets no more updates. [Restore](#restore) the signing key.
+If a reader shows **No signing key for this Attractap**, it gets no more updates. [Restore](#restore) the signing key.
 
 You can now allow only secured readers to write cards: [Which readers may enroll and reset cards](attractap/rfid-cards.md#which-readers-may-enroll-and-reset-cards).
 

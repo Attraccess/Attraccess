@@ -15,7 +15,8 @@ export function registerResourceRetrainingServiceEvaluateFixture() {
   });
 
   beforeEach(() => {
-    service = new ResourceRetrainingService(null as never, null as never, null as never, null as never, null as never);
+    const none = null as never;
+    service = new ResourceRetrainingService(none, none, none, none, none, none, none);
   });
   return {
     get service() {

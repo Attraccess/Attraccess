@@ -14,7 +14,6 @@ import {
   ResourceSettingsDto,
   UpdatedResourceSettingsDto,
 } from './dto.response';
-import { validated } from './pipes';
 import { ApiReservationErrors, principalOf } from './support';
 
 const RESOURCE_ID = { name: 'resourceId', type: Number } as const;
@@ -87,7 +86,7 @@ export class ReservationSettingsController {
   @ApiReservationErrors({ badRequest: true, forbidden: true, notFound: true, conflict: ['FUTURE_BOOKINGS_EXIST'] })
   async updateSettings(
     @Param('resourceId', ParseIntPipe) resourceId: number,
-    @Body(validated(UpdateResourceSettingsBody)) body: UpdateResourceSettingsBody,
+    @Body() body: UpdateResourceSettingsBody,
     @Req() request: AuthenticatedRequest,
   ): Promise<UpdatedResourceSettingsDto> {
     const result = await this.admin.update(principalOf(request), resourceId, body as never);

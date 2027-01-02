@@ -11,12 +11,15 @@ const state = vi.hoisted(() => ({
     id: 1,
     name: 'Heartbeats',
     creditsPerUnit: 0,
-    lifetimeValue: '110',
+    lifetimeValue: '110' as string | null,
     latestObservedAt: null,
     session: { sessionId: 'retained' as string | null, meterName: 'Heartbeats', latestValue: '10' as string | null },
   },
 }));
 
+vi.mock('../../../../components/licenseRefusal/useModuleLicense', () => ({
+  useModuleLicense: () => ({ status: 'licensed', refusal: null }),
+}));
 vi.mock('../../../../hooks/useAuth', () => ({
   useAuth: () => ({ hasPermission: (permission: string) => state.permissions.has(permission) }),
 }));
@@ -44,6 +47,7 @@ describe('meter permissions', () => {
   beforeEach(() => {
     state.permissions = new Set();
     state.meter.name = 'Heartbeats';
+    state.meter.lifetimeValue = '110';
     state.meter.session = { sessionId: 'retained', meterName: 'Heartbeats', latestValue: '10' };
   });
 
@@ -54,6 +58,14 @@ describe('meter permissions', () => {
     expect(screen.getByText('10')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /^Actions for/ })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: en.create })).not.toBeInTheDocument();
+  });
+
+  it('leaves out the lifetime entry when the viewer may not see the total', () => {
+    state.meter.lifetimeValue = null;
+    render(<MetersCard resourceId={7} />);
+    expect(screen.getByText('Heartbeats')).toBeInTheDocument();
+    expect(screen.queryByText(en.lifetime)).not.toBeInTheDocument();
+    expect(document.body.textContent).not.toMatch(/null|NaN/);
   });
 
   it('allows resource editors to create and rename meters without needing billing permission', () => {

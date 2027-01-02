@@ -1,9 +1,10 @@
 import { useDeviceForm } from '../DeviceFormContext';
 import { MaybeSuggestingTextInput } from '../fields/MaybeSuggestingTextInput';
 import { TextInput } from '../fields/TextInput';
-import type { DraftState } from '../model/draft';
+import type { DraftAction, DraftState } from '../model/draft';
 import { renamed } from '../model/renamed';
 import { replaced, without } from '../model/replaced';
+import { actionsSetting } from '../model/setStates';
 import { StateTrial } from '../trials/StateTrial';
 import { useFormTranslations } from '../useFormTranslations';
 import type { StateParts } from './itemParts';
@@ -16,16 +17,20 @@ interface StateCardProps<Source> {
   index: number;
   state: DraftState<Source>;
   siblings: readonly DraftState<Source>[];
+  /** Of the same device; they may set the state. */
+  actions: readonly DraftAction<unknown>[];
   onChange: (change: (states: DraftState<Source>[]) => DraftState<Source>[]) => void;
   parts: StateParts<Source>;
 }
 
-export function StateCard<Source>({ index, state, siblings, onChange, parts }: Readonly<StateCardProps<Source>>) {
+export function StateCard<Source>(props: Readonly<StateCardProps<Source>>) {
+  const { index, state, siblings, actions, onChange, parts } = props;
   const { t } = useFormTranslations();
   const { clearIssues } = useDeviceForm();
   const { SourceFields } = parts;
   const path = `states.${index}`;
   const title = state.name || t('unnamed');
+  const setters = actionsSetting(state.uid, actions).map(({ name, key }) => name || key);
   const set = (patch: Partial<DraftState<Source>>) => onChange((all) => replaced(all, { ...state, ...patch }));
 
   return (
@@ -38,6 +43,7 @@ export function StateCard<Source>({ index, state, siblings, onChange, parts }: R
           label={t('states.remove', { name: title })}
           title={t('states.removeTitle', { name: title })}
           isSaved={state.isSaved}
+          note={setters.length > 0 ? t('states.setBy', { actions: setters.join(', ') }) : undefined}
           uses={{ state: state.key }}
           onRemove={() => {
             clearIssues();

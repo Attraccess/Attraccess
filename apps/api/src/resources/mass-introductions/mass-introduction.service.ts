@@ -136,9 +136,8 @@ export class MassIntroductionService {
   ): Promise<MassIntroductionSessionDto> {
     // One session per introducer and target: starting again replaces the old QR code — but only once
     // the replacement works, so a start that fails (offline or busy reader) keeps the running one.
-    const replaced = await this.store.findForIntroducer(user.id, target);
     // A session holding the requested reader has to let go of it first, or arming would find it busy.
-    for (const existing of replaced) {
+    for (const existing of await this.store.findForIntroducer(user.id, target)) {
       if (existing.reader?.state === MassIntroductionReaderState.ACTIVE && existing.reader.id === dto.readerId) {
         await this.end(existing.id, MassIntroductionEndReason.CANCELLED);
       }
@@ -163,24 +162,18 @@ export class MassIntroductionService {
       createdAt: now,
       expiresAt: now + MassIntroductionService.TTL_MS,
     };
-    await this.store.create(session);
+    const sequence = await this.store.create(session);
     await this.cluster.deadlines.schedule(EXPIRY_QUEUE, session.id, session.expiresAt);
 
     if (dto.readerId != null) {
       await this.attachReader(session, user, dto.readerId, atReader);
     }
 
-    // Looked up again: a start running at the same time (another tab, another instance) may have created one since.
-    // Of those, each start ends only the older ones, so of two concurrent starts exactly one stays.
-    const known = new Set(replaced.map((existing) => existing.id));
-    const concurrent = (await this.store.findForIntroducer(user.id, target)).filter(
-      (other) =>
-        !known.has(other.id) &&
-        other.id !== session.id &&
-        (other.createdAt < session.createdAt || (other.createdAt === session.createdAt && other.id < session.id)),
-    );
-    for (const existing of [...replaced, ...concurrent]) {
-      await this.end(existing.id, MassIntroductionEndReason.CANCELLED);
+    // Looked up only now: starts may run at the same time (another tab, another instance). Each successful start ends
+    // the sessions the store numbered before its own, all of which it can see, so exactly the last one stays. Clocks
+    // must not decide this: they differ between instances and say nothing about which session became visible first.
+    for (const other of await this.store.findForIntroducer(user.id, target)) {
+      if ((other.sequence ?? 0) < sequence) await this.end(other.id, MassIntroductionEndReason.CANCELLED);
     }
 
     this.logger.log(

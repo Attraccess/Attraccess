@@ -1,3 +1,5 @@
+import { shellQuote } from '../ssh/quote';
+
 /** No external commands after the transition: inspect this shell, then test access without opening registers. */
 export function wagoPrivilegeVerificationShell(): string {
   return `set -efu
@@ -27,7 +29,7 @@ fi`;
 }
 
 export function wagoPrivilegeProbeShell(): string {
-  const verification = `'${wagoPrivilegeVerificationShell().replaceAll("'", "'\\''")}'`;
+  const verification = shellQuote(wagoPrivilegeVerificationShell());
   // A function scopes transition argv without replacing the caller's pending mount arguments.
   return `wago_probe_privileges() {
 hardware=permission-tool-unavailable

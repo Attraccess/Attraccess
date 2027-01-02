@@ -2,7 +2,7 @@ import { SessionNotesModal, SessionModalMode } from '../SessionNotesModal/index'
 import { InsufficientBalanceModal } from './insufficientBalanceModal/index';
 import { SupervisedStartModal } from '../SupervisedStartModal/index';
 import { useStartReadiness } from '../../hooks/useStartReadiness';
-import { useCallback, useState } from 'react';
+import { useCallback, useContext, useState } from 'react';
 import {
   StartUsageSessionDto,
   useUnlockDoor,
@@ -17,7 +17,11 @@ import {
   ResourceType,
   SupervisionMode,
 } from '@attraccess/react-query-client';
-import { useStartSessionWithConfirmation } from '../../hooks/useStartSessionWithConfirmation';
+import { isFormsMissingError, useStartSessionWithConfirmation } from '../../hooks/useStartSessionWithConfirmation';
+import { useSessionFlow } from '../../hooks/useSessionFlow';
+import { LinkStartContext } from '../../hooks/LinkStartContext';
+import { useSessionNotes } from '../SessionNotesModal/useSessionNotes';
+import { useDeviceFailureText } from '../../deviceFailure/useDeviceFailureText';
 import { useSessionDurationEstimate } from '../../hooks/useSessionDurationEstimate';
 import { ResourceFormAction } from '../../../../forms/types';
 import { useResourceFormsSubmission } from '../../../forms/hooks/useResourceFormsSubmission';
@@ -37,7 +41,10 @@ export interface StartSessionFlowOptions {
   requiresSupervision?: boolean;
   /** Runs after a start (or door action) succeeded, besides the cache refresh and the success toast. */
   onStarted?: () => void;
-  /** Runs when the server refused a start or door action (not a plugin confirmation), so a list can show what changed. */
+  /**
+   * Runs when the server refused a start or door action (not a plugin confirmation), or when the forms of a start could
+   * not be loaded, so a list can show what changed.
+   */
   onStartFailed?: () => void;
   /** Ask the start readiness every 15 s. The dashboard turns it off: the server checks every start. Default: on. */
   pollReadiness?: boolean;
@@ -74,8 +81,12 @@ export function useStartSessionFlow(resourceId: number, options: Readonly<StartS
   const isNotReady = readiness?.ready === false;
   const toast = useToastMessage();
   const refreshNetworkRestriction = useRefreshNetworkRestrictionOnError();
+  const { describeError } = useDeviceFailureText();
 
   const [isNotesModalOpen, setIsNotesModalOpen] = useState(false);
+  const { notes, setNotes, clearNotes } = useSessionNotes(String(resourceId));
+  const isLinkStarting = useContext(LinkStartContext);
+  const { run, isBusy } = useSessionFlow<'start'>(isLinkStarting);
   const [isInsufficientBalance, setIsInsufficientBalance] = useState(false);
   const [supervisedRequestBody, setSupervisedRequestBody] = useState<StartUsageSessionDto | null>(null);
 
@@ -126,10 +137,11 @@ export function useStartSessionFlow(resourceId: number, options: Readonly<StartS
   }, [resourceId, t, queryClient, toast, resource, onStarted]);
 
   const onStartError = useCallback(
-    (error: ApiError) => {
+    (error: ApiError, { isAnsweredByForms = false } = {}) => {
       refreshNetworkRestriction(error);
       onStartFailed?.();
-      if (!resource) {
+      // The forms the server asks for follow; a failure to load them is reported then.
+      if (!resource || isAnsweredByForms) {
         return;
       }
 
@@ -144,6 +156,12 @@ export function useStartSessionFlow(resourceId: number, options: Readonly<StartS
         setIsInsufficientBalance(true);
       }
 
+      const deviceFailure = describeError(error, resource.type === ResourceType.DOOR ? 'door' : 'start');
+      if (deviceFailure) {
+        toast.error(deviceFailure);
+        return;
+      }
+
       toast.apiError({
         error,
         t,
@@ -151,19 +169,26 @@ export function useStartSessionFlow(resourceId: number, options: Readonly<StartS
         baseTranslationKey: 'api',
       });
     },
-    [t, toast, resource, tExists, refreshNetworkRestriction, onStartFailed],
+    [describeError, t, toast, resource, tExists, refreshNetworkRestriction, onStartFailed],
   );
 
-  const { requestForms, modal: formsModal, clearFormsDraft } = useResourceFormsSubmission(resourceId);
+  const {
+    requestForms,
+    modal: formsModal,
+    clearFormsDraft,
+  } = useResourceFormsSubmission(resourceId, { onLoadFailed: onStartFailed });
   const { ask: askDuration, dialog: durationDialog } = useSessionDurationEstimate(resourceId);
   const notifyStartSuccess = onStartSuccessBase;
   const onStartSuccess = useCallback(() => {
     clearFormsDraft();
+    clearNotes();
     notifyStartSuccess();
-  }, [clearFormsDraft, notifyStartSuccess]);
+  }, [clearFormsDraft, clearNotes, notifyStartSuccess]);
   const startSession = useStartSessionWithConfirmation(resourceId, {
     onSuccess: onStartSuccess,
-    onError: (error) => onStartError(error),
+    // A start with its own error handler retries with the forms the server asks for.
+    onError: (error, _body, hasCallError) =>
+      onStartError(error, { isAnsweredByForms: hasCallError && isFormsMissingError(error) }),
   });
   const {
     start: startSessionWithConfirmation,
@@ -201,23 +226,6 @@ export function useStartSessionFlow(resourceId: number, options: Readonly<StartS
 
   const [selectedProjectId, setSelectedProjectId] = useState<number | undefined>(undefined);
 
-  const isFormsMissingError = useCallback((error: unknown) => {
-    if (!(error instanceof ApiError)) {
-      return false;
-    }
-
-    if (error.status !== 400) {
-      return false;
-    }
-
-    const rawMessage = (error.body as { message?: string | string[] })?.message ?? error.message;
-    const message = Array.isArray(rawMessage) ? rawMessage.join(' ') : rawMessage;
-
-    return (
-      typeof message === 'string' && message.toLowerCase().includes('form') && message.toLowerCase().includes('submit')
-    );
-  }, []);
-
   const gatherFormSubmissions = useCallback(
     async (action: ResourceFormAction): Promise<FormSubmissionRequestDto[] | null> => {
       try {
@@ -233,7 +241,7 @@ export function useStartSessionFlow(resourceId: number, options: Readonly<StartS
   );
 
   const submitStartSessionWithRetry = useCallback(
-    (action: ResourceFormAction, requestBody: StartUsageSessionDto) => {
+    (action: ResourceFormAction, requestBody: StartUsageSessionDto) =>
       startSessionWithConfirmation(requestBody, async (error) => {
         if (!isFormsMissingError(error)) {
           return;
@@ -244,51 +252,43 @@ export function useStartSessionFlow(resourceId: number, options: Readonly<StartS
           return;
         }
 
-        startSessionWithConfirmation({ ...requestBody, formSubmissions: retrySubmissions });
-      });
-    },
-    [gatherFormSubmissions, isFormsMissingError, startSessionWithConfirmation],
+        await startSessionWithConfirmation({ ...requestBody, formSubmissions: retrySubmissions });
+      }),
+    [gatherFormSubmissions, startSessionWithConfirmation],
   );
 
   const handleStartSession = useCallback(
-    async (opts?: StartUsageSessionDto) => {
-      const action: ResourceFormAction = opts?.forceTakeOver ? 'takeover' : 'start';
-      // The estimate comes first and stays in the request body, so every retry (forms, plugin confirmation) sends it.
-      const estimate = await askDuration();
-      if (estimate === null) {
-        return;
-      }
-      const formSubmissions = await gatherFormSubmissions(action);
-      if (formSubmissions === null) {
-        return;
-      }
+    (opts?: StartUsageSessionDto) =>
+      run('start', async () => {
+        const action: ResourceFormAction = opts?.forceTakeOver ? 'takeover' : 'start';
+        // The estimate comes first and stays in the request body, so every retry (forms, plugin confirmation) sends it.
+        const estimate = await askDuration();
+        if (estimate === null) {
+          return;
+        }
+        const formSubmissions = await gatherFormSubmissions(action);
+        if (formSubmissions === null) {
+          return;
+        }
 
-      const requestBody: StartUsageSessionDto = {
-        ...(opts ?? {}),
-        projectId: selectedProjectId,
-        formSubmissions,
-        ...(estimate === undefined ? {} : { estimatedDurationMinutes: estimate }),
-      };
+        const requestBody: StartUsageSessionDto = {
+          ...(opts ?? {}),
+          projectId: selectedProjectId,
+          formSubmissions,
+          ...(estimate === undefined ? {} : { estimatedDurationMinutes: estimate }),
+        };
 
-      // Not introduced but supervision is allowed: defer to supervisor approval
-      // instead of starting directly. The user-facing start flow is unchanged.
-      if (needsSupervisor) {
-        setIsNotesModalOpen(false);
-        setSupervisedRequestBody(requestBody);
-        return;
-      }
+        // Not introduced but supervision is allowed: defer to supervisor approval
+        // instead of starting directly. The user-facing start flow is unchanged.
+        if (needsSupervisor) {
+          setIsNotesModalOpen(false);
+          setSupervisedRequestBody(requestBody);
+          return;
+        }
 
-      submitStartSessionWithRetry(action, requestBody);
-    },
-    [
-      askDuration,
-      gatherFormSubmissions,
-      needsSupervisor,
-      selectedProjectId,
-      submitStartSessionWithRetry,
-      setIsNotesModalOpen,
-      setSupervisedRequestBody,
-    ],
+        await submitStartSessionWithRetry(action, requestBody);
+      }),
+    [run, askDuration, gatherFormSubmissions, needsSupervisor, selectedProjectId, submitStartSessionWithRetry],
   );
 
   const handleOpenStartSessionModal = () => {
@@ -312,6 +312,9 @@ export function useStartSessionFlow(resourceId: number, options: Readonly<StartS
     [openDoorMutate, resourceId],
   );
 
+  // From the press on: what the start asks first has to load too.
+  const isStarting = isBusy || startUsageSessionIsPending;
+
   const dialogs = (
     <>
       <SessionNotesModal
@@ -319,7 +322,9 @@ export function useStartSessionFlow(resourceId: number, options: Readonly<StartS
         onClose={() => setIsNotesModalOpen(false)}
         onConfirm={(notes) => void handleStartSession({ notes, forceTakeOver: false })}
         mode={SessionModalMode.START}
-        isSubmitting={startUsageSessionIsPending}
+        isSubmitting={isStarting}
+        notes={notes}
+        onNotesChange={setNotes}
       />
 
       <InsufficientBalanceModal
@@ -356,7 +361,7 @@ export function useStartSessionFlow(resourceId: number, options: Readonly<StartS
     /** Starts right away (after the estimate and forms, where the resource asks for them). */
     start: () => void handleStartSession(),
     startWithNotes: handleOpenStartSessionModal,
-    isStarting: startUsageSessionIsPending,
+    isStarting,
     door: {
       lock: handleLockDoor,
       unlock: handleUnlockDoor,

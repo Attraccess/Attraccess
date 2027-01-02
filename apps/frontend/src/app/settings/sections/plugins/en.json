@@ -19,6 +19,10 @@
       "tooltip": "Not on Attraccess's approved package-source allowlist. Review the source and requested permissions before installing."
     }
   },
+  "installedFromFile": {
+    "label": "Installed from file",
+    "tooltip": "Attraccess cannot check where this plugin comes from. Only install files from a source you trust."
+  },
   "marketplace": {
     "title": "Plugin marketplace",
     "description": "Find compatible plugins from configured package registries.",
@@ -129,8 +133,14 @@
     "retryError": "Could not retry the plugin.",
     "refused": "Refused",
     "refusedTitle": "Attraccess refused {{pluginName}}",
-    "refusedDescription": "This plugin is not compatible with this Attraccess version (for example it was built for an older plugin SDK) and is never loaded, so it cannot be retried. Install a compatible version or remove it; removing keeps its stored data. The server reported:",
-    "remove": "Remove plugin"
+    "refusedDescription": "This plugin is damaged or not compatible with this Attraccess version (for example built for an older plugin SDK). It is never loaded, so it cannot be retried. Install a working, compatible version or remove it; removing keeps its stored data. The server reported:",
+    "remove": "Remove plugin",
+    "moduleOff": "Switched off",
+    "moduleOffModules": {
+      "one": "License module switched off in the settings: {{modules}}",
+      "many": "License modules switched off in the settings: {{modules}}"
+    },
+    "moduleOffTooltip": "Not loaded: its module is switched off. Switch it on under Settings > License; the server restarts and loads it."
   },
   "noPermissions": "None requested",
   "updatePolicy": {
@@ -304,9 +314,18 @@
   },
   "pluginData": {
     "summary": "{{tables}}, {{readers}}, {{bleEndpoints}}",
-    "tableCount": { "one": "1 table", "many": "{{count}} tables" },
-    "readerCount": { "one": "1 reader", "many": "{{count}} readers" },
-    "bleEndpointCount": { "one": "1 BLE endpoint", "many": "{{count}} BLE endpoints" },
+    "tableCount": {
+      "one": "1 table",
+      "many": "{{count}} tables"
+    },
+    "readerCount": {
+      "one": "1 reader",
+      "many": "{{count}} readers"
+    },
+    "bleEndpointCount": {
+      "one": "1 BLE endpoint",
+      "many": "{{count}} BLE endpoints"
+    },
     "protected": "Protected data",
     "protectedDescription": "{{pluginName}} protects its data:",
     "confirmLabel": "Type {{pluginName}} to confirm",

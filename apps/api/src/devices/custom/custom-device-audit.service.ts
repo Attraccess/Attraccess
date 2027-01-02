@@ -1,7 +1,7 @@
 import type { CustomDeviceProviderKey } from '@attraccess/application-models';
 import type { DeviceActionOutcome } from '@attraccess/plugins-backend-sdk';
 import { Inject, Injectable } from '@nestjs/common';
-import { cutText } from './cut-text';
+import { auditedLine } from '../audited-line';
 import { auditSubjectKeyId } from '../../audit/policies/administration';
 import { AUDIT_RECORDER, type AuditActor, type AuditRecorder } from '../../audit/recorder/audit-event';
 
@@ -24,13 +24,6 @@ export interface SavedDevice {
   parts: { connections: number; states: number; events: number; actions: number };
 }
 
-/** The audit log takes one line of at most 256 characters. */
-const line = (text: string): string => {
-  // eslint-disable-next-line no-control-regex
-  const plain = text.replace(/[\x00-\x1f]+/g, ' ');
-  return plain.length <= 256 ? plain : `${cutText(plain, 253)}...`;
-};
-
 /** What administrators do with HTTP and MQTT devices, for the audit log. */
 @Injectable()
 export class CustomDeviceAuditService {
@@ -49,7 +42,7 @@ export class CustomDeviceAuditService {
       details: {
         deviceId: id,
         deviceKind: kind,
-        deviceName: line(name),
+        deviceName: auditedLine(name),
         connections: parts.connections,
         states: parts.states,
         events: parts.events,
@@ -69,9 +62,9 @@ export class CustomDeviceAuditService {
       details: {
         ...(deviceId === null ? {} : { deviceId }),
         deviceKind: kind,
-        deviceName: line(deviceName),
-        actionName: line(actionName),
-        target: line(target),
+        deviceName: auditedLine(deviceName),
+        actionName: auditedLine(actionName),
+        target: auditedLine(target),
         actionOutcome: outcome,
       },
     });

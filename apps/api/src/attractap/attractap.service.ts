@@ -41,7 +41,8 @@ import { Semaphore } from 'async-mutex';
 
 import { ReaderDeletedEvent, ReaderUpdatedEvent } from './events';
 
-import { ATTRACTAP_CARD_STORE, type AttractapCardStore } from './card-store.port';
+import { ATTRACTAP_CARD_STORE, type AttractapCardStore, CardOwnerDeletedError } from './card-store.port';
+import { CARD_WRITE_START_ERRORS } from './websockets/handlers/card/card-write-errors';
 
 import { ATTRACTAP_CRASH_REPORT_STORE, type AttractapCrashReportStore } from './crash-report-store.port';
 
@@ -468,7 +469,7 @@ export class AttractapService {
 
   /**
    * Stores the card and notifies its owner. Throws `CardAlreadyEnrolledError` (nothing stored, nobody notified) when
-   * another record holds the UID in any letter case.
+   * another record holds the UID in any letter case, and `CardOwnerDeletedError` when the owner was deleted meanwhile.
    */
   public async createNFCCard(
     user: AttractapCardOwner,
@@ -500,7 +501,12 @@ export class AttractapService {
    * @returns The activated RFID card
    */
   public async activateNFCCard(id: number): Promise<AttractapNfcCard> {
-    const card = await this.cardStore.activateExclusively(id);
+    const card = await this.cardStore.activateExclusively(id).catch((error: unknown) => {
+      if (error instanceof CardOwnerDeletedError) {
+        throw new BadRequestException(CARD_WRITE_START_ERRORS.CARD_OWNER_DELETED);
+      }
+      throw error;
+    });
     this.notifyNfcCardChange(card, 'activated');
     return card;
   }
@@ -523,17 +529,6 @@ export class AttractapService {
     const deleted = await this.cardStore.delete(id);
     this.notifyNfcCardChange(card, 'deleted');
     return deleted;
-  }
-
-  public async updateNFCCardLastSeen(uid: string): Promise<null | true> {
-    const card = await this.getNFCCardByUID(uid);
-
-    if (!card) {
-      return null;
-    }
-
-    await this.cardStore.recordSeen(card.id, new Date());
-    return true;
   }
 
   /**

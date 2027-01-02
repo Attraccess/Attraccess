@@ -15,10 +15,11 @@ import {
   type DeviceValue,
 } from '@attraccess/plugins-backend-sdk';
 import { ApiProperty, ApiPropertyOptional, type ApiPropertyOptions } from '@nestjs/swagger';
+import { DevicePictureDto } from '../pictures/device-picture.dto';
 
 const VALUE: ApiPropertyOptions = { oneOf: [{ type: 'number' }, { type: 'boolean' }, { type: 'string' }] };
 const ARGUMENT_TYPES = ['text', 'number', 'boolean', 'choice', 'color', 'duration'] as const;
-const STATE_TYPES = ['boolean', 'number', 'enum', 'text', 'datetime'] as const;
+export const STATE_TYPES = ['boolean', 'number', 'enum', 'text', 'datetime'] as const;
 
 export class DeviceTextDto implements DeviceText {
   @ApiProperty()
@@ -95,7 +96,7 @@ export class DeviceOptionDto implements DeviceOption {
   name!: DeviceText;
 }
 
-export class DeviceStateDto implements DeviceState {
+export class DeviceStateDto implements Omit<DeviceState, 'mqtt'> {
   @ApiProperty()
   key!: string;
 
@@ -202,7 +203,7 @@ export class DeviceActionGuardDto {
   text!: DeviceText;
 }
 
-export class DeviceActionDto implements Omit<DeviceAction, 'arguments'> {
+export class DeviceActionDto implements Omit<DeviceAction, 'arguments' | 'mqtt'> {
   @ApiProperty()
   key!: string;
 
@@ -286,6 +287,12 @@ export class DeviceSummaryDto {
   @ApiProperty({ description: 'The ID while the device is missing' })
   name!: string;
 
+  @ApiPropertyOptional({
+    type: DeviceTextDto,
+    description: 'What the device is, such as "iPad", if its provider says so',
+  })
+  kind?: DeviceText;
+
   @ApiProperty({ type: DeviceHealthDto })
   health!: DeviceHealth;
 
@@ -297,4 +304,10 @@ export class DeviceSummaryDto {
 
   @ApiProperty({ type: DeviceAttentionDto, isArray: true })
   attention!: readonly DeviceAttention[];
+
+  @ApiProperty({ type: String, isArray: true, description: 'Codes of the provider, for its own parts of the page' })
+  features!: readonly string[];
+
+  @ApiProperty({ type: DevicePictureDto })
+  picture!: DevicePictureDto;
 }

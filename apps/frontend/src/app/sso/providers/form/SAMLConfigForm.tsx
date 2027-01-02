@@ -1,5 +1,6 @@
 import { Description, Input, InputGroup, Label, TextArea, TextField, Tooltip, TooltipContent } from '@heroui/react';
 import { Eye, EyeOff } from 'lucide-react';
+import { useId } from 'react';
 import { RoleMappingsSection } from './RoleMappingsSection';
 import { SSOProviderFormApi } from '../useSSOProviderForm';
 import { Button, LabeledSwitch, StringListField, useTranslations } from '@attraccess/plugins-frontend-ui';
@@ -20,6 +21,7 @@ export interface SAMLConfigFormProps {
 
 export function SAMLConfigForm({ form }: SAMLConfigFormProps) {
   const { t } = useTranslations({ en, de });
+  const signRequestHintId = useId();
   const {
     formValues,
     setSaml,
@@ -36,6 +38,8 @@ export function SAMLConfigForm({ form }: SAMLConfigFormProps) {
     roles,
     isLoadingRoles,
   } = form;
+  // Single Logout only works with signed messages, so a logout URL also turns signing on.
+  const isSigningImplied = !!formValues.samlConfiguration?.logoutURL?.trim();
 
   return (
     <>
@@ -44,7 +48,7 @@ export function SAMLConfigForm({ form }: SAMLConfigFormProps) {
           {t('sections.samlIdentityProvider')}
         </h3>
         <TextField
-          isRequired={!!formValues.samlConfiguration?.logoutURL}
+          isRequired={isSigningImplied}
           value={formValues.samlConfiguration?.idpIssuer ?? ''}
           onChange={(v) => setSaml('idpIssuer', v)}
         >
@@ -209,17 +213,28 @@ export function SAMLConfigForm({ form }: SAMLConfigFormProps) {
           </p>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <LabeledSwitch
-            isSelected={formValues.samlConfiguration?.signRequest ?? false}
-            onChange={(value) => handleSamlToggleChange('signRequest', value)}
-            data-cy="sso-provider-form-saml-sign-request-switch"
-          >
-            {t('signRequest')}
-          </LabeledSwitch>
+        <div className="grid grid-cols-1 md:grid-cols-2 items-start gap-4">
+          <div className="flex flex-col gap-1">
+            <LabeledSwitch
+              isSelected={isSigningImplied || (formValues.samlConfiguration?.signRequest ?? false)}
+              isDisabled={isSigningImplied}
+              onChange={(value) => handleSamlToggleChange('signRequest', value)}
+              aria-describedby={isSigningImplied ? signRequestHintId : undefined}
+              contentClassName="items-start"
+              data-cy="sso-provider-form-saml-sign-request-switch"
+            >
+              {t('signRequest')}
+            </LabeledSwitch>
+            {isSigningImplied && (
+              <p id={signRequestHintId} className="text-xs text-default-500">
+                {t('signRequestImplied')}
+              </p>
+            )}
+          </div>
           <LabeledSwitch
             isSelected={formValues.samlConfiguration?.wantAssertionsSigned ?? false}
             onChange={(value) => handleSamlToggleChange('wantAssertionsSigned', value)}
+            contentClassName="items-start"
             data-cy="sso-provider-form-saml-assertions-signed-switch"
           >
             {t('wantAssertionsSigned')}
@@ -227,6 +242,7 @@ export function SAMLConfigForm({ form }: SAMLConfigFormProps) {
           <LabeledSwitch
             isSelected={formValues.samlConfiguration?.wantAuthnResponseSigned ?? true}
             onChange={(value) => handleSamlToggleChange('wantAuthnResponseSigned', value)}
+            contentClassName="items-start"
             data-cy="sso-provider-form-saml-response-signed-switch"
           >
             {t('wantAuthnResponseSigned')}
@@ -234,6 +250,7 @@ export function SAMLConfigForm({ form }: SAMLConfigFormProps) {
           <LabeledSwitch
             isSelected={formValues.samlConfiguration?.forceAuthn ?? false}
             onChange={(value) => handleSamlToggleChange('forceAuthn', value)}
+            contentClassName="items-start"
             data-cy="sso-provider-form-saml-force-authn-switch"
           >
             {t('forceAuthn')}

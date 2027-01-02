@@ -18,7 +18,7 @@ import { SettingsSection } from '../../components/SettingsSection';
 import { BackupHint, KeyActions, KeyStatus, type KeyDialog } from './KeyOverview';
 import { KeyFileDialog } from './KeyFileDialog';
 import { PassphraseDialog } from './PassphraseDialog';
-import { useSingleFlight } from './useSingleFlight';
+import { useSingleFlight } from '../../../../hooks/useSingleFlight';
 import de from './de.json';
 import en from './en.json';
 

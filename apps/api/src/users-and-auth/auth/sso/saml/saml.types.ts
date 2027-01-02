@@ -37,5 +37,7 @@ export interface SSOSamlRequestOptions {
 }
 
 export type SSOSamlRequest = Request & {
+  /** The verified sign-in cookie of a callback, null when it had none; set before anything can refuse the callback. */
+  answeredLogin?: SamlLoginState | null;
   ssoSamlOptions?: SSOSamlRequestOptions;
 };

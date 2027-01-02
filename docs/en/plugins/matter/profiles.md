@@ -56,7 +56,7 @@ Devices behind a **bridge** (a box that connects other devices to Matter) appear
 
 ## Commands
 
-A command counts as done when the device **reports** the new state, not when it merely accepts it. Attraccess never repeats a command by itself.
+A command counts as done when the device **reports** the new state, not when it merely accepts it. Attraccess never repeats a command by itself, with one exception: [after an interruption](devices/overview.md#after-an-interruption) it restores what flows set last, such as on, off or a brightness, but never opens or unlocks anything.
 
 A command is greyed out if
 

@@ -3,6 +3,8 @@ import { APP_INTERCEPTOR } from '@nestjs/core';
 import { MetricsPersistenceModule } from '../database/adapters/metrics/metrics-persistence.module';
 import { MetricsService } from './metrics.service';
 import { MetricsController } from './metrics.controller';
+import { MaintenanceOverdueMetricsCollector } from './maintenance-overdue-metrics.collector';
+import { AttractapModuleMetricsCollector } from './attractap-module-metrics.collector';
 import { ResetReportMetricsCollector } from './reset-report-metrics.collector';
 import { MetricsGuard } from './metrics.guard';
 import { SettingsModule } from '../settings/settings.module';
@@ -75,6 +77,8 @@ const definitionProviders = [
   providers: [
     MetricsService,
     ResetReportMetricsCollector,
+    MaintenanceOverdueMetricsCollector,
+    AttractapModuleMetricsCollector,
     MetricsGuard,
     MetricsToggleService,
     CronTimer,

@@ -41,7 +41,6 @@ const describeWith = (devices: ResourceDeviceDto[]) =>
     t: t as never,
     tShared: ((key: string) => key) as never,
     language: 'en',
-    openableLink: (link) => (link === '/secret' ? null : link),
   });
 const down = { health: { state: 'unreachable', reason: 'timeout', since: null } };
 
@@ -55,6 +54,13 @@ describe('the Devices tile', () => {
   it('counts many devices and does not claim what nobody knows', () => {
     const state = describeWith([1, 2, 3, 4].map((id) => device({ id, health: { state: 'unknown' } })));
     expect(state.summary).toEqual({ value: 'someUnknown', hint: 'count {"count":4}' });
+  });
+
+  it('does not call an iPad reachable while its app is closed, but does not report a problem either', () => {
+    const closed = { state: 'sleeping', reason: 'ipad_app_closed', since: null };
+    const state = describeWith([device(), device({ id: 'b', name: 'iPad', health: closed })]);
+    expect(state.summary).toEqual({ value: 'appClosed {"count":1,"total":2}', hint: 'Plug, iPad' });
+    expect(state.attention).toEqual([]);
   });
 
   it('reports a device that cannot be reached, less loudly when only switched-off flows use it', () => {
@@ -85,13 +91,13 @@ describe('the Devices tile', () => {
     ]);
   });
 
-  it('passes on what the device reports, with a link only where the user may go', () => {
+  it('passes on what the device reports, with its link or the page of the device', () => {
     const text = { en: 'Battery low', de: 'Batterie schwach' };
     const state = describeWith([
       device({
         attention: [
           { key: 'a', severity: 'warning', text, link: '/shelly' },
-          { key: 'b', severity: 'info', text, link: '/secret' },
+          { key: 'b', severity: 'info', text, link: null },
         ],
       }),
     ]);

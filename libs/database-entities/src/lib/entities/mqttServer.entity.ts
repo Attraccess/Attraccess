@@ -1,6 +1,13 @@
 import { Entity, PrimaryGeneratedColumn, Column, CreateDateColumn, UpdateDateColumn } from 'typeorm';
 import { ApiProperty } from '@nestjs/swagger';
 import { Exclude } from 'class-transformer';
+import {
+  MQTT_CLIENT_ID_MODES,
+  MQTT_CLIENT_ID_NAME_POSITIONS,
+  type MqttClientIdMode,
+  type MqttClientIdNamePosition,
+  type MqttServerClientId,
+} from '@attraccess/application-models';
 
 @Entity()
 export class MqttServer {
@@ -49,6 +56,26 @@ export class MqttServer {
   })
   @Exclude()
   password!: string | null;
+
+  @Column({ type: 'text', default: 'automatic' })
+  @ApiProperty({
+    description: 'How the client ID of a connection is chosen',
+    enum: MQTT_CLIENT_ID_MODES,
+    example: 'automatic',
+  })
+  clientIdMode!: MqttClientIdMode;
+
+  @Column({ type: 'text', default: 'after' })
+  @ApiProperty({
+    description: "Where the API server's name goes in mode with_server_name",
+    enum: MQTT_CLIENT_ID_NAME_POSITIONS,
+    example: 'after',
+  })
+  clientIdNamePosition!: MqttClientIdNamePosition;
+
+  @Column({ type: 'jsonb', default: [] })
+  @ApiProperty({ description: 'The client ID of each API server in mode per_server', type: 'array', items: {} })
+  clientIdsByServer!: MqttServerClientId[];
 
   @Column({ nullable: true, type: 'text' })
   @ApiProperty({

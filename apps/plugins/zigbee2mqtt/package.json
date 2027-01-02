@@ -1,0 +1,46 @@
+{
+  "name": "@attraccess/plugin-zigbee2mqtt",
+  "version": "0.1.0-alpha.0",
+  "description": "Official Attraccess integration for Zigbee devices through Zigbee2MQTT.",
+  "license": "SEE LICENSE IN LICENSE.md",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Attraccess/Attraccess.git",
+    "directory": "apps/plugins/zigbee2mqtt"
+  },
+  "homepage": "https://attraccess.com",
+  "keywords": [
+    "attraccess-plugin",
+    "attraccess",
+    "zigbee",
+    "zigbee2mqtt"
+  ],
+  "files": [
+    "dist",
+    "frontend"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
+  "peerDependencies": {
+    "@attraccess/plugins-backend-sdk": "^2.1.0-beta.0",
+    "@attraccess/plugins-frontend-sdk": "^2.0.0-0",
+    "@attraccess/plugins-frontend-ui": "^2.1.0-beta.0"
+  },
+  "attraccess": {
+    "displayName": "Zigbee2MQTT",
+    "description": "Use the Zigbee devices of a Zigbee2MQTT installation in Attraccess.",
+    "host": "^2.1.0-beta.0",
+    "backend": "dist/index.js",
+    "frontend": "frontend/remoteEntry.js",
+    "styles": "frontend/style.css",
+    "permissions": [
+      "PLUGIN_STORAGE",
+      "ACCESS_MQTT_SERVERS"
+    ],
+    "sdk": {
+      "backend": "^2.1.0-beta.0",
+      "frontend": "^2.0.0-0"
+    }
+  }
+}

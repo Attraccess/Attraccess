@@ -87,10 +87,14 @@ export interface DeviceAdapter {
   captureWrite?(point: Snapshot['physicalPoints'][number], snapshot: Snapshot): (value: boolean) => Promise<void>;
   suspend?(): () => void;
   measurementSource?(point: Snapshot['physicalPoints'][number]): string;
+  /** `now` is `monotonicNow()`, never the wall clock. */
   shouldPoll?(point: Snapshot['physicalPoints'][number], now: number): boolean;
   /** Sweep-local bulk reads; timestamps belong to the actual hardware acquisition. */
   readMeasurements?(points: Snapshot['physicalPoints']): AsyncGenerator<MeasurementReading>;
-  /** True when a failed write may already have reached the physical device. */
+  /**
+   * False only when a failed write provably never reached the device: its uncertainty and its pulse shutoff are then
+   * dropped. True whenever that is not certain.
+   */
   writeMayHaveBeenTransmitted?(error: unknown): boolean;
 
   validate?(snapshot: Snapshot): ValidationError[];

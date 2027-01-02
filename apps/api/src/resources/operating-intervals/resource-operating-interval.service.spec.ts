@@ -38,15 +38,6 @@ describe('ResourceOperatingIntervalService', () => {
     );
   });
 
-  it('hands the transition and its provenance to the store and returns what it recorded', async () => {
-    const recorded = interval(3, new Date('2026-08-27T12:34:56.789Z'));
-    timeline.recordTransition.mockResolvedValue(recorded);
-
-    await expect(service.transition(3, 'operating', { flowNodeId: 'node', flowRunId: 'run' })).resolves.toBe(recorded);
-
-    expect(timeline.recordTransition).toHaveBeenCalledWith(3, 'operating', { flowNodeId: 'node', flowRunId: 'run' });
-  });
-
   it('ignores an idle transition of a resource that is not operating', async () => {
     timeline.recordTransition.mockResolvedValue(null);
     const changed = jest.fn();

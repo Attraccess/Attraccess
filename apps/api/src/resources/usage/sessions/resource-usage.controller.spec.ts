@@ -1,6 +1,11 @@
 import { NetworkRestrictionService } from '../../../network-restriction/network-restriction.service';
 import { NetworkRestrictedException } from '../../../network-restriction/network-restricted.exception';
-import { NetworkRestrictedAction, ReleaseOutcome, type ReleaseDecision } from '@attraccess/application-models';
+import {
+  EndedDespiteDevice,
+  NetworkRestrictedAction,
+  ReleaseOutcome,
+  type ReleaseDecision,
+} from '@attraccess/application-models';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { ReleaseDecisionService } from '../../release-decisions/release-decision.service';
 import type { ReleaseDecisionStore } from '../../release-decisions/release-decision-store.port';
@@ -274,11 +279,20 @@ describe('ending a session with a maintenance request', () => {
     });
   });
 
+  it('says what became of a session that ended although its device failed', async () => {
+    const ended = { id: 9, userId: 1, endedDespite: EndedDespiteDevice.MAINTENANCE_REQUESTED };
+    const controller = await build(jest.fn().mockResolvedValue(ended), jest.fn());
+
+    expect(await controller.endSession(5, {}, request)).toMatchObject({ id: 9, endedDespite: 'maintenance-requested' });
+  });
+
   it('answers a plain end without the field', async () => {
     const createRequest = jest.fn();
     const controller = await build(jest.fn().mockResolvedValue({ id: 9, userId: 1 }), createRequest);
 
-    expect(await controller.endSession(5, {}, request)).not.toHaveProperty('maintenanceRequestFiled');
+    const response = await controller.endSession(5, {}, request);
+    expect(response).not.toHaveProperty('maintenanceRequestFiled');
+    expect(response).not.toHaveProperty('endedDespite');
     expect(createRequest).not.toHaveBeenCalled();
   });
 });
@@ -388,7 +402,11 @@ describe('a release the network restriction refuses', () => {
     'counts a refused start by %s as one not_permitted %s decision, before any side effect',
     async (method, origin) => {
       const decided: ReleaseDecision[] = [];
-      const services = { gateHttp: jest.fn(), startSession: jest.fn() };
+      const services = {
+        gateHttp: jest.fn(),
+        startSession: jest.fn(),
+        resolveStartRequest: jest.fn(async (_resourceId: number, dto: object) => dto) as jest.Mock,
+      };
       const controller = await build(decided, services);
 
       await expect(controller.startSession(5, {} as never, requestBy(method))).rejects.toBeInstanceOf(

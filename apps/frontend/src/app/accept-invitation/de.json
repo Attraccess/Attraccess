@@ -1,5 +1,9 @@
 {
-  "title": "Einladung akzeptieren",
+  "title": "Einladung annehmen",
+  "account": {
+    "username": "Ihr Benutzername: {{username}}",
+    "email": "E-Mail-Adresse: {{email}}"
+  },
   "inputs": {
     "password": {
       "label": "Wählen Sie ein Passwort"
@@ -9,20 +13,15 @@
     }
   },
   "actions": {
-    "acceptInvitation": "Einladung akzeptieren"
-  },
-  "error": {
-    "noTokenOrEmail": {
-      "title": "Fehler",
-      "description": "Token oder E-Mail nicht gefunden"
-    },
-    "passwordsDoNotMatch": {
-      "title": "Fehler",
-      "description": "Passwörter stimmen nicht überein"
-    }
+    "acceptInvitation": "Einladung annehmen"
   },
   "success": {
-    "title": "Einladung akzeptiert",
+    "title": "Einladung angenommen",
     "description": "Willkommen bei Attraccess!"
+  },
+  "deadLink": {
+    "advice": "Wenn Sie schon ein Passwort gewählt haben, melden Sie sich an. Andernfalls nutzen Sie „Passwort vergessen?“. Wenn bei der Anmeldung danach „E-Mail nicht verifiziert“ erscheint, fordern Sie dort einen neuen Link an. Wurde der Link abgeschnitten, öffnen Sie ihn erneut aus der E-Mail oder bitten Sie um eine neue Einladung.",
+    "adviceSignedIn": "Sie sind angemeldet. War diese Einladung für ein anderes Konto gedacht, melden Sie sich ab und nutzen Sie „Passwort vergessen?“, oder bitten Sie um eine neue Einladung.",
+    "forgotPassword": "Passwort vergessen?"
   }
 }

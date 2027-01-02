@@ -1,6 +1,7 @@
 {
   "title": "CSV-Export",
   "subtitle": "Exportieren Sie Nutzungs- und Zahlungsdaten als CSV-Datei.",
+  "subtitleWithoutBilling": "Exportieren Sie Nutzungsdaten als CSV-Datei.",
   "steps": {
     "range": {
       "title": "Zeitraum wählen",

@@ -265,6 +265,9 @@ describe('auth persistence adapters on a real PostgreSQL database', () => {
   describe('credentials', () => {
     it('stores and finds single sign-on bindings without secrets', async () => {
       const store = credentialStoreOn(first);
+      await first.query(
+        `INSERT INTO "sso_provider" ("id", "name", "type") VALUES (4, 'Four', 'OIDC') ON CONFLICT DO NOTHING`,
+      );
       const added = await store.add(1, {
         type: AuthenticationType.SSO,
         providerType: SSOProviderType.OIDC,
@@ -478,7 +481,6 @@ describe('auth persistence adapters on a real PostgreSQL database', () => {
         checkCommonPasswords: null,
         minZxcvbnScore: null,
         historySize: null,
-        rotationDays: null,
       });
 
       await adminScope(first, (scope) => store.saveOverride(PasswordPolicyRole.ADMIN, { requireDigit: true }, scope));

@@ -1,0 +1,16 @@
+{
+  "title": {
+    "notConfigured": "No license is set up",
+    "notValid": "The license is not valid"
+  },
+  "blocked": "New machines, more users and readers are blocked.",
+  "admin": {
+    "withInstanceId": "Request a license with your Instance ID {{instanceId}}, or enter a key.",
+    "withoutInstanceId": "Request a license by email, or enter a key.",
+    "openSettings": "Open license settings"
+  },
+  "other": {
+    "notConfigured": "An administrator has to add a license.",
+    "notValid": "An administrator has to check the license."
+  }
+}

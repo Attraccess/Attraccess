@@ -75,20 +75,3 @@ it('asks only the questions of the template, then adds the pre-filled device', a
     actions: [{ key: 'on' }, { key: 'off' }],
   });
 });
-
-it('starts empty and adds the device that was defined', async () => {
-  show();
-  await press('Start empty');
-  fireEvent.change(document.querySelector('[data-cy="device-field-name"]') as HTMLElement, {
-    target: { value: 'Gate' },
-  });
-  fireEvent.change(document.querySelector('[data-cy="device-field-connections.0.baseUrl"]') as HTMLElement, {
-    target: { value: 'http://gate.local' },
-  });
-  await press('Create device');
-  await waitFor(() => expect(onAdded).toHaveBeenCalledWith('new-id'));
-  expect(api.create.mock.calls[0][0].body).toMatchObject({
-    name: 'Gate',
-    definition: { connections: [{ baseUrl: 'http://gate.local' }] },
-  });
-});

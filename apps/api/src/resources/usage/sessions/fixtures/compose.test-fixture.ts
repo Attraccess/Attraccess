@@ -2,6 +2,7 @@ import { UsageAccessCache } from '../../authorization/usage-access-cache';
 import { UsageAccessRules } from '../../authorization/usage-access-rules';
 import { UsageResourceGate } from '../../authorization/usage-resource-gate';
 import { UsageLifecycle } from '../../lifecycle/usage-lifecycle';
+import { FailedSessionEnds } from '../failed-session-ends';
 import { ResourceUsageService } from '../resource-usage.service';
 import { SessionChangeTurns } from '../session-change-turns';
 import { UsageDoorActions } from '../usage-door-actions';
@@ -14,12 +15,17 @@ import { UsageSessionRecords } from '../usage-session-records';
 import { UsageSessionStartPreparation } from '../usage-session-start-preparation';
 import { UsageSessionStarts } from '../usage-session-starts';
 import { UsageSessionExtensions } from '../../session-duration/usage-session-extensions';
+import { InMemoryDesiredStateStore } from '../../../../devices/testing/desired-state-store.test-fixture';
+import { licenseStub } from '../../../../license/license-stub.test-fixture';
 import { usagePersistenceFor } from '../../../../database/adapters/usage/usage-persistence.test-fixture';
 
 /**
  * Builds ResourceUsageService and its collaborators without Nest, taking the dependencies in the order the
  * service's constructor took them before it was split into collaborators.
  */
+/** No flow of these machines locks an iPad. */
+export const noIpads = { find: async () => [], lockUnreached: async () => undefined };
+
 export function composeResourceUsageService(
   _resourceRepository: unknown,
   resourceUsageRepository: unknown,
@@ -43,8 +49,10 @@ export function composeResourceUsageService(
   audit: unknown,
   valkeyClient: unknown,
   metering?: unknown,
+  license: unknown = licenseStub().service,
+  maintenanceRequests?: unknown,
 ): ResourceUsageService {
-  const { unitOfWork, store, deadlines } = usagePersistenceFor({ usage: resourceUsageRepository });
+  const { unitOfWork, store, deadlines, endFailures } = usagePersistenceFor({ usage: resourceUsageRepository });
   const turns = new SessionChangeTurns(store, valkeyClient as never);
   const rules = new UsageAccessRules(
     resourceIntroductionService as never,
@@ -77,6 +85,8 @@ export function composeResourceUsageService(
     turns,
     operatingAttributionService as never,
     flowExecutorService as never,
+    new InMemoryDesiredStateStore(),
+    license as never,
     metering as never,
   );
   const records = new UsageSessionRecords(store, projectsService as never, eventEmitter as never);
@@ -108,6 +118,13 @@ export function composeResourceUsageService(
     audit as never,
     notifications,
     deadlines,
+    new FailedSessionEnds(
+      endFailures,
+      license as never,
+      resourceMaintenanceService as never,
+      maintenanceRequests as never,
+      noIpads as never,
+    ),
   );
   const starts = new UsageSessionStarts(
     lifecycle,

@@ -13,7 +13,8 @@ export interface SeenConnect {
 
 /** What the broker answers a CONNECT with: 0 accepted, 4 bad username or password, 5 not authorized. */
 export interface TestBrokerOptions {
-  returnCode?: number;
+  /** A function gets the number of the CONNECT, counted from 1: a broker that refuses only for a while. */
+  returnCode?: number | ((attempt: number) => number);
   tls?: { cert: string; key: string };
   /** The address it listens on; 127.0.0.1 when not given. */
   host?: string;
@@ -22,6 +23,11 @@ export interface TestBrokerOptions {
 export interface TestBroker {
   port: number;
   seen: SeenConnect[];
+  /** Every topic filter asked for, with the number of the CONNECT it came after. */
+  subscriptions: Array<{ attempt: number; topic: string }>;
+  published: Array<{ topic: string; payload: string }>;
+  /** Cuts every open connection, as a broker that restarts does. */
+  dropConnections(): void;
   close(): Promise<void>;
 }
 
@@ -50,16 +56,55 @@ export function readConnect(packet: Buffer): SeenConnect {
   return { clientId, username, password };
 }
 
-/** An MQTT broker that only answers CONNECT, plain or with TLS, on a free local port. */
+/** The first complete packet of what a client sent, or null while part of it is missing. */
+function nextPacket(received: Buffer): { packet: Buffer; body: Buffer; rest: Buffer } | null {
+  let length = 0;
+  let offset = 1;
+  for (let shift = 0; ; shift += 7) {
+    if (offset >= received.length) return null;
+    const byte = received[offset++];
+    length |= (byte & 0x7f) << shift;
+    if (!(byte & 0x80)) break;
+  }
+  const end = offset + length;
+  if (received.length < end) return null;
+  return { packet: received.subarray(0, end), body: received.subarray(offset, end), rest: received.subarray(end) };
+}
+
+/** A small MQTT broker on a free local port, plain or with TLS: answers CONNECT and SUBSCRIBE, notes QoS 0 messages. */
 export async function startTestBroker(options: TestBrokerOptions = {}): Promise<TestBroker> {
   const seen: SeenConnect[] = [];
+  const subscriptions: TestBroker['subscriptions'] = [];
+  const published: TestBroker['published'] = [];
+  const sockets = new Set<net.Socket>();
   const onConnection = (socket: net.Socket) => {
+    let received = Buffer.alloc(0);
+    let attempt = 0;
+    sockets.add(socket);
+    socket.on('close', () => sockets.delete(socket));
     socket.on('error', () => undefined);
-    socket.once('data', (packet: Buffer) => {
+    socket.on('data', (chunk: Buffer) => {
+      received = Buffer.concat([received, chunk]);
       // CONNECT is 0x10; a TLS ClientHello (0x16) to a plain listener is not one.
-      if (packet[0] !== 0x10) return socket.destroy();
-      seen.push(readConnect(packet));
-      socket.write(Buffer.from([0x20, 0x02, 0x00, options.returnCode ?? 0]));
+      if (attempt === 0 && received[0] !== 0x10) return socket.destroy();
+      for (let next = nextPacket(received); next; next = nextPacket(received)) {
+        const { packet, body } = next;
+        received = Buffer.from(next.rest);
+        const type = packet[0] >> 4;
+        if (type === 1) {
+          attempt = seen.push(readConnect(packet));
+          const { returnCode = 0 } = options;
+          const answer = typeof returnCode === 'function' ? returnCode(attempt) : returnCode;
+          socket.write(Buffer.from([0x20, 0x02, 0x00, answer]));
+        } else if (type === 3) {
+          const topicEnd = 2 + body.readUInt16BE(0);
+          published.push({ topic: body.subarray(2, topicEnd).toString(), payload: body.subarray(topicEnd).toString() });
+        } else if (type === 8) {
+          const topic = body.subarray(4, 4 + body.readUInt16BE(2)).toString();
+          subscriptions.push({ attempt, topic });
+          socket.write(Buffer.from([0x90, 0x03, body[0], body[1], 0x00]));
+        }
+      }
     });
   };
   const server = options.tls ? tls.createServer(options.tls, onConnection) : net.createServer(onConnection);
@@ -68,6 +113,9 @@ export async function startTestBroker(options: TestBrokerOptions = {}): Promise<
   return {
     port: (server.address() as net.AddressInfo).port,
     seen,
+    subscriptions,
+    published,
+    dropConnections: () => sockets.forEach((socket) => socket.destroy()),
     close: () => new Promise<void>((resolve) => server.close(() => resolve())),
   };
 }

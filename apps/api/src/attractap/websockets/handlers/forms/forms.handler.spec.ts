@@ -7,13 +7,6 @@ import { AttractapEvent, AttractapEventType } from '../../websocket.types';
 describe('AttractapFormsHandler', () => {
   const fixture = registerAttractapFormsHandlerFixture();
 
-  describe('formDraftKey', () => {
-    it('builds the key from resourceId and action', () => {
-      const key = (fixture.handler as any).formDraftKey(10, ResourceFormAction.START);
-      expect(key).toBe(`10:${ResourceFormAction.START}`);
-    });
-  });
-
   describe('getFormDraft', () => {
     it('returns empty object when no formDrafts present', () => {
       const socket = fixture.createMockSocket();
@@ -538,6 +531,29 @@ describe('AttractapFormsHandler', () => {
         [`10:${ResourceFormAction.START}`]: { 9: 'existing', 1: 'v1', 2: 'v2' },
       });
     });
+
+    it.each(Object.values(ResourceFormAction))(
+      'tells the reader the limits of a refused number (%s)',
+      async (action) => {
+        fixture.mockResourceActionGuard.validateResourceAction.mockResolvedValue(true);
+        const errors = [{ fieldId: 1, message: 'Too low', code: 'INVALID_NUMBER', limits: { min: '1', max: '10' } }];
+        fixture.mockResourceFormsService.validatePageAnswers.mockResolvedValue({ valid: false, errors });
+        const socket = fixture.createMockSocket();
+
+        await fixture.handler.handleResourceUsageFormSubmitPage(socket, {
+          payload: { ...eventData.payload, action },
+        } as AttractapEvent['data']);
+
+        expect(socket.sendMessage).toHaveBeenCalledWith(
+          expect.objectContaining({
+            data: expect.objectContaining({
+              type: AttractapEventType.RESOURCE_USAGE_FORM_PAGE_RESULT,
+              payload: expect.objectContaining({ action, valid: false, errors }),
+            }),
+          }),
+        );
+      },
+    );
 
     it('does not store a draft and sends an invalid result when answers are invalid', async () => {
       fixture.mockResourceActionGuard.validateResourceAction.mockResolvedValue(true);

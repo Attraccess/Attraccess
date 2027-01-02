@@ -1,4 +1,4 @@
-import { HTMLAttributes, useCallback, useMemo } from 'react';
+import { HTMLAttributes, useCallback, useEffect, useMemo, useRef } from 'react';
 import { Spinner } from '@heroui/react';
 import { Clock } from 'lucide-react';
 import { useTranslations } from '@attraccess/plugins-frontend-ui';
@@ -10,6 +10,7 @@ import { ParallelSessionsDisplay } from '../ParallelSessionsDisplay';
 import { IntroductionRequiredDisplay } from '../IntroductionRequiredDisplay';
 import { RetrainingStatusBanner } from '../RetrainingStatusBanner';
 import { StartSessionControls } from '../StartSessionControls';
+import { StartOnlyContext } from '../StartSessionControls/startOnlyContext';
 import { FramedSessionContext } from '../SessionStatusCard/framedSessionContext';
 import {
   useResourceUsageGetActiveSession,
@@ -36,6 +37,7 @@ import { InstantMaintenanceButton } from '../../../details/maintenance-managemen
 import { sessionStartOf } from '../../sessionDuration';
 import { useMaintenanceNow } from '../../../../../hooks/useMaintenanceNow';
 import { isMaintenanceActive } from '../../../../../utils/maintenanceState';
+import { useModuleLicense } from '../../../../../components/licenseRefusal/useModuleLicense';
 
 // A plugin's start-blocked answer may have changed (e.g. a booking began or ended). Only that one query depends on
 // it, so it must not refetch the session state of every viewer.
@@ -59,6 +61,11 @@ type ResourceUsageSessionProps = Omit<HTMLAttributes<HTMLElement>, 'children' | 
   insufficientBalanceDesiredAmount?: number;
   /** The resource page frames the content in its own action card. */
   headerless?: boolean;
+  /**
+   * Only for starting a session, as part of something else: called once the person has one, which is then not shown
+   * here, and without the maintenance requests.
+   */
+  onOwnSession?: () => void;
 };
 
 export function ResourceUsageSession({
@@ -66,6 +73,7 @@ export function ResourceUsageSession({
   resource,
   insufficientBalanceDesiredAmount,
   headerless,
+  onOwnSession,
   ...rest
 }: ResourceUsageSessionProps) {
   const { t } = useTranslations({ en, de });
@@ -129,6 +137,12 @@ export function ResourceUsageSession({
     () => activeSessions.find((usage) => !!user && usage.userId === user.id),
     [activeSessions, user],
   );
+  const reportOwnSession = useRef(onOwnSession);
+  reportOwnSession.current = onOwnSession;
+  const hasOwnSession = !!mySession;
+  useEffect(() => {
+    if (hasOwnSession) reportOwnSession.current?.();
+  }, [hasOwnSession]);
   const otherSessions = useMemo(
     () => activeSessions.filter((usage) => usage !== mySession),
     [activeSessions, mySession],
@@ -138,17 +152,26 @@ export function ResourceUsageSession({
   const isParallel = maxParallelSessions > 1 || activeSessionCount > 1;
 
   // Upcoming ones too, so the start controls give way to the maintenance notice the moment one starts.
-  const maintenancesRead = useFindMaintenances({
-    path: { resourceId },
-    query: { includeActive: true, includeUpcoming: true, includePast: false },
-  });
-  const maintenances = maintenancesRead.data;
+  // Without the module nothing is under maintenance and nothing is asked. A license that cannot be read keeps the
+  // read, and the API decides.
+  const maintenanceLicense = useModuleLicense('maintenance').status;
+  const hasMaintenance = maintenanceLicense === 'licensed' || maintenanceLicense === 'unknown';
+  const maintenancesRead = useFindMaintenances(
+    { path: { resourceId }, query: { includeActive: true, includeUpcoming: true, includePast: false } },
+    undefined,
+    { enabled: hasMaintenance },
+  );
+  const maintenances = hasMaintenance ? maintenancesRead.data : undefined;
   const now = useMaintenanceNow(maintenances?.data);
   const isUnderMaintenance = (maintenances?.data ?? []).some((maintenance) => isMaintenanceActive(maintenance, now));
 
   // Wait for the maintenance read too, so start controls never flash up on a resource under maintenance.
   const isLoading =
-    isFirstLoad(activeSessionRead) || isFirstLoad(accessRead) || isLoadingIntroducers || isFirstLoad(maintenancesRead);
+    isFirstLoad(activeSessionRead) ||
+    isFirstLoad(accessRead) ||
+    isLoadingIntroducers ||
+    maintenanceLicense === 'loading' ||
+    (hasMaintenance && isFirstLoad(maintenancesRead));
 
   const isIntroducer = useMemo(() => {
     return introducers?.some((introducer) => introducer.userId === user?.id);
@@ -190,7 +213,7 @@ export function ResourceUsageSession({
   };
 
   const renderContent = () => {
-    if (isLoading) {
+    if (isLoading || (onOwnSession && hasOwnSession)) {
       return (
         <div className="flex justify-center py-4">
           <Spinner color="accent" />
@@ -259,8 +282,8 @@ export function ResourceUsageSession({
       <div className={headerless ? 'space-y-3' : 'space-y-4'}>
         <FramedSessionContext.Provider value={!!headerless}>
           <RetrainingStatusBanner resourceId={resourceId} />
-          {renderContent()}
-          {!isLoading && !isUnderMaintenance && (
+          <StartOnlyContext.Provider value={!!onOwnSession}>{renderContent()}</StartOnlyContext.Provider>
+          {!isLoading && !isUnderMaintenance && !onOwnSession && (
             <div className="flex justify-end gap-2">
               <RequestMaintenanceButton resourceId={resourceId} />
               <InstantMaintenanceButton resourceId={resourceId} />

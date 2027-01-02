@@ -32,12 +32,12 @@ from conftest import PIN, PROFILE, read_heap, reboot_reader
 from heap_floors import floors
 
 UPDATE_SCREEN = "FirmwareUpdate"
-# A download that takes longer than this has stalled (a typical one needs a few minutes).
+# A download that takes longer than this has stalled (a typical one needs less than a minute).
 UPDATE_TIMEOUT = 900
 RESPONSE_LIMIT_SECONDS = 10
 UNDERRUN = re.compile(r"LCD underrun")
 CAMERA_EVERY_SECONDS = 8
-# A download takes 30 s or more; this far in, the reader's Wi-Fi is reconnected once.
+# A download takes 20 s or more; this far in, the reader's Wi-Fi is reconnected once.
 WIFI_DROP_AFTER_SECONDS = 8
 RESUMED = "Resuming OTA update at"
 # Image kinds whose checksum and appended SHA-256 are intact, so the reader refuses them for the signature.
@@ -60,7 +60,10 @@ def images(ota, tmp_path):
     }
     if ota["secure"]:
         kinds["wrong-signature"] = ota_images.foreign_sign(ota["image"], tmp_path / "foreign-signed.bin")
-    return kinds
+    yield kinds
+    # Also after a failure: a reader that the reset power-cycles to recover it must not be offered the image
+    # again, or it boots straight back into the update and never becomes idle.
+    ota_images.offer(ota["directory"])
 
 
 def start_update(target, reader, ota, image, version=None):
@@ -155,6 +158,8 @@ def test_update_to_the_new_version(target, reader, ota, images, api, admin, scre
             except (ReaderCommandError, TimeoutError) as error:
                 if re.search(rb"Firmware update complete", console.data[mark:]):
                     break  # the reader restarted under the command
+                if console.lost:  # says nothing about the screen: the lab or the reader dropped the port
+                    pytest.fail(f"the serial connection dropped during the flash write: {console.lost}")
                 pytest.fail(f"the screen stopped answering during the flash write: {error}")
             latency = time.monotonic() - asked
             if screen == UPDATE_SCREEN:  # a reply from the restarted reader (another screen) is no measure

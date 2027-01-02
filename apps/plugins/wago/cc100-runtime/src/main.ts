@@ -11,6 +11,7 @@ import { MAX_CLAIM_BYTES } from './runtime/limits';
 import { RunLed } from './io/status-led';
 import { endSession, shutdownPolicy, shutdownRuntime } from './shutdown';
 import { MqttTransport } from './transport/mqtt';
+import { backOffWhileRefused } from './transport/refusal-back-off';
 
 const hardwareId = required('WAGO_HARDWARE_ID');
 const defaultPrefix = process.env.WAGO_MQTT_PREFIX ?? 'attraccess/wago';
@@ -63,6 +64,8 @@ function connectRuntime(credentials?: DiscoveryClaim): void {
   client = connect(mqttUrl, {
     clientId: username,
     keepalive: MQTT_KEEPALIVE_SECONDS,
+    // A broker that restarts may refuse logins for a while; without this, mqtt.js never tries again.
+    reconnectOnConnackError: true,
     // Only the permanent identity may publish below the controller topic; discovery registers no will.
     ...(credentials ? { will: lastWill(prefix, hardwareId, connectionIdentity) } : {}),
     username,
@@ -75,6 +78,7 @@ function connectRuntime(credentials?: DiscoveryClaim): void {
       : {}),
   });
   const activeClient = client;
+  backOffWhileRefused(activeClient);
   const transport = new MqttTransport(activeClient, logRuntimeError);
   activeClient.on('error', logRuntimeError);
   const runtime = new WagoRuntime({

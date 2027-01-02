@@ -46,7 +46,7 @@ Datenbank und Speicher sind Ihre Daten. Beide gehören in jedes [Backup](install
 
 1. Legen Sie in Coolify eine neue Ressource vom Typ **Docker Compose** an und fügen Sie [`coolify.docker-compose.yml`](https://github.com/Attraccess/Attraccess/blob/main/coolify.docker-compose.yml) ein.
 2. Setzen Sie die Domain des Dienstes `attraccess`. Die Passwörter aller Dienste erzeugt Coolify selbst.
-3. Stellen Sie bereit, öffnen Sie die Domain und folgen Sie dem [Einrichtungsassistenten](setup/first-time-setup.md).
+3. Stellen Sie bereit, öffnen Sie die Domain und folgen Sie dem [Einrichtungsassistenten](setup/first-time-setup.md). Für Zigbee-Geräte installieren Sie das [Zigbee2MQTT-Plugin](plugins/zigbee2mqtt/overview.md).
 4. Stellen Sie unter **Einstellungen → Sicherheit** die **Vertrauenswürdigen Proxys** auf `1`. Sonst hält Attraccess alle Besucher für [ein und dieselbe Adresse](settings/security.md#reverse-proxies-und-die-echte-client-ip).
 5. Richten Sie [Backups](installation/backup-restore.md#coolify) und [Monitoring](monitoring/prometheus-grafana.md) ein.
 
@@ -75,7 +75,7 @@ Weitere Variablen für balena-Geräte stehen unter [Umgebungsvariablen](installa
 
 ### Das Gerät neu starten oder herunterfahren
 
-Mit einem balena-API-Token in der Variable `MY_BALENA_API_TOKEN` hat die Seite **Balena** im Menü die Schaltflächen **Neu starten** und **Herunterfahren**. Die Seite braucht eine Lizenz mit dem Modul `balena`.
+Mit einem balena-API-Token in der Variable `MY_BALENA_API_TOKEN` hat die Seite **Balena** im Menü die Schaltflächen **Neu starten** und **Herunterfahren**. Die Seite braucht eine Lizenz mit dem Modul **Balena** (`balena`).
 
 > [!WARNING]
 > Nach **Herunterfahren** bleibt Attraccess aus, bis jemand das Gerät vor Ort wieder einschaltet.

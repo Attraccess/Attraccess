@@ -5,7 +5,7 @@
  * now (`read`) and do something (`execute`). It keeps its own storage and pairing; the pages for its devices come from
  * the plugin's frontend (`getDeviceUi`) and are shown by Attraccess. Attraccess owns the rest: the flow nodes, limits,
  * hysteresis, baselines, waiting, timeouts, the picker, the device page and the tile. Nothing a provider
- * says here is stored by Attraccess.
+ * says here is stored by Attraccess, except the pictures it hands over (`DeviceProvider.picture`).
  */
 
 /** A text in the languages of the user interface. */
@@ -34,6 +34,33 @@ export interface DeviceOption {
   name: DeviceText;
 }
 
+/**
+ * Where the JSON message of a device with an `mqttAddress` holds a value. Attraccess compares it with what an MQTT
+ * device somebody defined reads, before it replaces that one: names alone do not say that both mean the same.
+ */
+export interface DeviceMqttState {
+  /** The field, with dots for one inside another: `power`, `color.x`. */
+  property: string;
+  /** Of a number: the value is the field times this. 1 without it; null when it is computed in another way. */
+  factor?: number | null;
+  /** Of a `boolean`: the texts that mean true and false, such as `ON` and `OFF`. */
+  onValue?: string;
+  offValue?: string;
+}
+
+/** One field an action sets with its message to `<topic>/set`. */
+export interface DeviceMqttWrite {
+  /** As in `DeviceMqttState`. */
+  property: string;
+  /** What it always sends. Without it, `argument` says where the value comes from. */
+  value?: string;
+  argument?: string;
+  /** Of a number: the field is the argument times this. 1 without it; null when it is computed in another way. */
+  factor?: number | null;
+  /** It happens as well without being sent, such as a light that goes on with its brightness. */
+  implied?: boolean;
+}
+
 export interface DeviceState {
   /** Stable: saved flow nodes refer to it. */
   key: string;
@@ -45,6 +72,8 @@ export interface DeviceState {
   max?: number;
   /** The values of an `enum` state. For a `boolean` state optional names of `'true'` and `'false'`. */
   options?: readonly DeviceOption[];
+  /** Of a device with an `mqttAddress`: where its message holds the value. */
+  mqtt?: DeviceMqttState;
   /** A counter that only grows, until it is reset. A drop never counts as a change. */
   cumulative?: boolean;
   /** The device itself can be asked for this value now. Without it, reads answer what was last pushed. */
@@ -95,6 +124,15 @@ export type DeviceArgument =
   /** Whole seconds. */
   | (DeviceArgumentBase & { type: 'duration'; min?: number; max?: number; default?: number });
 
+/**
+ * One lasting state an action sets. `state` is the key of a state of the same part, or a name of your own when the
+ * device does not report it. The value is fixed, or what the caller passed as `argument`; for an on/off state a number
+ * counts as on unless it is 0. `value: null`: the action ends what another one had set, as a colour temperature ends a
+ * colour.
+ */
+export type DeviceStateEffect =
+  { state: string; value: DeviceValue | null; argument?: never } | { state: string; argument: string; value?: never };
+
 export interface DeviceAction {
   key: string;
   name: DeviceText;
@@ -112,6 +150,14 @@ export interface DeviceAction {
    * confirmed. Flows are not asked.
    */
   guard?: { text: DeviceText };
+  /**
+   * The lasting states the action sets, the main one first. Attraccess remembers what flows set last and restores it
+   * with the same action after the device was away. Only for what may be repeated at any later time: never for a
+   * toggle, a pulse, opening or unlocking, a movement, a message or a job. Without it the action is never repeated.
+   */
+  sets?: readonly DeviceStateEffect[];
+  /** Of a device with an `mqttAddress`: everything the action sets. Without it nobody can compare it with a message. */
+  mqtt?: readonly DeviceMqttWrite[];
 }
 
 /** A part of a device with its own states, events and actions: a socket, a channel, a lock behind a bridge. */
@@ -142,13 +188,64 @@ export interface DeviceDescription {
   /** Stable and unique in the provider: saved flow nodes refer to it. Never an address that can change. */
   id: string;
   name: string;
+  /** What the device is, in a word or two, such as `iPad`. Shown behind the name of the provider. */
+  kind?: DeviceText;
   parts: readonly DevicePart[];
   health: DeviceHealth;
+  /** Without news the device counts as `sleeping`, not as `unreachable`, as devices with a battery do. */
+  sleeps?: boolean;
   /** `remove` works: the device page offers Delete. */
   removable?: boolean;
   /** `rename` works: the device page offers a name field. */
   renamable?: boolean;
   attention?: readonly DeviceAttention[];
+  /**
+   * Another device stands for this one, for example after its hardware moved to another protocol. Attraccess leaves this
+   * device out of the list and the pickers as long as the other one can be described; it stays usable by flows that
+   * name it, and its page opens by its address.
+   */
+  replacedBy?: DeviceReplacement;
+  /**
+   * What this device can do beyond its parts, as short codes of the provider. Passed to the provider's own pieces of
+   * the device page, for example to leave out a tab the device has no use for.
+   */
+  features?: readonly string[];
+  /**
+   * Where the device is heard on an MQTT server, when it is: the topic its messages are on or below. Attraccess uses it
+   * to recognise a device somebody defined by hand over the same topics. Its pages offer to replace one only by a
+   * device of Zigbee2MQTT so far.
+   */
+  mqttAddress?: { serverId: number; topic: string };
+  /** What picture stands for the device. Without it, or without a picture for it, a neutral icon is shown. */
+  picture?: DevicePictureKeys;
+}
+
+/** The device that stands for another one. */
+export interface DeviceReplacement {
+  provider: string;
+  deviceId: string;
+  /** Which part of the other device stands for which part here; a part that is not listed keeps its key. */
+  parts?: Readonly<Record<string, string>>;
+}
+
+/**
+ * Names the pictures of a device; the provider hands them over in `picture`. Keys are unique within the provider and at
+ * most 200 characters long.
+ */
+export interface DevicePictureKeys {
+  /** Which product this is, stable. Devices with the same value share a picture. Never shown as text. */
+  product?: string;
+  /** Shown when there is no product picture. */
+  logo?: string;
+}
+
+export type DevicePictureKind = keyof DevicePictureKeys;
+
+export interface DevicePictureRequest {
+  kind: DevicePictureKind;
+  key: string;
+  /** Aborted when Attraccess stops waiting. */
+  signal: AbortSignal;
 }
 
 /** One value as it is known. Unavailable is explicit: `value` is then null, never 0, off or an empty text. */
@@ -302,8 +399,11 @@ export interface DeviceActionRequest {
   action: string;
   /** By argument key, checked against the action's description. */
   arguments: Record<string, DeviceValue>;
-  /** `test`: an administrator tried the action on the Devices page. */
-  origin: 'flow' | 'test';
+  /**
+   * `test`: an administrator tried the action on the Devices page. `restore`: Attraccess puts back what a flow set
+   * last, after the device was away.
+   */
+  origin: 'flow' | 'test' | 'restore';
   /**
    * A UUID that names this one execution; a node that runs again, as in a loop, gets another one. A provider that sends
    * it along lets the device recognise a message it received twice.
@@ -311,14 +411,20 @@ export interface DeviceActionRequest {
   executionId: string;
   /** Groups the parts of one control node in one run; null outside a flow. */
   correlationId: string | null;
-  /** The flow run and node, for the provider's own log; null outside a flow. */
-  flow: { runId: string; nodeId: string } | null;
+  /**
+   * The flow run and node, for the provider's own log; null outside a flow. `sessionChangeId` is there while the run is
+   * part of a session start or stop, which has not taken place yet and does not when the action fails. It is for the
+   * devices of Attraccess itself: nothing tells a plugin how that change went.
+   */
+  flow: { runId: string; nodeId: string; /** @internal */ sessionChangeId?: string } | null;
 }
 
 export interface DeviceActionResult {
   outcome: DeviceActionOutcome;
   /** A short stable code or a sentence that says why it did not work. */
   reason?: string | null;
+  /** The same in both languages, for a sentence. The device page then shows it in the language of the person. */
+  reasonText?: DeviceText;
   /** What the device answered. */
   data?: unknown;
 }
@@ -356,6 +462,12 @@ export interface DeviceProvider {
   remove?(deviceId: string): Promise<void>;
   /** Gives the device another name. Only called for a device that said `renamable`. Throw when it cannot be done. */
   rename?(deviceId: string, name: string): Promise<void>;
+  /**
+   * A picture as PNG, JPEG or WebP of at most 5 MB, within 30 seconds; null when there is none. Attraccess asks in the
+   * background, shrinks the answer, keeps it and serves it itself: it is asked again only when the plugin's version
+   * changes, a week after the answer was null, and after an error. Throw when it cannot be found out now.
+   */
+  picture?(request: DevicePictureRequest): Promise<Uint8Array | null>;
 }
 
 export interface DeviceProviderRegistration {

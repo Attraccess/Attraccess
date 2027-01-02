@@ -3,20 +3,8 @@
 // is provisioned or pushed.
 import { BadRequestException } from '@nestjs/common';
 import type { DeviceMqttState, MqttTls } from '../../communication/mqtt-api.service';
+import type { ShellyMqttConfigDto, ShellyMqttCredentialsDto } from '../dto';
 import { MAX_PASSWORD_LENGTH } from '../limits';
-
-export type MqttCredentialsBody =
-  { mode: 'manual'; username?: string | null; password?: string | null } | { mode: 'provision'; mqttServerId?: number };
-
-export interface MqttConfigBody {
-  enabled?: boolean;
-  host?: string;
-  port?: number;
-  tls?: MqttTls;
-  clientId?: string;
-  topicPrefix?: string;
-  credentials?: MqttCredentialsBody;
-}
 
 export type MqttCredentialsRequest =
   { mode: 'manual'; username: string | null; password?: string } | { mode: 'provision'; mqttServerId: number };
@@ -32,7 +20,6 @@ export interface MqttConfigRequest {
   credentials: MqttCredentialsRequest;
 }
 
-const TLS_VALUES: readonly MqttTls[] = ['off', 'verify', 'insecure'];
 const MAX_HOST_LENGTH = 253;
 const MAX_FIELD_LENGTH = 256;
 
@@ -46,8 +33,8 @@ function checkLength(value: string, field: string, max = MAX_FIELD_LENGTH): void
   if (value.length > max) throw new BadRequestException(`${field} must be at most ${max} characters`);
 }
 
-function validateHost(value: unknown): string {
-  const typed = (optionalString(value, 'host') ?? '').trim();
+function validateHost(value: string | null | undefined): string {
+  const typed = (value ?? '').trim();
   // An IPv6 address may be typed in brackets; the device's server value gets them added back.
   const host = /^\[[^\]]*\]$/.test(typed) ? typed.slice(1, -1).trim() : typed;
   if (!host) throw new BadRequestException('host is required');
@@ -61,18 +48,17 @@ function validateHost(value: unknown): string {
   return host;
 }
 
-function validatePort(value: unknown): number {
-  if (typeof value !== 'number' || !Number.isInteger(value) || value < 1 || value > 65535) {
+function validatePort(value: number | null | undefined): number {
+  if (value === undefined || value === null || !Number.isInteger(value) || value < 1 || value > 65535) {
     throw new BadRequestException('port must be a whole number from 1 to 65535');
   }
   return value;
 }
 
-function validateTls(value: unknown, generation: number): MqttTls {
+function validateTls(value: MqttTls | null | undefined, generation: number): MqttTls {
   const tls = value ?? 'off';
-  if (!TLS_VALUES.includes(tls as MqttTls)) throw new BadRequestException('tls must be "off", "verify" or "insecure"');
   if (generation === 1 && tls !== 'off') throw new BadRequestException('Gen1 devices do not support MQTT over TLS');
-  return tls as MqttTls;
+  return tls;
 }
 
 /**
@@ -96,13 +82,13 @@ export function validateTopicPart(
 }
 
 function validateManualCredentials(
-  body: Extract<MqttCredentialsBody, { mode: 'manual' }>,
+  body: ShellyMqttCredentialsDto,
   enabled: boolean,
   current: DeviceMqttState,
 ): MqttCredentialsRequest {
-  const username = optionalString(body.username, 'credentials.username')?.trim() || null;
+  const username = body.username?.trim() || null;
   if (username) checkLength(username, 'credentials.username');
-  const rawPassword = optionalString(body.password, 'credentials.password');
+  const rawPassword = body.password ?? undefined;
   // A blank password means "keep the device's current one"; a real one is used exactly as typed.
   const password = rawPassword?.trim() ? rawPassword : undefined;
   if (password !== undefined) checkLength(password, 'credentials.password', MAX_PASSWORD_LENGTH);
@@ -118,25 +104,21 @@ function validateManualCredentials(
   return { mode: 'manual', username, password };
 }
 
-function validateCredentials(body: unknown, enabled: boolean, current: DeviceMqttState): MqttCredentialsRequest {
-  const credentials = body as MqttCredentialsBody | undefined;
-  if (credentials?.mode === 'manual') return validateManualCredentials(credentials, enabled, current);
-  if (credentials?.mode === 'provision') {
-    const id = credentials.mqttServerId;
-    if (typeof id !== 'number' || !Number.isInteger(id) || id < 1) {
-      throw new BadRequestException('credentials.mqttServerId must be the id of an MQTT server');
-    }
-    return { mode: 'provision', mqttServerId: id };
-  }
-  throw new BadRequestException('credentials.mode must be "manual" or "provision"');
+function validateCredentials(
+  credentials: ShellyMqttCredentialsDto,
+  enabled: boolean,
+  current: DeviceMqttState,
+): MqttCredentialsRequest {
+  if (credentials.mode === 'manual') return validateManualCredentials(credentials, enabled, current);
+  // The DTO requires the server id in this mode.
+  return { mode: 'provision', mqttServerId: credentials.mqttServerId as number };
 }
 
 export function validateMqttConfig(
-  body: MqttConfigBody | undefined,
+  body: ShellyMqttConfigDto,
   current: DeviceMqttState,
   generation: number,
 ): MqttConfigRequest {
-  if (typeof body?.enabled !== 'boolean') throw new BadRequestException('enabled must be true or false');
   const enabled = body.enabled;
   const request: MqttConfigRequest = {
     enabled,

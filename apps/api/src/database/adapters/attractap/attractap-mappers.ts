@@ -37,6 +37,7 @@ export function toLinkedResource(resource: Resource): AttractapLinkedResource {
     metadata: resource.metadata,
     allowTakeOver: resource.allowTakeOver,
     askMaintenanceCheckOnSessionEnd: resource.askMaintenanceCheckOnSessionEnd,
+    failedSessionEndAction: resource.failedSessionEndAction,
     maxParallelSessions: resource.maxParallelSessions,
     maxSessionDurationMinutes: resource.maxSessionDurationMinutes,
     requireSessionDurationEstimate: resource.requireSessionDurationEstimate,

@@ -1,12 +1,20 @@
 import { renderHook } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { useTranslationState } from '@attraccess/plugins-frontend-ui';
 import { useRbacCatalogTranslations } from './useRbacCatalogTranslations';
+
+const license = vi.hoisted(() => ({ status: 'licensed' }));
+vi.mock('../components/licenseRefusal/useModuleLicense', () => ({
+  useModuleLicense: () => ({ status: license.status }),
+}));
 
 describe('useRbacCatalogTranslations', () => {
   // setLanguage writes to the global store — restore it so it can't leak into other tests
   const originalLanguage = useTranslationState.getState().language;
-  afterEach(() => useTranslationState.getState().setLanguage(originalLanguage));
+  afterEach(() => {
+    useTranslationState.getState().setLanguage(originalLanguage);
+    license.status = 'licensed';
+  });
 
   it('translates catalog entries and falls back to the API values', () => {
     useTranslationState.getState().setLanguage('de');
@@ -17,7 +25,7 @@ describe('useRbacCatalogTranslations', () => {
       'Ressourcen-Zugriff verwalten',
     );
     expect(result.current.permissionDescription({ key: 'billing.read', description: 'Allows reading billing' })).toBe(
-      'Erlaubt das Lesen von Abrechnungsinformationen und Transaktionen',
+      'Erlaubt das Lesen von Abrechnungsinformationen und Transaktionen; zusammen mit „Ressourcen-Berichte exportieren“ auch den Export der Abrechnungstransaktionen (mit E-Mail-Adressen)',
     );
     expect(result.current.roleName({ key: 'system-admin', name: 'System Administrator' })).toBe('Systemadministrator');
 
@@ -28,6 +36,22 @@ describe('useRbacCatalogTranslations', () => {
     // No key at all — never build a `roles.undefined.*` lookup
     expect(result.current.roleName({ name: 'Keyless Role' })).toBe('Keyless Role');
     expect(result.current.roleDescription({ description: 'Keyless description' })).toBe('Keyless description');
+  });
+
+  it.each<['en' | 'de', string, string]>([
+    ['en', 'missing', 'Manage resource health'],
+    ['de', 'missing', 'Ressourcenzustand verwalten'],
+    ['en', 'licensed', 'Manage Resource Maintenance'],
+    ['en', 'loading', 'Manage Resource Maintenance'],
+    ['en', 'unknown', 'Manage Resource Maintenance'],
+  ])('names the maintenance permission in %s with the module %s', (language, status, label) => {
+    useTranslationState.getState().setLanguage(language);
+    license.status = status;
+    const { result } = renderHook(() => useRbacCatalogTranslations());
+    const permission = { key: 'resources.maintenance.manage', label: 'API', description: 'API' };
+
+    expect(result.current.permissionLabel(permission)).toBe(label);
+    expect(/maintenance|wartung/i.test(result.current.permissionDescription(permission))).toBe(status !== 'missing');
   });
 
   it('localizes plugin permissions from the API fields with English and key fallbacks', () => {

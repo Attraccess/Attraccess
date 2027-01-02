@@ -17,6 +17,10 @@ const state = vi.hoisted(() => ({
   options: {} as { onSuccess: (resource: Resource) => void; onError: (error: unknown) => void },
 }));
 
+vi.mock('../../../components/licenseRefusal/useModuleLicense', () => ({
+  useModuleLicense: () => ({ status: 'licensed', refusal: null }),
+}));
+
 vi.mock('react-router-dom', () => ({ useParams: () => ({ id: '1' }), Navigate: () => null }));
 vi.mock('@attraccess/plugins-frontend-ui', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@attraccess/plugins-frontend-ui')>()),
@@ -109,6 +113,20 @@ it.each([
   fireEvent.click(screen.getByRole('button', { name: 'save' }));
 
   expect(state.mutate).toHaveBeenCalledWith(expect.objectContaining({ body: expect.objectContaining({ accessOnly }) }));
+});
+
+it.each([
+  ['keep-running', 'keep-running'],
+  [undefined, 'request-maintenance'],
+])('saves %s as "%s" for a failed session end when something else was edited', (failedSessionEndAction, saved) => {
+  state.resource = { id: 1, name: 'Saw', type: 'machine', failedSessionEndAction } as Resource;
+  render(<ResourceSettingsPage />);
+  fireEvent.change(screen.getByRole('textbox', { name: 'Name' }), { target: { value: 'Band saw' } });
+  fireEvent.click(screen.getByRole('button', { name: 'save' }));
+
+  expect(state.mutate).toHaveBeenCalledWith(
+    expect.objectContaining({ body: expect.objectContaining({ name: 'Band saw', failedSessionEndAction: saved }) }),
+  );
 });
 
 const gracePeriod = () => screen.getByRole('spinbutton', { name: /healthNotifications\.gracePeriod\.label/ });

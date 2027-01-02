@@ -41,11 +41,4 @@ describe('SSOProvidersTable', () => {
 
     expect(screen.getByRole('button', { name: 'Aktionen für Company' })).toBeInTheDocument();
   });
-
-  it('keeps quotes and ampersands in the provider name as typed', () => {
-    const named = { ...provider, name: `Max's Keycloak & Co` } as SsoProvider;
-    render(<SSOProvidersTable providers={[named]} onEdit={vi.fn()} onDelete={vi.fn()} />, { wrapper: MemoryRouter });
-
-    expect(screen.getByRole('button', { name: `Actions for Max's Keycloak & Co` })).toBeInTheDocument();
-  });
 });

@@ -18,10 +18,10 @@ Wer mehrere Rollen hat, darf alles, was eine davon erlaubt. Änderungen gelten s
 ![Rollen eines Benutzers mit einem Schalter pro Rolle](../../_media/app/de/users-assign-roles.webp)
 
 1. Öffnen Sie **Benutzer** in der Seitenleiste und wählen Sie die Person.
-2. Wählen Sie unter **Rollen & Berechtigungen** die Rollen.
+2. Klicken Sie bei **Rollen** auf **Bearbeiten** (auf einem schmalen Bildschirm auf die Kachel **Rollen**) und schalten Sie Rollen ein oder aus. **Was diese Rollen erlauben** folgt den Schaltern, noch bevor Sie speichern.
 3. Klicken Sie auf **Speichern**.
 
-Sie brauchen die Berechtigung **Benutzerrollen verwalten** und können nur Rollen vergeben, deren Berechtigungen Sie alle selbst haben. **Effektive Berechtigungen** darunter zeigt das Ergebnis.
+Sie brauchen die Berechtigung **Benutzerrollen verwalten** und können nur Rollen geben oder entziehen, deren Berechtigungen Sie alle selbst haben. Ihre eigenen Rollen können Sie nur ansehen: Ändern muss sie eine andere Person mit dieser Berechtigung.
 
 ## Mitgelieferte Rollen
 
@@ -68,39 +68,39 @@ Der Schlüssel ist der technische Name. Sie brauchen ihn für die API und finden
 
 ### Ressourcen
 
-| Berechtigung                        | Erlaubt                                                                                                                          | Schlüssel                      |
-| ----------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- | ------------------------------ |
-| **Ressourcen lesen**                | Maschinen sehen                                                                                                                  | `resources.read`               |
-| **Ressourcen erstellen**            | Maschinen hinzufügen                                                                                                             | `resources.create`             |
-| **Ressourcen bearbeiten**           | Maschinen und Flows bearbeiten, alle [Geräte](devices/overview.md#wer-was-darf) hinzufügen und verwenden                         | `resources.update`             |
-| **Ressourcen löschen**              | Maschinen löschen                                                                                                                | `resources.delete`             |
-| **Ressourcen-Zugriff verwalten**    | [Einweisungen](resources/introductions.md) für alle Maschinen verwalten                                                          | `resources.access.manage`      |
-| **Ressourcen-Wartung verwalten**    | Wartungen planen und Problemmeldungen bearbeiten                                                                                 | `resources.maintenance.manage` |
-| **Ressourcen-Berichte exportieren** | Den [CSV-Export](resources/csv-export.md) nutzen. Zusammen mit **Abrechnung lesen** auch für Transaktionen, mit E-Mail-Adressen. | `resources.reports.export`     |
+| Berechtigung                        | Erlaubt                                                                                                                                                                                              | Schlüssel                      |
+| ----------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------ |
+| **Ressourcen lesen**                | Maschinen sehen                                                                                                                                                                                      | `resources.read`               |
+| **Ressourcen erstellen**            | Maschinen hinzufügen                                                                                                                                                                                 | `resources.create`             |
+| **Ressourcen bearbeiten**           | Maschinen und Flows bearbeiten, [Geräte](devices/overview.md#wer-was-darf) hinzufügen und verwenden                                                                                                  | `resources.update`             |
+| **Ressourcen löschen**              | Maschinen, Companion-PCs und iPads löschen                                                                                                                                                           | `resources.delete`             |
+| **Ressourcen-Zugriff verwalten**    | [Einweisungen](resources/introductions.md) für alle Maschinen verwalten                                                                                                                              | `resources.access.manage`      |
+| **Ressourcen-Wartung verwalten**    | Wartungen planen und Problemmeldungen bearbeiten                                                                                                                                                     | `resources.maintenance.manage` |
+| **Ressourcen-Berichte exportieren** | Die [Statistik](resources/statistics.md) aller Mitglieder sehen und den [CSV-Export](resources/csv-export.md) nutzen. Zusammen mit **Abrechnung lesen** auch für Transaktionen, mit E-Mail-Adressen. | `resources.reports.export`     |
 
 ### Benutzer
 
-| Berechtigung                               | Erlaubt                                                                                                                                                                                 | Schlüssel                 |
-| ------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------- |
-| **Benutzer lesen**                         | Benutzerliste und Benutzerseiten ansehen                                                                                                                                                | `users.read`              |
-| **Benutzer erstellen**                     | Personen einladen                                                                                                                                                                       | `users.create`            |
-| **Benutzer bearbeiten**                    | Konten bearbeiten und deaktivieren. Passwort und E-Mail nur bei Personen mit [nicht mehr Berechtigungen als Sie](user-management/overview.md#benutzer-mit-mehr-berechtigungen-als-sie). | `users.update`            |
-| **Benutzer löschen**                       | Konten löschen, mit derselben Grenze                                                                                                                                                    | `users.delete`            |
-| **Benutzerrollen verwalten**               | Rollen geben und entziehen                                                                                                                                                              | `users.roles.manage`      |
-| **Manage API Tokens**                      | Eigene API-Tokens erstellen und widerrufen                                                                                                                                              | `users.api-tokens.manage` |
-| **RFID-Karten von Benutzern verwalten**    | Die Karten aller Personen verwalten                                                                                                                                                     | `users.rfid-cards.manage` |
-| **Zwei-Faktor-Anmeldung wiederherstellen** | [Personen helfen](user-management/two-factor-auth.md#wiederherstellung-durch-administratoren), die ihre Authenticator-App verloren haben                                                | `users.two-factor.reset`  |
+| Berechtigung                               | Erlaubt                                                                                                                                                                                                         | Schlüssel                 |
+| ------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------- |
+| **Benutzer lesen**                         | Benutzerliste und Benutzerseiten ansehen                                                                                                                                                                        | `users.read`              |
+| **Benutzer erstellen**                     | Personen einladen                                                                                                                                                                                               | `users.create`            |
+| **Benutzer bearbeiten**                    | Konten bearbeiten, deaktivieren und entsperren. Passwort, E-Mail und Entsperren nur bei Personen mit [nicht mehr Berechtigungen als Sie](user-management/overview.md#benutzer-mit-mehr-berechtigungen-als-sie). | `users.update`            |
+| **Benutzer löschen**                       | Konten löschen, mit derselben Grenze                                                                                                                                                                            | `users.delete`            |
+| **Benutzerrollen verwalten**               | Rollen geben und entziehen                                                                                                                                                                                      | `users.roles.manage`      |
+| **Manage API Tokens**                      | Eigene API-Tokens erstellen und widerrufen                                                                                                                                                                      | `users.api-tokens.manage` |
+| **RFID-Karten von Benutzern verwalten**    | Die Karten aller Personen verwalten                                                                                                                                                                             | `users.rfid-cards.manage` |
+| **Zwei-Faktor-Anmeldung wiederherstellen** | [Personen helfen](user-management/two-factor-auth.md#wiederherstellung-durch-administratoren), die ihre Authenticator-App verloren haben                                                                        | `users.two-factor.reset`  |
 
 ### System und Abrechnung
 
-| Berechtigung                      | Erlaubt                                                                   | Schlüssel                |
-| --------------------------------- | ------------------------------------------------------------------------- | ------------------------ |
-| **Systemeinstellungen verwalten** | Einstellungen ändern, auch Rollen, E-Mail und die Zwei-Faktor-Anforderung | `system.settings.manage` |
-| **SSO verwalten**                 | [Single Sign-on](user-management/sso-overview.md) einrichten              | `system.sso.manage`      |
-| **Plugins verwalten**             | [Plugins](plugins/overview.md) installieren und einrichten                | `system.plugins.manage`  |
-| **Read audit log**                | Das [Audit-Protokoll](settings/audit-log.md) lesen                        | `system.audit.read`      |
-| **Abrechnung lesen**              | Preise, Guthaben und Transaktionen ansehen                                | `billing.read`           |
-| **Abrechnung verwalten**          | Preise, Guthaben und Abrechnungseinstellungen ändern                      | `billing.manage`         |
+| Berechtigung                      | Erlaubt                                                                                                                                                         | Schlüssel                |
+| --------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------ |
+| **Systemeinstellungen verwalten** | Einstellungen ändern, auch Rollen, E-Mail und die Zwei-Faktor-Anforderung                                                                                       | `system.settings.manage` |
+| **SSO verwalten**                 | [Single Sign-on](user-management/sso-overview.md) einrichten                                                                                                    | `system.sso.manage`      |
+| **Plugins verwalten**             | [Plugins](plugins/overview.md) installieren und einrichten                                                                                                      | `system.plugins.manage`  |
+| **Read audit log**                | Das [Audit-Protokoll](settings/audit-log.md) lesen, mit [Fotos von Menschen](settings/audit-log.md#nutzung-der-pin-an-pcs-und-ipads), falls iPads welche machen | `system.audit.read`      |
+| **Abrechnung lesen**              | Preise, Guthaben und Transaktionen ansehen                                                                                                                      | `billing.read`           |
+| **Abrechnung verwalten**          | Preise, Guthaben und Abrechnungseinstellungen ändern                                                                                                            | `billing.manage`         |
 
 > [!NOTE]
 > Wer eine Berechtigung außerhalb von „Ressourcen“ hat, zählt bei der [Zwei-Faktor-Anforderung](user-management/two-factor-auth.md#wer-2fa-verwenden-muss) als Admin. Das gilt auch für Berechtigungen von Plugins.
@@ -111,6 +111,7 @@ Manche Plugins bringen eigene Berechtigungen mit. Sie erscheinen beim Erstellen 
 
 | Plugin                                           | Berechtigungen                                                    | Erhält bei der ersten Installation                              |
 | ------------------------------------------------ | ----------------------------------------------------------------- | --------------------------------------------------------------- |
+| [3D-Drucker](plugins/printers/overview.md)       | **3D-Drucker verwalten**                                          | Ressourcen-Verwalter, Systemadministrator                       |
 | [Matter & Thread](plugins/matter/permissions.md) | Matter-Geräte ansehen, einrichten, hinzufügen und direkt schalten | Ressourcen-Verwalter                                            |
 | [RabbitMQ](plugins/rabbitmq/overview.md)         | Den Broker ansehen, den Broker verwalten                          | Systemadministrator (beide), Ressourcen-Verwalter (nur ansehen) |
 | [Status Wall](plugins/status-wall/overview.md)   | **Statuswände verwalten**                                         | Ressourcen-Verwalter                                            |
@@ -127,7 +128,7 @@ Rollen aus [Single Sign-on](user-management/sso-overview.md#berechtigungszuordnu
 
 Rollen, die Sie von Hand geben, bleiben auch bei diesen Personen erhalten.
 
-Wenn Sie [einen Anmeldedienst löschen](user-management/sso-overview.md#einen-dienst-löschen), entscheiden Sie, ob seine Rollen entfernt werden oder als manuelle Rollen bleiben. Übrig gebliebene Rollen früher gelöschter Dienste werden beim Upgrade zu manuellen Rollen.
+Wenn Sie [einen Anmeldedienst löschen](user-management/sso-overview.md#einen-dienst-löschen) oder [eine Person davon trennen](user-management/sso-overview.md#eine-person-trennen), entscheiden Sie, ob seine Rollen entfernt werden oder als manuelle Rollen bleiben. Übrig gebliebene Rollen früher gelöschter Dienste werden beim Upgrade zu manuellen Rollen.
 
 ## Siehe auch
 

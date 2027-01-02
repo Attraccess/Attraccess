@@ -1,7 +1,7 @@
 {
-  "title": "Reader security",
-  "description": "Keys for securing Attractap readers over the air. Secured readers only accept updates signed by these keys.",
-  "warning": "The signing key is lost if you lose the database or the main secret and also every signing key backup. If the recovery key is lost as well, secured readers can never be updated again. Keep the recovery file and a signing key backup somewhere safe, apart from each other, together with their passphrases.",
+  "title": "Attractap security",
+  "description": "Keys for securing each Attractap (RFID terminal) over the air. A secured Attractap only accepts updates signed by these keys.",
+  "warning": "The signing key is lost if you lose the database or the main secret and also every signing key backup. If the recovery key is lost as well, secured Attractaps can never be updated again. Keep the recovery file and a signing key backup somewhere safe, apart from each other, together with their passphrases.",
   "error": "That did not work",
   "loading": "Loading key status…",
   "loadFailed": "The key status could not be loaded.",
@@ -27,7 +27,7 @@
     "restore": "Restore",
     "regenerate": "Regenerate keys"
   },
-  "locked": "{{count}} reader(s) have Secure Boot digests burned in, so the keys cannot be regenerated.",
+  "locked": "{{count}} Attractap(s) have Secure Boot digests burned in, so the keys cannot be regenerated.",
   "passphrase": {
     "label": "Passphrase",
     "repeat": "Repeat passphrase",
@@ -44,7 +44,7 @@
   },
   "check": {
     "title": "Check recovery key",
-    "description": "Upload the recovery file you downloaded and enter its passphrase. If it matches, the server deletes its copy of the recovery key and readers can be secured.",
+    "description": "Upload the recovery file you downloaded and enter its passphrase. If it matches, the server deletes its copy of the recovery key and Attractaps can be secured.",
     "submit": "Check"
   },
   "restore": {
@@ -60,7 +60,7 @@
   },
   "regenerate": {
     "title": "Regenerate keys?",
-    "description": "This replaces both keys. Downloaded recovery files and backups of the old keys stop being useful. It is only possible while no reader has this installation's keys burned in.",
+    "description": "This replaces both keys. Downloaded recovery files and backups of the old keys stop being useful. It is only possible while no Attractap has this installation's keys burned in.",
     "confirm": "Regenerate"
   },
   "toast": {
@@ -73,7 +73,7 @@
   "whatToBackup": {
     "title": "What to back up",
     "secret": "The main secret of this installation (the file main-secret in the folder secrets of the storage volume, on balena in the volume main-secret): without it the stored keys cannot be decrypted.",
-    "database": "The database, which holds the encrypted signing key and the reader records.",
+    "database": "The database, which holds the encrypted signing key and the Attractap records.",
     "recovery": "The recovery key file and its passphrase.",
     "signingBackup": "A signing key backup and its passphrase."
   },

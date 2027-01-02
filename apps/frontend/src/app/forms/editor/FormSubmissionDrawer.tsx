@@ -9,7 +9,7 @@ import {
 } from '@attraccess/plugins-frontend-ui';
 import type { FormSubmissionListItemDto } from '@attraccess/react-query-client';
 import { answersOf } from './answersOf';
-import { FocusAfterClose } from './FocusAfterClose';
+import { FocusAfterClose } from '../../../components/FocusAfterClose';
 import en from '../en.json';
 import de from '../de.json';
 

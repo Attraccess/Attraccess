@@ -2,7 +2,8 @@ import React, { useMemo } from 'react';
 import { Meter } from '@heroui/react';
 import { Check, Circle, X, AlertCircle } from 'lucide-react';
 import { useTranslations } from '@attraccess/plugins-frontend-ui';
-import { validatePassword, PolicyError, PolicyErrorCode, PublicPasswordPolicy } from '@attraccess/shared';
+import { PolicyError, PolicyErrorCode, PublicPasswordPolicy } from '@attraccess/shared';
+import { checkPasswordLocally } from './checkPasswordLocally';
 import { useZxcvbn } from './useZxcvbn';
 import en from './PasswordPolicyHints.en.json';
 import de from './PasswordPolicyHints.de.json';
@@ -24,20 +25,9 @@ interface RuleSpec {
 
 export function PasswordPolicyHints({ password, username, email, policy, serverErrors }: PasswordPolicyHintsProps) {
   const { t } = useTranslations({ en, de });
-  const sharedPolicy = useMemo(
-    () => ({
-      ...policy,
-      checkHIBP: false,
-      checkCommonPasswords: false,
-      historySize: 0,
-      rotationDays: 0,
-    }),
-    [policy],
-  );
-
   const localResult = useMemo(
-    () => validatePassword(password, sharedPolicy, { username, email }),
-    [password, sharedPolicy, username, email],
+    () => checkPasswordLocally(password, policy, { username, email }),
+    [password, policy, username, email],
   );
 
   const failingCodes = useMemo(
@@ -115,6 +105,12 @@ export function PasswordPolicyHints({ password, username, email, policy, serverE
       ? 'warning'
       : 'danger';
 
+  // "Too easy to guess" is said once: not next to "too common", nor again when the checklist shows it. The checklist
+  // marks it with a silent icon only, so a screen reader still gets the line.
+  const isStrengthMarked = !isEmpty && policy.minZxcvbnScore > 0 && !meetsScore;
+  const isTooCommon = !!serverErrors?.some((error) => error.code === 'COMMON_PASSWORD');
+  const shownServerErrors = (serverErrors ?? []).filter((error) => error.code !== 'ZXCVBN_SCORE' || !isTooCommon);
+
   return (
     <div className="space-y-3" data-cy="password-policy-hints">
       <ul className="space-y-1 text-sm" data-cy="password-policy-checklist">
@@ -126,11 +122,11 @@ export function PasswordPolicyHints({ password, username, email, policy, serverE
             data-satisfied={!isEmpty && rule.satisfied}
           >
             {isEmpty ? (
-              <Circle className="h-4 w-4 text-foreground-400" aria-hidden />
+              <Circle className="h-4 w-4 shrink-0 text-foreground-400" aria-hidden />
             ) : rule.satisfied ? (
-              <Check className="h-4 w-4 text-green-600" aria-hidden />
+              <Check className="h-4 w-4 shrink-0 text-green-600" aria-hidden />
             ) : (
-              <X className="h-4 w-4 text-red-500" aria-hidden />
+              <X className="h-4 w-4 shrink-0 text-red-500" aria-hidden />
             )}
             <span className={!isEmpty && rule.satisfied ? 'text-foreground' : 'text-foreground-500'}>{rule.label}</span>
           </li>
@@ -155,15 +151,20 @@ export function PasswordPolicyHints({ password, username, email, policy, serverE
         </Meter>
       )}
 
-      {serverErrors && serverErrors.length > 0 && (
-        <ul className="space-y-1 text-sm text-danger" data-cy="password-policy-server-errors">
-          {serverErrors.map((err, idx) => (
-            <li key={`${err.code}-${idx}`} className="flex items-center gap-2">
-              <AlertCircle className="h-4 w-4" aria-hidden />
-              <span>{t(`serverErrors.${err.code}` as const, err.params as Record<string, string | number>)}</span>
-            </li>
-          ))}
-        </ul>
+      {shownServerErrors.length > 0 && (
+        <div role="alert">
+          <ul className="space-y-1 text-sm text-danger" data-cy="password-policy-server-errors">
+            {shownServerErrors.map((err, idx) => (
+              <li
+                key={`${err.code}-${idx}`}
+                className={err.code === 'ZXCVBN_SCORE' && isStrengthMarked ? 'sr-only' : 'flex items-center gap-2'}
+              >
+                <AlertCircle className="h-4 w-4 shrink-0" aria-hidden />
+                <span>{t(`serverErrors.${err.code}` as const, err.params as Record<string, string | number>)}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
       )}
     </div>
   );

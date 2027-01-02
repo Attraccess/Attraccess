@@ -54,7 +54,7 @@ export class PostgresSessionStore implements SessionStore {
   }
 
   async authenticateSession(token: string): Promise<AuthenticatedSession | null> {
-    const session = await this.findByToken(token, true);
+    const session = await this.findWithUser(token);
     if (!session) return null;
     if (session.expiresAt < new Date()) {
       await this.sessionRepository.remove(session);
@@ -76,9 +76,8 @@ export class PostgresSessionStore implements SessionStore {
       .createQueryBuilder()
       .update(Session)
       .set({ token: newHashedToken, expiresAt: newExpiresAt, lastAccessedAt: new Date() })
-      .where('("token" = :hashed OR "token" = :raw) AND "expiresAt" > :now', {
+      .where('"token" = :hashed AND "expiresAt" > :now', {
         hashed: this.tokenHashService.hashToken(token),
-        raw: token,
         now: new Date(),
       })
       .execute();
@@ -92,10 +91,9 @@ export class PostgresSessionStore implements SessionStore {
   }
 
   async revokeSession(token: string): Promise<boolean> {
-    const rows = await this.deleted(
-      'DELETE FROM "session" WHERE ("token" = $1 OR "token" = $2) RETURNING "expiresAt"',
-      [this.tokenHashService.hashToken(token), token],
-    );
+    const rows = await this.deleted('DELETE FROM "session" WHERE "token" = $1 RETURNING "expiresAt"', [
+      this.tokenHashService.hashToken(token),
+    ]);
     return rows.some((row) => row.expiresAt > new Date());
   }
 
@@ -103,9 +101,8 @@ export class PostgresSessionStore implements SessionStore {
     const session = await this.sessionRepository
       .createQueryBuilder('session')
       .addSelect('session.ssoContext')
-      .where('(session.token = :hashed OR session.token = :raw) AND session.expiresAt > :now', {
+      .where('session.token = :hashed AND session.expiresAt > :now', {
         hashed: this.tokenHashService.hashToken(token),
-        raw: token,
         now: new Date(),
       })
       .getOne();
@@ -264,20 +261,12 @@ export class PostgresSessionStore implements SessionStore {
     return this.sessionRepository.count({ where: { expiresAt: MoreThan(new Date()) } });
   }
 
-  private async findByToken(token: string, withUser: boolean): Promise<Session | null> {
-    const hashed = this.tokenHashService.hashToken(token);
-    const find = (value: string) => {
-      const query = this.sessionRepository.createQueryBuilder('session').addSelect('session.ssoContext');
-      if (withUser) query.leftJoinAndSelect('session.user', 'user');
-      return query.where('session.token = :token', { token: value }).getOne();
-    };
-    let session = await find(hashed);
-    if (session) return session;
-    // Legacy: migrate sessions stored with unhashed token
-    session = await find(token);
-    if (!session) return null;
-    session.token = hashed;
-    const result = await this.sessionRepository.update({ id: session.id, token }, { token: hashed });
-    return result.affected ? session : null;
+  private async findWithUser(token: string): Promise<Session | null> {
+    return this.sessionRepository
+      .createQueryBuilder('session')
+      .addSelect('session.ssoContext')
+      .leftJoinAndSelect('session.user', 'user')
+      .where('session.token = :hashed', { hashed: this.tokenHashService.hashToken(token) })
+      .getOne();
   }
 }

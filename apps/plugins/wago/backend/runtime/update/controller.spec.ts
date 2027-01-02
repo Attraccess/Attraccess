@@ -115,12 +115,9 @@ describe('resource manager root recovery HTTP boundary', () => {
   });
 
   it('denies anonymous and non-resource-manager requests before secret disclosure', async () => {
+    await request(app.getHttpServer()).post('/wago/setup/1/root-recovery').send({ confirm: true }).expect(401);
     await request(app.getHttpServer())
-      .post('/wago/commissioning/sessions/1/root-recovery')
-      .send({ confirm: true })
-      .expect(401);
-    await request(app.getHttpServer())
-      .post('/wago/commissioning/sessions/1/root-recovery')
+      .post('/wago/setup/1/root-recovery')
       .set('x-test-identity', 'operator')
       .send({ confirm: true })
       .expect(403);
@@ -129,7 +126,7 @@ describe('resource manager root recovery HTTP boundary', () => {
 
   it('requires explicit disclosure confirmation even for a resource manager', async () => {
     await request(app.getHttpServer())
-      .post('/wago/commissioning/sessions/1/root-recovery')
+      .post('/wago/setup/1/root-recovery')
       .set('x-test-identity', 'resource-manager')
       .send({})
       .expect(400);
@@ -138,7 +135,7 @@ describe('resource manager root recovery HTTP boundary', () => {
 
   it('returns only the recovery password with cache prevention and the authenticated audit actor', async () => {
     const response = await request(app.getHttpServer())
-      .post('/wago/commissioning/sessions/1/root-recovery')
+      .post('/wago/setup/1/root-recovery')
       .set('x-test-identity', 'resource-manager')
       .send({ confirm: true })
       .expect(201);
@@ -154,7 +151,7 @@ describe('resource manager root recovery HTTP boundary', () => {
     ['post', '/wago/controllers/1/network-change/retry'],
     ['post', '/wago/controllers/1/network-change/retire-credentials'],
     ['post', '/wago/controllers/1/runtime-update/retry'],
-    ['post', '/wago/commissioning/sessions/1/root-recovery'],
+    ['post', '/wago/setup/1/root-recovery'],
   ] as const)('refuses %s %s to system settings managers without resource permissions', async (method, path) => {
     await request(app.getHttpServer())
       [method](path)

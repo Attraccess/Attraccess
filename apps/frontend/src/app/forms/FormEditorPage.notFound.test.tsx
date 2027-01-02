@@ -1,4 +1,5 @@
 import '@testing-library/jest-dom/vitest';
+import { ApiError } from '@attraccess/react-query-client';
 import { render } from '@testing-library/react';
 import { Route } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -29,6 +30,8 @@ vi.mock('@attraccess/react-query-client', async (importOriginal) => ({
   useResourceGroupsGetMany: () => ({ data: [], isLoading: false }),
 }));
 
+const notFound = new ApiError({} as never, { status: 404 } as never, 'Not Found');
+
 const renderAt = (path: string) =>
   render(<TestWrapper initialRoute={path} routes={<Route path="/forms/:formId" element={<FormEditorPage />} />} />);
 
@@ -45,13 +48,22 @@ describe('FormEditorPage for a form that does not exist', () => {
   });
 
   it('shows the not-found page when the API knows neither the form nor its submissions', () => {
-    lookup.result = { data: undefined, isLoading: false, error: { status: 404 } };
+    lookup.result = { data: undefined, isLoading: false, error: notFound };
     const { container } = renderAt('/forms/42');
     expect(container.querySelector('[data-cy="not-found"]')).toBeInTheDocument();
   });
 
+  it('claims neither a failed load nor a missing page while it looks for submissions', () => {
+    lookup.result = { data: undefined, isLoading: false, error: notFound };
+    lookup.submissions = { data: undefined, isLoading: true };
+    const { container, queryByRole } = renderAt('/forms/42');
+    expect(container.querySelector('.spinner')).toBeInTheDocument();
+    expect(queryByRole('alert')).not.toBeInTheDocument();
+    expect(container.querySelector('[data-cy="not-found"]')).not.toBeInTheDocument();
+  });
+
   it("keeps a deleted form's submissions readable at its address", () => {
-    lookup.result = { data: undefined, isLoading: false, error: { status: 404 } };
+    lookup.result = { data: undefined, isLoading: false, error: notFound };
     lookup.submissions = { data: { data: [], total: 0, page: 1, limit: 1 }, isLoading: false };
     const { container, getByText } = renderAt('/forms/42?tab=submissions');
     expect(container.querySelector('[data-cy="deleted-form-submissions"]')).toBeInTheDocument();

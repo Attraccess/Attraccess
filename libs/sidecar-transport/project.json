@@ -1,0 +1,67 @@
+{
+  "name": "sidecar-transport",
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "libs/sidecar-transport/src",
+  "projectType": "library",
+  "tags": ["type:lib", "scope:plugin-sdk"],
+  "targets": {
+    "typecheck": {
+      "executor": "nx:run-commands",
+      "cache": true,
+      "inputs": [
+        "default",
+        "^production",
+        "{workspaceRoot}/tsconfig.base.json",
+        {
+          "externalDependencies": ["typescript", "@typescript/native"]
+        }
+      ],
+      "options": {
+        "command": "tsc --noEmit -p libs/sidecar-transport/tsconfig.lib.json && tsc --noEmit -p libs/sidecar-transport/tsconfig.spec.json"
+      }
+    },
+    "build": {
+      "executor": "@nx/js:tsc",
+      "outputs": ["{options.outputPath}"],
+      "options": {
+        "outputPath": "dist/libs/sidecar-transport",
+        "tsConfig": "libs/sidecar-transport/tsconfig.lib.json",
+        "packageJson": "libs/sidecar-transport/package.json",
+        "main": "libs/sidecar-transport/src/index.ts",
+        "assets": []
+      }
+    },
+    "lint": {
+      "executor": "nx:run-commands",
+      "cache": true,
+      "inputs": [
+        "default",
+        "{workspaceRoot}/eslint.config.cjs",
+        "{workspaceRoot}/tools/eslint-rules/**/*",
+        {
+          "externalDependencies": ["eslint", "prettier"]
+        }
+      ],
+      "options": {
+        "command": "eslint libs/sidecar-transport --max-warnings=0 && prettier --check libs/sidecar-transport"
+      }
+    },
+    "test": {
+      "inputs": [
+        "default",
+        "{workspaceRoot}/jest.preset.js",
+        "{workspaceRoot}/package.json",
+        {
+          "externalDependencies": ["jest"]
+        }
+      ]
+    },
+    "crap-score": {
+      "dependsOn": ["test"],
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "node scripts/crap-score/run.mjs libs/sidecar-transport"
+      }
+    }
+  }
+}

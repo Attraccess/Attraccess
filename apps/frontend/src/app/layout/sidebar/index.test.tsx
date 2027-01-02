@@ -24,11 +24,15 @@ const state = vi.hoisted(() => ({
   logoutEverywhere: vi.fn(),
   logoutPending: false,
   canLogoutEverywhere: false,
+  offersCentralLogout: true,
 }));
 
-// The bell reads the unread count itself; it is tested in notifications/centre.
+// The bell and the alert icon read their data themselves; they are tested next to their components.
 vi.mock('../../notifications/centre/NotificationBell', () => ({
   NotificationBell: () => <button type="button">Notifications</button>,
+}));
+vi.mock('../../../components/SystemAlertBanner/SystemAlertIcon', () => ({
+  SystemAlertIcon: () => <button type="button">System alerts</button>,
 }));
 vi.mock('../../../hooks/useAuth', () => ({
   useAuth: () => ({
@@ -77,8 +81,11 @@ vi.mock('../../routes/index', () => ({
     { path: '/devices/flows', authRequired: 'resources.update' },
     { path: '/forms', authRequired: 'resources.update' },
     { path: '/devices/mqtt/servers', authRequired: 'system.settings.manage' },
-    { path: '/devices/companion', authRequired: 'system.settings.manage' },
   ],
+}));
+
+vi.mock('../../../hooks/useOffersCentralLogout', () => ({
+  useOffersCentralLogout: () => state.offersCentralLogout,
 }));
 
 vi.mock('@attraccess/react-query-client', () => ({
@@ -112,9 +119,22 @@ beforeEach(() => {
   state.logoutEverywhere.mockClear();
   state.logoutPending = false;
   state.canLogoutEverywhere = false;
+  state.offersCentralLogout = true;
 });
 
 afterEach(cleanup);
+
+it('has no entry for Companion PCs, which are among all devices, expanded or collapsed', async () => {
+  state.granted = ['system.settings.manage'];
+  const user = userEvent.setup();
+  for (const isCollapsed of [false, true]) {
+    const view = renderSidebar(isCollapsed);
+    await user.click(screen.getByRole('button', { name: 'Devices' }));
+    expect(screen.getByText('MQTT Servers')).toBeVisible();
+    expect(screen.queryByText(/Companion/)).toBeNull();
+    view.unmount();
+  }
+});
 
 describe('plugin sidebar placement', () => {
   it('places WAGO only inside Devices even when no built-in device entries are visible', async () => {
@@ -468,6 +488,15 @@ describe('user menu preferences', () => {
 });
 
 describe('account logout actions', () => {
+  it('offers no central logout without the SSO module', async () => {
+    state.offersCentralLogout = false;
+    const user = userEvent.setup();
+    renderSidebar();
+    await user.click(screen.getByRole('button', { name: 'User menu' }));
+    expect(screen.getByRole('menuitem', { name: 'Logout' })).toBeVisible();
+    expect(screen.queryByRole('menuitem', { name: /Logout everywhere/ })).toBeNull();
+  });
+
   it('explains disabled central logout and keeps local logout separate', async () => {
     const user = userEvent.setup();
     renderSidebar();
@@ -527,6 +556,7 @@ describe('notification bell', () => {
       .map((button) => button.getAttribute('aria-label') ?? button.textContent);
     const bell = buttons.indexOf('Notifications');
     expect(bell).toBeGreaterThanOrEqual(0);
+    expect(buttons[bell - 1]).toBe('System alerts');
     expect(buttons[bell + 1]).toBe('Collapse sidebar');
   });
 
@@ -539,6 +569,7 @@ describe('notification bell', () => {
     const toggle = buttons.indexOf('Expand sidebar');
     expect(toggle).toBeGreaterThanOrEqual(0);
     expect(buttons[toggle + 1]).toBe('Notifications');
+    expect(buttons[toggle + 2]).toBe('System alerts');
   });
 });
 

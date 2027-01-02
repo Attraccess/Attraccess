@@ -237,26 +237,22 @@ describe('ReaderUiHooksService', () => {
     expect((await outcome(45)).confirmation.expiresInSec).toBe(45);
   });
 
-  it('rejects text that spoofs core status strings', async () => {
-    const { service } = setup({
-      spoof: () => ({ decision: 'block', reason: { code: 'X', title: 'Maintenance', body: 'b' } }),
-    });
-    await expect(service.runPreStart(run())).resolves.toMatchObject({
-      decision: 'block',
-      reason: { code: 'HOOK_UNAVAILABLE' },
-    });
-  });
-
   describe('block with an invalid reason', () => {
     const invalidBlocks: Array<[string, PreStartResult]> = [
       ['a spoofing title', { decision: 'block', reason: { code: 'X', title: 'Maintenance', body: 'b' } }],
       ['a missing reason', { decision: 'block' } as never],
-      ...['CONFIRMATION_REQUIRED', 'CONFIRMATION_UNAVAILABLE', 'HOOK_UNAVAILABLE', 'STEP_EXPIRED', 'STEP_UNKNOWN'].map(
-        (code): [string, PreStartResult] => [
-          `the host code ${code}`,
-          { decision: 'block', reason: { code, title: 'Reserved', body: 'Not now' } },
-        ],
-      ),
+      ...[
+        'CONFIRMATION_REQUIRED',
+        'CONFIRMATION_UNAVAILABLE',
+        'FORM_PHOTO_UNSUPPORTED',
+        'HOOK_UNAVAILABLE',
+        'MACHINE_FREE_AGAIN',
+        'STEP_EXPIRED',
+        'STEP_UNKNOWN',
+      ].map((code): [string, PreStartResult] => [
+        `the host code ${code}`,
+        { decision: 'block', reason: { code, title: 'Reserved', body: 'Not now' } },
+      ]),
     ];
 
     it.each(invalidBlocks)('still blocks under fail-open (%s), with the host reason', async (_name, result) => {

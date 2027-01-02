@@ -46,13 +46,13 @@
       "title": "Project not changed",
       "description": "The project was not changed. Technical details: {{error}}"
     },
-    "PROJECT_SWITCH_DEVICE_FAILED": {
+    "DEVICE_ACTION_FAILED": {
       "title": "Project not changed",
       "description": "The project was not changed because a connected device did not accept the change. Your session continues under the previous project. Technical details: {{error}}"
     },
     "PROJECT_SWITCH_UNCONFIRMED": {
       "title": "Project change not confirmed",
-      "description": "The server did not answer, so it is unknown whether the project was changed. Check the project shown for your session before trying again. Technical details: {{error}}"
+      "description": "The server did not answer, so it is unknown whether the project was changed. Check the project shown for your session before trying again."
     },
     "FLOW_EXECUTION_ERROR": {
       "title": "Project not changed",
@@ -124,6 +124,13 @@
       },
       "splitUnassigned": {
         "project": "Usage so far stays without a project and is billed now; the session continues under {{target}}."
+      },
+      "splitUnbilled": {
+        "project": "Usage so far stays on {{project}}; the session continues under {{target}}.",
+        "noProject": "Usage so far stays on {{project}}; the session continues without a project."
+      },
+      "splitUnassignedUnbilled": {
+        "project": "Usage so far stays without a project; the session continues under {{target}}."
       }
     },
     "newProject": "the new project",

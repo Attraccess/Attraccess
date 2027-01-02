@@ -51,7 +51,7 @@ export function buildResourceUsageColumns({
     {
       label: t('columns.userId'),
       key: 'userId',
-      getter: (item) => item.user?.id,
+      getter: (item) => item.user?.id ?? item.userId,
       selectedByDefault: true,
     },
     {

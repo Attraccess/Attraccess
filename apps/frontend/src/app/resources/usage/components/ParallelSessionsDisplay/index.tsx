@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { formatUserDisplayName } from '@attraccess/shared';
 import { useNavigate } from 'react-router-dom';
 import { MessageCircle, UserX } from 'lucide-react';
@@ -6,27 +6,22 @@ import { NetworkRestrictedAction } from '@attraccess/application-models';
 import { useNetworkRestriction } from '../../../../../hooks/useNetworkRestriction';
 import { NetworkRestrictedHint } from '../../../../../components/networkRestriction/NetworkRestrictedHint';
 import { AttraccessUser, Button, DateTimeDisplay, useTranslations } from '@attraccess/plugins-frontend-ui';
-import {
-  ApiError,
-  FormSubmissionRequestDto,
-  ResourceUsage,
-  useMessagingContactResourceHolder,
-  useResourceUsageEndSession,
-} from '@attraccess/react-query-client';
+import { ResourceUsage, useMessagingContactResourceHolder } from '@attraccess/react-query-client';
 import { SessionStatusCard } from '../SessionStatusCard';
 import { SessionNotesModal, SessionModalMode } from '../SessionNotesModal';
 import { useInvalidateSessionHistory } from '../OtherUserSessionDisplay';
 import { useResourceFormsSubmission } from '../../../forms/hooks/useResourceFormsSubmission';
 import { useToastMessage } from '../../../../../components/toastProvider';
-import { useRefreshNetworkRestrictionOnError } from '../../../../../hooks/useRefreshNetworkRestrictionOnError';
 import { SessionAutoEnd } from '../SessionAutoEnd';
 import { useMaintenanceCheck } from '../../hooks/useMaintenanceCheck';
 import { useCanEndOtherSessions } from '../../hooks/useCanEndOtherSessions';
+import { useEndSession } from '../../endSession/useEndSession';
+import { useAuth } from '../../../../../hooks/useAuth';
 import en from './translations/en.json';
 import de from './translations/de.json';
-import API_ERROR_TRANSLATIONS_DE from '../../../../../global-translations/api-errors.de.json';
-import API_ERROR_TRANSLATIONS_EN from '../../../../../global-translations/api-errors.en.json';
 import { sessionStartOf } from '../../sessionDuration';
+import { useSessionFlow } from '../../hooks/useSessionFlow';
+import { useSessionNotes } from '../SessionNotesModal/useSessionNotes';
 
 export interface ParallelSessionsDisplayProps {
   resourceId: number;
@@ -43,40 +38,40 @@ export function ParallelSessionsDisplay({
   activeSessionCount,
   maxParallelSessions,
 }: ParallelSessionsDisplayProps) {
-  const { t, tExists } = useTranslations({
-    en: { ...en, api: API_ERROR_TRANSLATIONS_EN },
-    de: { ...de, api: API_ERROR_TRANSLATIONS_DE },
-  });
+  const { t } = useTranslations({ en, de });
   const navigate = useNavigate();
+  const { user } = useAuth();
   const { isRestricted } = useNetworkRestriction();
   const endRestricted = isRestricted(NetworkRestrictedAction.UsageEnd);
-  const { success, error: showError, apiError } = useToastMessage();
-  const refreshNetworkRestriction = useRefreshNetworkRestrictionOnError();
+  const { success, error: showError } = useToastMessage();
   const invalidateSessionHistory = useInvalidateSessionHistory(resourceId);
-  const { requestForms, modal: formsModal, clearFormsDraft } = useResourceFormsSubmission(resourceId);
+  const { requestEndForms, modal: formsModal, clearFormsDraft } = useResourceFormsSubmission(resourceId);
   const [usageToEnd, setUsageToEnd] = useState<ResourceUsage | null>(null);
+  const notesKey = usageToEnd ? `${usageToEnd.userId ?? usageToEnd.id}:${sessionStartOf(usageToEnd)}` : '';
+  const { notes, setNotes, clearNotes } = useSessionNotes(notesKey);
+  const { run, isBusy } = useSessionFlow<'end'>();
+  // The dialog may be closed when the end succeeds: a device failure replaces it with its own dialog, which retries.
+  const endingKey = useRef('');
   const [contactingUserId, setContactingUserId] = useState<number | null>(null);
   const { canEndSession } = useCanEndOtherSessions(resourceId);
   const {
     requestMaintenanceCheck,
-    isWaitingForMaintenanceCheck,
     showMaintenanceRequestResult,
     modal: maintenanceCheckModal,
   } = useMaintenanceCheck(resourceId);
 
-  const endSession = useResourceUsageEndSession(undefined, {
-    onSuccess: (ended) => {
+  const endSession = useEndSession({
+    onDeviceFailure: () => setUsageToEnd(null),
+    onEnded: (ended) => {
       clearFormsDraft();
+      clearNotes(endingKey.current);
       setUsageToEnd(null);
       invalidateSessionHistory();
-      success({ title: t('endSession.successful'), description: t('endSession.successfulDescription') });
       showMaintenanceRequestResult(ended?.maintenanceRequestFiled);
     },
-    onError: (err) => {
-      refreshNetworkRestriction(err);
-      apiError({ error: err as ApiError, t, tExists, baseTranslationKey: 'api' });
-    },
+    onSuccess: () => success({ title: t('endSession.successful'), description: t('endSession.successfulDescription') }),
   });
+  const { endAsync } = endSession;
 
   const contactHolder = useMessagingContactResourceHolder(undefined, {
     onSuccess: ({ conversationId }) => {
@@ -89,24 +84,21 @@ export function ParallelSessionsDisplay({
   });
 
   const confirmEnd = useCallback(
-    async (notes: string) => {
-      if (!usageToEnd) return;
-      // Only asked when the session is the viewer's own.
-      const checkAnswer = await requestMaintenanceCheck(usageToEnd.userId);
-      if (!checkAnswer) return;
-      let formSubmissions: FormSubmissionRequestDto[];
-      try {
-        formSubmissions = await requestForms('end');
-      } catch (error) {
-        if ((error as Error).message === 'user_cancelled_forms') {
-          return;
-        }
-        throw error;
-      }
-      const body = { ...checkAnswer, usageId: usageToEnd.id, notes, formSubmissions };
-      endSession.mutate({ path: { resourceId }, body });
-    },
-    [endSession, requestForms, requestMaintenanceCheck, resourceId, usageToEnd],
+    (notes: string) =>
+      run('end', async () => {
+        if (!usageToEnd) return;
+        endingKey.current = notesKey;
+        // Only asked when the session is the viewer's own.
+        const checkAnswer = await requestMaintenanceCheck(usageToEnd.userId);
+        if (!checkAnswer) return;
+        const forms = await requestEndForms({ canSkip: usageToEnd.userId !== user?.id });
+        if (!forms) return;
+        // A refusal is reported by the end hook.
+        await endAsync({ resourceId, body: { ...checkAnswer, ...forms, usageId: usageToEnd.id, notes } }).catch(
+          () => undefined,
+        );
+      }),
+    [run, endAsync, requestEndForms, requestMaintenanceCheck, resourceId, usageToEnd, notesKey, user?.id],
   );
 
   const isFull = activeSessionCount >= maxParallelSessions;
@@ -193,7 +185,9 @@ export function ParallelSessionsDisplay({
         onClose={() => setUsageToEnd(null)}
         onConfirm={(notes) => void confirmEnd(notes)}
         mode={SessionModalMode.END}
-        isSubmitting={endSession.isPending || isWaitingForMaintenanceCheck}
+        isSubmitting={isBusy || endSession.isPending}
+        notes={notes}
+        onNotesChange={setNotes}
         description={
           usageToEnd
             ? t('endSession.confirm', {
@@ -204,6 +198,7 @@ export function ParallelSessionsDisplay({
       />
       {maintenanceCheckModal}
       {formsModal}
+      {endSession.dialog}
     </>
   );
 }

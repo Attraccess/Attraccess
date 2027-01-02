@@ -55,6 +55,7 @@ const AVAILABILITY_FIELDS: Readonly<Record<string, string>> = {
 function fieldLabel(field: readonly string[], labels: Readonly<Record<string, string>>): string | null {
   if (field.includes('headers')) return 'http.headers';
   if (field[0] === 'arguments') return 'actions.inputs';
+  if (field[0] === 'sets') return 'sets.title';
   if (field[0] === 'options') return 'choices.title';
   const key = field.join('.');
   return Object.hasOwn(labels, key) ? labels[key] : null;

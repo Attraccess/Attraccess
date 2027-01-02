@@ -4,7 +4,6 @@ import { fw31ShellFixture } from '../fixtures/fw31-shell-fixture';
 import { WAGO_DOUT } from '../host/hardware-deployment';
 import {
   runtimeBundleCapacityPreflightScript,
-  runtimeBundlePreflightScript,
   runtimeBundleStagingCapacityPreflightScript,
   runtimeUpdateCapacityPreflightScript,
 } from './install';
@@ -67,6 +66,21 @@ console.log(fs.existsSync(root+'/docker-root')?fs.readFileSync(root+'/docker-roo
   });
   afterEach(() => fixture.dispose());
 
+  it('counts what a setup is about to delete as free space', () => {
+    // One filesystem holds both copies of the bundle; the leftover closes the gap.
+    let short = 2 * b + reserve - 1024;
+    layout([1, 1, 1, 2], [short, short, short, 848 * 1024]);
+    fixture.file('tmp/attraccess-wago-runtime.tar', 'x'.repeat(2 * mib));
+    const precheck = () => fixture.run(runtimeBundleStagingCapacityPreflightScript(bytes, fixture.root, true));
+
+    expect(runStaging().status).not.toBe(0);
+    expect(precheck()).toMatchObject({ status: 0 });
+    // Another filesystem's leftovers free nothing here.
+    short = b + reserve - 1024;
+    layout([1, 3, 1, 2], [short, 848 * 1024, short, 848 * 1024]);
+    expect(precheck().status).not.toBe(0);
+  });
+
   it('budgets one update archive and Docker reserve only on their actual filesystems', () => {
     layout([1, 2, 3, 4], [0, 0, b + reserve, 3 * b + reserve]);
     const update = () => fixture.run(runtimeUpdateCapacityPreflightScript(bytes, fixture.root));
@@ -92,16 +106,6 @@ console.log(fs.existsSync(root+'/docker-root')?fs.readFileSync(root+'/docker-roo
     expect(fixture.read('daemon')).toBe('stopped');
     expect(fixture.read('plc')).toBe('running');
     expect(run().status).not.toBe(0);
-  });
-
-  it.each([0, 1, 2])('rejects insufficient early staging at path index %s with inactive Docker', (index) => {
-    fixture.file('daemon', 'stopped');
-    const free = [b + reserve, b + reserve, b + reserve, 999999];
-    free[index]--;
-    layout([1, 2, 3, 4], free);
-    expect(runStaging().stderr).toContain('Insufficient runtime storage');
-    expect(runStaging().status).not.toBe(0);
-    expect(existsSync(join(fixture.root, 'docker.log'))).toBe(false);
   });
 
   it('rechecks Docker admission and shared staging capacity after activation', () => {
@@ -288,13 +292,6 @@ console.log(fs.existsSync(root+'/docker-root')?fs.readFileSync(root+'/docker-roo
     expect(run().status).not.toBe(0);
     rmSync(join(fixture.root, 'bin/flock'));
     expect(run().stderr).toContain('Runtime tool unavailable: flock');
-  });
-
-  it('retains the hardware check in the delivery preflight', () => {
-    const script = runtimeBundlePreflightScript(bytes, fixture.root);
-    expect(script).toContain(runtimeBundleCapacityPreflightScript(bytes, fixture.root));
-    expect(script).toContain('codesys-active');
-    expect(script).toContain('uid10001-access-denied');
   });
 
   it.each([run, runStaging])('uses validated native device/inode pairs when available', (check) => {

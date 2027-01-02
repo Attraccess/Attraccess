@@ -10,6 +10,7 @@ import { useSsoProviders } from '../useSsoProviders';
 import { getSsoAuthenticationDetails } from '../../../components/userNameForm/getSsoAuthenticationDetails';
 import en from '../en.json';
 import de from '../de.json';
+import { useModuleLicense } from '../../../components/licenseRefusal/useModuleLicense';
 
 // Role keys that are considered "default" and not worth showing in the list
 export const DEFAULT_ROLE_KEYS = new Set(['user']);
@@ -32,6 +33,7 @@ export function useUserTableColumns(): ServerDataTableColumn<User, `${UserSortFi
   const { roleName } = useRbacCatalogTranslations();
   // Loaded here so the role chips and provider names are ready with the rows.
   useListRoles();
+  const hasSso = useModuleLicense('sso').status === 'licensed';
   const ssoProviders = useSsoProviders();
   const providersById = useMemo(
     () => new Map((ssoProviders ?? []).map((provider: SsoProvider) => [provider.id, provider])),
@@ -49,7 +51,7 @@ export function useUserTableColumns(): ServerDataTableColumn<User, `${UserSortFi
       .filter((value) => value.length > 0)
       .join(', ');
 
-  return [
+  const columns: ServerDataTableColumn<User, `${UserSortField}`>[] = [
     {
       id: 'isEmailVerified',
       header: t('table.columns.isEmailVerified'),
@@ -120,4 +122,6 @@ export function useUserTableColumns(): ServerDataTableColumn<User, `${UserSortFi
       },
     },
   ];
+  // The link itself is kept; without the SSO module it is not shown.
+  return columns.filter((column) => hasSso || column.id !== 'ssoLinked');
 }

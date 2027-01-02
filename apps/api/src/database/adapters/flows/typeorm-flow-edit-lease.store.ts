@@ -43,8 +43,9 @@ export class TypeOrmFlowEditLeaseStore implements FlowEditLeaseStore {
 
   private armedCache: { readAt: number; rows: Promise<ArmedRow[]> } | null = null;
 
-  async read(flowId: number, now: Date): Promise<FlowEditLease | null> {
-    const row = await this.dataSource.getRepository(Flow).findOne({
+  async read(flowId: number, now: Date, context?: TransactionContext): Promise<FlowEditLease | null> {
+    const manager = managerFor(context, this.dataSource.manager, this.unitOfWork);
+    const row = await manager.getRepository(Flow).findOne({
       select: { id: true, editLeaseUntil: true, editLease: true },
       where: { id: flowId },
     });

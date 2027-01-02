@@ -40,14 +40,14 @@ beforeEach(() => {
 });
 
 describe('WindowsAdapter.applyUpdate', () => {
-  it('spawns installer with /S flag and calls allowQuit before app.quit', async () => {
+  it('spawns installer with /S and --force-run and calls allowQuit before app.quit', async () => {
     (spawn as jest.Mock).mockReturnValue(makeChild('success'));
     const calls: string[] = [];
     (app.quit as jest.Mock).mockImplementation(() => calls.push('quit'));
 
     await new WindowsAdapter().applyUpdate('/tmp/update.exe', '2.0.0', () => calls.push('allowQuit'));
 
-    expect(spawn).toHaveBeenCalledWith('/tmp/update.exe', ['/S'], { detached: true, stdio: 'ignore' });
+    expect(spawn).toHaveBeenCalledWith('/tmp/update.exe', ['/S', '--force-run'], { detached: true, stdio: 'ignore' });
     expect(calls).toEqual(['allowQuit', 'quit']);
   });
 

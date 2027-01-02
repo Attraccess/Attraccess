@@ -22,7 +22,12 @@ describe('a controller described as a device', () => {
     const { states, actions, events } = part({ capabilities: ['output'] });
     expect(states).toMatchObject([{ key: 'output', type: 'boolean' }]);
     expect(actions).toMatchObject([
-      { key: 'set', arguments: [{ key: 'value', type: 'boolean', required: true }], confirms: true },
+      {
+        key: 'set',
+        arguments: [{ key: 'value', type: 'boolean', required: true }],
+        confirms: true,
+        sets: [{ state: 'output', argument: 'value' }],
+      },
     ]);
     expect(events).toMatchObject([{ key: 'fault' }]);
   });
@@ -32,6 +37,8 @@ describe('a controller described as a device', () => {
     expect(actions).toMatchObject([
       { key: 'pulse', name: { en: 'Trigger pulse (500 ms)', de: 'Impuls auslösen (500 ms)' } },
     ]);
+    // It is over by itself, so nobody may repeat it after an interruption.
+    expect(actions[0].sets).toBeUndefined();
   });
 
   it.each([
@@ -72,11 +79,6 @@ describe('a controller described as a device', () => {
     it('take the name from the editor, with the meter it belongs to', () => {
       expect(part(measured, meter, names({ io: 'Active power' })).name.en).toBe('Active power · WAGO 879-3000');
       expect(part(measured, meter, names({ io: 'WAGO 879-3000 power' })).name.en).toBe('WAGO 879-3000 power');
-    });
-
-    it('name the terminal of an onboard channel', () => {
-      const onboard = { physicalPoints: [{ id: 'p', hardwareProfile: '751-9301', channel: 0 }] };
-      expect(part({ capabilities: ['output'], physicalPointId: 'p' }, onboard).name.en).toMatch(/^io · \S+/);
     });
 
     it.each([

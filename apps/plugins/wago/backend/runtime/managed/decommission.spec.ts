@@ -4,10 +4,16 @@ import { resetTestFixture, required, seedClaimedController, type ManagedRuntimeF
 import { managedSsh } from './transport/ssh';
 import { managedHostHelper } from './provisioning/helper';
 import { MANAGED_HELPER_PROTOCOL } from './provisioning/installer';
+import { runAsRoot } from './root-login';
 
 jest.mock('../../controllers/service', () => ({ WagoService: class {} }));
 jest.mock('../artifacts/service', () => ({ WagoRuntimeArtifactsService: class {} }));
-jest.mock('../../commissioning/readiness/readiness', () => ({ WagoCommissioningReadiness: class {} }));
+jest.mock('../readiness/readiness', () => ({ WagoCommissioningReadiness: class {} }));
+jest.mock('./root-login', () => ({
+  rootLoginAccepted: jest.fn(),
+  rootLoginOpen: jest.fn(async () => false),
+  runAsRoot: jest.fn(),
+}));
 jest.mock('./transport/ssh', () => ({ ...jest.requireActual('./transport/ssh'), managedSsh: jest.fn() }));
 
 describe('decommissioning a managed controller', () => {
@@ -59,12 +65,12 @@ describe('decommissioning a managed controller', () => {
     recoveryPassword = (await service.recoverPassword(1, scope.principal)).password;
     rootPassword = recoveryPassword;
     scope.rootProbe.mockImplementation(async (_host, _pin, password) => password === rootPassword);
-    execute = jest.fn(async (_host, _pin, password: string, script: string) => {
+    execute = jest.mocked(runAsRoot) as jest.Mock;
+    execute.mockReset().mockImplementation(async (_host, _pin, password: string, script: string) => {
       if (password !== rootPassword) throw new Error('authentication failed');
       if (script.includes('passwd root')) rootPassword = 'wago';
       return 'OK\n';
     });
-    service.registerRootExecutor(execute);
     installedHelper = currentHelper();
     helperUpdates = true;
     jest.mocked(managedSsh).mockReset();

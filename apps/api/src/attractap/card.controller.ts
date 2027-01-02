@@ -68,6 +68,7 @@ export class AttractapNfcCardsController {
     description: 'The updated NFC card',
     type: NfcCardDto,
   })
+  @ApiResponse({ status: 400, description: 'CARD_OWNER_DELETED: the card of a deleted user cannot be activated' })
   async toggleCardActive(
     @Param('id', ParseIntPipe) id: number,
     @Body() data: NfcCardSetActiveStateDto,

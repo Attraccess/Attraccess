@@ -18,10 +18,6 @@ describe('LiveNotificationsService', () => {
     service = new LiveNotificationsService(ledgerStore);
   });
 
-  it('should be defined', () => {
-    expect(service).toBeDefined();
-  });
-
   describe('getTransactionSubject', () => {
     it('creates and memoizes a subject per user', () => {
       const s1 = service.getTransactionSubject(1);

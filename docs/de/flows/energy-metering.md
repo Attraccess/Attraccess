@@ -23,7 +23,7 @@ Die Karte zeigt den **Gesamtwert** und den Verbrauch der Sitzung unter **Aktuell
 
 ## Eine Sitzung nach dem Zähler eines Geräts abrechnen
 
-Das geht mit jedem Gerät, das einen Zähler hat: eine Steckdose von Shelly oder Matter, ein [HTTP-Gerät](devices/http-devices.md) oder ein [MQTT-Gerät](devices/mqtt-devices.md). Der Flow hat zwei Zweige: Der eine liest den Stand zu Beginn einer Sitzung, der andere währenddessen und am Ende.
+Das geht mit jedem Gerät, das einen Zähler hat: eine Steckdose von Shelly, Matter oder [Zigbee](plugins/zigbee2mqtt/overview.md), ein [HTTP-Gerät](devices/http-devices.md) oder ein [MQTT-Gerät](devices/mqtt-devices.md). Der Flow hat zwei Zweige: Der eine liest den Stand zu Beginn einer Sitzung, der andere währenddessen und am Ende.
 
 ![Die beiden Zweige eines Mess-Flows](../../_media/app/de/flows-metering.webp)
 

@@ -59,6 +59,7 @@
   - [Maintenance](resources/maintenance.md)
   - [Usage Tracking](resources/usage-tracking.md)
   - [CSV Export](resources/csv-export.md)
+  - [Statistics](resources/statistics.md)
 
 - **Forms**
   - [Overview](forms/overview.md)
@@ -110,6 +111,7 @@
   - [HTTP Devices](devices/http-devices.md)
   - [MQTT Devices](devices/mqtt-devices.md)
   - [Companion PCs](devices/companion.md)
+  - [Companion for iPad](devices/companion-ipad.md)
   - [MQTT](devices/mqtt/overview.md)
   - [MQTT Server Setup](devices/mqtt/server-setup.md)
   - [MQTT Message Explorer](devices/mqtt/message-explorer.md)
@@ -140,7 +142,7 @@
     - [WAGO CC100 Docker Runtime](plugins/wago/cc100-runtime.md)
     - [WAGO Production Support](plugins/wago/production-support.md)
     - [WAGO Recovery Runbooks](plugins/wago/recovery-runbooks.md)
-    - [WAGO Threat Model and Pen-Test Brief](plugins/wago/threat-model.md)
+    - [WAGO Threat Model](plugins/wago/threat-model.md)
     - [WAGO Safety Boundary](plugins/wago/safety-boundary.md)
   - **Matter**
     - [Overview](plugins/matter/overview.md)
@@ -153,9 +155,13 @@
     - [Adding, Sharing and Removing Devices](plugins/matter/commissioning.md)
     - [Backup and Restore](plugins/matter/backup-restore.md)
     - [Permissions](plugins/matter/permissions.md)
+  - 3D Printers
+    - [Overview](plugins/printers/overview.md)
+    - [Set Up the Slicer](plugins/printers/slicer.md)
   - [RabbitMQ](plugins/rabbitmq/overview.md)
   - [Shelly](plugins/shelly/overview.md)
   - [Status Wall](plugins/status-wall/overview.md)
+  - [Zigbee2MQTT](plugins/zigbee2mqtt/overview.md)
 
 - **System Settings**
   - [Overview](settings/overview.md)

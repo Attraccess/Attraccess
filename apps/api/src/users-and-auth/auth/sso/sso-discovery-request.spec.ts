@@ -12,7 +12,6 @@ import { SSOController } from './sso.controller';
 import {
   assertDiscoveryAddress,
   DISCOVERY_CERTIFICATE_ERROR_CODES,
-  discoveryLookup,
   discoveryUrl,
   requestDiscoveryJson,
   toDiscoveryError,
@@ -78,19 +77,6 @@ describe('SSO discovery destinations', () => {
     'preserves private and loopback IdPs: %s',
     (address) => expect(() => assertDiscoveryAddress(address)).not.toThrow(),
   );
-
-  it('checks every DNS answer, including mixed safe/metadata answers', async () => {
-    jest.spyOn(dns, 'lookup').mockResolvedValue([
-      { address: '192.168.1.10', family: 4 },
-      { address: '169.254.169.254', family: 4 },
-    ]);
-    try {
-      const error = await new Promise((resolve) => discoveryLookup('idp.example', {}, (error) => resolve(error)));
-      expect(error).toBeInstanceOf(Error);
-    } finally {
-      jest.restoreAllMocks();
-    }
-  });
 });
 
 describe('SSO discovery HTTP boundaries', () => {

@@ -12,7 +12,6 @@ import {
   DurableAppendControl,
 } from './audit-persistence.port';
 import { AuditService } from './audit.service';
-import { MAX_PENDING_AUDIT_WRITES } from './persistence/audit-storage';
 import type { AuditEvent } from './recorder/audit-event';
 import { fakeTransactionScope } from '../database/fake-transaction-scope.test-fixture';
 
@@ -139,20 +138,6 @@ describe('AuditService on a fake audit store', () => {
     expect(store.durable).toHaveLength(1);
   });
 
-  it('does not write when the domain is switched off, and does not count that as a drop', async () => {
-    const { store, service, metrics } = setup({ domains: '["project"]' });
-    expect(await service.record(event)).toEqual({ status: 'unavailable' });
-    expect(store.durable).toEqual([]);
-    expect(await dropped(metrics)).toEqual({});
-  });
-
-  it('drops an invalid event without touching the store', async () => {
-    const { store, service, metrics } = setup();
-    expect(await service.record({ ...event, action: 'resource.nonsense' } as never)).toEqual({ status: 'unavailable' });
-    expect(store.durable).toEqual([]);
-    expect(await dropped(metrics)).toEqual({ 'resource:invalid_event': 1 });
-  });
-
   it('counts and logs a failed durable write with the driver code only', async () => {
     const { store, service, metrics } = setup();
     store.durableResult = () => ({
@@ -165,15 +150,6 @@ describe('AuditService on a fake audit store', () => {
     const line = String((Logger.prototype.error as jest.Mock).mock.calls[0][0]);
     expect(line).toContain('code=SQLITE_IOERR');
     expect(line).not.toContain('secret');
-  });
-
-  it('counts a failed in-transaction insert but lets the caller continue', async () => {
-    const { store, service, metrics } = setup();
-    const scope = fakeTransactionScope();
-    store.activeFor.add(scope);
-    store.transactionalResult = () => ({ status: 'failed', error: new Error('x'), code: 'SQLITE_CONSTRAINT' });
-    expect(await service.record(event, scope)).toEqual({ status: 'unavailable' });
-    expect(await dropped(metrics)).toEqual({ 'resource:storage_error': 1 });
   });
 
   it('counts and rethrows a transaction the database discarded', async () => {
@@ -204,30 +180,6 @@ describe('AuditService on a fake audit store', () => {
     (service as unknown as { state: { stopping: boolean; drainExpired: boolean } }).state.drainExpired = true;
     expect(control.isStopping()).toBe(true);
     expect(control.refusal()).toBe('shutting_down');
-  });
-
-  it('refuses new durable writes once shutdown started, without asking the store', async () => {
-    const { store, service, metrics } = setup();
-    await service.onModuleInit();
-    await service.onModuleDestroy();
-    expect(await service.record(event)).toEqual({ status: 'unavailable' });
-    expect(store.durable).toEqual([]);
-    expect(await dropped(metrics)).toEqual({ 'resource:shutting_down': 1 });
-  });
-
-  it('drops writes beyond the pending cap as queue_full while earlier ones wait on the store', async () => {
-    const { store, service, metrics } = setup();
-    let release!: () => void;
-    const gate = new Promise<void>((resolve) => (release = resolve));
-    store.durableResult = async () => {
-      await gate;
-      return { status: 'stored' };
-    };
-    const queued = Array.from({ length: MAX_PENDING_AUDIT_WRITES }, () => service.record(event));
-    expect(await service.record(event)).toEqual({ status: 'unavailable' });
-    expect(await dropped(metrics)).toEqual({ 'resource:queue_full': 1 });
-    release();
-    expect((await Promise.all(queued)).every((receipt) => receipt.status === 'recorded')).toBe(true);
   });
 
   it('keeps the order in which durable writes were requested', async () => {

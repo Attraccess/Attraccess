@@ -23,6 +23,10 @@ export const checks = {
     ['-p', 'apps/matter-sidecar/tsconfig.app.json'],
     ['-p', 'apps/matter-sidecar/tsconfig.spec.json'],
   ],
+  'apps/slicer-sidecar': [
+    ['-p', 'apps/slicer-sidecar/tsconfig.app.json'],
+    ['-p', 'apps/slicer-sidecar/tsconfig.spec.json'],
+  ],
   'apps/plugins/matter': [
     ['-p', 'apps/plugins/matter/backend/tsconfig.json'],
     ['-p', 'apps/plugins/matter/frontend/tsconfig.json'],
@@ -31,6 +35,10 @@ export const checks = {
   'apps/plugins/reservations': [
     ['-p', 'apps/plugins/reservations/backend/tsconfig.json'],
     ['-p', 'apps/plugins/reservations/tsconfig.spec.json', '--module', 'esnext', '--moduleResolution', 'bundler'],
+  ],
+  'apps/plugins/printers': [
+    ['-p', 'apps/plugins/printers/frontend/tsconfig.json'],
+    ['-p', 'apps/plugins/printers/tsconfig.spec.json', '--module', 'esnext', '--moduleResolution', 'bundler'],
   ],
   'apps/plugins/shelly': [
     ['-p', 'apps/plugins/shelly/tsconfig.spec.json', '--module', 'esnext', '--moduleResolution', 'bundler'],
@@ -43,6 +51,9 @@ export const checks = {
   'apps/plugins/wago': [
     ['-p', 'apps/plugins/wago/tsconfig.spec.json'],
     ['-p', 'apps/plugins/wago/acceptance/tsconfig.json'],
+  ],
+  'apps/plugins/zigbee2mqtt': [
+    ['-p', 'apps/plugins/zigbee2mqtt/tsconfig.spec.json', '--module', 'esnext', '--moduleResolution', 'bundler'],
   ],
   'libs/api-client': [['-p', 'libs/api-client/tsconfig.lib.json']],
   'libs/application-models': [['-p', 'libs/application-models/tsconfig.lib.json']],
@@ -61,6 +72,14 @@ export const checks = {
   'libs/plugins-frontend-ui': [['-p', 'libs/plugins-frontend-ui/tsconfig.spec.json']],
   'libs/react-query-client': [['-p', 'libs/react-query-client/tsconfig.lib.json']],
   'libs/shared': [['-p', 'libs/shared/tsconfig.lib.json']],
+  'libs/sidecar-transport': [
+    ['-p', 'libs/sidecar-transport/tsconfig.lib.json'],
+    ['-p', 'libs/sidecar-transport/tsconfig.spec.json'],
+  ],
+  'libs/slicer-contract': [
+    ['-p', 'libs/slicer-contract/tsconfig.lib.json'],
+    ['-p', 'libs/slicer-contract/tsconfig.spec.json'],
+  ],
   'libs/ui': [
     ['-p', 'libs/ui/tsconfig.lib.json'],
     ['-p', 'libs/ui/tsconfig.spec.json'],

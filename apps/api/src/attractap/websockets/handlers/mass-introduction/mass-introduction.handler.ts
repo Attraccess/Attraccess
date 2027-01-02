@@ -19,7 +19,7 @@ import type {
 import { AttractapService } from '../../../attractap.service';
 import { assertReaderPaired } from '../../../reader-pairing';
 import { CardOperationsService } from '../../card-operations.service';
-import { assertReaderRelaysCards } from '../card/card-write-errors';
+import { assertReaderRelaysCards, CARD_WRITE_START_ERRORS } from '../card/card-write-errors';
 import { WebsocketService } from '../../websocket.service';
 import { ReaderRouter, armFailure } from '../../reader-router';
 import { rethrowValkeyUnavailable } from '../../../../cluster/valkey-call';
@@ -219,22 +219,22 @@ export class AttractapMassIntroductionHandler implements OnModuleInit {
 
     const reader = await this.attractapService.findReaderById(readerId);
     if (!reader) {
-      throw new NotFoundException(`Reader not found: ${readerId}`);
+      throw new NotFoundException(CARD_WRITE_START_ERRORS.READER_NOT_FOUND);
     }
     assertReaderPaired(reader);
     // Every reader that can enroll cards can run the scan flow; readers without a screen just cannot
     // show its progress.
     if (!reader.firmware?.capabilities?.cardEnrollment) {
-      throw new BadRequestException('This reader does not support mass introductions');
+      throw new BadRequestException(CARD_WRITE_START_ERRORS.READER_MASS_INTRODUCTION_NOT_SUPPORTED);
     }
     // A mass introduction must not take over readers elsewhere (e.g. a door) for 15 minutes.
     if (!(reader.resources ?? []).some((resource) => params.allowedResourceIds.includes(resource.id))) {
-      throw new ForbiddenException('The selected reader is not linked to this resource');
+      throw new ForbiddenException(CARD_WRITE_START_ERRORS.READER_NOT_LINKED_TO_RESOURCE);
     }
 
     const holders = await this.router.holders(readerId).catch(rethrowValkeyUnavailable);
     if (holders.length === 0) {
-      throw new BadRequestException('The selected reader is offline');
+      throw new BadRequestException(CARD_WRITE_START_ERRORS.READER_OFFLINE);
     }
     // Readers on firmware before 2.0.0 cannot relay card commands, so they cannot check a card. Sockets on other
     // instances are checked there.
@@ -245,7 +245,7 @@ export class AttractapMassIntroductionHandler implements OnModuleInit {
     const owner = screenOwner('mass-introduction', sessionId);
     const ttlMs = Math.max(0, params.expiresAt.getTime() - Date.now()) + CLAIM_GRACE_MS;
     if (!(await this.screen.claim(readerId, owner, ttlMs))) {
-      throw new ConflictException('The selected reader is busy with another operation');
+      throw new ConflictException(CARD_WRITE_START_ERRORS.READER_BUSY);
     }
 
     const payload: ArmPayload = {
@@ -265,7 +265,7 @@ export class AttractapMassIntroductionHandler implements OnModuleInit {
     });
     if (!outcomes.some((outcome) => outcome.ok)) {
       this.screen.release(readerId, owner);
-      throw armFailure(outcomes, new BadRequestException('The selected reader did not respond'));
+      throw armFailure(outcomes, new BadRequestException(CARD_WRITE_START_ERRORS.READER_DID_NOT_RESPOND));
     }
     return { readerName: reader.name };
   }
@@ -275,7 +275,7 @@ export class AttractapMassIntroductionHandler implements OnModuleInit {
     const { readerId, sessionId } = payload;
     const sockets = this.router.localSockets(readerId);
     if (sockets.length === 0) {
-      throw new BadRequestException('The selected reader is offline');
+      throw new BadRequestException(CARD_WRITE_START_ERRORS.READER_OFFLINE);
     }
     assertReaderRelaysCards(sockets);
 
@@ -289,7 +289,7 @@ export class AttractapMassIntroductionHandler implements OnModuleInit {
           socket.state.resetNfcCardData,
       )
     ) {
-      throw new ConflictException('The selected reader is busy with another operation');
+      throw new ConflictException(CARD_WRITE_START_ERRORS.READER_BUSY);
     }
     for (const socket of sockets) {
       socket.state.massIntroductionFlow = { sessionId };
@@ -319,13 +319,13 @@ export class AttractapMassIntroductionHandler implements OnModuleInit {
           socket.state.massIntroductionFlow = null;
         }
       }
-      throw new BadRequestException('The selected reader did not respond');
+      throw new BadRequestException(CARD_WRITE_START_ERRORS.READER_DID_NOT_RESPOND);
     }
 
     // A busy reader ACKs the start and immediately refuses it with MASS_INTRODUCTION_CANCEL, which
     // can be handled before this resumes — while the session does not know its reader yet.
     if (!sockets.some((socket) => socket.state.massIntroductionFlow?.sessionId === sessionId)) {
-      throw new ConflictException('The selected reader is busy with another operation');
+      throw new ConflictException(CARD_WRITE_START_ERRORS.READER_BUSY);
     }
     return true;
   }

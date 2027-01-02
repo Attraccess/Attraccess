@@ -31,10 +31,6 @@ describe('TypeOrmSumUpCredentialStore on real PostgreSQL', () => {
     await db.primary.getRepository(Setting).delete({ parent: 'sumup' });
   });
 
-  it('reports no credentials before any are saved', async () => {
-    expect(await storedPair(main)).toEqual({ encryptedApiKey: null, merchantCode: null });
-  });
-
   it('stores both values and reads them back on another connection', async () => {
     await main.credentials.saveCredentials({ encryptedApiKey: 'enc:key-1', merchantCode: 'M1' });
 

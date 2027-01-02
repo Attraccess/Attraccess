@@ -1,11 +1,17 @@
 import { Card, Skeleton } from '@heroui/react';
-import { useTranslations, useNumberFormatter } from '@attraccess/plugins-frontend-ui';
+import {
+  DataTableLoadError,
+  useDataTableQuery,
+  useTranslations,
+  useNumberFormatter,
+} from '@attraccess/plugins-frontend-ui';
 import { ActivityIcon, CircleDollarSignIcon, Clock3Icon, UsersIcon } from 'lucide-react';
 import { useGetProjectUsageStats } from '@attraccess/react-query-client';
 import { dbCurrencyToUserCurrency } from '@attraccess/shared';
 import en from './en.json';
 import de from './de.json';
-import { HOURS_FORMAT, MINUTES_PER_HOUR } from '../hours';
+import { HOURS_FORMAT, MINUTES_PER_HOUR } from '../../../../../utils/hours';
+import { useModuleLicense } from '../../../../../components/licenseRefusal/useModuleLicense';
 
 type ProjectSummaryCardsProps = {
   projectId: number;
@@ -17,9 +23,15 @@ const IconWrapper = ({ children }: { children: React.ReactNode }) => (
 
 export function ProjectSummaryCards({ projectId }: ProjectSummaryCardsProps) {
   const { t } = useTranslations({ en, de });
+  const hasBilling = useModuleLicense('billing').status === 'licensed';
   const formatNumber = useNumberFormatter();
   const formatHours = useNumberFormatter(HOURS_FORMAT);
-  const { data, isLoading } = useGetProjectUsageStats({ path: { id: projectId } });
+  const statsQuery = useGetProjectUsageStats({ path: { id: projectId } });
+  const { data } = statsQuery;
+  const { isLoading, error } = useDataTableQuery(statsQuery, {
+    errorMessage: { title: t('summary.loadError') },
+    resetKey: projectId,
+  });
   const summary = data?.summary;
 
   const cards = [
@@ -53,10 +65,20 @@ export function ProjectSummaryCards({ projectId }: ProjectSummaryCardsProps) {
         : undefined,
       icon: <CircleDollarSignIcon className="size-5" />,
     },
-  ];
+  ].filter((card) => hasBilling || card.key !== 'spend');
+
+  if (error) {
+    return (
+      <Card>
+        <Card.Content>
+          <DataTableLoadError error={error} data-cy="project-summary" />
+        </Card.Content>
+      </Card>
+    );
+  }
 
   return (
-    <div className="grid gap-4 grid-cols-1 sm:grid-cols-2 xl:grid-cols-4">
+    <div className={`grid gap-4 grid-cols-1 sm:grid-cols-2 ${hasBilling ? 'xl:grid-cols-4' : 'xl:grid-cols-3'}`}>
       {cards.map((card) => (
         <Card key={card.key}>
           <Card.Header className="flex items-center gap-4">

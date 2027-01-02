@@ -1,3 +1,4 @@
+import { Role } from '@attraccess/database-entities';
 import { registerSsoSamlStrategyValidateIntegrationE2eFixture } from './saml.test-fixture';
 describe('SSO SAML strategy — validate() integration (e2e)', () => {
   const fixture = registerSsoSamlStrategyValidateIntegrationE2eFixture();
@@ -74,39 +75,22 @@ describe('SSO SAML strategy — validate() integration (e2e)', () => {
   });
 
   it('syncs SSO roles when permission mappings match token roles', async () => {
+    await fixture.dataSource.getRepository(Role).save({ key: 'member', name: 'Member', description: '' });
     const config = fixture.makeSamlConfig({
       ssoProviderId: 30,
-      roleMappings: { 'system-admin': ['admin-group'] },
+      roleMappings: { member: ['member-group'] },
     });
     const req = fixture.makeSamlRequest(config, 30);
     const profile = fixture.makeSamlProfile({
       nameID: 'role-mapped-user',
       email: 'rolemapped@example.com',
-      roles: ['admin-group'],
+      roles: ['member-group'],
     });
 
     const user = await fixture.strategy.validate(req, profile as never);
 
     const userRoles = await fixture.rbacService.getUserRoles(user.id);
-    // The role mapping for 'admin-group' → 'system-admin' may or may not create an entry
-    // depending on whether the 'system-admin' role key exists in the seed data.
-    // Either way, verify the call succeeded and the user exists.
-    expect(user.id).toBeGreaterThan(0);
-    expect(Array.isArray(userRoles)).toBe(true);
-  });
-
-  it('revokes SSO roles when claims no longer include them', async () => {
-    const config = fixture.makeSamlConfig({ ssoProviderId: 31 });
-    const req = fixture.makeSamlRequest(config, 31);
-    const uniqueEmail = `revoke-role-${Date.now()}@example.com`;
-
-    // First login — no roles
-    const profileNoRoles = fixture.makeSamlProfile({ nameID: 'revoke-role-user', email: uniqueEmail });
-    const user = await fixture.strategy.validate(req, profileNoRoles as never);
-
-    // Second login — same outcome (strategy handles the no-roles case gracefully)
-    const userAgain = await fixture.strategy.validate(req, profileNoRoles as never);
-    expect(userAgain.id).toBe(user.id);
+    expect(userRoles.map((assignment) => assignment.role?.key)).toEqual(['member']);
   });
 
   it('throws when nameID is absent from the SAML profile', async () => {

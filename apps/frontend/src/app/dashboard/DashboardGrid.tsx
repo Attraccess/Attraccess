@@ -14,6 +14,7 @@ import { arrayMove, rectSortingStrategy, SortableContext, sortableKeyboardCoordi
 import { useTranslations } from '@attraccess/plugins-frontend-ui';
 import { DashboardPinItemType, DashboardPinOperationKind, DashboardPinSize } from '@attraccess/react-query-client';
 import { useToastMessage } from '../../components/toastProvider';
+import { viewHref } from '../statistics/viewFilters';
 import { useResourcesStatusLive } from '../../utils/live-updates/useResourcesStatusLive';
 import {
   DashboardPin,
@@ -23,6 +24,7 @@ import {
   useSetDashboardPinsCache,
   useUpdateDashboardPins,
 } from './pins';
+import { useIsPinShown } from './useIsPinShown';
 import { usePinnablePages } from './pinnablePagesContext';
 import { PagePinCard, PendingPinCard, ResourcePinCard, UnavailablePinCard } from './PinCards';
 import { DASHBOARD_GRID_CLASSES, PAGE_TILE_SIZES, resolveTileSize, RESOURCE_TILE_SIZES, TileSize } from './sizes';
@@ -118,7 +120,8 @@ export function useDragAccessibility(
 
 /**
  * The pinned cards in the user's order. Outside edit mode they are a read-only view: no edit controls, and no sensor
- * that could pick a card up. In edit mode dragging a card saves the new order at once.
+ * that could pick a card up. In edit mode dragging a card saves the new order at once. `pins` is the whole stored list:
+ * changes apply to it, so pins that are not shown (see `useIsPinShown`) keep their place.
  */
 export function DashboardGrid({
   pins,
@@ -132,6 +135,8 @@ export function DashboardGrid({
   const resize = usePinResize(pins);
   const { pages, titleOf, isReady } = usePinnablePages();
   const widgets = useDashboardWidgets();
+  const isPinShown = useIsPinShown();
+  const shownPins = pins.filter(isPinShown);
   // One list subscription for the whole grid keeps the status chips of all resource tiles live.
   useResourcesStatusLive({ enabled: pins.some((pin) => pin.itemType === DashboardPinItemType.RESOURCE) });
   // The sensors stay the same in both modes: DndContext uses them as effect dependencies, so their number must not
@@ -152,6 +157,7 @@ export function DashboardGrid({
 
   const pinTitle = (pin: DashboardPin) => {
     if (pin.itemType === DashboardPinItemType.RESOURCE) return pin.resourceName ?? pin.itemId;
+    if (pin.itemType === DashboardPinItemType.STATISTICS_VIEW) return pin.viewName ?? pin.itemId;
     if (pin.itemType === DashboardPinItemType.WIDGET)
       return t('card.widgetLabel', { title: widgets.titleOf(pin.itemId) ?? pin.itemId });
     return pages.find((page) => page.path === pin.itemId)?.title ?? titleOf(pin.itemId) ?? pin.itemId;
@@ -177,6 +183,14 @@ export function DashboardGrid({
       return <ResourcePinCard key={id} {...props} size={resolveTileSize(pin.size, RESOURCE_TILE_SIZES)} pin={pin} />;
     }
 
+    // A saved view is a shortcut to the statistics page, which opens the view as it is stored then.
+    if (pin.itemType === DashboardPinItemType.STATISTICS_VIEW) {
+      const statistics = pages.find((candidate) => candidate.path === '/statistics');
+      if (statistics) {
+        const page = { ...statistics, title: pinTitle(pin), path: viewHref(pin.itemId), badgeCount: 0 };
+        return <PagePinCard key={id} {...props} size="small" page={page} />;
+      }
+    }
     const isWidget = pin.itemType === DashboardPinItemType.WIDGET;
     const widget = isWidget ? widgets.widgets.find((candidate) => candidate.id === pin.itemId) : undefined;
     if (widget) return <WidgetPinCard key={id} {...props} size={resolveTileSize(pin.size, widget)} widget={widget} />;
@@ -200,11 +214,11 @@ export function DashboardGrid({
       onDragEnd={handleDragEnd}
       accessibility={accessibility}
     >
-      <SortableContext items={pins.map(pinKey)} strategy={rectSortingStrategy}>
+      <SortableContext items={shownPins.map(pinKey)} strategy={rectSortingStrategy}>
         {/* Columns follow the space next to the sidebar, not the viewport, so tiles never get too narrow. */}
         <div className="@container">
           <div className={DASHBOARD_GRID_CLASSES} data-cy="dashboard-grid">
-            {pins.map(renderCard)}
+            {shownPins.map(renderCard)}
           </div>
         </div>
       </SortableContext>

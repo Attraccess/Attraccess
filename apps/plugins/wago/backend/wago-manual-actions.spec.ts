@@ -6,14 +6,14 @@ import { createWagoTestStorage } from './storage/testing';
 
 const principal = { userId: 42, authenticationMethod: 'api-token' as const, apiTokenId: 17 };
 const privateValue = 'private-fixture-password';
-async function fixture(claimed = true) {
+async function fixture() {
   const test = createWagoTestStorage();
   const { tables } = test;
   const now = '2026-01-01T00:00:00.000Z';
   await tables.controllers.insert({
     id: 7,
     hardwareId: 'fixture',
-    trustState: claimed ? 'claimed' : 'untrusted',
+    trustState: 'claimed',
     mqttServerId: 2,
     enrollmentId: 3,
     pairingCodeHash: createHash('sha256').update('pair').digest('hex'),
@@ -174,129 +174,6 @@ describe('real manual administration lifecycle boundaries', () => {
     await h.service.executeCommand({ ...command, controllerId: 7 });
     expect(JSON.parse(h.publish.mock.calls.at(-1)?.[2])).not.toHaveProperty('source');
     expect(h.record).not.toHaveBeenCalled();
-    h.service.onModuleDestroy();
-  });
-  it('completes manual credential fallback only after the actual matching runtime acknowledgement', async () => {
-    const h = await fixture(false);
-    h.publish.mockImplementation(async (_server, topic, payload) => {
-      if (!topic.endsWith('/claim')) return;
-      const credentials = JSON.parse(payload);
-      expect(credentials.password).toBe(privateValue);
-      expect(h.record.mock.calls.map(([event]) => event.outcome)).toEqual(['attempted']);
-      await h.acknowledge(`${topic}/ack`, { acknowledgementToken: 'wrong' });
-      expect(h.record).toHaveBeenCalledTimes(1);
-      await h.acknowledge(`${topic}/ack`, { acknowledgementToken: credentials.acknowledgementToken });
-    });
-    await expect(
-      h.service.completeManualCredentials(
-        7,
-        { name: 'Fixture', verifier: 'pair', username: 'wago-controller-fixture', password: privateValue },
-        principal,
-      ),
-    ).resolves.toEqual({ controllerId: 7, result: 'acknowledged' });
-    expect(h.provider.provision).not.toHaveBeenCalled();
-    expect(h.record.mock.calls.map(([event]) => [event.action, event.outcome])).toEqual([
-      ['wago.manual_credential_fallback', 'attempted'],
-      ['wago.manual_credential_fallback', 'succeeded'],
-    ]);
-    expect(await h.controller()).toMatchObject({ trustState: 'claimed' });
-    expect(JSON.stringify(h.record.mock.calls)).not.toContain(privateValue);
-    h.service.onModuleDestroy();
-  });
-  it('preserves acknowledged permanent credentials when the broker publish callback later rejects', async () => {
-    const h = await fixture(false);
-    h.publish.mockImplementation(async (_server, topic, payload) => {
-      if (!topic.endsWith('/claim')) return;
-      const message = JSON.parse(payload);
-      expect(Date.parse(message.expiresAt)).toBeGreaterThan(Date.now());
-      await h.acknowledge(`${topic}/ack`, { acknowledgementToken: message.acknowledgementToken });
-      throw new Error('lost broker acknowledgement');
-    });
-    await expect(
-      h.service.completeManualCredentials(
-        7,
-        { name: 'Fixture', verifier: 'pair', username: 'wago-controller-fixture', password: privateValue },
-        principal,
-      ),
-    ).rejects.toThrow('handoff is uncertain');
-    expect(await h.controller()).toMatchObject({ trustState: 'claimed' });
-    expect(h.provider.revoke.mock.calls.map(([request]) => request.identity)).toEqual(['enrollment-fixture']);
-    expect(h.record.mock.calls.map(([event]) => event.outcome)).toEqual(['attempted', 'failed']);
-    h.service.onModuleDestroy();
-  });
-
-  it.each([false, true])(
-    'bounds stalled fallback dispatch and forbids its late continuation (early ack %p)',
-    async (earlyAck) => {
-      jest.useFakeTimers();
-      const h = await fixture(false);
-      let finishPublish!: () => void;
-      h.publish.mockImplementation(async (_server, topic, payload) => {
-        if (!topic.endsWith('/claim')) return;
-        if (earlyAck)
-          await h.acknowledge(`${topic}/ack`, { acknowledgementToken: JSON.parse(payload).acknowledgementToken });
-        await new Promise<void>((resolve) => {
-          finishPublish = resolve;
-        });
-      });
-      const result = h.service.completeManualCredentials(
-        7,
-        { name: 'Fixture', verifier: 'pair', username: 'wago-controller-fixture', password: privateValue },
-        principal,
-      );
-      const rejected = expect(result).rejects.toThrow('acknowledgement timed out');
-      await jest.advanceTimersByTimeAsync(30_001);
-      await rejected;
-      expect(h.record.mock.calls.map(([event]) => event.outcome)).toEqual(['attempted', 'failed']);
-      expect(await h.controller()).toMatchObject({ trustState: 'claimed', credentialMqttServerId: 2 });
-      const revocations = h.provider.revoke.mock.calls.length;
-      finishPublish();
-      await jest.advanceTimersByTimeAsync(1);
-      expect(h.publish).toHaveBeenCalledTimes(1);
-      expect(h.provider.revoke).toHaveBeenCalledTimes(revocations);
-      h.service.onModuleDestroy();
-    },
-  );
-  it('ignores a late acknowledgement after timeout and ownership loss', async () => {
-    jest.useFakeTimers();
-    const h = await fixture(false);
-    let owned = true;
-    let token = '';
-    h.publish.mockImplementation(async (_server, topic, payload) => {
-      if (topic.endsWith('/claim')) token = JSON.parse(payload).acknowledgementToken;
-    });
-    const result = h.service.completeManualCredentials(
-      7,
-      { name: 'Fixture', verifier: 'pair', username: 'wago-controller-fixture', password: privateValue },
-      principal,
-      async () => {
-        if (!owned) throw new Error('lease_lost');
-      },
-    );
-    const rejected = expect(result).rejects.toThrow('acknowledgement timed out');
-    await jest.advanceTimersByTimeAsync(30_001);
-    await rejected;
-    owned = false;
-    await h.acknowledge('attraccess/wago/discovery/fixture/claim/ack', { acknowledgementToken: token });
-    expect(h.provider.revoke).not.toHaveBeenCalled();
-    expect(h.record.mock.calls.map(([event]) => event.outcome)).toEqual(['attempted', 'failed']);
-    h.service.onModuleDestroy();
-  });
-
-  it('does not audit successful fallback or revoke permanent credentials when acknowledgement is missing', async () => {
-    jest.useFakeTimers();
-    const h = await fixture(false);
-    const result = h.service.completeManualCredentials(
-      7,
-      { name: 'Fixture', verifier: 'pair', username: 'wago-controller-fixture', password: privateValue },
-      principal,
-    );
-    const rejected = expect(result).rejects.toThrow('acknowledgement timed out');
-    await jest.advanceTimersByTimeAsync(30_001);
-    await rejected;
-    expect(h.record).toHaveBeenLastCalledWith(expect.objectContaining({ outcome: 'failed' }));
-    expect(await h.controller()).toMatchObject({ trustState: 'claimed' });
-    expect(h.provider.revoke).not.toHaveBeenCalled();
     h.service.onModuleDestroy();
   });
 });

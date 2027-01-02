@@ -15,6 +15,8 @@ import { useLicensedModules } from '../../components/licenseRefusal/useLicensedM
 import sidebarDe from '../layout/sidebar.de.json';
 import sidebarEn from '../layout/sidebar.en.json';
 import { PinnablePage, PinnablePages, PinnablePagesContext } from './pinnablePagesContext';
+import { UNLISTED_PINNABLE_PAGES } from './unlistedPinnablePages';
+import { useIsPageOfMissingModule } from './widgets/access';
 import { GALLERY_GROUP_BY_SIDEBAR_KEY, pluginGalleryGroupId } from './widgets/groups';
 
 const DASHBOARD_PATH = '/dashboard';
@@ -43,11 +45,13 @@ function builtInPages(items: (SidebarItem | SidebarItemGroup)[], prefix: string,
 
 /**
  * The pages a user can pin, built from the same registry and access checks as the sidebar: built-in sidebar entries
- * (license and route permissions applied) and plugin sidebar entries whose plugin lists them in `dashboardPaths`.
+ * (license and route permissions applied), the unlisted built-in pages and plugin sidebar entries whose plugin lists
+ * them in `dashboardPaths`.
  */
 function useComputedPinnablePages(): PinnablePages {
   const { t } = useTranslations({ en: sidebarEn, de: sidebarDe });
   const { isSettled: isLicenseSettled } = useLicensedModules();
+  const isHidden = useIsPageOfMissingModule();
   const licensedItems = useSidebarItems();
   const showNavItem = useShowNavItem();
   const { pluginNavItems } = usePluginSidebarContributions();
@@ -76,9 +80,16 @@ function useComputedPinnablePages(): PinnablePages {
       ];
     });
 
-    const known = [...builtInPages(SIDEBAR_ITEMS, '', t), ...builtInPages(endItems, 'endItems.', t), ...pluginPages];
+    const unlisted = builtInPages(UNLISTED_PINNABLE_PAGES, '', t);
+    const known = [
+      ...builtInPages(SIDEBAR_ITEMS, '', t),
+      ...unlisted,
+      ...builtInPages(endItems, 'endItems.', t),
+      ...pluginPages,
+    ];
     const pages = [
       ...builtInPages(licensedItems, '', t),
+      ...unlisted,
       ...builtInPages(endItems, 'endItems.', t),
       ...pluginPages,
     ].filter(showNavItem);
@@ -86,9 +97,10 @@ function useComputedPinnablePages(): PinnablePages {
     return {
       pages,
       titleOf: (path: string) => known.find((page) => page.path === path)?.title,
+      isHidden,
       isReady: isLicenseSettled && arePluginsInitialized,
     };
-  }, [t, isLicenseSettled, licensedItems, showNavItem, pluginNavItems, plugins, arePluginsInitialized]);
+  }, [t, isLicenseSettled, isHidden, licensedItems, showNavItem, pluginNavItems, plugins, arePluginsInitialized]);
 }
 
 export function PinnablePagesProvider({ children }: PropsWithChildren) {

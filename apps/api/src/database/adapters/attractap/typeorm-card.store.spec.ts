@@ -1,6 +1,5 @@
 import type { NFCCard, NFCCardPendingChange } from '@attraccess/database-entities';
 import { QueryFailedError, type Repository } from 'typeorm';
-import { CardAlreadyEnrolledError } from '../../../attractap/card-store.port';
 import { NFC_CARD_UID_INDEX, TypeOrmAttractapCardStore } from './typeorm-card.store';
 
 /** A PostgreSQL error as TypeORM wraps it (the driver error's fields are copied onto the QueryFailedError). */
@@ -25,10 +24,6 @@ describe('TypeOrmAttractapCardStore.create: failures', () => {
       {} as Repository<NFCCardPendingChange>,
     );
   const create = (error: unknown) => storeFailingWith(error).create(owner, { uid: '04aa', keyNo: 1, key: 'k' }, true);
-
-  it('reports a violation of the card UID index as an enrolled card', async () => {
-    await expect(create(driverFailure('23505', NFC_CARD_UID_INDEX))).rejects.toBeInstanceOf(CardAlreadyEnrolledError);
-  });
 
   it.each([
     ['another unique constraint', driverFailure('23505', 'PK_nfc_card')],

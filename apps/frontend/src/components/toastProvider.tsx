@@ -4,9 +4,10 @@ import { AlertCircle, CheckCircle2, Info, XCircle } from 'lucide-react';
 import { getLicenseRefusal, getTranslationKeyForApiError, Props as ApiErrorToastProps } from '../utils/apiError';
 import { LicenseRefusalToastTitle } from './licenseRefusal/LicenseRefusalToastTitle';
 import { LicenseRefusalToastDescription } from './licenseRefusal/LicenseRefusalToastDescription';
-import { getRetryAfterSeconds } from '../utils/retryAfterSeconds';
+import { formatRetryWait, getRetryAfterSeconds } from '../utils/retryAfterSeconds';
 import { useAppTheme } from '@attraccess/ui';
 import { useIsOverlayOpen } from './useIsOverlayOpen';
+import { useToastPlacementStore } from '../stores/toastPlacement.store';
 import './toastProvider.css';
 
 export type ToastType = 'success' | 'error' | 'info' | 'warning';
@@ -53,6 +54,8 @@ export function ToastProvider({ children }: ToastProviderProps) {
   const { resolvedTheme } = useAppTheme();
   // Bottom-right would cover the buttons of bottom drawers and modals; top-center also clears the × of right ones.
   const isOverlayOpen = useIsOverlayOpen();
+  const isBottomTaken = useToastPlacementStore((state) => state.isBottomTaken);
+  const isOnTop = isOverlayOpen || isBottomTaken;
 
   return (
     <>
@@ -60,8 +63,8 @@ export function ToastProvider({ children }: ToastProviderProps) {
       <Toaster
         // Never change `position` at runtime, see toastProvider.css.
         position="bottom-right"
-        className={isOverlayOpen ? 'toaster-top' : undefined}
-        swipeDirections={isOverlayOpen ? ['top'] : ['bottom', 'right']}
+        className={isOnTop ? 'toaster-top' : undefined}
+        swipeDirections={isOnTop ? ['top'] : ['bottom', 'right']}
         // Without a tab bar or insets these are sonner's own offsets (24px, 16px on phones).
         offset={toastOffset('24px')}
         mobileOffset={toastOffset('16px')}
@@ -116,17 +119,18 @@ export function useToastMessage() {
   }, []);
 
   const showApiErrorToast = useCallback(
-    (props: ApiErrorToastProps) => {
+    (props: ApiErrorToastProps & Pick<ToastOptions, 'duration'>) => {
       // License refusals read the same on every screen, before any screen's own translation of the error.
       if (showLicenseRefusalToast(props.error)) return;
       const { key, errorMessage } = getTranslationKeyForApiError(props);
 
       showToast({
         type: 'error',
+        duration: props.duration,
         title: props.t(key + '.title'),
         description: props.t(key + '.description', {
           error: errorMessage,
-          retryAfterSeconds: getRetryAfterSeconds(props.error),
+          wait: formatRetryWait(getRetryAfterSeconds(props.error)),
         }),
       });
     },

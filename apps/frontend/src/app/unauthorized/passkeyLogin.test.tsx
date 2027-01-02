@@ -20,7 +20,11 @@ vi.mock('@attraccess/plugins-frontend-ui', async (importOriginal) => ({
         key.split('.').reduce<unknown>((node, part) => (node as Record<string, unknown>)?.[part], en);
 
       return {
-        t: (key: string) => (typeof lookup(key) === 'string' ? (lookup(key) as string) : key),
+        t: (key: string, vars?: Record<string, unknown>) => {
+          const text = lookup(key);
+          if (typeof text !== 'string') return key;
+          return text.replace(/{{(\w+)}}/g, (_match, name: string) => String(vars?.[name]));
+        },
         tExists: (key: string) => lookup(key) !== undefined,
       };
     },
@@ -32,8 +36,8 @@ vi.mock('@simplewebauthn/browser', () => ({
   startAuthentication: (...args: unknown[]) => startAuthentication(...args),
 }));
 
-function apiError(message: string): Error {
-  return Object.assign(new Error(message), { body: { message } });
+function apiError(message: string, body: object = {}): Error {
+  return Object.assign(new Error(message), { body: { message, ...body } });
 }
 
 vi.mock('@attraccess/react-query-client', () => ({
@@ -77,6 +81,22 @@ describe('PasskeyLogin – error reporting', () => {
 
     await waitFor(() => expect(errorAlert()).toHaveTextContent('Account disabled'));
     expect(errorAlert()).toHaveTextContent('Contact an administrator');
+  });
+
+  it('says how long to wait after too many attempts', async () => {
+    createSessionWithPasskey.mockRejectedValue(apiError('TooManyAuthAttempts', { retryAfterSeconds: 90 }));
+
+    await clickSignIn();
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Please wait 2 minutes before trying again.');
+  });
+
+  it('says that the server could not be reached', async () => {
+    createSessionWithPasskey.mockRejectedValue(new TypeError('Failed to fetch'));
+
+    await clickSignIn();
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('The server could not be reached.');
   });
 
   it('falls back to the passkey wording for a failure the server does not name', async () => {

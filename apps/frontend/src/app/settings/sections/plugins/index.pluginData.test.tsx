@@ -228,23 +228,6 @@ describe('PluginsSection plugin data', () => {
       });
     });
 
-    it('sends the same data choice and the typed confirmations as an uploaded plugin', async () => {
-      npmPlugin(plan({ protected: true, protectionReason: MATTER_REASON }));
-      const { user, dialog } = await openRemoval();
-
-      await user.click(dialog.getByRole('switch', { name: "Also delete the plugin's data permanently" }));
-      await user.type(
-        document.querySelector('[data-cy="plugin-data-confirmation-Cool Plugin"]') as HTMLInputElement,
-        'Cool Plugin',
-      );
-      await user.click(removeButton());
-
-      expect(hoisted.removeGraphMock).toHaveBeenCalledWith({
-        path: { packageName: 'Cool Plugin' },
-        body: { approvedDependants: [], deleteData: true, confirmations: ['Cool Plugin'] },
-      });
-    });
-
     it('covers every plugin removed together with one choice and lists their data', async () => {
       const dependant = {
         name: 'Adapter',

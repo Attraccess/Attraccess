@@ -40,6 +40,7 @@
         "projects": "Projekte",
         "messages": "Nachrichten",
         "billing": "Zahlungen",
+        "statistics": "Statistik",
         "csvExport": "CSV-Export",
         "attractap": "RFID-Karten",
         "users": "Benutzer",
@@ -52,15 +53,13 @@
         "allDevices": "Alle Geräte",
         "globalFlows": "Flows",
         "forms": "Formulare",
-        "attractapReaders": "Attractap-Lesegeräte",
+        "attractapReaders": "Attractap (RFID-Terminal)",
         "mqttServers": "MQTT-Server",
-        "companion": "Companion-App",
         "balena": "Balena"
       },
       "shortItems": {
-        "attractapReaders": "Lesegeräte",
-        "mqttServers": "MQTT",
-        "companion": "Companion"
+        "attractapReaders": "Attractaps",
+        "mqttServers": "MQTT"
       }
     }
   },

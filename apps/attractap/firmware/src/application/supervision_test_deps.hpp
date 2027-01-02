@@ -6,6 +6,7 @@
 #include <cstdint>
 #include <cstring>
 #include <string>
+#include "../api/device_failure_types.hpp"
 #include "../display/messages.hpp"
 
 inline size_t strlcpy(char *destination, const char *source, size_t size) {
@@ -46,6 +47,7 @@ public:
     struct SupervisionResolvedResult {
         bool success = false;
         std::string error;
+        ApiDeviceFailure::DeviceFailure::Kind failureKind = ApiDeviceFailure::DeviceFailure::Kind::Failed;
     };
     struct SupervisionStartCommand {
         uint32_t resourceId = 0;

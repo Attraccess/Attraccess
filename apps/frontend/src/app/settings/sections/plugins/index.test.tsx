@@ -28,7 +28,7 @@ describe('PluginsSection', () => {
     expect(container.querySelector('[data-slot="settings-content"]')).not.toHaveClass('max-w-2xl');
     const docs = screen.getByRole('link', { name: 'Developer guide' });
     expect(docs).toHaveAttribute('data-cy', 'plugins-list-docs-link');
-    expect(docs).toHaveAttribute('href', 'https://docs.attraccess.com/#/plugins/developing-plugins');
+    expect(docs).toHaveAttribute('href', 'https://docs.attraccess.com/#/en/plugins/developing-plugins');
     expect(docs).toHaveAttribute('target', '_blank');
     expect(docs).toHaveAttribute('rel', 'noreferrer');
   });
@@ -127,16 +127,6 @@ describe('PluginsSection', () => {
     expect(screen.getByRole('heading', { name: 'Official plugins' })).toBeInTheDocument();
     expect(screen.getByText('Official')).toBeInTheDocument();
     expect(screen.getByText('Version: 1.0.0')).toBeInTheDocument();
-  });
-
-  it('closes the marketplace with its Cancel button', async () => {
-    const user = userEvent.setup();
-    renderWithQuery(<PluginsSection />);
-    await openMarketplace(user);
-
-    await user.click(screen.getByRole('button', { name: 'Cancel' }));
-
-    expect(screen.queryByRole('heading', { name: 'Plugin marketplace' })).not.toBeInTheDocument();
   });
 
   it('uses exact package lookup when a selected registry cannot be searched', async () => {
@@ -480,8 +470,8 @@ describe('PluginsSection', () => {
     );
   });
 
-  it('renders community for an installed plugin until its npm classification is available', () => {
-    hoisted.plugins = [makePlugin({ name: '@attraccess/plugin-example' })];
+  it('names no origin for a registry plugin until its classification is available', () => {
+    hoisted.plugins = [makePlugin({ name: '@attraccess/plugin-example', pluginDirectory: 'npm-plugin-example' })];
     const installedResponse = {
       ok: true,
       json: async () => [
@@ -500,7 +490,8 @@ describe('PluginsSection', () => {
 
     renderWithQuery(<PluginsSection />);
 
-    expect(document.querySelector('[data-cy="plugin-classification-community"]')).toBeInTheDocument();
+    expect(document.querySelector('[data-cy="plugin-classification-community"]')).not.toBeInTheDocument();
+    expect(document.querySelector('[data-cy="plugin-installed-from-file"]')).not.toBeInTheDocument();
   });
 
   it('reports registry search failures alongside partial marketplace results', async () => {
@@ -726,7 +717,7 @@ describe('PluginsSection', () => {
     ];
     renderWithQuery(<PluginsSection />);
 
-    expect(screen.getByText('Requires license modules: wago, reservations')).toBeInTheDocument();
+    expect(screen.getByText('Requires license modules: WAGO, Reservations')).toBeInTheDocument();
   });
 
   it('names a valid license when a plugin needs no specific module', () => {
@@ -748,13 +739,6 @@ describe('PluginsSection', () => {
     renderWithQuery(<PluginsSection />);
 
     expect(await screen.findByText('Plugins are disabled')).toBeInTheDocument();
-  });
-
-  it('marks a successfully loaded plugin', () => {
-    hoisted.plugins = [makePlugin({ status: 'loaded', error: null })];
-    renderWithQuery(<PluginsSection />);
-
-    expect(screen.getByText('Loaded')).toBeInTheDocument();
   });
 
   it('retries a failed plugin when the restarted server becomes available without observing downtime', async () => {
@@ -836,19 +820,6 @@ describe('PluginsSection', () => {
     await user.click(screen.getByText('Upload ZIP file'));
 
     await waitFor(() => expect(document.querySelector('[data-cy="upload-plugin-modal"]')).toBeInTheDocument());
-  });
-
-  it('opens the delete confirmation modal when a delete button is pressed', async () => {
-    hoisted.plugins = [makePlugin()];
-    const user = userEvent.setup();
-    renderWithQuery(<PluginsSection />);
-
-    await user.click(document.querySelector('[data-cy="plugins-list-actions-button-plugin-1"]') as Element);
-    await user.click(document.querySelector('[data-cy="plugins-list-delete-plugin-button-plugin-1"]') as Element);
-
-    await waitFor(() =>
-      expect(document.querySelector('[data-cy="plugins-list-delete-confirmation-delete-button"]')).toBeInTheDocument(),
-    );
   });
 
   it('calls deletePlugin with the plugin id when deletion is confirmed', async () => {

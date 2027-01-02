@@ -11,6 +11,7 @@ import {
   WrenchIcon,
 } from 'lucide-react';
 import {
+  FailedSessionEndAction,
   ResourceType,
   UseGetOneResourceByIdKeyFn,
   useGetAllResourcesKey,
@@ -42,6 +43,7 @@ import editorDe from '../editModal/resourceEditModal.de.json';
 import en from './en.json';
 import de from './de.json';
 import { useResourcePluginSettingsGroups } from '../../plugins/useResourcePluginSettingsGroups';
+import { useModuleLicense } from '../../../components/licenseRefusal/useModuleLicense';
 
 export type FormData = Omit<UpdateResourceDto, 'metadata'> & { metadata: Record<string, unknown> };
 
@@ -51,6 +53,7 @@ export function fromResource(resource: Resource): FormData {
     description: resource.description ?? '',
     allowTakeOver: resource.allowTakeOver ?? false,
     askMaintenanceCheckOnSessionEnd: resource.askMaintenanceCheckOnSessionEnd ?? true,
+    failedSessionEndAction: resource.failedSessionEndAction ?? FailedSessionEndAction.REQUEST_MAINTENANCE,
     maxParallelSessions: resource.maxParallelSessions ?? 1,
     healthNotificationGracePeriodSeconds: resource.healthNotificationGracePeriodSeconds ?? 60,
     maxSessionDurationMinutes: resource.maxSessionDurationMinutes ?? null,
@@ -78,6 +81,7 @@ export function ResourceSettingsPage() {
 }
 
 function ResourceSettingsEditor({ resourceId }: { resourceId: number }) {
+  const hasReaders = useModuleLicense('attractap').status === 'licensed';
   const { t } = useTranslations({ en: { ...editorEn, ...en }, de: { ...editorDe, ...de } });
   const toast = useToastMessage();
   const queryClient = useQueryClient();
@@ -266,12 +270,16 @@ function ResourceSettingsEditor({ resourceId }: { resourceId: number }) {
             </>
           ),
         },
-        {
-          key: 'readerUi',
-          title: t('topics.readerUi.title'),
-          description: t('topics.readerUi.description'),
-          content: <ResourceReaderUiSettings resourceId={resourceId} />,
-        },
+        ...(hasReaders
+          ? [
+              {
+                key: 'readerUi',
+                title: t('topics.readerUi.title'),
+                description: t('topics.readerUi.description'),
+                content: <ResourceReaderUiSettings resourceId={resourceId} />,
+              },
+            ]
+          : []),
         {
           key: 'groups',
           title: t('topics.groups.title'),

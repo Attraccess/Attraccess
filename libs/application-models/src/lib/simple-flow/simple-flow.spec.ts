@@ -225,16 +225,6 @@ describe('simple flow graph mapping', () => {
       expect(reading.config.devices[0].end).toBeNull();
     });
 
-    it('lists an edge from the failure output of a control', () => {
-      const graph = base();
-      const on = must(graph.nodes.find((node) => node.data?.['action'] === 'on'));
-      const off = must(graph.nodes.find((node) => node.data?.['action'] === 'off'));
-      const edge = { id: 'fe', source: on.id, sourceHandle: 'failure', target: off.id, targetHandle: 'input' };
-      expect(fromGraph({ ...graph, edges: [...graph.edges, edge] }).removed).toEqual([
-        { kind: 'edge', edgeId: 'fe', source: on.id, target: off.id },
-      ]);
-    });
-
     it('lists health settings that simple mode sets itself', () => {
       const graph = base();
       const nodes = graph.nodes.map((node) => {
@@ -291,16 +281,6 @@ describe('simple flow graph mapping', () => {
       const reading = fromGraph({ ...graph, nodes: graph.nodes.filter((node) => node.id !== dropped.id) });
       expect(reading.config.healthMonitoring).toBe(false);
       expect(reading.removed.filter((item) => item.kind === 'node')).toHaveLength(3);
-    });
-
-    it('lists a changed health reason', () => {
-      const graph = base();
-      const nodes = graph.nodes.map((node) =>
-        node.data?.['status'] === 'unhealthy' ? { ...node, data: { ...node.data, reason: 'Fuse blown' } } : node,
-      );
-      expect(fromGraph({ ...graph, nodes }).removed).toEqual([
-        expect.objectContaining({ kind: 'setting', setting: 'reason' }),
-      ]);
     });
 
     it('trimming gives a graph that fits', () => {

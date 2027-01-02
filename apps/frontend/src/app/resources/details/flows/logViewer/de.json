@@ -14,6 +14,20 @@
     "ndjson": "NDJSON (.ndjson)",
     "text": "Reiner Text (.txt)"
   },
+  "logTypes": {
+    "flow": {
+      "start": "Flow gestartet",
+      "completed": "Flow abgeschlossen"
+    },
+    "node": {
+      "processing": {
+        "started": "Schritt gestartet",
+        "completed": "Schritt abgeschlossen",
+        "failed": "Schritt fehlgeschlagen"
+      },
+      "warning": "Warnung"
+    }
+  },
   "warning": "Warnung",
   "flow": "Flow",
   "filter": {

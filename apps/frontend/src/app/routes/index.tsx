@@ -21,6 +21,7 @@ import {
 } from '../csv-export/configure-page';
 import { Dependencies } from '../dependencies/index';
 import { EmailTemplatesPage } from '../email-templates/EmailTemplatesPage';
+import { EmailTemplateModuleGate } from '../email-templates/EmailTemplateModuleGate';
 import FirstTimeSetupPage from '../first-time-setup/index';
 import { KioskCompanionPage } from '../kiosk/companion/KioskCompanionPage';
 import { KioskLayout } from '../kiosk/layout/KioskLayout';
@@ -58,6 +59,7 @@ import { ReaderSecuritySection } from '../settings/sections/reader-security';
 import { AuditLogSection } from '../settings/sections/audit-log/index';
 import { EmailSection } from '../settings/sections/email/index';
 import { GeneralSection } from '../settings/sections/general/index';
+import { LicenseSection } from '../settings/sections/license/index';
 import { MessagingSection } from '../settings/sections/messaging/index';
 import { AttractapSection } from '../settings/sections/attractap/index';
 import { MonitoringSection } from '../settings/sections/monitoring/index';
@@ -66,6 +68,7 @@ import { RolesSection } from '../settings/sections/roles/index';
 import { SecuritySection } from '../settings/sections/security/index';
 import { SsoSection } from '../settings/sections/sso/index';
 import { SSOProviderFormPage } from '../sso/providers/SSOProviderFormPage';
+import { StatisticsPage } from '../statistics/StatisticsPage';
 import { UnauthorizedLayout } from '../unauthorized/unauthorized-layout/layout';
 import { UserManagementDetailsPage } from '../user-management/details/index';
 import { UserManagementPage } from '../user-management/index';
@@ -109,8 +112,6 @@ export const EmailLayoutPage = lazy(() => import('../email-layout/EmailLayoutPag
 
 // GrapesJS is heavy — keep the visual template editor out of the main bundle
 export const EditEmailTemplatePage = lazy(() => import('../email-templates/edit'));
-
-export const CompanionSettingsPage = lazy(() => import('../settings/companion'));
 
 // three.js + the OpenSCAD loader are large; keep them out of the main bundle.
 export const PrintablesPage = lazy(() => import('../printables'));
@@ -335,6 +336,11 @@ const coreRoutes: RouteConfig[] = [
     authRequired: 'billing.manage',
   },
   {
+    path: '/statistics',
+    element: <StatisticsPage />,
+    authRequired: true,
+  },
+  {
     path: '/csv-export',
     element: <CsvExport />,
     authRequired: 'resources.reports.export',
@@ -369,6 +375,15 @@ const coreRoutes: RouteConfig[] = [
     element: (
       <SettingsLayout>
         <GeneralSection />
+      </SettingsLayout>
+    ),
+    authRequired: 'system.settings.manage',
+  },
+  {
+    path: '/settings/license',
+    element: (
+      <SettingsLayout>
+        <LicenseSection />
       </SettingsLayout>
     ),
     authRequired: 'system.settings.manage',
@@ -419,7 +434,9 @@ const coreRoutes: RouteConfig[] = [
           </div>
         }
       >
-        <EditEmailTemplatePage />
+        <EmailTemplateModuleGate>
+          <EditEmailTemplatePage />
+        </EmailTemplateModuleGate>
       </Suspense>
     ),
     authRequired: 'system.settings.manage',
@@ -528,21 +545,6 @@ const coreRoutes: RouteConfig[] = [
       </SettingsLayout>
     ),
     authRequired: 'system.audit.read',
-  },
-  {
-    path: '/devices/companion',
-    element: (
-      <Suspense
-        fallback={
-          <div className="flex items-center justify-center p-8">
-            <Spinner size="sm" />
-          </div>
-        }
-      >
-        <CompanionSettingsPage />
-      </Suspense>
-    ),
-    authRequired: 'system.settings.manage',
   },
   {
     path: '/account',

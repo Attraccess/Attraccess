@@ -134,16 +134,6 @@ describe('UsageSessionRecords', () => {
     });
   });
 
-  describe('history', () => {
-    it('pages the sessions of a resource and optionally of one user', async () => {
-      store.findHistory.mockResolvedValue({ data: [session()], total: 12 });
-
-      await expect(records.getResourceUsageHistory(5, 2, 5, 7)).resolves.toEqual({ data: [session()], total: 12 });
-
-      expect(store.findHistory).toHaveBeenCalledWith(5, 2, 5, 7, {}, undefined);
-    });
-  });
-
   describe('assigning a project to an ended session', () => {
     const owner = { id: 7 };
     const ended = (overrides: Partial<UsageSession> = {}) =>

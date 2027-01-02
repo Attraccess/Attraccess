@@ -301,7 +301,6 @@ describe('naming and finishing', () => {
       variant,
       variantLabelKey: variant ? `profiles.${key}.variants.${variant}` : null,
       support: 'supported',
-      tested: 'not_tested',
       missing: [],
       safetyClass: 'non_safety',
       warning: null,

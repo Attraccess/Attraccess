@@ -129,6 +129,10 @@ export function ResourceOverview() {
   // The server narrowed the list: an empty overview then means "not introduced yet", not "no machines".
   const isRestricted = matchingResources.some((query) => query.data?.visibilityScope === 'permitted');
   const showEmptyState = noMatchingResources && unfilteredResources !== undefined;
+  // Only the default filter hides machines that exist. While a cleared search still waits for its debounce, the empty
+  // list belongs to the old search.
+  const isOnlyPermissionFilterActive =
+    filterByOnlyWithPermissions && !filterByOnlyInUseByMe && !searchValue.trim() && !debouncedSearchValue?.trim();
 
   return (
     <div>
@@ -142,7 +146,7 @@ export function ResourceOverview() {
         onOnlyWithPermissionsChanged={setFilterByOnlyWithPermissions}
         hideEmptyResourceGroups={filterByHideEmptyResourceGroups}
         onHideEmptyResourceGroupsChanged={setFilterByHideEmptyResourceGroups}
-        highlightSearch={showEmptyState && hasResources}
+        highlightSearch={showEmptyState && hasResources && !isOnlyPermissionFilterActive}
         highlightFilter={showEmptyState && hasResources}
       />
 
@@ -154,6 +158,7 @@ export function ResourceOverview() {
             onOpenCreate={() => setCreateOpen(true)}
             hasResources={hasResources}
             isRestricted={isRestricted}
+            onShowAllMachines={isOnlyPermissionFilterActive ? () => setFilterByOnlyWithPermissions(false) : undefined}
             onClearFilterAndSearch={() => {
               setFilterByOnlyInUseByMe(false);
               setFilterByOnlyWithPermissions(false);

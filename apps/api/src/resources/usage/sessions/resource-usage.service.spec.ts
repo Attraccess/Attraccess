@@ -338,6 +338,32 @@ describe('ResourceUsageService', () => {
       expect(scope.store.attempts.size).toBe(0);
     });
 
+    it('counts the replaced session as ended and records its duration', async () => {
+      await arrangeTakeOver();
+      scope.store.sessions[0].startTime = new Date(Date.now() - 600_000);
+
+      await scope.service.startSession(1, user, takeOver);
+
+      const { resourceUsageSessionsTotal, resourceUsageSessionsActive, resourceUsageDurationSeconds } = scope.metrics;
+      expect(resourceUsageSessionsTotal.inc.mock.calls).toEqual([[{ action: 'end' }], [{ action: 'start' }]]);
+      expect(resourceUsageSessionsActive.dec).toHaveBeenCalledTimes(1);
+      expect(resourceUsageSessionsActive.inc).toHaveBeenCalledTimes(1);
+      expect(resourceUsageDurationSeconds.observe.mock.calls).toEqual([[expect.closeTo(600, 0)]]);
+
+      // Ending the new session counts it once, and the replaced one not again.
+      await scope.service.endSession(1, user, {});
+      expect(resourceUsageSessionsTotal.inc.mock.calls.slice(2)).toEqual([[{ action: 'end' }]]);
+      expect(resourceUsageSessionsActive.dec).toHaveBeenCalledTimes(2);
+      expect(resourceUsageDurationSeconds.observe).toHaveBeenCalledTimes(2);
+    });
+
+    it('counts no ended session for a start on a free resource', async () => {
+      await arrange();
+      await scope.service.startSession(1, user, dto);
+      expect(scope.metrics.resourceUsageSessionsTotal.inc.mock.calls).toEqual([[{ action: 'start' }]]);
+      expect(scope.metrics.resourceUsageSessionsActive.dec).not.toHaveBeenCalled();
+    });
+
     it('audits the take-over as the old session ending and the new one starting, inside the start transaction', async () => {
       const previous = await arrangeTakeOver();
       const publish = jest.spyOn(scope.store, 'publishSession');
@@ -382,20 +408,6 @@ describe('ResourceUsageService', () => {
       expect(scope.maintenance.hasActiveMaintenance).toHaveBeenCalledWith(1, expect.anything());
       expect(scope.maintenance.canManageMaintenance).toHaveBeenCalledWith(user, 1, expect.anything());
       expect(scope.store.sessions).toEqual([]);
-    });
-
-    it('should block non-maintenance users when active maintenance exists including schedule-triggered (same as manual)', async () => {
-      await arrange();
-      // hasActiveMaintenance does not filter by origin: schedule-created maintenances use the same
-      // table and criteria (startTime <= now, endTime IS NULL), so they block the same as manual ones
-      scope.maintenance.hasActiveMaintenance.mockResolvedValue(true);
-      scope.maintenance.canManageMaintenance.mockResolvedValue(false);
-
-      await expect(scope.service.startSession(1, user, dto)).rejects.toThrow(
-        ResourceUsageImpossibleMaintenanceInProgressException,
-      );
-      expect(scope.maintenance.hasActiveMaintenance).toHaveBeenCalledWith(1, expect.anything());
-      expect(scope.maintenance.canManageMaintenance).toHaveBeenCalledWith(user, 1, expect.anything());
     });
 
     it('should throw ResourceUnhealthyException when resource is unhealthy and user cannot manage maintenance', async () => {

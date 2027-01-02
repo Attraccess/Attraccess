@@ -1,3 +1,4 @@
+import { ClusterService } from '../../cluster/cluster.service';
 import { Test } from '@nestjs/testing';
 import { BruteForceProtectionService } from './brute-force.service';
 import { ACCOUNT_LOCKOUT_STORE, type AccountLockoutStore } from './account-lockout.port';
@@ -27,6 +28,7 @@ describe('BruteForceProtectionService', () => {
     const moduleRef = await Test.createTestingModule({
       providers: [
         BruteForceProtectionService,
+        { provide: ClusterService, useValue: ClusterService.local() },
         { provide: ACCOUNT_LOCKOUT_STORE, useValue: lockout },
         { provide: SettingsService, useValue: settings },
       ],
@@ -167,9 +169,91 @@ describe('BruteForceProtectionService', () => {
       await expect(service.assertAccountAllowed({ id: 1, lockedUntil: past })).resolves.toBeUndefined();
     });
 
-    it('unlocks an account', async () => {
-      await service.unlockAccount(7);
+    it('reports the end of the lock, whoever recorded it, and null for an unlocked account', async () => {
+      expect(service.lockedUntil({ id: 7, lockedUntil: null })).toBeNull();
+      expect(service.lockedUntil({ id: 7, lockedUntil: new Date(Date.now() - 1) })).toBeNull();
+      const stored = new Date(Date.now() + 60_000);
+      expect(service.lockedUntil({ id: 7, lockedUntil: stored })).toEqual(stored);
+      for (let i = 0; i < 3; i += 1) await service.recordFailure('login', '1.1.1.1', 7, 'jan');
+      expect(service.lockedUntil({ id: 7, lockedUntil: null })?.getTime()).toBeGreaterThan(Date.now() + 100_000);
+    });
+  });
+
+  describe('unlock by an administrator', () => {
+    const jan = { id: 7, username: 'Jan', email: 'jan@example.com' };
+    const fail = async (target: BruteForceProtectionService, times = 3) => {
+      for (let i = 0; i < times; i += 1) {
+        await target.recordFailure('login', '10.0.0.1', 7, 'jan');
+        await target.recordFailure('login', '10.0.0.1', 7, 'JAN@example.com');
+        await target.recordFailure('sso_link_account', 'fe80::1', 7, 'jan@example.com');
+      }
+    };
+    const expectFree = async (target: BruteForceProtectionService) => {
+      await expect(target.assertIpAllowed('login', '10.0.0.1', 'jan')).resolves.toBeUndefined();
+      await expect(target.assertIpAllowed('login', '10.0.0.1', 'JAN@example.com')).resolves.toBeUndefined();
+      await expect(target.assertIpAllowed('sso_link_account', 'fe80::1', 'jan@example.com')).resolves.toBeUndefined();
+      await expect(target.assertAccountAllowed({ id: 7, lockedUntil: null })).resolves.toBeUndefined();
+    };
+
+    it('lifts the account lock and the block of its login names, however they were typed', async () => {
+      await fail(service);
+      await expect(service.assertIpAllowed('login', '10.0.0.1', 'jan')).rejects.toBeInstanceOf(
+        TooManyAuthAttemptsException,
+      );
+      await service.unlockAccount(jan);
       expect(lockout.clearLockout).toHaveBeenCalledWith(7);
+      await expectFree(service);
+    });
+
+    it('locks again after as many wrong passwords as before', async () => {
+      await fail(service);
+      await service.unlockAccount(jan);
+      for (let i = 0; i < 3; i += 1) await service.recordFailure('login', '10.0.0.1', 7, 'jan');
+      await expect(service.assertAccountAllowed({ id: 7, lockedUntil: null })).rejects.toBeInstanceOf(
+        AccountLockedException,
+      );
+      await expect(service.assertIpAllowed('login', '10.0.0.1', 'jan')).rejects.toBeInstanceOf(
+        TooManyAuthAttemptsException,
+      );
+    });
+
+    it('leaves other accounts, other kinds of attempts and the limit per address alone', async () => {
+      for (let i = 0; i < 3; i += 1) {
+        await service.recordFailure('login', '10.0.0.1', 8, 'other:jan');
+        await service.recordFailure('sso_provisioning', '10.0.0.1', null, 'jan');
+      }
+      for (let i = 0; i < 30; i += 1) await service.recordFailure('login', '10.0.0.9', 7, 'jan');
+      await service.unlockAccount(jan);
+      for (const blocked of [
+        service.assertIpAllowed('login', '10.0.0.1', 'other:jan'),
+        service.assertIpAllowed('sso_provisioning', '10.0.0.1', 'jan'),
+        service.assertIpAllowed('login', '10.0.0.9', 'jan'),
+      ])
+        await expect(blocked).rejects.toBeInstanceOf(TooManyAuthAttemptsException);
+      await expect(service.assertAccountAllowed({ id: 8, lockedUntil: null })).rejects.toBeInstanceOf(
+        AccountLockedException,
+      );
+    });
+
+    it('also reaches the API instance that counted the failures', async () => {
+      const handlers: ((payload: unknown) => void)[] = [];
+      const instance = () => {
+        let own: ((payload: unknown) => void) | undefined;
+        const bus = {
+          on: (_type: string, handler: (payload: unknown) => void) => handlers.push((own = handler)),
+          // As over Valkey: every instance but the sender, and only what survives JSON.
+          broadcast: async (_type: string, payload: unknown) => {
+            for (const handler of handlers) if (handler !== own) handler(JSON.parse(JSON.stringify(payload)));
+          },
+        };
+        const created = new BruteForceProtectionService(lockout, settings as never, { enabled: true, bus } as never);
+        created.onModuleInit();
+        return created;
+      };
+      const [first, second] = [instance(), instance()];
+      await fail(first);
+      await second.unlockAccount(jan);
+      await expectFree(first);
     });
   });
 
@@ -196,23 +280,131 @@ describe('BruteForceProtectionService', () => {
     });
   });
 
+  describe('IPv6 addresses', () => {
+    it('share one limit per /64 network, for the login name and across names', async () => {
+      for (let i = 0; i < 3; i += 1) await service.recordFailure('login', `2001:db8:0:1::${i}`, null, 'alice');
+      await expect(service.assertIpAllowed('login', '2001:db8:0:1:a:b:c:d', 'alice')).rejects.toBeInstanceOf(
+        TooManyAuthAttemptsException,
+      );
+      await expect(service.assertIpAllowed('login', '2001:db8:0:2::1', 'alice')).resolves.toBeUndefined();
+
+      for (let i = 0; i < 30; i += 1) await service.recordFailure('login', `2001:db8:0:3::${i}`, null, `user${i}`);
+      await expect(service.assertIpAllowed('login', '2001:db8:0:3::ff', 'other')).rejects.toBeInstanceOf(
+        TooManyAuthAttemptsException,
+      );
+      await expect(service.assertIpAllowed('login', '2001:db8:0:4::ff', 'other')).resolves.toBeUndefined();
+    });
+  });
+
   describe('exponential backoff', () => {
-    it('multiplies lockout duration on repeat lockouts', async () => {
+    const WINDOW = 900;
+    const DAY = 86_400;
+    const usePolicy = (overrides = {}) =>
       settings.getRateLimitPolicy.mockResolvedValue({
         maxAttempts: 2,
-        windowSeconds: 60,
-        lockoutDurationSeconds: 10,
+        windowSeconds: WINDOW,
+        lockoutDurationSeconds: 900,
         exponentialBackoff: true,
-        backoffMultiplier: 3,
+        backoffMultiplier: 2,
+        ...overrides,
       });
-      for (let i = 0; i < 2; i += 1) {
-        await service.recordFailure('login', '9.9.9.9', null);
-      }
-      const firstAttempt = await service.assertIpAllowed('login', '9.9.9.9').catch((err) => err);
-      expect(firstAttempt).toBeInstanceOf(TooManyAuthAttemptsException);
-      const firstRetry = (firstAttempt as TooManyAuthAttemptsException).retryAfterSeconds;
-      expect(firstRetry).toBeGreaterThanOrEqual(9);
-      expect(firstRetry).toBeLessThanOrEqual(10);
+
+    beforeEach(() => {
+      jest.useFakeTimers({ doNotFake: ['nextTick', 'setImmediate'], now: 1_000_000_000 });
+      usePolicy();
+    });
+    afterEach(() => jest.useRealTimers());
+
+    const wait = (seconds: number) => jest.setSystemTime(Date.now() + seconds * 1000);
+
+    /** Each counter: how it takes one failure, and how long it blocks now (0 when it does not). */
+    const seconds = (attempt: Promise<void>) =>
+      attempt.then(
+        () => 0,
+        (error: { retryAfterSeconds: number }) => error.retryAfterSeconds,
+      );
+    const counters = {
+      account: {
+        perBlock: 2,
+        fail: () => service.recordAccountFailure(7),
+        blocked: () => seconds(service.assertAccountAllowed({ id: 7, lockedUntil: null })),
+      },
+      address: {
+        perBlock: 2,
+        fail: () => service.recordFailure('login', '9.9.9.9', null, 'alice'),
+        blocked: () => seconds(service.assertIpAllowed('login', '9.9.9.9', 'alice')),
+      },
+      'address across names': {
+        perBlock: 20,
+        fail: () => service.recordIpFailure('login', '9.9.9.9'),
+        blocked: () => seconds(service.assertIpAllowed('login', '9.9.9.9')),
+      },
+    };
+
+    describe.each(Object.keys(counters) as (keyof typeof counters)[])('of the %s counter', (name) => {
+      const { perBlock, fail, blocked } = counters[name];
+      /** Fails until blocked, which takes the full number of attempts; returns the length of the block. */
+      const block = async () => {
+        for (let i = 0; i < perBlock; i += 1) {
+          expect(await blocked()).toBe(0);
+          await fail();
+        }
+        return blocked();
+      };
+
+      it('makes each further block longer', async () => {
+        for (const expected of [900, 1800, 3600]) {
+          expect(await block()).toBe(expected);
+          wait(expected + 1);
+        }
+      });
+
+      it('counts attempts that fail during a block toward no further block', async () => {
+        for (let i = 0; i < perBlock * 5; i += 1) await fail();
+        expect(await blocked()).toBe(900);
+        wait(901);
+        expect(await block()).toBe(1800);
+      });
+
+      it('starts over once a full window passed after the block', async () => {
+        await block();
+        wait(900);
+        expect(await block()).toBe(1800);
+        wait(1800 + WINDOW + 1);
+        expect(await block()).toBe(900);
+      });
+
+      it('stays at the lockout duration when switched off', async () => {
+        usePolicy({ exponentialBackoff: false });
+        for (let i = 0; i < 3; i += 1) {
+          expect(await block()).toBe(900);
+          wait(901);
+        }
+      });
+
+      it('stops growing at 24 hours, or at a longer lockout duration', async () => {
+        usePolicy({ backoffMultiplier: 10 });
+        for (const expected of [900, 9000, DAY, DAY]) {
+          expect(await block()).toBe(expected);
+          wait(expected + 1);
+        }
+        usePolicy({ lockoutDurationSeconds: 2 * DAY });
+        expect(await block()).toBe(2 * DAY);
+      });
+    });
+
+    it('starts over after a successful sign-in and after an unlock', async () => {
+      const lock = async () => {
+        await service.recordAccountFailure(7);
+        await service.recordAccountFailure(7);
+        return counters.account.blocked();
+      };
+      expect(await lock()).toBe(900);
+      wait(901);
+      await service.recordSuccess('login', '9.9.9.9', 7);
+      expect(await lock()).toBe(900);
+      await service.unlockAccount({ id: 7, username: 'jan', email: 'jan@example.com' });
+      expect(await lock()).toBe(900);
     });
   });
 });

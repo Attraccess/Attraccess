@@ -93,11 +93,11 @@ it('uses the HeroUI structure instead of custom spacing classes', () => {
   expect(container.querySelector('fieldset')).not.toBeNull();
   for (const element of container.querySelectorAll('form, fieldset, [data-slot="select"], p'))
     expect(element.className).not.toMatch(/wg:/);
-  expect(screen.getByText(/Choose the MQTT server used for new WAGO/)).toBeTruthy();
+  expect(screen.getByText(/Choose the MQTT server that newly set up WAGO/)).toBeTruthy();
 });
 it('links the description to the server field for screen readers', () => {
   render(<MqttSettingsForm />);
-  const description = screen.getByText(/Choose the MQTT server used for new WAGO/);
+  const description = screen.getByText(/Choose the MQTT server that newly set up WAGO/);
   const trigger = screen.getByRole('button', { name: /Default MQTT server/ });
   expect(description.id).not.toBe('');
   expect(trigger.getAttribute('aria-describedby')?.split(' ')).toContain(description.id);

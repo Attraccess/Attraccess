@@ -1,10 +1,11 @@
 // Finds devices that announce themselves over MQTT for Home Assistant, on every MQTT server, and makes a definition of
 // each. Adds nothing.
-import type { MqttServerRecord } from '@attraccess/application-models';
+import { MQTT_DEVICE_PROVIDER, type MqttServerRecord } from '@attraccess/application-models';
 import type { DeviceText } from '@attraccess/plugins-backend-sdk';
-import { Inject, Injectable } from '@nestjs/common';
+import { Inject, Injectable, Logger } from '@nestjs/common';
 import { setTimeout as wait } from 'node:timers/promises';
 import { MqttClientService } from '../../../mqtt/mqtt-client.service';
+import { DevicePictureService } from '../../pictures/device-picture.service';
 import { MQTT_SERVER_STORE, type MqttServerStore } from '../../../mqtt/mqtt-server-store.port';
 import type { MqttDeviceRecord } from '../mqtt-device-store.port';
 import { MqttDeviceService } from '../mqtt-device.service';
@@ -15,8 +16,10 @@ import {
   type DiscoveredDevicesDto,
   type DiscoveredServerDto,
 } from '../dto/discovery.dto';
-import { MqttTopicsService, type TopicMessage } from '../mqtt/mqtt-topics.service';
-import { announcedEntities, announcementFilters, type AnnouncedEntity } from './announcement';
+import { MqttTopicsService } from '../mqtt/mqtt-topics.service';
+import { heardEntities } from './announcements';
+import { MqttDevicePictureLookupService } from './mqtt-device-picture-lookup.service';
+import { recognisedPictures } from './recognised-picture';
 import { foundDevice, grouped, type FoundDevice } from './found-device';
 import { UNSUPPORTED } from './unsupported';
 import type { Language } from './words';
@@ -36,11 +39,14 @@ const NOTES: Readonly<Record<'partly' | 'unsupported', DeviceText>> = {
 export class MqttDeviceDiscoveryService {
   /** Announcements are kept by the broker and come at once. Shorter in tests. */
   listenMs = 4_000;
+  private readonly logger = new Logger(MqttDeviceDiscoveryService.name);
 
   constructor(
     private readonly devices: MqttDeviceService,
     private readonly client: MqttClientService,
     private readonly topics: MqttTopicsService,
+    private readonly lookup: MqttDevicePictureLookupService,
+    private readonly pictures: DevicePictureService,
     @Inject(MQTT_SERVER_STORE) private readonly servers: MqttServerStore,
   ) {}
 
@@ -72,11 +78,20 @@ export class MqttDeviceDiscoveryService {
     const failed = (problem: string) => ({ server: { id, name, problem }, devices: [] });
     if (!(await this.connected(id))) return failed('broker_disconnected');
     try {
-      const entities: AnnouncedEntity[] = [];
-      for (const { topic, text } of await this.announcements(id, prefix)) {
-        entities.push(...(announcedEntities(prefix, topic, text) ?? []));
-      }
-      const devices = grouped(entities).map((group) => answered(foundDevice(group, id, language), { id, name }, added));
+      const groups = grouped(await heardEntities(this.topics, id, prefix, this.listenMs));
+      const recognised = recognisedPictures(groups);
+      // Every search also tells the devices that were added from it before what they are.
+      await this.lookup
+        .remember(id, recognised, added)
+        .catch((error) => this.logger.warn(`The pictures of added devices could not be remembered: ${error}`));
+      const found = groups.map((group) => foundDevice(group, id, language, recognised.get(group) ?? null));
+      const pictures = await this.pictures.views(
+        found.map(({ picture }) => ({ provider: MQTT_DEVICE_PROVIDER, picture })),
+      );
+      const devices = found.map((device, index) => ({
+        ...answered(device, { id, name }, added),
+        picture: pictures[index],
+      }));
       return { server: { id, name, problem: null }, devices };
     } catch {
       return failed('search_failed');
@@ -100,31 +115,13 @@ export class MqttDeviceDiscoveryService {
       cancel.abort();
     }
   }
-
-  /** The last announcement on every topic. */
-  private async announcements(serverId: number, prefix: string): Promise<TopicMessage[]> {
-    const last = new Map<string, TopicMessage>();
-    const hear = (message: TopicMessage) => void last.set(message.topic, message);
-    const releases = announcementFilters(prefix).map((filter) => {
-      const release = this.topics.listen(serverId, filter, null, hear);
-      // Another search may be on its way already.
-      for (const message of this.topics.kept(serverId, filter)) hear(message);
-      return release;
-    });
-    try {
-      await wait(this.listenMs);
-    } finally {
-      for (const release of releases) release();
-    }
-    return [...last.values()];
-  }
 }
 
 function answered(
   found: FoundDevice,
   { id: serverId, name: serverName }: Pick<MqttServerRecord, 'id' | 'name'>,
   added: readonly MqttDeviceRecord[],
-): DiscoveredDeviceDto {
+): Omit<DiscoveredDeviceDto, 'picture'> {
   const { ids, name, definition, unsupported, availability } = found;
   const isSame = ({ definition: own }: MqttDeviceRecord) =>
     ids.includes(own.discoveryId ?? '') && own.serverId === serverId;

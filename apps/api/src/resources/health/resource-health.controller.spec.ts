@@ -1,7 +1,6 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { ResourceHealthController } from './resource-health.controller';
 import { ResourceHealthService } from './resource-health.service';
-import { ResourceHealthSource, ResourceHealthStatus } from '@attraccess/application-models';
 import { CanManageMaintenanceGuard } from '../maintenances/canManageMaintenance.guard';
 import { ResourceListVisibilityService } from '../visibility/resource-list-visibility.service';
 
@@ -41,39 +40,5 @@ describe('ResourceHealthController', () => {
       authenticationMethod: 'api-token',
       apiTokenId: 8,
     });
-  });
-
-  it('returns the summary from the service', async () => {
-    const expected = {
-      resourceId: 7,
-      isHealthy: false,
-      entries: [
-        {
-          id: 1,
-          resourceId: 7,
-          identifier: 'ir-bridge',
-          status: ResourceHealthStatus.UNHEALTHY,
-          reason: 'no connection',
-          source: ResourceHealthSource.HEARTBEAT,
-          lastReportedAt: new Date('2026-04-25T00:00:00Z').toISOString(),
-        },
-      ],
-      unhealthyEntries: [
-        {
-          id: 1,
-          resourceId: 7,
-          identifier: 'ir-bridge',
-          status: ResourceHealthStatus.UNHEALTHY,
-          reason: 'no connection',
-          source: ResourceHealthSource.HEARTBEAT,
-          lastReportedAt: new Date('2026-04-25T00:00:00Z').toISOString(),
-        },
-      ],
-    };
-    service.getSummary.mockResolvedValue(expected);
-
-    const result = await controller.getResourceHealth(7);
-    expect(service.getSummary).toHaveBeenCalledWith(7);
-    expect(result).toBe(expected);
   });
 });

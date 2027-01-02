@@ -170,7 +170,7 @@ export const CONFIGURATION_LIMIT_MESSAGES = {
   channels:
     'The configuration has more than 2048 channels. Remove channels or devices; each built-in 879-3020 meter adds 131 channels.',
   enabledChannels:
-    'More than 256 channels are enabled. Disable meter readings you do not need or remove channels; each built-in 879-3020 meter adds 131 channels, of which 11 are enabled by default.',
+    'More than 256 channels are enabled. Disable meter readings you do not need or remove channels; each built-in 879-3020 meter adds 131 channels, of which 10 are enabled by default.',
   statusReport:
     'The controller status report could exceed 64 KiB with these digital and output channel IDs. Shorten those IDs or remove channels.',
 } as const;

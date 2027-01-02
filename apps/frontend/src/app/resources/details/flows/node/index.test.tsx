@@ -414,3 +414,30 @@ describe('Failure edge that never runs', () => {
     expect(screen.queryByRole('button', { name: 'nodes.failureEdgeNeverFires.fix' })).not.toBeInTheDocument();
   });
 });
+
+it.each([
+  ['en', 'Idle', 'Failed'],
+  ['de', 'Inaktiv', 'Fehlgeschlagen'],
+] as const)('names the state of the step in the tooltip (%s)', async (language, idle, failed) => {
+  useTranslationState.getState().setLanguage(language);
+  function Node() {
+    const { t } = useTranslations({ en: nodesEn, de: nodesDe });
+    return <AttraccessNode schema={schema} tNodeTranslations={t} />;
+  }
+  flowContext.addLiveLogReceiver.mockClear();
+  const { container } = render(<Node />);
+  const dot = container.querySelector('.rounded-full.w-2')?.parentElement as HTMLElement;
+  expect(dot).toHaveAccessibleName(idle);
+  // An inline dot has no size: it would be invisible and could not be hovered.
+  expect(dot.firstElementChild).toHaveClass('block');
+  // The tooltip opens for keyboard focus.
+  await userEvent.keyboard('{ArrowDown}');
+  act(() => dot.focus());
+  expect(await screen.findByText(idle)).toBeInTheDocument();
+  const [receiveLog] = flowContext.addLiveLogReceiver.mock.calls[0];
+  act(() =>
+    receiveLog({ type: ResourceFlowLogType.NODE_PROCESSING_FAILED, nodeId: 'node-1' } as unknown as ResourceFlowLog),
+  );
+  expect(await screen.findByText(failed)).toBeInTheDocument();
+  useTranslationState.getState().setLanguage('en');
+});

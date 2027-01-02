@@ -24,7 +24,7 @@ flowchart LR
 
 ![The marketplace with official and community plugins](../../_media/app/en/plugins-marketplace.webp)
 
-**Official** plugins are maintained or approved by Attraccess. **Community** plugins come from others: check who publishes them.
+**Official** plugins are maintained or approved by Attraccess. **Community** plugins come from others: check who publishes them. A plugin from a ZIP file is shown as **Installed from file** in the list: Attraccess cannot check where it comes from.
 
 If plugins contradict each other or need a different version of Attraccess, the dialog names the reason and installs nothing.
 
@@ -138,10 +138,8 @@ While automatic updates are off for all plugins, this setting installs nothing.
 
 If the module is missing, the plugin shows the status **License missing** and what it needs, for example "Requires license module: wago". It is installed but does nothing: no menu entries, no pages, no flow steps.
 
-1. Open **Settings → General → License keys**.
-2. Add a key that includes the module. Attraccess restarts by itself and loads the plugin.
+To use one of them, please contact us: [contact@attraccess.com](mailto:contact@attraccess.com). Once your licence includes the module, Attraccess restarts by itself and loads the plugin.
 
-- Removing a key also restarts Attraccess if a plugin needs it.
 - If a licence expires, the plugin runs until the next start.
 - If the status stays although the licence is valid, it could not be checked at the start: restart Attraccess.
 
@@ -149,15 +147,16 @@ If the module is missing, the plugin shows the status **License missing** and wh
 
 Look at the **Status** in **Settings → Plugins**:
 
-| Status              | Meaning                                                        | What to do                                            |
-| ------------------- | -------------------------------------------------------------- | ----------------------------------------------------- |
-| **Loaded**          | It runs.                                                       | If something is wrong anyway, look at the server log. |
-| **Failed to load**  | It reported an error and was switched off.                     | See [below](#a-plugin-that-fails-during-startup).     |
-| **License missing** | The licence does not include it.                               | See [License missing](#license-missing).              |
-| **Refused**         | It was built for a different Attraccess version.               | Install a matching version, or remove it.             |
-| **Frontend only**   | It only adds pages, so there is nothing to load on the server. | Nothing.                                              |
+| Status              | Meaning                                                        | What to do                                                                     |
+| ------------------- | -------------------------------------------------------------- | ------------------------------------------------------------------------------ |
+| **Loaded**          | It runs.                                                       | If something is wrong anyway, look at the server log.                          |
+| **Failed to load**  | It reported an error and was switched off.                     | See [below](#a-plugin-that-fails-during-startup).                              |
+| **License missing** | The licence does not include it.                               | See [License missing](#license-missing).                                       |
+| **Switched off**    | Its license module is switched off.                            | Switch the module on under [Settings → License](settings/overview.md#modules). |
+| **Refused**         | It is damaged, or built for a different Attraccess version.    | Install a working, matching version, or remove it.                             |
+| **Frontend only**   | It only adds pages, so there is nothing to load on the server. | Nothing.                                                                       |
 
-- **All plugins are off:** the page says that plugins are disabled. Remove `DISABLE_PLUGINS` from the [environment variables](installation/environment-variables.md#plugins) and restart.
+- **All plugins are off:** the page says that plugins are disabled. Remove `DISABLE_PLUGINS=true` from the [environment variables](installation/environment-variables.md#plugins) and restart.
 - **"Installation blocked: …":** nothing was installed, because the plugin does not fit your Attraccess version. Choose another version.
 
 ### A plugin that fails during startup

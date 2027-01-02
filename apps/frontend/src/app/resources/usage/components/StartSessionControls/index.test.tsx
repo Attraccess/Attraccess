@@ -207,11 +207,15 @@ describe('StartSessionControls supervision gating', () => {
   });
 });
 
+/** What the server answers when a start lacks a required form. */
+const MISSING_FORM = {
+  message: 'MissingFormSubmissionException',
+  error: 'Form "Training" must be submitted before proceeding.',
+};
+
 it.each([
-  { status: 400, body: { message: 'Please submit required forms' }, message: 'Bad request', retry: true },
-  { status: 400, body: { message: ['Please submit', 'required forms'] }, message: 'Bad request', retry: true },
-  { status: 400, body: {}, message: 'Submit form answers', retry: true },
-  { status: 403, body: { message: 'Submit forms' }, message: 'Forbidden', retry: false },
+  { status: 400, body: MISSING_FORM, message: 'Bad request', retry: true },
+  { status: 403, body: MISSING_FORM, message: 'Forbidden', retry: false },
   { status: 400, body: { message: 'Unrelated validation' }, message: 'Bad request', retry: false },
 ])('retries only missing-form validation responses ($status / $message)', async ({ status, body, message, retry }) => {
   startMutate.mockClear();
@@ -249,7 +253,7 @@ it('does not retry ordinary errors or a cancelled form resubmission', async () =
     callbacks.onError(
       new ApiError(
         { method: 'POST', url: '/start' },
-        { url: '/start', ok: false, status: 400, statusText: 'Error', body: { message: 'Submit forms' } },
+        { url: '/start', ok: false, status: 400, statusText: 'Error', body: MISSING_FORM },
         'Bad request',
       ),
     ),
@@ -364,7 +368,7 @@ describe('StartSessionControls duration estimate', () => {
   const formsMissing = () =>
     new ApiError(
       { method: 'POST', url: '/start' },
-      { url: '/start', ok: false, status: 400, statusText: 'Error', body: { message: 'Submit forms' } },
+      { url: '/start', ok: false, status: 400, statusText: 'Error', body: MISSING_FORM },
       'Bad request',
     );
   const confirmationRequired = () =>

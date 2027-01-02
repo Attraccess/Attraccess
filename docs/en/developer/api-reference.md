@@ -49,11 +49,11 @@ https://your-attraccess-instance/api
 
 ## Authentication
 
-| Way in             | For                       | How                                                                                                 |
-| ------------------ | ------------------------- | --------------------------------------------------------------------------------------------------- |
-| **Session cookie** | People in the browser     | `POST /api/auth/session/local` with `username` and `password` (and `twoFactorCode`) sets the cookie |
-| **API token**      | Scripts and other systems | `Authorization: Bearer <token>`                                                                     |
-| **OAuth**          | AI assistants             | Only at `/api/mcp`, see [MCP](developer/mcp.md)                                                     |
+| Way in             | For                       | How                                                                                                                  |
+| ------------------ | ------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| **Session cookie** | People in the browser     | `POST /api/auth/session/local` with `username` and `password` (and `twoFactorCode`) in the JSON body sets the cookie |
+| **API token**      | Scripts and other systems | `Authorization: Bearer <token>`                                                                                      |
+| **OAuth**          | AI assistants             | Only at `/api/mcp`, see [MCP](developer/mcp.md)                                                                      |
 
 - **What a token may do:** what is on its list **and** what its owner may do at that moment. If the owner loses a permission, the token loses it at once.
 - **Limit:** 1,000 requests per minute for each token. Above that, the answer is `429` with `retryAfterSeconds`. Without Valkey, token requests are answered with `503`.
@@ -87,10 +87,50 @@ https://your-attraccess-instance/api
 | `GET /api/users/me/identity-check` | Session only                         | What the user can prove themselves with: `password`, `passkey` or `sso`. Registering a passkey takes the same `identityCheck`. |
 | `POST /api/users/:id/password`     | `users.update`, not an MCP tool      | Your own ID answers `400 ChangeOwnPasswordUseSelfEndpoint`.                                                                    |
 | `PATCH /api/users/:id/email`       | `users.update`, not an MCP tool      | Your own ID answers `400 ChangeOwnEmailUseSelfEndpoint`.                                                                       |
+| `GET /api/users/:id/lockout`       | `users.update`                       | `lockedUntil`: when the lock after too many wrong passwords ends, or `null`.                                                   |
+| `POST /api/users/:id/unlock`       | `users.update`, not an MCP tool      | Lifts that lock on every instance.                                                                                             |
 | `DELETE /api/users/:id`            | `users.delete`                       |                                                                                                                                |
 | `/api/auth/two-factor/policy`      | Session and `system.settings.manage` | Reads (`GET`) and changes (`POST`) the two-factor policy.                                                                      |
 
-The three routes with an `:id` answer `403 UserPermissionsExceedYourOwn` when the user has a permission the caller lacks. An API token is measured by its own allow-list: with only `users.update`, it cannot set the password of a user who holds `resources.read`. Failed identity checks answer `403`, never `401`; a locked account answers `423` with `Retry-After`.
+The routes with an `:id` that change something answer `403 UserPermissionsExceedYourOwn` when the user has a permission the caller lacks. An API token is measured by its own allow-list: with only `users.update`, it cannot set the password of a user who holds `resources.read`. Failed identity checks answer `403`, never `401`; a locked account answers `423` with `Retry-After`.
+
+## Device failures when a session starts or ends
+
+If a device, a plugin or another outside service that a flow needs does not do its part, a start, an end or a door action answers with `503`:
+
+```json
+{
+  "statusCode": 503,
+  "error": "External effect failed",
+  "code": "DEVICE_ACTION_FAILED",
+  "message": "…",
+  "failureKind": "transport-dispatch",
+  "deviceName": "Laser plug",
+  "reason": { "code": "device_unreachable", "en": "The device does not answer", "de": "Das Gerät antwortet nicht" },
+  "usageId": 123,
+  "canForceEnd": false
+}
+```
+
+| Field         | Meaning                                                                                                                         |
+| ------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| `code`        | Always `DEVICE_ACTION_FAILED`. Use it instead of `message`, which is a technical English text                                   |
+| `failureKind` | `transport-dispatch` (no answer), `acknowledgement-timeout` (not confirmed), `controller-rejection` (refused) or `node-failure` |
+| `deviceName`  | Only when it is known                                                                                                           |
+| `reason`      | Only for reasons that have a text                                                                                               |
+| `usageId`     | Only for an end: the session that keeps running                                                                                 |
+| `canForceEnd` | Only for an end: whether you may force it                                                                                       |
+
+**Ending.** `PUT /api/resources/{resourceId}/usage/end` counts such failures per session. The second one ends the session anyway, as the resource field `failedSessionEndAction` says: `start-maintenance`, `request-maintenance` (default) or `keep-running`, which never ends it. Without the maintenance license module every machine behaves like `keep-running`. The body takes two more optional fields:
+
+| Field       | Meaning                                                                                                                                                                                                                         |
+| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `force`     | `true` ends the session although a device fails. Only with `resources.update` or as introducer or maintainer; otherwise `403` with `NOT_ALLOWED_TO_FORCE_END`. An **Error** node or a mistake in the flow still refuses the end |
+| `skipForms` | `true` skips the end forms of another person's session. For your own session: `403` with `OWN_SESSION_FORM_REQUIRED`                                                                                                            |
+
+If the session ended although a device failed, the response has `endedDespite`: `forced`, `maintenance-started`, `maintenance-active` (there was one already), `maintenance-requested` or `maintenance-request-failed`. The machine may then still be on.
+
+**Asking for help.** `POST /api/messaging/resources/{resourceId}/session-end-help` with the optional `usageId` sends a ready-made message to everybody who manages the machine. You must be allowed to end the session. The response has the `conversationId`. Errors: `404` with `NO_MACHINE_MANAGER` when nobody else manages the machine, `429` with `retryAfterSeconds` when you send too much.
 
 ## Session duration and extension
 
@@ -200,6 +240,8 @@ The authenticated reader sends an `EVENT` with `data.type: "STOP_RESOURCE_USAGE_
 | `NoOwnActiveSessionError`       | The card holder has no session of their own on a shared machine. Choose the session to end. | no        |
 | `NOT_ALLOWED_TO_END_SESSION`    | The card holder may not end this session.                                                   | no        |
 | `USER_NOT_FOUND`                | The account of the card no longer exists.                                                   | no        |
+| `NOT_ALLOWED_TO_FORCE_END`      | Only people who manage the machine may force the end.                                       | no        |
+| `SESSION_END_DEVICE_FAILED`     | A device failed. See below. Readers without the capability get `STOP_FAILED`.               | no        |
 | `STOP_FAILED`                   | Anything else. The message is in the server log.                                            | no        |
 
 The codes of the end forms can appear too. "Fresh row" means that the reader also receives the current state of the resource. The web endpoints answer with a message instead of a code.
@@ -237,6 +279,16 @@ Unbilled reply (including zero charges):
 ```
 
 **Maintenance check.** A reader that asked "Is the machine OK?" and got "Needs maintenance" adds `maintenanceRequest: { reason: string }` (3–2000 characters) to the STOP payload, and sends the same answer again with the STOP that follows the end forms. The server files the request in the name of the card holder only after the session ended; a failed stop files nothing. The success reply then contains `maintenanceRequestFiled: boolean`. It is `false` without the maintenance license module, for an invalid reason, or when filing failed; the session is ended anyway. Without `maintenanceRequest` the field is absent. The web end call (`PUT /api/resources/{resourceId}/usage/end`) takes the same `maintenanceRequest` and answers with the same field; unlike the reader's STOP, it refuses a reason outside 3–2000 characters with `400`, and the session keeps running. The server never requires the answer.
+
+**Device failures.** A reader that announces `capabilities.sessionEndFailure: true` in `READER_FIRMWARE_INFO` gets the cause of a failed stop, and more ways to go on. Every reader gets `START_DEVICE_FAILED`; older firmware shows its general error for it.
+
+| Where                                                             | Fields                                                                                                                                                                                                                   |
+| ----------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Reply `SESSION_END_DEVICE_FAILED`                                 | `failure`: `kind` (`no-answer`, `refused`, `unconfirmed` or `failed`), `deviceName?`, `reason?` (`en`, `de`), `usageId` (the session that keeps running), `canForceEnd`, `canContactManager`                             |
+| Start reply and `SUPERVISION_RESOLVED` with `START_DEVICE_FAILED` | `failure`: `kind`, `deviceName?`, `reason?`                                                                                                                                                                              |
+| `STOP_RESOURCE_USAGE_SESSION`                                     | `force: true` ends the session although a device fails                                                                                                                                                                   |
+| Success reply of a stop                                           | `endedDespite`, with the same values as the web call                                                                                                                                                                     |
+| `CONTACT_MACHINE_MANAGER`                                         | The reader sends `resourceId`, `usageId`, `requestId` and `cardSessionId`. The reply is `success: true` or `error`: `NO_MANAGER`, `RATE_LIMITED`, `SESSION_NOT_ACTIVE`, `NOT_ALLOWED_TO_END_SESSION` or `CONTACT_FAILED` |
 
 ## Attractap WebSocket: report a problem
 

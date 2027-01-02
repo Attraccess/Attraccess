@@ -66,6 +66,8 @@ private:
     FormFieldWidget *findFieldWidget(uint32_t formId, uint32_t fieldId);
     FormFieldWidget *findFieldWidgetByObject(lv_obj_t *object);
     void clearFormFieldErrors();
+    // Scrolls to the field's error: below a long description it can start off the screen.
+    void revealFieldErrors();
     void setFormsBusy(bool busy, const char *text = nullptr);
     void openFormsEditor(uint16_t widgetIndex);
     void closeFormsEditor(bool commit);

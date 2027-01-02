@@ -100,7 +100,7 @@ describe('PluginEmailService.sendPluginTemplate (real template store)', () => {
     await service.sendPluginTemplate('demo', alice, 'confirmed', variables);
     const mail = sendMail.mock.calls[0][0];
     expect(mail.to).toBe('alice@example.com');
-    expect(mail.subject).toBe('Confirmed: Laser &lt;1&gt;');
+    expect(mail.subject).toBe('Confirmed: Laser <1>');
     expect(mail.html).toContain('HOST-LAYOUT');
     expect(mail.html).toContain('Hello alice,');
     expect(mail.html).toContain('Booked Mon 14:00');
@@ -110,10 +110,24 @@ describe('PluginEmailService.sendPluginTemplate (real template store)', () => {
   it('renders the shipped German text for a German recipient (the plugin never picks the language)', async () => {
     await service.sendPluginTemplate('demo', bob, 'confirmed', variables);
     const mail = sendMail.mock.calls[0][0];
-    expect(mail.subject).toBe('Bestätigt: Laser &lt;1&gt;');
+    expect(mail.subject).toBe('Bestätigt: Laser <1>');
     expect(mail.html).toContain('Hallo bob,');
     expect(mail.html).toContain('Öffnen');
   });
+
+  it.each(['Saw & Co', "O'Brien"])(
+    'sends the name %s as plain text in the subject and escaped in the body',
+    async (name) => {
+      const named = { resource: { name }, reservation: { id: 7, when: name } };
+      await service.sendPluginTemplate('demo', alice, 'confirmed', named);
+      await service.sendPluginTemplate('demo', bob, 'confirmed', named);
+      expect(sendMail.mock.calls.map(([mail]) => mail.subject)).toEqual([`Confirmed: ${name}`, `Bestätigt: ${name}`]);
+      for (const [mail] of sendMail.mock.calls) {
+        expect(mail.html).not.toContain(name);
+        expect(mail.html).toMatch(/(Booked|Gebucht) (Saw &amp; Co|O&#x27;Brien)/);
+      }
+    },
+  );
 
   it('uses what the admin edited, not the shipped defaults', async () => {
     const templates = (
@@ -135,8 +149,8 @@ describe('PluginEmailService.sendPluginTemplate (real template store)', () => {
     );
     await service.sendPluginTemplate('demo', alice, 'confirmed', variables);
     await service.sendPluginTemplate('demo', bob, 'confirmed', variables);
-    expect(sendMail.mock.calls[0][0].subject).toBe('Edited Laser &lt;1&gt;');
-    expect(sendMail.mock.calls[1][0].subject).toBe('Bearbeitet Laser &lt;1&gt;');
+    expect(sendMail.mock.calls[0][0].subject).toBe('Edited Laser <1>');
+    expect(sendMail.mock.calls[1][0].subject).toBe('Bearbeitet Laser <1>');
   });
 
   it('keeps plugin variables from replacing the host user, host and url', async () => {

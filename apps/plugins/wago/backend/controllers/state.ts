@@ -1,4 +1,4 @@
-import { ConflictException, Inject } from '@nestjs/common';
+import { Inject } from '@nestjs/common';
 
 import { PluginContext, PluginMqttSubscription, type PluginAuditPrincipal } from '@attraccess/plugins-backend-sdk';
 import type { WagoStorage } from '../storage';
@@ -13,7 +13,7 @@ import { WagoConfigurationDraft } from '../configuration/draft.entity';
 
 import { WagoConfigurationRevision } from '../configuration/revision.entity';
 
-import { WagoCommandHandler } from '../commands/handler';
+import { WagoCommandError, WagoCommandHandler } from '../commands/handler';
 
 import { WagoDiagnosticsStore } from '../diagnostics/store';
 
@@ -77,8 +77,6 @@ export abstract class WagoServiceState {
     { pending: Map<number, Buffer>; processing: boolean }
   >();
 
-  protected commissioningDiscoveryHandler: ((controller: WagoController) => Promise<void>) | null = null;
-
   protected runtimeStatusHandler:
     | ((
         id: number,
@@ -110,8 +108,9 @@ export abstract class WagoServiceState {
     claimedController: async (id) => {
       const controller = await this.claimedController(id);
       if (this.isRuntimeUpdateRequired(id))
-        throw new ConflictException(
+        throw new WagoCommandError(
           'The controller runtime is being checked or replaced; try again when the controller is online again.',
+          'transport-dispatch',
         );
       return controller;
     },
@@ -197,8 +196,6 @@ export abstract class WagoServiceState {
 
   abstract list(): Promise<WagoControllerSummary[]>;
 
-  abstract registerCommissioningDiscoveryHandler(handler: (controller: WagoController) => Promise<void>): void;
-
   abstract registerRuntimeStatusHandler(handler: NonNullable<WagoService['runtimeStatusHandler']>): void;
 
   abstract isRuntimeUpdateRequired(controllerId: number): boolean;
@@ -225,16 +222,14 @@ export abstract class WagoServiceState {
   abstract createEnrollment(
     hardwareId: string,
     mqttServerId?: number,
-    manualCredentials?: { username: string; password: string },
     assertOwned?: () => Promise<void>,
   ): Promise<{
     id: number;
     broker: { host: string; port: number; useTls: boolean };
     username: string;
-    password?: string;
+    password: string;
     claimSecret: string;
     expiresAt: string;
-    manualInstructions?: readonly string[];
   }>;
 
   abstract revokeEnrollmentById(
@@ -243,20 +238,11 @@ export abstract class WagoServiceState {
     options?: WagoRemovalOptions,
   ): Promise<void>;
 
-  abstract deleteEnrollmentById(id: number, assertOwned?: () => Promise<void>): Promise<void>;
-
   abstract remove(id: number, assertOwned?: () => Promise<void>, options?: WagoRemovalOptions): Promise<string>;
 
   abstract removalInfo(id: number): Promise<WagoRemovalInfo>;
 
   abstract assertRemovableWithoutManualRevocation(id: number, options?: WagoRemovalOptions): Promise<void>;
-
-  abstract completeManualCredentials(
-    id: number,
-    input: { name: string; verifier: string; username: string; password: string },
-    principal: PluginAuditPrincipal,
-    assertOwned?: () => Promise<void>,
-  ): Promise<{ controllerId: number; result: 'acknowledged' }>;
 
   abstract claim(
     id: number,
@@ -264,12 +250,6 @@ export abstract class WagoServiceState {
     verifier: string,
     mqttServerId?: number,
     assertOwned?: () => Promise<void>,
-    manual?: {
-      credentials: { username: string; password: string };
-      acknowledged: () => void;
-      expiresAt: string;
-      dispatched: () => void;
-    },
   ): Promise<WagoController>;
 
   protected abstract prepareClaim(
@@ -278,7 +258,7 @@ export abstract class WagoServiceState {
     verifier: string,
     mqttServerId?: number,
     assertOwned?: () => Promise<void>,
-    manualCredentials?: { username: string; password: string },
+    replaceUndelivered?: boolean,
   ): Promise<{
     controller: WagoController;
     enrollment: WagoEnrollment;
@@ -321,6 +301,7 @@ export abstract class WagoServiceState {
   ): Promise<void>;
 
   protected abstract subscribeConfiguredServers(): Promise<void>;
+  protected abstract refreshSubscriptionsAfter(change: string): Promise<void>;
 
   protected abstract rebuildSubscriptions(): Promise<void>;
 
@@ -344,7 +325,6 @@ export abstract class WagoServiceState {
       credentialDelivered?: boolean;
     },
     acknowledgementToken: string,
-    manual?: { acknowledged: () => void; assertOwned: () => Promise<void> },
   ): Promise<void>;
 
   protected abstract onConfigurationReported(controllerId: number, payload: Buffer): Promise<void>;
@@ -403,7 +383,7 @@ export abstract class WagoServiceState {
     application: WagoPresetApplication,
     selectedPaths: string[],
     previewedDraftHash: string,
-    snapshotOrPrincipal?: WagoConfigurationSnapshot | PluginAuditPrincipal,
+    snapshot?: WagoConfigurationSnapshot,
     principal?: PluginAuditPrincipal,
   ): Promise<Pick<WagoConfigurationDraft, 'snapshot'>>;
 
@@ -442,7 +422,7 @@ export abstract class WagoServiceState {
   abstract acknowledgeRejection(
     controllerId: number,
     revision: number,
-    expected: { contentHash?: string; reportedAt?: string },
+    expected: { contentHash: string; reportedAt: string },
     principal: PluginAuditPrincipal,
   ): Promise<WagoConfigurationRevision>;
 

@@ -1,37 +1,73 @@
 {
   "details": {
-    "title": "User details",
     "externalIdentifier": "External ID: {{identifier}}"
   },
   "profile": {
-    "title": "Profile"
-  },
-  "security": {
-    "title": "Security"
-  },
-  "permissions": {
-    "title": "Roles & Permissions"
+    "title": "Profile",
+    "fields": "Name, username, email",
+    "tile": "Name, email",
+    "tileSso": "Email"
   },
   "sso": {
     "title": "SSO",
-    "notLinked": "No SSO account linked.",
-    "notLinkedHint": "Connect a provider to enable SSO for this user.",
     "notLinkedChip": "Not linked",
-    "linked": "{{count}} linked",
     "provider": "Provider",
-    "userId": "SSO user ID"
-  },
-  "effectivePermissions": {
-    "caption": "Computed from the roles assigned to this user. Change the roles to change these permissions.",
-    "title": "Effective Permissions",
-    "empty": "No permissions assigned.",
-    "loading": "Loading permissions…",
-    "uncategorized": "Other"
+    "userId": "SSO user ID",
+    "providerDeleted": "This provider was deleted. The user cannot sign in with it.",
+    "loading": "Loading the SSO link…",
+    "linkFailed": "The SSO link could not be loaded.",
+    "retry": "Try again",
+    "disconnect": {
+      "button": "Disconnect SSO",
+      "title": "Disconnect from SSO?",
+      "description": "{{name}} can then no longer sign in with SSO and signs in with a password.",
+      "descriptionSelf": "You can then no longer sign in with SSO. You sign in with a password instead.",
+      "descriptionProviderDeleted": "{{name}} can then sign in with a password again.",
+      "descriptionProviderDeletedSelf": "You can then sign in with a password again.",
+      "descriptionDisabled": "{{name}} is no longer linked to SSO afterwards.",
+      "sessions": "They are signed out.",
+      "sessionsSelf": "Your other sessions are signed out.",
+      "email": "They get an email with a link to set a password.",
+      "emailSelf": "You get an email with a link to set a password.",
+      "disabled": "The account is disabled, so no email is sent.",
+      "noEmail": "No email will be sent: set a password for this user by hand.",
+      "selfNoEmail": "You cannot disconnect your own account while email is not set up.",
+      "confirm": "Disconnect",
+      "cancel": "Cancel",
+      "roles": {
+        "label": "Roles from this provider",
+        "intro": "The user holds these roles from the provider: {{roles}}. What should happen to them?",
+        "convert": {
+          "label": "Keep as manual roles",
+          "description": "The user keeps the roles. From then on they count as manually assigned."
+        },
+        "delete": {
+          "label": "Remove roles",
+          "description": "The user loses the roles immediately. The last administrator keeps their role as a manual role."
+        }
+      },
+      "refusal": {
+        "MISSING_ROLE_MANAGEMENT": "You cannot remove the roles: this needs the permission “Manage User Roles”.",
+        "ROLES_EXCEED_OWN_PERMISSIONS": "You cannot remove the roles: they grant permissions you do not have."
+      },
+      "success": {
+        "title": "Disconnected from SSO",
+        "emailSent": "An email with a link to set a password is on its way.",
+        "noEmail": "Set a password for this user by hand.",
+        "disabled": "The account is disabled, so no email was sent.",
+        "administratorKept": "The administrator role was kept: this is the last administrator.",
+        "sessionsLeftOpen": "The user could not be signed out. Setting a password ends the sessions that are still open.",
+        "sessionsLeftOpenSelf": "Your other sessions could not be ended. They end when you set a password."
+      }
+    },
+    "sheetTitle": "Single sign-on",
+    "providerDeletedShort": "{{{provider}}}: provider deleted",
+    "explanation": "{{{name}}} signs in with this provider, so there is no password to set here.",
+    "afterDisconnect": "After disconnecting, {{{name}}} signs in with a password and gets an email with a link to set one."
   },
   "delete": {
     "title": "Delete user",
     "description": "Deletes the user and anonymizes their personal data. This cannot be undone.",
-    "selfDisabled": "You cannot delete your own account from here.",
     "actions": {
       "open": "Delete user",
       "confirm": "Delete user",
@@ -46,7 +82,6 @@
       "description": "Deleted {{name}}."
     }
   },
-  "disabledChip": "Disabled",
   "disable": {
     "title": "Account access",
     "enabledDescription": "Disabling the user ends all of their sessions. They cannot sign in, and their API tokens and RFID cards are refused until you enable them again.",
@@ -67,8 +102,21 @@
       "enabledDescription": "{{name}} can sign in again."
     }
   },
+  "lockout": {
+    "lockedUntil": "Locked until {{time}}",
+    "description": "Too many wrong passwords. Unlocking lets this user try again at once.",
+    "ownDescription": "Too many wrong passwords. The lock ends by itself, or another administrator can lift it.",
+    "unlock": "Unlock",
+    "loadError": "Could not check whether the account is locked. Reload the page.",
+    "success": {
+      "title": "User unlocked",
+      "description": "The user can sign in again."
+    }
+  },
   "rfidCards": {
-    "manage": "Manage RFID Cards"
+    "title": "RFID cards",
+    "none": "None",
+    "active": "{{count}} active"
   },
   "notFound": {
     "title": "User not found",
@@ -80,5 +128,53 @@
     "description": "The server could not be reached or reported an error.",
     "retry": "Retry"
   },
-  "loading": "Loading user"
+  "loading": "Loading user",
+  "statistics": "Statistics",
+  "disabledChip": "Disabled",
+  "close": "Close",
+  "edit": "Edit",
+  "open": "Open",
+  "back": "Back to users",
+  "topicLoadError": "Could not be loaded",
+  "status": {
+    "active": "Active",
+    "locked": "Locked"
+  },
+  "usernameAndId": "{{{username}}} · ID {{id}}",
+  "account": {
+    "title": "Account",
+    "disable": "Disable",
+    "enable": "Enable",
+    "delete": "Delete",
+    "disableOrDelete": "Disable or delete",
+    "enableOrDelete": "Enable or delete",
+    "ownAccount": "You cannot disable or delete your own account."
+  },
+  "password": {
+    "title": "Password",
+    "set": "Set",
+    "notSet": "Not set",
+    "sso": "Not used, signs in with SSO",
+    "setNew": "Set new",
+    "reset": "Reset",
+    "sheetTitle": "Set a new password"
+  },
+  "roles": {
+    "title": "Roles",
+    "none": "None",
+    "notAllowed": "You need the permission “Manage User Roles” to see them."
+  },
+  "twoFactor": {
+    "title": "Two-factor sign-in",
+    "tileTitle": "Two-factor",
+    "request": "Recovery request",
+    "recoveryPending": "Recovery pending",
+    "sso": "Handled by the SSO provider",
+    "ssoShort": "SSO provider",
+    "setUp": "Set up",
+    "notSetUp": "Not set up",
+    "requestShort": "Recovery request",
+    "recoveryPendingShort": "Recovery pending"
+  },
+  "topicLoadErrorTile": "Not loaded. Retry"
 }

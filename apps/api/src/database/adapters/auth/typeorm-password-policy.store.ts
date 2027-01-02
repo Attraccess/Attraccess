@@ -61,6 +61,13 @@ export class TypeOrmPasswordPolicyStore implements PasswordPolicyStore {
     return row ? toValues(row) : null;
   }
 
+  async lockPolicy(scope: TransactionScope): Promise<PasswordPolicyValues | null> {
+    const row = await this.manager(scope)
+      .getRepository(PasswordPolicy)
+      .findOne({ where: { id: PASSWORD_POLICY_SINGLETON_ID }, lock: { mode: 'pessimistic_write' } });
+    return row ? toValues(row) : null;
+  }
+
   async seedPolicy(values: PasswordPolicyValues): Promise<void> {
     const existing = await this.policies.findOne({ where: { id: PASSWORD_POLICY_SINGLETON_ID } });
     if (existing) return;

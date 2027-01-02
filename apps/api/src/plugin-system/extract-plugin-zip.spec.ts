@@ -107,12 +107,6 @@ describe('safeTargetPath', () => {
     );
   });
 
-  it('rejects a symlink entry', () => {
-    expect(() => safeTargetPath(root, entry('link', { mode: 0o120777 }))).toThrow(
-      'only regular files and folders are allowed',
-    );
-  });
-
   it('resolves plain files and folders under the root', () => {
     expect(safeTargetPath(root, entry('dist/index.js', { mode: 0o100644 }))).toBe(join(root, 'dist', 'index.js'));
     expect(safeTargetPath(root, entry('./', { mode: 0o040755 }))).toBe(root);

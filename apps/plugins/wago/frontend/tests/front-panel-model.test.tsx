@@ -8,6 +8,7 @@ import { BUILTIN_MODBUS_PROFILES, duplicateProfile } from '../../modbus/model';
 import { WAGO_879_3020_DEFAULT_ENABLED } from '../../modbus/wago-879-3020';
 import { CHANNEL_ENABLED_CAPABILITY } from '../../shared/capabilities';
 import { CONFIGURATION_LIMIT_MESSAGES, MAX_ENABLED_CHANNELS } from '../../shared/configuration-limits';
+import serverMessagesDe from '../src/server-messages.de.json';
 import { bindModbusPoint, canDisableChannel } from '../src/configuration/modbus/modbus-editor';
 import {
   addDevice,
@@ -128,10 +129,45 @@ describe('front panel configuration', () => {
   it('keeps the recommended set inside the built-in 879-3020 map', () => {
     expect(meterProfile.id).toBe('wago-879-3020');
     expect(meterProfile.measurements).toHaveLength(131);
-    expect(WAGO_879_3020_DEFAULT_ENABLED).toHaveLength(11);
+    // Without `current`: the total current register stayed at 0 A under load on hardware (ATT-987).
+    expect([...WAGO_879_3020_DEFAULT_ENABLED].sort()).toEqual([
+      'active-power',
+      'current-l1',
+      'current-l2',
+      'current-l3',
+      'export-energy',
+      'frequency',
+      'import-energy',
+      'voltage-l1',
+      'voltage-l2',
+      'voltage-l3',
+    ]);
     for (const id of WAGO_879_3020_DEFAULT_ENABLED)
       expect(meterProfile.measurements.map((register) => register.id)).toContain(id);
     expect(JSON.stringify(duplicateProfile(meterProfile, 'copy'))).not.toContain('enabled');
+  });
+
+  it('names the number of recommended readings in the enabled-channel limit message', () => {
+    const count = WAGO_879_3020_DEFAULT_ENABLED.length;
+    expect(CONFIGURATION_LIMIT_MESSAGES.enabledChannels).toContain(`of which ${count} are enabled by default`);
+    expect(serverMessagesDe[CONFIGURATION_LIMIT_MESSAGES.enabledChannels]).toContain(
+      `von denen standardmäßig ${count} aktiviert sind`,
+    );
+  });
+
+  it('keeps the total current of a meter added before it left the recommended set', () => {
+    const added = addDevice(empty(), 'Laser meter', supported);
+    const device = required(added.configuration.snapshot.modbus?.devices[0]);
+    const save = (configuration: PanelConfiguration, name: string, disabledReadings?: Set<string>) =>
+      saveDevice(configuration, { ...device, name }, busConnection(configuration.snapshot), meterProfile, {
+        ...supported,
+        disabledReadings,
+      });
+    const earlier = [...WAGO_879_3020_DEFAULT_ENABLED, 'current'].sort();
+    const disabled = meterProfile.measurements.map((item) => item.id).filter((id) => !earlier.includes(id));
+    const existing = save(added.configuration, 'Laser meter', new Set(disabled));
+    expect(readings(existing, added.id).enabled).toEqual(earlier);
+    expect(readings(save(existing, 'Renamed'), added.id).enabled).toEqual(earlier);
   });
 
   it('adds a new meter with every register but only the recommended readings enabled', () => {
@@ -140,13 +176,13 @@ describe('front panel configuration', () => {
     expect(configuration.snapshot.logicalChannels).toHaveLength(131);
     const { enabled, disabled } = readings(configuration, id);
     expect(enabled).toEqual([...WAGO_879_3020_DEFAULT_ENABLED].sort());
-    expect(disabled).toHaveLength(120);
+    expect(disabled).toHaveLength(121);
     // `true` is never stored: an enabled channel omits the field.
-    expect(configuration.snapshot.logicalChannels.filter((channel) => 'enabled' in channel)).toHaveLength(120);
+    expect(configuration.snapshot.logicalChannels.filter((channel) => 'enabled' in channel)).toHaveLength(121);
     expect(validateEditorSnapshot(configuration.snapshot)).toEqual([]);
   });
 
-  it('publishes ten built-in 879-3020 meters cleanly with eleven readings enabled on each', () => {
+  it('publishes ten built-in 879-3020 meters cleanly with ten readings enabled on each', () => {
     let configuration = empty();
     for (let index = 0; index < 10; index++)
       configuration = addDevice(configuration, `Meter ${index + 1}`, supported).configuration;
@@ -154,7 +190,7 @@ describe('front panel configuration', () => {
       1, 2, 3, 4, 5, 6, 7, 8, 9, 10,
     ]);
     expect(configuration.snapshot.logicalChannels).toHaveLength(1310);
-    expect(configuration.snapshot.logicalChannels.filter((channel) => channel.enabled !== false)).toHaveLength(110);
+    expect(configuration.snapshot.logicalChannels.filter((channel) => channel.enabled !== false)).toHaveLength(100);
     expect(validateEditorSnapshot(configuration.snapshot)).toEqual([]);
   });
 
@@ -174,7 +210,7 @@ describe('front panel configuration', () => {
 
   it('adds only the recommended readings when the controller cannot disable channels', () => {
     const { configuration, id } = addDevice(empty(), 'Laser meter');
-    expect(configuration.snapshot.logicalChannels).toHaveLength(11);
+    expect(configuration.snapshot.logicalChannels).toHaveLength(10);
     expect(readings(configuration, id)).toEqual({ enabled: [...WAGO_879_3020_DEFAULT_ENABLED].sort(), disabled: [] });
     const device = required(configuration.snapshot.modbus?.devices[0]);
     const resaved = saveDevice(configuration, device, busConnection(configuration.snapshot), meterProfile, {
@@ -189,10 +225,10 @@ describe('front panel configuration', () => {
     const before = configuration.snapshot.logicalChannels.map((channel) => channel.id);
     const next = saveDevice(configuration, device, busConnection(configuration.snapshot), meterProfile, supported);
     expect(next.snapshot.logicalChannels).toHaveLength(131);
-    expect(next.snapshot.logicalChannels.slice(0, 11).map((channel) => channel.id)).toEqual(before);
+    expect(next.snapshot.logicalChannels.slice(0, 10).map((channel) => channel.id)).toEqual(before);
     expect(readings(next, id).enabled).toEqual([...WAGO_879_3020_DEFAULT_ENABLED].sort());
-    expect(readings(next, id).disabled).toHaveLength(120);
-    expect(next.metadata.names[next.snapshot.logicalChannels[11].id]).toMatch(/^Laser meter · /);
+    expect(readings(next, id).disabled).toHaveLength(121);
+    expect(next.metadata.names[next.snapshot.logicalChannels[10].id]).toMatch(/^Laser meter · /);
   });
 
   it('never re-enables or migrates the readings of an existing configuration on its own', () => {
@@ -220,7 +256,7 @@ describe('front panel configuration', () => {
     const choice = new Set(['active-power', 'reactive-power', 'tariff']);
     const disabledReadings = new Set(meterProfile.measurements.map((item) => item.id).filter((id) => !choice.has(id)));
     expect(enabledChannelCount(configuration.snapshot, first.id, meterProfile, disabledReadings)).toEqual({
-      enabled: 14,
+      enabled: 13,
       max: MAX_ENABLED_CHANNELS,
     });
     configuration = saveDevice(configuration, first, busConnection(configuration.snapshot), meterProfile, {

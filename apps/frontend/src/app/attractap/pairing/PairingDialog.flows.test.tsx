@@ -125,7 +125,7 @@ describe('PairingDialog: every way to get the code in ends in an approval', () =
       const { onPaired } = openDialog({ pairingId: 'p1' });
 
       expect(await screen.findByRole('button', { name: 'Approve' })).toBeDisabled();
-      await userEvent.type(await screen.findByRole('textbox', { name: /code on the reader/i }), 'k7p 3xq');
+      await userEvent.type(await screen.findByRole('textbox', { name: /code on the Attractap/i }), 'k7p 3xq');
 
       await approveAndExpectPaired(api, onPaired);
       expect(api.resolve).not.toHaveBeenCalled();
@@ -135,7 +135,7 @@ describe('PairingDialog: every way to get the code in ends in an approval', () =
       const api = stubApi();
       const { onPaired } = openDialog();
 
-      await userEvent.type(await screen.findByRole('textbox', { name: /code on the reader/i }), 'K7P-3XQ');
+      await userEvent.type(await screen.findByRole('textbox', { name: /code on the Attractap/i }), 'K7P-3XQ');
       await userEvent.click(screen.getByRole('button', { name: 'Continue' }));
       await waitFor(() =>
         expect(api.resolve).toHaveBeenCalledWith(expect.objectContaining({ body: { code: 'K7P3XQ' } })),

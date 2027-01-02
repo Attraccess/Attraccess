@@ -10,7 +10,7 @@
     },
     "pending_approval": {
       "title": "Waiting for approval — {{code}}",
-      "description": "Press Approve to add this reader to Attraccess.",
+      "description": "Press Approve to add this Attractap to Attraccess.",
       "approve": "Approve"
     },
     "authenticated": {
@@ -52,7 +52,7 @@
   "apiDataDoesNotMatchesServer": {
     "alert": {
       "title": "Server settings out of date",
-      "description": "The reader points at a different server than this one ({{hostname}}:{{port}} {{protocolEmoji}}). Apply the current server to fix it.",
+      "description": "The Attractap points at a different server than this one ({{hostname}}:{{port}} {{protocolEmoji}}). Apply the current server to fix it.",
       "button": "Apply current server"
     }
   },

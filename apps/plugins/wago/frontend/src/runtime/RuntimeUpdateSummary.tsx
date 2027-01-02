@@ -58,10 +58,6 @@ function runtimeUpdateActive(
   );
 }
 
-function setupShortKey(setup: NonNullable<RuntimeUpdateStatus['managementSetup']>) {
-  return setup.state === 'running' ? 'running' : setup.reason === 'configuration' ? 'configuration' : 'waiting';
-}
-
 export function RuntimeUpdateSummary({
   controller,
   status,
@@ -133,11 +129,6 @@ export function RuntimeUpdateSummary({
             <ProgressBar.Fill />
           </ProgressBar.Track>
         </ProgressBar>
-      )}
-      {compact && status?.management === 'verified' && status.managementSetup && !update && (
-        <p role="status" className="wg:truncate wg:text-xs wg:text-muted">
-          {t(`runtimeManagement.setupShort.${setupShortKey(status.managementSetup)}`)}
-        </p>
       )}
       {!active && !completed && status && update && update.phase !== 'current' && (
         <p role="status" className="wg:truncate wg:text-xs">

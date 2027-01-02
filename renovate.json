@@ -40,6 +40,12 @@
       "groupName": "npm non-major dependencies"
     },
     {
+      "description": "The Companion packs usb with its binaries, which must have the same version",
+      "matchManagers": ["npm"],
+      "matchPackageNames": ["usb", "@node-usb/**"],
+      "groupName": "usb"
+    },
+    {
       "description": "Group all Docker image updates into a single PR",
       "matchDatasources": ["docker"],
       "groupName": "docker images"

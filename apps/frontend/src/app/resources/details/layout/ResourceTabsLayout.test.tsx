@@ -1,14 +1,17 @@
-import { ComponentProps, ReactNode } from 'react';
+import { ComponentProps, ReactNode, useContext, useState } from 'react';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
+import { Link, MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { ResourceTabsLayout } from './ResourceTabsLayout';
 import { createMockResource } from '../../../../test-utils/fixtures';
 import { ResourceQrCode } from '../qrcode';
+import { LinkStartContext } from '../../usage/hooks/LinkStartContext';
 import { ApiError } from '@attraccess/react-query-client';
 const state = vi.hoisted(() => ({
   update: true,
   canDelete: true,
+  canReport: false,
+  linkStarting: false,
   resource: undefined as unknown,
   loading: false,
   cachedLists: [] as unknown[],
@@ -23,11 +26,17 @@ const state = vi.hoisted(() => ({
   fetching: false,
   queryOptions: undefined as undefined | { refetchInterval?: (query: { state: { error: unknown } }) => number | false },
 }));
+vi.mock('../../../../components/licenseRefusal/useModuleLicense', () => ({
+  useModuleLicense: () => ({ status: 'licensed', refusal: null }),
+}));
+
 vi.mock('../../../../hooks/useAuth', () => ({
   useAuth: () => ({
     user: { id: 1 },
     hasPermission: (permission: string) =>
-      (state.update && permission === 'resources.update') || (state.canDelete && permission === 'resources.delete'),
+      (state.update && permission === 'resources.update') ||
+      (state.canDelete && permission === 'resources.delete') ||
+      (state.canReport && permission === 'resources.reports.export'),
   }),
 }));
 vi.mock('../../../../components/toastProvider', () => ({
@@ -67,7 +76,13 @@ vi.mock('../overview/components/NeedsAttentionButton', () => ({ NeedsAttentionBu
 vi.mock('./useResourcePinAction', () => ({
   useResourcePinAction: () => ({ key: 'pin', label: 'Pin', onPress: state.pin }),
 }));
-vi.mock('../useQrCodeAction', () => ({ useQrCodeAction: () => ({ confirmationDialog: null }) }));
+vi.mock('../useQrCodeAction', () => ({
+  // The dialog of the link keeps the resource it was opened for, as the real one keeps its pending start.
+  useQrCodeAction: ({ resourceId }: { resourceId: number }) => {
+    const [linked] = useState(resourceId);
+    return { confirmationDialog: <p>Link of {linked}</p>, isStarting: state.linkStarting };
+  },
+}));
 vi.mock('../health-state', () => ({ ResourceHealthWarning: () => null }));
 vi.mock('../qrcode', () => ({
   ResourceQrCode: ({ renderTrigger }: ComponentProps<typeof ResourceQrCode>) => renderTrigger?.(state.qr),
@@ -76,6 +91,8 @@ beforeEach(() => {
   vi.clearAllMocks();
   state.update = true;
   state.canDelete = true;
+  state.canReport = false;
+  state.linkStarting = false;
   state.resource = createMockResource({ id: 7, name: 'Printer' });
   state.loading = false;
   state.cachedLists = [];
@@ -87,7 +104,8 @@ beforeEach(() => {
 });
 afterEach(cleanup);
 function Location() {
-  return <output>{useLocation().pathname}</output>;
+  const { pathname, search } = useLocation();
+  return <output>{pathname + search}</output>;
 }
 function mount(path = '/resources/7') {
   return render(tree(path));
@@ -140,8 +158,14 @@ it('pins, opens QR actions and confirms resource deletion with cache refresh', a
   expect(state.invalidate).toHaveBeenCalledWith({ queryKey: ['resources'] });
   expect(state.success).toHaveBeenCalledWith({
     title: 'Resource deleted',
-    description: 'Printer has been successfully deleted',
+    description: 'Printer has been deleted.',
   });
+});
+it('opens the statistics of the resource with the permission to see those of others', async () => {
+  state.canReport = true;
+  mount();
+  await action('Statistics');
+  expect(screen.getByRole('status').textContent).toBe('/statistics?resources=7');
 });
 it('limits ordinary viewers to overview and history and hides management actions', () => {
   state.update = false;
@@ -300,4 +324,37 @@ it('shows a header skeleton when no cached list knows the resource, then fades t
 it('does not fade in a page that was cached and never showed a skeleton', () => {
   mount();
   expect(document.querySelector('.motion-fade-in')).toBeNull();
+});
+
+function LinkStart() {
+  return <p>{useContext(LinkStartContext) ? 'Link is starting' : 'No link start'}</p>;
+}
+it.each([
+  [true, 'Link is starting'],
+  [false, 'No link start'],
+])('tells the page whether its QR link starts the resource: %s', (linkStarting, text) => {
+  state.linkStarting = linkStarting;
+  render(
+    <MemoryRouter initialEntries={['/resources/7']}>
+      <Routes>
+        <Route path="/resources/:id/*" element={<ResourceTabsLayout />}>
+          <Route path="*" element={<LinkStart />} />
+        </Route>
+      </Routes>
+    </MemoryRouter>,
+  );
+  expect(screen.getByText(text)).toBeTruthy();
+});
+it('does not carry the QR start of one resource over to the next one opened', () => {
+  render(
+    <MemoryRouter initialEntries={['/resources/7']}>
+      <Link to="/resources/8">Next resource</Link>
+      <Routes>
+        <Route path="/resources/:id/*" element={<ResourceTabsLayout />} />
+      </Routes>
+    </MemoryRouter>,
+  );
+  expect(screen.getByText('Link of 7')).toBeTruthy();
+  fireEvent.click(screen.getByText('Next resource'));
+  expect(screen.getByText('Link of 8')).toBeTruthy();
 });

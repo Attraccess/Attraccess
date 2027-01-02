@@ -1,6 +1,8 @@
 import { spawn, type ChildProcessWithoutNullStreams } from 'node:child_process';
 import { constants } from 'node:fs';
 import { access } from 'node:fs/promises';
+import { monotonicNow } from '../monotonic-clock';
+import { type WriteAdmission, WriteAdmissionError } from '../runtime/types';
 
 /**
  * Onboard I/O of the 751-9402, whose X5 and X12 terminals belong to a Cortex-M4 coprocessor. Linux reaches it through
@@ -52,10 +54,11 @@ const MESSAGES: Record<SharedMemoryErrorCode, string> = {
 };
 
 /**
- * One long-lived Python process maps the block and serves one request per line: `R <kind> <id>` reads, `W <id> <0|1>`
- * writes a digital output (switching the terminal to output mode first), `X` hands the terminals back (inputs) and
- * releases the write permission. Replies are `V <value>`, `E <code>`, or `F <code>` when the helper cannot serve at all
- * and exits. Lock waits are bounded (2 s).
+ * One long-lived Python process maps the block and serves one request per line: `R <kind> <id>` reads,
+ * `W <id> <0|1> [<expiry>]` writes a digital output (switching the terminal to output mode first), `X` hands the
+ * terminals back (inputs) and releases the write permission. Replies are `V <value>`, `E <code>`, or `F <code>` when the
+ * helper cannot serve at all and exits. Lock waits are bounded (2 s). The expiry (epoch milliseconds) is checked after
+ * each lock wait: an expired write leaves the value untouched and is answered `E expired`.
  */
 export const SHARED_MEMORY_PROGRAM = `
 import os,sys,mmap,time
@@ -98,6 +101,8 @@ def mode(d,ch):
 outputs=set()
 def reply(text):
  sys.stdout.write(text+'\\n'); sys.stdout.flush()
+def expired(a):
+ return len(a)==4 and time.time()*1000>=int(a[3])
 for line in sys.stdin:
  a=line.split()
  if a==['X']:
@@ -115,7 +120,7 @@ for line in sys.stdin:
    if (h[d*2]==0x65 or h[d*2+2]==0x65) and w[d+3]&0x80: mode(d,-1)
   w[11]=1; w[6]=0
   reply('V 0'); break
- if len(a)!=3 or a[0] not in ('R','W') or not a[1].isdigit() or not a[2].isdigit(): reply('E protocol'); continue
+ if len(a) not in ((3,4) if a[:1]==['W'] else (3,)) or a[0] not in ('R','W') or not all(x.isdigit() for x in a[1:]): reply('E protocol'); continue
  kind,ch,value=(int(a[1]),int(a[2]),0) if a[0]=='R' else (0x65,int(a[1]),int(a[2]))
  d=find(kind,ch)
  if d is None: reply('E channel'); continue
@@ -123,6 +128,7 @@ for line in sys.stdin:
  if a[0]=='W' and ch not in outputs:
   # Output mode is its own configuration request; the coprocessor acknowledges it (status bit 1) before the value.
   if not lock(): w[11]=1; reply('E lock'); continue
+  if expired(a): w[11]=1; reply('E expired'); continue
   mode(d,ch); w[11]=1; end=time.monotonic()+1
   while not w[d+5]&2:
    if time.monotonic()>end: break
@@ -130,6 +136,7 @@ for line in sys.stdin:
   if not w[d+5]&2: reply('E lock'); continue
   outputs.add(ch)
  if not lock(): w[11]=1; reply('E lock'); continue
+ if expired(a): w[11]=1; reply('E expired'); continue
  s=w[d+5]
  if s&4:
   w[d+3]=w[d+3]&~(3 if a[0]=='W' else 2); w[11]=1; reply('E fault'); continue
@@ -177,8 +184,10 @@ export class SharedMemoryOnboardIo {
     return this.request(`R ${kind} ${id}`);
   }
 
-  async write(id: number, value: boolean): Promise<void> {
-    const echoed = await this.request(`W ${id} ${value ? 1 : 0}`);
+  /** `admit` runs when the request leaves the queue; its expiry also travels to the helper, which can still wait. */
+  async write(id: number, value: boolean, admit?: WriteAdmission): Promise<void> {
+    const expiry = admit?.expiresAt === undefined ? '' : ` ${Math.floor(admit.expiresAt)}`;
+    const echoed = await this.request(`W ${id} ${value ? 1 : 0}${expiry}`, admit);
     if (echoed !== (value ? 1 : 0)) throw new SharedMemoryIoError('fault', MESSAGES.fault);
   }
 
@@ -204,15 +213,18 @@ export class SharedMemoryOnboardIo {
     }
   }
 
-  private request(line: string): Promise<number> {
-    const next = this.queue.then(() => this.send(line));
+  private request(line: string, admit?: WriteAdmission): Promise<number> {
+    const next = this.queue.then(() => {
+      admit?.();
+      return this.send(line);
+    });
     this.queue = next.catch(() => undefined);
     return next;
   }
 
   private send(line: string, release = false): Promise<number> {
     if (this.released && !release) return Promise.reject(new SharedMemoryIoError('helper', MESSAGES.helper));
-    if (!this.child && Date.now() < this.restartAt)
+    if (!this.child && monotonicNow() < this.restartAt)
       return Promise.reject(this.lastError ?? new SharedMemoryIoError('helper', MESSAGES.helper));
     const child = this.ensure();
     return new Promise<number>((resolve, reject) => {
@@ -251,6 +263,10 @@ export class SharedMemoryOnboardIo {
         const waiting = this.pending.shift();
         if (!waiting) continue;
         const value = /^V (\d{1,10})$/.exec(reply);
+        if (reply === 'E expired') {
+          waiting.reject(new WriteAdmissionError('expired'));
+          continue;
+        }
         const error = /^([EF]) (busy|protocol|lock|fault|channel)$/.exec(reply);
         if (value) waiting.resolve(Number(value[1]));
         else if (error) {
@@ -274,7 +290,7 @@ export class SharedMemoryOnboardIo {
     if (this.child !== child) return;
     this.child = undefined;
     this.lastError = error instanceof SharedMemoryIoError ? error : undefined;
-    this.restartAt = Date.now() + this.restartDelayMs;
+    this.restartAt = monotonicNow() + this.restartDelayMs;
     child.kill('SIGKILL');
     for (const waiting of this.pending.splice(0)) waiting.reject(error);
   }

@@ -228,7 +228,7 @@ export function ImageUpload({
               <X className="h-4 w-4" />
             </Button>
             <div className="relative w-full aspect-video">
-              <img src={imageUrlToDisplay} alt="Preview" className="w-full h-full object-contain rounded-lg" />
+              <img src={imageUrlToDisplay} alt={t('previewAlt')} className="w-full h-full object-contain rounded-lg" />
             </div>
             {selectedFile && (
               <p className="mt-2 text-sm text-gray-500 dark:text-gray-400 text-center">

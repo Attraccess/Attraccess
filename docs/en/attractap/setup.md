@@ -22,7 +22,7 @@ flowchart LR
 
 **Over USB:**
 
-1. Open **Devices** > **Attractap Readers** and click **Set up Attractap**.
+1. Open **Devices** > **Attractap (RFID terminal)** and click **Set up Attractap**.
 2. Plug the reader into your computer and click **Connect via USB**. Choose the reader in the browser's list.
 3. On the **Firmware** tab, choose your model and click **Install Now**. Skip this if the reader already has firmware.
 4. Set a PIN with 4 digits. It protects the settings of the reader. Note it down.
@@ -41,7 +41,7 @@ A reader that has firmware but is **not paired yet** can be set up without a cab
 | **Lite**       | Plug it in                                                                        | The ring pulses blue twice, again and again                             |
 | **BLE Bridge** | Hold its button for 3 seconds                                                     | The Bluetooth light flashes twice, again and again                      |
 
-1. Open **Devices** > **Attractap Readers**, click **Set up Attractap** and then **Set up over Bluetooth**.
+1. Open **Devices** > **Attractap (RFID terminal)**, click **Set up Attractap** and then **Set up over Bluetooth**.
 2. Choose the reader in the browser's list. If your computer or phone asks whether to pair, accept within 30 seconds.
 3. Set the PIN, the network and the server as with USB.
 
@@ -54,7 +54,7 @@ The connection is encrypted, so nobody nearby can read your Wi-Fi password. The 
 
 The reader now shows a code. Approve it once in Attraccess:
 
-1. Scan the QR code on the reader with your phone, or open **Devices** > **Attractap Readers** and click **Pair** next to the reader under **Not paired**.
+1. Scan the QR code on the reader with your phone, or open **Devices** > **Attractap (RFID terminal)** and click **Pair** next to the reader under **Not paired**.
 2. Enter the code from the reader. A Lite shows colours instead; compare them.
 3. Give the reader a name and click **Approve**.
 
@@ -84,12 +84,12 @@ After pairing, the settings of the reader open by themselves. Later: **⋮** > *
 
 ![The General tab of a reader](../../_media/app/en/attractap-reader-general.webp)
 
-| Tab                | What you can do there                                                                                              |
-| ------------------ | ------------------------------------------------------------------------------------------------------------------ |
-| **General**        | Change the name, the brightness of the lights (Lite), and Bluetooth for plugins                                    |
-| **Resources**      | Choose machines and doors                                                                                          |
-| **Reader display** | Decide [which plugin notes this reader shows](attractap/reader-ui.md#admin-settings). Changes are saved at once.   |
-| **Pairing**        | [Remove the pairing or pair again](attractap/pairing.md#remove-pairing-pair-again). Works at once, without saving. |
+| Tab                   | What you can do there                                                                                              |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| **General**           | Change the name, the brightness of the lights (Lite), and Bluetooth for plugins                                    |
+| **Resources**         | Choose machines and doors                                                                                          |
+| **Attractap display** | Decide [which plugin notes this reader shows](attractap/reader-ui.md#admin-settings). Changes are saved at once.   |
+| **Pairing**           | [Remove the pairing or pair again](attractap/pairing.md#remove-pairing-pair-again). Works at once, without saving. |
 
 **Delete** in the **⋮** menu removes a reader for good. To use it again you have to pair it again. This needs the permission **Delete Resources**.
 
@@ -116,7 +116,7 @@ Pull down the handle at the top edge of the screen:
 | **Server could not be verified**                         | The reader was paired with another Attraccess server. If you really moved it, remove the pairing and [pair it again](attractap/pairing.md#remove-pairing-pair-again). |
 | The code is rejected                                     | It changes every 30 seconds. Enter the one you see now.                                                                                                               |
 | **No resources available**                               | Assign machines or doors to the reader (step 3).                                                                                                                      |
-| **Sign-in failed** for a card                            | Check under **RFID-Cards** that the card is registered and active.                                                                                                    |
+| **Sign-in failed** for a card                            | Check under **RFID Cards** that the card is registered and active.                                                                                                    |
 | A reader is listed under **Stale Attractaps**            | It has not connected for more than 24 hours. Check power and network.                                                                                                 |
 | The browser does not find the reader over Bluetooth      | Open the Bluetooth setup again, stay close to the reader and allow Bluetooth for the page in the browser.                                                             |
 

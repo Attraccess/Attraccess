@@ -24,7 +24,7 @@ If there is a card reader at the machine, you can also use your card: see [Using
 | ![Resource list on a phone with search field and status per machine](../../_media/app/en/end-user-resources.webp) | ![Filter with the switches for machines in use by you and machines you are introduced to](../../_media/app/en/end-user-resources-filter.webp) |
 
 > [!TIP]
-> **Is a machine missing, or is the list empty?** At first the list shows only machines you are already introduced to. Select the filter button next to the search field and switch off **I am already introduced / authorized**.
+> **Is a machine missing, or is the list empty?** At first the list shows only machines you are already introduced to. If it is empty, select **Show all machines**. Otherwise select the filter button next to the search field and switch off **I am already introduced / authorized**.
 
 **Is there a QR code on the machine?** Scan it with your phone's camera, or with the QR button next to the search field. It takes you straight to the machine. Some codes start or stop it right away.
 
@@ -86,6 +86,12 @@ To leave a note, open the menu next to the button and select **Start with Notes*
 
 > [!WARNING]
 > Always end your session when you are done. Otherwise it blocks the machine for others and may keep costing you money.
+
+**“Session not ended”?** A device at the machine did not react, so your session is still running.
+
+1. Select **Retry**
+2. If that does not help, select **Contact manager**. A finished message goes to the people who look after the machine
+3. If Attraccess says that the machine **may still be on**, make sure that it is switched off
 
 ## Work under supervision
 

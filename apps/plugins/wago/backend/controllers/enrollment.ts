@@ -1,6 +1,6 @@
 import { WagoController } from './entity';
 
-import { ConflictException, NotFoundException, BadRequestException } from '@nestjs/common';
+import { ConflictException, NotFoundException } from '@nestjs/common';
 
 import { randomUUID, randomBytes } from 'node:crypto';
 
@@ -15,11 +15,9 @@ import {
 
 import { WagoEnrollment } from './enrollment.entity';
 
-import { WagoAudit } from '../audit/index';
+import { mayHaveBeenSent, type PluginStoragePatch } from '@attraccess/plugins-backend-sdk';
 
-import { type PluginAuditPrincipal, type PluginStoragePatch } from '@attraccess/plugins-backend-sdk';
-
-import { WagoCredentialOperationUncertainError, type WagoRemovalOptions, type WagoRemovalInfo } from './model';
+import { WagoControllerBusyError, type WagoRemovalOptions, type WagoRemovalInfo } from './model';
 
 import {
   controllerCredentialServerId,
@@ -32,6 +30,9 @@ import {
 import { hash, isValidHardwareId } from './model';
 
 import { WagoRevisions } from '../configuration/revisions';
+
+const UNFINISHED_CREDENTIAL =
+  'Remove the controller registration to revoke its unfinished permanent credential before claiming again.';
 
 export abstract class WagoControllerEnrollment extends WagoRevisions {
   protected async restoreUnclaimedControllerWhileLocked(
@@ -136,7 +137,6 @@ export abstract class WagoControllerEnrollment extends WagoRevisions {
     verifier: string,
     mqttServerId?: number,
     assertOwned: () => Promise<void> = async () => undefined,
-    manualCredentials?: { username: string; password: string },
   ): Promise<{
     controller: WagoController;
     enrollment: WagoEnrollment;
@@ -169,20 +169,7 @@ export abstract class WagoControllerEnrollment extends WagoRevisions {
     const identity = `wago-controller-${controller.hardwareId}`;
     const settings = await this.getSettings();
     const namespace = normalizeOperationalPrefix(settings.operationalPrefix);
-    if (
-      manualCredentials &&
-      (await this.context.getMqttCredentialProvisioning().availableProviders(selectedServerId)).length
-    )
-      throw new ConflictException(
-        'This broker uses automatic credential provisioning; use the standard claim operation',
-      );
-    if (
-      controller.credentialMqttServerId &&
-      (!manualCredentials || controller.credentialMqttServerId !== selectedServerId)
-    )
-      throw new ConflictException(
-        'Remove the controller registration to revoke its unfinished permanent credential before claiming again.',
-      );
+    if (controller.credentialMqttServerId) throw new ConflictException(UNFINISHED_CREDENTIAL);
     // Persist the exact broker before provisioning. Discovery may later update
     // mqttServerId; removal must still revoke this identity on its original broker.
     await assertOwned();
@@ -194,25 +181,22 @@ export abstract class WagoControllerEnrollment extends WagoRevisions {
       credentialEpoch: controller.credentialEpoch,
     });
     await assertOwned();
-    const provisioned =
-      manualCredentials ??
-      (await this.context.getMqttCredentialProvisioning().provision({
-        mqttServerId: selectedServerId,
-        identity,
-        username: identity,
-        vhost: '/',
-        topicPolicy: {
-          publish: [`${namespace}/v${CONFIGURATION_PROTOCOL_VERSION}/controllers/${controller.hardwareId}/#`],
-          subscribe: [
-            configurationDesiredTopic(namespace, controller.hardwareId),
-            commandTopic(namespace, controller.hardwareId),
-            `${namespace}/v${CONFIGURATION_PROTOCOL_VERSION}/controllers/${controller.hardwareId}/credentials/rotate`,
-          ],
-        },
-      }));
+    const credential = await this.context.getMqttCredentialProvisioning().provision({
+      mqttServerId: selectedServerId,
+      identity,
+      username: identity,
+      vhost: '/',
+      topicPolicy: {
+        publish: [`${namespace}/v${CONFIGURATION_PROTOCOL_VERSION}/controllers/${controller.hardwareId}/#`],
+        subscribe: [
+          configurationDesiredTopic(namespace, controller.hardwareId),
+          commandTopic(namespace, controller.hardwareId),
+          `${namespace}/v${CONFIGURATION_PROTOCOL_VERSION}/controllers/${controller.hardwareId}/credentials/rotate`,
+        ],
+      },
+    });
     await assertOwned();
-    const credential = 'password' in provisioned ? provisioned : manualCredentials;
-    if (!credential) throw new ConflictException('Manual credential provisioning is required');
+    if (!('password' in credential)) throw new ConflictException('Manual credential provisioning is required');
     const previousController = {
       trustState: controller.trustState,
       name: controller.name,
@@ -261,48 +245,94 @@ export abstract class WagoControllerEnrollment extends WagoRevisions {
     }
   }
 
+  /**
+   * Makes a controller that was erased an unregistered one again; its device, name and configuration stay. Its permanent
+   * broker login is void and revoked. False when one cannot be revoked now: it is kept and revoked with the next
+   * attempt, or before the controller is removed.
+   */
+  async releaseRegistration(id: number, assertOwned: () => Promise<void> = async () => undefined): Promise<boolean> {
+    const controller = await this.controllers.get(id);
+    if (!controller) return true;
+    const mqttServerId = controllerCredentialServerId(controller);
+    await assertOwned();
+    if (mqttServerId)
+      await this.storage.mqttCredentialRetirements.upsert(
+        { controllerId: id, mqttServerId },
+        { conflictOn: ['controllerId', 'mqttServerId'], update: [] },
+      );
+    await this.controllers.update(
+      { id },
+      { trustState: 'untrusted', credentialMqttServerId: null, credentialEpoch: null },
+    );
+    this.controllersChanged();
+    return this.revokeRetiredLogins(controller, assertOwned);
+  }
+
+  /** Only for a controller without a current login: another server entry may lead to the broker that one is on. */
+  private async revokeRetiredLogins(
+    { id, hardwareId }: Pick<WagoController, 'id' | 'hardwareId'>,
+    assertOwned: () => Promise<void>,
+  ): Promise<boolean> {
+    const identity = controllerMqttIdentity(hardwareId);
+    const retirements = this.storage.mqttCredentialRetirements;
+    for (const { mqttServerId } of await retirements.find({ where: { controllerId: id } })) {
+      await assertOwned();
+      const revoked = await this.context
+        .getMqttCredentialProvisioning()
+        .revoke({ mqttServerId, identity, username: identity, vhost: '/' })
+        .then(
+          (manual) => !manual,
+          () => false,
+        );
+      // Without the server there is nothing left to revoke.
+      if (revoked || !(await this.context.getMqttServerConfig(mqttServerId).then(Boolean, () => true)))
+        await retirements.delete({ controllerId: id, mqttServerId });
+    }
+    return !(await retirements.count({ controllerId: id }));
+  }
+
+  /** Refused as busy instead of queueing behind another claim or a removal. */
   async claim(
     id: number,
     name: string,
     verifier: string,
     mqttServerId?: number,
     assertOwned: () => Promise<void> = async () => undefined,
-    manual?: {
-      credentials: { username: string; password: string };
-      acknowledged: () => void;
-      expiresAt: string;
-      dispatched: () => void;
-    },
   ): Promise<WagoController> {
+    if (this.claimLocks.has(id))
+      throw new WagoControllerBusyError('Another controller operation is active. Retry after it finishes.');
     return this.withClaimLock(id, async () => {
       const prepared = await this.withClaimConfigurationLock(() =>
-        this.prepareClaim(id, name, verifier, mqttServerId, assertOwned, manual?.credentials),
+        this.prepareClaim(id, name, verifier, mqttServerId, assertOwned),
       );
+      let rolledBack = false;
       try {
         const acknowledgementToken = randomBytes(24).toString('base64url');
         await assertOwned();
-        await this.watchClaimAcknowledgement(
-          prepared,
-          acknowledgementToken,
-          manual ? { acknowledged: manual.acknowledged, assertOwned } : undefined,
-        );
+        await this.watchClaimAcknowledgement(prepared, acknowledgementToken);
         await assertOwned();
-        manual?.dispatched();
-        await this.context.mqtt.publish(
-          prepared.mqttServerId,
-          `${discoveryTopic(prepared.controller.hardwareId)}/claim`,
-          JSON.stringify({
-            username: prepared.credential.username,
-            password: prepared.credential.password,
-            configuration: prepared.configuration,
-            // The runtime stores it with the credentials; without it, it never offers credential rotation.
-            credentialEpoch: prepared.controller.credentialEpoch,
-            acknowledgementToken,
-            ...(manual ? { expiresAt: manual.expiresAt } : {}),
-          }),
-          { qos: 1 },
-        );
+        try {
+          await this.context.mqtt.publish(
+            prepared.mqttServerId,
+            `${discoveryTopic(prepared.controller.hardwareId)}/claim`,
+            JSON.stringify({
+              username: prepared.credential.username,
+              password: prepared.credential.password,
+              configuration: prepared.configuration,
+              // The runtime stores it with the credentials; without it, it never offers credential rotation.
+              credentialEpoch: prepared.controller.credentialEpoch,
+              acknowledgementToken,
+            }),
+            { qos: 1 },
+          );
+        } catch (error) {
+          // The broker may still hand it to the controller: a credential that may be in use is never revoked.
+          if (mayHaveBeenSent(error)) prepared.credentialDelivered = true;
+          throw error;
+        }
         prepared.credentialDelivered = true;
+        // The login an earlier registration had on this server is the current one again.
+        await this.storage.mqttCredentialRetirements.delete({ controllerId: id, mqttServerId: prepared.mqttServerId });
         await assertOwned();
         await this.context.mqtt.publish(prepared.mqttServerId, discoveryTopic(prepared.controller.hardwareId), '', {
           qos: 1,
@@ -311,93 +341,15 @@ export abstract class WagoControllerEnrollment extends WagoRevisions {
         return prepared.controller;
       } catch (error) {
         this.clearClaimAcknowledgement(prepared.enrollment.id);
-        if (!prepared.credentialDelivered) await this.restoreUnclaimedController(prepared, assertOwned);
+        if (!prepared.credentialDelivered) {
+          await this.restoreUnclaimedController(prepared, assertOwned);
+          rolledBack = true;
+        }
         throw error;
       } finally {
-        const mayRefresh =
-          !manual ||
-          (await assertOwned().then(
-            () => true,
-            () => false,
-          ));
-        if (mayRefresh)
-          await this.subscribeConfiguredServers().catch((error) => {
-            this.context.logger.warn(`Could not refresh WAGO MQTT subscriptions after claim: ${String(error)}`);
-            this.scheduleSubscriptionRetry();
-          });
-      }
-    });
-  }
-
-  async completeManualCredentials(
-    id: number,
-    input: { name: string; verifier: string; username: string; password: string },
-    principal: PluginAuditPrincipal,
-    assertOwned: () => Promise<void> = async () => undefined,
-  ): Promise<{ controllerId: number; result: 'acknowledged' }> {
-    const controller = await this.controllers.get(id);
-    if (!controller) throw new NotFoundException('controller not found');
-    if (
-      input.username !== `wago-controller-${controller.hardwareId}` ||
-      !input.password ||
-      input.password.length > 4096
-    )
-      throw new BadRequestException('Supply the controller identity and provisioned password');
-    if (!(JSON.parse(controller.capabilities) as string[]).includes('claim-expiry-v1'))
-      throw new ConflictException('Install a runtime supporting expiring claims before manual credential fallback');
-    return new WagoAudit(this.context).run(principal, id, 'manual_credential_fallback', {}, async () => {
-      let active = true;
-      let dispatched = false;
-      const expiresAt = new Date(Date.now() + 30_000).toISOString();
-      const assertActive = async () => {
-        if (!active) throw new ConflictException('Controller credential operation ended');
-        await assertOwned();
-        if (!active) throw new ConflictException('Controller credential operation ended');
-      };
-      let acknowledged!: () => void;
-      const receipt = new Promise<void>((resolve) => {
-        acknowledged = resolve;
-      });
-      let timer: ReturnType<typeof setTimeout> | undefined;
-      const expiration = new Promise<never>((_resolve, reject) => {
-        timer = setTimeout(() => {
-          active = false;
-          reject(
-            dispatched
-              ? new WagoCredentialOperationUncertainError('Controller credential acknowledgement timed out')
-              : new ConflictException('Controller credential acknowledgement timed out'),
-          );
-        }, 30_000);
-      });
-      try {
-        // A timed-out continuation keeps the claim lock until its await settles;
-        // assertActive prevents any later persistence, publication or revocation.
-        await Promise.race([
-          (async () => {
-            await this.claim(id, input.name, input.verifier, undefined, assertActive, {
-              credentials: { username: input.username, password: input.password },
-              acknowledged,
-              expiresAt,
-              dispatched: () => {
-                dispatched = true;
-              },
-            });
-            await receipt;
-            await assertActive();
-          })(),
-          expiration,
-        ]);
-        return { controllerId: id, result: 'acknowledged' as const };
-      } catch (error) {
-        if (dispatched && !(error instanceof WagoCredentialOperationUncertainError))
-          throw new WagoCredentialOperationUncertainError(
-            'Controller credential handoff is uncertain; recover the controller operation before retrying',
-          );
-        throw error;
-      } finally {
-        active = false;
-        clearTimeout(timer);
-        if (controller.enrollmentId) this.clearClaimAcknowledgement(controller.enrollmentId);
+        // The refresh covers every broker, and an unreachable one delays it: it must not use up the short time an
+        // claim may hold its controller, nor repeat after each attempt that changed nothing.
+        void (rolledBack || this.refreshSubscriptionsAfter('claim'));
       }
     });
   }
@@ -461,20 +413,10 @@ export abstract class WagoControllerEnrollment extends WagoRevisions {
         });
         this.configurationReportQueues.delete(id);
         this.controllersChanged();
-        await this.subscribeConfiguredServers().catch((error) => {
-          this.context.logger.warn(
-            `Could not refresh WAGO MQTT subscriptions after controller removal: ${String(error)}`,
-          );
-          this.scheduleSubscriptionRetry();
-        });
+        await this.refreshSubscriptionsAfter('controller removal');
         return controller.hardwareId;
       }),
     );
-  }
-
-  async deleteEnrollmentById(id: number, assertOwned: () => Promise<void> = async () => undefined): Promise<void> {
-    await assertOwned();
-    await this.enrollments.delete({ id });
   }
 
   /** Server-side commissioning revokes the enrollment it created without exposing credentials to a browser. */
@@ -491,16 +433,14 @@ export abstract class WagoControllerEnrollment extends WagoRevisions {
   async createEnrollment(
     hardwareId: string,
     mqttServerId?: number,
-    manualCredentials?: { username: string; password: string },
     assertOwned: () => Promise<void> = async () => undefined,
   ): Promise<{
     id: number;
     broker: { host: string; port: number; useTls: boolean };
     username: string;
-    password?: string;
+    password: string;
     claimSecret: string;
     expiresAt: string;
-    manualInstructions?: readonly string[];
   }> {
     const normalizedHardwareId = hardwareId.trim();
     if (!isValidHardwareId(normalizedHardwareId))
@@ -536,24 +476,17 @@ export abstract class WagoControllerEnrollment extends WagoRevisions {
         subscribe: [`${discoveryTopic(normalizedHardwareId)}/claim`],
       },
     });
-    if (!('password' in provisionedCredential) && !manualCredentials) {
+    if (!('password' in provisionedCredential)) {
       await assertOwned();
       const timer = this.enrollmentExpiryTimers.get(enrollment.id);
       if (timer) clearTimeout(timer);
       this.enrollmentExpiryTimers.delete(enrollment.id);
       await this.enrollments.delete({ id: enrollment.id });
       throw new ConflictException(
-        `Manual discovery credentials are required: ${provisionedCredential.instructions.join(' ')}`,
+        `This MQTT server cannot create credentials: ${provisionedCredential.instructions.join(' ')}`,
       );
     }
-    const credential = 'password' in provisionedCredential ? provisionedCredential : manualCredentials;
-    if (!credential?.username.trim() || !credential.password)
-      throw new ConflictException('a manual discovery username and password are required');
     await assertOwned();
-    if (!('password' in provisionedCredential)) {
-      enrollment.identity = credential.username;
-      await this.enrollments.update({ id: enrollment.id }, { identity: enrollment.identity });
-    }
     await this.subscribeConfiguredServers().catch((error) => {
       this.context.logger.warn(`Could not refresh WAGO MQTT subscriptions after enrollment: ${String(error)}`);
       this.scheduleSubscriptionRetry();
@@ -561,16 +494,10 @@ export abstract class WagoControllerEnrollment extends WagoRevisions {
     return {
       id: enrollment.id,
       broker: { host: server.host, port: server.port, useTls: server.useTls },
-      username: credential.username,
-      password: 'password' in credential ? credential.password : undefined,
+      username: provisionedCredential.username,
+      password: provisionedCredential.password,
       claimSecret,
       expiresAt,
-      manualInstructions:
-        'instructions' in provisionedCredential
-          ? provisionedCredential.instructions.map((instruction) =>
-              instruction.replaceAll(identity, () => credential.username),
-            )
-          : undefined,
     };
   }
 }

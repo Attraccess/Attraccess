@@ -149,6 +149,27 @@ left, cancelled or submitted. On Next/Submit the field is sent in `answers` with
 the photo ids it holds for the attempt and answers `REQUIRED_FIELD` in `RESOURCE_USAGE_FORM_PAGE_RESULT` when a
 required field has none.
 
+## Number form fields (2.32.0)
+
+The reader sends the answer of a `number` field in `RESOURCE_USAGE_FORM_SUBMIT_PAGE` as text, exactly as typed on the
+keypad (`"12.5"`), and never converts it: the server reads and checks it. Every server that has reader forms accepts
+numbers as text. Firmware before 2.32.0 sends a JSON number.
+
+A number the server refuses comes back in the `errors` of `RESOURCE_USAGE_FORM_PAGE_RESULT` with the code
+`INVALID_NUMBER`. If it is a number outside the limits of its field, the error also carries them:
+
+```json
+{ "fieldId": 12, "code": "INVALID_NUMBER", "message": "…", "limits": { "min": "1", "max": "10" } }
+```
+
+`min` and `max` are strings that can be typed as they are (a decimal point, no grouping, no exponent); a limit that is
+not set is left out. The reader names them in its own language ("Enter a number from 1 to 10", "of at least 1", "of at
+most 10"). Without `limits` (the answer is no number, or the server is older) it asks for a valid number. Older
+firmware ignores `limits` and does the same.
+
+An optional text, number or choice the person leaves empty is sent as `""`, so that it replaces an answer given before.
+Older firmware leaves the field out, and the server keeps the earlier answer.
+
 ## Card relay protocol (2.0.0)
 
 Firmware 2.0.0 holds no card keys and no card session state (ATT-1145). The server runs all
@@ -491,6 +512,19 @@ The reader acknowledges these messages, like every message of the server, with `
   LVGL pool keeps its 32 KB reserve (`ui::poolHasRoomForScreen`); otherwise the user gets a message and the server
   `unrenderable`. `tests/lvgl-memory` measures the pages.
 
+Since 2.33.0 (ATT-2008) the reader announces `capabilities.ui.screens: {"version": 2}`. Servers send the following only
+to such readers:
+
+- **`canvas`**, alone in `body`: shapes the server has measured, drawn by one LVGL object (`ui_canvas.cpp`, its symbols in
+  `ui_symbols.cpp`, the parser in `ui_canvas_parse.cpp`). It covers 456 x 346 pixels and holds at most 72 shapes. Keys of a
+  shape: `b` box, `l` line or `a` part of a ring; `f` fill, `e` edge, `g` width, `r` radius, `x` text, `z` style, `h`
+  alignment, `m` several lines, `c` colour, `y` symbol, `n` fill level, `i` id, `v` value, `d` disabled. A shape outside of
+  the canvas or an unknown symbol makes the whole screen invalid.
+- **`tabs`** (1 to 4) at the bottom in place of `actions`, and with them `status` beside the title and `headerButton`. The
+  device footer is hidden on these screens. The payload may have 3584 bytes instead of 3072.
+- **Refreshing.** The server may send a higher `revision` without a tap. It is no answer, does not restart the sign-in
+  countdown, and is kept until the finger on the display is lifted.
+
 `src/display/ui/ui_screen_flow.hpp` holds the rules for taps and answers, `ui_screen_record.cpp` the parser,
 `ui_screen_builder.cpp` the drawing and `src/application/application_plugin_screen.cpp` connects them. The payloads in
 `tests/ui-fixtures/screens` are drawn by `tests/display-theme/plugin_screens.cpp`; with a directory as argument it writes
@@ -531,6 +565,52 @@ a start with `MachineBusyError`). `STOP_FAILED` and other unknown codes get the 
 "Something went wrong". The full-screen error shows its "Code: …" line only for a token (no whitespace, at most 48
 bytes); a server sentence of an older server goes to the log only. Tapping the in-place error retries the stop, so
 these texts are short enough for two lines on the half-width End session button.
+
+### A device did not do its part (ATT-1760, ATT-1764)
+
+Since 2.31.0 the server can say that a session did not end, or not start, because a device of the machine did not
+carry out its step. Touch readers with NFC announce this with `capabilities.sessionEndFailure: true`. Lite, the bridge
+and other readers without a screen do not; the server answers them as before.
+
+| Direction       | Event                                    | Payload                                                                                                                                                                                                                                                                                                          |
+| --------------- | ---------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Reader → server | `READER_FIRMWARE_INFO`                   | `capabilities.sessionEndFailure: true`                                                                                                                                                                                                                                                                           |
+| Reader → server | `STOP_RESOURCE_USAGE_SESSION`            | optional `force: true`: end the session although the device did not confirm it                                                                                                                                                                                                                                   |
+| Server → reader | `STOP_RESOURCE_USAGE_SESSION` (refused)  | `error: "SESSION_END_DEVICE_FAILED"` with `failure`: `kind` (`no-answer`, `refused`, `unconfirmed` or `failed`; unknown: `failed`), optional `deviceName`, optional `reason` (`{ en, de }`), `usageId` (the session that still runs), `canForceEnd`, `canContactManager`; or `error: "NOT_ALLOWED_TO_FORCE_END"` |
+| Server → reader | `STOP_RESOURCE_USAGE_SESSION` (success)  | optional `endedDespite`: `maintenance-started`, `maintenance-active`, `maintenance-requested`, `maintenance-request-failed` or `forced` (unknown: `forced`)                                                                                                                                                      |
+| Server → reader | `START_RESOURCE_USAGE_SESSION` (refused) | `error: "START_DEVICE_FAILED"` with `failure`: `kind`, optional `deviceName`, optional `reason`                                                                                                                                                                                                                  |
+| Reader → server | `CONTACT_MACHINE_MANAGER`                | `resourceId`, `usageId`, `requestId`, `cardSessionId`                                                                                                                                                                                                                                                            |
+| Server → reader | `CONTACT_MACHINE_MANAGER`                | `resourceId`, `requestId` and `success: true` or `error`: `NO_MANAGER`, `RATE_LIMITED`, `SESSION_NOT_ACTIVE`, `NOT_ALLOWED_TO_END_SESSION`, `CONTACT_FAILED` or a general one                                                                                                                                    |
+
+A refused end opens `SessionEndFailureScreen` (`application_end_failure.cpp`), whichever way the session was ended:
+from the list, the details, the sessions on other machines or as somebody else's session. It says what happened and that
+the session still runs, with the device and the reason in the language of the reader when they were sent.
+
+- **Try again** sends the same stop again, with the `usageId` of the failure and the maintenance reason of the first
+  try. It asks neither "Is the machine OK?" nor the end forms again: the server keeps the answers. If the server does
+  ask for a form, the reader shows it as usual.
+- **Contact manager** (only with `canContactManager`) sends one message. The button is busy until the answer comes and
+  then says that the message was sent; it cannot be pressed again until the screen is left. After an error, or
+  20 seconds without an answer, the screen says so and the button works again.
+- **End anyway** (only with `canForceEnd`) warns first that the machine may still be on, then sends `force: true`. After
+  `NOT_ALLOWED_TO_FORCE_END` the screen stays, says who may do this and no longer has the button.
+- **Back** returns to the page the session was ended from. Ending it there again is a new tap: the reader sends
+  `RESOURCE_USAGE_FORM_CANCEL`, so the server forgets the answers of the end forms and asks for them again.
+
+The same error again updates the screen and says that it did not work this time either. Any other answer leaves it and is shown as for every other stop. Without
+`failure` the screen has only **Try again** and **Back**. Nothing leaves the screen by itself except signing out, by
+hand or after the idle time.
+
+A session that ended with `endedDespite` gets the summary with an amber exclamation mark, which says that the machine
+may still be on and what became of the maintenance; it stays 9 seconds. Somebody else's session gets the same text as a
+warning screen. A start refused with `START_DEVICE_FAILED` shows "Session not started" with the same details.
+A supervised start that fails this way sends the same `error` and `failure` in `SUPERVISION_RESOLVED`, and the
+supervision screen shows the text for its `kind`.
+
+Compatibility: an older server answers `STOP_FAILED` or its start errors, which keep their general texts. An older
+reader does not announce the capability.
+
+Demo: the first try to end a session on the CNC fails like this; the next one, or **End anyway** as an admin, ends it.
 
 Compatibility: a new reader against an older server sends its own id. That server ends exactly that session and
 answers `No active session found` when it was split meanwhile: nothing wrong ends, and the reader shows a generic

@@ -106,9 +106,15 @@ beforeEach(() => {
       { path: '/billing', title: 'Billing', icon: null, galleryGroup: 'other' },
     ],
     titleOf: () => undefined,
+    isHidden: () => false,
     isReady: true,
   };
-  state.widgets = { widgets: [messagesWidget, usersWidget], titleOf: () => undefined, isReady: true };
+  state.widgets = {
+    widgets: [messagesWidget, usersWidget],
+    titleOf: () => undefined,
+    isHidden: () => false,
+    isReady: true,
+  };
   state.toastError.mockReset();
   vi.mocked(sdk.getOneResourceById).mockResolvedValue(sdkResult({ id: 5, name: 'Lathe' }));
   vi.mocked(sdk.resourceUsageGetActiveSession).mockResolvedValue(sdkResult({ usages: [] }));
@@ -221,7 +227,12 @@ describe('widget pins', () => {
   });
 
   it('waits for the widgets before calling one inaccessible, then shows a removable placeholder', async () => {
-    state.widgets = { widgets: [], titleOf: (id) => (id === 'readers' ? 'Readers' : undefined), isReady: false };
+    state.widgets = {
+      widgets: [],
+      titleOf: (id) => (id === 'readers' ? 'Readers' : undefined),
+      isHidden: () => false,
+      isReady: false,
+    };
     const { rerender } = renderDashboard([widget('readers')]);
 
     expect(await screen.findByText('Readers widget')).toBeInTheDocument();
@@ -476,16 +487,6 @@ describe('tile sizes', () => {
 });
 
 describe('header links', () => {
-  it('link a widget header to its page outside edit mode only', async () => {
-    renderDashboard([widget('messages')]);
-    await screen.findByText('Inbox body');
-    expect(screen.getByRole('link', { name: 'Messages' })).toHaveAttribute('href', '/messages');
-
-    await userEvent.click(await editToggle('Edit dashboard'));
-
-    expect(screen.queryByRole('link', { name: 'Messages' })).toBeNull();
-  });
-
   it('leaves no header or tile link while the dashboard is edited', async () => {
     const { container } = renderDashboard([widget('messages'), page('/projects'), resource('5', 'Lathe')]);
     await screen.findByText('Session controls');

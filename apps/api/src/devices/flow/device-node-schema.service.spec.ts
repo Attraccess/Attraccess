@@ -1,4 +1,5 @@
 import { HTTP_DEVICE_PROVIDER, MQTT_DEVICE_PROVIDER } from '@attraccess/application-models';
+import { COMPANION_PROVIDER, companionDescription } from '../../companion/devices/companion-description';
 import { DeviceFlowRig } from '../testing/device-flow-rig.test-fixture';
 import { FakeDeviceProvider, plugDescription } from '../testing/fake-device-provider.test-fixture';
 import type { DeviceNodeKind } from './device-node-kind';
@@ -44,6 +45,14 @@ describe('settings of the device nodes', () => {
     });
   });
 
+  it('names the kind of a device whose provider says it', async () => {
+    const kind = { en: 'Socket', de: 'Steckdose' };
+    fake.devices.set('plug', { ...plugDescription(), kind });
+    const { properties } = await schema('changed', {});
+    expect(properties.deviceId.devices).toMatchObject([{ title: 'Air' }, { title: 'Laser plug', kind }]);
+    expect((properties.deviceId.devices as object[])[0]).not.toHaveProperty('kind');
+  });
+
   describe('the list of devices', () => {
     const titles = async () => {
       const { properties } = await schema('changed', {});
@@ -60,6 +69,17 @@ describe('settings of the device nodes', () => {
       await titles();
       now.mockRestore();
       expect(list).toHaveBeenCalledTimes(2);
+    });
+
+    it('leaves out a replaced device while its replacement is there, except for a node that names it', async () => {
+      const other = new FakeDeviceProvider({ ...plugDescription('new'), name: 'New' });
+      const registration = rig.offer('other', other);
+      fake.devices.set('plug', { ...plugDescription(), replacedBy: { provider: 'other', deviceId: 'new' } });
+      await expect(titles()).resolves.toEqual(['Air', 'New']);
+      const { devices } = await rig.schemas.choices({ provider: 'fake', deviceId: 'plug' });
+      expect(devices.map(({ title }) => title)).toEqual(['Air', 'Laser plug', 'New']);
+      registration.unregister();
+      await expect(titles()).resolves.toEqual(['Air', 'Laser plug']);
     });
 
     it('has a new device at once when the provider says so, and devices of another provider stay known', async () => {
@@ -118,6 +138,24 @@ describe('settings of the device nodes', () => {
     });
     expect(required).toContain('arg_level');
     expect(required).not.toContain('arg_note');
+  });
+
+  it('says for the lock of an iPad only that a session waits for it on "Fail flow" alone', async () => {
+    const companion = (id: number, platform: string) =>
+      companionDescription(
+        { id, name: platform, platform, canLock: true },
+        { state: 'reachable', reason: null, since: null },
+      );
+    rig.offer(COMPANION_PROVIDER, new FakeDeviceProvider(companion(1, 'ipados'), companion(2, 'win32')));
+    const noticeOf = async (deviceId: string, action: string) =>
+      (await schema('control', { provider: COMPANION_PROVIDER, deviceId, parts: ['main'], action })).properties
+        .notice_action;
+    expect(await noticeOf('1', 'lock')).toMatchObject({
+      controlKind: 'notice',
+      title: expect.stringContaining('Fail flow'),
+    });
+    expect(await noticeOf('1', 'unlock')).toBeUndefined();
+    expect(await noticeOf('2', 'lock')).toBeUndefined();
   });
 
   it('takes for several parts only what every part takes', async () => {

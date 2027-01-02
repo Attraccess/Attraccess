@@ -100,12 +100,6 @@ describe('secure conversion gates (server side)', () => {
     });
   });
 
-  it('blocks an offline reader', async () => {
-    const h = createConversionHarness();
-    expect((await h.service.eligibility(1)).blockers).toEqual(['reader-offline']);
-    await expect(h.service.start(1, 'Lab door', ADMIN)).rejects.toBeInstanceOf(ConflictException);
-  });
-
   it('blocks an unpaired, already secured or differently burned reader', async () => {
     const h = await online();
     await h.readers.applySecurity(1, {

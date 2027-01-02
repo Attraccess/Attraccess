@@ -43,6 +43,7 @@ Die Backend-Hälfte erreicht Attraccess nur über den **PluginContext**. Er prü
 | etwas auf Kartenlesern anzeigen                             | [Reader-UI und Start-Hooks](#reader-ui-und-start-hooks)                                               |
 | eine Seite oder einen Seitenleisten-Eintrag ergänzen        | [Frontend-Plugins](#frontend-plugins), [Routen](#routen)                                              |
 | eine bestehende Seite ergänzen                              | [Slots](#slots-eingebettete-erweiterungspunkte)                                                       |
+| auf meiner eigenen Seite eine Sitzung starten lassen        | [Sitzung auf Ihrer Seite starten](#sitzung-auf-ihrer-seite-starten)                                   |
 | ein Dashboard-Widget anbieten                               | [Dashboard-Widgets](#dashboard-widgets)                                                               |
 | Tabellen, Dialoge und Schaltflächen wie in Attraccess bauen | [Gemeinsame UI-Komponenten](#gemeinsame-ui-komponenten)                                               |
 | mein Plugin übersetzen                                      | [Übersetzungen](#Übersetzungen-und-sprachwechsel)                                                     |
@@ -175,13 +176,15 @@ Updates und Downgrades müssen auch die Anforderungen installierter abhängiger 
 ## Lizenzanforderungen
 
 Ein Plugin kann eine Attraccess-Lizenz voraussetzen. Der Host erzwingt die Anforderung mit derselben Lizenzlogik wie bei
-Kernfunktionen (gültiger Schlüssel, optional mit benannten Modulen). Ein Plugin baut also keine eigene Lizenzprüfung.
+Kernfunktionen (gültige Lizenz, optional mit benannten Modulen). Ein Plugin baut also keine eigene Lizenzprüfung.
 
 Ein Plugin ohne eigene Lizenzbedingungen steht unter der Kernlizenz (siehe `LICENSE.md` im Repository), einschließlich
-der kostenlosen Nutzung durch Privatpersonen und gemeinnützige Organisationen. Ein Plugin mit eigener kommerzieller
+der [kostenlosen Nutzung](getting-started/overview.md#lizenzierung) durch Privatpersonen und kleine, nachweislich gemeinnützige Organisationen. Ein Plugin mit eigener kommerzieller
 Lizenz fällt nicht unter diese Erlaubnis: Es bringt eine eigene `LICENSE.md` mit und deklariert sein bezahltes Modul wie
-unten beschrieben. Der Schlüssel für gemeinnützige Nutzung schaltet nur die Kernmodule frei und **nie ein
+unten beschrieben. Die kostenlose Lizenz deckt nur die Kernmodule ab und **nie ein
 Plugin-Modul**.
+
+Ein Modul, das ein Administrator [ausgeschaltet](settings/overview.md#module) hat, gilt als fehlend: Das Plugin wird nicht geladen, und `context.license` meldet das Modul als nicht vorhanden. Die Ablehnung eines ausgeschalteten Moduls hat den Code `LICENSE_MODULE_DISABLED`.
 
 ### Anforderung deklarieren
 
@@ -192,18 +195,17 @@ der `package.json` unter `attraccess` (daraus baut der Host das Manifest):
 { "license": { "required": true, "modules": ["wago"] } }
 ```
 
-| Feld       | Typ        | Bedeutung                                                                                                                                         |
-| ---------- | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `modules`  | `string[]` | Lizenzmodule, ohne die das Plugin gar nicht geladen werden darf. Eine nicht leere Liste impliziert `required`.                                    |
-| `required` | `boolean`  | Das Plugin braucht eine gültige Attraccess-Lizenz (der Schlüssel für gemeinnützige Nutzung zählt), aber kein bestimmtes Modul. Standard: `false`. |
+| Feld       | Typ        | Bedeutung                                                                                                                |
+| ---------- | ---------- | ------------------------------------------------------------------------------------------------------------------------ |
+| `modules`  | `string[]` | Lizenzmodule, ohne die das Plugin gar nicht geladen werden darf. Eine nicht leere Liste impliziert `required`.           |
+| `required` | `boolean`  | Das Plugin braucht eine gültige Attraccess-Lizenz (die kostenlose zählt), aber kein bestimmtes Modul. Standard: `false`. |
 
 Alles, was hier steht, ist eine harte Anforderung. Der Host prüft die Lizenz **einmal beim Start**, bevor er ein Plugin
 lädt. Ist die Anforderung nicht erfüllt, wird das Plugin gar nicht geladen: kein Backend, keine Migrationen, keine
 Flow-Knoten, Audit-Domänen, Reader-UI, Hooks oder Frontend. In **Einstellungen → Plugins** steht es als **Lizenz fehlt**,
-mit den fehlenden Modulen. Lässt sich die Lizenz nicht ermitteln (kein Schlüssel, ein Schlüssel, der sich nicht prüfen
-lässt, nicht lesbare Einstellungen), gilt ein geschütztes Plugin als nicht lizenziert. Eine Neuinstallation hat keinen
-Schlüssel, bis ein Administrator ihn in den Einstellungen einträgt; ihre geschützten Plugins laden nach dem nächsten
-Neustart. Ein Plugin mit einer erforderlichen Abhängigkeit von einem nicht lizenzierten Plugin wird ebenfalls nicht
+mit den fehlenden Modulen. Lässt sich die Lizenz nicht ermitteln (keine Lizenz, eine, die sich nicht prüfen
+lässt, nicht lesbare Einstellungen), gilt ein geschütztes Plugin als nicht lizenziert. Eine Neuinstallation hat noch keine
+Lizenz; ihre geschützten Plugins laden erst, wenn sie eine hat und neu gestartet ist. Ein Plugin mit einer erforderlichen Abhängigkeit von einem nicht lizenzierten Plugin wird ebenfalls nicht
 geladen; es zeigt den üblichen Abhängigkeitsfehler.
 
 Das Nichtladen aus Lizenzgründen ist kein Fehler: Das Plugin wird nicht unter Quarantäne gestellt und lädt nach dem
@@ -214,12 +216,9 @@ Plugin-Lizenzunterstützung sind, ignorieren den Block. Setzen Sie bei npm-Plugi
 die ihn durchsetzt; der Host prüft diesen Bereich bei der Installation. Das `attraccessVersion` eines ZIP-Plugins wird
 nicht mit der Host-Version verglichen, ein alter Host lädt ein ZIP-Plugin daher ohne die Sperre.
 
-Die Lizenz ergibt sich aus allen gespeicherten Lizenzschlüsseln zusammen. Fügt eine Administratorin oder ein
-Administrator einen Schlüssel hinzu oder entfernt einen, prüft der Host die Plugins erneut. Er startet genau dann
-automatisch neu, wenn sich dadurch ändert, ob mindestens ein geschütztes Plugin geladen wird. Ein ungültiger,
-abgelaufener oder nicht prüfbarer Schlüssel wird nicht hinzugefügt, und solange Schlüssel gespeichert sind und keiner
-davon gültig ist, gibt es keinen Neustart, weil der Host dann nicht starten würde. Es gibt keine periodische Prüfung:
-Eine abgelaufene Lizenz fällt beim nächsten Start auf.
+Ändert sich die Lizenz, prüft der Host die Plugins erneut. Er startet genau dann automatisch neu, wenn sich dadurch
+ändert, ob mindestens ein geschütztes Plugin geladen wird. Es gibt keine periodische Prüfung: Eine abgelaufene Lizenz
+fällt beim nächsten Start auf.
 
 ### Zur Laufzeit entscheiden
 
@@ -234,8 +233,8 @@ im Manifest. Es fragt den Host und entscheidet selbst. Der Host sperrt Routen od
 | `license.hasModule(module)`     | `true` nur, wenn die Lizenz gültig ist und das Modul enthält. `false`, wenn sie sich nicht ermitteln lässt.                                |
 | `license.verify(requirements?)` | Läuft durch, wenn die Lizenz gültig ist und `{ modules?, usageLimits? }` erfüllt, sonst wirft sie einen `PluginLicenseError` mit `reason`. |
 
-Jeder Aufruf prüft die Lizenz neu (eine lokale Signaturprüfung, keine Netzwerkanfrage), ein Plugin sieht einen
-geänderten Schlüssel also ohne Neustart. Eine ungültige Lizenz meldet keine Module und keine Nutzungsgrenzen. Prüfen Sie
+Jeder Aufruf prüft die Lizenz neu (lokal, ohne Netzwerkanfrage), ein Plugin sieht eine
+geänderte Lizenz also ohne Neustart. Eine ungültige Lizenz meldet keine Module und keine Nutzungsgrenzen. Prüfen Sie
 in häufig durchlaufenem Code, etwa pro Nachricht oder pro Reader-Ereignis, einmal pro Vorgang statt pro Element.
 
 ```ts
@@ -278,7 +277,7 @@ function Reports() {
 ```
 
 `ModuleNotLicensed` aus `@attraccess/plugins-frontend-ui` ist derselbe Zustand, den die Seiten des Hosts ohne ihr
-Lizenzmodul zeigen. Den Text liefert Ihr Plugin. `settingsLink` (`{ label, href: '/settings/general' }`) geben Sie nur
+Lizenzmodul zeigen. Den Text liefert Ihr Plugin. `settingsLink` (`{ label, href: '/settings/license' }`) geben Sie nur
 Benutzern mit, die die Lizenz ändern dürfen.
 
 ## Backend-Plugins
@@ -341,6 +340,43 @@ Attraccess stellt Ihrem Controller-Pfad `/api` voran. Dieses Beispiel antwortet 
 > [!WARNING]
 > Eine Route ohne `@Auth()`, `@AuthAny()` oder `@SessionAuth()` steht allen offen, die den Server erreichen. Setzen Sie einen davon an jeden Controller, siehe [Schlüssel verwenden](#schlüssel-verwenden).
 
+### Anfrage-Bodys prüfen
+
+Geben Sie einem Anfrage-Body als Typ eine **Klasse** mit Regeln von [`class-validator`](https://github.com/typestack/class-validator). Ein Interface, ein Typ-Alias oder ein Inline-Typ existiert zur Laufzeit nicht und kann deshalb nicht geprüft werden.
+
+```ts
+import { Body, Post, ValidationPipe } from '@nestjs/common';
+import { ApiBody, ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { IsBoolean, IsOptional, IsString } from 'class-validator';
+
+class GreetingDto {
+  @ApiProperty({ type: String })
+  @IsString()
+  name!: string;
+
+  @ApiPropertyOptional({ type: Boolean })
+  @IsOptional()
+  @IsBoolean()
+  shout?: boolean;
+}
+
+// Im Controller:
+@Post('greetings')
+@ApiBody({ type: GreetingDto })
+greet(@Body(new ValidationPipe({ expectedType: GreetingDto, whitelist: true, transform: true })) body: GreetingDto) {
+  return { greeting: body.shout ? body.name.toUpperCase() : body.name };
+}
+```
+
+Ein falscher Body wird mit `400` und einer Meldung je Feld beantwortet, unbekannte Felder werden verworfen.
+
+- **Nennen Sie der Pipe die Klasse.** Die Prüfung des Servers kennt die Klasse nur, wenn der Build sie in das Bundle schreibt, und esbuild tut das nicht. `expectedType` braucht diese Information nicht. Der Build der Plugins in diesem Repository (`apps/plugins/scripts/esbuild-backend.mjs`) schreibt sie, deshalb genügt dort `@Body() body: GreetingDto`.
+- **Nennen Sie sie auch der API-Dokumentation.** Ohne `@ApiBody({ type: GreetingDto })` zeigt die Dokumentation keinen Body, und KI-Assistenten können keinen ausfüllen. Mit dem Build in diesem Repository ist das nicht nötig.
+- **Listen brauchen eine eigene Pipe.** Verwenden Sie `@Body(new ParseArrayPipe({ items: GreetingDto, whitelist: true })) body: GreetingDto[]`. Ein `GreetingDto[]` oder `Partial<GreetingDto>` allein wird nicht geprüft, und der Build in diesem Repository lehnt es ab.
+- **Typen gelten streng.** Für einen Wahrheitswert wird `"false"` nicht angenommen, für einen Text nicht `123`.
+- **Geben Sie jedem `@ApiProperty` einen `type`.** Die API-Dokumentation kann ihn nicht aus dem Bundle ableiten.
+- **Klassen für `@Query()` werden genauso geprüft.** Query-Werte sind Text und werden nicht von selbst umgewandelt: Verwenden Sie für eine Zahl `@Type(() => Number)`. Für einen Wahrheitswert schreiben Sie ein eigenes `@Transform`, denn `@Type(() => Boolean)` macht aus `"false"` `true`.
+
 ### Der PluginContext
 
 `register(context)` erhält einen `PluginContext`, Ihr Tor zum Host:
@@ -361,6 +397,7 @@ Attraccess stellt Ihrem Controller-Pfad `/api` voran. Dieses Beispiel antwortet 
 | `context.getMqttServerConfig(serverId)`                   | Verbindungseinstellungen eines MQTT-Servers samt entschlüsseltem Passwort, oder `null` bei unbekanntem Server.                                                                                | `ACCESS_MQTT_SERVERS`    |
 | `context.mqtt.subscribe(serverId, topicFilter, handler)`  | Über die gemeinsame MQTT-Verbindung des Hosts abonnieren; fertig, sobald der Broker bestätigt hat.                                                                                            | `ACCESS_MQTT_SERVERS`    |
 | `context.mqtt.publish(serverId, topic, payload, options)` | Über die gemeinsame MQTT-Verbindung des Hosts veröffentlichen.                                                                                                                                | `ACCESS_MQTT_SERVERS`    |
+| `context.mqtt.onConnection?.(serverId, listener)`         | Benachrichtigt, wenn die Verbindung zum Server abbricht oder wieder steht, nicht über ihren aktuellen Zustand. Optional: vor der Nutzung prüfen.                                              | `ACCESS_MQTT_SERVERS`    |
 | `context.mqtt.refreshConnection?.(serverId)`              | Mit den aktuellen Servereinstellungen neu verbinden und alle Abonnements wiederherstellen, etwa nach einer Passwortänderung. Optional: vor der Nutzung prüfen.                                | `ACCESS_MQTT_SERVERS`    |
 | `context.getMqttCredentialProvisioning()`                 | Broker-Konten für Ihre Geräte anlegen, wechseln und widerrufen. Siehe [Broker-Konten für Geräte](#broker-konten-für-geräte).                                                                  | `ACCESS_MQTT_SERVERS`    |
 | `context.flows.trigger(nodeType, matches, payload)`       | Die Flows starten, die einen Trigger-Knoten Ihres Plugins enthalten. Siehe [Flow-Knoten](#flow-knoten).                                                                                       | `TRIGGER_FLOWS`          |
@@ -989,6 +1026,23 @@ await context.mqtt.publish(1, 'devices/kitchen/set', '{"on":true}', { qos: 1 });
 subscription.unsubscribe();
 ```
 
+`message.retained` sagt, dass der Broker die Nachricht gespeichert hatte. Ein Abonnement bekommt die gespeicherten Nachrichten auch dann, wenn ein anderes denselben Filter schon hält.
+
+`publish` schlägt nach begrenzter Zeit fehl, wenn der Server nicht erreichbar ist oder nicht bestätigt. Ohne Bestätigung kann die Nachricht trotzdem gesendet worden sein. `mayHaveBeenSent(error)` aus dem SDK unterscheidet beides. Gibt es `true` zurück, werten Sie den Fehler nicht als „nicht zugestellt“: Widerrufen Sie zum Beispiel keine Zugangsdaten, die das Gerät schon nutzen könnte.
+
+```ts
+import { mayHaveBeenSent } from '@attraccess/plugins-backend-sdk';
+
+try {
+  await context.mqtt.publish(serverId, topic, JSON.stringify(credential), { qos: 1 });
+} catch (error) {
+  if (!mayHaveBeenSent(error)) await revoke(credential);
+  throw error;
+}
+```
+
+`onConnection(serverId, listener)` ruft Ihren Listener auf, wenn die Verbindung ab jetzt zustande kommt oder abbricht, aber nicht mit ihrem aktuellen Zustand. Bis zum ersten Aufruf wissen Sie nicht, ob der Server verbunden ist; eine eintreffende Nachricht oder ein erfolgreiches `publish` zeigt es. Zurück kommt eine Funktion, die das Zuhören beendet; beim Stoppen Ihres Plugins beendet Attraccess es ebenfalls.
+
 Ihr Handler bekommt eine Nachricht nach der anderen. Solange er arbeitet, warten je Abonnement bis zu 100 Nachrichten; weitere werden verworfen. Geben Sie langsame Arbeit an eine eigene Warteschlange ab.
 
 Handler sind voneinander getrennt: Ein Fehler wird unter dem Namen des Plugins protokolliert und unterbricht die Zustellung an andere Plugins nicht. Wird das Modul des Plugins beendet, enden auch alle verbliebenen Abonnements.
@@ -1293,7 +1347,7 @@ flowchart LR
 ```
 
 Ein Plugin beschreibt nur **Daten** (einen Knotenbaum nach „Reader UI Schema v1“). Auf dem Reader läuft
-kein Plugin-Code; der Host prüft, bereinigt und rendert alles. Admins stellen das unter **Reader-Anzeige** ein,
+kein Plugin-Code; der Host prüft, bereinigt und rendert alles. Admins stellen das unter **Attractap-Anzeige** ein,
 siehe [Reader-Anzeige](attractap/reader-ui.md).
 
 | Was                            | Deklaration                                                               | Berechtigung   |
@@ -1466,6 +1520,46 @@ einen Hinweis und schließt den Bildschirm. Eine abgelaufene Aktion kann in Ihre
 machen Sie wiederholte Aktionen daher unschädlich. Der Bildschirm schließt auch, wenn sich die Person abmeldet oder das
 Plugin für die Ressource oder den Reader abgeschaltet wird.
 
+#### Gezeichnete Bildschirme mit Reitern
+
+Touch-Reader können Bildschirme zeigen, die Sie selbst zeichnen, mit bis zu vier Reitern am unteren Rand. Das gibt es seit
+Attraccess 2.1.0 mit der Reader-Firmware 2.33.0; geben Sie Attraccess 2.1.0 als Minimum an. Ob ein Reader solche Bildschirme
+annimmt, sagt `supportsReaderTabs(ctx.capabilities)`; sonst lehnt der Host `tabs` und `canvas` ab.
+
+```ts
+return {
+  screen: {
+    key: 'filament',
+    title: 'Drucker',
+    status: { text: 'Bereit', tone: 'success' },
+    headerButton: { id: 'light', symbol: 'light', selected: true },
+    tabs: [
+      { id: 'print', text: 'Drucken', symbol: 'print' },
+      { id: 'filament', text: 'Filament', symbol: 'filament', selected: true },
+    ],
+    body: {
+      t: 'canvas',
+      shapes: [
+        { line: [60, 120, 60, 200, 228, 200], color: '#1f79c1', width: 4 },
+        { box: [20, 20, 80, 90], symbol: 'spool', color: '#1f79c1', level: 64, id: 'edit', value: 0 },
+        { box: [20, 120, 80, 44], fill: 'surface-secondary', text: 'Laden', id: 'load', value: 0 },
+      ],
+    },
+  },
+};
+```
+
+- **Die Zeichenfläche** (`canvas`) ist der ganze `body`: 456 x 346 Pixel, auf denen Sie Kästen, Linien und Ringteile
+  platzieren. Spätere Formen liegen über früheren, und jede Form muss ganz darin liegen. Farben sind Namen aus dem
+  Farbschema des Readers oder `#rrggbb`. Ein Kasten oder Ringteil mit einer `id` ist eine Schaltfläche; machen Sie sie
+  mindestens 44 Pixel breit und hoch.
+- **Reiter** (`tabs`), `status` neben dem Titel und `headerButton` rahmen den Bildschirm ein. Ein Tipp auf einen Reiter
+  ruft `onAction` mit seiner `id` auf; antworten Sie mit seinem Bildschirm. Ein Reiter mit `attention` hat einen Punkt.
+- **`refreshScreen(ctx)`** Ihres Providers liefert den offenen Bildschirm, wie er jetzt aussieht, oder `null`, damit er
+  bleibt. Der Host fragt alle 1,5 s und sendet ihn nur, wenn sich etwas geändert hat. Halten Sie die Funktion schnell und
+  ohne Änderungen, und prüfen Sie die Rechte wie in `onAction`. Sie verlängert die Anmeldung nicht, und der Reader wartet
+  mit dem neuen Bild, solange ein Finger aufliegt.
+
 | Grenze für Bildschirme                   | Wert                                                       |
 | ---------------------------------------- | ---------------------------------------------------------- |
 | Knoten (Inhalt und `actions`) / UI-Daten | 32 / 3072 Bytes UTF-8                                      |
@@ -1475,6 +1569,9 @@ Plugin für die Ressource oder den Reader abgeschaltet wird.
 | Zeitleiste                               | 1500 Minuten, 288 Abschnitte, 7 Marken, 5 Legendeneinträge |
 | `state`                                  | 4096 Bytes als JSON                                        |
 | Tipps                                    | 40 pro 10 s und Reader; weitere werden ignoriert           |
+| Zeichenfläche                            | 72 Formen, 2 bis 4 Punkte pro Linie                        |
+| Reiter / Text eines Reiters / `status`   | 4 / 12 / 20 Zeichen                                        |
+| UI-Daten mit Reitern                     | 3584 Bytes UTF-8                                           |
 
 ### Zeitzone auf Readern
 
@@ -1592,7 +1689,7 @@ Ein Vertrag gilt für Reader, Web-UI, API-Clients und die Supervision-Freigabe. 
   Person nicht stellvertretend bestätigen kann.
 - Ein Reader mit Bildschirm, der die Bestätigung nicht anzeigen kann, blockiert den Start
   (`CONFIRMATION_UNAVAILABLE`). Reader, die den Schritt gar nicht anzeigen können (Attractap Lite, ältere Firmware
-  ohne Reader-UI, Reader nach wiederholten Abstürzen), folgen der Einstellung **Reader ohne Bildschirm** der
+  ohne Reader-UI, Reader nach wiederholten Abstürzen), folgen der Einstellung **Attractaps ohne Bildschirm** der
   Ressource: `block` (Standard), `card-confirm` (Lite: zweites Auflegen durch dieselbe Person) oder
   `allow-with-warning` (startet ohne Bestätigung). `PluginConfirmation.noScreenPolicy` setzt Ihren Standard;
   Admins können ihn pro Ressource überschreiben.
@@ -1724,9 +1821,9 @@ const sessionEndHook: SessionEndHook = async (ctx) => ({
   (zum Beispiel eine Bestätigung mit ungültigem Step-Key) zählen jeweils als Hook-Fehler. Standard ist **fail
   closed**: Der Start wird mit „Vorübergehend nicht startbar“ blockiert.
 - Ein `block` mit ungültigem `reason` (fehlend, einen Kernstatus nachahmend oder mit einem Host-Code wie
-  `CONFIRMATION_REQUIRED`, `CONFIRMATION_UNAVAILABLE`, `HOOK_UNAVAILABLE`, `STEP_EXPIRED`, `STEP_UNKNOWN` oder
-  `FORM_PHOTO_UNSUPPORTED`) blockiert trotzdem, auch bei fail open, mit „Vorübergehend nicht startbar“. Er wird
-  protokolliert und zählt nicht für den Circuit Breaker.
+  `CONFIRMATION_REQUIRED`, `CONFIRMATION_UNAVAILABLE`, `HOOK_UNAVAILABLE`, `STEP_EXPIRED`, `STEP_UNKNOWN`,
+  `FORM_PHOTO_UNSUPPORTED` oder `MACHINE_FREE_AGAIN`) blockiert trotzdem, auch bei fail open, mit
+  „Vorübergehend nicht startbar“. Er wird protokolliert und zählt nicht für den Circuit Breaker.
 - Nach 5 aufeinanderfolgenden Fehlern öffnet ein Circuit Breaker für das Plugin: Die Ausfallrichtlinie gilt, ohne
   den Hook aufzurufen; nach 60 s geht der nächste Aufruf als Probe durch und schließt den Breaker, wenn er gelingt;
   außerdem entsteht ein Admin-Alarm. Session-End-Hooks haben einen eigenen Breaker. Admins können den Alarm
@@ -1880,6 +1977,8 @@ Lassen Sie `basePath` weg, um die API des Hosts direkt anzusprechen (`api.reques
 
 Setzen Sie `noLayout: true` für eine Seite ohne Seitenleiste und Kopfzeile, zum Beispiel für eine Anzeige an der Wand.
 
+Mit `fullHeight: true` füllt eine Seite den ganzen Bereich neben der Seitenleiste, zum Beispiel ein Editor. Sie hat keinen Innenabstand, und der Bereich scrollt nicht: Geben Sie Ihrem äußeren Element `height: 100%` und lassen Sie seine Teile scrollen.
+
 Alle Schlüssel finden Sie unter [Berechtigungen](user-management/permissions.md).
 
 Der Host umgibt jede Plugin-Route mit einer Error Boundary. Eine Route, die einen Fehler wirft, kann also den Rest der App nicht mitreißen. Eine Route schützt nur die Seite: Ihr Backend muss den Zugriff selbst prüfen.
@@ -2019,13 +2118,13 @@ Die Detailseite einer Ressource besteht aus Abschnitten: auf breiten Bildschirme
 Betriebsbereich eine kleine Übersichtskarte, die die Details öffnet. Ein Beitrag zu `resource.overview` beschreibt
 einen Abschnitt mit `ResourceOverviewContribution`. Alle diese Felder sind optional:
 
-| Feld         | Bedeutung                                                                                                                        |
-| ------------ | -------------------------------------------------------------------------------------------------------------------------------- |
-| `zone`       | `action` (in der Aktionskarte, ohne Übersichtskarte), `schedule`, `reference` (Standard) oder `manage` (schließt `managers` ein) |
-| `audience`   | `everyone` (Standard) oder `managers` (Personen mit `resources.update`); in der Zone `manage` ohne Wirkung                       |
-| `title`      | Name der Karte und der Detailansicht                                                                                             |
-| `icon`       | Symbol der Karte und der Detailansicht                                                                                           |
-| `useSection` | Ein React-Hook, der liefert, was die Seite auch bei geschlossenem Inhalt wissen muss                                             |
+| Feld         | Bedeutung                                                                                                                                                                                 |
+| ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `zone`       | `action` (in der Aktionskarte, ohne Übersichtskarte), `controls` (eigene Karte direkt unter der Aktionskarte), `schedule`, `reference` (Standard) oder `manage` (schließt `managers` ein) |
+| `audience`   | `everyone` (Standard) oder `managers` (Personen mit `resources.update`); in der Zone `manage` ohne Wirkung                                                                                |
+| `title`      | Name der Karte und der Detailansicht                                                                                                                                                      |
+| `icon`       | Symbol der Karte und der Detailansicht                                                                                                                                                    |
+| `useSection` | Ein React-Hook, der liefert, was die Seite auch bei geschlossenem Inhalt wissen muss                                                                                                      |
 
 `render()` bleibt der Inhalt. `useSection(context)` liefert:
 
@@ -2042,6 +2141,9 @@ Alle `href`-Werte sind Pfade innerhalb der App. Der Host ruft den Hook in einer 
 sobald die Seite angezeigt wird. Laden Sie dort nur, was die Zusammenfassung braucht, und halten Sie Dialoge, die von
 selbst erscheinen müssen, aus dem Inhalt heraus. Wirft der Hook oder der Inhalt einen Fehler, verschwindet nur dieser
 Abschnitt.
+
+Ein Abschnitt in der Zone `controls` dient der Bedienung der Maschine selbst. Seine Karte ist auf jeder Bildschirmgröße
+offen, und der Host zeichnet nur den Rahmen. Beginnen Sie den Inhalt daher mit einer eigenen Überschrift.
 
 Ein Abschnitt in der Zone `manage` ist immer für Verantwortliche: Personen ohne `resources.update` sehen ihn nie, und
 sein Hook läuft für sie nicht, unabhängig von `audience`.
@@ -2661,6 +2763,27 @@ Schreiben Sie dann jede Klasse mit dem Präfix; es steht ganz vorn, vor den Vari
 
 Mit `cssCodeSplit: false` und den `assetFileNames` von oben erzeugt der Build genau eine Datei `frontend/style.css`. Tragen Sie sie im Feld `styles` Ihres Manifests ein. HeroUI-_Komponenten_ brauchen das alles nicht, der Host gestaltet sie; es betrifft nur die Klassen in Ihrem eigenen Markup.
 
+## Sitzung auf Ihrer Seite starten
+
+Auf einer Seite oder in einem Dialog Ihres Plugins können Personen eine Sitzung starten, ohne die Seite zu verlassen.
+`PluginSessionStart` zeigt dieselben Bedienelemente wie die Seite der Ressource: Einweisungen, Aufsicht, Projekte,
+Notizen, Formulare, die geschätzte Dauer, Preis und Guthaben, Wartung, Übernahme, parallele Sitzungen und Rückfragen
+anderer Plugins vor dem Start.
+
+```tsx
+import { PluginSessionStart } from '@attraccess/plugins-frontend-sdk';
+
+<PluginSessionStart
+  resourceId={resourceId}
+  onSession={() => setStep('print')}
+  fallback={<a href={`/resources/${resourceId}`}>Ressource öffnen</a>}
+/>;
+```
+
+`onSession` wird aufgerufen, sobald die angemeldete Person eine laufende Sitzung auf der Ressource hat, auch wenn diese
+schon lief. Die Sitzung startet der Host, nicht Ihr Plugin: Ihr Backend muss trotzdem prüfen, ob eine läuft, bevor es
+etwas tut, das eine braucht. Hosts ohne diese Funktion zeigen `fallback`.
+
 ## Live-Updates
 
 Offene Seiten können Änderungen sofort zeigen, ohne immer wieder nachzufragen. Der Host teilt dafür seine angemeldete
@@ -2767,11 +2890,11 @@ Plugins von Dritten sind eigenständige Pakete mit eigener `build.mjs` (siehe [`
   ```
 
 - **CI:** Pull Requests testen und packen jede Plugin-App. Was veröffentlicht wird, richtet sich danach, was npm hat, nicht nach den gepushten Commits (`apps/plugins/scripts/plugin-publish-plan.mjs`). Jedes veröffentlichte Manifest nennt in `gitHead` den Commit, aus dem es gebaut wurde (ersatzweise in `attraccess.publishedCommit`). Der Plan liest je Plugin den Commit am Dist-Tag des Kanals und veröffentlicht nur, wenn sich die Eingaben des Plugins (eigene Dateien, die SDK-Bibliotheken, weitere Nx-Eingaben) seitdem geändert haben. Ein nie veröffentlichtes Plugin oder eines ohne bekannten Commit wird immer veröffentlicht. Änderungen aus einem fehlgeschlagenen Lauf nimmt deshalb der nächste grüne mit, und ein älterer, spät fertiger Lauf setzt nie ein Tag zurück.
-  - **Nightly** (main, einmal pro Nacht, wenn alle Build-, Test- und Hardware-Prüfungen bestanden sind) veröffentlicht die Version aus der `package.json` ohne Prerelease-Zusatz plus `-nightly.<run>.<attempt>` (z. B. `0.2.0-nightly.1180.1`) unter `next`, zusammen mit dem Image `nightly-<sha>`.
-  - **Release** veröffentlicht die Version aus der `package.json` ohne Prerelease-Zusatz (aus `0.2.0-alpha.0` wird `0.2.0`) unter `latest`. Vor dem ersten Veröffentlichen prüft das Release alle geplanten Versionen. Gibt es eine schon, erhöhen Sie die Major-, Minor- oder Patch-Nummer dieses Plugins; nur den Prerelease-Zusatz zu ändern, genügt nicht. Setzen Sie das Plugin nach einem Release auf die nächste Prerelease-Version (z. B. `0.2.1-alpha.0`), damit Nightlies über der veröffentlichten Version einsortiert werden. Der Job `plugins` des Releases prüft, packt und testet die Plugins, während die Hardware-Tests laufen, und beginnt mit `--dry-run --check`: Er scheitert innerhalb von Minuten, wenn eine geplante Version schon existiert oder ein geplantes Plugin noch nie auf npm war. Die CI veröffentlicht über npm Trusted Publishing, das npm nur für vorhandene Pakete einrichtet. Veröffentlichen Sie ein neues Plugin deshalb einmal von Hand (mit einer anderen Version als der des Releases, ein Prerelease genügt) und richten Sie vor seinem ersten Release Trusted Publishing für `release.yml` ein. Nur der Job `publish-plugins` veröffentlicht, nachdem die Hardware-Tests und der Job `plugins` bestanden sind.
+  - **Nightly** (main, einmal pro Woche, wenn alle Build-, Test- und Hardware-Prüfungen bestanden sind und der Owner den Lauf freigegeben hat) veröffentlicht die Version aus der `package.json` ohne Prerelease-Zusatz plus `-nightly.<run>.<attempt>` (z. B. `0.2.0-nightly.1180.1`) unter `next`, zusammen mit dem Image `nightly-<sha>`.
+  - **Release** veröffentlicht die Version aus der `package.json` ohne Prerelease-Zusatz (aus `0.2.0-alpha.0` wird `0.2.0`) unter `latest`. Vor dem ersten Veröffentlichen prüft das Release alle geplanten Versionen. Gibt es eine schon, erhöhen Sie die Major-, Minor- oder Patch-Nummer dieses Plugins; nur den Prerelease-Zusatz zu ändern, genügt nicht. Setzen Sie das Plugin nach einem Release auf die nächste Prerelease-Version (z. B. `0.2.1-alpha.0`), damit Nightlies über der veröffentlichten Version einsortiert werden. Der Job `plugins` des Releases prüft, packt und testet die Plugins, während die Hardware-Tests laufen, und beginnt mit `--dry-run --check`: Er scheitert innerhalb von Minuten, wenn eine geplante Version schon existiert oder ein geplantes Plugin noch nie auf npm war. Die CI veröffentlicht über npm Trusted Publishing, das npm nur für vorhandene Pakete einrichtet. Veröffentlichen Sie ein neues Plugin deshalb einmal von Hand (mit einer anderen Version als der des Releases, ein Prerelease genügt) und richten Sie Trusted Publishing ein, mit erlaubtem `npm publish`: für `docker-nightly-latest.yml` mit der Umgebung `nightly-publish`, unmittelbar bevor der Owner sein erstes Nightly freigibt, und für `release.yml` mit der Umgebung `release-publish`, unmittelbar vor seinem ersten Release. npm verwirft einen Eintrag, über den nicht innerhalb von 2 Tagen veröffentlicht wird ([Publishing environments](https://github.com/Attraccess/Attraccess/blob/main/CONTRIBUTING.md#publishing-environments)). Nur der Job `publish-plugins` veröffentlicht, nachdem die Hardware-Tests und der Job `plugins` bestanden sind.
   - Die Tags erklärt der Abschnitt [Release-Kanäle](plugins/installing-plugins.md#release-kanäle).
   - **Ladeprüfung der Pakete:** Der `plugins`-Job von Pull Requests, Nightlies und Releases führt nach dem Packen auch `pnpm nx run api:verify-packed-plugins` aus. Sie installiert jeden gepackten Plugin-Tarball unter seinem npm-Paketnamen (`@attraccess/plugin-<name>`) über den npm-Installationsweg des Hosts, startet einen echten API-Host auf PostgreSQL (Core- und Plugin-Migrationen, Plugin-Erkennung, `AppModule`) und schlägt fehl, wenn ein Plugin nicht den Zustand „geladen“ erreicht. Lizenzpflichtige Plugins laden, weil die Prüfung die von ihnen deklarierten Lizenzmodule gewährt; ihre Storage-Kompilierung und Migrationen laufen also trotzdem. `pack-test` prüft nur den Tarball und sieht daher nicht, was ein Host bei Installation oder Laden ablehnt. Die `publish-plugins`-Jobs von Nightly und Release laufen erst, wenn sie bestanden wurde. Lokal führen Sie sie nach `pnpm nx run-many --target=pack --projects=tag:type:plugin` aus; sie braucht PostgreSQL und eine administrative `TEST_DATABASE_URL`.
-  - **Prüfung der veröffentlichten Pakete:** `pnpm nx run api:verify-published-plugins --dist-tag=<tag>` führt dieselbe Installations- und Startprüfung mit den Builds aus, auf die ein Dist-Tag auf npm zeigt, also mit dem, was Nutzer aus dem Marktplatz erhalten. Ein Paket, das aus einem älteren Commit veröffentlicht wurde, kann der aktuelle Host ablehnen. Ein Paket oder Dist-Tag, das es auf npm nicht gibt, wird übersprungen und genannt. Der nächtliche Workflow prüft nach `publish-plugins` jedes Dist-Tag in einem eigenen Job, „Check published plugin packages (next)“ und „(latest)“; diese Jobs blockieren keine Veröffentlichung, färben den Lauf aber rot. Sind die Builds auf npm solche, die der Host von main ablehnt (zum Beispiel nach einer geänderten Speicherregel), schlägt die Prüfung dieses Dist-Tags in jedem nächtlichen Lauf fehl, der veröffentlicht, bis ein Release Builds veröffentlicht, die er lädt; ein geplanter Lauf auf einem bereits veröffentlichten Commit überspringt die Prüfung. Das Release prüft `latest` in einem eigenen Job, „Check published plugin packages“, nach dem Job `publish-plugins` und mit reinen Leserechten; die Image-Builds warten auf ihn. Nach einer Veröffentlichung wartet die Prüfung (bis zu 10 Minuten), bis npm die ersetzte Version nicht mehr ausliefert, denn der Cache von npm kann einige Minuten nachhängen.
+  - **Prüfung der veröffentlichten Pakete:** `pnpm nx run api:verify-published-plugins --dist-tag=<tag>` führt dieselbe Installations- und Startprüfung mit den Builds aus, auf die ein Dist-Tag auf npm zeigt, also mit dem, was Nutzer aus dem Marktplatz erhalten. Ein Paket, das aus einem älteren Commit veröffentlicht wurde, kann der aktuelle Host ablehnen. Ein Paket oder Dist-Tag, das es auf npm nicht gibt, wird übersprungen und genannt. Der nächtliche Workflow prüft nach `publish-plugins` jedes Dist-Tag in einem eigenen Job, „Check published plugin packages (next)“ und „(latest)“; diese Jobs blockieren keine Veröffentlichung, färben den Lauf aber rot. Sind die Builds auf npm solche, die der Host von main ablehnt (zum Beispiel nach einer geänderten Speicherregel), schlägt die Prüfung dieses Dist-Tags in jedem nächtlichen Lauf fehl, der veröffentlicht, bis ein Release Builds veröffentlicht, die er lädt; ein geplanter Lauf auf einem bereits veröffentlichten Commit überspringt die Prüfung. Das Release prüft `latest` in einem eigenen Job, „Check published plugin packages“, nach dem Job `publish-plugins` und mit reinen Leserechten; die Image-Builds warten auf ihn. Nach einer Veröffentlichung wartet die Prüfung (bis zu 10 Minuten), bis npm die ersetzte Version nicht mehr ausliefert, denn der Cache von npm kann einige Minuten nachhängen. Sie schlägt fehl, wenn die Liste der im Lauf veröffentlichten Plugins auf dem Weg von `publish-plugins` verloren geht oder unvollständig ankommt, denn sonst könnte die Prüfung mit den vorherigen Builds bestehen.
   - Den Plan sehen Sie lokal gegen die echte Registry mit `node apps/plugins/scripts/plugin-publish-plan.mjs --channel=next --dry-run` (oder `--channel=latest`). `--out=plan.json` schreibt ihn maschinenlesbar, und `--check` schlägt wie das Release auch bei einem Plugin fehl, das npm noch nicht kennt.
 
 ## Siehe auch

@@ -28,7 +28,6 @@ import {
   ApiProduces,
   ApiTags,
 } from '@nestjs/swagger';
-import { validated } from '../api/pipes';
 import { ApiReservationErrors, principalOf } from '../api/support';
 import { Clock, RESERVATION_CLOCK } from '../constants';
 import { CreateIcalFeedBody, IcalFeedDto, IcalFeedSecretDto, UpdateIcalFeedBody } from './ical.dto';
@@ -65,10 +64,7 @@ export class IcalFeedsController {
   @ApiBody({ type: CreateIcalFeedBody })
   @ApiCreatedResponse({ type: IcalFeedSecretDto })
   @ApiReservationErrors({ badRequest: true, notFound: true, conflict: ['FEED_LIMIT'] })
-  create(
-    @Body(validated(CreateIcalFeedBody)) body: CreateIcalFeedBody,
-    @Req() request: AuthenticatedRequest,
-  ): Promise<IcalFeedSecretDto> {
+  create(@Body() body: CreateIcalFeedBody, @Req() request: AuthenticatedRequest): Promise<IcalFeedSecretDto> {
     return this.ical.create(principalOf(request), body);
   }
 
@@ -80,7 +76,7 @@ export class IcalFeedsController {
   @ApiReservationErrors({ badRequest: true, notFound: true })
   update(
     @Param('id', ParseIntPipe) id: number,
-    @Body(validated(UpdateIcalFeedBody)) body: UpdateIcalFeedBody,
+    @Body() body: UpdateIcalFeedBody,
     @Req() request: AuthenticatedRequest,
   ): Promise<IcalFeedDto> {
     return this.ical.update(principalOf(request), id, body);

@@ -29,6 +29,10 @@ const state = vi.hoisted(() => ({
   cursors: [] as unknown[],
   yAxes: {} as Record<string, { tickFormatter?: (value: number) => string }>,
 }));
+vi.mock('../../../../../components/licenseRefusal/useModuleLicense', () => ({
+  useModuleLicense: () => ({ status: 'licensed', refusal: null }),
+}));
+
 vi.mock('@attraccess/plugins-frontend-ui', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@attraccess/plugins-frontend-ui')>()),
   ...(await (() => ({

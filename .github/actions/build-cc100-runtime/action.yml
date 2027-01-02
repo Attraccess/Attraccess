@@ -8,6 +8,9 @@ runs:
         node-version-file: .nvmrc
     - uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4.4.0
     - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      with:
+        # The runner is discarded with the job; removing the builder first can take a minute.
+        cleanup: false
     - name: Identify checked-out build
       id: source
       shell: bash
@@ -20,7 +23,9 @@ runs:
         file: apps/plugins/wago/cc100-runtime/Dockerfile
         build-args: NODE_VERSION=${{ steps.source.outputs.node-version }}
         platforms: linux/arm/v7
-        load: true
+        provenance: false
+        # Keep in step with --build in build-owned-runtime.mjs.
+        outputs: type=docker,dest=${{ runner.temp }}/wago-cc100-image.tar,compression=zstd,compression-level=19,force-compression=true
         tags: ghcr.io/attraccess/wago-cc100-runtime:${{ steps.source.outputs.sha }}
         cache-from: type=gha,scope=cc100-runtime
         # Exported from main-branch builds only; see docker-build-push for why PR and merge-queue runs do not.
@@ -29,4 +34,5 @@ runs:
       shell: bash
       env:
         CC100_BUILD_ID: ${{ steps.source.outputs.sha }}
-      run: node apps/plugins/wago/scripts/build-owned-runtime.mjs
+        IMAGE_ARCHIVE: ${{ runner.temp }}/wago-cc100-image.tar
+      run: node apps/plugins/wago/scripts/build-owned-runtime.mjs --image-archive "$IMAGE_ARCHIVE"

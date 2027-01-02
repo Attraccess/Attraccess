@@ -113,6 +113,7 @@ Nur die ersten drei Zahlen zählen: `0.5.4` und `0.5.4-nightly.…` passen zusam
 ## Stromausfall und nicht erreichbare Geräte
 
 - **Nach einem Stromausfall** stellt das WAGO Home Relay 6A Wi-Fi (2757-1109) seine Ausgänge wieder her: Ein Ausgang, der eingeschaltet war, schaltet sich wieder ein. **Eine daran angeschlossene Maschine kann also von selbst anlaufen, wenn der Strom zurückkommt**, auch wenn niemand da ist.
+- **Sobald das Relais wieder verbunden ist**, [stellt Attraccess wieder her, was Flows zuletzt eingestellt haben](devices/overview.md#nach-einer-unterbrechung): Endete die Sitzung während des Stromausfalls, wird der Ausgang ausgeschaltet. Bis dahin kann die Maschine laufen. Während einer laufenden Sitzung wird der Ausgang wieder eingeschaltet, außer Sie wählen für das Gerät **Nur ausschalten** oder **Nichts tun**.
 - **Solange ein Gerät nicht erreichbar ist**, lässt sich eine Sitzung weder starten noch beenden, wenn ihr Flow auf **Flow abbrechen** steht (siehe [Ein Gerät steuern](plugins/matter/flow-node.md#ein-gerät-steuern)).
 
 > [!WARNING]

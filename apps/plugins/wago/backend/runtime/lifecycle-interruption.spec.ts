@@ -3,13 +3,10 @@ import { createHash } from 'node:crypto';
 import { chmodSync, existsSync, lstatSync, readFileSync, rmSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { fw31ShellFixture } from '../fixtures/fw31-shell-fixture';
+import { CC100_DIGITAL_PROFILE_ID } from '../../shared/hardware-profile';
 import { WAGO_DIN, WAGO_DOUT } from '../host/hardware-deployment';
-import { wagoCommissioningPreparationScript } from '../host/commissioning-preparation';
-import {
-  runtimeBundleAcceptScript,
-  runtimeBundleRecoveryAcknowledgementScript,
-  runtimeBundleRecoveryScript,
-} from './install';
+import { prepareScript } from '../setup/prepare-script';
+import { runtimeBundleAcceptScript } from './install';
 import { runtimeBundleDeliveryScript, runtimeBundleStageScript } from './delivery';
 
 describe('published runtime boot hook and interrupted journal disposal (isolated FW31 fixture)', () => {
@@ -49,6 +46,10 @@ describe('published runtime boot hook and interrupted journal disposal (isolated
       ]).status,
     ).toBe(0);
     const bundle = readFileSync(join(fixture.root, 'tmp/attraccess-wago-runtime.tar'));
+    // The transfer creates the archive itself, next to a preparation that has Docker ready.
+    rmSync(join(fixture.root, 'tmp/attraccess-wago-runtime.tar'));
+    fixture.file(config + '/install.lock', '');
+    fixture.file(config + '/docker-ready', '');
     const stage = runtimeBundleStageScript(
       image,
       bundle.length,
@@ -94,7 +95,7 @@ process.exit(result.status ?? 1);
   it('publishes a previously absent boot hook that reapplies IO ownership and checks each boot', () => {
     rmSync(join(fixture.root, hook));
     expect(exists(hook)).toBe(false);
-    expect(fixture.run(wagoCommissioningPreparationScript(token, fixture.root)).status).toBe(0);
+    expect(fixture.run(prepareScript(CC100_DIGITAL_PROFILE_ID, fixture.root)).status).toBe(0);
     const installed = lstatSync(join(fixture.root, hook));
     expect(installed.isFile()).toBe(true);
     expect(installed.nlink).toBe(1);
@@ -137,69 +138,22 @@ process.exit(result.status ?? 1);
     expect(exists(config + '/runtime-enabled')).toBe(true);
   }, 240000);
 
-  it('resumes interrupted recovery disposal and receipt acknowledgement without restoring workloads', () => {
-    installNewRuntime();
-    // A staged image leaves no bundle in the journal; the low-storage path does, and its disposal must resume too.
-    fixture.file(tx + '/bundle/image-reference', image);
-    fixture.file(tx + '/bundle/image.tar', 'fixture image bytes');
-    const receipt = tx + '.restored';
-    const recover = () => runtimeBundleRecoveryScript(fixture.root, token);
-    interruptDisposal(receipt + '/bundle', 'image-reference');
-    expect(fixture.run(recover(), 'journal-disposal').signal).toBe('SIGKILL');
-    expect(exists(tx)).toBe(false);
-    expect(exists(receipt + '/bundle/image-reference')).toBe(false);
-    expect(exists(receipt + '/bundle/image.tar')).toBe(true);
-    expect(fixture.read(receipt + '/token')).toBe(token + '\n');
-    expect(fixture.containers()).toEqual([]);
-    expect(exists(data)).toBe(false);
-    expect(exists(config + '/runtime.env')).toBe(false);
-    expect(exists(config + '/runtime-ca.pem')).toBe(false);
-    expect(exists(config + '/runtime-enabled')).toBe(false);
-    const contained = fixture.read('docker.log');
-
-    expect(fixture.run(recover()).status).toBe(0);
-    expect(fixture.run(recover()).status).toBe(0);
-    expect(exists(receipt + '/bundle')).toBe(false);
-    expect(exists('tmp/attraccess-wago-runtime.tar')).toBe(false);
-    expect(exists(config + '/delivery')).toBe(false);
-
-    const acknowledged = receipt + '.acknowledged-' + token;
-    const acknowledge = () => runtimeBundleRecoveryAcknowledgementScript(fixture.root, token);
-    interruptDisposal(acknowledged, 'token');
-    expect(fixture.run(acknowledge(), 'journal-disposal').signal).toBe('SIGKILL');
-    expect(exists(receipt)).toBe(false);
-    expect(exists(acknowledged + '/token')).toBe(false);
-    expect(exists(acknowledged + '/prepared')).toBe(true);
-    expect(fixture.run(acknowledge()).status).toBe(0);
-    expect(fixture.run(acknowledge()).status).toBe(0);
-    expect(exists(acknowledged)).toBe(false);
-    expect(fixture.read('docker.log')).toBe(contained);
-    expect(fixture.read('docker.log')).not.toMatch(/^start /m);
-    expect(fixture.containers()).toEqual([]);
-    expect(exists(data)).toBe(false);
-  }, 240000);
-
-  it('resumes interrupted acceptance disposal while recovery cannot undo the accepted runtime or trust', () => {
+  it('resumes interrupted acceptance disposal without touching the accepted runtime or trust', () => {
     installNewRuntime();
     const accepted = tx + '.accepted-cleanup';
     const accept = () => runtimeBundleAcceptScript(fixture.root);
-    interruptDisposal(accepted, 'prepared');
+    interruptDisposal(accepted, 'old-id');
     expect(fixture.run(accept(), 'journal-disposal').signal).toBe('SIGKILL');
     expect(exists(tx)).toBe(false);
-    expect(exists(accepted + '/prepared')).toBe(false);
+    expect(exists(accepted + '/old-id')).toBe(false);
     expect(exists(accepted + '/accepting')).toBe(true);
     expect(exists(accepted + '/started')).toBe(true);
     // Acceptance verifies the runtime is running through a read-only inspect
-    // before journaling; recovery and the resumed accept must not touch Docker.
+    // before journaling; the resumed accept must not touch Docker.
     const before = fixture.read('docker.log');
 
-    const recovery = fixture.run(runtimeBundleRecoveryScript(fixture.root, token));
-    expect(recovery.status).not.toBe(0);
-    expect(recovery.stderr).toContain('Acceptance cleanup is pending');
-    expect(fixture.read('docker.log')).toBe(before);
     expect(fixture.run(accept()).status).toBe(0);
     expect(exists(accepted)).toBe(false);
-    expect(fixture.run(runtimeBundleRecoveryScript(fixture.root)).status).not.toBe(0);
     expect(fixture.read('docker.log')).toBe(before);
     expect(fixture.containers()).toEqual([
       expect.objectContaining({ id: 'new-id', name: 'attraccess-wago', running: true, restart: 'no' }),

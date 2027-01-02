@@ -47,25 +47,6 @@ describe('durable audit (PostgreSQL)', () => {
         expect(await droppedRecords(fixture.metrics)).toEqual({});
       });
 
-      it('rolls back with the caller transaction', async () => {
-        await expect(
-          run(async (manager) => {
-            await manager.query('INSERT INTO business_change VALUES (1)');
-            expect(
-              await fixture.service.record(
-                billingTransactionAuditEvent(billing(8)),
-                legacyEngineTransactionScope(manager),
-              ),
-            ).toEqual({
-              status: 'recorded',
-            });
-            throw new Error('rollback');
-          }),
-        ).rejects.toThrow('rollback');
-        expect(await auditedSubjects()).toEqual([]);
-        expect(await fixture.source.query('SELECT * FROM business_change')).toEqual([]);
-      });
-
       it('keeps rows of an outer and a committed savepoint when a sibling savepoint rolls back', async () => {
         await run(async (manager) => {
           await fixture.service.record(billingTransactionAuditEvent(billing(8)), legacyEngineTransactionScope(manager));

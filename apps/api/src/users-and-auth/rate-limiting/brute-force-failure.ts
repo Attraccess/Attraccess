@@ -55,6 +55,7 @@ export async function recordFailure(
   context.evictStale(now, windowMs);
 
   const ipEntry = context.upsertCounter(context.ipCounters, ipKey(scope, ip, username), now, windowMs);
+  ipEntry.attempt = { scope, loginName: username };
   if (ipEntry.count >= policy.maxAttempts) {
     const durationMs = computeLockoutMs(policy, ipEntry.lockoutCount);
     ipEntry.lockoutUntil = now + durationMs;

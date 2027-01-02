@@ -1,5 +1,4 @@
-import type { CommissioningSession, RuntimeUpdateStatus, WagoController } from '../api/client';
-import type { CommissioningVerificationResult } from '../commissioning/status/useCommissioningVerification';
+import type { RuntimeUpdateStatus, WagoController } from '../api/client';
 
 export interface ControllerStatusLabel {
   /** Translation key of the label. */
@@ -9,13 +8,11 @@ export interface ControllerStatusLabel {
 
 export interface ControllerStatusInput {
   controller: WagoController;
-  session: CommissioningSession | null;
   status?: RuntimeUpdateStatus;
   /** The runtime status could not be read. */
   unavailable: boolean;
-  /** The enrollment of the setup is still being checked. */
-  checkingEnrollment: boolean;
-  verification: Pick<CommissioningVerificationResult, 'unavailable' | 'enrollmentComplete' | 'runtimeVerified'>;
+  /** A setup of this controller has not finished. */
+  setupUnfinished: boolean;
 }
 
 const warning = (key: string): ControllerStatusLabel => ({ key, color: 'warning' });
@@ -32,28 +29,27 @@ function needsAttention(controller: WagoController, status?: RuntimeUpdateStatus
   return status?.management === 'recovery_required' || status?.management === 'reenrol_required';
 }
 
-function setupPending({ status, checkingEnrollment, verification }: ControllerStatusInput): boolean {
-  if (status?.management === 'pending' || status?.management === 'verified') return true;
-  return checkingEnrollment && !(verification.enrollmentComplete && verification.runtimeVerified);
+function setupPending({ status, setupUnfinished }: ControllerStatusInput): boolean {
+  return setupUnfinished || status?.management === 'pending' || status?.management === 'verified';
 }
 
 /** An online, enrolled controller: what still keeps it from being ready, if anything. */
 function onlineStatusLabel(input: ControllerStatusInput): ControllerStatusLabel {
-  if (input.unavailable || input.verification.unavailable) return warning('controllers.unavailable');
+  if (input.unavailable) return warning('controllers.unavailable');
   if (needsAttention(input.controller, input.status)) return warning('controllers.attention');
   if (setupPending(input)) return warning('controllers.setupPending');
   return { key: 'connectivity.online', color: 'success' };
 }
 
 /**
- * The one status a controller shows. Enrollment comes first, then a controller that does not respond or checks
+ * The one status a controller shows. Registration comes first, then a controller that does not respond or checks
  * its software, then a software update, then any other connection state, and only for an online controller the
  * runtime status and setup.
  */
 export function controllerStatusLabel(input: ControllerStatusInput): ControllerStatusLabel {
   const { controller } = input;
   if (controller.trustState !== 'claimed')
-    return warning(input.session ? 'controllers.enrolling' : 'connectivity.untrusted');
+    return warning(input.setupUnfinished ? 'controllers.enrolling' : 'connectivity.untrusted');
   if (controller.connectivity === 'stale' || controller.connectivity === 'runtime_check')
     return warning(`connectivity.${controller.connectivity}`);
   if (runtimeUpdatePending(controller, input.status)) return warning('connectivity.runtime_update');

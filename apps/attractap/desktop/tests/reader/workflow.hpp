@@ -237,6 +237,14 @@ struct ReaderWorkflow
         display.touch.pressed = false;
         pump();
     }
+    // A finger that starts at the centre of `object` and moves `dy` pixels.
+    void swipe(lv_obj_t *object, int dy) {
+        const lv_area_t area = areaOf(object);
+        const int16_t x = (area.x1 + area.x2) / 2, y = (area.y1 + area.y2) / 2;
+        for (int step = 0; step <= 8; ++step) { display.touch = {x, static_cast<int16_t>(y + dy * step / 8), true}; pump(40); }
+        display.touch.pressed = false;
+        pump();
+    }
     uint32_t requestIdOf(const char *type) const { return server.last(type)["data"]["payload"]["requestId"].as<uint32_t>(); }
     // The server's answer to a refused action: the request id and the error code.
     void failAction(const char *type, const std::string &code) {
@@ -255,6 +263,7 @@ struct ReaderWorkflow
     void testNetworkStatus();
     void testButtonErrors();
     void testFormErrors();
+    void testFormNumberLimits();
     void testFormImageField();
     void testTransientRouting();
     void testRefusedCardSuppression();
@@ -275,6 +284,7 @@ struct ReaderWorkflow
     void testSessionsElsewhere();
     void testStopWarnings();
     void testOtherSessions();
+    void testSessionEndFailure();
     void testMaintenance();
     void testManage();
     void testMaintenanceCard();

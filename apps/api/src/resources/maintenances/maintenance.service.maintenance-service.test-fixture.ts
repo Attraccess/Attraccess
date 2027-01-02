@@ -3,6 +3,8 @@ import { EventEmitter2 } from '@nestjs/event-emitter';
 import { Test, TestingModule } from '@nestjs/testing';
 import { MetricsService } from '../../metrics/metrics.service';
 import { RbacService } from '../../users-and-auth/rbac/rbac.service';
+import { licenseStub } from '../../license/license-stub.test-fixture';
+import { LicenseService } from '../../license/license.service';
 import { UNIT_OF_WORK, type UnitOfWork } from '../../database/unit-of-work';
 import { ResourceMaintenanceService } from './maintenance.service';
 import { RESOURCE_MAINTENANCE_STORE, type ResourceMaintenanceStore } from './maintenance-store.port';
@@ -72,6 +74,7 @@ export function registerMaintenanceServiceFixture() {
         { provide: UNIT_OF_WORK, useValue: immediateUnitOfWork() },
         { provide: MetricsService, useValue: mockMetricsService },
         { provide: RbacService, useValue: { getEffectivePermissions: jest.fn().mockResolvedValue(new Set()) } },
+        { provide: LicenseService, useValue: licenseStub().service },
       ],
     }).compile();
 

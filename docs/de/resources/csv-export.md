@@ -8,7 +8,7 @@ Brauchen Sie die Zahlen außerhalb von Attraccess, zum Beispiel für eine Rechnu
 
 ## Daten exportieren
 
-1. Öffnen Sie **CSV-Export** in der Seitenleiste.
+1. Öffnen Sie **Statistik** und klicken Sie oben auf der Seite auf **CSV-Export**.
 2. Wählen Sie den Zeitraum, zum Beispiel **Letzter Monat** oder **Benutzerdefiniert**.
 3. Klicken Sie beim gewünschten Export auf **Konfigurieren & Exportieren**.
 4. Prüfen Sie die Vorschau. Bei Bedarf ändern Sie die [Spalten](#spalten-wählen) oder wählen eine [Vorlage](#vorlagen).
@@ -19,6 +19,8 @@ Brauchen Sie die Zahlen außerhalb von Attraccess, zum Beispiel für eine Rechnu
 | **Ressourcennutzung**           | Eine Zeile pro Sitzung: wer, wann, wie lange, Notizen                 | **Ressourcen-Berichte exportieren**                                                                   |
 | **Ressourcen-Stundenübersicht** | Eine Zeile pro Maschine: Sitzungen, Personenstunden, Maschinenstunden | **Ressourcen-Berichte exportieren**                                                                   |
 | **Zahlungen**                   | Eine Zeile pro Zahlung, Belastung oder Erstattung                     | **Ressourcen-Berichte exportieren** und **Abrechnung lesen**, dazu das Abrechnungsmodul in der Lizenz |
+
+Zeilen gelöschter Konten bleiben mit einem Platzhalternamen wie `deleted-user-12-…` in den Dateien zu Nutzung und Zahlungen, und gelöschte Maschinen behalten ihren Namen.
 
 > [!WARNING]
 > Die Dateien können Namen, E-Mail-Adressen und Notizen enthalten. Behandeln Sie sie als personenbezogene Daten.

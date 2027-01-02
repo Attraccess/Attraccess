@@ -40,8 +40,16 @@ import { EncryptionService } from '../../../../encryption/encryption.service';
 import { PassportStrategy } from '@nestjs/passport';
 
 import { pendingSsoIdentityCheck } from '../../identity-check/sso-identity-check-request';
+import { signsSamlRequests } from './signs-saml-requests';
 
 export type StrategyCtor = new (...args: unknown[]) => Strategy;
+
+type ParsedSamlAttribute = { $?: { Name?: string }; AttributeValue?: Array<{ _?: string }> };
+
+/** The part of node-saml's parsed assertion that holds the sent attributes. */
+type ParsedSamlAssertion = {
+  Assertion?: { AttributeStatement?: Array<{ Attribute?: ParsedSamlAttribute[] }> };
+};
 
 export type SamlOptionsCallback = (error: Error | null, samlOptions?: PassportSamlConfig) => void;
 
@@ -166,15 +174,43 @@ export class SSOSamlStrategy extends PassportStrategy(MultiSamlStrategy as unkno
     return await this.syncPermissionsFromClaims(user, profile, config);
   }
 
+  /** The attribute names roles are read from, in lower case. Configured keys replace the defaults entirely. */
+  protected roleAttributeKeys(config: Pick<SsoSamlConfigurationRecord, 'roleAttributeKeys'>): readonly string[] {
+    const configuredKeys = config.roleAttributeKeys?.map((key) => key.toLowerCase());
+    return configuredKeys?.length ? configuredKeys : DEFAULT_SAML_ROLE_ATTRIBUTE_KEYS;
+  }
+
+  /**
+   * The role attributes of the verified assertion. node-saml's profile leaves out an attribute without any value
+   * element, and does not keep every value when the same attribute name is sent more than once.
+   */
+  protected sentRoleAttributes(profile: SamlProfile, candidateKeys: readonly string[]): ParsedSamlAttribute[] {
+    const { getAssertion } = profile as { getAssertion?: () => ParsedSamlAssertion };
+    return (getAssertion?.().Assertion?.AttributeStatement ?? [])
+      .flatMap((statement) => statement.Attribute ?? [])
+      .filter(({ $ }) => $?.Name !== undefined && candidateKeys.includes($.Name.toLowerCase()));
+  }
+
+  /** Whether the assertion carries a role attribute at all, with or without a value. */
+  protected hasRoleAttribute(
+    profile: SamlProfile,
+    config: Pick<SsoSamlConfigurationRecord, 'roleAttributeKeys'>,
+  ): boolean {
+    const candidateKeys = this.roleAttributeKeys(config);
+    const { attributes } = profile as { attributes?: Record<string, unknown> };
+    return (
+      Object.keys(attributes ?? {}).some((name) => candidateKeys.includes(name.toLowerCase())) ||
+      this.sentRoleAttributes(profile, candidateKeys).length > 0
+    );
+  }
+
   protected getPermissionClaimValues(
     profile: SamlProfile,
     config: Pick<SsoSamlConfigurationRecord, 'roleAttributeKeys'>,
   ): unknown[] {
     const values: unknown[] = [];
     const profileRecord = profile as Record<string, unknown>;
-    // Configured keys replace the defaults entirely.
-    const configuredKeys = config.roleAttributeKeys?.map((key) => key.toLowerCase());
-    const candidateKeys = configuredKeys?.length ? configuredKeys : DEFAULT_SAML_ROLE_ATTRIBUTE_KEYS;
+    const candidateKeys = this.roleAttributeKeys(config);
 
     // Check candidateKeys inside the SAML attributes bag (not all attributes — that would
     // include email/displayName and make the empty-claims guard always true)
@@ -191,6 +227,14 @@ export class SSOSamlStrategy extends PassportStrategy(MultiSamlStrategy as unkno
     for (const [profileKey, profileVal] of Object.entries(profileRecord)) {
       if (candidateKeys.includes(profileKey.toLowerCase()) && profileVal !== undefined && profileVal !== null) {
         values.push(profileVal);
+      }
+    }
+
+    for (const { AttributeValue } of this.sentRoleAttributes(profile, candidateKeys)) {
+      for (const value of AttributeValue ?? []) {
+        // A value with child elements is no plain role name; the profile does not offer it as text either.
+        const isText = Object.keys(value).every((key) => key === '_' || key === '$');
+        if (isText && value._ !== undefined) values.push(value._);
       }
     }
 
@@ -231,7 +275,7 @@ export class SSOSamlStrategy extends PassportStrategy(MultiSamlStrategy as unkno
     // revoke anything. Intentionally not gated on a configured mapping: a cleared mapping must
     // still sync (with zero assignments) so roles granted under the old mapping get revoked.
     let changes: { added: string[]; removed: string[]; updated: string[] } | undefined;
-    if (rbacService && claimValues.length > 0) {
+    if (rbacService && (claimValues.length > 0 || this.hasRoleAttribute(profile, config))) {
       changes = await rbacService.syncSsoRoles(user.id, roleAssignments, SSOProviderType.SAML, config.ssoProviderId);
     }
     if (changes) await this.recordProvisioningAudit(user.id, config.ssoProviderId, 'permissions_synced', changes);
@@ -292,7 +336,7 @@ export class SSOSamlStrategy extends PassportStrategy(MultiSamlStrategy as unkno
     }
   }
 
-  /** Provider settings shared by sign-in and Single Logout. */
+  /** Provider settings shared by sign-in and Single Logout. The key is always included: logout messages are signed. */
   static buildProviderConfig(
     moduleRef: ModuleRef,
     requestOptions: Omit<SSOSamlRequestOptions, 'phase' | 'loginState'>,
@@ -304,7 +348,7 @@ export class SSOSamlStrategy extends PassportStrategy(MultiSamlStrategy as unkno
       ? SSOSamlStrategy.toPem(config.spSigningCertificate)
       : undefined;
 
-    if (config.signRequest && (!signingPrivateKey || !signingCertificatePem)) {
+    if (signsSamlRequests(config) && (!signingPrivateKey || !signingCertificatePem)) {
       logger.warn(
         'SAML request signing is enabled but signing materials are missing. AuthnRequests will be sent unsigned.',
       );
@@ -316,7 +360,8 @@ export class SSOSamlStrategy extends PassportStrategy(MultiSamlStrategy as unkno
       idpIssuer: config.idpIssuer || undefined,
       callbackUrl: requestOptions.callbackUrl,
       idpCert: SSOSamlStrategy.toPem(config.certificate),
-      audience: config.audience ?? undefined,
+      // node-saml checks against the issuer when no audience is given.
+      audience: config.audience?.trim() ? config.audience : undefined,
       wantAssertionsSigned: config.wantAssertionsSigned,
       wantAuthnResponseSigned: config.wantAuthnResponseSigned,
       forceAuthn: config.forceAuthn,
@@ -340,9 +385,12 @@ export class SSOSamlStrategy extends PassportStrategy(MultiSamlStrategy as unkno
     if (!store) throw new Error('The session store is not available; SAML sign-in cannot be checked');
     const providerId = requestOptions.providerId ?? requestOptions.samlConfiguration.ssoProviderId;
     const requestId = requestOptions.loginState?.requestId;
+    const shared = SSOSamlStrategy.buildProviderConfig(moduleRef, requestOptions, logger);
 
     return {
-      ...SSOSamlStrategy.buildProviderConfig(moduleRef, requestOptions, logger),
+      ...shared,
+      // node-saml signs every request it has a key for.
+      privateKey: signsSamlRequests(requestOptions.samlConfiguration) ? shared.privateKey : undefined,
       // An identity check asks the provider to have the user log in again.
       ...(requestOptions.loginState?.identityCheck ? { forceAuthn: true } : {}),
       validateInResponseTo: ValidateInResponseTo.always,

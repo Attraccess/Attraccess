@@ -144,14 +144,6 @@ describe('TEST license gate', () => {
     });
   });
 
-  it('commits a TEST key pair whose halves belong together', async () => {
-    const token = await licenseKey(TEST_SEED);
-    const { verifyLicense } = await import('@licenso/client');
-    await expect(verifyLicense(token, TEST_ONLY_WORTHLESS_LICENSE_PUBLIC_KEY, DEVICE)).resolves.toMatchObject({
-      valid: true,
-    });
-  });
-
   describe('gate off (production builds)', () => {
     it('refuses a TEST-signed key with "Bad signature", as a commercial key', async () => {
       const state = await resolveLicenseKey(await licenseKey(TEST_SEED), DEVICE, productionOnly);

@@ -32,6 +32,13 @@ describe('MqttDeviceService', () => {
   });
   afterEach(() => rig.stop());
 
+  it('keeps what a device is recognised by when it is saved without it, as the form does', async () => {
+    const picture = { logo: 'zigbee2mqtt' };
+    const { id } = await save({ serverId: BROKER, states: [state({}, 'a/b')], picture });
+    const saved = await save({ serverId: BROKER, states: [state({}, 'a/c')] }, id);
+    expect(saved.definition.picture).toEqual(picture);
+  });
+
   it('answers a device without a kind, without secrets and with the shape of an MQTT device', async () => {
     const device = await save({ serverId: BROKER, states: [state({}, 'a/b')] });
     expect(Object.keys(device).sort()).toEqual(['createdAt', 'definition', 'id', 'name', 'updatedAt']);
@@ -215,6 +222,20 @@ describe('MqttDeviceService', () => {
       const event = { action, actorId: 1, subjectType: subject.type, subjectId: subject.id as number, details };
       expect(projectAdministrationAuditEvent(event as never)).not.toBeNull();
     }
+  });
+
+  it('records who said that a device stays beside another one, and changes nothing else', async () => {
+    const { id } = await save({ serverId: BROKER });
+    const before = await rig.mqttDevices.get(id);
+    const changed = jest.fn();
+    rig.registry.onChange(changed);
+    await rig.mqttDevices.setKeptBeside(id, 'zigbee2mqtt 0x1', ACTOR);
+    expect(rig.recorded.at(-1)).toMatchObject({ action: 'custom_device.updated', actor: ACTOR });
+    expect(await rig.mqttDevices.keptBeside()).toEqual(new Map([[id, 'zigbee2mqtt 0x1']]));
+    expect(await rig.mqttDevices.get(id)).toEqual(before);
+    expect(changed).not.toHaveBeenCalled();
+    const gone = '4b8e5c1e-2a0f-4d0c-9d6e-0f6c6e3f7a11';
+    await expect(rig.mqttDevices.setKeptBeside(gone, 'x', ACTOR)).rejects.toMatchObject({ status: 404 });
   });
 
   it('tells the directory of changes, and answers 404 for a device that is gone', async () => {

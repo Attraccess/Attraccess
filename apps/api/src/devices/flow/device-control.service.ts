@@ -1,6 +1,7 @@
-// The control node: does one action on one or several parts of a device, once. Nothing is ever repeated: not after a
-// timeout, not after a restart. The parts are asked side by side and the worst outcome counts.
-import { customDeviceReasonText } from '@attraccess/application-models';
+// The control node: does one action on one or several parts of a device, once. The run repeats nothing: not after a
+// timeout, not after a restart. What an action sets for good is remembered, and `DeviceRecoveryService` puts it back when
+// the device returns after an interruption. The parts are asked side by side and the worst outcome counts.
+import { deviceReasonText } from '@attraccess/application-models';
 import type {
   DeviceAction,
   DeviceActionOutcome,
@@ -10,6 +11,7 @@ import type {
 } from '@attraccess/plugins-backend-sdk';
 import { Injectable, Logger } from '@nestjs/common';
 import type { FlowFailureKind } from '../../resources/flows/node-executors/node-executor.interface';
+import { DesiredStateLedger, type FlowActionScope } from '../desired-state/desired-state-ledger.service';
 import { DeviceNodeFailure, GONE, NOT_CONFIGURED } from '../errors';
 import { isDone, judgedOutcome, worstOutcome } from '../model/action-outcome';
 import { argumentValues, configuredArguments, InvalidArgumentError } from '../model/arguments';
@@ -43,19 +45,27 @@ export type ControlRun = {
   /** Missing only outside the flow engine. */
   runId: string | undefined;
   compile: (template: string) => string;
+  /** What the run belongs to, for what is remembered of the action. Null for a test run, which leaves no trace. */
+  scope: FlowActionScope | null;
 };
 
-type Call = Pick<DeviceActionRequest, 'origin' | 'correlationId' | 'flow'>;
+type Call = Pick<DeviceActionRequest, 'origin' | 'correlationId' | 'flow'> & {
+  /** Of a flow whose actions are remembered. */
+  scope?: FlowActionScope | null;
+};
 type LookedUp = { description: DeviceDescription } | { outcome: DeviceActionOutcome; reason: string };
 
 @Injectable()
 export class DeviceControlService {
   private readonly logger = new Logger(DeviceControlService.name);
 
-  constructor(private readonly registry: DeviceProviderRegistry) {}
+  constructor(
+    private readonly registry: DeviceProviderRegistry,
+    private readonly ledger: DesiredStateLedger,
+  ) {}
 
   /** Throws a `DeviceNodeFailure` unless every part did it; a missing configuration throws a plain error. */
-  async control(config: Config, { nodeId, runId, compile }: ControlRun): Promise<ControlResult> {
+  async control(config: Config, { nodeId, runId, compile, scope }: ControlRun): Promise<ControlResult> {
     const [device, action, parts, label] = [
       deviceRefOf(config),
       actionKeyOf(config),
@@ -67,10 +77,11 @@ export class DeviceControlService {
     const result = await this.execute(device, parts, action, configuredArguments(config, compile), {
       origin: 'flow',
       correlationId: flowCorrelationId(run),
-      flow: { runId: run, nodeId },
+      flow: { runId: run, nodeId, ...(scope?.attemptId ? { sessionChangeId: scope.attemptId } : {}) },
+      scope,
     });
     if (isDone(result.outcome)) return result;
-    const reason = customDeviceReasonText(result.reason)?.en ?? result.reason;
+    const reason = deviceReasonText(result.reason, 'en');
     // Nobody knows the name of a device that is gone; its ID tells people nothing.
     const isNamed = result.deviceName !== device.deviceId;
     const why = reason ? `: ${reason}` : '.';
@@ -97,6 +108,10 @@ export class DeviceControlService {
           : { part, ...found, data: null },
       ),
     );
+    if (!('description' in found) && call.scope) {
+      if (found.outcome === 'unreachable') await this.ledger.unresolved(device, parts, action, given, call.scope);
+      else for (const part of parts) await this.ledger.unfit(device, part, action, given, call.scope);
+    }
     const outcome = worstOutcome(results.map((result) => result.outcome));
     const worst = results.find((result) => result.outcome === outcome) as PartResult;
     const name = 'description' in found ? found.description.name : null;
@@ -105,6 +120,7 @@ export class DeviceControlService {
       action,
       outcome,
       reason: worst.reason,
+      ...(worst.reasonText ? { reasonText: worst.reasonText } : {}),
       data: worst.data,
       ...(results.length > 1 ? { parts: results } : {}),
     };
@@ -134,7 +150,11 @@ export class DeviceControlService {
     given: Readonly<Record<string, unknown>>,
     call: Call,
   ): Promise<Omit<PartResult, 'part'>> {
-    const refused = (reason: string) => ({ outcome: 'refused' as const, reason, data: null });
+    const refused = async (reason: string) => {
+      // Nothing is sent, but what flows set before must not count for ever.
+      if (call.scope) await this.ledger.unfit(device, partKey, actionKey, given, call.scope);
+      return { outcome: 'refused' as const, reason, data: null };
+    };
     const part = partOf(description, partKey);
     if (!part) return refused(GONE.part);
     const action = part.actions.find(({ key }) => key === actionKey);
@@ -146,7 +166,7 @@ export class DeviceControlService {
       if (error instanceof InvalidArgumentError) return refused(error.message);
       throw error;
     }
-    return this.send(device, action, {
+    const request: DeviceActionRequest = {
       deviceId: device.deviceId,
       part: partKey,
       action: actionKey,
@@ -156,7 +176,10 @@ export class DeviceControlService {
       executionId: crypto.randomUUID(),
       correlationId: call.correlationId,
       flow: call.flow,
-    });
+    };
+    const send = () => this.send(device, action, request);
+    if (call.origin !== 'flow') return send();
+    return this.ledger.inTurn(device, part, action, values, call.scope ?? null, send);
   }
 
   private async send(
@@ -173,6 +196,7 @@ export class DeviceControlService {
       return {
         outcome: judgedOutcome(action, answer.outcome),
         reason: answer.reason ?? null,
+        ...(answer.reasonText ? { reasonText: answer.reasonText } : {}),
         data: answer.data ?? null,
       };
     } catch (error) {

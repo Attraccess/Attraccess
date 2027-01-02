@@ -22,6 +22,11 @@ import { TooManyAuthAttemptsException } from '../../users-and-auth/rate-limiting
 import { ProjectAccessService } from '../project-access.service';
 import type { ProjectInvitationStore, ProjectStore } from '../project.port';
 import type { AuthenticationMethod } from '@attraccess/application-models';
+import { createTranslator } from '../../i18n/translate';
+import * as en from './project-invitation-notification.en.json';
+import * as de from './project-invitation-notification.de.json';
+
+const t = createTranslator({ en, de });
 
 // The mail and notification services still take the ORM shapes; their migration is tracked outside this area.
 type MailUser = Parameters<EmailService['sendProjectInvitationEmail']>[0];
@@ -173,9 +178,15 @@ export class ProjectInvitations {
       category: NotificationCategory.PROJECT_INVITATIONS,
       recipients: [invitedUser as unknown as MailUser],
       actorId: invitation.inviterId,
-      title: `You have been invited to ${project.name}`,
-      body: `${invitation.inviter ? formatUserDisplayName(invitation.inviter) : 'A project owner'} invited you to join ${project.name}.`,
-      url: `/projects?invitation=${invitation.id}`,
+      title: (recipient) => t(recipient.locale, 'title', { project: project.name }),
+      body: (recipient) =>
+        t(recipient.locale, 'body', {
+          inviter: invitation.inviter
+            ? formatUserDisplayName(invitation.inviter)
+            : t(recipient.locale, 'fallbackInviter'),
+          project: project.name,
+        }),
+      url: `/projects?invitationId=${invitation.id}`,
       sendEmail: (recipient) =>
         this.emailService.sendProjectInvitationEmail(
           recipient,

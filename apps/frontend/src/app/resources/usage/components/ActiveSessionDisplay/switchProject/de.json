@@ -46,13 +46,13 @@
       "title": "Projekt nicht gewechselt",
       "description": "Das Projekt wurde nicht gewechselt. Technische Details: {{error}}"
     },
-    "PROJECT_SWITCH_DEVICE_FAILED": {
+    "DEVICE_ACTION_FAILED": {
       "title": "Projekt nicht gewechselt",
       "description": "Das Projekt wurde nicht gewechselt, weil ein verbundenes Gerät die Änderung nicht angenommen hat. Ihre Sitzung läuft unter dem bisherigen Projekt weiter. Technische Details: {{error}}"
     },
     "PROJECT_SWITCH_UNCONFIRMED": {
       "title": "Projektwechsel nicht bestätigt",
-      "description": "Der Server hat nicht geantwortet, daher ist unklar, ob das Projekt gewechselt wurde. Prüfen Sie das bei Ihrer Sitzung angezeigte Projekt, bevor Sie es erneut versuchen. Technische Details: {{error}}"
+      "description": "Der Server hat nicht geantwortet, daher ist unklar, ob das Projekt gewechselt wurde. Prüfen Sie das bei Ihrer Sitzung angezeigte Projekt, bevor Sie es erneut versuchen."
     },
     "FLOW_EXECUTION_ERROR": {
       "title": "Projekt nicht gewechselt",
@@ -124,6 +124,13 @@
       },
       "splitUnassigned": {
         "project": "Die bisherige Nutzung bleibt ohne Projekt und wird jetzt abgerechnet; die Sitzung läuft unter {{target}} weiter."
+      },
+      "splitUnbilled": {
+        "project": "Die bisherige Nutzung bleibt bei {{project}}; die Sitzung läuft unter {{target}} weiter.",
+        "noProject": "Die bisherige Nutzung bleibt bei {{project}}; die Sitzung läuft ohne Projekt weiter."
+      },
+      "splitUnassignedUnbilled": {
+        "project": "Die bisherige Nutzung bleibt ohne Projekt; die Sitzung läuft unter {{target}} weiter."
       }
     },
     "newProject": "dem neuen Projekt",

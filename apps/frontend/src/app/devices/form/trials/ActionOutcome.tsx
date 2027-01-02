@@ -1,7 +1,7 @@
 import type { CustomDeviceActionTestDto } from '@attraccess/react-query-client';
 import { StatusAlert } from '@attraccess/plugins-frontend-ui';
 import { ACTION_OUTCOME_STATUS } from '../../shared/actionOutcomeStatus';
-import { deviceReasonText } from '../../shared/deviceReasonText';
+import { deviceReasonText } from '@attraccess/application-models';
 import { useFormTranslations } from '../useFormTranslations';
 import { RawText } from './RawText';
 

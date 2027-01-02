@@ -62,6 +62,11 @@ bool durationStartPending = false;
 uint32_t extendUsageId = 0;
 #endif
 
+// The stop in progress ends the session although a device does not confirm it, also on its resend after the end forms.
+#if defined(HAS_LVGL_DISPLAY)
+bool pendingActionForce = false;
+#endif
+
 // "Is the machine OK?" and "Report a problem" (application_maintenance.cpp).
 #if defined(HAS_LVGL_DISPLAY)
 // The reason of the maintenance request the stop in progress carries, also on its resend after the end forms; empty:

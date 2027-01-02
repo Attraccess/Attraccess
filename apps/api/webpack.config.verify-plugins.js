@@ -20,6 +20,8 @@ module.exports = {
       compiler: 'tsc',
       main: './src/main.verify-packed-plugins.ts',
       tsConfig: './tsconfig.app.json',
+      // `api:build` type-checks this tsconfig; a second check here only costs CPU and memory.
+      typeCheckOptions: false,
       optimization: false,
       outputHashing: 'none',
       generatePackageJson: false,

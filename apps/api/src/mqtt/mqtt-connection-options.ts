@@ -18,7 +18,10 @@ export type MqttConnectionTarget = Pick<
 export function buildMqttConnectionSettings(
   server: MqttConnectionTarget,
   password: string | null,
-  overrides: Pick<mqtt.IClientOptions, 'clientId' | 'clean' | 'reconnectPeriod' | 'resubscribe'>,
+  overrides: Pick<
+    mqtt.IClientOptions,
+    'clientId' | 'clean' | 'reconnectPeriod' | 'reconnectOnConnackError' | 'resubscribe'
+  >,
 ): MqttConnectionSettings {
   const url = `${server.useTls ? 'mqtts' : 'mqtt'}://${server.host}:${server.port}`;
   const options: mqtt.IClientOptions = { ...overrides };

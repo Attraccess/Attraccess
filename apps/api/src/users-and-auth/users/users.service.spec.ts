@@ -1,3 +1,5 @@
+import { registerPersistenceErrorClassifier } from '../../database/persistence-errors';
+import { postgresErrorClassifier } from '../../database/postgres/postgres-errors';
 import { AuthenticatedUser } from '@attraccess/plugins-backend-sdk';
 jest.mock('crypto', () => {
   const actual = jest.requireActual('crypto');
@@ -10,6 +12,7 @@ import { ForbiddenException, BadRequestException } from '@nestjs/common';
 import { LicenseRefusalCode } from '@attraccess/application-models';
 import { LicenseRefusedException } from '../../license/license-refused.exception';
 import { UserNotFoundException } from './../../exceptions/user.notFound.exception';
+import { UserIdentityTakenError } from './user-store.port';
 import { SSOUsernameChangeForbiddenException } from './errors/ssoUsernameChangeForbidden.exception';
 import { SSONameChangeForbiddenException } from './errors/ssoNameChangeForbidden.exception';
 import { UserHasActiveUsageSessionsException } from './accounts/user-accounts';
@@ -18,10 +21,6 @@ import { fakeTransactionScope } from '../../database/fake-transaction-scope.test
 
 describe('UsersService', () => {
   const fixture = registerUsersServiceFixture();
-
-  it('should be defined', () => {
-    expect(fixture.service).toBeDefined();
-  });
 
   describe('findOne', () => {
     it('should validate options using Zod', async () => {
@@ -52,9 +51,9 @@ describe('UsersService', () => {
 
   describe('rollbackFailedRegistration', () => {
     it('hard-deletes the unregistered user without updating user metrics', async () => {
-      const [user] = fixture.store.seed({ username: 'fresh' });
+      const [user] = fixture.store.seed({ username: 'fresh', isEmailVerified: false });
 
-      await fixture.service.rollbackFailedRegistration(user.id);
+      await fixture.service.rollbackFailedRegistration(user);
 
       expect(fixture.store.users).toHaveLength(0);
       expect(fixture.mockMetricsService.usersTotal.dec).not.toHaveBeenCalled();
@@ -130,18 +129,20 @@ describe('UsersService', () => {
     ])('blocks creation with a 403 %s refusal when the license refuses another user', async (code, details) => {
       const { LicenseError } = jest.requireActual('../../license/license.service');
       fixture.licenseService.verifyLicense.mockRejectedValue(new LicenseError('limit reached', code, details));
+      fixture.store.seed({ username: 'admin', email: 'admin@example.com' });
 
       const thrown = await fixture.service
         .createOne({ username: 'test', email: 'test@example.com', externalIdentifier: null })
         .catch((error: unknown) => error);
       expect(thrown).toBeInstanceOf(LicenseRefusedException);
       expect((thrown as LicenseRefusedException).getResponse()).toMatchObject({ code, message: code, ...details });
-      expect(fixture.store.users).toHaveLength(0);
+      expect(fixture.store.users).toHaveLength(1);
     });
 
     it('passes errors of the license check that are not refusals through unchanged', async () => {
       const failure = new Error('database down');
       fixture.licenseService.verifyLicense.mockRejectedValue(failure);
+      fixture.store.seed({ username: 'admin', email: 'admin@example.com' });
 
       await expect(
         fixture.service.createOne({ username: 'test', email: 'test@example.com', externalIdentifier: null }),
@@ -319,6 +320,28 @@ describe('UsersService', () => {
       await expect(fixture.service.changeUsername(me.id, 'newuser', me)).resolves.toMatchObject({
         username: 'newuser',
       });
+    });
+
+    it('refuses a username another account holds', async () => {
+      const [target] = fixture.store.seed({ id: 20, username: 'target' }, { id: 21, username: 'taken' });
+      const admin = { id: 1, effectivePermissions: new Set(['users.update']) };
+
+      await expect(fixture.service.changeUsername(target.id, 'taken', admin)).rejects.toThrow(
+        'Username already exists',
+      );
+      await expect(fixture.accounts.findOne({ id: 20 })).resolves.toMatchObject({ username: 'target' });
+      expect(fixture.emailService.sendUsernameChangedEmail).not.toHaveBeenCalled();
+    });
+
+    it('refuses a username another account took between the check and the write', async () => {
+      const [target] = fixture.store.seed({ id: 20, username: 'target' });
+      const admin = { id: 1, effectivePermissions: new Set(['users.update']) };
+      jest.spyOn(fixture.store, 'updateUser').mockRejectedValue(new UserIdentityTakenError('username'));
+
+      await expect(fixture.service.changeUsername(target.id, 'taken', admin)).rejects.toThrow(
+        'Username already exists',
+      );
+      expect(fixture.emailService.sendUsernameChangedEmail).not.toHaveBeenCalled();
     });
 
     it('should validate new username format', async () => {
@@ -506,7 +529,7 @@ describe('UsersService', () => {
         },
       );
 
-      await expect(fixture.service.confirmSelfDeletion('deleted@example.com', 'tok')).resolves.toBeUndefined();
+      await expect(fixture.service.confirmSelfDeletion('deleted@example.com', 'tok')).resolves.toBeNull();
 
       expect(fixture.store.users.find((user) => user.id === 2)?.deletedAt).toBeNull();
     });
@@ -539,15 +562,21 @@ describe('UsersService', () => {
       );
     });
 
-    it('accepts a confirmation created before tokens were stored as hashes', async () => {
+    it('accepts only the token itself', async () => {
       fixture.store.seed({
         email: 'a@example.com',
-        deleteAccountToken: 'tok',
+        deleteAccountToken: 'hashed:tok',
         deleteAccountTokenExpiresAt: futureDate,
       });
 
-      await fixture.service.confirmSelfDeletion('a@example.com', 'tok');
+      await expect(fixture.service.confirmSelfDeletion('a@example.com', 'hashed:tok')).rejects.toThrow(
+        'DeleteAccountTokenInvalidException',
+      );
+      expect(fixture.store.users[0].deletedAt).toBeNull();
 
+      const deletedId = await fixture.service.confirmSelfDeletion('a@example.com', 'tok');
+
+      expect(deletedId).toBe(fixture.store.users[0].id);
       expect(fixture.store.users[0].deletedAt).toBeInstanceOf(Date);
     });
 
@@ -593,25 +622,39 @@ describe('UsersService', () => {
       await expect(fixture.service.deleteOne(user.id)).rejects.toThrow(UserHasActiveUsageSessionsException);
     });
 
+    it('repeats a deletion that collided with another change of the account', async () => {
+      registerPersistenceErrorClassifier(postgresErrorClassifier);
+      const [user] = fixture.store.seed({});
+      const anonymize = jest.spyOn(fixture.store, 'anonymizeUser');
+      anonymize.mockRejectedValueOnce(Object.assign(new Error('deadlock detected'), { code: '40P01' }));
+
+      await fixture.service.deleteOne(user.id);
+
+      expect(anonymize).toHaveBeenCalledTimes(2);
+      expect(fixture.store.users[0].deletedAt).not.toBeNull();
+      expect(fixture.mockMetricsService.usersTotal.dec).toHaveBeenCalledTimes(1);
+    });
+
     it('reports an unknown user and treats a deleted one as done', async () => {
       await expect(fixture.service.deleteOne(77)).rejects.toThrow(UserNotFoundException);
       fixture.store.seed({ id: 5, deletedAt: new Date() });
       await expect(fixture.service.deleteOne(5)).resolves.toBeUndefined();
     });
 
-    it('deleteMany anonymizes every user in one unit of work, checking each for last administrator', async () => {
-      const users = fixture.store.seed({}, {});
+    it("deletes many inside the caller's transaction, keeps users in a session and leaves counting to the caller", async () => {
+      const users = fixture.store.seed({}, {}, {});
+      fixture.store.activeUsageUserIds.add(users[1].id);
 
-      await fixture.service.deleteMany(users.map((user) => user.id));
+      const deleted = await fixture.service.deleteManyWithin(
+        users.map((user) => user.id),
+        {} as never,
+      );
 
-      expect(fixture.uow.events).toEqual(['begin', 'commit']);
-      expect(fixture.store.users.every((user) => user.deletedAt)).toBe(true);
-      expect(fixture.mockRbacService.isLastAdministrator).toHaveBeenCalledTimes(2);
-    });
-
-    it('deleteMany does nothing for an empty list', async () => {
-      await fixture.service.deleteMany([]);
+      expect(deleted.map((user) => user.id)).toEqual([users[0].id, users[2].id]);
+      expect(fixture.store.users.map((user) => !!user.deletedAt)).toEqual([true, false, true]);
+      expect(fixture.store.users[0].username).not.toBe(fixture.store.users[2].username);
       expect(fixture.uow.events).toEqual([]);
+      expect(fixture.mockMetricsService.usersTotal.dec).not.toHaveBeenCalled();
     });
   });
 
@@ -721,8 +764,8 @@ describe('UsersService', () => {
       expect(released).toMatchObject({ id: 1, username: 'setup' });
       expect(fixture.store.users[0].username).toMatch(/^first-time-setup-1-/);
 
-      const [replacement] = fixture.store.seed({ id: 2, username: 'new' });
-      await fixture.service.rollbackFirstTimeSetupAdminReplacement(replacement.id, setup);
+      const [replacement] = fixture.store.seed({ id: 2, username: 'new', isEmailVerified: false });
+      await fixture.service.rollbackFirstTimeSetupAdminReplacement(replacement, setup);
 
       expect(fixture.store.users).toHaveLength(1);
       expect(fixture.store.users[0]).toMatchObject({ username: 'setup', email: 'setup@example.com' });

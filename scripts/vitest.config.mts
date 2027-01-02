@@ -3,11 +3,13 @@ import { fileURLToPath } from 'node:url';
 
 export default defineConfig({
   resolve: {
-    alias: {
-      '@attraccess/plugins-frontend-sdk': fileURLToPath(
-        new URL('../libs/plugins-frontend-sdk/src/index.ts', import.meta.url),
-      ),
-    },
+    // The workspace libraries exist only as path aliases (no node_modules entry).
+    alias: [
+      {
+        find: /^@attraccess\/([^/]+)$/,
+        replacement: fileURLToPath(new URL('../libs/$1/src/index.ts', import.meta.url)),
+      },
+    ],
   },
   test: {
     environment: 'node',

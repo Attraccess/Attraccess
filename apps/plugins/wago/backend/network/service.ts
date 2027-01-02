@@ -5,14 +5,7 @@ import {
   type PluginTransactionScope,
 } from '@attraccess/plugins-backend-sdk';
 
-import {
-  BadRequestException,
-  ConflictException,
-  Inject,
-  Injectable,
-  OnModuleDestroy,
-  NotFoundException,
-} from '@nestjs/common';
+import { BadRequestException, ConflictException, Inject, Injectable, OnModuleDestroy } from '@nestjs/common';
 
 import { randomBytes, createHash, randomUUID } from 'node:crypto';
 
@@ -48,7 +41,7 @@ import { EVIDENCE_MS } from './model';
 
 import { openWagoStorage, type WagoStorage } from '../storage';
 
-import { assertCommissioningBroker } from '../commissioning/delivery/preflight';
+import { assertCommissioningBroker } from './broker-check';
 
 import { networkStatus } from './status';
 

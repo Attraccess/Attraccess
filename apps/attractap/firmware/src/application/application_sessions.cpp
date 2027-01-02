@@ -28,6 +28,7 @@ void Application::hideReaderActionProgress() {
   Display::resourceListScreen.hideActionProgress();
   Display::sessionsElsewhereScreen.hideActionProgress();
   Display::otherSessionsScreen.hideActionProgress();
+  Display::sessionEndFailureScreen.hideProgress();
 }
 
 void Application::setupSessionPages() {
@@ -227,7 +228,7 @@ bool Application::reportSessionPageFailure(const std::string &errorCode, bool st
 // ---- Ending sessions ---------------------------------------------------------------------------------------------
 
 // `usageId` names the session in every case; 0 only when the list did not know the own one.
-void Application::sendStop(uint32_t resourceId, uint32_t usageId) {
+void Application::sendStop(uint32_t resourceId, uint32_t usageId, bool force) {
   this->pendingUiAction = "STOP_RESOURCE_USAGE_SESSION";
   this->pendingUiResourceId = resourceId;
   this->pendingUiStartedAt = millis();
@@ -238,9 +239,10 @@ void Application::sendStop(uint32_t resourceId, uint32_t usageId) {
   this->pendingActionProjectId = 0;
   this->pendingActionIsTakeover = false;
   this->pendingActionUsageId = usageId;
+  this->pendingActionForce = force;
   this->hasPendingFormRequest = false;
   this->formFlowSubmitted = false;
-  this->api.stopResourceUsageSession(resourceId, usageId, this->pendingActionMaintenanceReason.c_str());
+  this->api.stopResourceUsageSession(resourceId, usageId, this->pendingActionMaintenanceReason.c_str(), force);
 }
 
 // The machine is out of sight and may lose its power at once, so this always asks.

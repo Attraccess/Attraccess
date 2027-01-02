@@ -1,6 +1,6 @@
-import { closeSync } from 'fs';
 import type { AttractapCrashReportHandler } from './handlers/crash-report/crash-report.handler';
 import type { AttractapUiHandler } from './handlers/ui/ui.handler';
+import { closeOtaFile } from './ota-file';
 import type { AuthenticatedWebSocket } from './websocket.types';
 
 /**
@@ -17,14 +17,7 @@ export function cleanupSocketState(
 ): void {
   if (socket.state) handlers.uiHandler.cleanup(socket);
 
-  // Clean up OTA file descriptor if present
-  if (socket.state?.ota?.fd) {
-    try {
-      closeSync(socket.state.ota.fd);
-    } catch {
-      // nothing to do
-    }
-  }
+  closeOtaFile(socket);
 
   // The reader restarts a partial coredump upload after it reconnects.
   handlers.crashReportHandler.discardCoredumpUpload(socket.id);

@@ -18,7 +18,8 @@ import type { ResourceUsageService } from '../sessions/resource-usage.service';
 import { forkUsageInstance, usageInternals } from '../sessions/fixtures/compose.test-fixture';
 import { FakeValkey } from '../sessions/fake-valkey.test-fixture';
 import { ValkeySessionChangeCoordination } from '../sessions/session-change-coordination';
-import { queueOf, until, watchSwitchHoldUps } from '../sessions/fixtures/switch-signals.test-fixture';
+import { until } from '../../../test-utils/lock-waits.test-fixture';
+import { queueOf, watchSwitchHoldUps } from '../sessions/fixtures/switch-signals.test-fixture';
 
 jest.setTimeout(60_000);
 
@@ -262,25 +263,6 @@ describe('Ends asked by other flow runs while a project switch is pending', () =
 
     release();
     await holding;
-  });
-
-  it('leaves a person’s own stop refused while the switch runs', async () => {
-    const own = await arrange(1);
-    const parked = parkSwitchFlow();
-    const switching = scope.usage.switchSessionProject(1, scope.users[0], {
-      mode: ProjectChangeMode.SPLIT,
-      projectId: 2,
-      usageId: own.id,
-    });
-    await parked.entered;
-
-    await expect(scope.usage.endSession(1, scope.users[0], {})).rejects.toThrow(
-      'A usage lifecycle operation is already in progress',
-    );
-
-    parked.release();
-    await switching;
-    expect(await openUserIds()).toEqual([1]);
   });
 
   /** A flow that waited (say a time limit set up at the start) names a part that was switched away since. */

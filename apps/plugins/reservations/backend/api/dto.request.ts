@@ -10,6 +10,7 @@ import {
   MaxLength,
   Max,
   Min,
+  ValidateIf,
 } from 'class-validator';
 import { INTEGER_RANGES, WHO_CAN_BOOK, WhoCanBook } from '../settings/settings.model';
 import { BOOKABLE_HOURS_SCHEMA } from './dto.response';
@@ -231,7 +232,8 @@ export class UpdateResourceSettingsBody {
     description:
       'Required when disabling a resource that has future bookings: true cancels them (reason "reservations disabled", holders are notified), false keeps them. Omitting it answers 409 FUTURE_BOOKINGS_EXIST.',
   })
-  @IsOptional()
+  // Not @IsOptional(): null would pass for an answer and skip the 409.
+  @ValidateIf((_, value) => value !== undefined)
   @IsBoolean()
   cancelFutureBookings?: boolean;
 }

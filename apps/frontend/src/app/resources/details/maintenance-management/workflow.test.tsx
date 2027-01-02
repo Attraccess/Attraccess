@@ -181,7 +181,8 @@ it.each([false, true])('creates a maintenance period with optional end time (%s)
   fireEvent.change(screen.getByRole('textbox'), { target: { value: 'Replace filter' } });
   if (withEnd) fireEvent.click(screen.getByRole('switch', { name: 'Expected end known?' }));
   fireEvent.click(screen.getByRole('button', { name: 'Save' }));
-  expect(state.create).toHaveBeenCalledWith({
+  const [variables, callbacks] = state.create.mock.calls[0];
+  expect(variables).toEqual({
     path: { resourceId: 7 },
     body: {
       startTime: '2026-09-01T10:00:00.000Z',
@@ -189,7 +190,10 @@ it.each([false, true])('creates a maintenance period with optional end time (%s)
       reason: 'Replace filter',
     },
   });
-  act(() => state.callbacks.create.onSuccess());
+  act(() => {
+    state.callbacks.create.onSuccess();
+    callbacks.onSuccess();
+  });
   expect(state.invalidate).toHaveBeenCalledWith({ queryKey: ['maintenances'] });
   await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
 });

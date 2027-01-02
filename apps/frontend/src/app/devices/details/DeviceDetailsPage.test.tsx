@@ -12,17 +12,25 @@ const state = vi.hoisted(() => ({
   uis: [] as object[],
   remove: vi.fn(),
   read: vi.fn(),
+  toastError: vi.fn(),
 }));
 vi.mock('@attraccess/react-query-client', async (original) => ({
   ...(await original<typeof import('@attraccess/react-query-client')>()),
   useDevicesGetOne: () => state.one,
   useDevicesGetFlows: () => ({ data: { flows: [] } }),
+  useDevicesGetReplacement: () => ({ data: undefined }),
+  useDevicesApplyReplacement: () => ({ mutate: vi.fn(), isPending: false }),
   useDevicesReadState: () => ({ mutateAsync: state.read }),
   useDevicesRunAction: () => ({ mutateAsync: vi.fn() }),
   useDevicesRename: () => ({ mutateAsync: vi.fn(), isPending: false }),
-  useDevicesDeleteOne: (_key: unknown, options: { onSuccess: () => void }) => ({
+  useDevicesDeleteOne: (_key: unknown, options: { onSuccess: () => void; onError: (error: unknown) => void }) => ({
     mutateAsync: async (variables: object) => {
-      await state.remove(variables);
+      try {
+        await state.remove(variables);
+      } catch (error) {
+        options.onError(error);
+        throw error;
+      }
       options.onSuccess();
     },
   }),
@@ -31,7 +39,7 @@ vi.mock('../../../utils/live-updates', () => ({ useLiveUpdates: () => undefined 
 vi.mock('../ui/useDeviceUis', () => ({ useDeviceUis: () => state.uis }));
 vi.mock('../../../hooks/useAuth', () => ({ useAuth: () => ({ hasPermission: () => true }) }));
 vi.mock('../../../components/toastProvider', () => ({
-  useToastMessage: () => ({ success: vi.fn(), error: vi.fn() }),
+  useToastMessage: () => ({ success: vi.fn(), error: state.toastError }),
 }));
 
 const text = (en: string) => ({ en, de: en });
@@ -77,6 +85,7 @@ const plug = {
   id: 'd-1',
   name: 'Plug',
   health: { state: 'reachable', reason: null, since: null },
+  picture: { provider: 'mqtt', product: null, logo: null, pending: false, images: [] },
   removable: true,
   renamable: true,
   attention: [],
@@ -120,6 +129,15 @@ function show(path: string) {
   render(page(path));
 }
 const tabs = () => screen.getAllByRole('tab').map((tab) => tab.textContent);
+
+it('shows an own picture in the header and on the Picture card, which offers to remove it', async () => {
+  const images = [{ source: 'upload', url: '/cdn/own.webp' }];
+  state.one = loaded({ ...lamp, picture: { ...plug.picture, images } });
+  show('/devices/shelly/s-1/settings');
+  expect(await screen.findByText('Your picture')).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'Remove picture' })).toBeInTheDocument();
+  expect(document.querySelectorAll('img[src$="/cdn/own.webp"]')).toHaveLength(2);
+});
 
 beforeEach(() => {
   state.uis = [];
@@ -190,6 +208,7 @@ it('hides Settings and the plugin tabs of a device that is missing, and shows no
 
 it('names the device with its icon and provider, and offers Delete only when it can be removed', async () => {
   state.one = loaded(plug);
+  state.uis = [{ ui: { provider: 'mqtt', deleteNotice: 'It also leaves its network.' } }];
   show('/devices/mqtt/d-1');
   const header = screen.getByRole('heading', { level: 1, name: 'Plug' }).closest('header') ?? document.body;
   expect(header.querySelector('svg')).not.toBeNull();
@@ -198,6 +217,7 @@ it('names the device with its icon and provider, and offers Delete only when it 
   await userEvent.click(screen.getByRole('button', { name: 'More actions' }));
   await userEvent.click(await screen.findByRole('menuitem', { name: 'Delete' }));
   const dialog = await screen.findByRole('alertdialog', { name: 'Delete Plug?' });
+  expect(dialog).toHaveTextContent('It also leaves its network.');
   await userEvent.click(within(dialog).getByRole('button', { name: 'Delete device' }));
   await waitFor(() => expect(state.remove).toHaveBeenCalledWith({ path: { provider: 'mqtt', deviceId: 'd-1' } }));
   await waitFor(() => expect(screen.getByTestId('location')).toHaveTextContent(/^\/devices$/));
@@ -206,6 +226,27 @@ it('names the device with its icon and provider, and offers Delete only when it 
   show('/devices/shelly/s-1');
   expect(screen.getByText('Shelly')).toBeInTheDocument();
   expect(screen.queryByRole('button', { name: 'More actions' })).toBeNull();
+});
+
+it.each([
+  [403, { message: 'Insufficient permissions' }, 'You do not have the permission to delete this device.'],
+  // The answer brings its text in both languages.
+  [404, { message: 'Not for users', text: { en: 'There is no such device.' } }, 'There is no such device.'],
+])('says in the language of the user why the device was not deleted (%s), and stays', async (status, body, reason) => {
+  state.remove.mockRejectedValueOnce(Object.assign(new Error('Refused'), { status, body }));
+  state.one = loaded(plug);
+  show('/devices/mqtt/d-1');
+  await userEvent.click(screen.getByRole('button', { name: 'More actions' }));
+  await userEvent.click(await screen.findByRole('menuitem', { name: 'Delete' }));
+  const dialog = await screen.findByRole('alertdialog', { name: 'Delete Plug?' });
+  await userEvent.click(within(dialog).getByRole('button', { name: 'Delete device' }));
+  await waitFor(() =>
+    expect(state.toastError).toHaveBeenCalledWith({
+      title: 'The device could not be deleted',
+      description: reason,
+    }),
+  );
+  expect(screen.getByTestId('location')).toHaveTextContent('/devices/mqtt/d-1');
 });
 
 it('shows everything a device offers, and the flows with their nodes', () => {

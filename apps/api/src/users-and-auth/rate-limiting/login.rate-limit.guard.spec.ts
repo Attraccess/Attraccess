@@ -1,3 +1,4 @@
+import { ClusterService } from '../../cluster/cluster.service';
 import { LoginRateLimitGuard, resolveIp } from './login.rate-limit.guard';
 import { Request, Response } from 'express';
 import { ExecutionContext, UnauthorizedException } from '@nestjs/common';
@@ -21,6 +22,7 @@ describe('concurrent account login attempts', () => {
           backoffMultiplier: 2,
         }),
       } as SettingsService,
+      ClusterService.local(),
     );
     await bruteForce.recordFailure('login', 'seed-ip', user.id);
     await bruteForce.recordFailure('login', 'seed-ip', user.id);
@@ -109,10 +111,6 @@ describe('resolveIp', () => {
       socket: { remoteAddress: '198.51.100.7' } as Request['socket'],
       ...overrides,
     }) as Request;
-
-  it('returns request.ip, which Express derives via the "trust proxy" setting', () => {
-    expect(resolveIp(createRequest({ ip: '203.0.113.42' }))).toBe('203.0.113.42');
-  });
 
   it('does NOT trust client-supplied forwarding headers itself (defers entirely to Express)', () => {
     const req = createRequest({

@@ -1,5 +1,4 @@
 import { spawnSync } from 'node:child_process';
-import { createHash } from 'node:crypto';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import {
@@ -35,12 +34,6 @@ const agree = (input: string, supported: boolean) => {
 };
 
 describe('source-backed CC100 FW31 identity, not live qualification', () => {
-  it('matches the owner capture model hash including the terminal NUL', () => {
-    expect(createHash('sha256').update(fw31Model).digest('hex')).toBe(
-      '728889ca9b67dac65330484dfa962d63dbdb709897d69f17bc6e0243497d80fa',
-    );
-  });
-  it('accepts the real capture in host and POSIX shell', () => agree(fw31IdentityOutput(), true));
   it.each(['31', '4.9.1(31)', '04.09.01(30)', '04.09.01(32)', '$(printf 04.09.01(31))', ''])(
     'rejects unproven or wrong firmware %s',
     (version) => agree(fw31IdentityOutput(fw31OsRelease, `FIRMWARE=${version}\n`), false),

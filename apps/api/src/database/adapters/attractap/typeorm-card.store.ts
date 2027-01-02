@@ -9,22 +9,28 @@ import type {
   NewAttractapNfcCardPendingChange,
 } from '@attraccess/application-models';
 import { EntityManager, Repository } from 'typeorm';
-import { type AttractapCardStore, CardAlreadyEnrolledError } from '../../../attractap/card-store.port';
+import {
+  type AttractapCardStore,
+  CardAlreadyEnrolledError,
+  CardOwnerDeletedError,
+} from '../../../attractap/card-store.port';
 import { uniqueViolationConstraint } from '../../persistence-errors';
 import { toCardOwner, toNfcCard, toPendingChange } from './attractap-mappers';
 
 /**
  * Activating a card deactivates the owner's other cards first. The owner's row is locked (FOR NO KEY UPDATE) for the
  * rest of the transaction, so two overlapping activations take turns and never leave two active cards. The no-key
- * variant leaves the FOR KEY SHARE locks of inserts referencing the user (sessions, bills) unblocked.
+ * variant leaves the FOR KEY SHARE locks of inserts referencing the user (sessions, bills) unblocked. False when the
+ * owner is deleted: a deletion locks the same row, so it either sees the new card or is seen here.
  */
-async function lockCardOwner(manager: EntityManager, userId: number): Promise<void> {
-  await manager
+async function lockCardOwner(manager: EntityManager, userId: number): Promise<boolean> {
+  const owner = await manager
     .createQueryBuilder(User, 'user')
     .select('user.id')
     .where('user.id = :userId', { userId })
     .setLock('for_no_key_update')
     .getOne();
+  return owner !== null;
 }
 
 /** The unique index on `lower(uid)` (migration NfcCardUniqueUid1796500000100): one card record per UID. */
@@ -71,8 +77,8 @@ export class TypeOrmAttractapCardStore implements AttractapCardStore {
     let saved: NFCCard;
     try {
       saved = await this.cards.manager.transaction(async (manager) => {
+        if (!(await lockCardOwner(manager, owner.id))) throw new CardOwnerDeletedError();
         if (activate) {
-          await lockCardOwner(manager, owner.id);
           await manager.update(NFCCard, { user: { id: owner.id } }, { isActive: false });
         }
         return await manager.save(NFCCard, { ...card, user: { id: owner.id }, isActive: activate });
@@ -91,10 +97,13 @@ export class TypeOrmAttractapCardStore implements AttractapCardStore {
     const saved = await this.cards.manager.transaction(async (manager) => {
       const owner = await manager.findOne(NFCCard, { where: { id }, relations: { user: true } });
       if (!owner) throw new Error(`Card with ID ${id} not found`);
+      // A soft-deleted owner is not joined.
+      if (!owner.user) throw new CardOwnerDeletedError();
       await lockCardOwner(manager, owner.user.id);
       // Read again under the lock: a card the owner changed meanwhile is saved as it is now.
       const card = await manager.findOne(NFCCard, { where: { id }, relations: { user: true } });
       if (!card) throw new Error(`Card with ID ${id} not found`);
+      if (!card.user) throw new CardOwnerDeletedError();
       await manager
         .createQueryBuilder()
         .update(NFCCard)

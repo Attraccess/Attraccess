@@ -7,11 +7,13 @@ import {
   type DeviceDescription,
   type DeviceObservation,
   type DeviceObserver,
+  type DevicePictureRequest,
   type DeviceProvider,
   type DeviceReading,
 } from '@attraccess/plugins-backend-sdk';
 import { Injectable, type OnModuleDestroy, type OnModuleInit } from '@nestjs/common';
 import { GONE } from '../errors';
+import { bundledLogo } from '../pictures/logos';
 import { DeviceProviderRegistry } from '../provider-registry.service';
 import { MqttDeviceActionsService } from './actions/mqtt-device-actions.service';
 import { CustomDeviceRegistration } from './custom-device-registration';
@@ -65,6 +67,11 @@ export class MqttDeviceProvider implements DeviceProvider, OnModuleInit, OnModul
 
   observe(deviceId: string, observer: DeviceObserver): DeviceObservation {
     return this.registration.observe(deviceId, observer);
+  }
+
+  /** Only the logos Attraccess ships: an MQTT device has no product picture, and nothing is fetched from elsewhere. */
+  async picture({ kind, key }: DevicePictureRequest): Promise<Uint8Array | null> {
+    return kind === 'logo' ? bundledLogo(key) : null;
   }
 
   /** An MQTT device is told its values by the server, so there is nothing to ask for. */

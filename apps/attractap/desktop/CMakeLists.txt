@@ -160,6 +160,7 @@ add_executable(attractap-demo-protocol-tests
     tests/demo-protocol.test.cpp
     "${FIRMWARE_DIR}/src/api/demo/websocket.cpp"
     "${FIRMWARE_DIR}/src/api/demo/sessions.cpp" "${FIRMWARE_DIR}/src/api/demo/sessions_elsewhere.cpp"
+    "${FIRMWARE_DIR}/src/api/demo/session_failure.cpp"
     "${FIRMWARE_DIR}/src/api/demo/form_helpers.cpp"
     "${FIRMWARE_DIR}/src/api/demo/projects.cpp"
     "${FIRMWARE_DIR}/src/api/demo/maintenance.cpp"
@@ -189,6 +190,7 @@ add_executable(attractap-demo-session-clock-tests
     tests/demo-session-clock.test.cpp tests/controlled-clock.cpp src/profile_store.cpp
     "${FIRMWARE_DIR}/src/api/demo/websocket.cpp"
     "${FIRMWARE_DIR}/src/api/demo/sessions.cpp" "${FIRMWARE_DIR}/src/api/demo/sessions_elsewhere.cpp"
+    "${FIRMWARE_DIR}/src/api/demo/session_failure.cpp"
     "${FIRMWARE_DIR}/src/api/demo/form_helpers.cpp"
     "${FIRMWARE_DIR}/src/api/demo/projects.cpp"
     "${FIRMWARE_DIR}/src/api/demo/maintenance.cpp"
@@ -198,7 +200,7 @@ target_compile_options(attractap-demo-session-clock-tests PRIVATE -Wall -Wextra 
 target_link_libraries(attractap-demo-session-clock-tests PRIVATE attractap-production-host)
 add_test(NAME attractap-demo-session-clock-tests COMMAND attractap-demo-session-clock-tests)
 
-add_executable(attractap-desktop-display-tests tests/display/main.cpp tests/display/form-screens.test.cpp tests/display/screens.test.cpp tests/display/pending-approval.test.cpp tests/display/layouts.test.cpp tests/display/gallery.test.cpp tests/display/resource-details.test.cpp tests/display/billing.test.cpp tests/display/session-screens.test.cpp tests/display/ui-slots.test.cpp)
+add_executable(attractap-desktop-display-tests tests/display/main.cpp tests/display/form-screens.test.cpp tests/display/screens.test.cpp tests/display/pending-approval.test.cpp tests/display/layouts.test.cpp tests/display/gallery.test.cpp tests/display/connection-settings.test.cpp tests/display/resource-details.test.cpp tests/display/billing.test.cpp tests/display/session-screens.test.cpp tests/display/ui-slots.test.cpp)
 target_compile_definitions(attractap-desktop-display-tests PRIVATE ATTRACTAP_UI_FIXTURES="${FIRMWARE_DIR}/tests/ui-fixtures")
 target_link_libraries(attractap-desktop-display-tests PRIVATE attractap-desktop-runtime)
 target_compile_options(attractap-desktop-display-tests PRIVATE -Wall -Wextra -Wpedantic -UNDEBUG)
@@ -262,6 +264,7 @@ add_test(NAME attractap-reader-ack-message-id-tests COMMAND attractap-reader-wor
 add_test(NAME attractap-reader-clock-journey-tests COMMAND attractap-reader-workflow-tests --with-clock)
 add_test(NAME attractap-reader-refused-card-tests COMMAND attractap-reader-workflow-tests --refused-card)
 add_test(NAME attractap-reader-display-name-tests COMMAND attractap-reader-workflow-tests --display-names)
+add_test(NAME attractap-reader-form-limit-tests COMMAND attractap-reader-workflow-tests --form-limits)
 add_test(NAME attractap-reader-manage-tests COMMAND attractap-reader-workflow-tests --manage)
 add_test(NAME attractap-reader-introduction-tests COMMAND attractap-reader-workflow-tests --introductions)
 add_test(NAME attractap-reader-picture-tests COMMAND attractap-reader-workflow-tests --pictures)
@@ -273,6 +276,8 @@ add_test(NAME attractap-reader-billing-tests COMMAND attractap-reader-workflow-t
 set_tests_properties(attractap-reader-billing-tests PROPERTIES TIMEOUT 240)
 add_test(NAME attractap-reader-session-tests COMMAND attractap-reader-workflow-tests --sessions)
 set_tests_properties(attractap-reader-session-tests PROPERTIES TIMEOUT 120)
+add_test(NAME attractap-reader-end-failure-tests COMMAND attractap-reader-workflow-tests --end-failure)
+set_tests_properties(attractap-reader-end-failure-tests PROPERTIES TIMEOUT 120)
 add_test(NAME attractap-ota-interrupt-enrollment COMMAND attractap-reader-workflow-tests --ota-enrollment)
 add_test(NAME attractap-ota-interrupt-reset COMMAND attractap-reader-workflow-tests --ota-reset)
 set_tests_properties(attractap-ota-interrupt-enrollment attractap-ota-interrupt-reset PROPERTIES TIMEOUT 20)
@@ -310,6 +315,7 @@ set_property(TEST
     attractap-demo-protocol-tests
     attractap-desktop-display-tests
     attractap-reader-workflow-tests
+    attractap-reader-form-limit-tests
     attractap-reader-clock-journey-tests
     attractap-reader-ui-tests
     attractap-reader-plugin-screen-tests
@@ -317,6 +323,7 @@ set_property(TEST
     attractap-reader-refused-card-tests
     attractap-reader-display-name-tests
     attractap-reader-session-tests
+    attractap-reader-end-failure-tests
     attractap-reader-manage-tests
     attractap-reader-introduction-tests
     attractap-reader-billing-tests

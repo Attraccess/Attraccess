@@ -92,6 +92,15 @@ export function registerRbacServiceFixture() {
     store = {
       permissionKeysOf: jest.fn().mockResolvedValue([]),
       dormantPermissionKeysOf: jest.fn().mockResolvedValue([]),
+      // follows what the two mocks above say about each user
+      userIdsHoldingOtherPermissions: jest.fn(async (userIds: number[], allowedKeys: string[]) => {
+        const others: number[] = [];
+        for (const id of userIds) {
+          const held = [...(await store.permissionKeysOf(id)), ...(await store.dormantPermissionKeysOf(id))];
+          if (held.some((key) => !allowedKeys.includes(key))) others.push(id);
+        }
+        return others;
+      }),
       userIdsWithPermission: jest.fn().mockResolvedValue([]),
       activeUserIdsWithPermission: jest.fn().mockResolvedValue([]),
       activeUserIdsWithRole: jest.fn().mockResolvedValue([]),

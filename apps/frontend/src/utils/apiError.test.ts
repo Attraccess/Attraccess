@@ -1,7 +1,9 @@
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { useTranslationState } from '@attraccess/plugins-frontend-ui';
 import { ApiError } from '@attraccess/react-query-client';
 import { LicenseRefusalCode } from '@attraccess/application-models';
 import {
+  getApiErrorMessage,
   getLicenseRefusal,
   getTranslationKeyForApiError,
   isLicenseRefusal,
@@ -49,6 +51,20 @@ describe('getTranslationKeyForApiError', () => {
     expect(result.key).toBe('api.INVALID_CSV');
     expect(getTranslation(translations, 'INVALID_CSV.title')).toBe(expectedTitle);
     expect(getTranslation(translations, 'INVALID_CSV.description')).not.toBe('INVALID_CSV');
+  });
+
+  it.each([
+    ['English', API_ERROR_TRANSLATIONS_EN, 'Session already ended', /no longer running/],
+    ['German', API_ERROR_TRANSLATIONS_DE, 'Sitzung bereits beendet', /läuft nicht mehr/],
+  ])('says in %s that the session ended meanwhile', (_locale, translations, title, description) => {
+    const { key } = getTranslationKeyForApiError({
+      error: { status: 400, body: { message: 'No active session found' } } as unknown as Error,
+      t: (text: string) => text,
+      tExists: (text: string) => getTranslation({ api: translations }, text) !== undefined,
+      baseTranslationKey: 'api',
+    });
+    expect(getTranslation({ api: translations }, `${key}.title`)).toBe(title);
+    expect(getTranslation({ api: translations }, `${key}.description`)).toMatch(description);
   });
 
   describe.each([
@@ -245,5 +261,66 @@ describe('getLicenseRefusal', () => {
   ])('is null for %s', (_name, error) => {
     expect(getLicenseRefusal(error)).toBeNull();
     expect(isLicenseRefusal(error)).toBe(false);
+  });
+});
+
+describe('failures without a message of their own', () => {
+  afterEach(() => useTranslationState.setState({ language: 'en' }));
+
+  const translate = (error: unknown, translations: Record<string, unknown> = API_ERROR_TRANSLATIONS_EN) =>
+    getTranslationKeyForApiError({
+      error: error as Error,
+      t: (key: string) => key,
+      tExists: (key: string) => getTranslation({ api: translations }, key) !== undefined,
+      baseTranslationKey: 'api',
+    });
+  const response = (status: number, body: unknown, message: string) =>
+    Object.assign(new Error(message), { status, body });
+
+  it.each([
+    'Failed to fetch',
+    'Failed to fetch (example.test)',
+    'NetworkError when attempting to fetch resource.',
+    'Load failed',
+  ])('says the server could not be reached for "%s"', (message) => {
+    expect(translate(new TypeError(message)).key).toBe('api.NetworkError');
+    expect(getApiErrorMessage(new TypeError(message))).toBe(API_ERROR_TRANSLATIONS_EN.NetworkError.description);
+    useTranslationState.setState({ language: 'de' });
+    expect(getApiErrorMessage(new TypeError(message))).toBe(API_ERROR_TRANSLATIONS_DE.NetworkError.description);
+  });
+
+  it('leaves a programming error alone', () => {
+    const error = new TypeError("Cannot read properties of undefined (reading 'id')");
+    expect(getApiErrorMessage(error)).toBe(error.message);
+    expect(translate(error).key).toBe('api.generic');
+  });
+
+  it.each([
+    ['the default answer', response(500, { message: 'Internal server error' }, 'Internal Server Error')],
+    ['an HTML body', response(502, '<html>Bad Gateway</html>', 'Bad Gateway')],
+    ['an empty body', response(503, {}, 'Service Unavailable')],
+    ['an unknown status', response(520, '', 'Request failed with status 520')],
+  ])('says the server has a problem for %s', (_name, error) => {
+    expect(translate(error).key).toBe('api.ServerError');
+    expect(getApiErrorMessage(error)).toBe(API_ERROR_TRANSLATIONS_EN.ServerError.description);
+  });
+
+  it('keeps the fallback of a screen that says what became of the action', () => {
+    const tExists = (key: string) => key === 'api.NetworkError';
+    const options = { t: (key: string) => key, tExists, baseTranslationKey: 'api' };
+    const error = new TypeError('Failed to fetch');
+    expect(getTranslationKeyForApiError({ ...options, error, fallbackKey: 'NOT_SAVED' }).key).toBe('api.NOT_SAVED');
+    for (const fallbackKey of ['generic', 'unexpectedError']) {
+      expect(getTranslationKeyForApiError({ ...options, error, fallbackKey }).key).toBe('api.NetworkError');
+    }
+  });
+
+  it('keeps specific messages and unknown 4xx messages', () => {
+    const known = response(503, { message: 'EmailSendFailed' }, 'Service Unavailable');
+    expect(translate(known).key).toBe('api.EmailSendFailed');
+    const specific = response(500, { message: 'Disk full on /data' }, 'Internal Server Error');
+    expect(translate(specific)).toEqual({ key: 'api.generic', errorMessage: 'Disk full on /data' });
+    const refused = response(404, {}, 'Not Found');
+    expect(getApiErrorMessage(refused)).toBe('Not Found');
   });
 });

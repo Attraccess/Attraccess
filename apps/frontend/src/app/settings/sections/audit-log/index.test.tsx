@@ -97,6 +97,8 @@ const settings: AuditSettingsDto = {
   domains: ['billing', 'resource'],
   plugin_domains_disabled: [],
   retention_days: 90,
+  pin_photos_allowed: true,
+  pin_photos_notice: true,
 };
 // Plugin domains come from the API meta endpoint; the UI never hardcodes one.
 const meta: AuditMetaDto = {
@@ -176,6 +178,37 @@ afterEach(() => {
 });
 
 describe('audit admin workflows', () => {
+  it('keeps the load error while a retry runs, but not for another sort', async () => {
+    let fail: () => void = () => undefined;
+    list.mockImplementation(() => new Promise((_resolve, reject) => (fail = () => reject(new Error('offline')))));
+    mount();
+    await waitFor(() => expect(list).toHaveBeenCalledTimes(1));
+    fail();
+    await userEvent.click(await screen.findByRole('button', { name: 'Retry' }));
+    await waitFor(() => expect(list).toHaveBeenCalledTimes(2));
+    expect(screen.getByRole('button', { name: /Retry/ })).toHaveAttribute('data-pending', 'true');
+    expect(screen.getByText(en.loadError)).toBeInTheDocument();
+    expect(screen.queryByText(/events on this page/)).toBeNull();
+    fail();
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Retry' })).not.toHaveAttribute('data-pending'));
+    expect(screen.getByText(en.loadError)).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole('columnheader', { name: /Time/ }));
+    await waitFor(() => expect(list).toHaveBeenCalledTimes(3));
+    expect(screen.queryByText(en.loadError)).toBeNull();
+  });
+
+  it('does not call an empty log empty after a failed refresh', async () => {
+    list.mockResolvedValue({ items: [], nextCursor: null });
+    mount();
+    await screen.findByText(/events on this page/);
+    list.mockRejectedValue(new Error('offline'));
+    await act(() => client.refetchQueries());
+    expect(await screen.findByText(en.loadError)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Retry' })).toBeInTheDocument();
+    expect(screen.queryByText(/events on this page/)).toBeNull();
+  });
+
   it.each(['From', 'To'])(
     'blocks applying an incomplete %s date until completed or cleared',
     async (label) => {
@@ -469,6 +502,52 @@ describe('audit admin workflows', () => {
     expect(screen.getByRole('switch', { name: 'Resources' })).toBeChecked();
   });
 
+  it('shows a photo that arrives while its entry is open', async () => {
+    const page = (state: 'waiting' | 'missing') => ({
+      items: [
+        {
+          ...entry,
+          at: new Date().toISOString(),
+          photos: [{ camera: 'front', state, reason: state === 'missing' ? 'in_use' : null }],
+        },
+      ],
+      nextCursor: null,
+    });
+    list.mockResolvedValue(page('waiting'));
+    mount();
+    await inspect(52);
+    const dialog = await screen.findByRole('dialog');
+    expect(within(dialog).getByText(/This photo has not arrived yet/)).toBeInTheDocument();
+    list.mockResolvedValue(page('missing'));
+    // Without anybody refreshing the list.
+    expect(await within(dialog).findByText('No photo: the camera was in use.')).toBeInTheDocument();
+    // Still open when a filter or the next page no longer lists it.
+    list.mockResolvedValue({ items: [], nextCursor: null });
+    await act(() => client.invalidateQueries());
+    await waitFor(() => expect(screen.getByText(/0 events/)).toBeInTheDocument());
+    expect(within(dialog).getByText('No photo: the camera was in use.')).toBeInTheDocument();
+  });
+
+  it('allows photos on iPads and the notice about them, which means nothing without photos', async () => {
+    mount();
+    await userEvent.click(await screen.findByRole('tab', { name: 'Logging settings' }));
+    const allowed = () => screen.getByRole('switch', { name: /^Allow photos after a wrong PIN/ });
+    const notice = () => screen.getByRole('switch', { name: /^Show a notice on the PIN screen/ });
+    await waitFor(() => expect(allowed()).toBeChecked());
+    expect(screen.getByText(/You are responsible for informing people/)).toBeInTheDocument();
+    expect(screen.queryByText(/Inform people in another way/)).not.toBeInTheDocument();
+    await userEvent.click(notice());
+    expect(screen.getByText(/Inform people in another way/)).toBeInTheDocument();
+    await userEvent.click(allowed());
+    expect(notice()).toBeDisabled();
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() =>
+      expect(updateSettings).toHaveBeenCalledWith({
+        body: { ...settings, pin_photos_allowed: false, pin_photos_notice: false },
+      }),
+    );
+  });
+
   it('keeps an unsaved domain selection after a save failure', async () => {
     updateSettings.mockRejectedValue(new Error('offline'));
     mount();
@@ -523,6 +602,7 @@ describe('audit admin workflows', () => {
       expect(found).not.toBeNull();
       return found as HTMLElement;
     });
+    expect(screen.getByRole('alert')).toHaveTextContent('Activity could not be loaded.');
     expect(screen.getByRole('button', { name: /^Actions for .+ \(#52\)$/ })).toBeInTheDocument();
     expect(screen.getByText(/events on this page/)).toBeInTheDocument();
     await userEvent.click(within(alert).getByRole('button', { name: 'Retry' }));
@@ -729,6 +809,8 @@ it('labels the verification email resend apart from the password reset request i
     'Bestätigungs-E-Mail erneut gesendet',
   );
   expect(auditLabel('events', 'identity.password_reset_requested', translate(en))).toBe('Password reset requested');
+  expect(auditLabel('events', 'identity.user_unlocked', translate(en))).toBe('User unlocked');
+  expect(auditLabel('events', 'identity.user_unlocked', translate(de))).toBe('Benutzer entsperrt');
 });
 
 it('labels every flow audit event, target and detail field in both languages', () => {
@@ -857,4 +939,61 @@ it('labels the audit events, details and outcomes of HTTP and MQTT devices in bo
       'unreachable',
     ]);
   }
+});
+
+it('labels a provider setting whose value was left out by the setting in both languages', () => {
+  const translate = (strings: typeof en) => (key: string, params?: Record<string, unknown>) => {
+    const [, section, value] = /^(\w+)\[(.*)\]$/.exec(key) ?? [];
+    if (section) return (strings as unknown as Record<string, Record<string, string>>)[section][JSON.parse(value)];
+    const [, measure] = key.split('.');
+    return strings.omittedSetting[measure as 'count'].replace('{{field}}', String(params?.field));
+  };
+  const length = 'configuration.omitted.endSessionURL.byteLength';
+  expect(auditLabel('fields', length, translate(en))).toBe('End-session endpoint: value left out, length in bytes');
+  expect(auditLabel('fields', length, translate(de))).toBe('End-Session-Endpunkt: Wert weggelassen, Länge in Bytes');
+  expect(auditLabel('fields', 'configuration.omitted.scopes.count', translate(en))).toBe(
+    'Requested scopes: values left out, number of entries',
+  );
+});
+describe('Refresh', () => {
+  const refresh = () => userEvent.click(screen.getByRole('button', { name: en.refresh }));
+
+  it('asks for the first page again and shows what is new', async () => {
+    list.mockResolvedValue({ items: [entry], nextCursor: undefined });
+    mount();
+    await screen.findByText('Laser cutter');
+    expect(list).toHaveBeenCalledTimes(1);
+
+    list.mockResolvedValue({ items: [{ ...entry, id: 53, subjectLabel: 'New lathe' }], nextCursor: undefined });
+    await refresh();
+
+    expect(await screen.findByText('New lathe')).toBeTruthy();
+    expect(list).toHaveBeenCalledTimes(2);
+  });
+
+  it('goes from an older page to the first one, with the same filter and sort', async () => {
+    list.mockImplementation(async ({ beforeId }) => ({
+      items: [{ ...entry, id: beforeId ? 52 : 50 }],
+      nextCursor: beforeId ? null : 51,
+    }));
+    mount();
+    await screen.findByRole('button', { name: /^Actions for .+ \(#50\)$/ });
+    await userEvent.click(screen.getByRole('button', { name: 'More filters' }));
+    await userEvent.type(screen.getByLabelText('Actor ID'), '7');
+    await userEvent.click(screen.getByRole('button', { name: 'Apply filters' }));
+    await userEvent.click(screen.getByRole('columnheader', { name: /Time/ }));
+    // Oldest first, the next page holds newer events.
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Newer' })).toBeEnabled());
+    await userEvent.click(screen.getByRole('button', { name: 'Newer' }));
+    await screen.findByRole('button', { name: /^Actions for .+ \(#52\)$/ });
+    list.mockClear();
+
+    await refresh();
+    expect(await screen.findByText(/^Page 1/)).toBeInTheDocument();
+    await screen.findByRole('button', { name: /^Actions for .+ \(#50\)$/ });
+    // Only the first page is asked for, not the one that was left.
+    expect(list).toHaveBeenCalledOnce();
+    expect(list.mock.lastCall?.[0]).toMatchObject({ actorId: 7, sortDirection: 'asc' });
+    expect(list.mock.lastCall?.[0].beforeId).toBeUndefined();
+  });
 });

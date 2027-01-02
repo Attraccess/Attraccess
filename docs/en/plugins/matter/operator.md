@@ -113,6 +113,7 @@ Only the first three numbers count: `0.5.4` and `0.5.4-nightly.…` fit together
 ## Power cuts and unreachable devices
 
 - **After a power cut**, the WAGO Home Relay 6A Wi-Fi (2757-1109) restores its outputs: an output that was on switches on again. **A machine connected to it can therefore start by itself when the power returns**, even with nobody there.
+- **As soon as the relay is connected again**, Attraccess [restores what flows set last](devices/overview.md#after-an-interruption): if the session ended during the power cut, the output is switched off. Until then the machine can run. During a running session the output is switched on again unless you choose **Only switch off** or **Do nothing** for the device.
 - **While a device is unreachable**, a session can neither be started nor ended if its flow is set to **Fail flow** (see [Controlling a device](plugins/matter/flow-node.md#controlling-a-device)).
 
 > [!WARNING]

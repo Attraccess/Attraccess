@@ -10,6 +10,7 @@ import { projectInvitationTranslations } from './defaults/accounts-translations'
 import { securityNoticeTranslations } from './defaults/accounts-translations';
 import { systemAlertTranslations } from './defaults/accounts-translations';
 import { resetPasswordTranslations } from './defaults/accounts-translations';
+import { ssoAccessRemovedTranslations } from './defaults/accounts-translations';
 import { resourceHealthChangedTranslations } from './defaults/resources-translations';
 import { resourceSessionEndedTranslations } from './defaults/resources-translations';
 import { resourceSessionEndingSoonTranslations } from './defaults/resources-translations';
@@ -39,6 +40,21 @@ export const emailAccountDefaults = {
 
   [EmailTemplateType.RESET_PASSWORD]: {
     subject: '{{t "subject" "Reset your password"}}',
+    variables: [
+      'user.username',
+      'user.firstName',
+      'user.lastName',
+      'user.displayName',
+      'user.email',
+      'user.id',
+      'host.frontend',
+      'host.backend',
+      'url',
+    ],
+  },
+
+  [EmailTemplateType.SSO_ACCESS_REMOVED]: {
+    subject: '{{t "subject" "Set a password for your account"}}',
     variables: [
       'user.username',
       'user.firstName',
@@ -419,6 +435,7 @@ export interface ShippedTranslation {
 export const SHIPPED_TRANSLATIONS: ShippedTranslation[] = [
   ...verifyEmailTranslations,
   ...resetPasswordTranslations,
+  ...ssoAccessRemovedTranslations,
   ...userInvitationTranslations,
   ...passwordChangedTranslations,
   ...usernameChangedTranslations,

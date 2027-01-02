@@ -129,19 +129,6 @@ describe('SSOOIDCGuard', () => {
     expect(req[SSO_OIDC_STATE_REQUEST_KEY]).toEqual({ redirectTo: '/dashboard' });
   });
 
-  it('builds fixed callback URL from URL setting and provider id, passes redirectTo in state', async () => {
-    settingsService.getUrl.mockResolvedValue('https://backend.mycompany.com');
-    const req: Record<string, unknown> = {
-      url: '/api/auth/sso/OIDC/42/login?redirectTo=/home',
-    };
-    const context = createContext(req);
-
-    await guard.canActivate(context);
-
-    expect(req[SSO_OIDC_CALLBACK_URL_REQUEST_KEY]).toBe('https://backend.mycompany.com/api/auth/sso/OIDC/42/callback');
-    expect(req[SSO_OIDC_STATE_REQUEST_KEY]).toEqual({ redirectTo: '/home' });
-  });
-
   it('allows callback route without redirectTo (redirectTo comes from state)', async () => {
     const req: Record<string, unknown> = {
       url: '/api/auth/sso/OIDC/1/callback?code=abc&state=xyz',
@@ -184,17 +171,6 @@ describe('SSOOIDCGuard', () => {
       expect.stringContaining('/api/auth/sso/OIDC/1/callback'),
       mockStateStore,
     );
-  });
-
-  it('passes the exact OidcCookieStateStore instance to the strategy', async () => {
-    const req: Record<string, unknown> = {
-      url: '/api/auth/sso/OIDC/1/login?redirectTo=/dashboard',
-    };
-
-    await guard.canActivate(createContext(req));
-
-    const stateStoreArg = (SSOOIDCStrategy as jest.Mock).mock.calls[0][3];
-    expect(stateStoreArg).toBe(mockStateStore);
   });
 
   it('creates strategy with the correct provider config when different providers are used', async () => {

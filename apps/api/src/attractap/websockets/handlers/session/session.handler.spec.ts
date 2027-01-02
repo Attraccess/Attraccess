@@ -26,7 +26,12 @@ describe('AttractapSessionHandler – session + flow button', () => {
     sendBinaryData: jest.Mock;
   };
   let mockUsersService: { findOne: jest.Mock };
-  let mockResourceUsageService: { startSession: jest.Mock; endSession: jest.Mock; getActiveSession: jest.Mock };
+  let mockResourceUsageService: {
+    startSession: jest.Mock;
+    resolveStartRequest: jest.Mock;
+    endSession: jest.Mock;
+    getActiveSession: jest.Mock;
+  };
   let mockResourceFlowsExecutorService: { pressButton: jest.Mock };
   let mockSumUpService: { getIsEnabled: jest.Mock };
   let mockResourceActionGuard: { validateResourceAction: jest.Mock };
@@ -977,7 +982,7 @@ export type AttractapSessionHandlerSessionFlowButtonTestScope = {
     sendBinaryData: jest.Mock;
   };
   mockUsersService: { findOne: jest.Mock };
-  mockResourceUsageService: { startSession: jest.Mock; endSession: jest.Mock; getActiveSession: jest.Mock };
+  mockResourceUsageService: Record<string, jest.Mock>;
   mockResourceFlowsExecutorService: { pressButton: jest.Mock };
   mockSumUpService: { getIsEnabled: jest.Mock };
   mockResourceActionGuard: { validateResourceAction: jest.Mock };

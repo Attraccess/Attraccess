@@ -13,6 +13,7 @@ on:
       - 'pnpm-lock.yaml'
       - 'pnpm-workspace.yaml'
       - 'apps/matter-sidecar/**'
+      - 'apps/slicer-sidecar/**'
       - 'apps/plugins/wago/cc100-runtime/Dockerfile'
       - 'docker/backup/**'
       - 'docker/setup/**'
@@ -21,7 +22,7 @@ on:
       - 'scripts/ci/trivy-scan.sh'
       - '.github/workflows/image-scan.yml'
   schedule:
-    # Monday noon, after the weekly nightly (02:00) has published.
+    # Monday noon, after the weekly nightly (02:00). That one publishes only once approved.
     - cron: '0 12 * * 1'
   workflow_dispatch:
 
@@ -47,6 +48,9 @@ jobs:
           - name: matter-sidecar
             file: apps/matter-sidecar/Dockerfile
             context: .
+          - name: slicer-sidecar
+            file: apps/slicer-sidecar/Dockerfile
+            context: .
           # Built for amd64: the same Debian packages as the ARMv7 image, without emulation.
           - name: wago-cc100-runtime
             file: apps/plugins/wago/cc100-runtime/Dockerfile
@@ -65,6 +69,9 @@ jobs:
         with:
           persist-credentials: false
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+        with:
+          # The runner is discarded with the job; removing the builder first can take a minute.
+          cleanup: false
       - name: Build
         run: docker buildx build --load -t "scan/${{ matrix.name }}" -f "${{ matrix.file }}" "${{ matrix.context }}"
       - name: Scan

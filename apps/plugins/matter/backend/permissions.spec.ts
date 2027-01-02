@@ -232,11 +232,6 @@ describe('Matter route permissions', () => {
     }
   });
 
-  it('keeps direct commands on the command-direct key alone', () => {
-    expect(ROUTES.filter(([, , operation]) => operation === 'directCommand')).toHaveLength(1);
-    expect(MATTER_OPERATIONS.directCommand).toEqual(['matter.devices.command-direct']);
-  });
-
   it('keeps commissioning, sharing and removal from the fabric on the commission key alone', () => {
     const commissioning = ROUTES.filter(([controller]) => controller === MatterCommissioningController);
     expect(commissioning.length).toBe(9);

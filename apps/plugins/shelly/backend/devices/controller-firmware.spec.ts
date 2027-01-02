@@ -1,4 +1,3 @@
-import { BadRequestException } from '@nestjs/common';
 import { ShellyController } from './controller';
 
 describe('ShellyController ATT-501 firmware', () => {
@@ -47,14 +46,5 @@ describe('ShellyController ATT-501 firmware', () => {
 
     await expect(controller.startFirmwareUpdate(1, {})).resolves.toEqual({ started: true, stage: 'stable' });
     expect(firmware.startUpdate).toHaveBeenCalledWith({ ipAddress: '192.168.1.10', generation: 2 }, 'stable');
-  });
-
-  it('rejects an unknown update stage', async () => {
-    registry.findById.mockResolvedValue({ id: 1, ipAddress: '192.168.1.10', generation: 2 });
-
-    await expect(controller.startFirmwareUpdate(1, { stage: 'nightly' as never })).rejects.toBeInstanceOf(
-      BadRequestException,
-    );
-    expect(firmware.startUpdate).not.toHaveBeenCalled();
   });
 });

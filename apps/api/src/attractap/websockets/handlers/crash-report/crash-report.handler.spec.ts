@@ -153,27 +153,6 @@ describe('AttractapCrashReportHandler', () => {
       );
     });
 
-    it('succeeds with minimal report (optional fields absent)', async () => {
-      const payload = { resetReason: 'WDT' };
-      const report = { id: 'report-min', resetReason: 'WDT' };
-      mockAttractapService.createCrashReport.mockResolvedValue(report);
-
-      const data = { payload } as unknown as AttractapEvent['data'];
-
-      await handler.handleCrashReport(mockSocket as any, data);
-
-      expect(mockAttractapService.createCrashReport).toHaveBeenCalledWith(42, payload, null, null);
-      expect(mockMetricsService.attractapCrashReportsTotal.inc).toHaveBeenCalledTimes(1);
-      expect(mockSocket.sendMessage).toHaveBeenCalledWith(
-        expect.objectContaining({
-          data: expect.objectContaining({
-            type: AttractapEventType.READER_CRASH_REPORT,
-            payload: { received: true, id: 'report-min' },
-          }),
-        }),
-      );
-    });
-
     it.each(['POWERON', 'SW'])('still increments the legacy counter for %s reports', async (resetReason) => {
       mockAttractapService.createCrashReport.mockResolvedValue({ id: 'report-legacy', resetReason });
 

@@ -7,8 +7,10 @@ import { useNavigate } from 'react-router-dom';
 import { useToastMessage } from '../../../components/toastProvider';
 import { getApiErrorMessage } from '../../../utils/apiError';
 import { AdvancedFields } from './form/AdvancedFields';
+import { isClientIdFormValid } from './form/clientIdForm';
 import { ConnectionCard } from './form/ConnectionCard';
 import { EditorSection } from './form/EditorSection';
+import { focusFirstInvalid } from './form/focusFirstInvalid';
 import { LoginCard } from './form/LoginCard';
 import { TlsCard } from './form/TlsCard';
 import { WizardSteps } from './form/WizardSteps';
@@ -35,8 +37,11 @@ export function CreateMqttServerPage() {
   const queryClient = useQueryClient();
   const [step, setStep] = useState(0);
   const [showErrors, setShowErrors] = useState(false);
+  const [clientIdAttempts, setClientIdAttempts] = useState(0);
+  const showClientIdErrors = clientIdAttempts > 0;
   const [values, setValues] = useState<MqttServerFormValues>(EMPTY_SERVER_FORM);
   const test = useConnectionTest({ values });
+  const form = useRef<HTMLFormElement>(null);
 
   // The button that moved on may be gone with its step, and the focus with it: the new step's heading takes it.
   const heading = useRef<HTMLHeadingElement>(null);
@@ -67,11 +72,13 @@ export function CreateMqttServerPage() {
   const next = () => {
     if (step === 0) {
       setShowErrors(true);
-      if (!isConnectionFormValid(values)) return;
+      if (!isConnectionFormValid(values)) return focusFirstInvalid(form.current);
       setStep(1);
       return;
     }
     if (step === 1) {
+      setClientIdAttempts((count) => count + 1);
+      if (!isClientIdFormValid(values)) return focusFirstInvalid(form.current);
       setStep(2);
       void test.run();
     }
@@ -95,6 +102,7 @@ export function CreateMqttServerPage() {
       />
 
       <Form
+        ref={form}
         validationBehavior="aria"
         onSubmit={(event) => {
           event.preventDefault();
@@ -126,8 +134,14 @@ export function CreateMqttServerPage() {
         {step === 1 && (
           <>
             <LoginCard values={values} onChange={patch} dataCyPrefix={PREFIX} />
-            <EditorSection id="advanced" title={t('sections.advanced')} data-cy={`${PREFIX}-advanced-section`}>
-              <AdvancedFields values={values} onChange={patch} dataCyPrefix={PREFIX} />
+            <EditorSection
+              id="advanced"
+              title={t('sections.advanced')}
+              hasError={showClientIdErrors && !isClientIdFormValid(values)}
+              attempt={clientIdAttempts}
+              data-cy={`${PREFIX}-advanced-section`}
+            >
+              <AdvancedFields values={values} onChange={patch} showErrors={showClientIdErrors} dataCyPrefix={PREFIX} />
             </EditorSection>
           </>
         )}

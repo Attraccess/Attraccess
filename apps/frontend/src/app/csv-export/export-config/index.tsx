@@ -26,6 +26,11 @@ interface Props<TData extends Row> {
   /** Every data field the export type offers (the column editor's choices). */
   fields: FieldDefinition<TData>[];
   items: TData[];
+  /**
+   * Rows of the whole range, of which `items` holds the loaded pages: the `total` of the last loaded page. Leave it out
+   * when `items` are not the API's rows (groups); defaults to `items.length`.
+   */
+  totalCount?: number;
   refetch?: () => unknown;
   options?: OptionLite[];
   setOption?: (key: string, nextValue: boolean) => void;
@@ -58,6 +63,7 @@ export function CsvExportConfigContent<TData extends Row>(props: Props<TData>) {
     exportType,
     fields,
     items,
+    totalCount = items.length,
     refetch,
     options,
     setOption,
@@ -153,7 +159,7 @@ export function CsvExportConfigContent<TData extends Row>(props: Props<TData>) {
       <PreviewTable
         columns={previewHeaders}
         rows={previewRows}
-        totalCount={items.length}
+        totalCount={totalCount}
         previewLimit={PREVIEW_LIMIT}
         ariaLabel={t('table.ariaLabel')}
         titleLabel={titleLabel}

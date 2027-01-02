@@ -1,5 +1,4 @@
 {
-  "title": "Two-factor sign-in",
   "status": {
     "totpEnabled": "Set up",
     "totpDisabled": "Not set up",
@@ -54,6 +53,7 @@
   "modal": {
     "title": "Recover two-factor sign-in",
     "warning": "Never act on an email or chat request alone. Check the person's identity in person or with a card tap.",
+    "warningWithoutReaders": "Never act on an email or chat request alone. Check the person's identity in person.",
     "replaces": {
       "pendingRequest": "This user has a recovery request that waits for approval until {{date}}. A new recovery replaces it.",
       "approvedRequest": "This user has an approved recovery request; its code can be issued until {{date}}. A new recovery replaces it.",
@@ -69,15 +69,15 @@
       },
       "card_tap": {
         "label": "Card tap at an Attractap",
-        "description": "The person taps their card on a reader. This proves that they hold the card.",
+        "description": "The person taps their card on an Attractap (RFID terminal). This proves that they hold the card.",
         "noAesCard": "Not available: the user needs an active card with encryption. Cards that only send their number (UID-only) are not accepted, because a number can be copied.",
         "inPersonOnly": "Not available right now: an administrator set this user's password recently, so only In person is allowed."
       }
     },
     "card": {
-      "readerLabel": "Reader",
-      "readerPlaceholder": "Choose a reader",
-      "noReaders": "No reader is online right now.",
+      "readerLabel": "Attractap",
+      "readerPlaceholder": "Choose an Attractap",
+      "noReaders": "No Attractap is online right now.",
       "start": "Start card check",
       "cancel": "Cancel card check",
       "armed": "Waiting for the card. {{seconds}} seconds left.",

@@ -30,15 +30,6 @@ describe('ActivityTrackExecutor', () => {
     jest.restoreAllMocks();
   });
 
-  it('stamps the injected map at node.resourceId with a Date instance', async () => {
-    const node = createNode({ resourceId: 42 });
-
-    await executor.execute(node, {});
-
-    expect(resourceActivity.has(42)).toBe(true);
-    expect(resourceActivity.get(42)).toBeInstanceOf(Date);
-  });
-
   it('uses the current timestamp when stamping', async () => {
     jest.useFakeTimers();
     const now = new Date('2026-06-07T12:00:00.000Z');

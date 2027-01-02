@@ -32,19 +32,6 @@ describe('SseInstrumentation.wrap', () => {
     expect(await registry.metrics()).toContain('attraccess_live_update_active_topics{topic="resource"} 0');
   });
 
-  it('increments active connections gauge to 1 on subscribe', async () => {
-    const { registry, instr } = setup();
-    const source = new Subject<{ data: object }>();
-
-    const wrapped = instr.wrap('resource_usage', source.asObservable());
-    const sub = wrapped.subscribe();
-
-    const text = await registry.metrics();
-    expect(text).toContain('attraccess_sse_active_connections{stream="resource_usage"} 1');
-
-    sub.unsubscribe();
-  });
-
   it('increments messages sent counter per emission', async () => {
     const { registry, instr } = setup();
     const source = new Subject<{ data: object }>();
@@ -62,19 +49,6 @@ describe('SseInstrumentation.wrap', () => {
     expect(text).toContain('attraccess_sse_messages_sent_total{stream="billing"} 3');
 
     sub.unsubscribe();
-  });
-
-  it('decrements active connections and observes duration on unsubscribe', async () => {
-    const { registry, instr } = setup();
-    const source = new Subject<{ data: object }>();
-
-    const wrapped = instr.wrap('resource_flows', source.asObservable());
-    const sub = wrapped.subscribe();
-    sub.unsubscribe();
-
-    const text = await registry.metrics();
-    expect(text).toContain('attraccess_sse_active_connections{stream="resource_flows"} 0');
-    expect(text).toContain('attraccess_sse_connection_duration_seconds_count{stream="resource_flows"} 1');
   });
 
   it('skips recording when toggle disabled at subscribe time', async () => {

@@ -49,7 +49,8 @@ set(UI_DIR "${FIRMWARE_DIR}/src/display/ui")
 add_executable(plugin_screen_memory_test plugin_screen_memory_test.cpp
     "${FIRMWARE_DIR}/src/display/theme.cpp"
     "${FIRMWARE_DIR}/src/display/screens/pluginScreen/pluginScreen.cpp"
-    "${UI_DIR}/ui_builder.cpp" "${UI_DIR}/ui_calendar.cpp" "${UI_DIR}/ui_plugin_button.cpp" "${UI_DIR}/ui_record.cpp"
+    "${FIRMWARE_DIR}/src/display/screens/pluginScreen/tabsFrame.cpp"
+    "${UI_DIR}/ui_builder.cpp" "${UI_DIR}/ui_calendar.cpp" "${UI_DIR}/ui_canvas.cpp" "${UI_DIR}/ui_canvas_parse.cpp" "${UI_DIR}/ui_symbols.cpp" "${UI_DIR}/ui_plugin_button.cpp" "${UI_DIR}/ui_record.cpp"
     "${UI_DIR}/ui_screen_builder.cpp" "${UI_DIR}/ui_screen_draw.cpp" "${UI_DIR}/ui_screen_record.cpp"
     "${UI_DIR}/ui_slot_cache.cpp" "${UI_DIR}/ui_slots.cpp" "${UI_DIR}/ui_timeline.cpp"
     ${ATTRACTAP_LATIN1_FONTS})

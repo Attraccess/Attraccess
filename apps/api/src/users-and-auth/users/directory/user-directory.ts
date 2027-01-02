@@ -4,7 +4,12 @@ import { PaginationOptionsSchema } from '../../../types/request';
 
 import { PaginatedResponse } from '../../../types/response';
 
-import { UserListOptions, UpdateUserData, FindOneOptionsSchema } from '../accounts/user-accounts';
+import {
+  UserListOptions,
+  UpdateUserData,
+  FindOneOptionsSchema,
+  identityTakenException,
+} from '../accounts/user-accounts';
 
 import { AuthenticatedUser } from '@attraccess/plugins-backend-sdk';
 
@@ -29,11 +34,13 @@ import { normalizeEmail } from '../accounts/normalize-email';
 
 import { EmailService } from '../../../email/email.service';
 
+import { TokenHashService } from '../../../encryption/token-hash.service';
+
 import type { TransactionContext } from '../../../database/transaction-context';
 import { isUniqueViolation } from '../../../database/persistence-errors';
 import { UNIT_OF_WORK, type UnitOfWork } from '../../../database/unit-of-work';
 import { MailRequestLimitService } from '../../rate-limiting/mail-request-limit.service';
-import { USER_STORE, type UserStore } from '../user-store.port';
+import { USER_STORE, UserIdentityTakenError, type UserStore } from '../user-store.port';
 
 /** Listing and searching users, and changes to an existing account's identity. */
 @Injectable()
@@ -46,6 +53,7 @@ export class UserDirectory {
     private readonly emailService: EmailService,
     @Inject(UNIT_OF_WORK) private readonly uow: UnitOfWork,
     private readonly mailLimits: MailRequestLimitService,
+    private readonly tokenHashService: TokenHashService,
   ) {}
 
   /** Resolve the identifier accepted by local login without ambiguous username/email queries. */
@@ -144,9 +152,20 @@ export class UserDirectory {
 
     const oldUsername = targetUser.username;
 
+    const holder = await this.accounts.findOne({ username: newUsername });
+    if (holder && holder.id !== targetUserId) {
+      throw identityTakenException('username');
+    }
+
     const lastUsernameChangeAt = isSelf ? new Date() : undefined;
 
-    await this.store.updateUser(targetUserId, { username: newUsername, lastUsernameChangeAt });
+    try {
+      await this.store.updateUser(targetUserId, { username: newUsername, lastUsernameChangeAt });
+    } catch (error) {
+      // Somebody else took the name after the check.
+      if (error instanceof UserIdentityTakenError) throw identityTakenException(error.field);
+      throw error;
+    }
 
     const updated = await this.accounts.findOne({ id: targetUserId });
     if (!updated) {
@@ -220,6 +239,7 @@ export class UserDirectory {
     const unit = canUpdateUsers ? undefined : this.mailLimits.takeMail('verification', normalizedEmail);
 
     const token = randomBytes(16).toString('base64url').slice(0, 21);
+    const storedToken = this.tokenHashService.hashToken(token);
     const expiresAt = addDays(new Date(), 3);
 
     // SMTP can take seconds, and while a transaction is open every other request waits for the connection: the mail
@@ -234,7 +254,7 @@ export class UserDirectory {
           {
             email: normalizedEmail,
             isEmailVerified: false,
-            emailVerificationToken: token,
+            emailVerificationToken: storedToken,
             emailVerificationTokenExpiresAt: expiresAt,
             // A reset link that is still out went to the old mailbox. It stays ended when the change is taken back.
             passwordResetToken: null,
@@ -242,6 +262,8 @@ export class UserDirectory {
           },
           scope,
         );
+        // Also covers an account that was verified outside the application, for example by a script.
+        if (targetUser.isEmailVerified) await this.store.recordSetupCompleted(scope);
 
         const changed = await this.accounts.findOne({ id: targetUserId }, undefined, scope);
         if (!changed) {
@@ -252,7 +274,7 @@ export class UserDirectory {
             await this.emailService.sendVerificationEmail(changed, token);
           } catch (error) {
             send.failure = { error };
-            await this.takeBackEmailChange(targetUser, token);
+            await this.takeBackEmailChange(targetUser, storedToken);
           }
         });
         return changed;
@@ -272,9 +294,9 @@ export class UserDirectory {
     return updated;
   }
 
-  private async takeBackEmailChange(previous: UserAccount, issuedToken: string): Promise<void> {
+  private async takeBackEmailChange(previous: UserAccount, storedToken: string): Promise<void> {
     try {
-      await this.store.revertEmailChange(previous.id, issuedToken, {
+      await this.store.revertEmailChange(previous.id, storedToken, {
         email: previous.email,
         isEmailVerified: previous.isEmailVerified,
         emailVerificationToken: previous.emailVerificationToken,

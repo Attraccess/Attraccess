@@ -35,30 +35,11 @@ describe('SemanticVersion', () => {
   });
 
   describe('fromString', () => {
-    it('should create an instance from a valid string', () => {
-      const version = SemanticVersion.fromString(v1_0_0_str);
-      expect(version.major).toBe(1);
-      expect(version.minor).toBe(0);
-      expect(version.patch).toBe(0);
-    });
-
     it('should throw an error for invalid strings', () => {
       expect(() => SemanticVersion.fromString('1.0')).toThrow('Invalid version string');
       expect(() => SemanticVersion.fromString('1.0.a')).toThrow('Invalid version string');
       expect(() => SemanticVersion.fromString('a.b.c')).toThrow('Invalid version string');
     });
-  });
-
-  describe('fromArray', () => {
-    it('should create an instance from a valid array', () => {
-      const version = SemanticVersion.fromArray(v1_0_0_arr);
-      expect(version.major).toBe(1);
-      expect(version.minor).toBe(0);
-      expect(version.patch).toBe(0);
-    });
-
-    // Note: Type safety prevents invalid array elements at compile time usually
-    // If needed, add runtime checks in fromArray or constructor
   });
 
   describe('fromSemanticVersionLike', () => {

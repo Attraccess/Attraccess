@@ -2,9 +2,9 @@ import { useMessagingGetUnreadCount } from '@attraccess/react-query-client';
 import { useMemo } from 'react';
 import { useLicensedModules } from '../../../components/licenseRefusal/useLicensedModules';
 import {
+  ChartColumnIcon,
   CreditCardIcon,
   DatabaseIcon,
-  FileSpreadsheetIcon,
   FolderIcon,
   LayoutDashboardIcon,
   MessageSquareIcon,
@@ -213,12 +213,10 @@ export const SIDEBAR_ITEMS: (SidebarItem | SidebarItemGroup)[] = [
     licenseModule: 'billing',
   },
   {
-    // Sits next to Billing rather than in a group: it is resources.reports.export while every other
-    // admin page here is system.settings.manage, and a group spanning two permissions shows
-    // different operators different, incoherent versions of itself.
-    path: '/csv-export',
-    translationKey: 'csvExport',
-    icon: FileSpreadsheetIcon,
+    // Everybody sees their own figures; resources.reports.export adds those of others and the CSV export.
+    path: '/statistics',
+    translationKey: 'statistics',
+    icon: ChartColumnIcon,
   },
   {
     // Who can log in. What they're allowed to do — roles, login security, SSO — is configuration,
@@ -261,11 +259,6 @@ export const SIDEBAR_ITEMS: (SidebarItem | SidebarItemGroup)[] = [
         path: '/devices/mqtt/servers',
         translationKey: 'mqttServers',
         icon: ServerIcon,
-      },
-      {
-        path: '/devices/companion',
-        translationKey: 'companion',
-        icon: MonitorSmartphoneIcon,
       },
       {
         path: '/balena',

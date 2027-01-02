@@ -20,7 +20,12 @@ export function CsvRowErrorsTable({ rowErrors }: Readonly<{ rowErrors: CsvRowErr
   };
 
   const columns: DataTableColumn<CsvRowError>[] = [
-    { id: 'row', header: t('errors.columns.row'), isRowHeader: true, cell: (error) => `#${error.row}` },
+    {
+      id: 'row',
+      header: t('errors.columns.row'),
+      isRowHeader: true,
+      cell: (error) => (error.row === 0 ? t('errors.wholeFile') : `#${error.row}`),
+    },
     { id: 'field', header: t('errors.columns.field'), cell: translateErrorField },
     { id: 'message', header: t('errors.columns.message'), cell: translateErrorReason },
     { id: 'value', header: t('errors.columns.value'), cell: (error) => error.value ?? '-' },

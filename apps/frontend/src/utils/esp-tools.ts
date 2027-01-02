@@ -449,8 +449,10 @@ export class ESPTools implements ConfiguratorTransport {
         console.error(err);
       }
 
-      this._transport = new Transport(port);
-      await this._transport.connect(baudRate);
+      // Kept only once it is connected: otherwise the next try would report success without connecting.
+      const transport = new Transport(port);
+      await transport.connect(baudRate);
+      this._transport = transport;
       this.setConnectionState(true);
     } catch (err) {
       const error = err as Error;

@@ -1,4 +1,5 @@
 import { Logger } from '@nestjs/common';
+import { mayReadAgain } from './metering-definition';
 import { randomUUID } from 'node:crypto';
 import {
   MeteringUsageRecord,
@@ -358,6 +359,7 @@ export class MeteringSegments {
     definition: Definition,
     freshAfter: Date,
     sleep: (seconds: number) => Promise<void>,
+    retryUntil?: Date,
   ): Promise<MeterFinal> {
     const actives = await this.activeParticipants(undefined, session.resourceId, session.meterId, [session.usageId]);
     const last = actives.length === 0;
@@ -369,7 +371,11 @@ export class MeteringSegments {
         timeoutSeconds: definition.collect.timeoutSeconds,
         freshAfter,
         ...(last
-          ? { attempts: definition.collect.finalAttempts, retryDelaySeconds: definition.collect.finalRetryDelaySeconds }
+          ? {
+              attempts: definition.collect.finalAttempts,
+              retryDelaySeconds: definition.collect.finalRetryDelaySeconds,
+              retryUntil,
+            }
           : BOUNDARY_ATTEMPT),
       },
       async () => this.nextParticipants(await this.store.findOpenSegment(session.meterId), actives),
@@ -379,9 +385,9 @@ export class MeteringSegments {
 
   /**
    * The owner of a session switches its project: one reading closes the segment `session` is in, and `successor`
-   * takes its place in the next one. A billed meter that cannot be read refuses the switch and leaves `session` as
-   * it was. When a tracking-only meter cannot be read, `successor` takes that place in the open segment instead, so
-   * what is still unread is counted after the switch.
+   * takes its place in the next one. A meter that is billed after the switch and cannot be read refuses the switch and
+   * leaves `session` as it was. When a meter that only records from then on cannot be read, `successor` takes that
+   * place in the open segment instead, so what is still unread is counted after the switch.
    */
   async handOver(
     session: ResourceMeteringSessionRecord,
@@ -409,7 +415,8 @@ export class MeteringSegments {
       sleep,
     );
     if (final.status === 'ready') return final;
-    if (session.creditsPerUnit > 0) {
+    // The rate of the part to come, as in `handOverMeters`: the two differ where billing was missing for one of them.
+    if (successor.creditsPerUnit > 0) {
       await this.store.deleteSession(next.id);
     } else {
       // One person, one share: with both parts in the segment, the others would get less of it than without a switch.
@@ -437,6 +444,7 @@ export class MeteringSegments {
       freshAfter: Date;
       attempts: number;
       retryDelaySeconds: number;
+      retryUntil?: Date;
     },
     next: () => Promise<MeteringSegmentParticipant[]>,
     sleep: (seconds: number) => Promise<void>,
@@ -462,7 +470,8 @@ export class MeteringSegments {
         this.logger.warn(
           `${read.label} ${attempt}/${read.attempts} of meter ${session.meterId} for usage ${session.usageId} failed: ${reason}`,
         );
-        if (attempt < read.attempts && read.retryDelaySeconds > 0) await sleep(read.retryDelaySeconds);
+        if (!mayReadAgain(attempt, read)) break;
+        if (read.retryDelaySeconds > 0) await sleep(read.retryDelaySeconds);
       }
     }
     return { status: 'unavailable', reason };

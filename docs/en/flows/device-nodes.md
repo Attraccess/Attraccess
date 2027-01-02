@@ -133,7 +133,9 @@ Runs an action of the device, such as switch on, unlock or send a message.
 
 It continues at **Done** when the device has confirmed. Some devices cannot confirm, such as a PC or a plain MQTT message; then **Done** only means "sent".
 
-An action is **never repeated** by itself. If a device could confirm but does not, nobody knows whether it did it, and the node fails.
+A flow **never repeats** an action by itself. If a device could confirm but does not, nobody knows whether it did it, and the node fails.
+
+What a flow switched or set stays remembered: when the device was away and comes back, Attraccess [restores it](devices/overview.md#after-an-interruption), without running the flow again. You can change that for each device.
 
 ## When a node fails
 
@@ -144,6 +146,8 @@ An action is **never repeated** by itself. If a device could confirm but does no
 | **Fail flow** (default) | The flow stops. The start or end of the session or the door action **fails too** | Power on at the start: no power, no session |
 | **Use failure output**  | The flow continues at **Failed**. Connect this output, or it ends there          | Doing something else instead                |
 | **Log and continue**    | The flow continues as if it had worked                                           | Messages, power off at the end              |
+
+With **Fail flow** at the end of a session, people can [try again, and the second failed try ends the session anyway](resources/usage-tracking.md#if-a-session-cannot-be-ended), depending on the machine's settings. An [iPad](devices/companion-ipad.md) that is locked at the end always needs **Fail flow**.
 
 **Unavailable** and **Time is over** are not failures. If nothing is connected there, the flow just ends at this point.
 

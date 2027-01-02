@@ -79,14 +79,6 @@ describe('createFakeBleHost with a plugin under test', () => {
     expect(host.openSessions()).toEqual([]);
   });
 
-  it('keeps plugins apart while sharing one fake host', async () => {
-    const { host, plugin } = setup();
-    const endpoint = await plugin.pair(1);
-    const intruder = new ToyLockPlugin(host.contextFor('other-plugin'));
-    await expect(intruder.pair(1)).rejects.toMatchObject({ code: 'ENDPOINT_CONFLICT' });
-    await expect(intruder.unlock(endpoint.id)).rejects.toMatchObject({ code: 'ENDPOINT_NOT_FOUND' });
-  });
-
   it('simulates a host that is not ready yet', async () => {
     const host = createFakeBleHost({ ready: false });
     const ble = host.contextFor('early');

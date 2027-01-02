@@ -35,6 +35,8 @@ export const identityPolicies = {
   user_deleted: [],
   user_disabled: [],
   user_enabled: [],
+  user_unlocked: [],
+  user_sso_disconnected: ['providerId', 'roleHandling', 'administratorKept'],
   user_role_assigned: ['role'],
   user_role_removed: ['role'],
   role_created: ['role'],
@@ -62,6 +64,8 @@ export const identityFields: Record<string, (value: unknown) => boolean> = {
     'sso_failed',
   ),
   providerId: positive,
+  roleHandling: oneOf('convert', 'delete'),
+  administratorKept: oneOf('yes'),
   method: oneOf('in_person', 'card_tap', 'server_cli', 'password', 'passkey', 'sso'),
   // Free text of the administrator, fitted to the details limit by the caller (`fitAuditText`).
   recoveryReason: (value) => printable(value, 600),
@@ -145,6 +149,7 @@ export const policySnapshotFields: Record<string, (value: unknown) => boolean> =
   minZxcvbnScore: nullable(integerBetween(0, 4)),
   twoFactorPolicy: oneOf('optional', 'required_for_privileged', 'required_for_all'),
   historySize: nullable(integerBetween(0, 50)),
+  // Retired rule; events recorded before its removal carry it.
   rotationDays: nullable(integerBetween(0, 3650)),
 };
 

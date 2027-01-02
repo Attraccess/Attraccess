@@ -3,7 +3,7 @@
 > [!NOTE]
 > Nur verfügbar, wenn das Plugin **WAGO** installiert ist. Siehe [Plugins installieren](plugins/installing-plugins.md).
 
-Dieser Vertrag umfasst Kodierung und Parsing der Payloads. Er implementiert oder qualifiziert weder Modbus-Erfassung, Registerzuordnungen, Polling, Geräteprofile noch einen funktionierenden physischen Zähler. ATT-1059 verantwortet diese Arbeit; ATT-978 verantwortet die Ablauffilterung und die Aktualität zwischengespeicherter Zustände.
+Dieser Vertrag umfasst Kodierung und Parsing der Payloads. Er implementiert weder Modbus-Erfassung noch Registerzuordnungen, Polling oder Geräteprofile. ATT-1059 verantwortet diese Arbeit; ATT-978 verantwortet die Ablauffilterung und die Aktualität zwischengespeicherter Zustände.
 
 ## Messwerte
 
@@ -67,5 +67,3 @@ Messwertfehler verwenden das gewöhnliche Fehler-Topic und -Envelope mit `channe
 - `measurement_read_failed`: Lesefehler des Adapters.
 
 Fehlerhafte Wire-Messwerte lösen `MeasurementContractError` mit dem Code `invalid_measurement_message` aus; der Parser wandelt keine Zeichenfolgen, Booleans, fehlenden Arten, unbekannten Einheiten, gebrochenen Werte oder unsicheren Ganzzahlen um. Die Envelope-Validierung lehnt fehlende oder ungültige Zeitstempel, leere Stream-IDs und nichtpositive oder nichtganzzahlige Sequenzen ab.
-
-`backend/commissioning/measurement-contract.spec.ts` prüft die echte Laufzeitveröffentlichung über die JSON-Serialisierung bis in den Consumer-Parser, persistierte Schnappschüsse, Neustart- und Verschachtelungsverhalten sowie Simulator-Fixtures für Anfangswerte und Wire-Format bei Live- und kumulativen Messwerten. Die Qualifizierung von Broker und Gerät sowie die Infrastruktur des lauffähigen Simulators bleiben separate Integrationsprüfungen.

@@ -128,17 +128,6 @@ describe('HealthHeartbeatExecutor', () => {
       expect(resourceHealthService.reportHealth).toHaveBeenCalledWith(expect.objectContaining({ identifier: '' }));
     });
 
-    it('handles node.data being null/undefined by falling back to {} (then schema fails on missing timeoutSeconds)', async () => {
-      const node = createNode({ data: undefined as unknown as Record<string, unknown> });
-
-      const result = await executor.execute(node, { x: 1 });
-
-      // {} fails schema (timeoutSeconds required) -> warn, no report
-      expect(result).toEqual({ payload: { x: 1 } });
-      expect(resourceHealthService.reportHealth).not.toHaveBeenCalled();
-      expect(warnSpy).toHaveBeenCalledTimes(1);
-    });
-
     it('uses the same Date instance for the map stamp and reportHealth reportedAt', async () => {
       const node = createNode({ resourceId: 1, data: { identifier: 'x', timeoutSeconds: 1 } });
 
@@ -166,6 +155,21 @@ describe('HealthHeartbeatExecutor', () => {
       expect(resourceHealthService.reportHealth).toHaveBeenCalledWith(
         expect.objectContaining({ resourceId: 9, identifier: 'x', status: ResourceHealthStatus.HEALTHY }),
       );
+    });
+
+    it('watches nothing after a test of the unsaved flow, which only runs once', async () => {
+      const node = createNode({
+        id: 'g-hb',
+        resourceId: null,
+        flowId: 4,
+        testRunId: 'test-1',
+        data: { identifier: 'x', timeoutSeconds: 5 },
+      });
+
+      await executor.execute(node, {}, { resourceId: 9 } as never);
+
+      expect(heartbeatLastSeen.size).toBe(0);
+      expect(resourceHealthService.reportHealth).toHaveBeenCalledTimes(1);
     });
   });
 });

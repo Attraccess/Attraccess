@@ -1,6 +1,6 @@
 {
-  "title": "Attractap Einrichtung",
-  "subtitle": "Firmware installieren und Leser konfigurieren",
+  "title": "Attractap-Einrichtung",
+  "subtitle": "Firmware installieren und Attractap (RFID-Terminal) konfigurieren",
   "connection": {
     "connected": {
       "serial": "Per USB verbunden",
@@ -37,6 +37,12 @@
       "closedAfterPairing": {
         "title": "Einrichtung abgeschlossen",
         "description": "Das Gerät ist mit Attraccess verbunden und hat seine Bluetooth-Verbindung wie erwartet getrennt."
+      }
+    },
+    "usb": {
+      "failed": {
+        "title": "USB-Verbindung fehlgeschlagen",
+        "description": "Schließen Sie andere Programme oder Browser-Tabs, die das Gerät verwenden, stecken Sie es neu ein und versuchen Sie es erneut. Die Verbindung per USB braucht Chrome oder Edge auf einem Computer und eine sichere Adresse (https)."
       }
     }
   },

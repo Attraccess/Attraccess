@@ -1,4 +1,6 @@
 import type { DraftAction, DraftArgument, DraftDevice, DraftState } from './draft';
+import { choiceValueOf, setsDefinitionOf } from './setStates';
+import { type RequestRewriter, withPlacedKeys } from './withArgument';
 
 // The parts of a definition that both kinds of device have, as they are sent to the API. It may be incomplete; the
 // API says what is missing.
@@ -27,10 +29,10 @@ function stateDefinitionOf<Source>(
     offValue: isSwitch ? orNull(state.offValue) : null,
     options:
       type === 'enum'
-        ? state.options.map(({ value, name: label, match, isSaved }) => ({
-            value: isSaved ? value : match,
-            name: label.trim() || match.trim(),
-            match,
+        ? state.options.map((option) => ({
+            value: choiceValueOf(option),
+            name: option.name.trim() || option.match.trim(),
+            match: option.match,
           }))
         : [],
   };
@@ -60,15 +62,17 @@ function argumentDefinitionOf(argument: DraftArgument): Json {
 }
 
 const actionDefinitionOf = <Request>(
-  { key, name, request, waitForAnswer, timeoutSeconds, arguments: inputs }: DraftAction<Request>,
+  action: DraftAction<Request>,
+  states: readonly DraftState<unknown>[],
   requestOf: (request: Request) => Json,
 ): Json => ({
-  key,
-  name: name.trim(),
-  arguments: inputs.map(argumentDefinitionOf),
-  request: requestOf(request),
-  waitForAnswer,
-  timeoutSeconds,
+  key: action.key,
+  name: action.name.trim(),
+  arguments: action.arguments.map(argumentDefinitionOf),
+  sets: setsDefinitionOf(action, states),
+  request: requestOf(action.request),
+  waitForAnswer: action.waitForAnswer,
+  timeoutSeconds: action.timeoutSeconds,
 });
 
 /** What every device sends: its states and actions, each kind with its own sources and requests. */
@@ -76,7 +80,9 @@ export const commonDefinitionOf = <Source, Request>(
   { states, actions }: DraftDevice<Source, Request>,
   sourceOf: (source: Source) => Json,
   requestOf: (request: Request) => Json,
+  rewritten: RequestRewriter<Request>,
 ): Json => ({
   states: states.map((state) => stateDefinitionOf(state, sourceOf)),
-  actions: actions.map((action) => actionDefinitionOf(action, requestOf)),
+  // A name or key may still be in its field, so the request may use the earlier one.
+  actions: actions.map((action) => actionDefinitionOf(withPlacedKeys(action, rewritten), states, requestOf)),
 });

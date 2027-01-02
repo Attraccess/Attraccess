@@ -136,15 +136,6 @@ describe('computeStartDeadline', () => {
       ).autoEndAt,
     ).toBeNull();
   });
-
-  it('skips the warnings whose time had passed at the start', () => {
-    const at = (minutes: number) =>
-      computeStartDeadline(machine({ maxSessionDurationMinutes: minutes }), start, undefined, true)
-        .autoEndWarnedOffsetMinutes;
-    expect(at(120)).toBeNull();
-    expect(at(10)).toBe(15);
-    expect(at(3)).toBe(5);
-  });
 });
 
 describe('initialWarnedOffset', () => {

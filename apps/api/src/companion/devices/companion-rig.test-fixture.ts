@@ -1,8 +1,10 @@
 // Companion PCs behind the real gateway service: sockets and the store are fakes.
 import { DeviceProviderRegistry } from '../../devices/provider-registry.service';
+import { CompanionDeviceManagementService } from '../companion-device-management.service';
 import { CompanionGatewayService } from '../companion-gateway.service';
 import { CompanionEventType, type CompanionSocket } from '../companion.types';
 import { FakeCompanionDeviceStore } from '../fake-companion-device.store';
+import { CompanionIpadLocks } from '../ipad-locks.service';
 import { CompanionDeviceProvider } from './companion-device.provider';
 
 export class CompanionRig {
@@ -19,17 +21,25 @@ export class CompanionRig {
   }
 
   readonly provider: CompanionDeviceProvider;
+  readonly ipads = new CompanionIpadLocks(this.store, this.gateway);
 
   private constructor(readonly registry: DeviceProviderRegistry) {
-    this.provider = new CompanionDeviceProvider(this.store, this.gateway, registry);
+    this.provider = new CompanionDeviceProvider(
+      this.store,
+      this.gateway,
+      registry,
+      new CompanionDeviceManagementService(this.store, this.gateway),
+      this.ipads,
+    );
   }
 
   async connect(id: number): Promise<{ socket: CompanionSocket; told: CompanionEventType[] }> {
     const told: CompanionEventType[] = [];
-    const socket = {
+    const socket: CompanionSocket = {
       id: `socket-${(this.sockets += 1)}`,
       deviceId: null,
       sendEvent: (type: CompanionEventType) => told.push(type),
+      close: () => this.gateway.socketClosed(socket),
     } as unknown as CompanionSocket;
     this.gateway.sockets.set(socket.id, socket);
     const device = await this.store.findDevice(id);
@@ -43,10 +53,8 @@ export class CompanionRig {
     }
   }
 
-  async remove(id: number): Promise<void> {
-    this.disconnect(id);
-    await this.store.deleteDevice(id);
-    this.gateway.deviceRemoved(id);
+  remove(id: number): Promise<void> {
+    return this.provider.remove(String(id));
   }
 
   app(id: number, appName: string): void {

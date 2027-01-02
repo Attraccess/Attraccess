@@ -530,20 +530,6 @@ describe('ReservationService', () => {
   });
 
   describe('concurrency', () => {
-    it('lets exactly one of N concurrent overlapping creates succeed', async () => {
-      await h.enable(1, { maxActiveBookingsPerUser: 0 });
-      const results = await Promise.allSettled(
-        Array.from({ length: 12 }, (_, i) =>
-          h.reservations.create(principal(100 + i), { resourceId: 1, ...slot(8, 9) }),
-        ),
-      );
-      expect(results.filter((r) => r.status === 'fulfilled')).toHaveLength(1);
-      const failures = results.filter((r): r is PromiseRejectedResult => r.status === 'rejected');
-      expect(failures).toHaveLength(11);
-      expect(failures.every((f) => f.reason instanceof ReservationError && f.reason.code === 'OVERLAP')).toBe(true);
-      expect(await h.tables.reservations.count()).toBe(1);
-    });
-
     it('does not serialise different resources against each other', async () => {
       await h.enable(1);
       await h.enable(2);

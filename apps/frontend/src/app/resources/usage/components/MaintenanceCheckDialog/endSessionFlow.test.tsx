@@ -23,7 +23,7 @@ const state = vi.hoisted(() => ({
   forms: vi.fn(),
   end: vi.fn(),
   toast: { success: vi.fn(), warning: vi.fn(), apiError: vi.fn(), error: vi.fn() },
-  endOptions: [] as { onSuccess?: (data: unknown) => void }[],
+  endOptions: [] as { onSuccess?: (data: unknown, variables?: unknown) => void }[],
   invalidate: vi.fn(),
 }));
 
@@ -40,8 +40,9 @@ vi.mock('@attraccess/react-query-client', () => ({
   useGetOneResourceById: () => ({ data: { id: 5, askMaintenanceCheckOnSessionEnd: state.setting } }),
   useListMaintenanceRequestsKey: 'maintenance-requests',
   useResourceUsageEndSession: (_key: unknown, options: (typeof state.endOptions)[number]) => {
-    state.endOptions.push(options);
-    return { mutate: state.end, isPending: false };
+    const variables = { path: { resourceId: 5 }, body: {} };
+    state.endOptions.push({ onSuccess: (data) => options.onSuccess?.(data, variables) });
+    return { mutateAsync: async (sent: unknown) => state.end(sent), isPending: false };
   },
   useResourceUsageGetActiveSession: () => ({ data: { usages: [{ id: 22, userId: 1 }] } }),
   useResourceIntroducersGetNames: () => ({ data: [] }),
@@ -67,7 +68,16 @@ vi.mock('../../../../../hooks/useNetworkRestriction', () => ({
 }));
 vi.mock('../../../../../components/toastProvider', () => ({ useToastMessage: () => state.toast }));
 vi.mock('../../../forms/hooks/useResourceFormsSubmission', () => ({
-  useResourceFormsSubmission: () => ({ requestForms: state.forms, modal: null, clearFormsDraft: vi.fn() }),
+  useResourceFormsSubmission: () => ({
+    requestForms: state.forms,
+    requestEndForms: () =>
+      state.forms('end').then(
+        (formSubmissions: unknown) => ({ formSubmissions }),
+        () => null,
+      ),
+    modal: null,
+    clearFormsDraft: vi.fn(),
+  }),
 }));
 vi.mock('../SessionStatusCard', () => ({
   SessionStatusCard: ({ children }: { children: ReactNode }) => <div>{children}</div>,

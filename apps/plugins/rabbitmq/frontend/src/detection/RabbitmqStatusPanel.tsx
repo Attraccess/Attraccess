@@ -94,7 +94,9 @@ export function RabbitmqStatusPanel({
           </div>
           <div className="rmq:flex rmq:items-center rmq:justify-between rmq:gap-3 rmq:py-1.5">
             <span className="rmq:text-sm rmq:text-default-600">{t('status.api')}</span>
-            <code className="rmq:text-xs rmq:text-default-500">{result.managementApi || MISSING_VALUE}</code>
+            <code className="rmq:min-w-0 rmq:break-words rmq:text-right rmq:text-xs rmq:text-default-500">
+              {result.managementApi || MISSING_VALUE}
+            </code>
           </div>
 
           {result.error && (

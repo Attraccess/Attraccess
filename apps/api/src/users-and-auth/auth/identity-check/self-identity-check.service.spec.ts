@@ -103,6 +103,17 @@ describe('SelfIdentityCheckService', () => {
       await expect(service.assertConfirmed(caller, undefined)).rejects.toThrow('IdentityCheckRequired');
     });
 
+    it('asks a linked account for its password while SSO is missing', async () => {
+      account({ sso: true, password: true });
+      unlicensed();
+      await expect(service.optionsFor(7, 'session-1')).resolves.toMatchObject({
+        methods: [PASSWORD],
+        requirement: SelfIdentityCheckRequirement.REQUIRED,
+        isSsoUser: false,
+        ssoProvider: null,
+      });
+    });
+
     it('does not skip the check when the license cannot be read', async () => {
       account({ sso: true });
       license.verifyLicense.mockRejectedValue(new Error('database down'));

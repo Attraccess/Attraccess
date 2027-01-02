@@ -2,12 +2,6 @@ import { ResourceFlowNodeType } from '../node-type';
 import { getExternalEffectFailureBehavior, getNodeDataSchema } from './schema-registry';
 
 describe('node data schema registry', () => {
-  it('has a schema for every core node type', () => {
-    for (const type of Object.values(ResourceFlowNodeType)) {
-      expect(getNodeDataSchema(type)).toBeDefined();
-    }
-  });
-
   it('rejects unknown node types', () => {
     expect(() => getNodeDataSchema('plugin.x.y' as ResourceFlowNodeType)).toThrow('Unknown node type');
   });

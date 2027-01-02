@@ -12,6 +12,7 @@ const script = path.resolve('apps/api/scripts/seed-dev-user.mjs');
 const SCHEMA = `
   CREATE TABLE "user" (id SERIAL PRIMARY KEY, username text UNIQUE, email text UNIQUE, "isEmailVerified" boolean, "isDisabled" boolean,
     "failedLoginAttempts" integer, "firstFailedLoginAt" timestamptz, "lockedUntil" timestamptz);
+  CREATE TABLE setting (id SERIAL PRIMARY KEY, parent text, key text, value text, UNIQUE (parent, key));
   CREATE TABLE authentication_detail (id SERIAL PRIMARY KEY, "userId" integer, type text, password text);
   CREATE TABLE role (id SERIAL PRIMARY KEY, key text UNIQUE, name text, description text, "isSystemManaged" boolean, "isDefault" boolean);
   CREATE TABLE permission (key text PRIMARY KEY);
@@ -223,6 +224,9 @@ test(
       assert.equal((await rows(db, 'SELECT * FROM user_role')).length, 2);
       assert.equal((await rows(db, 'SELECT * FROM resource_groups_resource_group')).length, 1);
       assert.equal((await rows(db, 'SELECT * FROM resource')).length, 1);
+      assert.deepEqual(await rows(db, 'SELECT parent, key, value FROM setting'), [
+        { parent: 'installation', key: 'setup_completed', value: 'true' },
+      ]);
     } finally {
       await cleanup();
     }

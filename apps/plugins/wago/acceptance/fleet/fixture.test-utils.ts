@@ -99,7 +99,7 @@ export class FleetFixtureState {
       done('read', await this.rig.reads.read({ ...device, ...source }));
       done('wait', await this.rig.waits.wait({ ...device, ...source, ...condition, timeout: 4 }));
       const control = { ...device, parts: [output], action: 'set', arg_value: true };
-      const run = { nodeId: id, runId: randomUUID(), compile: (template: string) => template };
+      const run = { nodeId: id, runId: randomUUID(), compile: (template: string) => template, scope: null };
       done('control', await this.rig.controls.control(control, run));
     };
     this.rig.addNode(ResourceFlowNodeType.INPUT_DEVICE_STATE_CHANGED, { ...device, ...source }, id);

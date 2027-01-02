@@ -187,15 +187,6 @@ describe('SessionStrategy', () => {
           expect(rbacService.getEffectivePermissions).not.toHaveBeenCalled();
         },
       );
-
-      it('answers 401 when the token service does not resolve the API token (it refuses disabled owners: api-token.service.spec)', async () => {
-        apiTokenService.authenticate.mockResolvedValue(null);
-        sessionService.authenticateSession.mockResolvedValue(null);
-
-        await expect(
-          strategy.validate({ headers: { authorization: 'Bearer api-token' }, cookies: {}, path: '/api/x' } as Request),
-        ).rejects.toBeInstanceOf(UnauthorizedException);
-      });
     });
 
     describe('display name on the principal', () => {

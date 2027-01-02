@@ -1,6 +1,6 @@
 {
   "title": "Flow-Variablen",
-  "subtitle": "Sehen Sie sich Variablen an, die Ihre Flow-Nodes lesen und schreiben, oder bearbeiten Sie sie.",
+  "subtitle": "Sehen Sie sich Variablen an, die Ihre Knoten lesen und schreiben, oder bearbeiten Sie sie.",
   "tabs": {
     "flow": "Flow",
     "resource": "Ressource",

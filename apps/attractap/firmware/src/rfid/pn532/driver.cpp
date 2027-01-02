@@ -437,6 +437,27 @@ void Adafruit_PN532::readdata(uint8_t *buff, uint8_t n)
 
 /**************************************************************************/
 /*!
+    @brief  Reads and drops whatever the PN532 still has to say.
+
+    Writing to a PN532 that holds an ACK or answer nobody read can make it pull
+    SCL low for good: no clock pulses free it, only a power cycle. That happens
+    after the ESP32 is reset between a command and its ACK, or when a command
+    timed out just before its answer was ready.
+*/
+/**************************************************************************/
+void Adafruit_PN532::discardUnreadAnswers()
+{
+  // At most the ACK and the answer of one command, plus one to spare.
+  for (int i = 0; i < 3 && isready(); i++)
+  {
+    uint8_t unread[PN532_PACKBUFFSIZ - 1];
+    readdata(unread, sizeof(unread));
+    delay(2); // the answer follows its ACK
+  }
+}
+
+/**************************************************************************/
+/*!
     @brief  Writes a command to the PN532, automatically inserting the
             preamble and required frame details (checksum, len, etc.)
 
@@ -446,6 +467,8 @@ void Adafruit_PN532::readdata(uint8_t *buff, uint8_t n)
 /**************************************************************************/
 void Adafruit_PN532::writecommand(uint8_t *cmd, uint8_t cmdlen)
 {
+  discardUnreadAnswers();
+
   // I2C command write.
   uint8_t packet[8 + cmdlen];
   uint8_t LEN = cmdlen + 1;

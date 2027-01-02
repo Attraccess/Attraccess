@@ -8,10 +8,18 @@
       "projectReassign": "Formulare vor der Projektänderung ausfüllen"
     },
     "description": "Bitte füllen Sie die erforderlichen Felder aus, um fortzufahren.",
+    "descriptionSkippable": "Bitte füllen Sie die Pflichtfelder aus. Beim Überspringen endet die Sitzung, und Ihre Eingaben werden nicht gespeichert.",
     "submit": "Formulare senden",
     "cancel": "Abbrechen",
+    "skip": {
+      "one": "Formular überspringen",
+      "many": "Formulare überspringen"
+    },
     "fieldRequired": "Dieses Feld ist erforderlich",
     "numberInvalid": "Bitte eine gültige Zahl eingeben",
+    "numberTooSmall": "Bitte eine Zahl ab {{min}} eingeben",
+    "numberTooLarge": "Bitte eine Zahl bis {{max}} eingeben",
+    "numberOutOfRange": "Bitte eine Zahl von {{min}} bis {{max}} eingeben",
     "datetimeInvalid": "Bitte ein gültiges Datum eingeben",
     "booleanLabel": "Bestätigen",
     "booleanYes": "Ja",
@@ -24,6 +32,20 @@
     "imageTooMany": {
       "one": "Höchstens {{count}} Foto erlaubt.",
       "many": "Höchstens {{count}} Fotos erlaubt."
+    }
+  },
+  "loadFailed": {
+    "start": {
+      "title": "Sitzung nicht gestartet",
+      "description": "Die Formulare konnten nicht geladen werden. Bitte versuchen Sie es erneut."
+    },
+    "takeover": {
+      "title": "Sitzung nicht übernommen",
+      "description": "Die Formulare konnten nicht geladen werden. Bitte versuchen Sie es erneut."
+    },
+    "end": {
+      "title": "Sitzung nicht beendet",
+      "description": "Die Formulare konnten nicht geladen werden, daher läuft die Sitzung weiter. Bitte versuchen Sie es erneut."
     }
   }
 }

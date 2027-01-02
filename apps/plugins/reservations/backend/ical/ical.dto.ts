@@ -5,12 +5,13 @@ import {
   IsBoolean,
   IsDefined,
   IsInt,
-  IsOptional,
+  IsObject,
   IsString,
   MaxLength,
   Matches,
   Min,
   MinLength,
+  ValidateIf,
   ValidateNested,
 } from 'class-validator';
 import { Type } from 'class-transformer';
@@ -55,14 +56,16 @@ export class CreateIcalFeedBody {
 
   @ApiProperty({ type: IcalSelectionDto, description: 'At least one selector must be set' })
   @IsDefined()
+  @IsObject()
   @ValidateNested()
   @Type(() => IcalSelectionDto)
   selection!: IcalSelectionDto;
 }
 
 export class UpdateIcalFeedBody {
+  // Omitted fields stay as they are; null is not "omitted".
   @ApiPropertyOptional({ type: String, minLength: 1, maxLength: 100 })
-  @IsOptional()
+  @ValidateIf((_, value) => value !== undefined)
   @IsString()
   @MinLength(1)
   @MaxLength(100)
@@ -70,7 +73,8 @@ export class UpdateIcalFeedBody {
   name?: string;
 
   @ApiPropertyOptional({ type: IcalSelectionDto })
-  @IsOptional()
+  @ValidateIf((_, value) => value !== undefined)
+  @IsObject()
   @ValidateNested()
   @Type(() => IcalSelectionDto)
   selection?: IcalSelectionDto;

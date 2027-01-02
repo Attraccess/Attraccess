@@ -1,15 +1,20 @@
 import { useTranslations, useUrlQuery } from '@attraccess/plugins-frontend-ui';
-import { useCallback, useEffect, useRef } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { QrCodeAction } from './qrcode/action';
 import {
-  useResourceUsageEndSession,
+  FormSubmissionRequestDto,
+  StartUsageSessionDto,
   UseResourceUsageGetActiveSessionKeyFn,
   UseResourceUsageGetHistoryKeyFn,
-  ApiError,
 } from '@attraccess/react-query-client';
 import { useQueryClient } from '@tanstack/react-query';
 import { useToastMessage } from '../../../components/toastProvider';
-import { useStartSessionWithConfirmation } from '../usage/hooks/useStartSessionWithConfirmation';
+import { isFormsMissingError, useStartSessionWithConfirmation } from '../usage/hooks/useStartSessionWithConfirmation';
+import { useResourceFormsSubmission } from '../forms/hooks/useResourceFormsSubmission';
+import { useAuth } from '../../../hooks/useAuth';
+import { readQrStartKind, type QrStartKind } from './readQrStartKind';
+import { useDeviceFailureText } from '../usage/deviceFailure/useDeviceFailureText';
+import { useEndSession } from '../usage/endSession/useEndSession';
 import { useSessionDurationEstimate } from '../usage/hooks/useSessionDurationEstimate';
 import de from './useQrCodeAction.de.json';
 import en from './useQrCodeAction.en.json';
@@ -28,6 +33,9 @@ export function useQrCodeAction(props: Props) {
   const toast = useToastMessage();
   const navigate = useNavigate();
   const actionExecutedRef = useRef<string | null>(null);
+  const [isRunning, setIsRunning] = useState(false);
+  const { user } = useAuth();
+  const { requestForms, modal: formsModal, clearFormsDraft, reportLoadFailed } = useResourceFormsSubmission(resourceId);
 
   const { t, tExists } = useTranslations({
     en: {
@@ -40,9 +48,16 @@ export function useQrCodeAction(props: Props) {
     },
   });
 
+  const { describeError } = useDeviceFailureText();
+
   // QR starts follow the same plugin confirmation and block handling as the start button.
-  const { start: startResourceMutate, dialog: confirmationDialog } = useStartSessionWithConfirmation(resourceId, {
+  const {
+    start: startResourceMutate,
+    isPending: isStartPending,
+    dialog: confirmationDialog,
+  } = useStartSessionWithConfirmation(resourceId, {
     onSuccess: (requestBody) => {
+      clearFormsDraft();
       queryClient.invalidateQueries({
         queryKey: UseResourceUsageGetActiveSessionKeyFn({ path: { resourceId } }),
       });
@@ -67,20 +82,19 @@ export function useQrCodeAction(props: Props) {
           : t('actions.start.success.description'),
       });
     },
-    onError: (err) => {
-      toast.apiError({
-        error: err,
-        t,
-        tExists,
-        baseTranslationKey: 'api',
-      });
+    onError: (err, _body, hasCallError) => {
+      // The forms the server asks for follow; only a second refusal is reported.
+      if (hasCallError && isFormsMissingError(err)) return;
+      const deviceFailure = describeError(err, 'start');
+      if (deviceFailure) toast.error(deviceFailure);
+      else toast.apiError({ error: err, t, tExists, baseTranslationKey: 'api' });
     },
   });
 
   const { ask: askDuration, dialog: durationDialog } = useSessionDurationEstimate(resourceId);
 
-  const { mutate: endResourceMutate } = useResourceUsageEndSession(undefined, {
-    onSuccess: () => {
+  const { end, dialog: endFailedDialog } = useEndSession({
+    onEnded: () => {
       queryClient.invalidateQueries({
         predicate: (query) => {
           const baseHistoryKey = UseResourceUsageGetHistoryKeyFn({ path: { resourceId } });
@@ -95,44 +109,78 @@ export function useQrCodeAction(props: Props) {
       queryClient.resetQueries({
         queryKey: UseResourceUsageGetActiveSessionKeyFn({ path: { resourceId } }),
       });
-
+    },
+    onSuccess: () => {
       toast.success({
         title: t('actions.stop.success.title'),
         description: t('actions.stop.success.description'),
       });
     },
-    onError: (err) => {
-      toast.apiError({
-        error: err as ApiError,
-        t,
-        tExists,
-        baseTranslationKey: 'api',
-      });
-    },
   });
 
-  const startResource = useCallback(
+  /** The answers to send with the start; null when nothing is to be sent: cancelled, or not loaded. */
+  const gatherForms = useCallback(
+    async (forceTakeOver: boolean, isRetry: boolean): Promise<FormSubmissionRequestDto[] | null> => {
+      let kind: QrStartKind | null;
+      try {
+        kind = await readQrStartKind({ resourceId, userId: user?.id, forceTakeOver, isRetry });
+      } catch {
+        reportLoadFailed('start');
+        return null;
+      }
+      if (!kind) return [];
+      try {
+        return await requestForms(kind);
+      } catch (error) {
+        if ((error as Error).message === 'user_cancelled_forms') return null;
+        throw error;
+      }
+    },
+    [resourceId, user?.id, requestForms, reportLoadFailed],
+  );
+
+  const runStart = useCallback(
     async (forceTakeOver: boolean) => {
       // A machine that requires an estimate asks first, also for QR starts.
       const estimate = await askDuration();
       if (estimate === null) return;
-      startResourceMutate({
+      const forms = await gatherForms(forceTakeOver, false);
+      if (forms === null) return;
+
+      const requestBody: StartUsageSessionDto = {
         notes: '-- by QR-Code --',
         forceTakeOver,
         ...(estimate === undefined ? {} : { estimatedDurationMinutes: estimate }),
+      };
+      const withForms = (formSubmissions: FormSubmissionRequestDto[]) =>
+        formSubmissions.length ? { ...requestBody, formSubmissions } : requestBody;
+
+      await startResourceMutate(withForms(forms), async (error) => {
+        if (!isFormsMissingError(error)) return;
+        // The state changed since the forms were chosen: ask those of the start it is now, once.
+        const retryForms = await gatherForms(forceTakeOver, true);
+        if (retryForms === null) return;
+        await startResourceMutate(withForms(retryForms));
       });
     },
-    [askDuration, startResourceMutate],
+    [askDuration, gatherForms, startResourceMutate],
+  );
+
+  const startResource = useCallback(
+    async (forceTakeOver: boolean) => {
+      setIsRunning(true);
+      try {
+        await runStart(forceTakeOver);
+      } finally {
+        setIsRunning(false);
+      }
+    },
+    [runStart],
   );
 
   const stopResource = useCallback(() => {
-    endResourceMutate({
-      path: { resourceId },
-      body: {
-        notes: '-- by QR-Code --',
-      },
-    });
-  }, [endResourceMutate, resourceId]);
+    end({ resourceId, body: { notes: '-- by QR-Code --' } });
+  }, [end, resourceId]);
 
   useEffect(() => {
     const action = urlSearchParams.get('action') as QrCodeAction | undefined;
@@ -163,10 +211,14 @@ export function useQrCodeAction(props: Props) {
   }, [urlSearchParams, startResource, stopResource, navigate, resourceId]);
 
   return {
+    /** A start by the link is under way, also after a plugin confirmation: see `LinkStartContext`. */
+    isStarting: isRunning || isStartPending,
     confirmationDialog: (
       <>
         {confirmationDialog}
+        {formsModal}
         {durationDialog}
+        {endFailedDialog}
       </>
     ),
   };

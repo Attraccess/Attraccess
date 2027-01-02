@@ -1,5 +1,6 @@
 import { EmulatedCard } from '../card-crypto/card-emulator.test-fixture';
 import { CardKind } from '../card-crypto/card-operations';
+import { CardOwnerDeletedError } from '../card-store.port';
 import { UID, createRelayReader, createServices, detect } from './card-relay.test-fixture';
 
 const NTAG213_UID = '04a1b2c3d4e5f6';
@@ -41,6 +42,22 @@ describe.each<CardKind>(['desfire', 'ntag424'])('enrollment races on one UID (%s
       ['ffee0001', true],
       [UID.toUpperCase(), true],
     ]);
+  });
+
+  it('answers USER_NOT_FOUND when the user was deleted while the card was written, and keeps no record', async () => {
+    const { operations, conversations, cards, pending, audit, attractapService } = setup();
+    attractapService.createNFCCard.mockRejectedValueOnce(new CardOwnerDeletedError());
+
+    const outcome = await operations.enroll(
+      createRelayReader(new EmulatedCard(kind), conversations).socket,
+      detect(),
+      enrollment,
+    );
+
+    expect(outcome).toEqual({ ok: false, error: 'USER_NOT_FOUND' });
+    expect(cards).toEqual([]);
+    expect(pending).toEqual([]);
+    expect(audit).not.toHaveBeenCalled();
   });
 
   it('answers CARD_ALREADY_ENROLLED when the attempt finishes its own interrupted enrollment too late', async () => {

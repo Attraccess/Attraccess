@@ -7,7 +7,7 @@ Behalten Sie im Blick, was Pflege braucht: Sperren Sie eine Maschine sofort, pla
 ![Der Tab Wartung: die wichtigsten Zahlen, eine offene Anfrage mit den Schaltflächen Wartung starten und Ablehnen und die anstehende Wartung](../../_media/app/de/resources-maintenance.webp)
 
 > [!NOTE]
-> Alles auf dieser Seite benötigt das Modul **maintenance** in Ihrer Lizenz.
+> Alles auf dieser Seite benötigt das Modul **Wartung** (`maintenance`) in Ihrer Lizenz. Solange das Modul fehlt oder [ausgeschaltet](settings/overview.md#module) ist, blockiert Wartung nichts und wird nirgends angezeigt. Die Einträge bleiben erhalten und gelten wieder, wenn das Modul zurückkommt.
 
 Während einer Wartung kann niemand eine Sitzung starten, außer den Personen, die die Wartung verwalten dürfen. Sie können die Maschine weiter nutzen, um sie zu reparieren und zu testen. Eine bereits laufende Sitzung geht weiter.
 
@@ -66,6 +66,18 @@ Wenn jemand die eigene Sitzung beendet, fragt Attraccess: **Ist die Maschine in 
 - Die Frage kommt in der Web-App und an Attractap-Touch-Lesern. Sie kommt nicht, wenn eine Sitzung von selbst, über **Alle beenden**, über einen QR-Code oder durch einen Flow endet.
 - Wer die Wartung der Maschine verwaltet, wird nicht gefragt.
 - So schalten Sie die Frage ab: Öffnen Sie **Einstellungen** → **Ressourcentyp und Verhalten** und schalten Sie **Beim Sitzungsende „Maschine in Ordnung?“ fragen** aus.
+
+### Wenn sich eine Sitzung nicht beenden lässt
+
+Ein Gerät, das die Maschine ausschalten soll, kann nicht erreichbar sein. Die Sitzung läuft dann weiter, und man kann es erneut versuchen. Klappt auch der zweite Versuch nicht, beendet Attraccess die Sitzung, damit niemand weiter dafür bezahlt. Die Maschine ist möglicherweise noch an, deshalb sollte jemand nachsehen. Sie wählen, was geschieht:
+
+| Auswahl                          | Nach dem zweiten Fehlversuch                                             |
+| -------------------------------- | ------------------------------------------------------------------------ |
+| **Beenden und Wartung starten**  | Die Sitzung endet, und die Maschine ist sofort gesperrt                  |
+| **Beenden und Wartung anfragen** | Die Sitzung endet, und Sie erhalten eine Anfrage. Das ist voreingestellt |
+| **Sitzung laufen lassen**        | Nichts endet. Man kann es beliebig oft versuchen                         |
+
+Sie finden das unter **Einstellungen** → **Ressourcentyp und Verhalten** → **Wenn ein Gerät das Beenden einer Sitzung verhindert**. Solange ein Flow am Ende einer Sitzung ein [iPad](devices/companion-ipad.md) sperrt, steht die Auswahl fest auf **Sitzung laufen lassen**. Mehr dazu: [Wenn sich eine Sitzung nicht beenden lässt](resources/usage-tracking.md#wenn-sich-eine-sitzung-nicht-beenden-lässt).
 
 ## Wartungspläne
 

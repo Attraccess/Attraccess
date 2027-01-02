@@ -59,7 +59,11 @@ export function describeDevice(device: IdentifiedDevice, health: DeviceHealth): 
     parts: device.components.map(describePart),
     health,
     removable: true,
+    picture: { logo: 'shelly' },
     attention: attentionOf(device, device.hardwareId),
+    features: device.zigbeeRadio ? ['zigbee-radio'] : [],
+    // Core lists only the Zigbee device while it can be described; without it this one is back.
+    ...(device.zigbeeLink ? { replacedBy: { provider: 'zigbee2mqtt', ...device.zigbeeLink } } : {}),
   };
 }
 

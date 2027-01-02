@@ -53,6 +53,13 @@ describe('createPluginApiClient', () => {
     await expect(createPluginApiClient().request('/api/demo/things', { method: 'DELETE' })).resolves.toBeNull();
   });
 
+  it('keeps the text in both languages a refusal brings', async () => {
+    const text = { en: 'No', de: 'Nein' };
+    fetchMock.mockReturnValue(respond(JSON.stringify({ message: 'No', text }), { status: 400 }));
+
+    await expect(createPluginApiClient().request('/api/demo/things')).rejects.toMatchObject({ message: 'No', text });
+  });
+
   it('throws the backend error message with its status', async () => {
     fetchMock.mockReturnValue(
       respond(JSON.stringify({ message: ['broker unreachable', 'retry later'] }), { status: 502 }),

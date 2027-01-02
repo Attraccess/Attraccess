@@ -41,6 +41,8 @@ describe('MessagingService', () => {
     conversationUpdatedAt: new Date(1000),
     introductionResourceId: null,
     introductionRequesterId: null,
+    machineHelpResourceId: null,
+    machineHelpRequesterId: null,
     ...overrides,
   });
 

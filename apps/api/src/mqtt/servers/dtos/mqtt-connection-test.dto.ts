@@ -20,6 +20,9 @@ export class TestMqttConnectionDto extends PickType(CreateMqttServerDto, [
   'username',
   'password',
   'clientId',
+  'clientIdMode',
+  'clientIdNamePosition',
+  'clientIdsByServer',
 ] as const) {
   @IsOptional()
   @Type(() => Number)

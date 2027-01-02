@@ -47,6 +47,9 @@ import { UsersAdminController } from './users/users-admin.controller';
 import { UsersRegistrationController } from './users/users-registration.controller';
 
 import { UsersService } from './users/users.service';
+import { SsoProviderUsersService } from './users/sso-provider-users.service';
+import { SsoDisconnectService } from './users/sso-disconnect.service';
+import { UserSsoLinkController } from './users/user-sso-link.controller';
 
 // Strategies
 import { LocalStrategy } from './strategies/local.strategy';
@@ -204,6 +207,8 @@ export const sessionStoreProvider = {
     UserInvitationService,
     UserPermissionsService,
     UserAdministrationService,
+    SsoProviderUsersService,
+    SsoDisconnectService,
     OwnAccountService,
     CurrentPasswordCheckService,
     SelfIdentityCheckService,
@@ -283,6 +288,7 @@ export const sessionStoreProvider = {
     SelfIdentityCheckController,
     UserProfileController,
     UsersAdminController,
+    UserSsoLinkController,
     UserPermissionsController,
     AuthController,
     TwoFactorController,

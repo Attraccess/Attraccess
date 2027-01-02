@@ -63,24 +63,6 @@ describe('MaintenanceScheduleEvaluatorService', () => {
       expect(evalSpy).toHaveBeenCalledWith(fixture.resourceId);
     });
 
-    it('should call evaluateResource after debounce when session ended', async () => {
-      const evalSpy = jest.spyOn(fixture.service, 'evaluateResource').mockResolvedValue();
-      const event = fixture.usageEndedEvent({
-        id: 1,
-        endTime: new Date(),
-        resource: { id: fixture.resourceId },
-      });
-
-      fixture.service.onResourceUsage(event);
-
-      // Not called yet (debounce pending)
-      expect(evalSpy).not.toHaveBeenCalled();
-
-      jest.runAllTimers();
-
-      expect(evalSpy).toHaveBeenCalledWith(fixture.resourceId);
-    });
-
     it.each(['operating', 'idle'] as const)('reevaluates after the committed %s transition', (state) => {
       const evalSpy = jest.spyOn(fixture.service, 'evaluateResource').mockResolvedValue();
       fixture.service.onOperatingStateChanged(new ResourceOperatingStateChangedEvent(fixture.resourceId, state));

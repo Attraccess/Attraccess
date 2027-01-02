@@ -1,4 +1,5 @@
 import { Component, ErrorInfo, PropsWithChildren, ReactNode } from 'react';
+import { PluginRouteFailure } from './PluginRouteFailure';
 
 interface PluginRouteBoundaryProps extends PropsWithChildren {
   pluginName?: string;
@@ -29,11 +30,7 @@ export class PluginRouteBoundary extends Component<PluginRouteBoundaryProps, Plu
 
   render(): ReactNode {
     if (this.state.hasError) {
-      return (
-        <div className="flex items-center justify-center p-8 text-center text-sm text-danger" role="alert">
-          This plugin page failed to load.
-        </div>
-      );
+      return <PluginRouteFailure />;
     }
 
     return this.props.children;

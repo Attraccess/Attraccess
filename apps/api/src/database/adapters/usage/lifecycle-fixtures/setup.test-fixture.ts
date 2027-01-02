@@ -8,6 +8,8 @@ import { unitOfWorkFor } from '../../shared-unit-of-work';
 import { createOperatingTimelineStore } from '../../operating-intervals/typeorm-operating-timeline.store';
 import { ResourceOperatingIntervalService } from '../../../../resources/operating-intervals/resource-operating-interval.service';
 import { ResourceOperatingAttributionService } from '../../../../resources/operating-intervals/resource-operating-attribution.service';
+import { licenseStub } from '../../../../license/license-stub.test-fixture';
+import { createBillingConnection } from '../../billing/billing-persistence.test-fixture';
 import { insertRow } from '../migrated-usage-database.test-fixture';
 import type { UsageLifecyclePersistenceAroundExternalFlowsTestScope } from '../../../../resources/usage/lifecycle-persistence/lifecycle.persistence.spec';
 import { composeResourceUsageService } from '../../../../resources/usage/sessions/fixtures/compose.test-fixture';
@@ -41,6 +43,7 @@ export async function resetTestFixture(scope: UsageLifecyclePersistenceAroundExt
   );
   scope.flow = { runFlow: jest.fn(), trackResourceActivity: jest.fn() };
   // The billing stand-in writes through the unit of work the lifecycle hands it, like the real ledger adapter.
+  const { service: realBilling } = createBillingConnection(scope.source);
   const managerOf = (transaction: TransactionScope) => unitOfWorkFor(scope.source).handleOf(transaction);
   scope.billing = {
     getResourceBillingConfiguration: jest.fn().mockResolvedValue({
@@ -79,6 +82,8 @@ export async function resetTestFixture(scope: UsageLifecyclePersistenceAroundExt
         }),
     ),
     notifyResourceUsageCharge: jest.fn().mockResolvedValue(undefined),
+    hasUsageBill: jest.fn(realBilling.hasUsageBill.bind(realBilling)),
+    discardUsageBill: jest.fn(realBilling.discardUsageBill.bind(realBilling)),
     flowsMayLowerCharge: jest.fn().mockResolvedValue(false),
   };
   scope.maintenance = {
@@ -91,6 +96,7 @@ export async function resetTestFixture(scope: UsageLifecyclePersistenceAroundExt
     isIntroducer: jest.fn().mockResolvedValue(false),
   };
   scope.pluginEvents = { emit: jest.fn() };
+  scope.license = licenseStub();
   scope.usage = composeResourceUsageService(
     scope.source.getRepository(Resource),
     scope.source.getRepository(ResourceUsage),
@@ -132,6 +138,8 @@ export async function resetTestFixture(scope: UsageLifecyclePersistenceAroundExt
     { getEffectivePermissions: jest.fn(async () => new Set<string>()) } as never,
     { record: jest.fn().mockResolvedValue(undefined) } as never,
     null,
+    undefined,
+    scope.license.service,
   );
 }
 

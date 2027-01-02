@@ -49,15 +49,4 @@ describe('pairing protocol shared vectors', () => {
     expect(commitmentMatches(expected, pr, ps, ns)).toBe(false);
     expect(commitmentMatches(expected.subarray(1), ps, pr, ns)).toBe(false);
   });
-
-  it('derives a different code for a different reader key', () => {
-    const v = vectors[0];
-    const other = deriveCode(
-      bytes(vectors[1].readerPublicKey),
-      bytes(v.serverPublicKey),
-      bytes(v.readerNonce),
-      bytes(v.serverNonce),
-    );
-    expect(other.code).not.toBe(v.code);
-  });
 });

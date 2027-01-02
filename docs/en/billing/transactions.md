@@ -18,7 +18,7 @@ After each paid session, you also get a receipt by email.
 | **Resource usage**   | The price of a session                                        |
 | **SumUp top-up**     | Money you paid in at a card reader                            |
 | **Manual**           | An administrator added or deducted money                      |
-| **Refund**           | Money back for an earlier transaction                         |
+| **Refund**           | Reverses all or part of an earlier transaction                |
 | **Meter correction** | A meter could not be read at the end; its price follows later |
 
 ## Life of a transaction
@@ -28,8 +28,8 @@ flowchart LR
   accTitle: States of a transaction
   start[Session starts, top-up begins] --> pending[Pending]
   pending -- Session ended, paid --> completed[Completed]
-  pending -- Payment failed --> failed[Failed]
-  completed -- Money given back --> refund[Refund as a new transaction]
+  pending -- Payment failed or not finished --> failed[Failed]
+  completed -- Refunded --> refund[Refund as a new transaction]
 ```
 
 - The prices are fixed when the session starts. If they change later, transactions that exist stay as they are.
@@ -48,15 +48,19 @@ If a meter could not be read when you stopped, the item says **Pending**. Your s
 
 ### Refund a transaction
 
-1. Open the actions menu of the transaction and choose **Refund transaction**.
-2. Check the **Amount**. You can also give back only a part.
-3. Click **Refund**. The money is on the person's balance at once.
+You can only refund transactions with the status **Completed**. Once everything is refunded, the action is no longer shown.
 
-A refund changes the balance in Attraccess. It does not send money back to a bank card.
+1. Open the actions menu of the transaction and choose **Refund transaction**.
+2. Check the amount. It suggests what is still left to refund. You can also refund only a part, but never more than that.
+3. Click **Refund**. The balance changes at once.
+
+A refund works in the opposite direction of the original transaction. What a session took off is added back. What a top-up added is taken off. If the person has already spent the top-up, the balance can go below zero.
+
+A refund changes the balance in Attraccess. It does not send money back to a bank card. Paying money back at SumUp does not change the balance either: if you pay back a card payment there, also refund the top-up here, with the same amount. Until then the person keeps the credit.
 
 ## All payments as a list
 
-1. Open **CSV Export** in the sidebar.
+1. Open **Statistics** and click **CSV export** at the top of the page.
 2. Choose the time, for example **Last month**.
 3. At **Billing Transactions**, click **Configure & Export**.
 

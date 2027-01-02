@@ -1,6 +1,6 @@
 # System Settings
 
-<!-- llms-description: Administrator overview of the Settings page: where each setting is, application settings, license keys, and who can see machines and their use. -->
+<!-- llms-description: Administrator overview of the Settings page: where each setting is, application settings, license, and who can see machines and their use. -->
 
 Under **Settings** in the sidebar, administrators decide how Attraccess works for everyone. The page is a directory: pick a section, or type what you are looking for into **Find a setting…**.
 
@@ -12,12 +12,13 @@ You see only the sections you may open. Most need the permission **Manage System
 
 | Section                  | What you do there                                                                                                                                                            |
 | ------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **General**              | Addresses, language, [upload size](#address-uploads-and-image-cache), [license keys](#license-keys), [who sees machines](#machine-list-visibility) and their use             |
+| **General**              | Addresses, language, [upload size](#address-uploads-and-image-cache), [who sees machines](#machine-list-visibility) and their use                                            |
+| **License**              | [License keys, modules and the license server](#license)                                                                                                                     |
 | **Email**                | Connect a [mail server](setup/smtp-email.md) and edit the [email templates](setup/email-templates.md)                                                                        |
 | **Messaging**            | [Message limits](#messaging-limits-and-push-keys) and the keys for push notifications                                                                                        |
 | **About**                | Version, available update and key figures of this instance                                                                                                                   |
 | **Security**             | Two-factor requirement, registration, password rules, [connections](settings/security.md#approved-websites), [network restriction](settings/security.md#network-restriction) |
-| **Reader security**      | [Security of the card readers](attractap/reader-security.md)                                                                                                                 |
+| **Attractap security**   | [Security of the card readers](attractap/reader-security.md)                                                                                                                 |
 | **Roles**                | [Roles and their permissions](user-management/permissions.md)                                                                                                                |
 | **Single sign-on**       | [Sign-in with an account from elsewhere](user-management/sso-overview.md) (needs **Manage SSO**)                                                                             |
 | **Monitoring**           | Key and switches for [technical monitoring](monitoring/setup.md)                                                                                                             |
@@ -28,7 +29,7 @@ You see only the sections you may open. Most need the permission **Manage System
 Plugins can add sections of their own with the name of the plugin, for example **Matter**, **Shelly** or **WAGO**. There you find what concerns the whole plugin. Its devices are on the [device pages](devices/overview.md#the-device-page).
 
 > [!TIP]
-> A change waits until you press **Save** in the bar at the bottom of the page. A few things, such as license keys, apply at once.
+> A change waits until you press **Save** in the bar at the bottom of the page. A few things, such as license keys and modules, apply at once.
 
 ## Application Settings
 
@@ -55,39 +56,38 @@ Open **Settings → General**.
 
 Only what Attraccess needs before it can open its database, and a few technical options, are [environment variables](installation/environment-variables.md).
 
-## License Keys
+## License
 
-Under **General**, **License keys** shows every key, what it unlocks and how long it is valid. The [license server](installation/license-server.md) can bring keys by itself.
+Open **Settings → License** for the license keys, the modules in use and the license server.
 
-![License keys and the license server card](../../_media/app/en/settings-licenses.webp)
+Private hobby users and small non-profit organizations that meet the [conditions](getting-started/overview.md#licensing) use the free license. Everyone else, please contact us: [contact@attraccess.com](mailto:contact@attraccess.com).
 
-To add a key:
+### Modules
 
-1. Open **Settings → General** and go to **License keys**.
-2. Click **Add license key** and paste the key. For [non-commercial use](getting-started/overview.md#activation), click **Use community / non-profit license** instead.
-3. Attraccess checks the key. If it is invalid or expired, you see why, and nothing is saved.
+The **Modules** list has one switch for every module your license includes. Switch off what you do not use. A change applies at once, for everyone. Only a plugin module needs a restart of the server, which happens by itself. Before a module is switched off, Attraccess says what stops.
 
-Keep your own copy: a saved key is never shown again. The list shows only a short fingerprint of it.
+A module that is missing behaves as if it had never existed. This is the same whether you switched it off, your license does not include it, the license expired or is not valid, or there is no key:
 
-| Badge       | Where the key comes from                           | Remove it                         |
-| ----------- | -------------------------------------------------- | --------------------------------- |
-| **Manual**  | You added it here. Up to 20 are possible.          | **Remove** in the menu of the row |
-| **Managed** | From the license server. Does not count to the 20. | Disappears by itself              |
+- Its menu entries, pages, tabs, columns, permissions and email templates disappear, in the web interface and on the readers.
+- It blocks nothing and does nothing new.
+- Its data stays in the database and applies again when the module returns.
 
-**Several keys add up:**
-
-- You can use every module that one of the keys unlocks.
-- For the number of users and resources, the most generous key counts. A limit of 0 means unlimited, and so does a limit that no key sets.
-- An expired or invalid key is marked in the list and grants nothing. The others keep working.
+| Module          | While it is missing                                                                                                                                                                                                                                              |
+| --------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Billing**     | Nothing is charged and no balance is checked. A session is only charged if billing was there when it started and when it ended; nothing is charged later. A [top-up](billing/overview.md) already started at SumUp is still credited.                            |
+| **Maintenance** | Resources in maintenance can be used, **including ones blocked because they are unsafe**. No schedule starts a maintenance. The [machine health](resources/overview.md) is separate and keeps working; its permission is then called **Manage resource health**. |
+| **SSO**         | Nobody can sign in with SSO. Linked people can use **Forgot password?** and sign in with a password. Disable accounts that must not get in. When SSO returns, the link applies again and the password sign-in is refused.                                        |
+| **Attractap**   | Readers are disconnected. Their pairing and the cards are kept, and they work again without pairing.                                                                                                                                                             |
+| **SCADA**       | The live feed stops.                                                                                                                                                                                                                                             |
+| **Balena**      | The Balena page with the reboot and shut down buttons disappears. The module only exists on balena devices.                                                                                                                                                      |
+| **Plugins**     | The plugin of the module (for example WAGO or Reservations) is unloaded with a restart of the server. Its data is kept.                                                                                                                                          |
 
 > [!WARNING]
-> If keys are stored but none of them is valid, Attraccess refuses to start.
-
-If a change decides whether a plugin may run, Attraccess restarts by itself. See [License missing](plugins/installing-plugins.md#license-missing).
+> An expired license has the same effects as a switched-off module. Resources in maintenance become usable, and SSO-linked people can set a password.
 
 ### License server
 
-The **License server** card shows whether the connection works, when it was last used, and the last error. **Sync now** asks for new keys right away. The card also says whether a daily usage report is sent; [this page](installation/license-server.md) explains what is in it and how to switch it off. Attraccess keeps working while the server cannot be reached.
+The **License server** card shows whether the connection works, when it was last used, and the last error. The card also says whether a daily usage report is sent; [this page](installation/license-server.md) explains what is in it and how to switch it off. Attraccess keeps working while the server cannot be reached.
 
 ## Machine List Visibility
 
@@ -141,7 +141,7 @@ Under **General**, **Who can see resource activity** decides who sees which mach
 | **Everyone with Read Resources** (default) | Everyone with the permission **Read Resources**                                                                                                              |
 | **Only people introduced to the resource** | People introduced to it (directly or through a group), its introducers and maintainers, and everyone with **Update Resources** or **Manage Resource Access** |
 
-With the second option, all others still find the machine in the list, but don't see whether it is in use. If the machine offers [supervised use](resources/introductions.md#supervision-mode), they see **Available** or **In Use**, without a name.
+With the second option, all others still find the machine in the list, but don't see whether it is in use. The total of its [meters](flows/energy-metering.md) is hidden from them too, because a rising number would give it away. If the machine offers [supervised use](resources/introductions.md#supervision-mode), they see **Available** or **In Use**, without a name.
 
 You always see your own session. The names of introducers and maintainers stay visible, so people know whom to ask. Email addresses are never shown.
 

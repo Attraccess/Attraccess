@@ -55,6 +55,7 @@ add_executable(display-theme-host
     demo_form_options.cpp
     forms_screen.cpp
     stop_refusals.cpp
+    session_end_failure.cpp
     host_shims.cpp
     "${CMAKE_CURRENT_BINARY_DIR}/logos.S"
     "${FIRMWARE_DIR}/src/application/stop_warnings.cpp"
@@ -98,6 +99,8 @@ add_executable(display-theme-host
     "${FIRMWARE_DIR}/src/display/screens/forms/navigation.cpp"
     "${FIRMWARE_DIR}/src/display/screens/status/statusScreen.cpp"
     "${FIRMWARE_DIR}/src/display/screens/confirm/confirmScreen.cpp"
+    "${FIRMWARE_DIR}/src/display/screens/sessionEndFailure/sessionEndFailureScreen.cpp"
+    "${FIRMWARE_DIR}/src/display/screens/sessionSummary/sessionSummaryScreen.cpp"
     "${FIRMWARE_DIR}/src/display/screens/maintenance/maintenanceCheckScreen.cpp"
     "${FIRMWARE_DIR}/src/display/screens/maintenance/maintenanceReasonScreen.cpp"
     "${FIRMWARE_DIR}/src/display/screens/topUp/topUpScreen.cpp"
@@ -114,6 +117,8 @@ add_executable(display-theme-host
     "${FIRMWARE_DIR}/src/display/screens/forms/imageField.cpp"
     "${FIRMWARE_DIR}/src/display/ui/ui_builder.cpp"
     "${FIRMWARE_DIR}/src/display/ui/ui_calendar.cpp"
+    "${FIRMWARE_DIR}/src/display/ui/ui_canvas.cpp"
+    "${FIRMWARE_DIR}/src/display/ui/ui_symbols.cpp"
     "${FIRMWARE_DIR}/src/display/ui/ui_plugin_button.cpp"
     "${FIRMWARE_DIR}/src/display/ui/ui_screen_builder.cpp"
     "${FIRMWARE_DIR}/src/display/ui/ui_screen_draw.cpp"
@@ -126,6 +131,7 @@ add_executable(display-theme-host
 target_include_directories(display-theme-host PRIVATE shims "${FIRMWARE_DIR}/src")
 target_compile_definitions(display-theme-host PRIVATE
     FIRMWARE_FRIENDLY_NAME="Attractap Host"
+    FIRMWARE_VARIANT_FRIENDLY_NAME="Attractap Host"
     FIRMWARE_VERSION="test"
     PIN_ETH_SPI_CS=1
     DEMO_MODE=1
@@ -164,8 +170,12 @@ add_test(NAME resource-introducers-parser COMMAND resource-introducers-parser)
 add_executable(plugin-screens-host plugin_screens.cpp
     "${FIRMWARE_DIR}/src/display/theme.cpp"
     "${FIRMWARE_DIR}/src/display/screens/pluginScreen/pluginScreen.cpp"
+    "${FIRMWARE_DIR}/src/display/screens/pluginScreen/tabsFrame.cpp"
     "${FIRMWARE_DIR}/src/display/ui/ui_builder.cpp"
     "${FIRMWARE_DIR}/src/display/ui/ui_calendar.cpp"
+    "${FIRMWARE_DIR}/src/display/ui/ui_canvas.cpp"
+    "${FIRMWARE_DIR}/src/display/ui/ui_canvas_parse.cpp"
+    "${FIRMWARE_DIR}/src/display/ui/ui_symbols.cpp"
     "${FIRMWARE_DIR}/src/display/ui/ui_plugin_button.cpp"
     "${FIRMWARE_DIR}/src/display/ui/ui_record.cpp"
     "${FIRMWARE_DIR}/src/display/ui/ui_screen_builder.cpp"

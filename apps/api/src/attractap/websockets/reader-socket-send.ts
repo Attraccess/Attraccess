@@ -13,8 +13,8 @@ import { AttractapEventType, AttractapMessage, AuthenticatedWebSocket, queuedSen
  * every send checks what is still waiting (`queuedSendBytes`): the TLS session's own queue, which the
  * session caps at 64 KiB (SEND_QUEUE_LIMIT_BYTES).
  *
- * The largest legitimate burst to one reader is far below these values: OTA is pulled one 4 KiB chunk
- * at a time (the firmware waits for each chunk before it requests the next, see
+ * The largest legitimate burst to one reader stays within these values: OTA is pulled one chunk of up to
+ * 64 KiB at a time (the firmware requests the next one only once a chunk has arrived, see
  * firmware/src/api/ota/ota_updater.cpp), card APDUs are capped at 32 KiB by the card conversation,
  * and a resource list is a few KiB per resource.
  */

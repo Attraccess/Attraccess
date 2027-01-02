@@ -33,7 +33,6 @@ const policyRow = (overrides: Partial<PasswordPolicyValues> = {}): PasswordPolic
   checkCommonPasswords: true,
   minZxcvbnScore: 3,
   historySize: 0,
-  rotationDays: 0,
   ...overrides,
 });
 

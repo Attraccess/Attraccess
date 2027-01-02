@@ -121,10 +121,6 @@ describe('transport', () => {
     expect((await post('/v1/commissioning/sessions', { setupCode: '34970112332', extra: 1 })).status).toBe(400);
   });
 
-  it('rejects an invalid path parameter with 400 when a handler exists', async () => {
-    expect((await get('/v1/nodes/xyz')).status).toBe(400);
-  });
-
   it('serves simulated features and checks their responses', async () => {
     expect((await get('/v1/nodes')).body).toEqual({ fabricId: null, nodes: [] });
     const bad = await get('/v1/fabric');

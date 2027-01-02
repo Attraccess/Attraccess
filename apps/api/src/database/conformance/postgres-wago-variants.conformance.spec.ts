@@ -11,8 +11,9 @@ type Row = Record<string, unknown>;
 type Tables = Record<string, { find(query?: object): Promise<Row[]>; insert(row: object): Promise<Row> }>;
 
 /**
- * WAGO storage version 4 on real PostgreSQL: it adds the CC100 variant columns. Every controller and commissioning
- * session from before it was a 751-9301, so the column default fills them; nothing else changes.
+ * WAGO storage versions 4 and 5 on real PostgreSQL. Version 4 adds the CC100 variant columns: every controller and
+ * session from before it was a 751-9301, so the column default fills them. Version 5 adds the empty columns of the setup
+ * attempt; nothing else changes.
  */
 describe('WAGO storage version 4: CC100 variants (postgres)', () => {
   let plugin: BundledPluginStorage;
@@ -37,7 +38,7 @@ describe('WAGO storage version 4: CC100 variants (postgres)', () => {
     (await db.connect()).contexts('wago', storage).storage.open(plugin.storage as never) as never as Tables;
 
   it('backfills existing controllers and sessions with 751-9301 and leaves new rows unknown', async () => {
-    expect(head.migrations.at(-1)?.version).toBe(4);
+    expect(head.migrations.at(-1)?.version).toBe(5);
     await db.engine.migrate(version3);
     const before = await tablesOf(version3);
     const written = new Map<string, Row>();
@@ -49,12 +50,22 @@ describe('WAGO storage version 4: CC100 variants (postgres)', () => {
     const session = written.get('commissioningSessions') as Row;
     expect(controller).not.toHaveProperty('controllerModel');
 
-    expect(await db.engine.migrate(head)).toEqual({ pending: [4], adopt: false });
+    expect(await db.engine.migrate(head)).toEqual({ pending: [4, 5], adopt: false });
 
     const after = await tablesOf(head);
     expect(await after.controllers.find()).toEqual([{ ...controller, controllerModel: '751-9301' }]);
     expect(await after.commissioningSessions.find()).toEqual([
-      { ...session, controllerModel: '751-9301', hostKeyType: null },
+      {
+        ...session,
+        controllerModel: '751-9301',
+        hostKeyType: null,
+        setupKey: null,
+        erasedAt: null,
+        stopRequestedAt: null,
+        stepStartedAt: null,
+        failure: null,
+        createdDevice: null,
+      },
     ]);
 
     const fresh = await after.commissioningSessions.insert({

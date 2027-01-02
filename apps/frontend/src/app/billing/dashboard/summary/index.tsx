@@ -7,10 +7,11 @@ import {
   useServerTableQuery,
   useTranslations,
 } from '@attraccess/plugins-frontend-ui';
-import { Chip, cn, Skeleton, Spinner } from '@heroui/react';
+import { Chip, cn, Skeleton, Spinner, useOverlayState } from '@heroui/react';
 import { CreditCardIcon, RotateCcwIcon } from 'lucide-react';
 import { TransactionDetailsModal } from './transactionDetailsModal/index';
-import { RefundModal } from './transactionDetailsModal/refund/index';
+import { RefundDrawer } from './transactionDetailsModal/refund/RefundDrawer';
+import { RefundGate } from './transactionDetailsModal/refund/RefundGate';
 import { useCreditsFormatter } from '../../../../hooks/useCreditsFormatter';
 import de from './de.json';
 import en from './en.json';
@@ -57,7 +58,12 @@ export function SummaryCard(props: Props) {
   const { className, transactionsPerPage = 5, userId: userIdFromProps, isDisabled } = props;
   const { t } = useTranslations({ en, de });
 
-  const { user: currentUser } = useAuth();
+  const { user: currentUser, hasPermission } = useAuth();
+  const canRefund = hasPermission('billing.manage');
+
+  // The refund drawer is outside the table: a reload can move its row to another page while it is open.
+  const refundDrawer = useOverlayState();
+  const [refundTarget, setRefundTarget] = useState<{ userId: number; transactionId: number }>();
 
   const userId = useMemo(() => userIdFromProps ?? currentUser?.id, [userIdFromProps, currentUser]);
 
@@ -116,13 +122,17 @@ export function SummaryCard(props: Props) {
         </span>
       ),
     },
-    {
+  ];
+
+  if (canRefund) {
+    columns.push({
       id: 'actions',
       header: null,
       isActions: true,
-      cell: (transaction) => (
-        <RefundModal userId={userId ?? transaction.userId} transactionId={transaction.id}>
-          {(onOpen) => (
+      // Only a completed transaction can be refunded.
+      cell: (transaction) =>
+        transaction.status === BillingTransactionStatus.COMPLETED ? (
+          <RefundGate userId={userId ?? transaction.userId} transactionId={transaction.id}>
             <TableRowActions
               itemName={`#${transaction.id}`}
               actions={[
@@ -131,15 +141,17 @@ export function SummaryCard(props: Props) {
                   label: t('transactions.table.actions.refund') as string,
                   icon: RotateCcwIcon,
                   tone: 'danger',
-                  onPress: onOpen,
+                  onPress: () => {
+                    setRefundTarget({ userId: userId ?? transaction.userId, transactionId: transaction.id });
+                    refundDrawer.open();
+                  },
                 },
               ]}
             />
-          )}
-        </RefundModal>
-      ),
-    },
-  ];
+          </RefundGate>
+        ) : null,
+    });
+  }
 
   const {
     result: { data: transactions },
@@ -256,6 +268,16 @@ export function SummaryCard(props: Props) {
         loadingLabel={t('transactions.table.loading') as string}
         emptyMessage={t('transactions.table.empty') as string}
       />
+
+      {refundTarget && (
+        <RefundDrawer
+          key={refundTarget.transactionId}
+          isOpen={refundDrawer.isOpen}
+          onOpenChange={refundDrawer.setOpen}
+          userId={refundTarget.userId}
+          transactionId={refundTarget.transactionId}
+        />
+      )}
 
       {openedTransactionId && userId && (
         <TransactionDetailsModal

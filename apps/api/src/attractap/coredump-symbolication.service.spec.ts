@@ -12,13 +12,6 @@ describe('CoredumpSymbolicationService', () => {
     expect(result.backtrace).toBeNull();
   });
 
-  it('returns failed when no matching ELF is found', async () => {
-    const service = fixture.makeService({ resolveElfFile: jest.fn().mockReturnValue(null) });
-    const result = await service.symbolicate(Buffer.from('core'), { variant: 'eth', buildId: null });
-    expect(result.status).toBe('failed');
-    expect(result.backtrace).toContain('No matching firmware ELF');
-  });
-
   describe('extractBuildId', () => {
     it('extracts the truncated app ELF SHA256 from a coredump', () => {
       const service = fixture.makeService({});

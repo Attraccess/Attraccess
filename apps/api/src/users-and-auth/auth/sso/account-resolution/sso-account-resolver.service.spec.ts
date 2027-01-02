@@ -171,12 +171,6 @@ describe('SsoAccountResolver', () => {
     expect(users.createOne).not.toHaveBeenCalled();
   });
 
-  it('fails the login when the binding fails', async () => {
-    const failing = setup();
-    failing.auth.addAuthenticationDetails.mockRejectedValue(new Error('binding failed'));
-    await expect(failing.resolver.resolveSsoUser(input)).rejects.toThrow('binding failed');
-  });
-
   describe('names from the identity provider', () => {
     it('stores the released names when it creates the account', async () => {
       const { resolver, users } = setup();

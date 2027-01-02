@@ -9,7 +9,8 @@ export async function readPreviewFromFile(file: File, recordCount: number) {
         bom: true,
         relax_column_count: true,
         skip_empty_lines: false,
-        trim: false,
+        // As the server parses the file: the headers offered for mapping must be the names it knows.
+        trim: true,
         to_line: recordCount + 1, // only parse what we need for the preview
       },
       (error, output) => {

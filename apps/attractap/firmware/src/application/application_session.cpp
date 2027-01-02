@@ -67,8 +67,8 @@ void Application::handleResourceListUpdate(
     this->hideReaderActionProgress();
     if (!this->actionCompletionMessage.empty() && !this->billingSummaryShown) {
       // Back on the list when the action was started there; routing does that once the screen is done.
-      if (this->actionCompletionIsWarning)
-        this->showStatus(StatusScreen::warning(this->actionCompletionMessage, FirmwareI18n::Message::ReportNotSentAfterStop),
+      if (!this->actionCompletionWarning.empty())
+        this->showStatus(StatusScreen::warning(this->actionCompletionMessage, this->actionCompletionWarning),
                          this->returnToListAfterAction);
       else
       {
@@ -79,7 +79,7 @@ void Application::handleResourceListUpdate(
       }
     }
     this->billingSummaryShown = false;
-    this->actionCompletionIsWarning = false;
+    this->actionCompletionWarning.clear();
     this->returnToListAfterAction = false;
     this->actionCompletionMessage.clear();
   }
@@ -167,6 +167,7 @@ void Application::resetSessionOnDisconnect() {
   this->sessionSummaryDismissRequested = false;
   Display::sessionSummaryScreen.clearSummary();
   this->forgetManage();
+  this->forgetEndFailure();
   this->logger.info("Connectivity lost; resetting session state");
 
   // Ensure any in-progress UI overlays are dismissed
@@ -180,7 +181,7 @@ void Application::resetSessionOnDisconnect() {
   this->returnToListAfterAction = false;
   this->waitingForResourceRefresh = false;
   this->actionCompletionMessage.clear();
-  this->actionCompletionIsWarning = false;
+  this->actionCompletionWarning.clear();
   Display::formsScreen.resetForm();
   this->billingSummaryShown = false;
   this->resetBilling(true);
@@ -278,7 +279,9 @@ void Application::handleResourceListAction(const API::ResourceBrief &resource, R
 }
 
 void Application::showReaderActionProgress(const FirmwareI18n::Text &title) {
-  if (SessionPage *page = this->activeSessionPage()) {
+  if (Display::isActive(&Display::sessionEndFailureScreen)) {
+    Display::sessionEndFailureScreen.showProgress(title);
+  } else if (SessionPage *page = this->activeSessionPage()) {
     page->showActionProgress(title, FirmwareI18n::Text::literal(this->resourceNameOf(this->pendingUiResourceId)) /* i18n-data: Server-supplied resource name; preserve exact contents. */);
   } else if (this->returnToListAfterAction && !this->resourceIsSelected) {
     const char *name = "";

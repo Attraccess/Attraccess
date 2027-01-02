@@ -221,11 +221,6 @@ describe('BookingOptionsService', () => {
         const options = await h.bookingOptions.options(alice, 1, 60, day('2026-06-03'));
         expect(options).toMatchObject({ suggestions: [], shorterHelps: true, preselected: -1 });
       });
-
-      it('leaves the answer without a day as it was', async () => {
-        const without = await h.bookingOptions.options(alice, 1);
-        expect(without.suggestions.map(({ kind }) => kind)).toEqual(['next', 'laterToday', 'tomorrow', 'tomorrow']);
-      });
     });
 
     it('offers no times to someone who reached the limit, but lists their bookings here', async () => {

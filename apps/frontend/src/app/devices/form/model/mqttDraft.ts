@@ -1,3 +1,4 @@
+import type { MqttDeviceDefinition } from '@attraccess/application-models';
 import type { DraftAction, DraftDevice, DraftKeyed, DraftState } from './draft';
 
 // An MQTT device in the form: the one server it is on, and states, events, availability and actions on its topics.
@@ -35,6 +36,8 @@ export type MqttDraftAction = DraftAction<DraftMqttRequest>;
 
 export interface MqttDeviceDraft extends DraftDevice<DraftMqttSource, DraftMqttRequest> {
   discoveryId: string | null;
+  /** What the search or a template recognised the device by; not shown in the form. */
+  picture?: MqttDeviceDefinition['picture'];
   /** Null until one is chosen. */
   serverId: number | null;
   availability: DraftAvailability | null;

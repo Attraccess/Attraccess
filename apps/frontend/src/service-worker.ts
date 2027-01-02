@@ -89,6 +89,15 @@ registerRoute(
   }),
 );
 
+// A request marked `keepalive` is sent while its page goes away, such as the last save of a page that is reloaded.
+// Left to the browser, Chromium passes it on from the page of a controlled client, which is gone by then, so the worker
+// sends it itself. The routes here answer GET only, so none of them has answered it.
+self.addEventListener('fetch', (event) => {
+  if (event.request.keepalive && event.request.method !== 'GET')
+    // eslint-disable-next-line no-restricted-syntax -- the request of the page is passed on as it is
+    event.respondWith(fetch(event.request));
+});
+
 // Only handle navigation requests that aren't for API routes
 registerRoute(
   new NavigationRoute(createHandlerBoundToURL('index.html'), {

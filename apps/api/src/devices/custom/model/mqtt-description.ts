@@ -6,16 +6,18 @@ import { actionOf, deviceOf, eventOf, stateOf, UNKNOWN } from './description';
 export const mqttDescriptionOf = (
   { id, name, definition }: Pick<MqttDeviceRecord, 'id' | 'name' | 'definition'>,
   health: DeviceHealth = UNKNOWN,
-): DeviceDescription =>
-  deviceOf(
+): DeviceDescription => ({
+  ...deviceOf(
     { id, name },
     {
       states: definition.states.map((state) => stateOf(state, false)),
       events: definition.events.map(eventOf),
       actions: definition.actions.map((action) => {
         const replied = action.request.reply !== null;
-        return actionOf(action, { confirms: replied, queued: replied });
+        return actionOf(action, definition, { confirms: replied, queued: replied });
       }),
     },
     health,
-  );
+  ),
+  ...(definition.picture && { picture: definition.picture }),
+});

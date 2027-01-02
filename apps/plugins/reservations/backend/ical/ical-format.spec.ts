@@ -46,12 +46,4 @@ describe('iCal formatting', () => {
       status: 'TENTATIVE',
     });
   });
-
-  it('the validator rejects broken calendars', () => {
-    expect(() => validateIcal('BEGIN:VCALENDAR\nEND:VCALENDAR\n')).toThrow();
-    expect(() => validateIcal('BEGIN:VCALENDAR\r\nVERSION:2.0\r\nEND:VCALENDAR\r\n')).toThrow('PRODID');
-    expect(() =>
-      validateIcal(`BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:x\r\nX-LONG:${'a'.repeat(80)}\r\nEND:VCALENDAR\r\n`),
-    ).toThrow('75');
-  });
 });

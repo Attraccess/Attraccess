@@ -89,6 +89,19 @@ If you still have a session somewhere else, a line under your name says so, for 
 - **! NET** or **x NET** in the top right corner: the reader has a weak connection, or none. Wait a moment; it reconnects by itself. A session that is already running goes on.
 - **Status unavailable:** the reader could not load the machines and signed you out. Hold up your card again.
 
+### The session cannot be ended
+
+If the device that switches the machine off does not do its part, the reader shows **Session not ended**. Your session is still running, and so is its cost.
+
+!["Session not ended" with the reason and the buttons Try again, Contact manager, Back and End anyway](../../_media/attractap/en/session-not-ended.webp)
+
+1. Tap **Try again**. Depending on the machine, the second failed try ends the session anyway, and the machine goes into maintenance or its team is asked to look at it.
+2. Tap **Contact manager** to send a ready-made message to the people who manage the machine.
+3. Do you manage the machine yourself? Then **End anyway** ends the session without the device.
+
+> [!WARNING]
+> After such an end the machine may still be on. Switch it off by hand.
+
 ## Balance, prices and cost
 
 If your workshop charges for machines, you see the price on the **Start** button and everything else on these pages:
@@ -194,6 +207,10 @@ To move or cancel a booking, tap **Reserve** again, then the booking, then **Cha
 > [!NOTE]
 > You get a message whenever a booking of yours is changed, cancelled or ended. If that was not you, somebody may be using your card. Tell your workshop.
 
+## 3D printers
+
+With the [3D Printers](plugins/printers/overview.md) plugin a machine with a printer shows the progress and the time left of a print while no session is running. On a touch reader, hold up your card and tap **3D printer** to see the print, pause, resume or cancel it, change the filament, move and heat the printer, or start a file you uploaded in the web app. See [At the reader](plugins/printers/overview.md#at-the-reader).
+
 ## Shared machines
 
 Some machines can be used by several people at the same time. The list then shows who is there and how many places are taken, for example **You, Anna · 2/3**. You only ever stop **your own** session; the others keep working.
@@ -206,6 +223,8 @@ Some machines ask questions before the start or the end.
 
 1. Tap each field and answer. Fields with **\*** are required.
 2. Tap **Next**, and **Submit** after the last question.
+
+Some number fields only accept numbers in a certain range. If your number is outside it, the reader stays on the question and shows what is allowed, for example "Enter a number from 1 to 10". Tap the field, change the number, confirm it with the check mark and tap **Next** or **Submit** again. Readers with firmware older than 2.32.0 only ask for a valid number.
 
 **Cancel** at the top left leaves the form. The machine then does not start, or your session does not end.
 

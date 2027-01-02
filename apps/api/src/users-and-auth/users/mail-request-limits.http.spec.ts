@@ -1,3 +1,4 @@
+import { ClusterService } from '../../cluster/cluster.service';
 import { ExecutionContext, Logger, ValidationPipe } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { NestExpressApplication } from '@nestjs/platform-express';
@@ -51,7 +52,7 @@ import { UsersService } from './users.service';
 
 /** The fail2ban filter of docs/en/settings/security.md. */
 const FAIL2BAN =
-  /auth\.failed type=(?:login|register|password_reset_request|verification_email_resend|unverified_email_change|password_reset_complete|sso_link_account) outcome=\S+ ip=/;
+  /auth\.failed type=(?:login|register|password_reset_request|verification_email_resend|unverified_email_change|password_reset_complete|sso_link_account) outcome=(?!dependency_failure )\S+ ip=/;
 const PASSWORD = 'Correct-Hummingbird-9!plate';
 const NEUTRAL = { status: 201, body: { message: 'OK' } };
 const TOO_MANY = { statusCode: 429, message: 'TooManyAuthAttempts', retryAfterSeconds: expect.any(Number) };
@@ -114,6 +115,7 @@ describe('mails that people can trigger (HTTP)', () => {
         UserAccounts,
         UserDirectory,
         BruteForceProtectionService,
+        { provide: ClusterService, useValue: ClusterService.local() },
         AuthRateLimitInterceptor,
         AuthAuditLogger,
         MailRequestLimitService,
@@ -121,7 +123,10 @@ describe('mails that people can trigger (HTTP)', () => {
         // The identity check has its own spec; here only the mail behind it matters.
         { provide: SelfIdentityCheckService, useValue: { assertConfirmed: async () => undefined } },
         { provide: CurrentPasswordCheckService, useValue: {} },
-        { provide: SessionService, useValue: { revokeAllUserSessions: jest.fn() } },
+        {
+          provide: SessionService,
+          useValue: { revokeAllUserSessions: jest.fn(), removeSessionsOfDeletedUser: jest.fn() },
+        },
         { provide: USER_STORE, useValue: store },
         { provide: UNIT_OF_WORK, useValue: new RollingBackUnitOfWork() },
         { provide: RBAC_STORE, useValue: {} },
@@ -134,6 +139,7 @@ describe('mails that people can trigger (HTTP)', () => {
           provide: CREDENTIAL_STORE,
           useValue: {
             add: addCredential,
+            findLocalPasswordHash: jest.fn(async () => null),
             replaceLocalPassword: jest.fn(),
           },
         },
@@ -165,7 +171,7 @@ describe('mails that people can trigger (HTTP)', () => {
           useValue: {
             validate: async () => ({ ok: true }),
             resolveRole: async () => null,
-            getPolicy: async () => ({ historySize: 0 }),
+            getEffectivePolicy: async () => ({ historySize: 0 }),
           },
         },
       ],
@@ -434,7 +440,10 @@ describe('mails that people can trigger (HTTP)', () => {
     expect(reset.status).toBe(403);
     expect((await post('verify-email', { email: user.email, token: 'wrong' })).status).toBeGreaterThanOrEqual(400);
     const invitation = { email: user.email, token: 'wrong', password: PASSWORD };
-    expect((await post('accept-invitation', invitation)).status).toBeGreaterThanOrEqual(400);
+    const refused = await post('accept-invitation', invitation);
+    expect(refused.status).toBe(401);
+    expect(refused.body).toMatchObject({ message: 'UserEmailInvalidVerificationTokenException' });
+    expect(refused.body).not.toHaveProperty('policyErrors');
 
     await post('reset-password', { email: user.email });
     await post('resend-verification-email', { email: user.email });
@@ -462,6 +471,15 @@ describe('mails that people can trigger (HTTP)', () => {
     for (let i = 0; i < 5; i += 1) await post('resend-verification-email', { email: user.email });
     await settled();
     const token = email.sendVerificationEmail.mock.calls[4][1];
+
+    // A refused password answers with its reasons, and neither uses up the link nor resets the count.
+    const policyErrors = [{ code: 'MIN_LENGTH' as const, params: { min: 12, actual: 3 } }];
+    jest.spyOn(app.get(PasswordPolicyService), 'validate').mockResolvedValueOnce({ ok: false, errors: policyErrors });
+    const refused = await post('accept-invitation', { email: user.email, token, password: PASSWORD });
+    expect(refused.status).toBe(400);
+    expect(refused.body).toMatchObject({ policyErrors });
+    expect(() => app.get(MailRequestLimitService).takeMail('verification', user.email)).toThrow();
+
     const accepted = await post('accept-invitation', { email: user.email, token, password: PASSWORD });
     expect(accepted.status).toBeLessThan(300);
 

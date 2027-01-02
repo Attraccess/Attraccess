@@ -28,6 +28,10 @@ const HOST_SHARED_EXTERNALS = [
   '@nestjs/event-emitter',
   'eventemitter2',
   'reflect-metadata',
+  // Bundled copies would not share their metadata with the host: nested DTOs would go unvalidated.
+  '@nestjs/swagger',
+  'class-validator',
+  'class-transformer',
   '@attraccess/plugins-backend-sdk',
 ];
 
@@ -43,7 +47,7 @@ await esbuild({
   target: 'es2021',
   outfile: join(PACKAGE, 'dist/index.js'),
   external: HOST_SHARED_EXTERNALS,
-  tsconfigRaw: { compilerOptions: { experimentalDecorators: true, emitDecoratorMetadata: true } },
+  tsconfigRaw: { compilerOptions: { experimentalDecorators: true } },
   logLevel: 'info',
 });
 

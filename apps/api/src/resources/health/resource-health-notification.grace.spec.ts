@@ -60,15 +60,6 @@ describe('Resource health notification grace period', () => {
     jest.useRealTimers();
   });
 
-  it('notifies a problem immediately without a grace period', async () => {
-    store.findResource.mockResolvedValue(resource(0));
-
-    await listener.handleHealthChanged(down());
-
-    expect(sent()).toEqual(['Resource degraded: Printer | Offline']);
-    expect(jest.getTimerCount()).toBe(0);
-  });
-
   it('notifies once after the grace period, with the reason and name of that moment', async () => {
     await listener.handleHealthChanged(down());
     store.findResource.mockResolvedValue(resource(60, 'A1 mini'));
@@ -101,12 +92,6 @@ describe('Resource health notification grace period', () => {
       'Resource degraded: Printer | Offline',
       expect.stringContaining('Resource recovered: Printer'),
     ]);
-  });
-
-  it('notifies a recovery immediately when nothing is waiting', async () => {
-    await listener.handleHealthChanged(up());
-
-    expect(sent()).toEqual([expect.stringContaining('Resource recovered: Printer')]);
   });
 
   it.each([

@@ -118,10 +118,6 @@ describe('ResourcesService', () => {
     expect(audit.record).not.toHaveBeenCalled();
   });
 
-  it('should be defined', () => {
-    expect(service).toBeDefined();
-  });
-
   it.each([
     [LicenseRefusalCode.KeyNotConfigured, {}],
     [LicenseRefusalCode.NotValid, {}],
@@ -250,6 +246,7 @@ describe('ResourcesService', () => {
         allowTakeOver: createDto.allowTakeOver || false,
         // On unless the creator says otherwise.
         askMaintenanceCheckOnSessionEnd: true,
+        failedSessionEndAction: 'request-maintenance',
         healthNotificationGracePeriodSeconds: 60,
         maxParallelSessions: createDto.maxParallelSessions ?? 1,
         maxSessionDurationMinutes: null,

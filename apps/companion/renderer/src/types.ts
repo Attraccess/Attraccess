@@ -11,6 +11,8 @@ export interface CompanionSettings {
   usbDevices: boolean;
 }
 
+export type DisconnectResult = { status: 'done' | 'pin-required' } | { status: 'unsent'; count: number };
+
 export interface CompanionBridge {
   checkHealth: (url: string) => Promise<boolean>;
   register: (url: string) => Promise<void>;
@@ -20,7 +22,8 @@ export interface CompanionBridge {
   savePin: (pin: string) => Promise<void>;
   verifyPin: (pin: string) => Promise<boolean>;
   confirmQuit: () => Promise<void>;
-  disconnect: () => Promise<void>;
+  /** `unsent`: entries for the audit log would be lost; call it again with true when the person agrees. */
+  disconnect: (isLossConfirmed: boolean) => Promise<DisconnectResult>;
   getSettings: () => Promise<CompanionSettings>;
   saveSettings: (s: CompanionSettings) => Promise<void>;
   enableAdminOverride: (pin: string) => Promise<boolean>;

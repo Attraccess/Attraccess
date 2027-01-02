@@ -111,6 +111,34 @@ describe('captured pulse shutdown obligations', () => {
     expect(state.pendingPulseChannelIds).toEqual(['channel-1']);
   });
 
+  it('does not bring back a pulse that ended on the same route while a write was refused', async () => {
+    const pulse = { channel: snapshot.logicalChannels[0], point: snapshot.physicalPoints[0], snapshot };
+    const state: RuntimeState = {
+      outputs: {},
+      commandIds: [],
+      pendingPulseRoutes: [pulse],
+      pendingPulseChannelIds: ['channel-0'],
+    };
+    const outputs = new OutputController({
+      getState: () => state,
+      getSnapshot: () => snapshot,
+      saveState: async () => undefined,
+      publishState: jest.fn(),
+      publishFault: jest.fn().mockResolvedValue(undefined),
+      device: {
+        read: async () => false,
+        write: async () => {
+          // The pulse of a channel with another name, but the same route, ends in its own queue.
+          state.pendingPulseRoutes = [];
+          state.pendingPulseChannelIds = [];
+          throw new WriteAdmissionError('expired');
+        },
+      },
+    });
+    await expect(outputs.writeWhileQueued(snapshot.logicalChannels[0], true)).rejects.toThrow('command has expired');
+    expect(state).toMatchObject({ pendingPulseRoutes: [], pendingPulseChannelIds: [] });
+  });
+
   it('immediately shuts down captured routes removed from the active snapshot at a runtime switch-over', async () => {
     jest.useFakeTimers();
     const state: RuntimeState = { outputs: {}, commandIds: [] };

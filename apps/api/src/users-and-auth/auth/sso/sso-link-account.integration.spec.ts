@@ -1,3 +1,4 @@
+import { ClusterService } from '../../../cluster/cluster.service';
 import { AUDIT_RECORDER } from '../../../audit/recorder/audit-event';
 import { AuthenticationType, SSOProviderType } from '@attraccess/application-models';
 import { ACCOUNT_LOCKOUT_STORE } from '../../rate-limiting/account-lockout.port';
@@ -8,6 +9,7 @@ import { Test } from '@nestjs/testing';
 import request from 'supertest';
 import { CookieConfigService } from '../../../common/services/cookie-config.service';
 import { EncryptionService } from '../../../encryption/encryption.service';
+import { licenseStub } from '../../../license/license-stub.test-fixture';
 import { LicenseService } from '../../../license/license.service';
 import { MetricsService } from '../../../metrics/metrics.service';
 import { SettingsService } from '../../../settings/settings.service';
@@ -18,6 +20,8 @@ import { AccountLockedException } from '../../rate-limiting/exceptions';
 import { RbacService } from '../../rbac/rbac.service';
 import { SsoProviderRolesService } from '../../rbac/sso-provider-roles.service';
 import { UsersService } from '../../users/users.service';
+import { SsoProviderUsersService } from '../../users/sso-provider-users.service';
+import { UserPasswordService } from '../../users/user-password.service';
 import { AuthService } from '../auth.service';
 import { SessionService } from '../session.service';
 import { SESSION_STORE, SessionStore } from '../session-store/session-store';
@@ -68,6 +72,7 @@ describe('POST /auth/sso/link-account (HTTP integration)', () => {
   let bruteForce: BruteForceProtectionService;
   let store: ReturnType<typeof memoryStore>;
   const instances: NestExpressApplication[] = [];
+  const license = licenseStub();
 
   const lockoutStore = {
     recordFailureStreak: jest.fn().mockResolvedValue(undefined),
@@ -121,6 +126,7 @@ describe('POST /auth/sso/link-account (HTTP integration)', () => {
       providers: [
         SSOLinkTokenService,
         BruteForceProtectionService,
+        { provide: ClusterService, useValue: ClusterService.local() },
         SSOOIDCGuard,
         ...SSO_CONTROLLER_SERVICES,
         { provide: SESSION_STORE, useValue: sharedStore },
@@ -133,11 +139,13 @@ describe('POST /auth/sso/link-account (HTTP integration)', () => {
         { provide: RbacService, useValue: {} },
         { provide: SsoProviderRolesService, useValue: {} },
         { provide: MetricsService, useValue: {} },
+        { provide: SsoProviderUsersService, useValue: {} },
+        { provide: UserPasswordService, useValue: {} },
         { provide: AUDIT_RECORDER, useValue: { record: jest.fn() } },
         { provide: OidcCookieStateStore, useValue: {} },
         { provide: SamlLoginCookie, useValue: {} },
         { provide: ModuleRef, useValue: { get: jest.fn() } },
-        { provide: LicenseService, useValue: { verifyLicense: jest.fn().mockResolvedValue({ valid: true }) } },
+        { provide: LicenseService, useValue: license.service },
         {
           // The origins a post-sign-in redirect may go to (ApprovedOriginsService is global in the app).
           provide: ApprovedOriginsService,
@@ -174,6 +182,7 @@ describe('POST /auth/sso/link-account (HTTP integration)', () => {
   }
 
   afterEach(async () => {
+    license.missing.clear();
     await Promise.all(instances.splice(0).map((instance) => instance.close()));
   });
 
@@ -188,6 +197,21 @@ describe('POST /auth/sso/link-account (HTTP integration)', () => {
     expect(replay.status).toBe(401);
     expect(replay.body.message).toBe('LINK_TOKEN_USED');
     expect(auth.addAuthenticationDetails).toHaveBeenCalledTimes(1);
+  });
+
+  it('links nobody while the SSO module is missing, and keeps the token usable', async () => {
+    const token = await issue();
+    license.missing.add('sso');
+
+    const refused = await post(token, 'right');
+
+    expect(refused.status).toBe(403);
+    expect(auth.validateAuthenticationDetails).not.toHaveBeenCalled();
+    expect(auth.addAuthenticationDetails).not.toHaveBeenCalled();
+    expect(auth.removeAuthenticationDetails).not.toHaveBeenCalled();
+
+    license.missing.clear();
+    expect((await post(token, 'right')).status).toBe(201);
   });
 
   it('links at most once for simultaneous requests with the same token on one instance', async () => {

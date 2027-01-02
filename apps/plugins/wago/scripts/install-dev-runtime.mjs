@@ -1,4 +1,4 @@
-// Explicitly install server-owned assets; pnpm serve never builds them.
+// Explicitly install server-owned assets; pnpm serve builds them only with --with-wago-runtime.
 import { createHash } from 'node:crypto';
 import { createReadStream, existsSync } from 'node:fs';
 import { copyFile, mkdir, mkdtemp, readFile, rename, rm, stat } from 'node:fs/promises';

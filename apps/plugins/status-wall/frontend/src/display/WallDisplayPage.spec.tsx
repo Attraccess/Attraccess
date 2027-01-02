@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import '@testing-library/jest-dom/vitest';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { cleanup, render, screen } from '@testing-library/react';
+import { act, cleanup, render, screen } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { WallDisplayPage } from './WallDisplayPage';
@@ -33,6 +33,12 @@ class FakeResizeObserver {
   observe = vi.fn();
   disconnect = vi.fn();
 }
+
+const wall = {
+  name: 'Workshop hall',
+  generatedAt: '2026-11-21T10:00:00.000Z',
+  tiles: [{ id: 1, name: 'Laser', imageUrl: null, state: 'ready', since: null }],
+};
 
 function renderAt(token: string) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -94,5 +100,56 @@ describe('WallDisplayPage', () => {
 
     expect(await screen.findByText('This link is no longer valid')).toBeInTheDocument();
     expect(FakeEventSource.instances.every((source) => source.closed)).toBe(true);
+  });
+
+  it('shows the machines at their full size once the link works again', async () => {
+    vi.useFakeTimers();
+    vi.spyOn(Element.prototype, 'clientWidth', 'get').mockReturnValue(1200);
+    vi.spyOn(Element.prototype, 'clientHeight', 'get').mockReturnValue(800);
+    // As in a browser: an element taken off the page is reported as 0 x 0.
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        private timer?: ReturnType<typeof setInterval>;
+        constructor(private readonly report: () => void) {}
+        observe(element: Element) {
+          this.timer = setInterval(() => {
+            if (element.isConnected) return;
+            Object.defineProperties(element, { clientWidth: { value: 0 }, clientHeight: { value: 0 } });
+            this.report();
+          }, 100);
+        }
+        disconnect() {
+          clearInterval(this.timer);
+        }
+      },
+    );
+    try {
+      api.getWallSnapshot.mockRejectedValue(Object.assign(new Error('Not Found'), { status: 404 }));
+      renderAt('late-token-0123456789ab');
+      await act(() => vi.advanceTimersByTimeAsync(1000));
+      expect(screen.getByText('This link is no longer valid')).toBeInTheDocument();
+
+      api.getWallSnapshot.mockResolvedValue(wall);
+      await act(() => vi.advanceTimersByTimeAsync(60_000));
+      const grid = document.querySelector('[data-cy="status-wall-tile-1"]')?.parentElement;
+      expect(grid?.style.gridTemplateColumns).toMatch(/^repeat\(1, [1-9]\d+px\)$/);
+    } finally {
+      vi.useRealTimers();
+      vi.restoreAllMocks();
+    }
+  });
+
+  it('says that it has no connection, not that the wall is empty, before it was ever loaded', async () => {
+    api.getWallSnapshot.mockRejectedValue(new TypeError('Failed to fetch'));
+    vi.useFakeTimers();
+    try {
+      renderAt('offline-token-01234567');
+      await act(() => vi.advanceTimersByTimeAsync(10_000));
+      expect(document.querySelector('[data-cy="status-wall-offline"]')).toBeInTheDocument();
+      expect(document.querySelector('[data-cy="status-wall-empty"]')).toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

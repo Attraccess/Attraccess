@@ -109,10 +109,6 @@ describe('parseClipboardData', () => {
   it('returns null for missing edges array', () => {
     expect(parseClipboardData(JSON.stringify({ type: CLIPBOARD_TYPE, nodes: [] }))).toBeNull();
   });
-
-  it('returns null for empty string', () => {
-    expect(parseClipboardData('')).toBeNull();
-  });
 });
 
 describe('buildPastedElements', () => {
@@ -264,16 +260,6 @@ describe('buildPastedElements with targetPosition', () => {
     expect(result.edges).toHaveLength(1);
     expect(result.edges[0].source).toBe('new-1');
     expect(result.edges[0].target).toBe('new-2');
-  });
-
-  it('falls back to legacy offset when target position is omitted', () => {
-    const data: FlowClipboardData = {
-      type: CLIPBOARD_TYPE,
-      nodes: [makeNode('a', { position: { x: 100, y: 200 } })],
-      edges: [],
-    };
-    const result = buildPastedElements(data, generateId, 50);
-    expect(result.nodes[0].position).toEqual({ x: 150, y: 250 });
   });
 
   describe('"Send to flow" targets', () => {

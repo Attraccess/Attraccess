@@ -264,13 +264,6 @@ describe('ReservationQueryService', () => {
     expect(spy.mock.calls.map(([filter]) => filter.order)).toEqual(['asc', 'asc']);
   });
 
-  it('answers 404 for resources the caller cannot see, like unknown ones', async () => {
-    h.state.hidden.add(1);
-    await expect(h.queries.availability(bob, 1, ...range)).rejects.toMatchObject({ code: 'RESOURCE_NOT_FOUND' });
-    h.state.hidden.delete(1);
-    expect((await h.queries.availability(bob, 1, ...range)).enabled).toBe(true);
-  });
-
   it('answers disabled resources from the settings cache without permission lookups', async () => {
     await h.admin.update(manager, 1, { enabled: false });
     const isManager = jest.spyOn(h.access, 'isManager');

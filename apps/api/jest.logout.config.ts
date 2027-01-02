@@ -7,7 +7,7 @@ module.exports = {
   collectCoverage: false,
   displayName: 'api-logout-integration',
   moduleNameMapper,
-  globalSetup: '<rootDir>/../../scripts/test-utils/jest-docker-context.ts',
+  globalSetup: '<rootDir>/src/test/jest-global-setup-docker.ts',
   testMatch: [
     '**/sso-session-store.integration.spec.ts',
     '**/oidc-logout.integration.spec.ts',

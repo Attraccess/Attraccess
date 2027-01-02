@@ -1,13 +1,16 @@
 import type { DeviceDetailsDto } from '@attraccess/react-query-client';
 import { PageHeader } from '@attraccess/plugins-frontend-ui';
-import { Trash2Icon } from 'lucide-react';
+import { ArrowRightLeftIcon, Trash2Icon } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
+import { replaceMqttDevicePath, ZIGBEE_PROVIDER } from '../replace/replacePaths';
+import { useReplaceTranslations } from '../replace/useReplaceTranslations';
 import { deviceName } from '../shared/deviceName';
 import { DEVICES_PATH } from '../shared/devicePaths';
-import { DeviceIcon } from '../shared/DeviceIcon';
+import { AwaitedDeviceThumbnail } from '../shared/AwaitedDeviceThumbnail';
 import { useDeleteDevice } from '../shared/useDeleteDevice';
-import { useProviderName } from '../shared/useProviderName';
+import { useDeviceKind } from '../shared/useDeviceKind';
 import { useSharedTranslations } from '../shared/useSharedTranslations';
+import { useDeviceUis } from '../ui/useDeviceUis';
 import { useDetailsTranslations } from './useDetailsTranslations';
 
 export function DeviceHeader({ device }: Readonly<{ device: DeviceDetailsDto }>) {
@@ -15,15 +18,26 @@ export function DeviceHeader({ device }: Readonly<{ device: DeviceDetailsDto }>)
   const { t: tShared } = useSharedTranslations();
   const navigate = useNavigate();
   const { remove, confirmFor } = useDeleteDevice();
-  const provider = useProviderName()(device);
+  const kind = useDeviceKind()(device);
+  const { t: tReplace } = useReplaceTranslations();
+  const hasZigbee = useDeviceUis().some(({ ui }) => ui.provider === ZIGBEE_PROVIDER);
 
   return (
     <PageHeader
       title={deviceName(device, tShared)}
-      subtitle={provider}
-      icon={<DeviceIcon className="size-6" />}
+      subtitle={kind}
+      icon={<AwaitedDeviceThumbnail picture={device.picture} size="md" />}
       backTo={DEVICES_PATH}
       actions={[
+        {
+          key: 'replace',
+          label: tReplace('page.action'),
+          icon: <ArrowRightLeftIcon className="size-4" />,
+          variant: 'secondary',
+          isHidden: device.provider !== 'mqtt' || device.missing !== null || !hasZigbee,
+          onPress: () => navigate(replaceMqttDevicePath(device.id)),
+          dataCy: 'device-details-replace',
+        },
         {
           key: 'delete',
           label: t('delete'),

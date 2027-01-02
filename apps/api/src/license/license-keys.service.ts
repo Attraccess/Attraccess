@@ -26,10 +26,16 @@ export class LicenseKeysService implements OnModuleInit {
     @Inject(AUDIT_RECORDER) private readonly audit: AuditRecorder,
   ) {}
 
-  /** The setup and the system settings store a single key: they refuse an invalid one like {@link add}. */
+  /**
+   * The setup and the system settings store a single key: they refuse an invalid one like {@link add}. The setup also
+   * reports whether the stored keys give a valid license.
+   */
   onModuleInit(): void {
-    this.settingsService.useLicenseKeyCheck(async (key, url) => {
-      await this.assertValid(key, url);
+    this.settingsService.useLicenseChecks({
+      key: async (key, url) => {
+        await this.assertValid(key, url);
+      },
+      stored: async () => (await this.licenseService.getLicenseData()).valid,
     });
   }
 

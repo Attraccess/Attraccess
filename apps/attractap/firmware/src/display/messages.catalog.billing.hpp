@@ -12,7 +12,7 @@ inline constexpr Entry billingCatalog[] = {
     {Message::TopUpBalance, "Guthaben aufladen", "Top up balance"},
     {Message::BalanceIsNegative, "Ihr Guthaben ist im Minus. Laden Sie auf, bevor Sie eine kostenpflichtige Maschine starten.", "Your balance is negative. Top up before you start a machine that costs money."},
     {Message::RunningSessionsNotDeducted, "Laufende Sitzungen sind noch nicht abgezogen.", "Running sessions are not deducted yet."},
-    {Message::NoTopUpAtThisReader, "An diesem Leser können Sie nicht aufladen. Bitte wenden Sie sich an die Verwaltung.", "You cannot top up at this reader. Please contact the administration."},
+    {Message::NoTopUpAtThisReader, "An diesem Attractap können Sie nicht aufladen. Bitte wenden Sie sich an die Verwaltung.", "You cannot top up at this Attractap. Please contact the administration."},
     // The short price on the list and the details. {0} and {1}: amounts or parts of the price.
     {Message::Price, "Preis", "Price"},
     {Message::PricePerMinuteShort, "{0}/Min.", "{0}/min"},

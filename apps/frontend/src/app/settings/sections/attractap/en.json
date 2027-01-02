@@ -1,36 +1,36 @@
 {
   "title": "RFID card enrollment",
-  "description": "Which Attractap readers may enroll and reset RFID cards. A new card key is written through the reader, so allow only readers in a place you trust.",
+  "description": "Which Attractaps (RFID terminals) may enroll and reset RFID cards. A new card key is written through the Attractap, so allow only those in a place you trust.",
   "loading": "Loading settings...",
   "loadFailed": "The RFID card enrollment settings could not be loaded.",
   "retry": "Try again",
   "mode": {
     "label": "Enroll and reset RFID cards on",
-    "description": "Readers that are not allowed here still let members sign in with their cards.",
+    "description": "Attractaps that are not allowed here still let members sign in with their cards.",
     "options": {
       "all": {
-        "label": "All readers",
-        "description": "Every reader with firmware 2.0.0 or later can enroll and reset RFID cards."
+        "label": "All Attractaps",
+        "description": "Every Attractap with firmware 2.0.0 or later can enroll and reset RFID cards."
       },
       "selected": {
-        "label": "Selected readers",
-        "description": "Only the readers you pick below can enroll and reset RFID cards."
+        "label": "Selected Attractaps",
+        "description": "Only the Attractaps you pick below can enroll and reset RFID cards."
       },
       "secured": {
-        "label": "Only secured readers",
-        "description": "Only readers that are currently secured can enroll and reset RFID cards. A reader that loses its Secured status cannot write cards until it is secured again."
+        "label": "Only secured Attractaps",
+        "description": "Only Attractaps that are currently secured can enroll and reset RFID cards. An Attractap that loses its Secured status cannot write cards until it is secured again."
       }
     }
   },
   "readers": {
-    "label": "Allowed readers",
-    "description": "Pick the readers that may enroll and reset RFID cards.",
-    "loading": "Loading readers",
-    "none": "There are no paired readers yet. Pair readers on the Attractap Readers page under \"Not paired\".",
-    "required": "Select at least one reader, or choose all readers.",
+    "label": "Allowed Attractaps",
+    "description": "Pick the Attractaps that may enroll and reset RFID cards.",
+    "loading": "Loading Attractaps",
+    "none": "There are no paired Attractaps yet. Pair them on the \"Attractap (RFID terminal)\" page under \"Not paired\".",
+    "required": "Select at least one Attractap, or choose all Attractaps.",
     "blockers": {
       "firmwareUpdateRequired": "Cannot write cards until it runs firmware 2.0.0 or later.",
-      "noCardEnrollment": "This reader model cannot enroll or reset cards."
+      "noCardEnrollment": "This Attractap model cannot enroll or reset cards."
     }
   },
   "success": {
@@ -39,11 +39,11 @@
   },
   "uidOnly": {
     "label": "Allow UID-only cards (insecure)",
-    "description": "Cheap RFID cards (MIFARE Classic, MIFARE Ultralight, NTAG213/215/216, DESFire EV1) only offer a UID and no encryption. Off by default. This switch applies immediately; it is not saved with the reader settings above.",
+    "description": "Cheap RFID cards (MIFARE Classic, MIFARE Ultralight, NTAG213/215/216, DESFire EV1) only offer a UID and no encryption. Off by default. This switch applies immediately; it is not saved with the Attractap settings above.",
     "warningTitle": "Dangerous setting",
     "warning": "UID-only cards can be copied with cheap tools. Anyone who reads such a card can impersonate its owner on machines and doors. Cards with AES (NTAG 424 DNA, DESFire EV2/EV3) are never affected and always need their key.",
     "switch": "Allow UID-only cards",
-    "offNote": "While this is off, existing UID-only cards stop working on all readers and plugins until it is turned on again. They stay in the card lists.",
+    "offNote": "While this is off, existing UID-only cards stop working on all Attractaps and plugins until it is turned on again. They stay in the card lists.",
     "confirm": {
       "title": "Allow UID-only cards?",
       "message": "UID-only cards can be copied with cheap tools. Anyone who reads such a card can impersonate its owner on machines and doors, including doors opened through plugins. Only turn this on if you accept this risk. Each change is recorded in the audit log.",

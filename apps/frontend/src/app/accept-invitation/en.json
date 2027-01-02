@@ -1,28 +1,27 @@
 {
-  "title": "Accept Invitation",
+  "title": "Accept invitation",
+  "account": {
+    "username": "Your username: {{username}}",
+    "email": "Email address: {{email}}"
+  },
   "inputs": {
     "password": {
-      "label": "Choose a Password"
+      "label": "Choose a password"
     },
     "confirmPassword": {
-      "label": "Confirm your Password"
+      "label": "Confirm your password"
     }
   },
   "actions": {
-    "acceptInvitation": "Accept Invitation"
-  },
-  "error": {
-    "noTokenOrEmail": {
-      "title": "Error",
-      "description": "Token or email not found"
-    },
-    "passwordsDoNotMatch": {
-      "title": "Error",
-      "description": "Passwords do not match"
-    }
+    "acceptInvitation": "Accept invitation"
   },
   "success": {
-    "title": "Invitation Accepted",
+    "title": "Invitation accepted",
     "description": "Welcome to Attraccess!"
+  },
+  "deadLink": {
+    "advice": "If you already chose a password, sign in. Otherwise use \"Forgot password?\". If signing in then says that your email address is not verified, request a new link there. If the link was cut off, open the link in the email again or ask for a new invitation.",
+    "adviceSignedIn": "You are signed in. If this invitation was meant for another account, sign out and use \"Forgot password?\", or ask for a new invitation.",
+    "forgotPassword": "Forgot password?"
   }
 }

@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { TestWrapper } from '../../test-utils/wrappers';
 import type { UpdateStatusDto } from '@attraccess/react-query-client';
 import { DISMISSED_VERSION_STORAGE_KEY } from './storage';
-import { UpdateNotificationBanner, buildUpdateDocsPath } from './index';
+import { UpdateNotificationBanner } from './index';
 
 let mockLanguage: 'en' | 'de' = 'en';
 
@@ -244,31 +244,5 @@ describe('UpdateNotificationBanner', () => {
     expect(tagLink).not.toBeNull();
     expect(tagLink).toHaveAttribute('href', 'https://github.com/Attraccess/Attraccess/releases/tag/v0.1.2');
     expect(tagLink).toHaveAttribute('target', '_blank');
-  });
-});
-
-describe('buildUpdateDocsPath', () => {
-  it('returns the EN path for "en"', () => {
-    expect(buildUpdateDocsPath('en')).toBe('/docs/#/en/installation/updating');
-  });
-
-  it('returns the DE path for "de"', () => {
-    expect(buildUpdateDocsPath('de')).toBe('/docs/#/de/installation/updating');
-  });
-
-  it('lower-cases the language tag before matching', () => {
-    expect(buildUpdateDocsPath('DE')).toBe('/docs/#/de/installation/updating');
-  });
-
-  it('falls back to EN for an unsupported language', () => {
-    expect(buildUpdateDocsPath('fr')).toBe('/docs/#/en/installation/updating');
-  });
-
-  it('falls back to EN for undefined', () => {
-    expect(buildUpdateDocsPath(undefined)).toBe('/docs/#/en/installation/updating');
-  });
-
-  it('falls back to EN for an empty string', () => {
-    expect(buildUpdateDocsPath('')).toBe('/docs/#/en/installation/updating');
   });
 });

@@ -178,7 +178,8 @@ describe('SelectableCardList', () => {
       />,
     );
     expect(screen.getByRole('listbox')).toHaveStyle({ maxHeight: '120px' });
-    expect(screen.getByRole('listbox')).toHaveClass('overflow-y-auto');
+    // Rows keep the height of their cards and scroll, instead of shrinking until the cards overlap.
+    expect(screen.getByRole('listbox')).toHaveClass('overflow-y-auto', 'auto-rows-max');
     // The ListBox item's own top margin skews the first row of the grid (seen in a real browser; happy-dom does no
     // layout).
     // Neither does it shrink a pressed card: up and down find the next row by exact positions.

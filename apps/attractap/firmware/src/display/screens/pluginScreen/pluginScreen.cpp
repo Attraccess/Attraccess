@@ -37,6 +37,7 @@ void PluginScreen::init()
     lv_obj_t *root = this->header.create(this->screen, {}, [this] {
         if (this->onBack) this->onBack();
     });
+    this->headerRoot = root;
     lv_obj_set_pos(root, SIDE, SIDE);
     lv_obj_set_width(root, WIDTH);
     this->header.setDeadline(this->deadline);
@@ -72,13 +73,33 @@ void PluginScreen::waitForAnswer()
 void PluginScreen::block()
 {
     if (this->blocker || !this->screen) return;
-    this->blocker = createArea(this->screen, BODY_TOP, 480 - BODY_TOP);
-    if (this->blocker) lv_obj_add_flag(this->blocker, LV_OBJ_FLAG_CLICKABLE);
+    const int32_t top = this->bodyTop();
+    this->blocker = createArea(this->screen, top, 480 - top);
+    if (!this->blocker) return;
+    lv_obj_add_flag(this->blocker, LV_OBJ_FLAG_CLICKABLE);
+    if (!this->hasTabs()) return;
+    lv_obj_set_x(this->blocker, 0);
+    lv_obj_set_width(this->blocker, 480);
 }
 
 void PluginScreen::loop()
 {
     this->header.update();
+    this->tabs.update();
+}
+
+int32_t PluginScreen::bodyTop() const { return this->hasTabs() ? ui::TabBar::BODY_TOP : BODY_TOP; }
+
+// Puts the header, the body and the tabs where this kind of page has them.
+void PluginScreen::arrange(const ui::ScreenRecord &record)
+{
+    const bool withTabs = record.tabs.count > 0;
+    lv_obj_set_flag(this->headerRoot, LV_OBJ_FLAG_HIDDEN, withTabs);
+    const int32_t top = withTabs ? ui::TabBar::BODY_TOP : BODY_TOP;
+    const int32_t bottom = withTabs ? top + ui::CANVAS_HEIGHT : record.actionCount ? ACTIONS_TOP - GAP : BODY_BOTTOM;
+    lv_obj_set_pos(this->body, record.canvas.count ? ui::TabBar::BODY_LEFT : SIDE, top);
+    lv_obj_set_size(this->body, record.canvas.count ? ui::CANVAS_WIDTH : WIDTH, bottom - top);
+    lv_obj_scroll_to_y(this->body, 0, LV_ANIM_OFF);
 }
 
 bool PluginScreen::show(ui::ScreenRecord *record)
@@ -89,12 +110,15 @@ bool PluginScreen::show(ui::ScreenRecord *record)
     if (!this->screen) return false;
     this->header.setTitle(record->title());
     if (!ui::poolHasRoomForScreen(*record)) return false;
-    lv_obj_set_height(this->body, (record->actionCount ? ACTIONS_TOP - GAP : BODY_BOTTOM) - BODY_TOP);
-    lv_obj_scroll_to_y(this->body, 0, LV_ANIM_OFF);
-    if (!ui::buildScreen(this->body, this->actions, &this->view, millis()))
+    this->arrange(*record);
+    const bool framed = !record->tabs.count || this->tabs.create(this->screen, &this->view, record->tabs, record->title(), this->deadline, [this] {
+        if (this->onBack) this->onBack();
+    });
+    if (!framed || !ui::buildScreen(this->body, this->actions, &this->view, millis()))
     {
         lv_obj_clean(this->body);
         lv_obj_clean(this->actions);
+        this->tabs.remove();
         return false;
     }
     ui::startCountdownTimer();
@@ -110,7 +134,9 @@ void PluginScreen::clear()
         lv_obj_delete(this->blocker);
         this->blocker = nullptr;
     }
-    this->view.calendar = this->view.timeline = nullptr;
+    this->tabs.remove();
+    this->view.calendar = this->view.timeline = this->view.canvasObj = nullptr;
+    this->view.canvas = this->view.tabs = this->view.headerButton = {};
     // Last: the objects drew from it.
     ui::freeScreenRecord(const_cast<ui::ScreenRecord *>(this->view.record));
     this->view.record = nullptr;
@@ -120,12 +146,13 @@ void PluginScreen::setSessionTimeoutTime(uint32_t value)
 {
     this->deadline = value;
     this->header.setDeadline(value);
+    this->tabs.setDeadline(value);
 }
 
 void PluginScreen::destroy()
 {
     this->clear();
     if (this->screen) lv_obj_delete(this->screen);
-    this->screen = this->body = this->actions = nullptr;
+    this->screen = this->body = this->actions = this->headerRoot = nullptr;
     this->header.detach();
 }

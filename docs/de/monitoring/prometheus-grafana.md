@@ -257,6 +257,16 @@ Die mitgelieferten Dashboards und Regeln werden bei jedem Start neu kopiert. Än
 - **Dashboards:** Legen Sie eigene in Grafana an, außerhalb des Ordners **Attraccess**. Sie bleiben erhalten.
 - **Prometheus-Einstellungen:** Legen Sie eine eigene Datei über `/etc/prometheus/prometheus.yml`, zum Beispiel in einer `docker-compose.override.yml`.
 
+**Nutzt Attraccess [Ihr eigenes Zertifikat](installation/ssl-setup.md#option-3-ihr-eigenes-zertifikat) ohne Proxy**, muss Prometheus über `https` abfragen. Ergänzen Sie in Ihrer eigenen Datei zwei Einstellungen beim Job `attraccess`:
+
+```yaml
+scheme: https
+tls_config:
+  server_name: attraccess.ihre-domain.de # der Name in Ihrem Zertifikat
+```
+
+Stammt Ihr Zertifikat von einer privaten Stelle, binden Sie auch deren CA-Datei in den Prometheus-Container ein und ergänzen Sie `ca_file: <Pfad>` unter `tls_config`. Für ein selbst-signiertes Zertifikat von Attraccess verwenden Sie dort stattdessen `insecure_skip_verify: true`, nur für Tests.
+
 ## Prometheus extern verfügbar machen (optional)
 
 Normalerweise müssen Sie Prometheus nicht öffnen; Grafana erreicht es im Docker-Netzwerk. Um es vom Server selbst aus anzusehen, ergänzen Sie den Dienst `prometheus`:

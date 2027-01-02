@@ -215,7 +215,8 @@ test('the inclusive maximum passes 30 and fails above 30 without rounding', () =
 });
 
 test('a controlled above-limit project fails with retained reports and passes after reducing complexity', async () => {
-  const projectRoot = `apps/__crap-score-fixture-${process.pid}`;
+  // Under examples/, which .nxignore lists: in apps/ it broke tests that read the Nx project graph at the same time.
+  const projectRoot = `examples/__crap-score-fixture-${process.pid}`;
   const fixturePath = path.join(workspace, projectRoot);
   const output = mkdtempSync(path.join(os.tmpdir(), 'attraccess-crap-gate-'));
   try {

@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { SupervisedStartModal } from './index';
 
+const license = vi.hoisted(() => ({ attractap: 'licensed' }));
 const { requestMutate, apiErrorToast, invalidate, ApiErrorMock, candidates } = vi.hoisted(() => {
   class ApiErrorMock extends Error {
     status: number;
@@ -28,6 +29,10 @@ const { requestMutate, apiErrorToast, invalidate, ApiErrorMock, candidates } = v
     },
   };
 });
+
+vi.mock('../../../../../components/licenseRefusal/useModuleLicense', () => ({
+  useModuleLicense: () => ({ status: license.attractap, refusal: null }),
+}));
 
 vi.mock('../../../../../hooks/useAuth', () => ({
   useAuth: () => ({ user: { id: 1, username: 'me' }, hasPermission: () => true }),
@@ -100,6 +105,7 @@ describe('SupervisedStartModal', () => {
   beforeEach(() => {
     requestMutate.mockClear();
     apiErrorToast.mockClear();
+    license.attractap = 'licensed';
     candidates.value = [
       { userId: 2, username: 'alice', role: 'introducer' },
       { userId: 1, username: 'me', role: 'introducer' },
@@ -125,6 +131,16 @@ describe('SupervisedStartModal', () => {
     // The requester (id 1) must not be offered as a supervisor.
     expect(screen.queryByText('me')).not.toBeInTheDocument();
     expect(screen.queryByText('marcel')).not.toBeInTheDocument();
+  });
+
+  it('mentions no Attractap while the module is missing', () => {
+    license.attractap = 'missing';
+    renderModal();
+
+    expect(screen.getByText('alice')).toBeInTheDocument();
+    expect(screen.getByText('select.descriptionWithoutReaders')).toBeInTheDocument();
+    expect(screen.queryByText('select.description')).not.toBeInTheDocument();
+    expect(screen.queryByText('Workshop reader')).not.toBeInTheDocument();
   });
 
   it('does not offer a reader when no introducer is available', () => {
@@ -175,6 +191,19 @@ describe('SupervisedStartModal', () => {
     expect(screen.queryByText('rejected.description')).not.toBeInTheDocument();
     expect(apiErrorToast).toHaveBeenCalledWith(expect.objectContaining({ error: refusal, baseTranslationKey: 'api' }));
     expect(invalidate).toHaveBeenCalledWith({ queryKey: ['network-status'] });
+  });
+
+  it('says that a device kept the approved session from starting, not that the request failed', async () => {
+    renderModal();
+    await userEvent.click(screen.getByText('alice'));
+
+    const body = { code: 'DEVICE_ACTION_FAILED', failureKind: 'transport-dispatch', deviceName: 'Saw plug' };
+    act(() => getLastCallbacks().onError(new ApiErrorMock(503, body)));
+
+    expect(screen.getByRole('alert')).toHaveTextContent('start.title');
+    expect(screen.getByRole('alert')).toHaveTextContent('start.noAnswer.named');
+    expect(screen.queryByText('error.description')).not.toBeInTheDocument();
+    expect(apiErrorToast).not.toHaveBeenCalled();
   });
 
   it('calls onApproved when the supervisor approves', async () => {

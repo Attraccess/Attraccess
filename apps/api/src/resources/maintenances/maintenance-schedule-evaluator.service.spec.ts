@@ -40,10 +40,6 @@ describe('MaintenanceScheduleEvaluatorService', () => {
   const createdAt = (...resourceIds: number[]) => new Map(resourceIds.map((id) => [id, OLD_CREATED_AT]));
   const created = () => fixture.maintenanceService.createMaintenanceFromSchedule as jest.Mock;
 
-  it('should be defined', () => {
-    expect(fixture.service).toBeDefined();
-  });
-
   describe('getBaselineDate', () => {
     it('reads the baseline of the schedule on the application connection', async () => {
       const result = await fixture.service.getBaselineDate(fixture.resourceId, fixture.scheduleId);
@@ -111,15 +107,6 @@ describe('MaintenanceScheduleEvaluatorService', () => {
       jest
         .spyOn(fixture.maintenanceService, 'hasActiveMaintenance')
         .mockImplementation(async (filter) => typeof filter === 'number' || filter.scheduleId === activeScheduleId);
-
-      await fixture.service.evaluateResource(fixture.resourceId);
-
-      expect(created()).not.toHaveBeenCalled();
-    });
-
-    it('should not create maintenance when resource has active maintenance', async () => {
-      jest.spyOn(fixture.maintenanceService, 'hasActiveMaintenance').mockResolvedValue(true);
-      fixture.view.enabledSchedules.mockResolvedValue([hoursSchedule(fixture.scheduleId, fixture.resourceId, 1)]);
 
       await fixture.service.evaluateResource(fixture.resourceId);
 

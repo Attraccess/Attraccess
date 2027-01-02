@@ -1,3 +1,4 @@
+import { monotonicNow } from '../../monotonic-clock';
 import { RuntimeMeasurements } from './measurements';
 import { type Snapshot } from '../types';
 
@@ -41,7 +42,7 @@ export abstract class RuntimeModbusOutputPolling extends RuntimeMeasurements {
             const sample = this.modbusOutputSamples.get(channel.id);
             if (
               sample?.revision === accepted.revision &&
-              Date.now() - sample.acquiredAt < pollIntervalMs &&
+              monotonicNow() - sample.acquiredAt < pollIntervalMs &&
               sample.commanded === this.state.outputs[channel.id]
             )
               continue;
@@ -55,7 +56,7 @@ export abstract class RuntimeModbusOutputPolling extends RuntimeMeasurements {
                 revision: accepted.revision,
                 value,
                 commanded,
-                acquiredAt: Date.now(),
+                acquiredAt: monotonicNow(),
               });
             } catch (error) {
               if (accepted !== this.state.accepted) return;
@@ -63,7 +64,7 @@ export abstract class RuntimeModbusOutputPolling extends RuntimeMeasurements {
               this.modbusOutputSamples.set(channel.id, {
                 revision: accepted.revision,
                 commanded,
-                acquiredAt: Date.now(),
+                acquiredAt: monotonicNow(),
                 error: error instanceof Error ? error.message : String(error),
               });
             }

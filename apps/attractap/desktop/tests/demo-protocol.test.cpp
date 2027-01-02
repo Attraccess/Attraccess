@@ -127,6 +127,19 @@ int main(int argc, char **argv)
     exchange(getFields);
     assert(received["data"]["payload"]["fields"][0]["value"] == "Holz");
 
+    // The demo refuses a number outside its limits like the real server: with the limits, unless it is no number.
+    const auto submitNumber = [&](const char *value) {
+        exchange((std::string(R"({"data":{"type":"RESOURCE_USAGE_FORM_SUBMIT_PAGE","payload":{"resourceId":1,"action":"start","formId":10,"offset":2,"answers":[{"fieldId":103,"value":")") + value + R"("}]}}})").c_str());
+        return received["data"]["payload"];
+    };
+    for (const char *outside : {"0", "481", "-3"}) {
+        const auto refused = submitNumber(outside);
+        assert(refused["valid"] == false && refused["errors"][0]["code"] == "INVALID_NUMBER");
+        assert(refused["errors"][0]["limits"]["min"] == "1" && refused["errors"][0]["limits"]["max"] == "480");
+    }
+    assert(submitNumber("-")["errors"][0]["code"] == "INVALID_NUMBER" && submitNumber("-")["errors"][0]["limits"].isNull());
+    assert(submitNumber("1")["valid"] == true && submitNumber("480")["valid"] == true);
+
     // The first card response is queued while the previous default is still active.
     State::setDefaultLanguage("de");
     assert(DemoStore::addCard("11223344", DemoStore::UserRole::INTRODUCED, "Literal Müller"));
@@ -358,6 +371,36 @@ int main(int argc, char **argv)
     assert(maintain("FINISH_MAINTENANCE", ",\"maintenanceId\":" + maintenanceId)["success"] == true);
     assert(maintain("FINISH_MAINTENANCE", ",\"maintenanceId\":" + maintenanceId)["error"] == "MAINTENANCE_ALREADY_FINISHED");
     assert(cnc()["isUnderMaintenance"] == false && cnc()["status"] == "free");
+    // ATT-1760: the first end of a session on the CNC fails, the next try ends it, and so does a forced one at once.
+    const auto startCnc = [&]() {
+        // Its start form first: only the required fields.
+        exchange(R"({"data":{"type":"RESOURCE_USAGE_FORM_SUBMIT_PAGE","payload":{"resourceId":1,"action":"start","formId":10,"offset":0,"answers":[{"fieldId":101,"value":"Holz"},{"fieldId":102,"value":"10"},{"fieldId":104,"value":true}]}}})");
+        startReply.clear();
+        exchange(R"({"data":{"type":"START_RESOURCE_USAGE_SESSION","payload":{"resourceId":1,"requestId":5}}})");
+        return cnc()["ownUsageSession"]["id"].as<uint32_t>();
+    };
+    const auto stopCnc = [&](uint32_t usageId, const char *more = "") {
+        stopReply.clear();
+        exchange((R"({"data":{"type":"STOP_RESOURCE_USAGE_SESSION","payload":{"resourceId":1,"requestId":6,"usageId":)" +
+                  std::to_string(usageId) + more + "}}}").c_str());
+    };
+    for (const char *next : {"", ",\"force\":true"}) {
+        const uint32_t cncSession = startCnc();
+        assert(cncSession != 0);
+        stopCnc(cncSession);
+        assert(stopError() == "SESSION_END_DEVICE_FAILED" && stopReply["data"]["payload"]["requestId"] == 6);
+        const auto failure = stopReply["data"]["payload"]["failure"];
+        assert(failure["kind"] == "no-answer" && failure["usageId"].as<uint32_t>() == cncSession);
+        assert(failure["canForceEnd"] == true && failure["canContactManager"] == true);
+        assert(cnc()["ownUsageSession"]["id"].as<uint32_t>() == cncSession);
+        exchange((R"({"data":{"type":"CONTACT_MACHINE_MANAGER","payload":{"resourceId":1,"requestId":8,"usageId":)" +
+                  std::to_string(cncSession) + "}}}").c_str());
+        assert(received["data"]["type"] == "CONTACT_MACHINE_MANAGER" && received["data"]["payload"]["requestId"] == 8);
+        assert(received["data"]["payload"]["success"] == true);
+        stopCnc(cncSession, next);
+        assert(stopReply["data"]["payload"]["success"] == true);
+        assert((stopReply["data"]["payload"]["endedDespite"] == "forced") == (*next != 0));
+    }
     State::setDefaultLanguage("de");
     Display::setDeviceName("Operator Gerät");
     State::setDefaultLanguage("de"); Display::loop(); lv_timer_handler();

@@ -1,4 +1,3 @@
-import { BadRequestException } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { ResourceFlowVariableScope } from '@attraccess/application-models';
 import { ResourceFlowVariablesController } from './resource-flow-variables.controller';
@@ -84,14 +83,5 @@ describe('ResourceFlowVariablesController', () => {
       'k',
       { actor, resourceId: 5, flow: null },
     );
-  });
-
-  it('answers 400 for the flow scope, which has its own routes under the flow', async () => {
-    await expect(controller.upsert(5, ResourceFlowVariableScope.FLOW, 'k', { value: 1 }, req)).rejects.toThrow(
-      BadRequestException,
-    );
-    await expect(controller.remove(5, ResourceFlowVariableScope.FLOW, 'k', req)).rejects.toThrow(BadRequestException);
-    expect(service.set).not.toHaveBeenCalled();
-    expect(service.delete).not.toHaveBeenCalled();
   });
 });

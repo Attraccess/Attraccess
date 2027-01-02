@@ -4,7 +4,7 @@
     "startSession": "Start Using Resource",
     "sessionStarted": "Session Started",
     "sessionStartedDescription": "You have successfully started using this resource.",
-    "sessionTakeOvernDescription": "You have successfully takeovern the session.",
+    "sessionTakeOvernDescription": "You have successfully taken over the session.",
     "sessionTakeOverErrorDescription": "Failed to takeover the session. The other user might have ended their session, or an error occurred.",
     "alternativeStartSessionOptionsMenu": {
       "label": "Alternative Session Start",

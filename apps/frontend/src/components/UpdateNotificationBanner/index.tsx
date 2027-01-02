@@ -5,25 +5,17 @@ import { ArrowUpCircle, ExternalLink, X } from 'lucide-react';
 import { useGetUpdateStatus } from '@attraccess/react-query-client';
 import { UPDATE_CHECK_CACHE_TTL_MS } from '@attraccess/shared';
 import { useAuth } from '../../hooks/useAuth';
+import { installedDocsPath } from '../../utils/docsLinks';
 import { Markdown } from '../markdown';
 import { readDismissedVersion, writeDismissedVersion } from './storage';
 import en from './en.json';
 import de from './de.json';
 
-const SUPPORTED_DOC_LANGUAGES = new Set(['en', 'de']);
-const DEFAULT_DOC_LANGUAGE = 'en';
-
-export function buildUpdateDocsPath(language: string | undefined): string {
-  const normalized = language?.toLowerCase() ?? '';
-  const lang = SUPPORTED_DOC_LANGUAGES.has(normalized) ? normalized : DEFAULT_DOC_LANGUAGE;
-  return `/docs/#/${lang}/installation/updating`;
-}
-
 export function UpdateNotificationBanner() {
   const { t, language } = useTranslations({ en, de });
   const { hasPermission } = useAuth();
   const canSeeBanner = hasPermission('system.settings.manage');
-  const updateDocsPath = buildUpdateDocsPath(language);
+  const updateDocsPath = installedDocsPath('installation/updating', language);
 
   const { data: updateStatus } = useGetUpdateStatus({}, undefined, {
     enabled: canSeeBanner,

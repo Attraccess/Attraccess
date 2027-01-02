@@ -22,7 +22,7 @@ export interface SettingsRows {
 }
 
 /** Settings writes that must not interleave across API nodes, each under an advisory lock of its own. */
-export type SettingsLock = 'licenseKeys';
+export type SettingsLock = 'licenseKeys' | 'licenseModules';
 
 /** The settings rows inside a {@link SettingsRows.withLock} transaction. Reads go past any cache. */
 export interface LockedSettingsRows {
@@ -36,6 +36,8 @@ export const SETUP_ACCOUNT_STATS = Symbol.for('attraccess.settings.setup-account
 export interface SetupAccountStats {
   countAccounts(): Promise<number>;
   countVerifiedAccounts(): Promise<number>;
+  /** Whether the installation has recorded that its first-time setup is done. Never cached. */
+  isSetupCompleted(): Promise<boolean>;
 }
 
 /**

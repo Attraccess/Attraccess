@@ -24,6 +24,7 @@ export function registerBillingControllerFixture() {
     getBalance: jest.Mock;
     getHistory: jest.Mock;
     getTransaction: jest.Mock;
+    getRefundableAmount: jest.Mock;
     getTransactionIdForUsage: jest.Mock;
     getRunningPartBilling: jest.Mock;
     createManualTransaction: jest.Mock;
@@ -54,6 +55,7 @@ export function registerBillingControllerFixture() {
       getBalance: jest.fn(),
       getHistory: jest.fn(),
       getTransaction: jest.fn(),
+      getRefundableAmount: jest.fn().mockResolvedValue(10),
       getTransactionIdForUsage: jest.fn(),
       getRunningPartBilling: jest.fn(),
       createManualTransaction: jest.fn(),

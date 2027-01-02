@@ -68,18 +68,6 @@ describe('DOMAIN_ORDER', () => {
       expect(DOMAIN_ORDER).toContain(domain);
     }
   });
-
-  it('does not contain the generic plugin domain (plugins get per-plugin domains)', () => {
-    expect(DOMAIN_ORDER).not.toContain('plugin');
-  });
-});
-
-describe('DOMAINS', () => {
-  it('defines an entry for every domain in DOMAIN_ORDER', () => {
-    for (const domain of DOMAIN_ORDER) {
-      expect(DOMAINS[domain]).toBeDefined();
-    }
-  });
 });
 
 describe('getDomainDef', () => {

@@ -1,3 +1,4 @@
+import { LicenseError } from '../../license/license.service';
 import { readerTimeZoneStub } from '../../attractap/websockets/reader-time-zone.test-fixture';
 import { Resource, ResourceGroup, ResourceIntroducer, User } from '@attraccess/database-entities';
 import { ResourceIntroducerType, ResourceType } from '@attraccess/application-models';
@@ -111,6 +112,11 @@ describe('persisted resource introducer aggregation', () => {
       usersService: { findOne: async () => source.getRepository(User).findOneByOrFail({ id: 99 }) },
       rbacService: { getEffectivePermissions: async () => new Set() },
       readerTimeZone: readerTimeZoneStub(),
+      licenseService: {
+        verifyLicense: async () => {
+          throw new LicenseError('not licensed');
+        },
+      },
     });
     const sendMessage = jest.fn().mockResolvedValue(undefined);
     const socket = {

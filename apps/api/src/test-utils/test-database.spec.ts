@@ -9,8 +9,8 @@ import {
   createTestDatabaseLocation,
   createTestDataSource,
   createTestDataSourceOptions,
-  testAdminUrl,
 } from './test-database';
+import { testAdminUrl } from './test-database-server';
 
 const databaseExists = async (name: string) => {
   const admin = new Client({ connectionString: testAdminUrl() });
@@ -70,12 +70,6 @@ describe('test database factory', () => {
       await database.remove();
     }
     expect(await databaseExists(database.name)).toBe(false);
-  });
-
-  it('lets a spec map only the entities and migrations it needs', () => {
-    const options = createTestDataSourceOptions({ entities: [], migrations: [] });
-    expect(options.entities).toEqual([]);
-    expect(options.migrations).toEqual([]);
   });
 });
 

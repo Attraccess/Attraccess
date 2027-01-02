@@ -12,8 +12,11 @@ export class BackgroundMailRequests {
 
   constructor(private readonly logger: Logger) {}
 
-  /** Starts the work without waiting for it; a failure is logged without the address the request named. */
-  start(description: string, email: string, work: () => Promise<void>): void {
+  /**
+   * Starts the work; a failure is logged without the address the request named. A request does not wait for the returned
+   * promise, only work that is in the background itself does.
+   */
+  start(description: string, email: string, work: () => Promise<void>): Promise<void> {
     const key = normalizeEmail(email);
     const run: Promise<void> = (this.running.get(key) ?? Promise.resolve())
       .then(work)
@@ -22,6 +25,7 @@ export class BackgroundMailRequests {
         if (this.running.get(key) === run) this.running.delete(key);
       });
     this.running.set(key, run);
+    return run;
   }
 
   /** Resolves once everything started so far has finished (tests; a shutdown does not wait for it). */

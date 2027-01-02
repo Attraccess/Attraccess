@@ -18,6 +18,7 @@ import {
   AUTH_KEYS,
   AUTH_PARENT,
   APP_URL_CHANGED_EVENT,
+  AUDIT_SETTINGS_CHANGED_EVENT,
   LICENSE_KEY_CHANGED_EVENT,
   MESSAGING_KEYS,
   MESSAGING_PARENT,
@@ -35,28 +36,29 @@ import {
   ResourceActivityVisibility,
 } from './constants';
 
-import { SmtpSettingsDto, SmtpServiceType } from './dto/smtp-settings.dto';
-
+import { SmtpSettingsDto } from './dto/smtp-settings.dto';
 import { UpdateSmtpSettingsDto } from './dto/update-smtp-settings.dto';
-
 import { METRICS_TOGGLE_INVALIDATOR, MetricsToggleInvalidator } from './metrics-toggle-invalidator.token';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 
-import type { LicenseKeyCheck } from './license-key-check';
+import type { LicenseKeyCheck, StoredLicenseCheck } from './license-key-check';
 import {
   changeStoredLicenseKeys,
+  forgetLicenseSettings,
   readManagedLicenseKeyState,
   readDevelopmentLicenseKeySetting,
   readStoredLicenseKeys,
   writeManagedLicenseKeyState,
   type ManagedLicenseKeyState,
 } from './license-key-storage';
+import { changeLicenseModuleSwitch, readDisabledLicenseModules } from './license-module-storage';
 import { SETUP_ACCOUNT_STATS, SetupAccountStats } from './settings-rows.port';
 import { ServerSettingsService } from './server-settings.service';
 import { SettingsStoreService } from './settings-store.service';
 
 import { SmtpSettingsInternal, SmtpSettingsService } from './smtp-settings.service';
 
+import { isSmtpSetupComplete } from './smtp-setup-complete';
 import { AppSettingsDto } from './dto/app-settings.dto';
 
 import { FirstTimeSetupStatusDto, FirstTimeSetupStepsDto } from './dto/first-time-setup-status.dto';
@@ -70,17 +72,12 @@ import { randomBytes } from 'crypto';
 import { MetricsTogglesDto } from './dto/metrics-toggles.dto';
 
 import { UpdateMetricsTogglesDto } from './dto/update-metrics-toggles.dto';
-
 import { AuthRateLimitSettingsDto } from './dto/auth-rate-limit-settings.dto';
-
 import { MessagingRateLimitSettingsDto } from './dto/messaging-rate-limit-settings.dto';
-
 import { UpdateAuthRateLimitSettingsDto } from './dto/update-auth-rate-limit-settings.dto';
-
 import { UpdateMessagingRateLimitSettingsDto } from './dto/update-messaging-rate-limit-settings.dto';
 
 import { ResourceVisibilitySettingsDto } from './dto/resource-visibility-settings.dto';
-
 import { UpdateResourceVisibilitySettingsDto } from './dto/update-resource-visibility-settings.dto';
 
 export function parsePositiveInt(raw: string | null, fallback: number): number {
@@ -109,6 +106,7 @@ export function parsePositiveFloat(raw: string | null, fallback: number): number
 export class SettingsService {
   private licenseKeyWrites: Promise<unknown> = Promise.resolve();
   private licenseKeyCheck: LicenseKeyCheck | null = null;
+  private storedLicenseCheck: StoredLicenseCheck | null = null;
 
   constructor(
     @Inject(SETUP_ACCOUNT_STATS)
@@ -134,6 +132,7 @@ export class SettingsService {
     for (const [key, value] of Object.entries(parsed.data)) {
       if (value !== undefined) await this.settingsStore.setPlainSetting('audit', key, JSON.stringify(value));
     }
+    this.eventEmitter?.emit(AUDIT_SETTINGS_CHANGED_EVENT);
     return this.getAuditSettings();
   }
 
@@ -141,8 +140,8 @@ export class SettingsService {
     return this.smtpSettingsService.getSettings();
   }
 
-  async updateSmtpSettings(update: UpdateSmtpSettingsDto): Promise<void> {
-    return this.smtpSettingsService.updateSettings(update);
+  async updateSmtpSettings(update: UpdateSmtpSettingsDto, beforeStore?: () => Promise<void>): Promise<void> {
+    return this.smtpSettingsService.updateSettings(update, beforeStore);
   }
 
   async getUrl(): Promise<string | null> {
@@ -164,16 +163,19 @@ export class SettingsService {
     return readStoredLicenseKeys(this.settingsStore);
   }
 
-  /** Drops the cached license keys, manual and managed, so the next read sees what another API node stored. */
+  /** The licensed modules an administrator switched off. */
+  async getDisabledLicenseModules(): Promise<string[]> {
+    return readDisabledLicenseModules(this.settingsStore);
+  }
+
+  /** Switches one licensed module on or off; returns whether it was on before. */
+  async setLicenseModuleEnabled(module: string, enabled: boolean): Promise<boolean> {
+    return changeLicenseModuleSwitch(this.settingsStore, module, enabled);
+  }
+
+  /** Drops the cached license keys and module switches, so the next read sees what another API node stored. */
   forgetCachedLicenseKeys(): void {
-    for (const key of [
-      APP_KEYS.licenseKeys,
-      APP_KEYS.licenseKey,
-      APP_KEYS.managedLicenseKeys,
-      APP_KEYS.developmentLicenseKeys,
-    ]) {
-      this.settingsStore.forget(APP_PARENT, key);
-    }
+    forgetLicenseSettings(this.settingsStore);
   }
 
   /** The keys the license server manages (never touched by the manual key administration). */
@@ -218,36 +220,38 @@ export class SettingsService {
   }
 
   async isFirstTimeSetupAvailable(): Promise<boolean> {
-    const count = await this.accounts.countAccounts();
-    return count === 0;
+    if (await this.accounts.isSetupCompleted()) return false;
+    return (await this.accounts.countAccounts()) === 0;
   }
 
   async getFirstTimeSetupStatus(): Promise<FirstTimeSetupStatusDto> {
-    const [app, smtp, userCount, verifiedAdminCount] = await Promise.all([
+    const [app, smtp, licensed, userCount, verifiedAdminCount, completed] = await Promise.all([
       this.getAppSettings(),
       this.smtpSettingsService.getSettings(),
+      this.storedLicenseCheck?.() ?? false,
       this.accounts.countAccounts(),
       this.accounts.countVerifiedAccounts(),
+      this.accounts.isSetupCompleted(),
     ]);
 
-    const adminEmailVerified = userCount > 0 && verifiedAdminCount > 0;
+    const adminEmailVerified = completed || (userCount > 0 && verifiedAdminCount > 0);
+    const notStarted = !completed && userCount === 0;
+    const available = notStarted || (userCount === 1 && !adminEmailVerified);
 
     const stepsCompleted: FirstTimeSetupStepsDto = {
-      app: !!app.url?.trim() && app.licenseKeyConfigured === true,
-      smtp:
-        !!smtp.from?.trim() &&
-        (!smtp.passConfigured || !!smtp.user?.trim()) &&
-        (smtp.service === SmtpServiceType.Outlook365 ||
-          (smtp.service === SmtpServiceType.SMTP && !!smtp.host?.trim() && !!smtp.port)),
-      admin: userCount > 0,
+      app: !!app.url?.trim(),
+      smtp: isSmtpSetupComplete(smtp),
+      // Anyone can read this status: a finished installation does not tell whether its license is valid.
+      license: available && licensed,
+      admin: completed || userCount > 0,
       adminEmailVerified,
     };
 
     return {
-      available: userCount === 0 || (userCount === 1 && !adminEmailVerified),
+      available,
       stepsCompleted,
-      url: userCount === 0 ? (app.url ?? null) : null,
-      publicInternetUrl: userCount === 0 ? (app.publicInternetUrl ?? null) : null,
+      url: notStarted ? (app.url ?? null) : null,
+      publicInternetUrl: notStarted ? (app.publicInternetUrl ?? null) : null,
     };
   }
 
@@ -260,12 +264,13 @@ export class SettingsService {
     return { app, smtp, server };
   }
 
-  /** The license module depends on this one, so it hands its check over when it starts. */
-  useLicenseKeyCheck(check: LicenseKeyCheck): void {
-    this.licenseKeyCheck = check;
+  /** The license module depends on this one, so it hands its checks over when it starts. */
+  useLicenseChecks(checks: { key: LicenseKeyCheck; stored: StoredLicenseCheck }): void {
+    this.licenseKeyCheck = checks.key;
+    this.storedLicenseCheck = checks.stored;
   }
 
-  async updateSystemSettings(update: UpdateSystemSettingsDto): Promise<SystemSettingsDto> {
+  async updateSystemSettings(update: UpdateSystemSettingsDto, beforeMailStore?: () => Promise<void>) {
     // First: the server does not start again with an invalid key only, so it must not be stored.
     const licenseKey = update.app?.licenseKey?.trim();
     if (licenseKey) await this.licenseKeyCheck?.(licenseKey, update.app?.url ?? null);
@@ -276,7 +281,7 @@ export class SettingsService {
         licenseKeyStored = Object.prototype.hasOwnProperty.call(update.app, 'licenseKey');
       }
       if (update.smtp) {
-        await this.updateSmtpSettings(update.smtp);
+        await this.updateSmtpSettings(update.smtp, beforeMailStore);
       }
       if (update.server) {
         await this.serverSettingsService.update(update.server);

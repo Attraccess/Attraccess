@@ -10,7 +10,6 @@ import type { ReservationRow } from '../storage/reservation-table';
 import { ChangeDecisionBody, ChangeReservationBody, WithdrawChangeBody } from './dto.request';
 import { ReservationDto } from './dto.response';
 import { withNearestFree } from './nearest-free';
-import { validated } from './pipes';
 import { ApiReservationErrors, principalOf } from './support';
 
 const RESERVATION_ID = { name: 'id', type: Number, description: 'Reservation id' } as const;
@@ -39,7 +38,7 @@ export class ReservationChangesController {
   @ApiReservationErrors({ badRequest: true, notFound: true, conflict: CHANGE_CONFLICTS })
   async change(
     @Param('id', ParseIntPipe) id: number,
-    @Body(validated(ChangeReservationBody)) body: ChangeReservationBody,
+    @Body() body: ChangeReservationBody,
     @Req() request: AuthenticatedRequest,
   ): Promise<ReservationDto> {
     const actor = principalOf(request);
@@ -73,7 +72,7 @@ export class ReservationChangesController {
   })
   async approve(
     @Param('id', ParseIntPipe) id: number,
-    @Body(validated(ChangeDecisionBody)) body: ChangeDecisionBody | undefined,
+    @Body() body: ChangeDecisionBody | undefined,
     @Req() request: AuthenticatedRequest,
   ): Promise<ReservationDto> {
     const actor = principalOf(request);
@@ -89,7 +88,7 @@ export class ReservationChangesController {
   @ApiReservationErrors({ notFound: true, forbidden: true, conflict: ['NO_OPEN_CHANGE', 'CHANGED_MEANWHILE'] })
   async reject(
     @Param('id', ParseIntPipe) id: number,
-    @Body(validated(ChangeDecisionBody)) body: ChangeDecisionBody | undefined,
+    @Body() body: ChangeDecisionBody | undefined,
     @Req() request: AuthenticatedRequest,
   ): Promise<ReservationDto> {
     const actor = principalOf(request);
@@ -105,7 +104,7 @@ export class ReservationChangesController {
   @ApiReservationErrors({ notFound: true, forbidden: true, conflict: ['NO_OPEN_CHANGE', 'CHANGED_MEANWHILE'] })
   async withdraw(
     @Param('id', ParseIntPipe) id: number,
-    @Body(validated(WithdrawChangeBody)) body: WithdrawChangeBody | undefined,
+    @Body() body: WithdrawChangeBody | undefined,
     @Req() request: AuthenticatedRequest,
   ): Promise<ReservationDto> {
     const actor = principalOf(request);

@@ -3,9 +3,10 @@ import { ConversationKind, type MessageRecord, type MessagingUser } from '@attra
 import { UserSummaryDto } from '../../users-and-auth/users/dtos/paginatedUsersResponse.dto';
 import { Message } from './message.dto';
 
-export class ConversationIntroductionDto {
+/** What a group conversation is about. */
+export class ConversationTopicDto {
   @ApiProperty({
-    description: 'The resource the introduction is asked for; null when the viewer may not see it',
+    description: 'The resource the conversation is about; null when the viewer may not see it',
     type: Number,
     nullable: true,
     example: 1,
@@ -19,7 +20,7 @@ export class ConversationIntroductionDto {
   })
   resourceName!: string | null;
 
-  @ApiProperty({ description: 'The user who asked for the introduction', type: Number, nullable: true })
+  @ApiProperty({ description: 'The user who asked for the introduction or for help', type: Number, nullable: true })
   requesterId!: number | null;
 }
 
@@ -31,7 +32,7 @@ export class ConversationListItemDto {
   id!: number;
 
   @ApiProperty({
-    description: 'A 1:1 conversation, or an introduction group conversation with several participants',
+    description: 'A 1:1 conversation, or a group conversation about an introduction or about help with a machine',
     enum: ConversationKind,
     enumName: 'ConversationKind',
   })
@@ -57,11 +58,19 @@ export class ConversationListItemDto {
   participants!: MessagingUser[];
 
   @ApiProperty({
-    description: 'What an introduction group conversation is about; null for 1:1 conversations',
-    type: () => ConversationIntroductionDto,
+    description: 'What an introduction group conversation is about; null for other conversations',
+    type: () => ConversationTopicDto,
     nullable: true,
   })
-  introduction!: ConversationIntroductionDto | null;
+  introduction!: ConversationTopicDto | null;
+
+  @ApiProperty({
+    description:
+      'What a conversation with everyone who manages a machine is about, when somebody could not end a session on it; null for other conversations',
+    type: () => ConversationTopicDto,
+    nullable: true,
+  })
+  machineHelp!: ConversationTopicDto | null;
 
   @ApiProperty({
     description: 'The most recent message in the conversation',

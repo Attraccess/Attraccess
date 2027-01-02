@@ -30,11 +30,4 @@ describe('useMqttServerStatuses', () => {
     renderHook(() => useMqttServerStatuses());
     expect(mocks.getStatus.mock.calls[0][2]).toEqual({ refetchInterval: false });
   });
-
-  it('hands on the statuses by server id once they arrived', () => {
-    const statuses = { '3': { state: 'connected', since: null, lastError: null } };
-    mocks.getStatus.mockReturnValue({ data: statuses, isLoading: false });
-    const { result } = renderHook(() => useMqttServerStatuses());
-    expect(result.current).toEqual({ statuses, isLoading: false });
-  });
 });

@@ -1,5 +1,4 @@
 import { createMetricsAdapter } from './index';
-import { SystemMetricsAdapter } from './types';
 import { WindowsMetricsAdapter } from './adapters/windows';
 import { MacosMetricsAdapter } from './adapters/macos';
 import { LinuxMetricsAdapter } from './adapters/linux';
@@ -33,14 +32,5 @@ describe('createMetricsAdapter', () => {
   it('returns LinuxMetricsAdapter for unknown platforms', () => {
     setPlatform('freebsd');
     expect(createMetricsAdapter()).toBeInstanceOf(LinuxMetricsAdapter);
-  });
-
-  it('adapter is a SystemMetricsAdapter (EventEmitter subclass)', () => {
-    const adapter = createMetricsAdapter();
-    expect(adapter).toBeInstanceOf(SystemMetricsAdapter);
-    expect(typeof adapter.on).toBe('function');
-    expect(typeof adapter.emit).toBe('function');
-    expect(typeof adapter.start).toBe('function');
-    expect(typeof adapter.stop).toBe('function');
   });
 });

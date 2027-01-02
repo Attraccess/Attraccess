@@ -18,7 +18,7 @@ export function DataQualitySection({ resourceId, range }: Readonly<DataQualitySe
   const { t } = useTranslations({ en, de });
   const { data: dataQuality, isLoading: isLoadingDataQuality } = useResourceOperatingDiagnosticsGetDataQuality({
     path: { resourceId },
-    ...range,
+    query: { from: range.from, to: range.to },
   });
 
   return (

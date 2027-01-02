@@ -254,13 +254,6 @@ describe('ResourceActionGuard', () => {
       expect(mockSocket.sendMessage).not.toHaveBeenCalled();
     });
 
-    it('forwards readerId and userId to the dependencies', async () => {
-      await guard.validateResourceAction(mockSocket as any, 10, AttractapEventType.LOCK_DOOR);
-
-      expect(mockAttractapService.findReaderById).toHaveBeenCalledWith(42);
-      expect(mockUsersService.findOne).toHaveBeenCalledWith({ id: 1 });
-    });
-
     it('returns true for the START fallback event type as well', async () => {
       const result = await guard.validateResourceAction(
         mockSocket as any,
@@ -295,6 +288,15 @@ describe('ResourceActionGuard', () => {
     it('may be ended when the request names it', async () => {
       expect(await guard.validateResourceAction(mockSocket as any, 77, STOP, 3, { usageId: 6 })).toBe(true);
       expect(mockSocket.sendMessage).not.toHaveBeenCalled();
+    });
+
+    it('lets them ask for help with it, but not with the session of somebody else', async () => {
+      const CONTACT = AttractapEventType.CONTACT_MACHINE_MANAGER;
+      expect(await guard.validateResourceAction(mockSocket as any, 77, CONTACT, 3, { usageId: 6 })).toBe(true);
+      expect(mockSocket.sendMessage).not.toHaveBeenCalled();
+
+      expect(await guard.validateResourceAction(mockSocket as any, 77, CONTACT, 3, { usageId: 5 })).toBe(false);
+      expectRefused();
     });
 
     it('may be ended by the id it had before a project switch', async () => {

@@ -1,3 +1,5 @@
+import { certificateBody } from './certificateBody';
+
 export interface SigningMaterialContext {
   isSigningEnabled: boolean;
   storedCertificate?: string | null;
@@ -5,8 +7,6 @@ export interface SigningMaterialContext {
   inputCertificate?: string | null;
   inputPrivateKey?: string | null;
 }
-
-const trimValue = (value?: string | null): string => value?.trim() ?? '';
 
 export const hasRequiredSamlSigningMaterial = ({
   isSigningEnabled,
@@ -19,24 +19,11 @@ export const hasRequiredSamlSigningMaterial = ({
     return true;
   }
 
-  const storedCert = trimValue(storedCertificate);
-  const storedKeyAvailable = Boolean(storedKey);
-  const inputCert = trimValue(inputCertificate);
-  const inputKey = trimValue(inputPrivateKey);
+  // The form starts with the stored certificate in the input, so an empty input means the certificate is being removed.
+  const inputCert = certificateBody(inputCertificate);
+  if (!inputCert) return false;
 
-  const certificateChanged = Boolean(storedCert) && Boolean(inputCert) && storedCert !== inputCert;
-  const requiresNewPair = !storedCert || !storedKeyAvailable || certificateChanged || Boolean(inputKey);
-
-  const hasCertificate = Boolean(storedCert) || Boolean(inputCert);
-  const hasKey = storedKeyAvailable || Boolean(inputKey);
-
-  if (!hasCertificate || !hasKey) {
-    return false;
-  }
-
-  if (!requiresNewPair) {
-    return true;
-  }
-
-  return Boolean(inputCert) && Boolean(inputKey);
+  // The stored key only belongs to the stored certificate; any other certificate needs its key entered with it.
+  const keepsStoredPair = Boolean(storedKey) && inputCert === certificateBody(storedCertificate);
+  return keepsStoredPair || Boolean(inputPrivateKey?.trim());
 };

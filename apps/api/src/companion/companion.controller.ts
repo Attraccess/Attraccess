@@ -14,26 +14,21 @@ import {
   Res,
   UseInterceptors,
 } from '@nestjs/common';
-import { ApiBody, ApiOperation, ApiParam, ApiProperty, ApiResponse, ApiTags } from '@nestjs/swagger';
-import { IsNotEmpty, IsString, MaxLength } from 'class-validator';
+import { ApiBody, ApiOperation, ApiParam, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { Auth, AuthenticatedRequest } from '@attraccess/plugins-backend-sdk';
 import { Response } from 'express';
+import { finished } from 'stream';
 import { CompanionService } from './companion.service';
-import { CompanionGateway } from './companion.gateway';
+import { CompanionDeviceManagementService } from './companion-device-management.service';
 import { CompanionGatewayService } from './companion-gateway.service';
 import { CompanionDeviceDetailDto, CompanionDeviceDto, toCompanionDeviceDto } from './dtos/companion-device.dto';
+import { UpdateCompanionDeviceDto } from './dtos/update-companion-device.dto';
+import { isIpad } from './ipad';
 import { CompanionManifestDto } from './dtos/companion.dto';
+import { PinPhotoSettingsService } from './pin/pin-photo-settings.service';
+import { auditActorOf } from '../audit/recorder/audit-event';
 import { MetricsService } from '../metrics/metrics.service';
 import { ResourceListVisibilityService } from '../resources/visibility/resource-list-visibility.service';
-
-/** Needs validators: the global ValidationPipe whitelists, so an undecorated `name` is stripped and the update is empty. */
-export class RenameCompanionDeviceDto {
-  @ApiProperty({ description: 'The new display name of the device' })
-  @IsString()
-  @IsNotEmpty()
-  @MaxLength(255)
-  name!: string;
-}
 
 /** A fixed reply of this public route: plain text the browser may not reinterpret, never request data. */
 function sendPlainText(res: Response, status: number, message: string): void {
@@ -94,10 +89,12 @@ export class CompanionDownloadController {
       stream.on('error', (err) => {
         this.logger.error(`Stream error: ${err.message}`, err.stack);
         this.metrics.companionDownloadsTotal.inc({ platform: safePlatform, arch: safeArch, status: 'error' });
-        if (!res.headersSent) {
-          sendPlainText(res, 500, 'Stream error during download');
-        }
+        // After the headers, only a cut connection tells the client that the rest will not come.
+        if (res.headersSent) res.destroy();
+        else sendPlainText(res, 500, 'Stream error during download');
       });
+      // pipe() leaves the file open when the client goes away. finished() also covers one that already left.
+      finished(res, () => stream.destroy());
 
       this.metrics.companionDownloadsTotal.inc({ platform: safePlatform, arch: safeArch, status: 'success' });
       stream.pipe(res);
@@ -122,9 +119,10 @@ export class CompanionDownloadController {
 export class CompanionController {
   public constructor(
     @Inject(CompanionService) private readonly service: CompanionService,
-    @Inject(CompanionGateway) private readonly gateway: CompanionGateway,
+    @Inject(CompanionDeviceManagementService) private readonly management: CompanionDeviceManagementService,
     @Inject(CompanionGatewayService) private readonly gatewayService: CompanionGatewayService,
     private readonly listVisibility: ResourceListVisibilityService,
+    private readonly pinPhotoSettings: PinPhotoSettingsService,
   ) {}
 
   @Get()
@@ -145,7 +143,8 @@ export class CompanionController {
     const device = await this.service.findById(id);
     if (!device) throw new NotFoundException(`Companion device ${id} not found`);
 
-    return { ...toCompanionDeviceDto(device), connected: this.gatewayService.isConnected(id) };
+    const pinPhotoSettings = isIpad(device.platform) ? await this.pinPhotoSettings.of(device) : null;
+    return { ...toCompanionDeviceDto(device), connected: this.gatewayService.isConnected(id), pinPhotoSettings };
   }
 
   @Get(':id/resources')
@@ -177,20 +176,30 @@ export class CompanionController {
 
   @Patch(':id')
   @Auth('resources.update')
-  @ApiOperation({ summary: 'Rename a companion device', operationId: 'renameCompanionDevice' })
+  @ApiOperation({
+    summary: 'Change the name, the automatic sign-out or, for an iPad, the photos after a wrong PIN',
+    operationId: 'renameCompanionDevice',
+  })
   @ApiParam({ name: 'id', type: Number })
-  @ApiBody({ type: RenameCompanionDeviceDto })
+  @ApiBody({ type: UpdateCompanionDeviceDto })
   @ApiResponse({ status: 200, type: CompanionDeviceDto })
   @ApiResponse({ status: 404 })
-  async rename(
+  @ApiResponse({ status: 409, description: 'Another companion device has this name' })
+  async update(
     @Param('id', ParseIntPipe) id: number,
-    @Body() dto: RenameCompanionDeviceDto,
+    @Body() dto: UpdateCompanionDeviceDto,
+    @Req() req: AuthenticatedRequest,
   ): Promise<CompanionDeviceDto> {
-    const device = await this.service.findById(id);
-    if (!device) throw new NotFoundException(`Companion device ${id} not found`);
-    const updated = await this.service.updateName(id, dto.name);
-    this.gatewayService.sendDeviceRenamed(id, dto.name);
-    return toCompanionDeviceDto(updated);
+    const { name, autoLogoffSeconds, pinPhotos } = dto;
+    if (pinPhotos !== undefined) await this.pinPhotoSettings.requireIpad(id);
+    // Before the photos, because another device may have the name; then nothing is changed.
+    const updated = await this.management.update(id, {
+      ...(name !== undefined && { name }),
+      ...(autoLogoffSeconds !== undefined && { autoLogoffSeconds }),
+    });
+    if (pinPhotos === undefined) return toCompanionDeviceDto(updated);
+    await this.pinPhotoSettings.choose(id, pinPhotos, auditActorOf(req.user));
+    return toCompanionDeviceDto({ ...updated, pinPhotos });
   }
 
   @Delete(':id')
@@ -200,11 +209,6 @@ export class CompanionController {
   @ApiResponse({ status: 200 })
   @ApiResponse({ status: 404 })
   async remove(@Param('id', ParseIntPipe) id: number): Promise<void> {
-    const device = await this.service.findById(id);
-    if (!device) throw new NotFoundException(`Companion device ${id} not found`);
-
-    this.gateway.disconnectDevice(id);
-    await this.service.delete(id);
-    this.gatewayService.deviceRemoved(id);
+    await this.management.remove(id);
   }
 }

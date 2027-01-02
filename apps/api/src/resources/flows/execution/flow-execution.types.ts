@@ -1,12 +1,21 @@
-import type { ResourceType } from '@attraccess/application-models';
+import type { FlowNodeRecord, ResourceType } from '@attraccess/application-models';
 import { MeteringRunContext } from '../node-executors';
 import type { FlowTestRun } from '../edit-session/test-draft';
+
+/** A step that ended its branch of a run; what comes behind it never ran. */
+export interface FailedFlowStep {
+  node: FlowNodeRecord;
+  /** The resource the step acted on. */
+  resourceId: number | null;
+}
 
 export interface FlowExecutionOptions {
   /** The user whose action started this run (start, stop, takeover, button press); none for a run a device or a timer started. */
   actorUserId?: number;
   lifecycleAttemptId?: string;
   lifecycleCandidateCancellation?: boolean;
+  /** The run started because somebody unlocked or opened a door. */
+  opensDoor?: boolean;
   metering?: MeteringRunContext;
   /**
    * The resource whose event started this run. Nodes of global flows have no resource of their own; they act on
@@ -24,6 +33,8 @@ export interface FlowExecutionOptions {
   linkOrigin?: Pick<FlowExecutionOptions, 'lifecycleAttemptId' | 'lifecycleCandidateCancellation' | 'metering'> & {
     resourceId: number | null;
   };
+  /** Filled while the run goes on, for a caller that has to know where it was cut off; shared by all its branches. */
+  failedSteps?: FailedFlowStep[];
   /** A test of an unsaved canvas: the nodes of its flow follow that canvas instead of the saved one. */
   testRun?: FlowTestRun;
 }

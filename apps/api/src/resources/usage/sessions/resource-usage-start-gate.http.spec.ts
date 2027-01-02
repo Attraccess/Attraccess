@@ -42,7 +42,10 @@ describe('POST /resources/:id/usage/start through the pre-start gate', () => {
       controllers: [ResourceUsageController],
       providers: [
         { provide: ResourceListVisibilityService, useValue: { canSee: jest.fn(async () => true) } },
-        { provide: ResourceUsageService, useValue: { startSession, endSession } },
+        {
+          provide: ResourceUsageService,
+          useValue: { startSession, endSession, resolveStartRequest: async (_id: number, dto: object) => dto },
+        },
         { provide: ResourceActivityVisibilityService, useValue: {} },
         { provide: PreStartService, useValue: { gateHttp } },
         { provide: SessionEndNotifier, useValue: { applyDefault } },

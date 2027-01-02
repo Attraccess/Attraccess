@@ -15,6 +15,10 @@
     "title": "Resource already in use",
     "description": "The resource is currently in use by another user and cannot be started by you until it is released."
   },
+  "MissingFormSubmissionException": {
+    "title": "Form required",
+    "description": "A required form of this resource was not filled in. Please use the buttons on the resource page and fill in the form."
+  },
   "ResourceFullError": {
     "title": "Machine is full",
     "description": "As many people as allowed are already using this machine. Please try again when someone has finished."
@@ -87,13 +91,13 @@
     "title": "Invalid pairing code",
     "description": "The pairing code is invalid. Please try again."
   },
+  "BILLING_TRANSACTION_NOT_COMPLETED": {
+    "title": "Transaction not completed",
+    "description": "Only a completed transaction can be refunded."
+  },
   "REFUND_AMOUNT_HIGHER_THAN_TRANSACTION_AMOUNT_EXCEPTION": {
     "title": "Refund amount higher than transaction amount",
     "description": "The refund exceeds the amount still refundable (the transaction amount minus earlier refunds)."
-  },
-  "password must be longer than or equal to 8 characters": {
-    "title": "Password too short",
-    "description": "Password must be at least 8 characters long."
   },
   "Invalid username format": {
     "title": "Invalid username",
@@ -114,6 +118,10 @@
   "UserDisabledException": {
     "title": "Account disabled",
     "description": "Your account has been disabled. Contact an administrator."
+  },
+  "CannotUnlockOwnAccount": {
+    "title": "Not possible for your own account",
+    "description": "You cannot unlock your own account. The lock ends by itself, or another administrator can lift it."
   },
   "CannotDisableOwnAccount": {
     "title": "Cannot disable own account",
@@ -141,7 +149,7 @@
   },
   "TooManyAuthAttempts": {
     "title": "Too many attempts",
-    "description": "Please wait {{retryAfterSeconds}} seconds before trying again."
+    "description": "Please wait {{wait}} before trying again."
   },
   "EmailSendFailed": {
     "title": "Email delivery failed",
@@ -162,6 +170,14 @@
   "TwoFactorInvalidCode": {
     "title": "Invalid two-factor code",
     "description": "The code is invalid or expired. Please try again."
+  },
+  "First-time setup is already complete": {
+    "title": "The setup is already complete",
+    "description": "Someone has already finished the setup. Sign in with your account."
+  },
+  "First-time setup is no longer available": {
+    "title": "An administrator already exists",
+    "description": "Confirm the address with the link in the email, then sign in. You can change the settings later under Settings."
   },
   "TwoFactorSetupRequired": {
     "title": "Two-factor setup required",
@@ -264,32 +280,56 @@
     "description": "Changes from this website are refused. Open Attraccess at its usual address. If you already are, ask an administrator to check the approved websites under Settings → Security."
   },
   "READER_OFFLINE": {
-    "title": "Reader not connected",
+    "title": "Attractap not connected",
     "description": "The selected Attractap is not connected to the server. Check that it is switched on and online, then try again."
   },
   "READER_BUSY": {
-    "title": "Reader busy",
-    "description": "The selected Attractap is already handling a card. Wait until it is finished, then try again."
+    "title": "Attractap busy",
+    "description": "The selected Attractap is busy with something else. Wait until it is finished, then try again."
+  },
+  "READER_NOT_LINKED_TO_RESOURCE": {
+    "title": "Attractap not linked",
+    "description": "The selected Attractap is not linked to this resource. Pick another one, or link it on its page first."
+  },
+  "READER_MASS_INTRODUCTION_NOT_SUPPORTED": {
+    "title": "Attractap cannot do this",
+    "description": "This Attractap model does not support mass introductions. Pick another Attractap."
+  },
+  "READER_SUPERVISION_NOT_SUPPORTED": {
+    "title": "Attractap cannot do this",
+    "description": "A supervisor cannot confirm at this Attractap model. Pick an Attractap with a display."
+  },
+  "READER_SESSION_IN_PROGRESS": {
+    "title": "Session in progress",
+    "description": "A session is running on a machine of the selected Attractap. Pick another Attractap, or wait until the session has ended."
+  },
+  "READER_DID_NOT_RESPOND": {
+    "title": "Attractap does not respond",
+    "description": "The selected Attractap did not respond. Check that it is switched on and online, then try again."
+  },
+  "SUPERVISION_REQUEST_ALREADY_WAITING": {
+    "title": "Request already waiting",
+    "description": "One of your requests is already waiting at an Attractap. Confirm or cancel it there, or wait until it expires."
   },
   "READER_FIRMWARE_UPDATE_REQUIRED": {
     "title": "Firmware update required",
     "description": "The selected Attractap needs firmware 2.0.0 or later for card functions. It is offered the update automatically; try again once it has installed it."
   },
   "READER_NOT_PAIRED": {
-    "title": "Reader not paired",
-    "description": "This Attractap is not paired yet. Pair it first on the Attractap Readers page under \"Not paired\"."
+    "title": "Attractap not paired",
+    "description": "This Attractap is not paired yet. Pair it first on the \"Attractap (RFID terminal)\" page under \"Not paired\"."
   },
   "READER_NOT_ALLOWED_TO_WRITE_CARDS": {
-    "title": "Reader not allowed",
-    "description": "This Attractap is not allowed to enroll or reset RFID cards. Choose another reader, or ask an administrator to allow it under Settings → RFID card enrollment."
+    "title": "Attractap not allowed",
+    "description": "This Attractap is not allowed to enroll or reset RFID cards. Choose another Attractap, or ask an administrator to allow it under Settings → RFID card enrollment."
   },
   "READER_NOT_FOUND": {
-    "title": "Reader not found",
-    "description": "The selected Attractap no longer exists. Reload the page and pick another reader."
+    "title": "Attractap not found",
+    "description": "The selected Attractap no longer exists. Reload the page and pick another Attractap."
   },
   "READER_CARD_ENROLLMENT_NOT_SUPPORTED": {
-    "title": "Reader cannot enroll cards",
-    "description": "The selected Attractap model cannot enroll or reset cards. Pick a reader with a display."
+    "title": "Attractap cannot enroll cards",
+    "description": "This Attractap model cannot enroll or reset cards. Pick an Attractap with a display."
   },
   "USER_NOT_FOUND": {
     "title": "User not found",
@@ -301,7 +341,7 @@
   },
   "AccountLocked": {
     "title": "Account temporarily locked",
-    "description": "Too many failed attempts. Please wait {{retryAfterSeconds}} seconds before trying again."
+    "description": "Too many failed attempts. Please wait {{wait}} before trying again."
   },
   "LINK_TOKEN_USED": {
     "title": "Link no longer valid",
@@ -333,11 +373,11 @@
   },
   "NO_CANDIDATES_IN_CSV": {
     "title": "No users to invite",
-    "description": "No rows are left to invite because all rows were skipped. Check the file and the column mapping."
+    "description": "No rows are left to invite: the file has no rows below the column names, or all rows were skipped. Check the file and the column mapping."
   },
   "MISSING_HEADER_ROW": {
-    "title": "CSV file has no data",
-    "description": "The CSV file has no header row or no rows below it. The first row must contain the column names, followed by one row per user."
+    "title": "CSV file has no column names",
+    "description": "The first row of the CSV file must contain the column names, followed by one row per user."
   },
   "NETWORK_RESTRICTED": {
     "title": "Only available from the local network",
@@ -367,9 +407,13 @@
     "title": "UID-only card",
     "description": "A UID-only card has nothing to reset. Delete it from the card list instead."
   },
+  "CARD_OWNER_DELETED": {
+    "title": "Card owner deleted",
+    "description": "This card belongs to a deleted user and cannot be reset or activated."
+  },
   "CARD_NOT_UID_ONLY": {
     "title": "Secure card",
-    "description": "Only UID-only cards are deleted without a reader. Reset this card through a reader."
+    "description": "Only UID-only cards are deleted without an Attractap. Reset this card through an Attractap."
   },
   "UID_ONLY_CARDS_DISABLED": {
     "title": "UID-only cards are disabled",
@@ -405,7 +449,7 @@
   },
   "UserPermissionsExceedYourOwn": {
     "title": "Not allowed for this account",
-    "description": "This user has permissions you do not have, so you cannot change their password or email address or delete them. Ask someone who has at least the same permissions."
+    "description": "This user has permissions you do not have, so you cannot change their password or email address, disconnect them from SSO, unlock them or delete them. Ask someone who has at least the same permissions."
   },
   "ChangeOwnPasswordUseSelfEndpoint": {
     "title": "This is your own account",
@@ -447,6 +491,22 @@
     "title": "You are not signed in",
     "description": "Sign in first, then confirm who you are on your account page."
   },
+  "No active session found": {
+    "title": "Session already ended",
+    "description": "This session is no longer running. Somebody else may have ended it."
+  },
+  "DEVICE_ACTION_FAILED": {
+    "title": "Device action failed",
+    "description": "A connected device did not do what it was asked to. Please try again."
+  },
+  "NOT_ALLOWED_TO_FORCE_END": {
+    "title": "Not allowed",
+    "description": "Only people who manage this machine can force the end of a session."
+  },
+  "OWN_SESSION_FORM_REQUIRED": {
+    "title": "Form required",
+    "description": "You cannot skip the form for your own session. Please fill it out to end the session."
+  },
   "FileUploadValidationError": {
     "title": "Image not accepted",
     "description": "The server did not accept the image. It may be larger than allowed, or not a readable JPEG, PNG or WebP image."
@@ -454,5 +514,53 @@
   "File too large": {
     "title": "File too large",
     "description": "The file is larger than this server allows. Choose a smaller one."
+  },
+  "SSO_SELF_LOCKOUT": {
+    "title": "Not possible for your own account",
+    "description": "Email is not set up, so you could not set a password afterwards. Set up email, or ask another administrator."
+  },
+  "SSO_NOT_LINKED": {
+    "title": "Not linked to SSO",
+    "description": "This user is no longer linked to single sign-on."
+  },
+  "SSO_ROLE_HANDLING_REQUIRED": {
+    "title": "Roles have changed",
+    "description": "The user now holds roles from the provider. Try again and choose what happens to them."
+  },
+  "MISSING_ROLE_MANAGEMENT": {
+    "title": "Roles cannot be removed",
+    "description": "This needs the permission “Manage User Roles”."
+  },
+  "ROLES_EXCEED_OWN_PERMISSIONS": {
+    "title": "Roles cannot be removed",
+    "description": "The roles grant permissions you do not have."
+  },
+  "NetworkError": {
+    "title": "Server not reachable",
+    "description": "The server could not be reached. Check your connection and try again."
+  },
+  "ServerError": {
+    "title": "Server problem",
+    "description": "The server has a problem right now. Please try again in a few minutes."
+  },
+  "MailNotConfiguredException": {
+    "title": "Emails cannot be sent",
+    "description": "Emails cannot be sent because email is not set up here. Please contact an administrator."
+  },
+  "LOCAL_LOGIN_FOR_SSO_FORBIDDEN": {
+    "title": "Use your SSO sign-in",
+    "description": "This account signs in through your organization's login (SSO). Use the SSO button on the sign-in page instead of a password."
+  },
+  "SsoSignInCancelled": {
+    "title": "Sign-in not completed",
+    "description": "The sign-in was cancelled or your organization's login did not allow it. Try again or choose another way."
+  },
+  "SsoSignInUnavailable": {
+    "title": "Sign-in not available",
+    "description": "This way to sign in is not available. Choose another or contact an administrator."
+  },
+  "SsoSignInFailed": {
+    "title": "Sign-in failed",
+    "description": "The sign-in did not work. Please try again. If it keeps happening, contact an administrator."
   }
 }

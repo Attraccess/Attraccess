@@ -48,7 +48,7 @@ void ReaderWorkflow::testReaderMassIntroduction()
     display.capture(output, "mass-01-choose");
     click("Starten");
     answer(*this, startType, R"("error":"READER_BUSY")");
-    assert(shown("Lesegerät beschäftigt"));
+    assert(shown("Attractap beschäftigt"));
     display.capture(output, "mass-02-busy");
     click("OK");
     click("Gruppe Holzwerkstatt"); click("Starten");

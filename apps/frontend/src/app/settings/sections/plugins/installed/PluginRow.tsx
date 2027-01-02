@@ -7,8 +7,10 @@ import {
 import type { InstalledNpmPluginDto, LoadedPluginManifest } from '@attraccess/react-query-client';
 import { Chip, TableCell, TableRow, Tooltip, TooltipContent, TooltipTrigger } from '@heroui/react';
 import { AlertTriangle, CheckCircle2, History, Info, KeyRound, Trash2 } from 'lucide-react';
+import { useModuleName } from '../../../../../components/licenseRefusal/useModuleName';
 import { PluginClassificationBadge } from '../PluginClassificationBadge';
 import type { FailedPlugin, MarketplaceDetailRequest, VersionPlugin } from '../types';
+import { InstalledFromFileBadge } from './InstalledFromFileBadge';
 import { usePluginsTranslations } from '../usePluginsTranslations';
 
 interface Props {
@@ -23,26 +25,38 @@ interface Props {
 
 export function PluginRow({ plugin, installed, onShowError, onShowDetails, onManageVersion, onDelete }: Props) {
   const { t } = usePluginsTranslations();
+  const moduleName = useModuleName();
+  const missingModules = plugin.missingLicenseModules ?? [];
+  // Every missing module is only switched off: the license covers the plugin.
+  const isSwitchedOff = missingModules.length > 0 && missingModules.length === plugin.disabledLicenseModules?.length;
+  const licenseNote = isSwitchedOff ? 'moduleOff' : 'licenseMissing';
   // Only a plugin installed from a registry has marketplace details; the row opens them like the ⋮ Details item.
   // Details and versions belong to the npm package, whose name can differ from the loaded plugin's.
   const showDetails = installed
     ? () => onShowDetails({ name: installed.name, registryId: installed.registryId ?? 'npm' })
     : undefined;
+  // Such a directory came from a registry; without its record nothing is known about it.
+  const isRegistryDirectory = plugin.pluginDirectory?.startsWith('npm-') ?? false;
   return (
     // The id is per plugin directory: a refused 1.x copy and a valid 2.0 copy of the same name are both listed, and
     // the table drops rows with a duplicate key.
     <TableRow key={plugin.id} id={plugin.id} {...dataTableRowProps({ onAction: showDetails })}>
       <TableCell>
         <div className="flex flex-wrap items-center gap-2">
-          <span>{plugin.name}</span>
-          <PluginClassificationBadge classification={installed?.classification ?? 'community'} />
+          {/* A plugin whose name cannot be read is listed under its directory, which can be such a token (see below). */}
+          <span className="wrap-anywhere">{plugin.name}</span>
+          {installed ? (
+            <PluginClassificationBadge classification={installed.classification} />
+          ) : isRegistryDirectory ? null : (
+            <InstalledFromFileBadge />
+          )}
         </div>
         {plugin.status === 'license_missing' ? (
           <p className="mt-1 text-xs text-muted" data-cy={`plugins-list-license-missing-${plugin.id}`}>
-            {plugin.missingLicenseModules?.length
-              ? t('status.licenseMissingModules', {
-                  count: plugin.missingLicenseModules.length,
-                  modules: plugin.missingLicenseModules.join(', '),
+            {missingModules.length
+              ? t(`status.${licenseNote}Modules`, {
+                  count: missingModules.length,
+                  modules: missingModules.map(moduleName).join(', '),
                 })
               : t('status.licenseMissingRequired')}
           </p>
@@ -52,9 +66,14 @@ export function PluginRow({ plugin, installed, onShowError, onShowDetails, onMan
         ) : null}
       </TableCell>
       <TableCell>
-        <Chip variant="soft" color="accent">
-          {plugin.version}
-        </Chip>
+        {/* A plugin whose plugin.json cannot be read has no version. */}
+        {plugin.version ? (
+          <Chip variant="soft" color="accent">
+            {plugin.version}
+          </Chip>
+        ) : (
+          '-'
+        )}
         {installed?.updateCheck?.state === 'available' ? (
           <Chip variant="soft" color="warning">
             {t('updatePolicy.available')}
@@ -74,7 +93,8 @@ export function PluginRow({ plugin, installed, onShowError, onShowDetails, onMan
             ))}
           </div>
         ) : (
-          <span className="text-muted">{t('noPermissions')}</span>
+          // Without a version its plugin.json could not be read, so its permissions are unknown.
+          <span className="text-muted">{plugin.version ? t('noPermissions') : '-'}</span>
         )}
       </TableCell>
       <TableCell className="hidden md:table-cell break-all text-xs text-muted">
@@ -114,11 +134,11 @@ export function PluginRow({ plugin, installed, onShowError, onShowDetails, onMan
               <Chip variant="soft" color="warning" data-cy={`plugins-list-status-${plugin.id}`}>
                 <span className="inline-flex items-center gap-1">
                   <KeyRound size={14} />
-                  {t('status.licenseMissing')}
+                  {t(`status.${licenseNote}`)}
                 </span>
               </Chip>
             </TooltipTrigger>
-            <TooltipContent>{t('status.licenseMissingTooltip')}</TooltipContent>
+            <TooltipContent>{t(`status.${licenseNote}Tooltip`)}</TooltipContent>
           </Tooltip>
         ) : plugin.status === 'loaded' ? (
           <Chip variant="soft" color="success" data-cy={`plugins-list-status-${plugin.id}`}>

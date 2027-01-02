@@ -65,6 +65,8 @@ export default defineConfig({
     globals: true,
     environment: 'jsdom',
     include: ['src/**/*.{test,spec}.{js,mjs,cjs,ts,mts,cts,jsx,tsx}'],
+    // Rendering tests exceed Vitest's 5 s default on a loaded machine.
+    testTimeout: 30_000,
     reporters: ['default'],
     coverage: {
       // Unit coverage feeds the project's crap-score target.

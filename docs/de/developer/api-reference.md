@@ -49,11 +49,11 @@ https://ihre-attraccess-instanz/api
 
 ## Authentifizierung
 
-| Zugang              | Für                        | So geht es                                                                                          |
-| ------------------- | -------------------------- | --------------------------------------------------------------------------------------------------- |
-| **Sitzungs-Cookie** | Personen im Browser        | `POST /api/auth/session/local` mit `username` und `password` (und `twoFactorCode`) setzt das Cookie |
-| **API-Token**       | Skripte und andere Systeme | `Authorization: Bearer <token>`                                                                     |
-| **OAuth**           | KI-Assistenten             | Nur unter `/api/mcp`, siehe [MCP](developer/mcp.md)                                                 |
+| Zugang              | Für                        | So geht es                                                                                                       |
+| ------------------- | -------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| **Sitzungs-Cookie** | Personen im Browser        | `POST /api/auth/session/local` mit `username` und `password` (und `twoFactorCode`) im JSON-Body setzt das Cookie |
+| **API-Token**       | Skripte und andere Systeme | `Authorization: Bearer <token>`                                                                                  |
+| **OAuth**           | KI-Assistenten             | Nur unter `/api/mcp`, siehe [MCP](developer/mcp.md)                                                              |
 
 - **Was ein Token darf:** was auf seiner Liste steht **und** was sein Besitzer in diesem Moment darf. Verliert der Besitzer eine Berechtigung, verliert das Token sie sofort.
 - **Grenze:** 1.000 Anfragen pro Minute und Token. Darüber lautet die Antwort `429` mit `retryAfterSeconds`. Ohne Valkey werden Anfragen mit Token mit `503` beantwortet.
@@ -87,10 +87,50 @@ https://ihre-attraccess-instanz/api
 | `GET /api/users/me/identity-check` | Nur Sitzung                          | Womit sich der Benutzer ausweisen kann: `password`, `passkey` oder `sso`. Das Hinzufügen eines Passkeys verwendet dasselbe `identityCheck`. |
 | `POST /api/users/:id/password`     | `users.update`, kein MCP-Tool        | Die eigene ID ergibt `400 ChangeOwnPasswordUseSelfEndpoint`.                                                                                |
 | `PATCH /api/users/:id/email`       | `users.update`, kein MCP-Tool        | Die eigene ID ergibt `400 ChangeOwnEmailUseSelfEndpoint`.                                                                                   |
+| `GET /api/users/:id/lockout`       | `users.update`                       | `lockedUntil`: Ende der Sperre nach zu vielen falschen Passwörtern, sonst `null`.                                                           |
+| `POST /api/users/:id/unlock`       | `users.update`, kein MCP-Tool        | Hebt diese Sperre auf allen Instanzen auf.                                                                                                  |
 | `DELETE /api/users/:id`            | `users.delete`                       |                                                                                                                                             |
 | `/api/auth/two-factor/policy`      | Sitzung und `system.settings.manage` | Liest (`GET`) und ändert (`POST`) die Zwei-Faktor-Richtlinie.                                                                               |
 
-Die drei Routen mit `:id` antworten mit `403 UserPermissionsExceedYourOwn`, wenn der Benutzer eine Berechtigung hat, die dem Aufrufer fehlt. Ein API-Token wird an seiner eigenen Berechtigungsliste gemessen: Nur mit `users.update` kann es kein Passwort eines Benutzers setzen, der `resources.read` hat. Fehlgeschlagene Identitätsprüfungen ergeben `403`, nie `401`; ein gesperrtes Konto ergibt `423` mit `Retry-After`.
+Die ändernden Routen mit `:id` antworten mit `403 UserPermissionsExceedYourOwn`, wenn der Benutzer eine Berechtigung hat, die dem Aufrufer fehlt. Ein API-Token wird an seiner eigenen Berechtigungsliste gemessen: Nur mit `users.update` kann es kein Passwort eines Benutzers setzen, der `resources.read` hat. Fehlgeschlagene Identitätsprüfungen ergeben `403`, nie `401`; ein gesperrtes Konto ergibt `423` mit `Retry-After`.
+
+## Gerätefehler beim Starten und Beenden einer Sitzung
+
+Tut ein Gerät, ein Plugin oder ein anderer Dienst außerhalb, den ein Flow braucht, nicht das Verlangte, antworten Start, Ende und Türaktion mit `503`:
+
+```json
+{
+  "statusCode": 503,
+  "error": "External effect failed",
+  "code": "DEVICE_ACTION_FAILED",
+  "message": "…",
+  "failureKind": "transport-dispatch",
+  "deviceName": "Laser-Steckdose",
+  "reason": { "code": "device_unreachable", "en": "The device does not answer", "de": "Das Gerät antwortet nicht" },
+  "usageId": 123,
+  "canForceEnd": false
+}
+```
+
+| Feld          | Bedeutung                                                                                                                                 |
+| ------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| `code`        | Immer `DEVICE_ACTION_FAILED`. Nutzen Sie ihn statt `message`, einem technischen englischen Text                                           |
+| `failureKind` | `transport-dispatch` (keine Antwort), `acknowledgement-timeout` (nicht bestätigt), `controller-rejection` (abgelehnt) oder `node-failure` |
+| `deviceName`  | Nur wenn er bekannt ist                                                                                                                   |
+| `reason`      | Nur bei Gründen, für die es einen Text gibt                                                                                               |
+| `usageId`     | Nur beim Beenden: die Sitzung, die weiterläuft                                                                                            |
+| `canForceEnd` | Nur beim Beenden: ob Sie es erzwingen dürfen                                                                                              |
+
+**Beenden.** `PUT /api/resources/{resourceId}/usage/end` zählt solche Fehler pro Sitzung. Der zweite beendet die Sitzung trotzdem, so wie es das Ressourcenfeld `failedSessionEndAction` sagt: `start-maintenance`, `request-maintenance` (Standard) oder `keep-running`, das sie nie beendet. Ohne das Lizenzmodul für Wartung verhält sich jede Maschine wie `keep-running`. Der Body nimmt zwei weitere optionale Felder:
+
+| Feld        | Bedeutung                                                                                                                                                                                                                                     |
+| ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `force`     | `true` beendet die Sitzung trotz eines Gerätefehlers. Nur mit `resources.update` oder als Einweiser oder Wartender, sonst `403` mit `NOT_ALLOWED_TO_FORCE_END`. Ein Knoten **Fehler** oder ein Fehler im Flow selbst lehnt das Ende weiter ab |
+| `skipForms` | `true` überspringt die Endformulare der Sitzung einer anderen Person. Bei der eigenen Sitzung: `403` mit `OWN_SESSION_FORM_REQUIRED`                                                                                                          |
+
+Endete die Sitzung trotz eines Gerätefehlers, enthält die Antwort `endedDespite`: `forced`, `maintenance-started`, `maintenance-active` (es lief schon eine), `maintenance-requested` oder `maintenance-request-failed`. Die Maschine ist dann möglicherweise noch an.
+
+**Um Hilfe bitten.** `POST /api/messaging/resources/{resourceId}/session-end-help` mit dem optionalen `usageId` schickt eine fertige Nachricht an alle, die die Maschine verwalten. Sie müssen die Sitzung beenden dürfen. Die Antwort enthält die `conversationId`. Fehler: `404` mit `NO_MACHINE_MANAGER`, wenn niemand sonst die Maschine verwaltet, `429` mit `retryAfterSeconds`, wenn Sie zu viel senden.
 
 ## Sitzungsdauer und Verlängerung
 
@@ -200,6 +240,8 @@ Der authentifizierte Reader sendet ein `EVENT` mit `data.type: "STOP_RESOURCE_US
 | `NoOwnActiveSessionError`       | Die Person hat auf einer geteilten Maschine keine eigene Sitzung. Die zu beendende Sitzung wählen.        | nein       |
 | `NOT_ALLOWED_TO_END_SESSION`    | Die Person darf diese Sitzung nicht beenden.                                                              | nein       |
 | `USER_NOT_FOUND`                | Das Konto zur Karte gibt es nicht mehr.                                                                   | nein       |
+| `NOT_ALLOWED_TO_FORCE_END`      | Nur wer die Maschine verwaltet, darf das Beenden erzwingen.                                               | nein       |
+| `SESSION_END_DEVICE_FAILED`     | Ein Gerät hat versagt. Siehe unten. Reader ohne die Fähigkeit erhalten `STOP_FAILED`.                     | nein       |
 | `STOP_FAILED`                   | Alles andere. Die Meldung steht im Server-Log.                                                            | nein       |
 
 Auch die Codes der Endformulare sind möglich. „Neue Zeile“ heißt: Der Reader erhält zusätzlich den aktuellen Zustand der Ressource. Die Web-Endpunkte antworten mit einer Meldung statt einem Code.
@@ -237,6 +279,16 @@ Antwort ohne Gebühr (einschließlich Nullbeträgen):
 ```
 
 **Wartungsabfrage.** Ein Reader, der „Ist die Maschine in Ordnung?“ gefragt und „Wartung nötig“ als Antwort bekommen hat, ergänzt den STOP-Payload um `maintenanceRequest: { reason: string }` (3–2000 Zeichen) und sendet dieselbe Antwort mit dem STOP nach den Endformularen erneut. Der Server legt die Anfrage im Namen der Karteninhaberin oder des Karteninhabers erst an, wenn die Sitzung beendet ist; ein fehlgeschlagenes Beenden legt nichts an. Die Erfolgsantwort enthält dann `maintenanceRequestFiled: boolean`. Der Wert ist `false` ohne das Lizenzmodul für Wartung, bei einem ungültigen Grund oder wenn das Anlegen fehlschlug; die Sitzung ist trotzdem beendet. Ohne `maintenanceRequest` fehlt das Feld. Der Web-Aufruf zum Beenden (`PUT /api/resources/{resourceId}/usage/end`) nimmt dasselbe `maintenanceRequest` an und antwortet mit demselben Feld; anders als der STOP des Readers lehnt er einen Grund außerhalb von 3–2000 Zeichen mit `400` ab, und die Sitzung läuft weiter. Der Server verlangt die Antwort nie.
+
+**Gerätefehler.** Ein Reader, der `capabilities.sessionEndFailure: true` in `READER_FIRMWARE_INFO` meldet, erhält die Ursache eines fehlgeschlagenen Stopps und weitere Möglichkeiten. `START_DEVICE_FAILED` erhält jeder Reader; ältere Firmware zeigt dafür ihre allgemeine Fehlermeldung.
+
+| Wo                                                                | Felder                                                                                                                                                                                                                           |
+| ----------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Antwort `SESSION_END_DEVICE_FAILED`                               | `failure`: `kind` (`no-answer`, `refused`, `unconfirmed` oder `failed`), `deviceName?`, `reason?` (`en`, `de`), `usageId` (die weiterlaufende Sitzung), `canForceEnd`, `canContactManager`                                       |
+| Startantwort und `SUPERVISION_RESOLVED` mit `START_DEVICE_FAILED` | `failure`: `kind`, `deviceName?`, `reason?`                                                                                                                                                                                      |
+| `STOP_RESOURCE_USAGE_SESSION`                                     | `force: true` beendet die Sitzung trotz eines Gerätefehlers                                                                                                                                                                      |
+| Erfolgsantwort eines Stopps                                       | `endedDespite` mit denselben Werten wie der Web-Aufruf                                                                                                                                                                           |
+| `CONTACT_MACHINE_MANAGER`                                         | Der Reader sendet `resourceId`, `usageId`, `requestId` und `cardSessionId`. Die Antwort ist `success: true` oder `error`: `NO_MANAGER`, `RATE_LIMITED`, `SESSION_NOT_ACTIVE`, `NOT_ALLOWED_TO_END_SESSION` oder `CONTACT_FAILED` |
 
 ## Attractap-WebSocket: Problem melden
 

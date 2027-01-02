@@ -37,8 +37,12 @@ beforeEach(() => {
   bridge.getPermissions.mockResolvedValue({ needed: false, accessibility: true });
   bridge.isPinSet.mockResolvedValue(true);
   bridge.checkHealth.mockResolvedValue(true);
+  bridge.disconnect.mockResolvedValue({ status: 'done' });
 });
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  window.history.replaceState(null, '', '/');
+});
 async function mount(data: Parameters<typeof init>[0] = { registered: false, connected: false }) {
   render(<WizardApp />);
   await act(async () => {
@@ -113,4 +117,60 @@ it.each(['quit', 'admin-override'] as const)('requires main-process PIN verifica
     expect(bridge.enableAdminOverride).toHaveBeenCalledWith('1234');
     expect(bridge.verifyPin).not.toHaveBeenCalled();
   }
+});
+it('sends one try for a double press, and none for an empty field', async () => {
+  await mount({ requirePin: 'quit', registered: true, connected: true });
+  let finish: () => void = () => undefined;
+  bridge.verifyPin.mockResolvedValue(true);
+  bridge.confirmQuit.mockReturnValue(new Promise<void>((resolve) => (finish = resolve)));
+  const button = screen.getByRole<HTMLButtonElement>('button', { name: 'Quit' });
+  expect(button.disabled).toBe(true);
+  fireEvent.click(button);
+  fireEvent.change(screen.getByLabelText('PIN'), { target: { value: '1234' } });
+  fireEvent.click(button);
+  fireEvent.click(button);
+  await waitFor(() => expect(bridge.confirmQuit).toHaveBeenCalledOnce());
+  expect(button.disabled).toBe(true);
+  await act(async () => finish());
+  expect(bridge.verifyPin).toHaveBeenCalledExactlyOnceWith('1234');
+});
+it('shows the wizard in German when the main process says so', async () => {
+  window.history.replaceState(null, '', '/?lang=de');
+  bridge.isPinSet.mockResolvedValue(false);
+  await mount();
+  fireEvent.click(screen.getByRole('button', { name: 'PIN festlegen' }));
+  expect(await screen.findByText('Die PIN muss mindestens 4 Zeichen lang sein.')).toBeTruthy();
+  expect(screen.getByLabelText('PIN bestätigen')).toBeTruthy();
+});
+it('offers Disconnect only after the PIN was entered in this window', async () => {
+  await mount({ serverUrl: 'https://workspace.test', registered: true, connected: false });
+  expect(await screen.findByText('https://workspace.test')).toBeTruthy();
+  expect(screen.queryByRole('button', { name: 'Disconnect' })).toBeNull();
+});
+it('asks for the PIN when the main process refuses to disconnect', async () => {
+  await mount({ requirePin: 'settings', serverUrl: 'https://workspace.test', registered: true, connected: true });
+  bridge.verifyPin.mockResolvedValue(true);
+  bridge.disconnect.mockResolvedValue({ status: 'pin-required' });
+  fireEvent.change(screen.getByLabelText('PIN'), { target: { value: '1234' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Confirm' }));
+  fireEvent.click(await screen.findByRole('button', { name: 'Disconnect' }));
+  expect(await screen.findByLabelText('PIN')).toBeTruthy();
+  expect(bridge.disconnect).toHaveBeenCalledOnce();
+  expect(screen.queryByRole('button', { name: 'Connect' })).toBeNull();
+});
+it('says how many entries would be lost, and disconnects only when the person agrees', async () => {
+  await mount({ requirePin: 'settings', serverUrl: 'https://workspace.test', registered: true, connected: false });
+  bridge.verifyPin.mockResolvedValue(true);
+  bridge.disconnect.mockResolvedValue({ status: 'unsent', count: 3 });
+  fireEvent.change(screen.getByLabelText('PIN'), { target: { value: '1234' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Confirm' }));
+  fireEvent.click(await screen.findByRole('button', { name: 'Disconnect' }));
+  expect(await screen.findByText(/entries for the audit log are lost: 3,/)).toBeTruthy();
+  fireEvent.click(screen.getByRole('button', { name: 'Back' }));
+  fireEvent.click(await screen.findByRole('button', { name: 'Disconnect' }));
+  expect(bridge.disconnect).toHaveBeenLastCalledWith(false);
+  bridge.disconnect.mockResolvedValue({ status: 'done' });
+  fireEvent.click(await screen.findByRole('button', { name: 'Disconnect and lose them' }));
+  expect(await screen.findByRole('button', { name: 'Connect' })).toBeTruthy();
+  expect(bridge.disconnect).toHaveBeenLastCalledWith(true);
 });

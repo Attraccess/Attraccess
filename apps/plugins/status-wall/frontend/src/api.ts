@@ -55,7 +55,10 @@ export const deleteWall = (id: number) => api.request<null>(`/walls/${id}`, { me
 export const listResourceGroups = () => hostApi.request<NamedEntity[]>('/api/resource-groups');
 
 const publicPath = (token: string) => `/public/${encodeURIComponent(token)}`;
-export const getWallSnapshot = (token: string) => api.request<WallSnapshot>(publicPath(token));
+/** A server that loses power never closes the connection: without a limit the wall would wait for minutes, not poll. */
+const SNAPSHOT_TIMEOUT_MS = 20_000;
+export const getWallSnapshot = (token: string) =>
+  api.request<WallSnapshot>(publicPath(token), { signal: AbortSignal.timeout(SNAPSHOT_TIMEOUT_MS) });
 export const wallEventsUrl = (token: string) => api.url(`${publicPath(token)}/events`);
 
 /** Resource images are served by the API, which may live on another origin than the app. */

@@ -42,11 +42,6 @@ describe('DoorControls', () => {
     expect(screen.queryByRole('button', { name: 'Open' })).not.toBeInTheDocument();
   });
 
-  it('hides Unlatch when the door has no separate unlatch', () => {
-    renderControls({ separateUnlockAndUnlatch: false });
-    expect(screen.queryByRole('button', { name: 'Unlatch' })).not.toBeInTheDocument();
-  });
-
   it('hides Unlatch when separateUnlockAndUnlatch is omitted', () => {
     renderControls({});
     expect(screen.queryByRole('button', { name: 'Unlatch' })).not.toBeInTheDocument();

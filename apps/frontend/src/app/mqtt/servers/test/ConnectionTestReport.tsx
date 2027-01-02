@@ -34,7 +34,7 @@ export function ConnectionTestReport({
       ({ step: name, status: 'not_run', durationMs: null, message: null } as MqttConnectionTestStepResult),
   );
   const failed = result.steps.find((step) => step.status === 'failed');
-  const failedStepName = t(`test.stepNames.${failed?.step ?? result.failedStep}`);
+  const failedStepName = result.ok ? '' : t(`test.stepNames.${failed?.step ?? result.failedStep}`);
   const total = result.steps.reduce((sum, step) => sum + (step.durationMs ?? 0), 0);
 
   return (

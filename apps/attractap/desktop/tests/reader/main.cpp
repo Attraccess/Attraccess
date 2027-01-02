@@ -76,6 +76,14 @@ int main(int argc, char **argv)
         std::cout << "PASS ATT-882 refused card journeys\n";
         return 0;
     }
+    if (argc > 1 && std::string(argv[1]) == "--form-limits") {
+        // ATT-1905: a refused number names its limits.
+        ReaderWorkflow workflow(argc > 2 ? argv[2] : "");
+        workflow.boot();
+        workflow.testFormNumberLimits();
+        std::filesystem::remove_all(workflow.storage);
+        return 0;
+    }
     if (argc > 1 && std::string(argv[1]) == "--display-names") {
         // ATT-1385: the reader shows display names and keeps the username as the identity.
         testDisplayNameParsing();
@@ -96,6 +104,16 @@ int main(int argc, char **argv)
         workflow.testOtherSessions();
         std::filesystem::remove_all(workflow.storage);
         std::cout << "PASS ATT-1569 sessions at the reader\n";
+        return 0;
+    }
+    if (argc > 1 && std::string(argv[1]) == "--end-failure") {
+        // ATT-1760 and ATT-1764 on the test clock: ends and starts of a session that a device did not carry out.
+        ReaderWorkflow workflow(argc > 2 ? argv[2] : "");
+        hostFreezeMillis();
+        workflow.boot();
+        workflow.testSessionEndFailure();
+        std::filesystem::remove_all(workflow.storage);
+        std::cout << "PASS ATT-1760 session ends that a device did not carry out\n";
         return 0;
     }
     if (argc > 1 && std::string(argv[1]) == "--manage") {

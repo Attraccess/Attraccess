@@ -1,11 +1,20 @@
-import { createHash, randomBytes } from 'node:crypto';
-import { readdirSync, readFileSync, statSync } from 'node:fs';
-import { join } from 'node:path';
-import { Client } from 'pg';
 import type { DataSource, DataSourceOptions } from 'typeorm';
 import { resolveDatabaseBackend } from '../database/backend';
 import { POSTGRES_MIGRATIONS_TRANSACTION_MODE } from '../database/postgres/postgres-backend';
 import { postgresConnectionOptions } from '../database/postgres/postgres-connection';
+import {
+  currentTemplateName,
+  databaseComment,
+  databaseUrl,
+  parseRecord,
+  quoteIdent,
+  recordUse,
+  TEMPLATE_BUILD_LOCK,
+  TEMPLATE_CLONE_LOCK,
+  testAdminUrl,
+  testDatabaseName,
+  withAdmin,
+} from './test-database-server';
 
 /**
  * The one place tests open a real database. It goes through the DatabaseBackend seam, so a spec runs on the
@@ -34,44 +43,8 @@ export interface TestDatabaseOptions {
   empty?: boolean;
 }
 
-const DEFAULT_ADMIN_URL = 'postgres://attraccess:attraccess@127.0.0.1:5432/postgres';
-
-export function testAdminUrl(env: NodeJS.ProcessEnv = process.env): string {
-  return env.TEST_DATABASE_URL || env.DATABASE_URL || DEFAULT_ADMIN_URL;
-}
-
-/** The URL of another database on the same server as `baseUrl`. */
-export function databaseUrl(baseUrl: string, database: string): string {
-  const url = new URL(baseUrl);
-  url.pathname = `/${database}`;
-  return url.toString();
-}
-
-async function withAdmin<T>(work: (client: Client) => Promise<T>): Promise<T> {
-  const client = new Client({ connectionString: testAdminUrl() });
-  await client.connect();
-  try {
-    return await work(client);
-  } finally {
-    await client.end();
-  }
-}
-
-const quoteIdent = (name: string) => `"${name.replace(/"/g, '""')}"`;
-
-function feed(directory: string, hash: ReturnType<typeof createHash>): void {
-  for (const entry of readdirSync(directory).sort()) {
-    const path = join(directory, entry);
-    if (statSync(path).isDirectory()) feed(path, hash);
-    else hash.update(entry).update(readFileSync(path));
-  }
-}
-
-function fingerprint(directory: string): string {
-  const hash = createHash('sha1');
-  feed(directory, hash);
-  return hash.digest('hex').slice(0, 12);
-}
+/** Every spec file looks its template up; writing the time of use each time would only make them wait for clones. */
+const USE_RECORDED_FOR = 3_600_000;
 
 let templateName: Promise<string> | undefined;
 
@@ -79,13 +52,19 @@ let templateName: Promise<string> | undefined;
 function migratedTemplate(): Promise<string> {
   templateName ??= (async () => {
     const backend = resolveDatabaseBackend();
-    const name = `att_tpl_${fingerprint(join(__dirname, '..', 'database', 'postgres', 'migrations'))}`;
+    const name = currentTemplateName();
     const adminUrl = testAdminUrl();
     await withAdmin(async (admin) => {
-      await admin.query('SELECT pg_advisory_lock(584001)');
+      await admin.query('SELECT pg_advisory_lock($1)', [TEMPLATE_BUILD_LOCK]);
       try {
-        const exists = await admin.query('SELECT 1 FROM pg_database WHERE datname = $1', [name]);
-        if (exists.rowCount) return;
+        const comment = await databaseComment(admin, name);
+        if (comment !== undefined) {
+          // The cleanup removes templates that nobody used for a while.
+          const record = parseRecord(comment);
+          const outdated = record && Date.now() - record.at > USE_RECORDED_FOR;
+          if (comment === null || outdated) await recordUse(admin, name);
+          return;
+        }
         const building = `${name}_building`;
         await admin.query(`DROP DATABASE IF EXISTS ${quoteIdent(building)}`);
         await admin.query(`CREATE DATABASE ${quoteIdent(building)}`);
@@ -109,8 +88,9 @@ function migratedTemplate(): Promise<string> {
           await source.destroy();
         }
         await admin.query(`ALTER DATABASE ${quoteIdent(building)} RENAME TO ${quoteIdent(name)}`);
+        await recordUse(admin, name);
       } finally {
-        await admin.query('SELECT pg_advisory_unlock(584001)');
+        await admin.query('SELECT pg_advisory_unlock($1)', [TEMPLATE_BUILD_LOCK]);
       }
     });
     return name;
@@ -122,17 +102,28 @@ const owned = new WeakMap<DataSource, string>();
 
 /** Creates a database and returns its connection URL. */
 async function createDatabase(empty: boolean): Promise<{ name: string; url: string }> {
-  const name = `att_t_${process.pid}_${randomBytes(4).toString('hex')}`;
-  const template = empty ? undefined : await migratedTemplate();
-  await withAdmin(async (admin) => {
-    // CREATE DATABASE ... TEMPLATE needs the template idle; concurrent clones of one template serialise here.
-    await admin.query('SELECT pg_advisory_lock(584002)');
-    try {
-      await admin.query(`CREATE DATABASE ${quoteIdent(name)}${template ? ` TEMPLATE ${quoteIdent(template)}` : ''}`);
-    } finally {
-      await admin.query('SELECT pg_advisory_unlock(584002)');
-    }
-  });
+  const name = testDatabaseName(`t_${process.pid}`);
+  const clone = async () => {
+    const template = empty ? undefined : await migratedTemplate();
+    await withAdmin(async (admin) => {
+      // CREATE DATABASE ... TEMPLATE needs the template idle; concurrent clones of one template serialise here.
+      await admin.query('SELECT pg_advisory_lock($1)', [TEMPLATE_CLONE_LOCK]);
+      try {
+        await admin.query(`CREATE DATABASE ${quoteIdent(name)}${template ? ` TEMPLATE ${quoteIdent(template)}` : ''}`);
+      } finally {
+        await admin.query('SELECT pg_advisory_unlock($1)', [TEMPLATE_CLONE_LOCK]);
+      }
+      await recordUse(admin, name);
+    });
+  };
+  try {
+    await clone();
+  } catch (error) {
+    // The template was removed since this process looked (3D000: database does not exist): build it again.
+    if (empty || (error as { code?: string }).code !== '3D000') throw error;
+    templateName = undefined;
+    await clone();
+  }
   return { name, url: databaseUrl(testAdminUrl(), name) };
 }
 
@@ -182,12 +173,15 @@ export async function createTestDataSource(options: TestDatabaseOptions = {}): P
 /** Releases the DataSource and drops the database it created. Safe to call twice. */
 export async function closeTestDataSource(source: DataSource | undefined): Promise<void> {
   if (!source) return;
-  await resolveDatabaseBackend().shutdown(source);
-  if (source.isInitialized) await source.destroy();
-  const name = owned.get(source);
-  if (name) {
-    owned.delete(source);
-    await dropDatabase(name);
+  try {
+    await resolveDatabaseBackend().shutdown(source);
+    if (source.isInitialized) await source.destroy();
+  } finally {
+    const name = owned.get(source);
+    if (name) {
+      owned.delete(source);
+      await dropDatabase(name);
+    }
   }
 }
 

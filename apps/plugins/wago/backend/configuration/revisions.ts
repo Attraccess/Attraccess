@@ -2,7 +2,7 @@ import type { WagoConfigurationRevision } from './revision.entity';
 
 import { type WagoAuditLifecycle, WagoAudit } from '../audit/index';
 
-import { NotFoundException, ConflictException, BadRequestException } from '@nestjs/common';
+import { NotFoundException, ConflictException } from '@nestjs/common';
 
 import { configurationFlowImpacts } from './flow-references';
 
@@ -179,14 +179,7 @@ export abstract class WagoRevisions extends WagoDrafts {
     metadata?: ConfigurationEditorMetadata,
   ): Promise<WagoConfigurationDraft> {
     await this.claimedController(controllerId);
-    let provenance: string | undefined;
-    if (metadata !== undefined) {
-      try {
-        provenance = JSON.stringify({ editor: editorMetadata(metadata) });
-      } catch (error) {
-        throw new BadRequestException(error instanceof Error ? error.message : 'invalid editor metadata');
-      }
-    }
+    const provenance = metadata && JSON.stringify({ editor: metadata });
     const serialized = canonicalSnapshot(snapshot);
     const existing = await this.drafts.findOne({ where: { controllerId } });
     const draft: WagoConfigurationDraftInput = existing ?? {
@@ -310,7 +303,7 @@ export abstract class WagoRevisions extends WagoDrafts {
   async acknowledgeRejection(
     controllerId: number,
     revision: number,
-    expected: { contentHash?: string; reportedAt?: string },
+    expected: { contentHash: string; reportedAt: string },
     principal: PluginAuditPrincipal,
   ): Promise<WagoConfigurationRevision> {
     return this.withConfigurationLock(controllerId, async () => {

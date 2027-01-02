@@ -37,7 +37,7 @@ async function confirmRestart() {
   const user = userEvent.setup();
   await user.click(screen.getByRole('button', { name: 'Restart now' }));
   const dialog = await screen.findByRole('alertdialog');
-  expect(within(dialog).getByText(/reader connections reconnect/)).toBeInTheDocument();
+  expect(within(dialog).getByText(/Attractap connections reconnect/)).toBeInTheDocument();
   await user.click(within(dialog).getByRole('button', { name: 'Restart now' }));
   return dialog;
 }

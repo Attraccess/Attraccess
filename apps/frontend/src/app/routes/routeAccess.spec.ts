@@ -30,12 +30,4 @@ describe('hasRequiredPermissions', () => {
     // "No permission opens this" must not read as "every permission opens this".
     expect(hasRequiredPermissions([], holder('system.settings.manage'))).toBe(false);
   });
-
-  it('gates on plugin-declared keys like core keys', () => {
-    const gate = ['matter.devices.read', 'thread.network.read'];
-
-    expect(hasRequiredPermissions(gate, holder('thread.network.read'))).toBe(true);
-    expect(hasRequiredPermissions('matter.devices.read', holder('matter.devices.read'))).toBe(true);
-    expect(hasRequiredPermissions(gate, holder('system.plugins.manage'))).toBe(false);
-  });
 });

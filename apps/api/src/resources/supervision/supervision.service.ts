@@ -157,6 +157,7 @@ export class SupervisionService {
     const request = await this.claimForDecision(requestId);
 
     try {
+      request.dto = await this.resourceUsageService.resolveStartRequest(request.resourceId, request.dto);
       // The approval is a start for the requester, so the pre-start hooks apply (a confirm blocks, see PreStartService).
       await this.preStart.gateSupervision(request.resourceId, request.requester, request.dto, supervisor.id);
       const session = await this.resourceUsageService.startSession(request.resourceId, request.requester, request.dto, {
@@ -527,7 +528,7 @@ export class SupervisionService {
       this.store.reserveReaderRequest(requester.id, id, SupervisionService.APPROVAL_TTL_MS + RECHECK_AFTER_MS),
     );
     if (!reserved) {
-      throw new ConflictException('You already have a supervision request waiting at a reader');
+      throw new ConflictException('SUPERVISION_REQUEST_ALREADY_WAITING');
     }
 
     // Registered before arming, so the id the reader is about to carry is already resolvable. Arming

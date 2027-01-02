@@ -95,6 +95,8 @@ export class FakeSidecar {
       ? createHttpsServer({ cert: options.tls.cert, key: options.tls.key }, listener)
       : createHttpServer(listener);
     this.server.on('upgrade', (req, socket, head) => {
+      // Node drops its own listener on upgrade: a client that hangs up here would crash the test process.
+      socket.on('error', () => undefined);
       const prefix = options.prefix ?? '';
       const prefixed = (req.url ?? '').startsWith(prefix);
       this.upgrades.push({

@@ -1,7 +1,7 @@
 // What a definition must fulfil beyond its format, so that nobody saves a device that can never work: the part that
 // HTTP devices and MQTT devices have in common. Each kind has its own check (`http-definition-check.ts`,
 // `mqtt-definition-check.ts`).
-import type { CustomDeviceArgument } from '@attraccess/application-models';
+import type { CustomDeviceArgument, CustomDeviceSetState } from '@attraccess/application-models';
 import { argumentsIn } from './action-arguments';
 import type { DefinitionIssue } from './definition-issue';
 import { pathSteps } from './value-path';
@@ -37,6 +37,33 @@ export class Check {
       if (argument.type !== 'choice' || argument.default === null) return;
       const isChoice = argument.options.some(({ value }) => value === argument.default);
       this.require(isChoice, [...at, 'arguments', index, 'default'], 'This is none of the choices.');
+    });
+  }
+
+  /** What an action sets has to fit the state it names, if the device reports that state. */
+  setStates(
+    {
+      sets = [],
+      arguments: declared,
+    }: { sets?: readonly CustomDeviceSetState[]; arguments: readonly { key: string }[] },
+    states: readonly { key: string; type: string; options: readonly { value?: string }[] }[],
+    at: Place,
+  ): void {
+    sets.forEach(({ state: key, value, argument }, index) => {
+      const place = [...at, 'sets', index];
+      this.require(sets.findIndex(({ state }) => state === key) === index, [...place, 'state'], 'This is set twice.');
+      if (argument !== null) {
+        const isDeclared = declared.some((one) => one.key === argument);
+        this.require(isDeclared, [...place, 'argument'], `The action has no argument "${argument}".`);
+        return;
+      }
+      const state = states.find((one) => one.key === key);
+      if (!state) return;
+      const fits =
+        state.type === 'enum'
+          ? state.options.some((option) => option.value === value)
+          : typeof value === (state.type === 'boolean' || state.type === 'number' ? state.type : 'string');
+      this.require(fits, [...place, 'value'], 'This is no value of the state.');
     });
   }
 }

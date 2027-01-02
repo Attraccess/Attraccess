@@ -38,6 +38,7 @@ describe('AttractapSessionHandler when the reader login ends mid-action', () => 
         unlockDoor: jest.fn().mockResolvedValue(undefined),
         unlatchDoor: jest.fn().mockResolvedValue(undefined),
         startSession: jest.fn().mockResolvedValue({}),
+        resolveStartRequest: jest.fn(async (_resourceId: number, request: object) => request),
         endSession: jest.fn().mockResolvedValue({ id: 9, userId: user.id }),
       },
       resourceFlowsExecutorService: { pressButton: jest.fn().mockResolvedValue({}) },

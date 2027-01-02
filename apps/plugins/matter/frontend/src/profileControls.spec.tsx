@@ -87,7 +87,6 @@ const capability = (overrides: Partial<CapabilityState>): CapabilityState => ({
   variant: null,
   variantLabelKey: null,
   support: 'supported',
-  tested: 'not_tested',
   missing: [],
   safetyClass: 'physical_security',
   warning: 'physicalSecurity',

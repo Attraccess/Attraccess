@@ -41,7 +41,7 @@ flowchart LR
 | **Außer Betrieb** | Ein verbundenes Gerät [meldet ein Problem](flows/node-types.md#gesundheitsstatus-geändert) |
 
 - Die **Suche** findet eine Ressource über ihren Namen.
-- Der **Filter** im Suchfeld grenzt die Liste ein. **Ich bin bereits Eingewiesen / Berechtigt** ist zu Beginn eingeschaltet. Schalten Sie diesen Filter aus, um auch Maschinen zu sehen, für die Sie noch eine Einweisung brauchen.
+- Der **Filter** im Suchfeld grenzt die Liste ein. **Ich bin bereits Eingewiesen / Berechtigt** ist zu Beginn eingeschaltet. Wer noch keine Einweisung hat, sieht statt einer leeren Liste **Alle Maschinen anzeigen**. Schalten Sie diesen Filter aus, um auch Maschinen zu sehen, für die Sie noch eine Einweisung brauchen.
 - Der **Scanner** liest den [QR-Code](resources/qr-codes.md) an einer Maschine und öffnet ihre Seite.
 - Wenn Sie laufende Sitzungen haben, bietet ein Hinweis **Meine anzeigen** und **Alle beenden** an. **Alle beenden** überspringt Sitzungen, für die am Ende ein Formular nötig ist. Beenden Sie diese auf der Seite der Ressource.
 
@@ -58,14 +58,14 @@ Außerdem können Sie [eine ganze Gruppe ausblenden](resources/resource-groups.m
 
 Eine [Rolle](user-management/permissions.md) wie **Ressourcen-Verwalter** gibt Personen diese Rechte:
 
-| Berechtigung                        | Erlaubt                                                                           |
-| ----------------------------------- | --------------------------------------------------------------------------------- |
-| **Ressourcen erstellen**            | Ressourcen anlegen                                                                |
-| **Ressourcen bearbeiten**           | Einstellungen, Dokumentation, Gruppen und Formulare ändern; jede Ressource nutzen |
-| **Ressourcen löschen**              | Ressourcen löschen                                                                |
-| **Ressourcen-Zugriff verwalten**    | Einweisungen, Einweiser und Wartende verwalten                                    |
-| **Ressourcen-Wartung verwalten**    | Die Wartung aller Ressourcen verwalten                                            |
-| **Ressourcen-Berichte exportieren** | Den [CSV-Export](resources/csv-export.md) nutzen                                  |
+| Berechtigung                        | Erlaubt                                                                                                |
+| ----------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| **Ressourcen erstellen**            | Ressourcen anlegen                                                                                     |
+| **Ressourcen bearbeiten**           | Einstellungen, Dokumentation, Gruppen und Formulare ändern; jede Ressource nutzen                      |
+| **Ressourcen löschen**              | Ressourcen löschen                                                                                     |
+| **Ressourcen-Zugriff verwalten**    | Einweisungen, Einweiser und Wartende verwalten                                                         |
+| **Ressourcen-Wartung verwalten**    | Die Wartung aller Ressourcen verwalten                                                                 |
+| **Ressourcen-Berichte exportieren** | Die [Statistik](resources/statistics.md) aller sehen, den [CSV-Export](resources/csv-export.md) nutzen |
 
 ## Siehe auch
 

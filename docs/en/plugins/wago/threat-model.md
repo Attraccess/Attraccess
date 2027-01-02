@@ -1,14 +1,13 @@
-# WAGO integration threat model and pen-test brief
+# WAGO integration threat model
 
-<!-- llms-description: Threat model and pen-test brief for the WAGO CC100 integration, covering actors, trust boundaries and attack surfaces. -->
+<!-- llms-description: Threat model for the WAGO CC100 integration, covering actors, trust boundaries and attack surfaces. -->
 
 > [!NOTE]
 > Only available when the **WAGO** plugin is installed. See [Installing Plugins](plugins/installing-plugins.md).
 
-This page is the production-assurance threat model for the WAGO CC100 integration (ATT-988). It lists what the
-integration protects, where trust changes, what can go wrong, which code stops it today, and which gaps remain.
-It is an input for a penetration test and an external safety review. **Neither has been performed.** Passing
-this model is not a security or safety certification, and physical use stays unqualified until ATT-984.
+This page is the threat model for the WAGO CC100 integration (ATT-988). It lists what the integration protects, where
+trust changes, what can go wrong, which code stops it today, and which gaps remain. It is not a security or safety
+certification.
 
 Every gap carries one tag:
 
@@ -27,7 +26,7 @@ they start with `apps/`.
 | B2 API to broker              | Attraccess host and the MQTT server entry configured in it | The broker and everything that can publish on it |
 | B3 Broker to controller       | Per-controller broker account with a topic policy          | The controller runtime and anything on its LAN   |
 | B4 Host to plugin             | Plugin code inside its declared permissions                | Other plugins                                    |
-| B5 API to controller over SSH | Operator-supplied SSH key, used only by managed updates    | The controller's host OS                         |
+| B5 API to controller over SSH | Setup login, then the managed SSH key                      | The controller's host OS                         |
 
 Messages from the controller (B3) are **untrusted input** even after authentication: a credential leak or a
 runtime fault must not be able to exhaust the server.
@@ -46,10 +45,10 @@ exhausts the server.
 
 **Current protections**
 
-- The operator must present a verifier that matches the stored pairing-code hash or fingerprint, compared in constant time (`backend/controllers/service.ts` `matchesVerifier`, `backend/controllers/model.ts` `safeEqual`).
+- Only the setup claims a controller; no API route accepts a pairing code. The setup creates a random 256-bit code for each attempt and hands it to the runtime over the pinned SSH connection (`backend/setup/attempt.ts`). It must match the stored pairing-code hash, compared in constant time (`backend/controllers/service.ts` `matchesVerifier`, `backend/controllers/model.ts` `safeEqual`).
 - Enrollment secrets are stored as hashes, bound to server and `hardwareId`, expire, and are single use (`backend/controllers/service.ts` `validEnrollment`, `isActiveEnrollment`).
 - The discovery account is limited to the controller's own discovery topics (`backend/controllers/enrollment.ts` `topicPolicy`).
-- The claim carries an acknowledgement token that the server compares in constant time (`backend/controllers/model.ts` `isClaimAcknowledgement`); manual claims can expire within 60 seconds (`claim-expiry-v1`, `cc100-runtime/src/runtime/identity/discovery.ts`).
+- The claim carries an acknowledgement token that the server compares in constant time (`backend/controllers/model.ts` `isClaimAcknowledgement`).
 - A claimed registration has a `credentialEpoch`; a claim without or with a different epoch cannot overwrite rotated credentials (`cc100-runtime/src/runtime/identity/discovery.ts` `receiveDiscoveryClaim`).
 - Announcements and claim acknowledgements are size and depth checked before parsing (`backend/protocol/index.ts` `parseControllerJson`).
 
@@ -60,7 +59,6 @@ exhausts the server.
 | Announcements were parsed at any size.                                                                                                                        | fixed here                        |
 | The claim topic on the controller accepted unbounded payloads before decoding.                                                                                | fixed here (64 KiB drop, counted) |
 | Discovery and claim run over whatever transport the MQTT server entry configured in Attraccess uses; without TLS the claim password crosses the LAN in clear. | reported for ATT-1057             |
-| Pairing codes are short; there is no server-side attempt lockout.                                                                                             | reported for ATT-1057             |
 
 ## 2. MQTT authorization
 
@@ -87,7 +85,7 @@ controller's own subscriptions.
 | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
 | A controller's own account may publish on its own command, desired-configuration and credential-rotation topics, because its publish grant is `<namespace>/v1/controllers/<hardwareId>/#`. Whoever holds that one credential can send commands to that controller, publish a retained desired configuration with a hash they computed themselves (the hash proves integrity, not origin), and flood the controller's command subscription so real server commands, including output-off, are dropped as overload. The effect is limited to that controller. Narrowing the grant to the report topics is baseline ACL work. | reported for ATT-1057                                                                                                              |
 | The host's MQTT layer has no message-size cap; one oversized publish is delivered to every subscriber. Mitigated only by the recommended broker limit (2 MiB, see [production support](plugins/wago/production-support.md)).                                                                                                                                                                                                                                                                                                                                                                                               | accepted risk (host-wide cap is a recorded non-goal)                                                                               |
-| The plugin cannot verify that the broker actually enforces the topic policy it requested.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  | accepted risk (operator verifies with the lab exercises)                                                                           |
+| The plugin cannot verify that the broker actually enforces the topic policy it requested.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  | accepted risk (the operator verifies the policy on the broker)                                                                     |
 | Transport security and broker identity verification.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       | reported for ATT-1057                                                                                                              |
 | Controller messages are not signed; anyone with the controller's own credential can speak as it.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           | accepted risk (bounded by the per-controller ACL and rotation; what that credential can do to its own controller is the first gap) |
 
@@ -104,7 +102,7 @@ hide or replay state; fault text carrying secrets or log injection.
 
 **Current protections**
 
-- Every controller payload the server reads is decoded through one function (`backend/protocol/index.ts` `parseControllerJson`). It refuses a payload over 64 KiB before `toString`, so an oversized message is never decoded. It then refuses nesting deeper than 8 levels by scanning the decoded text before `JSON.parse`. The entry points are announcement, heartbeat, operational messages, diagnostics, command acknowledgements, claim acknowledgements, rotation acknowledgements, configuration reports and the commissioning readiness probe. Network-change acknowledgements keep their stricter 1 KiB check (`backend/network/service.ts` `evidence`).
+- Every controller payload the server reads is decoded through one function (`backend/protocol/index.ts` `parseControllerJson`). It refuses a payload over 64 KiB before `toString`, so an oversized message is never decoded. It then refuses nesting deeper than 8 levels by scanning the decoded text before `JSON.parse`. The entry points are announcement, heartbeat, operational messages, diagnostics, command acknowledgements, claim acknowledgements, rotation acknowledgements, configuration reports and the readiness probe. Network-change acknowledgements keep their stricter 1 KiB check (`backend/network/service.ts` `evidence`).
 - Timestamps, sequences and stream identifiers are validated, and streams are tracked so replays and out-of-order samples are not shown as current (`backend/protocol/index.ts` `parseOperationalMessage`, `backend/diagnostics/store.ts`).
 - The diagnostics store is bounded in controllers, channels and events (`backend/diagnostics/store.ts`).
 - On the controller, every subscription has a byte cap checked before decoding and at most 100 messages waiting. Messages are handled up to 100 at once per subscription. Desired configurations are decoded only inside the configuration update lock, so at most one decoded configuration is held; the others wait as raw payloads (up to about 200 MiB in the worst case, which needs publish rights on the desired topic). Drops are counted by reason (`oversized`, `overload`) and never answered (`cc100-runtime/src/transport/admission.ts` `SubscriptionAdmission`, `cc100-runtime/src/transport/mqtt.ts`).
@@ -198,77 +196,38 @@ reads WAGO secrets; a plugin sends more than it declared.
 
 ## 7. Commissioning over SSH
 
-**Assets:** the controller's SSH host identity, the temporary SSH login entered for installation, the managed
-SSH access created by commissioning.
+**Assets:** the controller's SSH host identity, the login the setup uses, the temporary key and the managed SSH access
+created by the setup.
 
 **Trust boundaries:** B1, B5.
 
-**Threats:** a device on the LAN impersonates the controller during commissioning or a later managed update; a
-weak or publicly known host key lets an attacker on the path read or alter the session; a downgrade to a weak
-host-key algorithm; raw SSH output leaks credentials or internal details into the browser or logs.
+**Threats:** a device on the LAN impersonates the controller during the setup or a later managed update; a weak or
+publicly known host key lets an attacker on the path read or alter the session; a downgrade to a weak host-key
+algorithm; raw SSH output leaks credentials or internal details into the browser or logs.
+
+**Accepted risk: the setup has no identity check.** Someone on the network could pose as the controller during the setup
+and receive the login data Attraccess sends it: the factory login or the entered password, and the MQTT login created
+for the controller. Attraccess recognises a WAGO controller by its web page and sends a login only to a device it
+recognised and the user selected, which stops accidents, not a deliberate impostor. Set controllers up in a network you
+trust.
 
 **Current protections**
 
-- The scan accepts one host key in this order of preference: Ed25519, then ECDSA (nistp256, nistp384, nistp521), then RSA of at least 2048 bits. RSA is used only with `rsa-sha2-512` or `rsa-sha2-256` signatures, never SHA-1 `ssh-rsa`. DSS is never used (`backend/host/ssh-host-keys.ts` `PINNABLE_HOST_KEY_TYPES`, `backend/commissioning/delivery/host-identity.ts` `scanHostKey`). CC100 FW28 (dropbear 2022.83) offers only RSA 4096 and ECDSA nistp521; FW30, FW31 and FW32 also offer Ed25519.
-- One key is pinned by its SHA-256 fingerprint. Every later connection writes only that key to `known_hosts`, restricts `HostKeyAlgorithms` to that key's algorithm and uses `StrictHostKeyChecking=yes` (`backend/commissioning/delivery/host-identity.ts` `pinnedHostKey`, `backend/commissioning/delivery/transport.ts`, `backend/runtime/managed/transport/ssh.ts`). A changed key stops the operation. Existing Ed25519 pins keep working.
-- The fingerprint shown for confirmation names its key type, for example `ECDSA SHA256:…`.
-- WAGO's firmware image ships public placeholder host keys (cc100-firmware-sdk `ptxproj/projectroot/etc/dropbear/`). The keys are the same in FW31 and FW32. On FW32, `/usr/sbin/setup_ssh_keys` replaces them at boot, but not on the first boot after a firmware update: the next boot replaces Ed25519 and ECDSA, the one after RSA. FW31 has no such script and never replaces them. Attraccess recognises those keys by fingerprint (`backend/commissioning/delivery/host-identity.ts` `WAGO_PLACEHOLDER_HOST_KEYS`) and never keeps one pinned. It pins a genuine key served next to them, as on FW32 between the two restarts. A controller whose acceptable keys are all placeholders gets a provisional hardware id and allows only the isolated-service-connection confirmation, not a trusted fingerprint. Right after the identity check of delivery, before preparation, runtime transfer, enrollment credentials or managed access, Attraccess creates new keys with `dropbearkey` over that session, replacing only placeholder key files, restarts Dropbear (or the controller), waits until the controller serves the new key and no placeholder, and pins it (`backend/commissioning/delivery/host-key-replacement.ts`). The new key is read over the placeholder session and pinned as soon as it is written, so it carries that session's first-key trust. A served key that is neither a placeholder nor one listed in that session stops delivery, which catches a second device at the address, not an impostor that answered the whole session. Until the key is replaced, the other controller actions (inspect, activate, recover) are refused, and the controller lock is keyed by address, because every such controller shares the placeholder fingerprint. Later connections trust only the pinned key and its algorithm.
-- Raw `ssh` and `ssh-keyscan` output is never shown, logged or returned; failures map to fixed messages (see [error messages](plugins/wago/cc100-commissioning.md#error-messages)).
-- The controller's model and firmware are checked after login and before anything changes; an unknown model or unsupported firmware is refused.
-
-**Gaps**
-
-| Gap                                                                                                                                                                                       | Tag                                                                                                                                                                                                                          |
-| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Without a trusted fingerprint, **Use this controller** trusts the first key seen.                                                                                                         | accepted risk (allowed only on an isolated service network, see [commissioning](plugins/wago/cc100-commissioning.md))                                                                                                        |
-| The CC100 does not display its host-key fingerprint. On a controller that serves only WAGO's public placeholder keys, the login that replaces them is sent before any genuine key exists. | accepted risk (vendor limitation; first-key trust on an isolated service network, replaced before any Attraccess secret or runtime is delivered, see [commissioning](plugins/wago/cc100-commissioning.md#factory-host-keys)) |
-
-## Pen-test brief
-
-**Goal:** find ways to move an output without being authorised, to deny service to the server or controller with
-input, or to read or alter another party's secrets.
-
-**In scope**
-
-- Controller-originated MQTT on every topic in sections 1 to 3 against a test Attraccess server.
-- Server-originated MQTT against the controller runtime (commands, desired configuration, claims, rotation).
-- The plugin HTTP API for configuration, commands, commissioning and credential rotation.
-- Host-key pinning (section 7), with a test SSH server standing in for a controller.
-- The simulator runtime ([simulator README](https://github.com/Attraccess/Attraccess/blob/main/apps/plugins/wago/cc100-runtime/README.simulator.md)); no physical controller is required.
-
-**Out of scope:** the broker software itself, the Attraccess host outside the plugin, physical attacks on a CC100,
-and denial of service that only saturates network bandwidth.
-
-**Entry points to attack**
-
-| Entry point                                                                             | Direction            | Limit to try to break                               |
-| --------------------------------------------------------------------------------------- | -------------------- | --------------------------------------------------- |
-| `attraccess/wago/discovery/<hardwareId>`                                                | controller to server | 64 KiB, 8 levels                                    |
-| `.../controllers/<id>/heartbeat`, `state`, `measurements`, `faults`, `acknowledgements` | controller to server | 64 KiB, 8 levels                                    |
-| `.../controllers/<id>/configuration/reported`                                           | controller to server | 64 KiB, 8 levels                                    |
-| `.../discovery/<id>/claim/ack`, `.../credentials/rotate/ack`                            | controller to server | 64 KiB, 8 levels                                    |
-| `.../controllers/<id>/credentials/rotate/ack` while a network change is verified        | controller to server | 1 KiB                                               |
-| `.../controllers/<id>/commands`                                                         | server to controller | 64 KiB, 100 at once                                 |
-| `.../controllers/<id>/configuration/desired`                                            | server to controller | 1 MiB, config limits, decoded under the update lock |
-| `.../discovery/<id>/claim`, `.../credentials/rotate`                                    | server to controller | 64 KiB                                              |
-
-**Fixtures and accounts the tester needs**
-
-- A disposable Attraccess instance with the WAGO plugin installed, an account with `resources.update` (Update Resources, the only WAGO permission), and a second account without it (for example one with only `system.settings.manage`).
-- A dedicated RabbitMQ 4 broker (or the reliability harness broker) with an administrative account for the tester, and one low-privilege account per simulated controller created by the normal enrollment flow.
-- At least two simulated controllers (`cc100-runtime/docker-compose.simulator.yml`) so cross-controller impersonation can be tried.
-- The pairing code and fingerprint of one unclaimed controller; none of a claimed one.
-- No physical CC100 and no production broker.
-
-**Test cases to include**
-
-- With one controller's own credential, publish on that controller's `commands`, retained `configuration/desired`
-  (with a self-computed hash) and `credentials/rotate` topics. Expected today: accepted by the controller (known gap,
-  reported for ATT-1057). Also try the same on another controller's topics. Expected: refused by the broker.
-- With that credential, flood the controller's own command subscription and check that a server command, including
-  output-off, is dropped as `overload` and times out (accepted risk, section 5).
-- Send payloads just over each limit in the entry-point table, and nesting of 9 levels, and check they are ignored
-  without decoding.
-
-**Report back:** each finding with the topic or endpoint, payload, observed effect and the limit it bypasses.
-Findings that need baseline hardening are filed against ATT-1057.
+- The server contacts only private IPv4 addresses. The search sends plain web requests and no login.
+- The scan accepts one host key in this order of preference: Ed25519, then ECDSA (nistp256, nistp384, nistp521), then
+  RSA of at least 2048 bits. RSA is used only with `rsa-sha2-512` or `rsa-sha2-256` signatures, never SHA-1 `ssh-rsa`.
+  DSS is never used (`backend/ssh/host-identity.ts`). CC100 FW28 (dropbear 2022.83) offers only RSA 4096 and ECDSA
+  nistp521; FW30, FW31 and FW32 also offer Ed25519.
+- The first key seen is pinned by its SHA-256 fingerprint. Every later connection writes only that key to
+  `known_hosts`, restricts `HostKeyAlgorithms` to that key's algorithm and uses `StrictHostKeyChecking=yes`
+  (`backend/ssh/`, `backend/runtime/managed/transport/ssh.ts`). A changed key stops the operation.
+- WAGO's firmware image ships public placeholder host keys, the same in FW31 and FW32. Attraccess recognises them by
+  fingerprint (`backend/ssh/host-identity.ts` `WAGO_PLACEHOLDER_HOST_KEYS`) and never keeps one pinned: the setup
+  creates new keys on the controller and pins one of them (`backend/ssh/host-key-replacement.ts`) before it transfers
+  the runtime, the enrollment credentials or managed access.
+- An entered password is used for one setup only and is never stored, logged or audited. A temporary key of
+  Attraccess, encrypted through the plugin secrets, stands in for it and is removed at the end.
+- Raw `ssh` and `ssh-keyscan` output is never shown, logged or returned; a failure is reported as a fixed reason code,
+  the step and the exit code (see [error messages](plugins/wago/cc100-commissioning.md#error-messages)).
+- The controller's model and firmware are checked after login and before anything changes; an unknown model or
+  unsupported firmware is refused.

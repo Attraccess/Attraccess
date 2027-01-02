@@ -13,7 +13,7 @@ A backend-only plugin that shows what the reader UI contract looks like in pract
   or web user.
 
 There is no reader-specific code: the host validates, transliterates to Latin-1 and renders the data.
-Admins switch the widgets and the failure policy per resource under **Resource settings → Reader display**.
+Admins switch the widgets and the failure policy per resource under **Resource settings → Attractap display**.
 
 ```bash
 npm run build       # produces ./package

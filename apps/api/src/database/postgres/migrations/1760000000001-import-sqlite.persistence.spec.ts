@@ -14,6 +14,7 @@ import {
 } from '../../sqlite/sqlite-import.test-fixture';
 import { PostgresBaseline1760000000000 } from './1760000000000-baseline';
 import { PostgresImportSqlite1760000000001 } from './1760000000001-import-sqlite';
+import { PasswordPolicyDropRotation1798900000000 } from './1798900000000-password-policy-drop-rotation';
 import { importSqliteInstallation, type ImportLog } from './sqlite-import/import-sqlite';
 
 jest.setTimeout(120_000);
@@ -127,6 +128,29 @@ describe('PostgresImportSqlite1760000000001', () => {
       expect(await sha256(sqliteFile)).toBe(before);
       expect(await q('SELECT username FROM "user"')).toEqual([{ username: 'here' }]);
       expect(await readdir(storageRoot)).toEqual(['attraccess.sqlite']);
+    });
+
+    it('takes over password rules with a stored rotation interval, which a later migration drops', async () => {
+      await sqlite(
+        `DELETE FROM password_policy`,
+        `INSERT INTO password_policy (id, minLength, rotationDays) VALUES (1, 14, 90)`,
+        `INSERT INTO password_policy_override (role, minLength, rotationDays, version) VALUES ('admin', 16, 30, 1)`,
+      );
+      await runImport();
+      expect(await q('SELECT "minLength", "rotationDays" FROM password_policy')).toEqual([
+        { minLength: 14, rotationDays: 90 },
+      ]);
+
+      const runner = pg.createQueryRunner();
+      try {
+        await new PasswordPolicyDropRotation1798900000000().up(runner);
+      } finally {
+        await runner.release();
+      }
+      expect(await q('SELECT "minLength" FROM password_policy')).toEqual([{ minLength: 14 }]);
+      expect(await q('SELECT role, "minLength" FROM password_policy_override')).toEqual([
+        { role: 'admin', minLength: 16 },
+      ]);
     });
 
     it('converts values by the PostgreSQL column type', async () => {

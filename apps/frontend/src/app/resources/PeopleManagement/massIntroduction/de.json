@@ -4,10 +4,10 @@
   },
   "setup": {
     "description": "Starten Sie einen QR-Code, der 15 Minuten lang gültig ist. Wer ihn scannt und sich anmeldet, wird sofort eingewiesen – mit Ihnen als Einweiser.",
-    "useReader": "Zusätzlich NFC-Karten an einem Attractap-Leser annehmen",
-    "readerLabel": "Leser",
-    "readerPlaceholder": "Leser auswählen",
-    "readerDescription": "Es werden nur verbundene Leser angezeigt, die mit dieser Ressource (oder einer Ressource dieser Gruppe) verknüpft sind.",
+    "useReader": "Zusätzlich NFC-Karten an einem Attractap (RFID-Terminal) annehmen",
+    "readerLabel": "Attractap",
+    "readerPlaceholder": "Attractap auswählen",
+    "readerDescription": "Es werden nur verbundene Attractaps angezeigt, die mit dieser Ressource (oder einer Ressource dieser Gruppe) verknüpft sind.",
     "cancel": "Abbrechen",
     "start": "Starten"
   },

@@ -65,7 +65,7 @@ export const CONDITION_TEXTS: Record<ConditionKind, DeviceText> = {
 };
 export const HEALTH_TEXTS: Record<HealthChoice, DeviceText> = {
   reachable: { en: 'Reachable', de: 'Erreichbar' },
-  sleeping: { en: 'Asleep', de: 'Im Ruhezustand' },
+  sleeping: { en: 'Asleep, or iPad app not open', de: 'Im Ruhezustand oder iPad-App nicht geöffnet' },
   stale: { en: 'Outdated', de: 'Veraltet' },
   unreachable: { en: 'Not reachable', de: 'Nicht erreichbar' },
   faulted: { en: 'Fault', de: 'Störung' },
@@ -412,8 +412,8 @@ export function healthFields(config: Config): Fields {
         de: 'Auch den Zustand beim Start von Attraccess prüfen',
       },
       {
-        en: 'Starts the flow when the first health known after a start of Attraccess is one of these states. Also after a restart or an interruption of the plugin, so the flow can start again for the same health. Off: only a change starts the flow.',
-        de: 'Startet den Flow, wenn das Gerät nach einem Start von Attraccess zuerst einen dieser Zustände hat. Auch nach einem Neustart oder einer Unterbrechung des Plugins, der Flow kann also für denselben Zustand erneut starten. Aus: Nur ein Wechsel startet den Flow.',
+        en: 'Starts the flow when the first health known after a start of Attraccess is one of these states. Also after a restart or an interruption of the plugin and when the node gets another device, so the flow can start again for the same health. Off: only a change starts the flow.',
+        de: 'Startet den Flow, wenn das Gerät nach einem Start von Attraccess zuerst einen dieser Zustände hat. Auch nach einem Neustart oder einer Unterbrechung des Plugins und wenn der Knoten ein anderes Gerät bekommt, der Flow kann also für denselben Zustand erneut starten. Aus: Nur ein Wechsel startet den Flow.',
       },
     ),
   };

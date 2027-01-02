@@ -19,12 +19,16 @@ export interface FixtureContainer {
   updateToken?: string;
 }
 
+/** The portable path of the scripts runs in the test host's own sh; the controller's sh is bash in POSIX mode. */
+export const FIXTURE_SHELLS = { sh: ['/bin/sh'], bash: ['/bin/bash', '--posix'] } as const;
+export type FixtureShell = keyof typeof FIXTURE_SHELLS;
+
 /** Isolated FW31 interfaces: runtime has start/stop (status is a no-op),
  * config_runtime selects 0 and removes S98, config_docker install is validation
  * of present firmware binaries and activate moves S99 and starts the daemon.
  * No host Docker, PLC process, privilege transition, or network can be reached.
  */
-export function fw31ShellFixture(statStyle: 'native' | 'terse' = 'native') {
+export function fw31ShellFixture(statStyle: 'native' | 'terse' = 'native', shell: FixtureShell = 'sh') {
   const root = realpathSync(mkdtempSync(join(process.cwd(), '.wago-fw31-shell-')));
   const file = (path: string, content: string, mode = 0o600) => {
     mkdirSync(dirname(join(root, path)), { recursive: true, mode: 0o700 });
@@ -79,7 +83,7 @@ export function fw31ShellFixture(statStyle: 'native' | 'terse' = 'native') {
       const path = join(root, 'tmp', `run-${process.pid}-${Date.now()}-${Math.random().toString(36).slice(2)}.sh`);
       writeFileSync(path, `${script}\nstatus=$?\nexit "$status"`, { mode: 0o700 });
       try {
-        return spawnSync('/bin/sh', [path], {
+        return spawnSync(FIXTURE_SHELLS[shell][0], [...FIXTURE_SHELLS[shell].slice(1), path], {
           input,
           encoding: 'utf8',
           timeout,

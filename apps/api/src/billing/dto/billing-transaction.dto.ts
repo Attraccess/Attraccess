@@ -129,6 +129,15 @@ export class BillingTransactionDto {
   externalReference?: string | null;
 
   @ApiProperty({
+    description:
+      'How much of this transaction can still be refunded, as a positive amount in currency minor units; 0 when it is not completed or fully refunded. Only returned by getBillingTransaction, not by the transaction list, live events or create and refund responses.',
+    type: 'integer',
+    required: false,
+    example: 600,
+  })
+  refundableAmount?: number;
+
+  @ApiProperty({
     description: 'The status of the billing transaction',
     enum: BillingTransactionStatus,
     enumName: 'BillingTransactionStatus',

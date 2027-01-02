@@ -23,9 +23,6 @@ You need the **Update Resources** permission to manage groups.
 4. If introductions for this group should run out, fill in the **Retraining Requirement**. It works as described under [Retraining](resources/introductions.md#retraining).
 5. Click **Create Group**.
 
-> [!NOTE]
-> Decide on the retraining rule now. The page of the group does not offer it later.
-
 ## Adding a Resource to a Group
 
 1. Open the resource, then **Settings** → **Groups**.
@@ -46,7 +43,7 @@ Open the group with the gear on its box on the **Resources** page, or with **Ope
 
 ![The page of a group with its name, visibility and people](../../_media/app/en/resources-group-page.webp)
 
-- **Details:** name and description. Click **Save Changes**.
+- **Details:** name, description and [retraining rule](resources/introductions.md#retraining). Click **Save Changes**.
 - **People & Permissions:** introduce people to the whole group or name introducers and maintainers for it. This works as on the [People tab of a resource](resources/introductions.md#granting-an-introduction).
 
 ### Hiding a Group

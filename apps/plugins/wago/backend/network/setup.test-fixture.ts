@@ -6,7 +6,7 @@ import { createWagoTestStorage, type WagoTestStorage } from '../storage/testing'
 import { WagoManagedRuntimeService } from '../runtime/managed/service';
 import { WagoService } from '../controllers/service';
 import { WagoRuntimeArtifactsService } from '../runtime/artifacts/service';
-import { WagoCommissioningReadiness } from '../commissioning/readiness/readiness';
+import { WagoCommissioningReadiness } from '../runtime/readiness/readiness';
 import { RuntimeUpdateError } from '../runtime/update/coordinator';
 import { managedSsh } from '../runtime/managed/transport/ssh';
 import { managedHostHelper } from '../runtime/managed/provisioning/helper';
@@ -98,7 +98,6 @@ export async function resetTestFixture(scope: NetworkChangeFixture) {
   );
   jest.spyOn(scope.managed as unknown as { scan(): Promise<void> }, 'scan').mockResolvedValue(undefined);
   scope.managed.onApplicationBootstrap();
-  scope.managed.registerRootProbe(async () => true);
   const session = await scope.test.tables.commissioningSessions.insert({
     id: 1,
     hardwareId: 'cc100-1',

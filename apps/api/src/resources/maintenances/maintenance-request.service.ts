@@ -49,18 +49,28 @@ export class MaintenanceRequestService {
   ) {}
 
   /**
-   * Create a maintenance request for a resource (any authenticated user reporting a broken machine).
+   * Create a maintenance request for a resource (any authenticated user reporting a broken machine; no user when the
+   * system files it). With a context it joins that transaction, and it is announced after the commit.
    */
-  async createRequest(resourceId: number, userId: number, reason: string): Promise<ResourceMaintenanceRequestRecord> {
-    if (!(await this.store.resourceExists(resourceId))) {
+  async createRequest(
+    resourceId: number,
+    userId: number | null,
+    reason: string,
+    context?: ResourcePersistenceContext,
+  ): Promise<ResourceMaintenanceRequestRecord> {
+    if (!(await this.store.resourceExists(resourceId, context))) {
       throw new NotFoundException(`Resource with ID ${resourceId} not found`);
     }
 
-    const saved = await this.store.create(resourceId, userId, reason);
-    this.eventEmitter.emit(
-      ResourceMaintenanceRequestCreatedEvent.EVENT_NAME,
-      new ResourceMaintenanceRequestCreatedEvent(resourceId, saved.id),
-    );
+    const saved = await this.store.create(resourceId, userId, reason, context);
+    const announce = () => {
+      this.eventEmitter.emit(
+        ResourceMaintenanceRequestCreatedEvent.EVENT_NAME,
+        new ResourceMaintenanceRequestCreatedEvent(resourceId, saved.id),
+      );
+    };
+    if (context) context.afterCommit(announce);
+    else announce();
     return saved;
   }
 

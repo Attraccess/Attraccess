@@ -3,10 +3,10 @@ import { BadRequestException } from '@nestjs/common';
 import { WagoControllerApi } from './controller';
 import type { WagoService } from './service';
 import type { WagoRemovalOptions } from './model';
-import type { WagoCommissioningService } from '../commissioning/service';
+import type { WagoDeviceLock } from './device-lock';
 import type { WagoCredentialRotationService } from '../credentials/service';
 
-/** Like removeControllerSafely: the removal callback gets the options it was called with. */
+/** Like WagoDeviceLock.remove: the removal callback gets the options it was called with. */
 const removeLikeTheService = async (
   _id: number,
   remove: (assertOwned: () => Promise<void>, options: WagoRemovalOptions) => Promise<unknown>,
@@ -20,37 +20,26 @@ describe('WAGO HTTP administration audit hooks', () => {
   const record = jest.fn<Promise<PluginAuditReceipt>, [{ action: string; outcome: string }]>();
   const warn = jest.fn();
   const service = {
-    claim: jest.fn(),
     remove: jest.fn(),
     removalInfo: jest.fn(),
     publishDraft: jest.fn(),
     rollback: jest.fn(),
   };
-  const commissioning = {
-    removeByHardwareId: jest.fn(),
-    removeControllerSafely: jest.fn(removeLikeTheService),
-  };
+  const lock = { remove: jest.fn(removeLikeTheService) };
   const request = { user: { id: 7, authenticationMethod: 'session' }, body: { userId: 999 } } as AuthenticatedRequest;
   const controller = new WagoControllerApi(
     service as unknown as WagoService,
-    commissioning as unknown as WagoCommissioningService,
+    lock as unknown as WagoDeviceLock,
     {} as WagoCredentialRotationService,
     { audit: { record }, logger: { warn } } as unknown as PluginContext,
   );
   beforeEach(() => {
     jest.resetAllMocks();
     record.mockResolvedValue({ status: 'recorded' });
-    commissioning.removeControllerSafely.mockImplementation(removeLikeTheService);
+    lock.remove.mockImplementation(removeLikeTheService);
   });
 
   const routes = [
-    {
-      action: 'claim',
-      call: () => controller.claim(12, { name: 'SECRET', verifier: 'SECRET' }, request),
-      service: service.claim,
-      value: { id: 12, password: 'SECRET' },
-      details: {},
-    },
     {
       action: 'unclaim',
       call: () => controller.removeController(12, request),
@@ -71,9 +60,9 @@ describe('WAGO HTTP administration audit hooks', () => {
     service.remove.mockResolvedValue('hardware');
     await controller.removeController(12, request);
     await controller.removeController(12, request, 'true');
-    expect(commissioning.removeControllerSafely.mock.calls.map((call: unknown[]) => call[2])).toEqual([false, true]);
+    expect(lock.remove.mock.calls.map((call: unknown[]) => call[2])).toEqual([false, true]);
     await expect(controller.removeController(12, request, 'yes')).rejects.toBeInstanceOf(BadRequestException);
-    expect(commissioning.removeControllerSafely).toHaveBeenCalledTimes(2);
+    expect(lock.remove).toHaveBeenCalledTimes(2);
   });
 
   describe('manual revocation confirmation', () => {
@@ -91,7 +80,7 @@ describe('WAGO HTTP administration audit hooks', () => {
       [null],
     ])('rejects the body %j without touching anything', async (body) => {
       await expect(confirm(body)).rejects.toBeInstanceOf(BadRequestException);
-      expect(commissioning.removeControllerSafely).not.toHaveBeenCalled();
+      expect(lock.remove).not.toHaveBeenCalled();
       expect(record).not.toHaveBeenCalled();
     });
 
@@ -105,7 +94,7 @@ describe('WAGO HTTP administration audit hooks', () => {
         service.remove.mockResolvedValue('hardware');
         await confirm(body);
         const options = { manuallyRevoked: credentials };
-        expect(commissioning.removeControllerSafely).toHaveBeenCalledWith(12, expect.any(Function), forced, options);
+        expect(lock.remove).toHaveBeenCalledWith(12, expect.any(Function), forced, options);
         expect(service.remove).toHaveBeenCalledWith(12, expect.any(Function), options);
         expect(record.mock.calls.map(([event]) => [event.action, event.outcome])).toEqual([
           ['wago.manual_revocation_confirmed', 'attempted'],
@@ -132,7 +121,7 @@ describe('WAGO HTTP administration audit hooks', () => {
     });
 
     it('records a failed removal as failed and keeps the error', async () => {
-      commissioning.removeControllerSafely.mockRejectedValue(new Error('Removal stopped'));
+      lock.remove.mockRejectedValue(new Error('Removal stopped'));
       await expect(confirm({ credentialsRevoked: true, credentials })).rejects.toThrow('Removal stopped');
       expect(record).toHaveBeenLastCalledWith(
         expect.objectContaining({ action: 'wago.manual_revocation_confirmed', outcome: 'failed' }),
@@ -141,7 +130,7 @@ describe('WAGO HTTP administration audit hooks', () => {
 
     it('reports a cleanup error after the registration is gone, but records the removal as done', async () => {
       service.remove.mockResolvedValue('hardware');
-      commissioning.removeControllerSafely.mockImplementation(async (_id: number, remove) => {
+      lock.remove.mockImplementation(async (_id: number, remove) => {
         await remove(async () => undefined, {});
         throw new Error('cleanup failed');
       });
@@ -152,19 +141,13 @@ describe('WAGO HTTP administration audit hooks', () => {
     it('does not pass a confirmation on a plain DELETE', async () => {
       service.remove.mockResolvedValue('hardware');
       await controller.removeController(12, request);
-      expect((commissioning.removeControllerSafely.mock.calls[0] as unknown[])[3]).toEqual({});
+      expect((lock.remove.mock.calls[0] as unknown[])[3]).toEqual({});
       expect(service.remove).toHaveBeenCalledWith(12, expect.any(Function), {});
     });
   });
 
-  it('reads the removal requirements from the service', async () => {
-    const info = { manualRevocationRequired: false, credentials: [] };
-    service.removalInfo.mockResolvedValue(info);
-    await expect(controller.removalInfo(12)).resolves.toBe(info);
-  });
-
   it('records a removal as failed when the device cleanup stops before anything is deleted', async () => {
-    commissioning.removeControllerSafely.mockRejectedValue(new Error('Removal stopped'));
+    lock.remove.mockRejectedValue(new Error('Removal stopped'));
     await expect(controller.removeController(12, request)).rejects.toThrow('Removal stopped');
     expect(service.remove).not.toHaveBeenCalled();
     expect(record).toHaveBeenLastCalledWith(expect.objectContaining({ action: 'wago.unclaim', outcome: 'failed' }));
@@ -200,22 +183,22 @@ describe('WAGO HTTP administration audit hooks', () => {
     expect(JSON.stringify(record.mock.calls)).not.toContain('SECRET');
   });
 
-  it('rejects missing authenticated identity before mutation', () => {
-    expect(() => controller.claim(12, {}, { body: { userId: 1 } } as AuthenticatedRequest)).toThrow();
-    expect(service.claim).not.toHaveBeenCalled();
+  it('rejects missing authenticated identity before mutation', async () => {
+    await expect(controller.removeController(12, { body: { userId: 1 } } as AuthenticatedRequest)).rejects.toThrow();
+    expect(service.remove).not.toHaveBeenCalled();
     expect(record).not.toHaveBeenCalled();
   });
 
   it.each([0, -1])('rejects invalid controller ID %s as a client error', async (id) => {
-    await expect(controller.claim(id, {}, request)).rejects.toBeInstanceOf(BadRequestException);
-    expect(service.claim).not.toHaveBeenCalled();
+    await expect(controller.removeController(id, request)).rejects.toBeInstanceOf(BadRequestException);
+    expect(service.remove).not.toHaveBeenCalled();
     expect(record).not.toHaveBeenCalled();
   });
 
   it('reports unavailable storage separately without changing the domain result', async () => {
     record.mockResolvedValue({ status: 'unavailable' });
-    service.claim.mockResolvedValue({ id: 12 });
-    await expect(controller.claim(12, {}, request)).resolves.toEqual({ id: 12 });
+    service.remove.mockResolvedValue('hardware');
+    await expect(controller.removeController(12, request)).resolves.toBeUndefined();
     expect(warn).toHaveBeenCalledTimes(2);
     expect(warn).toHaveBeenCalledWith('WAGO audit storage unavailable');
   });

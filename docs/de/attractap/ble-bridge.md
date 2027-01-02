@@ -42,7 +42,7 @@ Sie öffnen die Box nur einmal. Alle späteren [Updates](attractap/firmware-upda
    | GND     | GND |
 
 3. Halten Sie die Download-Taste (**GPIO0**, nicht die Taste am Gehäuse) gedrückt, und stecken Sie den Micro-USB-Strom ein. Lassen Sie die Taste dann los. Die Box wartet jetzt auf ihre Firmware.
-4. Öffnen Sie in Attraccess **Geräte** > **Attractap-Lesegeräte**, klicken Sie auf **Attractap einrichten** und dann auf **Per USB verbinden**. Wählen Sie den Adapter.
+4. Öffnen Sie in Attraccess **Geräte** > **Attractap (RFID-Terminal)**, klicken Sie auf **Attractap einrichten** und dann auf **Per USB verbinden**. Wählen Sie den Adapter.
 5. Wählen Sie im Tab **Firmware** **Attractap BLE Bridge**, und klicken Sie auf **Jetzt Installieren**. Lesen Sie die Warnung, und bestätigen Sie.
 6. Ziehen Sie den Strom ab, und stecken Sie ihn wieder ein, **ohne** die Taste zu halten.
 7. Entfernen Sie den Adapter, und schließen Sie die Box.
@@ -60,7 +60,7 @@ So spielen Sie sie zurück: `esptool.py --chip esp32 --port <port> write_flash 0
 ## Schritt 2: Per Bluetooth verbinden
 
 1. Halten Sie die **Taste am Gehäuse** 3 Sekunden, bis alle Lampen schnell blinken. Lassen Sie sie dann los.
-2. Öffnen Sie in Attraccess **Geräte** > **Attractap-Lesegeräte**, klicken Sie auf **Attractap einrichten** und dann auf **Per Bluetooth einrichten**.
+2. Öffnen Sie in Attraccess **Geräte** > **Attractap (RFID-Terminal)**, klicken Sie auf **Attractap einrichten** und dann auf **Per Bluetooth einrichten**.
 3. Wählen Sie **Attractap Bridge** in der Liste, und stimmen Sie zu, wenn Ihr Computer koppeln möchte.
 4. Legen Sie eine PIN fest, und klicken Sie im Tab **Server** auf **Aktuellen Server anwenden**. Ein WLAN brauchen Sie nur ohne Kabel.
 

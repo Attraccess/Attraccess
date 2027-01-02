@@ -36,6 +36,8 @@ export function registerResourceRetrainingServiceStatusAggregationFixture() {
       resourceGroups as never,
       {} as never,
       {} as never,
+      {} as never,
+      {} as never,
     );
     return { service, resources, groups, usage, introductions, history, resourceGroups };
   };

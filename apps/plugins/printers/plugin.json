@@ -1,0 +1,29 @@
+{
+  "name": "printers",
+  "version": "0.1.0",
+  "main": {
+    "backend": {
+      "directory": "dist",
+      "entryPoint": "index.js"
+    },
+    "frontend": {
+      "directory": "frontend",
+      "entryPoint": "remoteEntry.js",
+      "styles": "style.css",
+      "dashboardWidgets": ["printers-overview"]
+    }
+  },
+  "attraccessVersion": {
+    "min": "2.1.0-beta.0"
+  },
+  "permissions": [
+    "PLUGIN_STORAGE",
+    "MANAGE_SECRETS",
+    "ACCESS_RESOURCES",
+    "READ_USERS",
+    "LISTEN_EVENTS",
+    "SEND_NOTIFICATIONS",
+    "REPORT_RESOURCE_HEALTH",
+    "READER_UI"
+  ]
+}

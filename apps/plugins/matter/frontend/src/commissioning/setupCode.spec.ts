@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { MANUAL_11, MANUAL_21, QR_PAYLOAD, qrPixels } from '../test-utils/qrPixels';
 import { decodeQrFromPixels, setupCodeFromScan } from './qrDecode';
-import { parseSetupCode, verhoeffValid } from './setupCode';
+import { parseSetupCode } from './setupCode';
 
 describe('setup code validation', () => {
   it('accepts the specification examples (11 and 21 digits) with spaces and hyphens', () => {
@@ -29,11 +29,6 @@ describe('setup code validation', () => {
     expect(parseSetupCode(`MT:${'A'.repeat(10_000)}`)).toEqual({ ok: false, problem: 'qr' });
     expect(parseSetupCode(`MT:${'A'.repeat(512)}`).ok).toBe(true);
     expect(parseSetupCode(`MT:${'A'.repeat(513)}`).ok).toBe(false);
-  });
-
-  it('computes Verhoeff for known vectors', () => {
-    expect(verhoeffValid('2363')).toBe(true);
-    expect(verhoeffValid('2364')).toBe(false);
   });
 });
 

@@ -20,7 +20,7 @@ const WARNING_HOOK: Record<ProfileWarning, string> = {
 };
 
 /**
- * One matched capability (standard profile): its label and variant, support and tested chips, the warning its manifest
+ * One matched capability (standard profile): its label and variant, the support chip, the warning its manifest
  * names (a lock is physical security; a switch is not a safety function), shown to everyone who sees it, and its
  * values. With `testControls` (the user may send direct commands) a capability with commands gets its controls, drawn
  * from the manifest.
@@ -45,9 +45,6 @@ export function CapabilityItem({
         </span>
         <Chip size="sm" variant="soft" color={SUPPORT_COLOR[capability.support]} data-cy="matter-capability-support">
           {t(`devices.capabilities.support.${capability.support}`)}
-        </Chip>
-        <Chip size="sm" variant="soft" data-cy="matter-capability-tested">
-          {t(`devices.capabilities.tested.${capability.tested}`)}
         </Chip>
       </div>
       {capability.warning && (

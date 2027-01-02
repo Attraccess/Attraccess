@@ -10,15 +10,11 @@ import { SessionTimer } from '../SessionTimer';
 import { SessionAutoEnd } from '../SessionAutoEnd';
 import { SessionNotesModal, SessionModalMode } from '../SessionNotesModal';
 import {
-  ApiError,
-  FormSubmissionRequestDto,
-  useResourceUsageEndSession,
   useResourceUsageGetActiveSession,
   UseResourceUsageGetActiveSessionKeyFn,
   UseResourceUsageGetHistoryKeyFn,
 } from '@attraccess/react-query-client';
 import { useQueryClient } from '@tanstack/react-query';
-import { useRefreshNetworkRestrictionOnError } from '../../../../../hooks/useRefreshNetworkRestrictionOnError';
 import { NetworkRestrictedAction } from '@attraccess/application-models';
 import { useNetworkRestriction } from '../../../../../hooks/useNetworkRestriction';
 import { NetworkRestrictedHint } from '../../../../../components/networkRestriction/NetworkRestrictedHint';
@@ -26,10 +22,11 @@ import en from './translations/en.json';
 import de from './translations/de.json';
 import { FlowButtons } from './flowButtons';
 import { SessionProjectSection } from './SessionProjectSection';
-import API_ERROR_TRANSLATIONS_DE from '../../../../../global-translations/api-errors.de.json';
-import API_ERROR_TRANSLATIONS_EN from '../../../../../global-translations/api-errors.en.json';
 import { useResourceFormsSubmission } from '../../../forms/hooks/useResourceFormsSubmission';
 import { useMaintenanceCheck } from '../../hooks/useMaintenanceCheck';
+import { useEndSession } from '../../endSession/useEndSession';
+import { useSessionFlow } from '../../hooks/useSessionFlow';
+import { useSessionNotes } from '../SessionNotesModal/useSessionNotes';
 import { PluginSlot } from '../../../../plugins/PluginSlot';
 import { RESOURCE_ACTIVE_SESSION_SLOT, ResourceActiveSessionSlotContext } from '@attraccess/plugins-frontend-sdk';
 
@@ -40,34 +37,28 @@ interface ActiveSessionDisplayProps {
 }
 
 export function ActiveSessionDisplay({ resourceId, usageId, startTime }: ActiveSessionDisplayProps) {
-  const { t, tExists } = useTranslations({
-    en: {
-      ...en,
-      api: API_ERROR_TRANSLATIONS_EN,
-    },
-    de: {
-      ...de,
-      api: API_ERROR_TRANSLATIONS_DE,
-    },
-  });
+  const { t } = useTranslations({ en, de });
   const toast = useToastMessage();
   const { isRestricted } = useNetworkRestriction();
   const endRestricted = isRestricted(NetworkRestrictedAction.UsageEnd);
   const queryClient = useQueryClient();
-  const refreshNetworkRestriction = useRefreshNetworkRestrictionOnError();
   const [isNotesModalOpen, setIsNotesModalOpen] = useState(false);
+  // By start time: a project split continues this session in a new record.
+  const { notes, setNotes, clearNotes } = useSessionNotes(`${resourceId}:${startTime}`);
+  const { run, isBusy } = useSessionFlow<'end'>();
 
-  const { requestForms, modal: formsModal, clearFormsDraft } = useResourceFormsSubmission(resourceId);
+  const { requestEndForms, modal: formsModal, clearFormsDraft } = useResourceFormsSubmission(resourceId);
   const {
     requestMaintenanceCheck,
-    isWaitingForMaintenanceCheck,
     showMaintenanceRequestResult,
     modal: maintenanceCheckModal,
   } = useMaintenanceCheck(resourceId);
 
-  const endSession = useResourceUsageEndSession(undefined, {
-    onSuccess: (ended) => {
+  const endSession = useEndSession({
+    onDeviceFailure: () => setIsNotesModalOpen(false),
+    onEnded: (ended) => {
       clearFormsDraft();
+      clearNotes();
       recordUsefulAction();
       setIsNotesModalOpen(false);
 
@@ -86,23 +77,16 @@ export function ActiveSessionDisplay({ resourceId, usageId, startTime }: ActiveS
       queryClient.resetQueries({
         queryKey: UseResourceUsageGetActiveSessionKeyFn({ path: { resourceId } }),
       });
+      showMaintenanceRequestResult(ended?.maintenanceRequestFiled);
+    },
+    onSuccess: () => {
       toast.success({
         title: t('sessionEnded.success.title'),
         description: t('sessionEnded.success.description'),
       });
-      showMaintenanceRequestResult(ended?.maintenanceRequestFiled);
-    },
-    onError: (err) => {
-      console.error('Error ending session:', err);
-      refreshNetworkRestriction(err);
-      toast.apiError({
-        baseTranslationKey: 'api',
-        t,
-        tExists,
-        error: err as ApiError,
-      });
     },
   });
+  const { endAsync } = endSession;
 
   const { data: activeSessionResponse } = useResourceUsageGetActiveSession({ path: { resourceId } });
   // my own session by id: with parallel sessions `usage` may not be the one shown here
@@ -116,32 +100,27 @@ export function ActiveSessionDisplay({ resourceId, usageId, startTime }: ActiveS
   runningRef.current = { usageId, startTime };
 
   const runEndSession = useCallback(
-    async (body: { notes?: string }) => {
-      const checkAnswer = await requestMaintenanceCheck(myUsage?.userId);
-      if (!checkAnswer) return;
+    (body: { notes?: string }) =>
+      run('end', async () => {
+        const checkAnswer = await requestMaintenanceCheck(myUsage?.userId);
+        if (!checkAnswer) return;
 
-      let formSubmissions: FormSubmissionRequestDto[];
-      try {
-        formSubmissions = await requestForms('end');
-      } catch (error) {
-        if ((error as Error).message === 'user_cancelled_forms') {
-          return;
-        }
-        throw error;
-      }
+        const forms = await requestEndForms();
+        if (!forms) return;
 
-      const running = runningRef.current;
-      endSession.mutate({
-        path: { resourceId },
-        body: {
-          ...body,
-          ...checkAnswer,
-          usageId: running.startTime === startTime ? running.usageId : usageId,
-          formSubmissions,
-        },
-      });
-    },
-    [endSession, myUsage?.userId, requestForms, requestMaintenanceCheck, resourceId, startTime, usageId],
+        const current = runningRef.current;
+        // A refusal is reported by the end hook.
+        await endAsync({
+          resourceId,
+          body: {
+            ...body,
+            ...checkAnswer,
+            ...forms,
+            usageId: current.startTime === startTime ? current.usageId : usageId,
+          },
+        }).catch(() => undefined);
+      }),
+    [run, endAsync, myUsage?.userId, requestEndForms, requestMaintenanceCheck, resourceId, startTime, usageId],
   );
 
   const immediatelyEndSession = useCallback(() => {
@@ -151,6 +130,8 @@ export function ActiveSessionDisplay({ resourceId, usageId, startTime }: ActiveS
   const handleEndSession = async (notes: string) => {
     await runEndSession({ notes });
   };
+
+  const isEnding = isBusy || endSession.isPending;
 
   const handleOpenEndSessionModal = () => {
     setIsNotesModalOpen(true);
@@ -183,18 +164,13 @@ export function ActiveSessionDisplay({ resourceId, usageId, startTime }: ActiveS
         />
 
         <ButtonGroup className="w-full">
-          <Button
-            variant="danger"
-            isPending={endSession.isPending || isWaitingForMaintenanceCheck}
-            isDisabled={endRestricted}
-            onPress={immediatelyEndSession}
-          >
+          <Button variant="danger" isPending={isEnding} isDisabled={endRestricted} onPress={immediatelyEndSession}>
             <StopCircle className="w-4 h-4" />
             {t('endSession')}
           </Button>
           <Dropdown>
             <DropdownTrigger
-              isDisabled={endRestricted}
+              isDisabled={endRestricted || isEnding}
               aria-label={t('alternativeEndSessionOptionsMenu.label')}
               className={`${buttonVariants({ isIconOnly: true, variant: 'danger' })} inline-flex items-center justify-center`}
             >
@@ -220,10 +196,13 @@ export function ActiveSessionDisplay({ resourceId, usageId, startTime }: ActiveS
         onClose={() => setIsNotesModalOpen(false)}
         onConfirm={(notes) => void handleEndSession(notes)}
         mode={SessionModalMode.END}
-        isSubmitting={endSession.isPending || isWaitingForMaintenanceCheck}
+        isSubmitting={isEnding}
+        notes={notes}
+        onNotesChange={setNotes}
       />
       {maintenanceCheckModal}
       {formsModal}
+      {endSession.dialog}
     </>
   );
 }

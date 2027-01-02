@@ -38,14 +38,14 @@ export class WindowsAdapter implements OsAdapter {
   }
 
   async applyUpdate(dest: string, _version: string, allowQuit: () => void): Promise<void> {
-    // Spawn the NSIS installer silently (/S) as a detached process so it outlives
-    // this process. NSIS waits for the target app to fully exit before overwriting,
+    // Spawn the NSIS installer silently (/S), starting the app again afterwards (--force-run), as a detached
+    // process so it outlives this process. NSIS waits for the target app to fully exit before overwriting,
     // so calling app.quit() immediately after is safe.
     // Only quit once the child process has successfully spawned — if spawn fails
     // (e.g. file missing), propagate the error instead of quitting and creating a
     // relaunch loop on an unattended kiosk.
     await new Promise<void>((resolve, reject) => {
-      const child = spawn(dest, ['/S'], { detached: true, stdio: 'ignore' });
+      const child = spawn(dest, ['/S', '--force-run'], { detached: true, stdio: 'ignore' });
       child.on('error', reject);
       child.on('spawn', () => {
         child.unref();

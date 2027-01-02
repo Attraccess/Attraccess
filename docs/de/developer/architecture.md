@@ -9,7 +9,7 @@ flowchart TD
   accTitle: Die Teile von Attraccess und wie sie miteinander sprechen
   W[Web-App] -->|HTTPS| A
   R[Attractap-Reader] -->|WebSocket| A
-  C[Companion auf einem PC] -->|WebSocket| A
+  C[Companion auf einem PC oder iPad] -->|WebSocket| A
   A[API<br>apps/api] --> D[(PostgreSQL)]
   A --> P[Plugins<br>laufen in der API]
   A -.->|mehrere Instanzen| V[(Valkey)]
@@ -22,17 +22,19 @@ Die durchgezogenen Verbindungen gibt es immer. Valkey ist nur nötig, wenn sich 
 
 Jede Anwendung ist ein Ordner in `apps/`:
 
-| Ordner                        | Was es ist                                                                              |
-| ----------------------------- | --------------------------------------------------------------------------------------- |
-| `apps/api`                    | Der Server: REST-API, WebSockets, alle Regeln. Gebaut mit NestJS.                       |
-| `apps/frontend`               | Die Web-App. Gebaut mit React.                                                          |
-| `apps/attractap/firmware`     | Firmware der Attractap-Kartenleser (ESP32, C++)                                         |
-| `apps/attractap/desktop`      | Die Bildschirme des Readers als Programm auf Ihrem Computer, ein Simulator              |
-| `apps/attractap/nfc-emulator` | Firmware für eine Platine, die sich als NFC-Karte ausgibt, für automatische Tests       |
-| `apps/attractap-lab`          | Stellt echte Reader in einem Testlabor über das Netzwerk bereit                         |
-| `apps/companion`              | Der Companion für Windows, macOS und Linux. Gebaut mit Electron.                        |
-| `apps/matter-sidecar`         | Ein kleiner Zusatzdienst, der mit smarten Geräten Matter spricht                        |
-| `apps/plugins`                | Die offiziellen Plugins: Matter, RabbitMQ, Reservierungen, Shelly, Status-Wand und WAGO |
+| Ordner                        | Was es ist                                                                                          |
+| ----------------------------- | --------------------------------------------------------------------------------------------------- |
+| `apps/api`                    | Der Server: REST-API, WebSockets, alle Regeln. Gebaut mit NestJS.                                   |
+| `apps/frontend`               | Die Web-App. Gebaut mit React.                                                                      |
+| `apps/attractap/firmware`     | Firmware der Attractap-Kartenleser (ESP32, C++)                                                     |
+| `apps/attractap/desktop`      | Die Bildschirme des Readers als Programm auf Ihrem Computer, ein Simulator                          |
+| `apps/attractap/nfc-emulator` | Firmware für eine Platine, die sich als NFC-Karte ausgibt, für automatische Tests                   |
+| `apps/attractap-lab`          | Stellt echte Reader in einem Testlabor über das Netzwerk bereit                                     |
+| `apps/companion`              | Der Companion für Windows, macOS und Linux. Gebaut mit Electron.                                    |
+| `apps/companion-ipad`         | Der Companion für iPad. Gebaut mit Swift und Xcode, außerhalb des Nx-Workspace.                     |
+| `apps/matter-sidecar`         | Ein kleiner Zusatzdienst, der mit smarten Geräten Matter spricht                                    |
+| `apps/slicer-sidecar`         | Ein optionaler Zusatzdienst, der 3D-Modelle mit OrcaSlicer für den Druck vorbereitet                |
+| `apps/plugins`                | Die offiziellen Plugins: 3D-Drucker, Matter, RabbitMQ, Reservierungen, Shelly, Status-Wand und WAGO |
 
 Im Betrieb legt der Server Uploads und installierte Plugins im Ordner `storage/` ab.
 
@@ -74,6 +76,8 @@ Code, den sich mehrere Anwendungen teilen, liegt in `libs/`:
 | `ui`                                                                 | Logo, Farben und Design für Web-App und Companion                                  |
 | `companion-ws-client`                                                | Verbindung zwischen Companion und API                                              |
 | `matter-contract`                                                    | Nachrichten zwischen Matter-Plugin und Sidecar                                     |
+| `slicer-contract`                                                    | Nachrichten zwischen 3D-Drucker-Plugin und Slicer-Sidecar                          |
+| `sidecar-transport`                                                  | Token und Zertifikat, die beide Sidecars verwenden                                 |
 | `license-server-protocol`                                            | Nachrichten zwischen API und Lizenzserver                                          |
 | `plugins-backend-sdk`, `plugins-frontend-sdk`, `plugins-frontend-ui` | Grundlage aller Plugins, siehe [Plugins entwickeln](plugins/developing-plugins.md) |
 | `api-client`, `react-query-client`                                   | **Generierte** Clients für die API, für Skripte und für React                      |

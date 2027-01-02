@@ -1,6 +1,7 @@
 import { act, cleanup, render, screen } from '@testing-library/react';
-import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { MjmlVisualEditor } from './MjmlVisualEditor';
+import { createRef } from 'react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { MjmlVisualEditor, type MjmlVisualEditorHandle } from './MjmlVisualEditor';
 const state = vi.hoisted(() => ({
   init: vi.fn(),
   setComponents: vi.fn(),
@@ -9,6 +10,7 @@ const state = vi.hoisted(() => ({
   html: '<mjml><mj-body><mj-section><mj-column><mj-image src="http://localhost:3000/api/logo.png" /></mj-column></mj-section></mj-body></mjml>',
   ready: undefined as (() => void) | undefined,
   update: undefined as (() => void) | undefined,
+  editing: undefined as undefined | { view: { disableEditing: () => Promise<void> } },
   locked: vi.fn(),
   unlocked: vi.fn(),
   template: { getMjmlTemplate: () => ({ start: '<mjml><mj-body>', end: '</mj-body></mjml>' }) },
@@ -35,6 +37,7 @@ vi.mock('grapesjs', () => ({
         },
         setComponents: state.setComponents,
         getHtml: () => state.html,
+        getEditing: () => state.editing,
         destroy: state.destroy,
         onReady: (callback: () => void) => {
           state.ready = callback;
@@ -57,6 +60,7 @@ beforeEach(() => {
   vi.useFakeTimers();
   state.ready = undefined;
   state.update = undefined;
+  state.editing = undefined;
   state.template = { getMjmlTemplate: () => ({ start: '<mjml><mj-body>', end: '</mj-body></mjml>' }) };
   state.html =
     '<mjml><mj-body><mj-section><mj-column><mj-image src="http://localhost:3000/api/logo.png" /></mj-column></mj-section></mj-body></mjml>';
@@ -127,6 +131,78 @@ it('debounces user edits, restores logo placeholders and cancels pending saves o
   act(() => vi.advanceTimersByTime(300));
   expect(latest).toHaveBeenCalledOnce();
   expect(state.destroy).toHaveBeenCalledOnce();
+});
+describe('flush', () => {
+  const withText = (text: string) =>
+    `<mjml><mj-body><mj-section><mj-column><mj-text>${text}</mj-text></mj-column></mj-section></mj-body></mjml>`;
+  const change = vi.fn();
+  function mount() {
+    const ref = createRef<MjmlVisualEditorHandle>();
+    state.html = withText('Stored');
+    const view = render(<MjmlVisualEditor ref={ref} initialValue="<mj-section />" language="en" onChange={change} />);
+    const { current: handle } = ref;
+    if (!handle) throw new Error('No handle');
+    return { ...view, handle };
+  }
+
+  it('commits the text being typed, waits for it and reports it at once', async () => {
+    const { handle } = mount();
+    act(() => state.ready?.());
+    let commit = () => undefined as void;
+    const disableEditing = () => new Promise<void>((resolve) => (commit = resolve));
+    state.editing = { view: { disableEditing } };
+    const flushed = handle.flush();
+    // GrapesJS takes several ticks to bring the text into its model.
+    for (let tick = 0; tick < 10; tick += 1) await Promise.resolve();
+    expect(change).not.toHaveBeenCalled();
+    state.html = withText('Typed');
+    commit();
+    await flushed;
+    expect(change).toHaveBeenCalledOnce();
+    expect(change.mock.calls[0][0]).toContain('Typed');
+  });
+
+  it('relies on a method GrapesJS really has', async () => {
+    const { default: grapesjs } = await vi.importActual<typeof import('grapesjs')>('grapesjs');
+    const editor = grapesjs.init({ headless: true });
+    expect(editor.Components.getType('text')?.view.prototype.disableEditing).toBeTypeOf('function');
+    editor.destroy();
+  });
+
+  it('takes over a value still being typed in a field of the side panels', async () => {
+    const { handle, container } = mount();
+    act(() => state.ready?.());
+    const field = document.createElement('input');
+    field.addEventListener('blur', () => (state.html = withText('Panel')));
+    container.querySelector('[data-cy="mjml-visual-editor"]')?.append(field);
+    field.focus();
+    await handle.flush();
+    expect(change.mock.calls[0][0]).toContain('Panel');
+  });
+
+  it('reports a change GrapesJS has not announced yet, and one the debounce holds back only once', async () => {
+    const { handle } = mount();
+    act(() => state.ready?.());
+    state.html = withText('Moved');
+    await handle.flush();
+    expect(change).toHaveBeenCalledOnce();
+
+    act(() => state.update?.());
+    await handle.flush();
+    vi.advanceTimersByTime(300);
+    expect(change).toHaveBeenCalledTimes(2);
+  });
+
+  it('reports nothing for an untouched canvas, before it is ready and after it is gone', async () => {
+    const { handle, unmount } = mount();
+    await handle.flush();
+    act(() => state.ready?.());
+    await handle.flush();
+    unmount();
+    state.html = withText('Late');
+    await handle.flush();
+    expect(change).not.toHaveBeenCalled();
+  });
 });
 it('strips scripts from preview and warns when a full-document head will be dropped', () => {
   render(

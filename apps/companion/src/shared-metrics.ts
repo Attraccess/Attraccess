@@ -1,4 +1,5 @@
 import { createMetricsAdapter, SystemMetricsAdapter } from './metrics';
+import { state } from './state';
 
 export const sharedMetricsAdapter: SystemMetricsAdapter = createMetricsAdapter();
 
@@ -12,7 +13,7 @@ export async function acquireMetrics(): Promise<void> {
   // all acquirers await the same promise so all see a start() failure and
   // invoke their own catch→releaseMetrics(); acquireMetrics itself does not
   // touch refs on failure (callers own the undo via releaseMetrics)
-  if (!starting) starting = sharedMetricsAdapter.start();
+  if (!starting) starting = sharedMetricsAdapter.start(state.settings.foregroundApp);
   await starting;
 }
 

@@ -1,6 +1,7 @@
 import { ConflictException } from '@nestjs/common';
 import type { UsageLifecycleAttempt } from '@attraccess/application-models';
 import type { TransactionScope } from '../../../database/unit-of-work';
+import { licenseStub } from '../../../license/license-stub.test-fixture';
 import { FormImageUnavailableError, MissingBillingTransactionError } from '../usage-session-store.port';
 import { UsageLifecycle } from './usage-lifecycle';
 
@@ -14,9 +15,11 @@ describe('UsageLifecycle.applyLifecycleDrafts', () => {
       {} as never,
       undefined,
       {} as never,
+      {} as never,
+      licenseStub().service,
     );
   const scope = {} as TransactionScope;
-  const attempt = { id: 'attempt-1' } as UsageLifecycleAttempt;
+  const attempt = { id: 'attempt-1', billingItems: [] } as unknown as UsageLifecycleAttempt;
 
   it.each([
     ['an image of the answer is no longer available', new FormImageUnavailableError()],

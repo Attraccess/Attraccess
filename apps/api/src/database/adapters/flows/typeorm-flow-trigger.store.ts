@@ -14,6 +14,7 @@ import {
   DEFAULT_OUTPUT_HANDLE,
   type FlowButton,
   type FlowTriggerStore,
+  type HeartbeatNode,
   type InactivityTarget,
   type LinkReceiver,
   type LinkReceiverSearch,
@@ -284,6 +285,14 @@ export class TypeOrmFlowTriggerStore implements FlowTriggerStore {
       }
     }
     return pairs;
+  }
+
+  async findHeartbeatNodes(): Promise<HeartbeatNode[]> {
+    const nodes = await this.nodes.find({
+      where: { type: ResourceFlowNodeType.OUTPUT_RESOURCE_HEALTH_HEARTBEAT, flow: { enabled: true } },
+      relations: { flow: true },
+    });
+    return nodes.map((node) => ({ node: toNodeRecord(node), paused: isPaused(node.flow.editLeaseUntil) }));
   }
 
   async findResource(resourceId: number, context?: TransactionContext): Promise<FlowResourceRecord | null> {

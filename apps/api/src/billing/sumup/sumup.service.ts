@@ -1,9 +1,11 @@
+import { LicenseService } from '../../license/license.service';
+import { isBillingLicensed } from '../billing-license';
 import { billingTransactionAuditEvent } from '../../audit/policies/billing';
 import { BillingTransactionRecord, BillingTransactionStatus } from '@attraccess/application-models';
 
 import { BadRequestException, Injectable, Logger, Inject } from '@nestjs/common';
 
-import { SumUp } from '@sumup/sdk';
+import { NotFoundError, SumUp } from '@sumup/sdk';
 
 import { AUDIT_RECORDER, AuditRecorder } from '../../audit/recorder/audit-event';
 
@@ -14,6 +16,8 @@ import { CronTimer } from '../../metrics/instrumentation/cron/cron.helper';
 import { ExternalCallTimer } from '../../metrics/instrumentation/external/external.helper';
 
 import { SettingsService } from '../../settings/settings.service';
+
+import { within } from '../../devices/model/deadline';
 
 import { BillingService } from '../charges/billing.service';
 
@@ -30,6 +34,7 @@ import { assertBillingAmount } from '../billing-amount';
 import { bestEffortPush } from '../live-notifications/best-effort-push';
 import { BILLING_LEDGER_STORE, BillingLedgerStore } from '../ports/billing-ledger.port';
 import { SUMUP_CREDENTIAL_STORE, SumUpCredentialStore } from '../ports/sumup-credentials.port';
+import { PendingTopUpSchedule } from './pending-top-up-schedule';
 
 type DeepPartial<T> = { [K in keyof T]?: T[K] extends object ? DeepPartial<T[K]> : T[K] };
 
@@ -41,6 +46,11 @@ const LINKED_READERS_RETRY_MS = 15_000;
 const SUMUP_READ_TIMEOUT_MS = 8_000;
 /** The balance page of a reader waits for this one, and the reader gives up after ten seconds. */
 const LINKED_READERS_TIMEOUT_MS = 3_000;
+/** From this age on, a top-up SumUp does not know is taken as abandoned. */
+const TOP_UP_EXPIRY_MS = 24 * 60 * 60_000;
+
+/** The id SumUp gave the payment of a stored top-up, if there is one. */
+const sumupIdOf = ({ externalReference }: BillingTransactionRecord) => externalReference?.split(':')[1];
 
 @Injectable()
 export class SumUpService {
@@ -56,6 +66,7 @@ export class SumUpService {
     protected readonly cronTimer: CronTimer,
     protected readonly externalCallTimer: ExternalCallTimer,
     @Inject(AUDIT_RECORDER) protected readonly auditService: AuditRecorder,
+    protected readonly licenseService: LicenseService,
   ) {}
 
   protected readonly logger = new Logger(SumUpService.name);
@@ -208,20 +219,24 @@ export class SumUpService {
     await this.settleTopUp(transaction, sumupTransactionId);
   }
 
-  /** Asks SumUp how the payment of a stored top-up stands and stores a new status. */
+  /** Asks SumUp how the payment of a stored top-up stands and stores a new status, unless it is already credited. */
   private async settleTopUp(
     transaction: Pick<BillingTransactionRecord, 'id' | 'status'>,
     sumupTransactionId: string,
   ): Promise<void> {
     const sumup = await this.getSumUp();
     const merchantCode = await this.getMerchantCode();
-    const sumUpTransactionData = await this.externalCallTimer.time('sumup', 'transactions', () =>
-      sumup.transactions.get(
+    const sumUpTransactionData = await this.externalCallTimer.time('sumup', 'transactions', async () => {
+      const lookup = sumup.transactions.get(
         merchantCode,
         { client_transaction_id: sumupTransactionId },
         { timeout: SUMUP_READ_TIMEOUT_MS },
-      ),
-    );
+      );
+      // The SDK's own limit ends with the response headers: a body that stalls would hold up the whole poll.
+      const answer = await within(SUMUP_READ_TIMEOUT_MS, lookup);
+      if (!answer) throw new Error('SumUp lookup timeout');
+      return answer;
+    });
 
     const previousStatus = transaction.status;
     let nextStatus: BillingTransactionStatus;
@@ -247,26 +262,41 @@ export class SumUpService {
     }
 
     if (nextStatus === previousStatus) return;
+    // A credited top-up is final. Money paid back at SumUp is taken off the balance by a refund in Attraccess only.
+    if (previousStatus === BillingTransactionStatus.Completed) {
+      this.logger.warn(
+        `Ignored SumUp status ${sumUpTransactionData.status} for top-up ${transaction.id}: the top-up is already credited`,
+      );
+      return;
+    }
 
     this.logger.debug(
       `updateTransactionStatusBySumupServer: Updating transaction status of ${sumupTransactionId} to ${nextStatus}`,
     );
-    await this.moveTopUp(transaction.id, previousStatus, nextStatus);
+    const moved = await this.moveTopUp(transaction.id, previousStatus, nextStatus);
+    if (!moved) {
+      if (nextStatus !== BillingTransactionStatus.Completed) return;
+      const current = await this.ledgerStore.findTransactionRecord(transaction.id);
+      if (current?.status !== BillingTransactionStatus.Failed) return;
+      // The poll gave the top-up up while SumUp was asked here. Asked again, as it may also have been paid back since.
+      this.logger.warn(`Top-up ${transaction.id} is paid but was just marked failed: asking SumUp again`);
+      await this.settleTopUp(current, sumupTransactionId);
+      return;
+    }
 
     this.logger.debug(
       `updateTransactionStatusBySumupServer: Transaction status updated of ${sumupTransactionId} to ${nextStatus}`,
     );
   }
 
-  /** Stores and publishes a new status; the webhook or poll that comes second finds it changed and does nothing. */
+  /**
+   * Stores and publishes a new status; the webhook or poll that comes second finds it changed and does nothing.
+   * Returns whether this call changed it.
+   */
   private async moveTopUp(transactionId: number, from: BillingTransactionStatus, to: BillingTransactionStatus) {
     const updated = await this.ledgerStore.updateTransactionStatus(transactionId, from, to);
-    if (!updated) return;
-    bestEffortPush(
-      this.liveNotificationsService.notifyTransactionUpdate(updated),
-      this.logger,
-      `transaction ${updated.id}`,
-    );
+    if (!updated) return false;
+    // First: the status is stored, so nothing after it may keep the audit entry from being written.
     void this.auditService.record(
       billingTransactionAuditEvent({
         transactionId: updated.id,
@@ -277,6 +307,15 @@ export class SumUpService {
         source: 'sumup-topup',
       }),
     );
+    bestEffortPush(this.publishTopUp(updated), this.logger, `transaction ${updated.id}`);
+    return true;
+  }
+
+  /** A top-up begun before billing went missing is still settled, but nobody is told about it. */
+  private async publishTopUp(updated: BillingTransactionRecord): Promise<void> {
+    if (await isBillingLicensed(this.licenseService)) {
+      await this.liveNotificationsService.notifyTransactionUpdate(updated);
+    }
   }
 
   /**
@@ -286,43 +325,69 @@ export class SumUpService {
   async checkTopUp(transactionId: number): Promise<BillingTransactionStatus | null> {
     const transaction = await this.ledgerStore.findTransactionRecord(transactionId);
     if (!transaction) return null;
-    const reference = transaction.externalReference?.split(':')[1];
+    const reference = sumupIdOf(transaction);
     if (transaction.status !== BillingTransactionStatus.Pending || !reference) return transaction.status;
     await this.settleTopUp(transaction, reference);
     return (await this.ledgerStore.findTransactionRecord(transactionId))?.status ?? null;
   }
 
+  private pollRunning = false;
+  private readonly pollSchedule = new PendingTopUpSchedule();
+
   @Cron(CronExpression.EVERY_30_SECONDS)
   async processPendingTransactions(): Promise<void> {
-    await this.cronTimer.time('sumup_poll', async () => {
-      this.logger.debug('processPendingTransactions: starting');
+    if (this.pollRunning) return;
+    this.pollRunning = true;
+    try {
+      await this.cronTimer.time('sumup_poll', async () => {
+        this.logger.debug('processPendingTransactions: starting');
 
-      const transactions = await this.ledgerStore.listPendingTransactions();
+        const pending = await this.ledgerStore.listPendingTransactionsByReferencePrefix(SUMUP_TOPUP_TRANSACTION_PREFIX);
+        const due = [
+          // Need no answer from SumUp, so they do not wait for their turn.
+          ...pending.filter((topUp) => !sumupIdOf(topUp)),
+          ...this.pollSchedule.due(pending.filter(sumupIdOf)),
+        ];
 
-      this.logger.debug(`processPendingTransactions: found ${transactions.length} pending transactions`);
+        this.logger.debug(`processPendingTransactions: checking ${due.length} of ${pending.length} pending top-ups`);
 
-      const consideredTransactions = transactions.filter((transaction) =>
-        transaction.externalReference?.startsWith(SUMUP_TOPUP_TRANSACTION_PREFIX),
-      );
-
-      for (const transaction of consideredTransactions) {
-        const transactionId = transaction.externalReference.split(':')[1];
-        if (!transactionId) {
-          this.logger.error(`Stored sumup transaction ID is invalid, ${transaction.externalReference}`);
-          await this.moveTopUp(transaction.id, BillingTransactionStatus.Pending, BillingTransactionStatus.Failed);
-          continue;
+        for (const transaction of due) {
+          this.pollSchedule.attempted(transaction.id);
+          try {
+            await this.pollTopUp(transaction);
+          } catch (error) {
+            // One top-up that cannot be checked must not stop the others.
+            this.logger.warn(`Could not check top-up ${transaction.id}: ${(error as Error).message}`);
+          }
         }
 
-        try {
-          await this.settleTopUp(transaction, transactionId);
-        } catch (error) {
-          // SumUp does not know a payment nobody began at the terminal. The others must still be settled.
-          this.logger.warn(`Could not check top-up ${transaction.id}: ${(error as Error).message}`);
-        }
+        this.logger.debug('processPendingTransactions: finished');
+      });
+    } finally {
+      this.pollRunning = false;
+    }
+  }
+
+  /** Settles one pending top-up, and gives it up when it is old and SumUp says it does not know it. */
+  private async pollTopUp(transaction: BillingTransactionRecord): Promise<void> {
+    const sumupTransactionId = sumupIdOf(transaction);
+    if (!sumupTransactionId) {
+      this.logger.error(`Stored sumup transaction ID is invalid, ${transaction.externalReference}`);
+      await this.moveTopUp(transaction.id, BillingTransactionStatus.Pending, BillingTransactionStatus.Failed);
+      return;
+    }
+
+    try {
+      await this.settleTopUp(transaction, sumupTransactionId);
+    } catch (error) {
+      const age = Date.now() - transaction.createdAt.getTime();
+      // Only SumUp's clear "not found": after any other error the member may well have paid.
+      if (!(error instanceof NotFoundError) || age <= TOP_UP_EXPIRY_MS) throw error;
+      if (await this.moveTopUp(transaction.id, BillingTransactionStatus.Pending, BillingTransactionStatus.Failed)) {
+        const hours = Math.floor(age / 3_600_000);
+        this.logger.log(`Top-up ${transaction.id} marked failed: SumUp does not know it after ${hours} hours`);
       }
-
-      this.logger.debug('processPendingTransactions: finished');
-    });
+    }
   }
 
   async topUpWithReader(userId: number, readerId: string, amount: number): Promise<BillingTransactionRecord> {

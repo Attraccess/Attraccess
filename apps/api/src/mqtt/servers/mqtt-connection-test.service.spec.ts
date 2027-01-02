@@ -11,6 +11,8 @@ import {
   savedPasswordApplies,
 } from './mqtt-connection-test.service';
 import { BROKER_CLOSED_MESSAGE } from './mqtt-connection-test.network';
+import { ClusterService } from '../../cluster/cluster.service';
+import { MqttClientIds } from '../mqtt-client-ids';
 import { MqttServerService } from './mqtt-server.service';
 import {
   closedPort,
@@ -56,7 +58,10 @@ describe('MqttConnectionTestService', () => {
       { record: jest.fn() } as never,
       new MqttServerUpdateChecks(),
     );
-    service = new MqttConnectionTestService(servers);
+    service = new MqttConnectionTestService(
+      servers,
+      new MqttClientIds(new ClusterService(null, { instanceName: 'api-1' })),
+    );
     brokers = [];
   });
 
@@ -248,9 +253,16 @@ describe('MqttConnectionTestService', () => {
     const { port, seen } = await broker();
     await service.test({ host: '127.0.0.1', port, clientId: 'attraccess-live' });
     await service.test({ host: '127.0.0.1', port });
+    await service.test({
+      host: '127.0.0.1',
+      port,
+      clientId: 'workshop',
+      clientIdMode: 'with_server_name',
+    });
 
     expect(seen[0].clientId).toMatch(/^attraccess-live-test-[0-9a-f]{8}$/);
-    expect(seen[1].clientId).toMatch(/^attraccess-test-[0-9a-f]{8}$/);
+    expect(seen[1].clientId).toMatch(/^attraccess-[0-9a-f]{12}-test-[0-9a-f]{8}$/);
+    expect(seen[2].clientId).toMatch(/^workshop-api-1-test-[0-9a-f]{8}$/);
   });
 
   it('writes nothing', async () => {

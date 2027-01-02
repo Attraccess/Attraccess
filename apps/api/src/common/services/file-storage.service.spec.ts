@@ -232,6 +232,27 @@ describe('FileStorageService', () => {
     });
   });
 
+  describe('saveThumbnail', () => {
+    const picture = (width: number, height: number) =>
+      sharp({ create: { width, height, channels: 3, background: '#ffffff' } })
+        .png()
+        .toBuffer();
+
+    it('takes a 24 megapixel phone photo and stores it small', async () => {
+      await service.saveThumbnail(await picture(6000, 4000), 'thumbnails', 256);
+
+      const [, stored] = jest.mocked(fs.writeFile).mock.calls[0];
+      expect(await sharp(stored as Buffer).metadata()).toMatchObject({ format: 'webp', width: 256, height: 171 });
+    });
+
+    it('refuses a picture of more than 50 megapixels', async () => {
+      await expect(service.saveThumbnail(await picture(8001, 6250), 'thumbnails', 256)).rejects.toThrow(
+        FileUploadValidationError,
+      );
+      expect(fs.writeFile).not.toHaveBeenCalled();
+    });
+  });
+
   describe('deleteFile', () => {
     it('should delete an existing file', async () => {
       const subDirectory = 'resources/123';
@@ -256,6 +277,24 @@ describe('FileStorageService', () => {
       (fs.unlink as jest.Mock).mockRejectedValueOnce(error);
 
       await expect(service.deleteFile('resources/123', 'image.jpg')).rejects.toThrow('Some other error');
+    });
+  });
+
+  describe('exists', () => {
+    const answered = (error: Error | undefined) => {
+      const access = fs.access as jest.Mock;
+      if (error) access.mockRejectedValueOnce(error);
+      else access.mockResolvedValueOnce(undefined);
+      return service.exists('resources/123', 'image.jpg');
+    };
+
+    it('tells whether the file is there', async () => {
+      expect(await answered(undefined)).toBe(true);
+      expect(await answered(Object.assign(new Error('gone'), { code: 'ENOENT' }))).toBe(false);
+    });
+
+    it('does not call a file lost when the storage cannot be read', async () => {
+      await expect(answered(Object.assign(new Error('refused'), { code: 'EACCES' }))).rejects.toThrow('refused');
     });
   });
 

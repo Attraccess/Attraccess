@@ -8,7 +8,7 @@ import {
 import { ShellyController } from './controller';
 import { ShellyMqttService, ZIGBEE_MODE_MESSAGE } from './mqtt/service';
 import type { DeviceMqttState } from '../communication/mqtt-api.service';
-import type { MqttConfigBody } from './mqtt/validation';
+import type { ShellyMqttConfigDto, ShellyMqttCredentialsDto } from './dto';
 
 const GEN2_STATE: DeviceMqttState = {
   enabled: true,
@@ -87,7 +87,10 @@ function setup({ generation = 2, state = GEN2_STATE }: { generation?: number; st
   return { controller, registry, mqttApi, provisioning, logger, device };
 }
 
-const manual = (overrides: Partial<MqttConfigBody> = {}, credentials = {}): MqttConfigBody => ({
+const manual = (
+  overrides: Partial<ShellyMqttConfigDto> = {},
+  credentials: Partial<ShellyMqttCredentialsDto> = {},
+): ShellyMqttConfigDto => ({
   enabled: true,
   host: 'broker.lan',
   port: 1883,
@@ -96,7 +99,7 @@ const manual = (overrides: Partial<MqttConfigBody> = {}, credentials = {}): Mqtt
   ...overrides,
 });
 
-const provision = (overrides: Partial<MqttConfigBody> = {}): MqttConfigBody => ({
+const provision = (overrides: Partial<ShellyMqttConfigDto> = {}): ShellyMqttConfigDto => ({
   enabled: true,
   host: '192.168.1.5',
   port: 1883,
@@ -162,21 +165,17 @@ describe('ShellyController MQTT configuration (ATT-499)', () => {
   });
 
   describe('PUT validation', () => {
-    it.each<[string, MqttConfigBody, RegExp]>([
-      ['missing enabled', { ...manual(), enabled: undefined }, /enabled/],
+    it.each<[string, ShellyMqttConfigDto, RegExp]>([
       ['empty host', manual({ host: ' ' }), /host is required/],
       ['scheme in host', manual({ host: 'mqtt://broker' }), /scheme/],
       ['spaces in host', manual({ host: 'my broker' }), /spaces/],
       ['port in host', manual({ host: 'broker:1883' }), /port field/],
       ['port 0', manual({ port: 0 }), /port/],
       ['port 65536', manual({ port: 65536 }), /port/],
-      ['unknown tls', manual({ tls: 'maybe' as never }), /tls/],
-      ['no credentials mode', { ...manual(), credentials: undefined }, /credentials.mode/],
       ['no username', manual({}, { username: ' ' }), /username is required/],
       ['changed username without password', manual({}, { username: 'other' }), /password is required when/],
       ['too long password', manual({}, { password: 'x'.repeat(257) }), /at most 256/],
       ['wildcard client id', manual({ clientId: 'a/#' }), /clientId/],
-      ['bad server id', provision({ credentials: { mode: 'provision', mqttServerId: 0 } }), /mqttServerId/],
     ])('rejects %s with 400', async (_name, body, message) => {
       const { controller, mqttApi } = setup();
       await expect(controller.configureMqtt(4, body)).rejects.toThrow(BadRequestException);

@@ -191,6 +191,7 @@ Webdienste erwarten oft JSON. Die Hilfe `json` schreibt einen Wert mit den richt
 { "machine": {{json resource.name}}, "value": {{json device.value}} }
 ```
 
+- Ein Wert, den es nicht gibt, wird zu `null`; das JSON bleibt also gültig.
 - Lassen Sie zwischen `}}` und einer schließenden `}` ein Leerzeichen, wie oben.
 - `{{value}}` ersetzt Zeichen wie `&` und `"` für Webseiten. `{{{value}}}` schreibt sie unverändert.
 - **Payload setzen** schreibt immer Texte: Aus `{{device.value}}` wird `"42"`. Brauchen Sie eine echte Zahl, nehmen Sie **Variablen setzen** und **Variablen lesen**.

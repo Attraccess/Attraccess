@@ -13,6 +13,7 @@
         "{projectRoot}/**/*",
         "!{projectRoot}/**/*.spec.ts",
         "!{projectRoot}/tsconfig.spec.json",
+        "generatedClients",
         {
           "externalDependencies": ["typescript", "@typescript/native"]
         }
@@ -33,7 +34,7 @@
       "cache": true,
       "inputs": [
         "{projectRoot}/**/*",
-        "{workspaceRoot}/dist/apps/api-swagger/swagger.json",
+        { "dependentTasksOutputFiles": "dist/apps/api-swagger/swagger.json" },
         "{projectRoot}/tools/swagger-generate.ts"
       ],
       "outputs": ["{projectRoot}/src/generated"],

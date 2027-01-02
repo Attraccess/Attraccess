@@ -4,6 +4,9 @@
 
 An Attractap is a small card reader next to a machine or door. People hold up their card, and Attraccess decides whether the machine starts or the door opens.
 
+> [!NOTE]
+> Readers need the **attractap** module in your license. While it is missing or [switched off](settings/overview.md#modules), readers are disconnected. Their pairing and the cards are kept.
+
 ```mermaid
 flowchart LR
   accTitle: From the card to the machine
@@ -33,11 +36,11 @@ More about the models: [Hardware](attractap/hardware.md).
 3. [Choose its machines and doors](attractap/setup.md#step-3-assign-resources-to-the-reader).
 4. Show your members how to [register their card](attractap/rfid-cards.md) and [use the reader](attractap/using-the-reader.md).
 
-You find your readers in Attraccess under **Devices** > **Attractap Readers**:
+You find your readers in Attraccess under **Devices** > **Attractap (RFID terminal)**:
 
 ![The list of readers with name, model, firmware version and last connection](../../_media/app/en/attractap-readers.webp)
 
-Readers are part of the Attractap license module. Without it, the pages for readers and cards say so instead.
+Readers are part of the Attractap license module. Without it, the pages for readers and cards say so instead. If the module is switched off, only people who may change the settings see that; for everyone else these pages do not exist (**Page not found**).
 
 ## More about readers
 

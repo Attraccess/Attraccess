@@ -2,8 +2,10 @@ import { Entity, PrimaryGeneratedColumn, CreateDateColumn, UpdateDateColumn, Col
 import { ApiProperty } from '@nestjs/swagger';
 
 // One introduction conversation per resource and asker; direct conversations leave both NULL, which never collide.
+// The same goes for the conversations in which somebody asks a machine's managers for help.
 @Entity()
 @Index('IDX_conversation_introduction', ['introductionResourceId', 'introductionRequesterId'], { unique: true })
+@Index('IDX_conversation_machine_help', ['machineHelpResourceId', 'machineHelpRequesterId'], { unique: true })
 export class Conversation {
   @PrimaryGeneratedColumn()
   @ApiProperty({ description: 'The unique identifier of the conversation', example: 1 })
@@ -24,6 +26,22 @@ export class Conversation {
     nullable: true,
   })
   introductionRequesterId!: number | null;
+
+  @Column({ type: 'integer', nullable: true })
+  @ApiProperty({
+    description: 'For a group conversation with the managers of a machine, that machine; null otherwise',
+    example: 1,
+    nullable: true,
+  })
+  machineHelpResourceId!: number | null;
+
+  @Column({ type: 'integer', nullable: true })
+  @ApiProperty({
+    description: 'For a group conversation with the managers of a machine, the user who asked for help; null otherwise',
+    example: 1,
+    nullable: true,
+  })
+  machineHelpRequesterId!: number | null;
 
   @CreateDateColumn({ type: 'timestamptz' })
   @ApiProperty({

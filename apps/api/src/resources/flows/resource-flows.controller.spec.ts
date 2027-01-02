@@ -190,18 +190,4 @@ describe('resource flow routes', () => {
       resourceName: 'Resource 7',
     });
   });
-
-  it.each([
-    ['get', '/resources/7/flow'],
-    ['put', '/resources/7/flow'],
-    ['get', '/resources/7/flow/logs'],
-    ['get', '/resources/7/flow/logs/recording'],
-    ['post', '/resources/7/flow/logs/recording/keep-alive'],
-    ['get', '/resources/7/flow/logs/live'],
-    ['get', '/resources/7/flows/1/logs'],
-    ['get', '/resources/7/flows/1/logs/live'],
-  ] as const)('no longer has %s %s', async (method, path) => {
-    permissions.add('resources.update');
-    await send(method, path).expect(404);
-  });
 });

@@ -17,6 +17,11 @@
     ],
     "sharedGlobals": ["{workspaceRoot}/tools/vite/**/*", "{workspaceRoot}/tsconfig.base.json"],
     "testing": ["default", "{workspaceRoot}/jest.preset.js"],
+    "generatedClients": [
+      { "dependentTasksOutputFiles": "libs/react-query-client/src/lib/**/*", "transitive": true },
+      { "dependentTasksOutputFiles": "libs/api-client/src/generated/**/*", "transitive": true },
+      { "dependentTasksOutputFiles": "libs/companion-ws-client/src/lib/**/*", "transitive": true }
+    ],
     "swagger": ["default", "{projectRoot}/webpack.config.swagger.js"],
     "typeorm": ["default", "{projectRoot}/src/database/**/*"]
   },
@@ -141,8 +146,9 @@
       "cache": true,
       "dependsOn": ["generate", "^generate"],
       "inputs": [
-        "production",
+        "default",
         "^production",
+        "generatedClients",
         {
           "externalDependencies": ["typescript", "@typescript/native"]
         }

@@ -42,12 +42,17 @@ export interface ConversationParticipation {
   lastReadAt: Date | null;
   lastNotifiedAt: Date | null;
   conversationUpdatedAt: Date;
-  /** Set for introduction group conversations only; a 1:1 conversation has null in both. */
+  /** Set for introduction group conversations only; other conversations have null in both. */
   introductionResourceId: number | null;
   introductionRequesterId: number | null;
+  /** Set for group conversations with a machine's managers only. */
+  machineHelpResourceId: number | null;
+  machineHelpRequesterId: number | null;
 }
 
 export enum ConversationKind {
   DIRECT = 'direct',
   INTRODUCTION = 'introduction',
+  /** Somebody asks everyone who manages a machine for help. */
+  MACHINE_HELP = 'machine-help',
 }

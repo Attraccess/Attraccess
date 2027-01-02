@@ -375,12 +375,6 @@ describe('PreStartService', () => {
       expect(await query(10)).toBeNull();
     });
 
-    it('writes the reason in the requested language', async () => {
-      await p.book(11, 1, '2026-06-01T12:00:00', '2026-06-01T14:00:00');
-      h.setNow('2026-06-01T12:30:00Z');
-      expect((await query(10, { language: 'de' }))?.reason.body).toBe('Von einer anderen Person bis 16:00 reserviert.');
-    });
-
     it('is empty for the holder, for managers, before the start and after the end', async () => {
       await p.book(11, 1, '2026-06-01T12:00:00', '2026-06-01T14:00:00');
       expect(await query(10)).toBeNull();

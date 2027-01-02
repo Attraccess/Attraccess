@@ -66,10 +66,6 @@ describe('WebSocketEventService', () => {
     service = module.get(WebSocketEventService);
   });
 
-  it('should be defined', () => {
-    expect(service).toBeDefined();
-  });
-
   describe('onReaderUpdated', () => {
     it('calls sendResourceList with the reader id', async () => {
       const event = { reader: { id: 42 } } as ReaderUpdatedEvent;

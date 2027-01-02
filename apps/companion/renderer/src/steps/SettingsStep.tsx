@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Button, FieldError, Heading, Input, Label, Switch, TextField } from '@heroui/react';
 import type { CompanionSettings } from '../types';
+import { t } from '../translate';
 
 interface Props {
   settings: CompanionSettings;
@@ -17,7 +18,7 @@ export function SettingsStep({ settings, onSave, onBack }: Props) {
   function handleSave() {
     const val = parseInt(idleTimeout, 10);
     if (isNaN(val) || val < 0) {
-      setError('Enter a number ≥ 0 (0 = disabled).');
+      setError(t('settings.idleTimeoutError'));
       return;
     }
     setError('');
@@ -27,11 +28,11 @@ export function SettingsStep({ settings, onSave, onBack }: Props) {
   return (
     <>
       <div>
-        <Heading>Settings</Heading>
-        <p className="text-sm leading-5 text-muted">Configure companion app behaviour.</p>
+        <Heading>{t('settings.title')}</Heading>
+        <p className="text-sm leading-5 text-muted">{t('settings.description')}</p>
       </div>
       <TextField value={idleTimeout} onChange={setIdleTimeout} type="number" isInvalid={!!error} fullWidth>
-        <Label>Idle timeout (minutes, 0 = disabled)</Label>
+        <Label>{t('settings.idleTimeout')}</Label>
         <Input placeholder="15" />
         <FieldError>{error}</FieldError>
       </TextField>
@@ -40,7 +41,7 @@ export function SettingsStep({ settings, onSave, onBack }: Props) {
           <Switch.Control>
             <Switch.Thumb />
           </Switch.Control>
-          Report foreground app to flow triggers
+          {t('settings.foregroundApp')}
         </Switch.Content>
       </Switch>
       <Switch isSelected={usbDevices} onChange={setUsbDevices}>
@@ -48,14 +49,14 @@ export function SettingsStep({ settings, onSave, onBack }: Props) {
           <Switch.Control>
             <Switch.Thumb />
           </Switch.Control>
-          Report USB device connect/disconnect to flow triggers
+          {t('settings.usbDevices')}
         </Switch.Content>
       </Switch>
       <Button variant="primary" fullWidth onPress={handleSave}>
-        Save
+        {t('settings.save')}
       </Button>
       <Button variant="secondary" fullWidth onPress={onBack}>
-        Back
+        {t('settings.back')}
       </Button>
     </>
   );

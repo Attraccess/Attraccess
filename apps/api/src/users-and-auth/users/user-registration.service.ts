@@ -6,7 +6,11 @@ import type { TransactionContext } from '../../database/transaction-context';
 
 import { EmailService } from '../../email/email.service';
 
-import { AuthService } from '../auth/auth.service';
+import {
+  AuthService,
+  UserEmailInvalidVerificationTokenException,
+  UserEmailVerificationTokenExpiredException,
+} from '../auth/auth.service';
 
 import { PasswordPolicyViolationException } from '../password-policy/password-policy.errors';
 
@@ -81,7 +85,7 @@ export class UserRegistrationService {
   }
 
   public async verifyEmail(email: string, token: string): Promise<void> {
-    this.logger.debug(`Verifying email for: ${email} with token: ${token.substring(0, 5)}...`);
+    this.logger.debug(`Verifying email for: ${email}`);
     await this.authService.verifyEmail(email, token);
     this.mailLimits.forget('verification', email);
     this.logger.debug(`Email verified successfully for: ${email}`);
@@ -90,7 +94,7 @@ export class UserRegistrationService {
   /** Answers everyone the same, like {@link UserPasswordService.requestPasswordReset}. */
   public async resendVerificationEmail(email: string): Promise<void> {
     await assertMailConfigured(this.emailService);
-    this.mailRequests.start('Resend verification request', email, () => this.sendVerificationAgain(email));
+    void this.mailRequests.start('Resend verification request', email, () => this.sendVerificationAgain(email));
   }
 
   private async sendVerificationAgain(email: string): Promise<void> {
@@ -116,21 +120,47 @@ export class UserRegistrationService {
     }
   }
 
+  /** The account an invitation link belongs to. Changes nothing and leaves the link usable. */
+  public async checkInvitation(email: string, token: string): Promise<UserRecord> {
+    try {
+      return await this.inviteeOf(email, token);
+    } catch (error) {
+      // One answer for every link that does not work.
+      if (error instanceof UserEmailVerificationTokenExpiredException) {
+        throw new UserEmailInvalidVerificationTokenException();
+      }
+      throw error;
+    }
+  }
+
+  private async inviteeOf(email: string, token: string): Promise<UserRecord> {
+    const invitee = await this.authService.checkEmailVerificationToken(email, token);
+    // A password set through "Forgot password?" meanwhile must not be replaced from here, and adding a second one fails.
+    if (await this.authService.hasLocalPassword(invitee.id)) {
+      throw new UserEmailInvalidVerificationTokenException();
+    }
+    return invitee;
+  }
+
   public async acceptInvitation(body: AcceptInvitationDto): Promise<UserRecord> {
-    this.logger.debug(`Accepting invitation for: ${body.email} with token: ${body.token.substring(0, 5)}...`);
+    this.logger.debug(`Accepting invitation for: ${body.email}`);
 
-    await this.authService.verifyEmail(body.email, body.token);
-
-    const user = await this.usersService.findOne({ email: body.email });
+    // Token first: the policy answer must only reach the holder of a valid link. Nothing is written until the password
+    // passes, so a refused one leaves the link usable.
+    const invitee = await this.inviteeOf(body.email, body.token);
 
     const policyResult = await this.passwordPolicyService.validate(
       body.password,
-      { username: user.username, email: user.email },
-      { role: await this.passwordPolicyService.resolveRole(user) },
+      { username: invitee.username, email: invitee.email },
+      { role: await this.passwordPolicyService.resolveRole(invitee) },
     );
     if (!policyResult.ok) {
       throw new PasswordPolicyViolationException(policyResult.errors);
     }
+
+    // Refused when the token was consumed or replaced while the password was checked.
+    await this.authService.consumeEmailVerificationToken(invitee);
+    const user = await this.usersService.findOne({ id: invitee.id });
 
     await this.authService.addAuthenticationDetails(user.id, {
       type: AuthenticationType.LOCAL_PASSWORD,
@@ -213,20 +243,9 @@ export class UserRegistrationService {
         `Error sending verification email for user ID: ${user.id}`,
         stackWithoutAddress(error, user.email),
       );
-      try {
-        if (existingAdmin) {
-          await this.usersService.rollbackFirstTimeSetupAdminReplacement(user.id, existingAdmin);
-        } else {
-          await this.usersService.rollbackFailedRegistration(user.id);
-        }
-      } catch (rollbackError) {
-        this.logger.error(
-          `Error rolling back failed registration for user ID: ${user.id}`,
-          rollbackError instanceof Error ? rollbackError.stack : String(rollbackError),
-        );
-        throw rollbackError;
-      }
-      throw mapEmailSendError(error);
+      if (await this.takeBackRegistration(user, existingAdmin)) throw mapEmailSendError(error);
+      // The mail arrived although the mail server reported a failure, and the account is in use.
+      this.logger.warn(`Keeping user ID: ${user.id}, which is in use`);
     }
 
     if (existingAdmin) {
@@ -234,22 +253,32 @@ export class UserRegistrationService {
       try {
         await this.usersService.deleteOne(existingAdmin.id);
       } catch (error) {
-        try {
-          await this.usersService.rollbackFirstTimeSetupAdminReplacement(user.id, existingAdmin);
-        } catch (rollbackError) {
-          this.logger.error(
-            `Error rolling back failed first-time-setup replacement for user ID: ${user.id}`,
-            rollbackError instanceof Error ? rollbackError.stack : String(rollbackError),
-          );
-          throw rollbackError;
-        }
-        throw error;
+        if (await this.takeBackRegistration(user, existingAdmin)) throw error;
+        this.logger.error(
+          `Keeping user ID: ${user.id}, which is in use, although user ID: ${existingAdmin.id} could not be deleted`,
+          error instanceof Error ? error.stack : String(error),
+        );
       }
     }
 
     this.usersService.recordCreatedUser(user);
     this.logger.debug(`User creation completed successfully for ID: ${user.id}`);
     return user;
+  }
+
+  /** Undoes a registration that could not be completed. False when the account stays, because it is in use by now. */
+  private async takeBackRegistration(user: UserRecord, existingAdmin: UserRecord | undefined): Promise<boolean> {
+    try {
+      return existingAdmin
+        ? await this.usersService.rollbackFirstTimeSetupAdminReplacement(user, existingAdmin)
+        : await this.usersService.rollbackFailedRegistration(user);
+    } catch (rollbackError) {
+      this.logger.error(
+        `Error rolling back failed registration for user ID: ${user.id}`,
+        rollbackError instanceof Error ? rollbackError.stack : String(rollbackError),
+      );
+      throw rollbackError;
+    }
   }
 
   protected async withFirstTimeSetupOverwriteLock<T>(handler: () => Promise<T>): Promise<T> {

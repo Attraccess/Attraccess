@@ -51,12 +51,14 @@ import { ListMetersOptions, MeteringCatalog } from './metering-catalog';
 
 import { findActiveMeterSessions, getMeteringSessionLimit } from './meter-sessions';
 
+import { mayReadAgain } from './metering-definition';
 import { MeteringSegments } from './metering-segments';
 
 import { handOverMeters, returnToSwitchedSession } from './metering-handover';
 
 import { recordMeterUpdate } from './meter-audit';
 import { findMeterStartRefusals, listMeterRates, meterStartRefusal, MeterStartRefusal } from './meter-start-refusals';
+import { LicenseService } from '../../license/license.service';
 import { sleepSeconds } from './sleep-seconds';
 import { KeyedQueue } from './keyed-queue';
 
@@ -73,11 +75,12 @@ export class ResourceMeteringService implements OnModuleInit {
     protected readonly flows: ResourceFlowsExecutorService,
     @Inject(AUDIT_RECORDER) protected readonly audit: AuditRecorder,
     liveNotifications: LiveNotificationsService,
+    license: LicenseService,
     @Optional() events?: EventEmitter2,
   ) {
     this.catalog = new MeteringCatalog(this.store);
     this.readings = new MeteringReadings(this.store, this.unitOfWork, this.freshAfter, announceResourceData(events));
-    this.settlement = new MeteringSettlement(this.store, this.unitOfWork, audit, liveNotifications, this.logger);
+    this.settlement = new MeteringSettlement(store, unitOfWork, audit, liveNotifications, this.logger, license);
     this.segments = new MeteringSegments(
       this.store,
       this.unitOfWork,
@@ -147,8 +150,7 @@ export class ResourceMeteringService implements OnModuleInit {
     options: { trigger: ResourceFlowNodeType; timeoutSeconds: number; freshAfter?: Date },
   ): Promise<ResourceMeteringOperationRecord> {
     return this.queue.run(session.resourceId, async () => {
-      // The cron listed its meters earlier: a meter archived meanwhile gets no further request. This check is not
-      // locked, so an archive right after it still lets one request out; `complete()` then refuses its reply.
+      // A meter archived since the cron listed it gets no request; unlocked, so `complete()` refuses a late reply.
       if (!archivedMeterAccepts(kind) && (await this.store.findMeterById(session.meterId))?.archivedAt)
         throw new MeteringOperationError('METER_ARCHIVED');
       const requestedAt = new Date();
@@ -244,8 +246,7 @@ export class ResourceMeteringService implements OnModuleInit {
           if (await this.store.existsMeterBoundaryAttempt(meter.resourceId)) continue;
           const { byMeter } = await findActiveMeterSessions(this.store, meter.resourceId, [meter.id]);
           const running = (byMeter.get(meter.id) ?? []).flatMap(({ session }) => (session ? [session] : []));
-          // A session measured per session is read at its own measuring point; everyone else shares one reading.
-          // Each session follows the allocation it captured at its start.
+          // Per-session sessions (allocation captured at start) are read at their own point; the rest share a reading.
           const own = running.filter((session) => session.accounting === 'per-session');
           const shared = running.filter((session) => session.accounting !== 'per-session');
           const targets = [...own, ...shared.slice(0, 1)];
@@ -388,20 +389,19 @@ export class ResourceMeteringService implements OnModuleInit {
   }
 
   /** Runs inside the transaction that ends the usage, before the bill is finalized. Idempotent. */
-  settleInTransaction(context: TransactionContext, usageId: number, final: FinalCollection): Promise<void> {
-    return this.settlement.settleInTransaction(context, usageId, final);
+  settleInTransaction(...args: Parameters<MeteringSettlement['settleInTransaction']>): Promise<void> {
+    return this.settlement.settleInTransaction(...args);
   }
 
-  protected async collectSessionFinal(session: ResourceMeteringSessionRecord, freshAfter: Date): Promise<MeterFinal> {
-    const usageId = session.usageId;
+  protected async collectSessionFinal(
+    session: ResourceMeteringSessionRecord,
+    freshAfter: Date,
+    retryUntil?: Date,
+  ): Promise<MeterFinal> {
     if (session.compromisedReason) return { status: 'unavailable', reason: session.compromisedReason };
     if (session.accounting === 'segmented') {
-      return this.segments.stop(
-        session,
-        await this.getDefinition(session.resourceId, session.meterId),
-        freshAfter,
-        sleepSeconds,
-      );
+      const definition = await this.getDefinition(session.resourceId, session.meterId);
+      return this.segments.stop(session, definition, freshAfter, sleepSeconds, retryUntil);
     }
     if (session.collectionMode === 'increment') {
       const operation = await this.store.createOperation({
@@ -419,8 +419,9 @@ export class ResourceMeteringService implements OnModuleInit {
       return { status: 'ready', operationId: operation.id };
     }
     const { collect } = await this.getDefinition(session.resourceId, session.meterId);
+    const { finalAttempts: attempts, finalRetryDelaySeconds: retryDelaySeconds } = collect;
     let reason = 'No attempt was made';
-    for (let attempt = 1; attempt <= collect.finalAttempts; attempt++) {
+    for (let attempt = 1; attempt <= attempts; attempt++) {
       try {
         const operation = await this.runOperation(session, 'final', {
           trigger: ResourceFlowNodeType.INPUT_METERING_COLLECT,
@@ -431,23 +432,23 @@ export class ResourceMeteringService implements OnModuleInit {
       } catch (error) {
         reason = this.reason(error);
         this.logger.warn(
-          `Final metering collection ${attempt}/${collect.finalAttempts} for usage ${usageId} failed: ${reason}`,
+          `Final metering collection ${attempt}/${attempts} for usage ${session.usageId} failed: ${reason}`,
         );
-        if (attempt < collect.finalAttempts && collect.finalRetryDelaySeconds > 0)
-          await sleepSeconds(collect.finalRetryDelaySeconds);
+        if (!mayReadAgain(attempt, { attempts, retryDelaySeconds, retryUntil })) break;
+        if (retryDelaySeconds > 0) await sleepSeconds(retryDelaySeconds);
       }
     }
     return { status: 'unavailable', reason };
   }
 
-  /** Never throws: a missing final total must not prevent the usage from ending. */
-  async collectFinal(usageId: number, freshAfter: Date): Promise<FinalCollection> {
+  /** Never throws: a missing final total must not prevent the usage from ending. No retry starts after `retryUntil`. */
+  async collectFinal(usageId: number, freshAfter: Date, retryUntil?: Date): Promise<FinalCollection> {
     const sessions = await this.store.findRunningSessionsOfUsage(usageId);
     if (!sessions.length) return { status: 'not-metered' };
     const meters: Record<string, MeterFinal> = {};
     for (const session of sessions) {
       try {
-        meters[session.id] = await this.collectSessionFinal(session, freshAfter);
+        meters[session.id] = await this.collectSessionFinal(session, freshAfter, retryUntil);
       } catch (error) {
         meters[session.id] = { status: 'unavailable', reason: this.reason(error) };
       }

@@ -2,6 +2,9 @@ import { AUTHENTICATION_METHODS, type AuthenticationMethod } from '@attraccess/a
 
 /** Shared low-level projection primitives for audit policies. Never serialize caller objects directly. */
 
+/** A domain name, as accepted for plugin domains and in audit queries. */
+export const AUDIT_DOMAIN_NAME = '[a-z][a-z_]{0,31}';
+
 export const positive = (v: unknown): v is number => Number.isSafeInteger(v) && (v as number) > 0;
 
 export const uuid = (v: unknown): v is string =>

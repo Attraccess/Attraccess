@@ -105,6 +105,7 @@ PluginScreen Display::pluginScreen;
 SessionsElsewhereScreen Display::sessionsElsewhereScreen;
 OtherSessionsScreen Display::otherSessionsScreen;
 StopWarningScreen Display::stopWarningScreen;
+SessionEndFailureScreen Display::sessionEndFailureScreen;
 #ifdef DEMO_MODE
 DemoSettingsScreen Display::demoSettingsScreen;
 #endif

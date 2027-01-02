@@ -103,6 +103,31 @@ describe('ReaderStartGate', () => {
     });
   });
 
+  it.each([
+    ['takeover', 'start', { forceTakeOver: true }, { forceTakeOver: false }],
+    ['start', 'takeover', { forceTakeOver: false }, { forceTakeOver: true }],
+  ])('does not carry a confirmation of a %s over to a %s', async (_asked, _answered, asked, answered) => {
+    const { gate, socket, preStart } = setup(TOUCH, confirmOutcome());
+    await gate.run(socket, input(asked));
+    expect(preStart.evaluate).toHaveBeenCalledWith(expect.objectContaining(asked));
+    const { stepId } = lastSent(socket, 'UI_STEP_REQUEST');
+    await expect(gate.run(socket, input({ ...answered, stepId }))).resolves.toMatchObject({
+      kind: 'reply',
+      payload: { reason: { code: 'STEP_UNKNOWN' } },
+    });
+  });
+
+  it('closes the open step of a start that is not carried on', async () => {
+    const { gate, socket } = setup(TOUCH, confirmOutcome());
+    await gate.run(socket, input({ forceTakeOver: true }));
+    const { stepId } = lastSent(socket, 'UI_STEP_REQUEST');
+
+    gate.withdraw(socket, undefined);
+    expect(socket.state.uiSteps?.size).toBe(1);
+    gate.withdraw(socket, stepId);
+    expect(socket.state.uiSteps?.size).toBe(0);
+  });
+
   it('answers an expired step with START_BLOCKED reason STEP_EXPIRED in the card language', async () => {
     const { gate, socket, services } = setup(TOUCH, confirmOutcome());
     services.cardSessions.issue(socket, 7, 'de');

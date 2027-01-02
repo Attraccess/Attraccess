@@ -22,7 +22,7 @@ flowchart LR
 
 **Per USB:**
 
-1. Öffnen Sie **Geräte** > **Attractap-Lesegeräte**, und klicken Sie auf **Attractap einrichten**.
+1. Öffnen Sie **Geräte** > **Attractap (RFID-Terminal)**, und klicken Sie auf **Attractap einrichten**.
 2. Schließen Sie den Reader an Ihren Computer an, und klicken Sie auf **Per USB verbinden**. Wählen Sie den Reader in der Liste des Browsers.
 3. Wählen Sie im Tab **Firmware** Ihr Modell, und klicken Sie auf **Jetzt Installieren**. Hat der Reader schon Firmware, überspringen Sie das.
 4. Legen Sie eine PIN mit 4 Ziffern fest. Sie schützt die Einstellungen des Readers. Notieren Sie sie.
@@ -41,7 +41,7 @@ Ein Reader, der Firmware hat, aber **noch nicht gekoppelt** ist, lässt sich ohn
 | **Lite**       | Einstecken                                                                           | Der Ring pulsiert immer wieder zweimal blau                                      |
 | **BLE Bridge** | Taste 3 Sekunden halten                                                              | Die Bluetooth-Lampe blinkt immer wieder zweimal                                  |
 
-1. Öffnen Sie **Geräte** > **Attractap-Lesegeräte**, und klicken Sie auf **Attractap einrichten** und dann auf **Per Bluetooth einrichten**.
+1. Öffnen Sie **Geräte** > **Attractap (RFID-Terminal)**, und klicken Sie auf **Attractap einrichten** und dann auf **Per Bluetooth einrichten**.
 2. Wählen Sie den Reader in der Liste des Browsers. Fragt Ihr Computer oder Handy, ob es koppeln soll, stimmen Sie innerhalb von 30 Sekunden zu.
 3. Stellen Sie PIN, Netzwerk und Server ein wie per USB.
 
@@ -54,7 +54,7 @@ Die Verbindung ist verschlüsselt; niemand in der Nähe kann Ihr WLAN-Passwort m
 
 Der Reader zeigt jetzt einen Code. Geben Sie ihn einmal in Attraccess frei:
 
-1. Scannen Sie den QR-Code am Reader mit dem Handy. Oder öffnen Sie **Geräte** > **Attractap-Lesegeräte**, und klicken Sie unter **Nicht gekoppelt** neben dem Reader auf **Koppeln**.
+1. Scannen Sie den QR-Code am Reader mit dem Handy. Oder öffnen Sie **Geräte** > **Attractap (RFID-Terminal)**, und klicken Sie unter **Nicht gekoppelt** neben dem Reader auf **Koppeln**.
 2. Geben Sie den Code vom Reader ein. Ein Lite zeigt stattdessen Farben; vergleichen Sie diese.
 3. Geben Sie dem Reader einen Namen, und klicken Sie auf **Freigeben**.
 
@@ -84,12 +84,12 @@ Nach dem Koppeln öffnen sich die Einstellungen des Readers von selbst. Später:
 
 ![Der Tab Allgemein eines Readers](../../_media/app/de/attractap-reader-general.webp)
 
-| Tab                | Das können Sie dort                                                                                                                        |
-| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------ |
-| **Allgemein**      | Name, Helligkeit der Lichter (Lite) und Bluetooth für Plugins ändern                                                                       |
-| **Ressourcen**     | Maschinen und Türen auswählen                                                                                                              |
-| **Reader-Anzeige** | Festlegen, [welche Plugin-Hinweise dieser Reader zeigt](attractap/reader-ui.md#admin-einstellungen). Änderungen werden sofort gespeichert. |
-| **Kopplung**       | [Kopplung entfernen oder erneut koppeln](attractap/pairing.md#kopplung-entfernen-erneut-koppeln). Wirkt sofort, ohne Speichern.            |
+| Tab                   | Das können Sie dort                                                                                                                        |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Allgemein**         | Name, Helligkeit der Lichter (Lite) und Bluetooth für Plugins ändern                                                                       |
+| **Ressourcen**        | Maschinen und Türen auswählen                                                                                                              |
+| **Attractap-Anzeige** | Festlegen, [welche Plugin-Hinweise dieser Reader zeigt](attractap/reader-ui.md#admin-einstellungen). Änderungen werden sofort gespeichert. |
+| **Kopplung**          | [Kopplung entfernen oder erneut koppeln](attractap/pairing.md#kopplung-entfernen-erneut-koppeln). Wirkt sofort, ohne Speichern.            |
 
 **Löschen** im Menü **⋮** entfernt einen Reader endgültig. Um ihn wieder zu nutzen, müssen Sie ihn neu koppeln. Dafür brauchen Sie die Berechtigung **Ressourcen löschen**.
 

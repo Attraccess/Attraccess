@@ -58,11 +58,6 @@ describe('AttractapResourceImageHandler', () => {
     expect(firstBytes + Buffer.from(second.data, 'base64').length).toBe(20_000);
   });
 
-  it('answers a chunk of a signed-in reader the same', async () => {
-    socket.state.verifiedUserId = 7;
-    expect(await get({ resourceId: 5, variant: 'badge', version, offset: 0 })).toMatchObject({ size: 20_000 });
-  });
-
   it.each([0.5, -1, 20_000, 'x', null])('refuses the offset %p', async (offset) => {
     expect(await get({ resourceId: 5, variant: 'thumb', version, offset })).toMatchObject({
       error: 'IMAGE_NOT_AVAILABLE',

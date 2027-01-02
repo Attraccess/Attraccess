@@ -3,6 +3,9 @@ import { MemoryRouter } from 'react-router-dom';
 import { afterEach, expect, it, vi } from 'vitest';
 import { CsvExport } from './index';
 
+vi.mock('../../components/licenseRefusal/useModuleLicense', () => ({
+  useModuleLicense: () => ({ status: 'licensed', refusal: null }),
+}));
 vi.mock('./export-type-section', () => ({ ExportTypeSection: () => <div /> }));
 
 afterEach(cleanup);

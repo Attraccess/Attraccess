@@ -3,7 +3,8 @@ import type { TFunction } from '@attraccess/plugins-frontend-ui';
 import { flowEditorPath } from '../../resources/details/flows/flowOwner';
 import { attentionTone } from '../../resources/details/overview/model/attention';
 import type { SectionAttentionItem, SectionState } from '../../resources/details/overview/model/types';
-import { deviceReasonText } from '../shared/deviceReasonText';
+import { deviceReasonText } from '@attraccess/application-models';
+import { deviceHealthKey } from '../shared/deviceHealthKey';
 import { deviceName } from '../shared/deviceName';
 import { devicePath, DEVICES_PATH } from '../shared/devicePaths';
 
@@ -12,7 +13,6 @@ interface DescribeContext {
   t: TFunction;
   tShared: TFunction;
   language: 'en' | 'de';
-  openableLink: (link: string | null) => string | null;
 }
 
 /** Up to this many devices are named on the tile; more are only counted. */
@@ -67,19 +67,16 @@ export function deviceAttention(
   devices: readonly ResourceDeviceDto[],
   context: DescribeContext,
 ): SectionAttentionItem[] {
-  const { t, language, openableLink } = context;
+  const { t, language } = context;
   return devices.flatMap((device) => [
     ...(device.missing ? [missingItem(device, context)] : []),
     ...(isDown(device) ? [downItem(device, context)] : []),
-    ...device.attention.map((item): SectionAttentionItem => {
-      const link = openableLink(item.link ?? null);
-      return {
-        id: `${device.provider}-${device.id}-${item.key}`,
-        severity: item.severity === 'info' ? 'accent' : item.severity,
-        title: t('attentionTitle', { name: device.name, text: item.text[language] }),
-        action: { label: t(link ? 'look' : 'openDevice'), href: link ?? devicePath(device) },
-      };
-    }),
+    ...device.attention.map((item): SectionAttentionItem => ({
+      id: `${device.provider}-${device.id}-${item.key}`,
+      severity: item.severity === 'info' ? 'accent' : item.severity,
+      title: t('attentionTitle', { name: device.name, text: item.text[language] }),
+      action: { label: t(item.link ? 'look' : 'openDevice'), href: item.link ?? devicePath(device) },
+    })),
   ]);
 }
 
@@ -87,6 +84,9 @@ function summaryValue(devices: readonly ResourceDeviceDto[], problems: number, {
   const down = devices.filter(isUnreachable).length;
   if (down > 0) return t('notReachable', { count: down, total: devices.length });
   if (problems > 0) return t('problems', { count: problems });
+  // No problem while somebody uses the iPad, but it cannot be locked then either.
+  const closed = devices.filter((device) => deviceHealthKey(device) === 'appClosed').length;
+  if (closed > 0) return t('appClosed', { count: closed, total: devices.length });
   const isKnown = devices.every(({ health }) => health.state === 'reachable' || health.state === 'sleeping');
   return t(isKnown ? 'allReachable' : 'someUnknown');
 }

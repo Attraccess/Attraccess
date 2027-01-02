@@ -219,6 +219,15 @@ describe('PreStartService', () => {
       expect(hooks.runPreStart.mock.calls[0][0].origin).toBe('supervision');
     });
 
+    it.each([
+      ['takeover', { forceTakeOver: true }],
+      ['start', { forceTakeOver: false }],
+    ])('asks the hooks about a %s', async (action, dto) => {
+      const { service, hooks } = setup({ decision: 'allow' });
+      await service.gateSupervision(3, user, dto, 99);
+      expect(hooks.runPreStart.mock.calls[0][0]).toMatchObject({ action, origin: 'supervision' });
+    });
+
     it('passes the supervisor to the precheck and lets allow through', async () => {
       const { service, usage } = setup({ decision: 'allow' });
       await service.gateSupervision(3, user, {}, 99);

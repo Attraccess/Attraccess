@@ -136,8 +136,6 @@ export class MatterEndpointStateService {
         counterEvent: this.observed.counterEvent(live.fabricId, nodeId, endpointId, entry.stateKey),
       })),
       {
-        vendorId: live.node.vendorId,
-        productId: live.node.productId,
         health: live.health ? { state: live.health.state, since: live.health.stateSince } : null,
         endpointReachable: reachableFrom(reachable) ?? endpoint.bridged?.reachable ?? null,
         activity,

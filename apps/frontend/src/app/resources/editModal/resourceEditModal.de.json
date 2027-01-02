@@ -47,7 +47,32 @@
     "machine": {
       "maintenanceCheck": {
         "label": "Beim Sitzungsende „Maschine in Ordnung?“ fragen",
-        "description": "Bevor jemand die eigene Sitzung beendet, fragen die Web-App und Attractap-Touch-Reader, ob die Maschine in Ordnung ist oder gewartet werden muss. Wer ihre Wartung verwaltet, wird nicht gefragt."
+        "description": "Bevor jemand die eigene Sitzung beendet, fragen die Web-App und jeder Attractap Touch, ob die Maschine in Ordnung ist oder gewartet werden muss. Wer ihre Wartung verwaltet, wird nicht gefragt."
+      },
+      "failedEnd": {
+        "label": "Wenn ein Gerät das Beenden einer Sitzung verhindert",
+        "description": "Nach dem ersten Fehlversuch läuft die Sitzung weiter und kann erneut beendet werden.",
+        "choose": "Wählen Sie, was nach dem zweiten geschieht.",
+        "checkFailed": "Es konnte nicht geprüft werden, ob ein iPad diese Einstellung festlegt. Ihre Auswahl gilt möglicherweise nicht.",
+        "retry": "Erneut versuchen",
+        "ipad": {
+          "one": "Fest eingestellt, solange ein Flow beim Beenden einer Sitzung {{names}} sperrt: Die Sitzung wartet, bis dieses iPad gesperrt ist, außer der Flow läuft nach einem Fehler beim Sperren weiter. Ihre bisherige Auswahl gilt wieder, sobald der Flow kein iPad mehr sperrt.",
+          "many": "Fest eingestellt, solange Flows beim Beenden einer Sitzung {{names}} sperren: Die Sitzung wartet, bis diese iPads gesperrt sind, außer ein Flow läuft nach einem Fehler beim Sperren weiter. Ihre bisherige Auswahl gilt wieder, sobald kein Flow mehr ein iPad sperrt."
+        },
+        "options": {
+          "start-maintenance": {
+            "label": "Beenden und Wartung starten",
+            "description": "Die Sitzung endet und die Maschine geht in Wartung."
+          },
+          "request-maintenance": {
+            "label": "Beenden und Wartung anfragen",
+            "description": "Die Sitzung endet und eine Wartungsanfrage wird gestellt."
+          },
+          "keep-running": {
+            "label": "Sitzung laufen lassen",
+            "description": "Das Beenden kann beliebig oft erneut versucht werden."
+          }
+        }
       },
       "allowTakeOver": {
         "label": "Übernahme erlauben",
@@ -74,8 +99,8 @@
           "description": "Beim Start einer Sitzung wird gefragt, wie lange die Maschine höchstens genutzt wird. Die Sitzung endet automatisch, wenn diese Zeit abgelaufen ist; während der Nutzung kann verlängert werden. Das Beenden kann die Maschine über Flows ausschalten und so lange Aufträge wie 3D-Drucke abbrechen."
         },
         "defaultEstimate": {
-          "label": "Standardschätzung für Reader, die nicht nachfragen können (Minuten)",
-          "description": "Reader, die keine Schätzung abfragen können (Reader ohne Display, ältere Firmware), starten mit dieser Dauer. Leer bedeutet 60 Minuten.",
+          "label": "Standardschätzung für Attractaps, die nicht nachfragen können (Minuten)",
+          "description": "Ein Attractap (RFID-Terminal), der keine Schätzung abfragen kann (ohne Display, ältere Firmware), startet mit dieser Dauer. Leer bedeutet 60 Minuten.",
           "tooLong": "Die Standardschätzung darf nicht länger als die maximale Sitzungsdauer sein."
         }
       }

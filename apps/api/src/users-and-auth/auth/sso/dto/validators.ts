@@ -99,3 +99,38 @@ export function IsNameClaimPath(options?: ValidationOptions) {
     });
   };
 }
+
+/** Text with at least one character that is not white space. */
+export function IsNotBlank(options?: ValidationOptions) {
+  return function (object: object, propertyName: string) {
+    registerDecorator({
+      name: 'isNotBlank',
+      target: object.constructor,
+      propertyName,
+      options: { message: `${propertyName} must not be empty`, ...options },
+      validator: {
+        validate: (value: unknown) => typeof value === 'string' && value.trim().length > 0,
+      },
+    });
+  };
+}
+
+/** A certificate without its PEM markers and white space, the way it is stored. */
+export function certificateBody(certificate: string): string {
+  return certificate.replace(/-----(?:BEGIN|END) CERTIFICATE-----/g, '').replace(/\s+/g, '');
+}
+
+/** A certificate with content, with or without PEM markers. */
+export function IsCertificate(options?: ValidationOptions) {
+  return function (object: object, propertyName: string) {
+    registerDecorator({
+      name: 'isCertificate',
+      target: object.constructor,
+      propertyName,
+      options: { message: `${propertyName} must contain a certificate`, ...options },
+      validator: {
+        validate: (value: unknown) => typeof value === 'string' && certificateBody(value).length > 0,
+      },
+    });
+  };
+}

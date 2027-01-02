@@ -11,6 +11,7 @@ describe('MqttServerService change events', () => {
   let store: FakeMqttServerStore;
   let service: MqttServerService;
   let checks: MqttServerUpdateChecks;
+  const bus = { on: jest.fn(), broadcast: jest.fn() };
 
   beforeEach(async () => {
     jest.resetAllMocks();
@@ -25,7 +26,26 @@ describe('MqttServerService change events', () => {
       { emit } as never,
       audit as never,
       checks,
+      { bus } as never,
     );
+    service.onModuleInit();
+  });
+
+  it('tells the other API instances, which hold connections of their own', async () => {
+    await service.update(1, { clientIdMode: 'with_server_name', clientId: 'workshop' }, ACTOR);
+    await service.remove(1, ACTOR);
+    expect(bus.broadcast.mock.calls).toEqual([
+      ['mqtt.server-changed', { id: 1 }],
+      ['mqtt.server-changed', { id: 1 }],
+    ]);
+  });
+
+  it('announces a change made on another API instance here, without passing it on again', () => {
+    const [type, handler] = bus.on.mock.calls[0];
+    expect(type).toBe('mqtt.server-changed');
+    handler({ id: 1 });
+    expect(emit).toHaveBeenCalledWith(MqttServerChangedEvent.EVENT_NAME, new MqttServerChangedEvent(1));
+    expect(bus.broadcast).not.toHaveBeenCalled();
   });
 
   it('announces an update after it was saved, so connections with old settings close', async () => {
@@ -41,6 +61,7 @@ describe('MqttServerService change events', () => {
     await service.update(1, { name: 'Renamed', defaultPublishQos: 1 } as never, ACTOR);
     expect(await store.findServer(1)).toMatchObject({ name: 'Renamed', defaultPublishQos: 1 });
     expect(emit).not.toHaveBeenCalled();
+    expect(bus.broadcast).not.toHaveBeenCalled();
   });
 
   it('announces a new password and stores it encrypted', async () => {
@@ -67,6 +88,45 @@ describe('MqttServerService change events', () => {
   it('announces a new client id, which the SCADA feed connects with', async () => {
     await service.update(1, { clientId: 'workshop' }, ACTOR);
     expect(emit).toHaveBeenCalledWith(MqttServerChangedEvent.EVENT_NAME, new MqttServerChangedEvent(1));
+  });
+
+  it.each([
+    { clientIdMode: 'with_server_name' as const },
+    { clientIdMode: 'per_server' as const, clientIdsByServer: [{ serverName: 'api-1', clientId: 'one' }] },
+  ])('announces another client id mode: $clientIdMode', async (change) => {
+    await service.update(1, { clientId: 'workshop' }, ACTOR);
+    emit.mockClear();
+    await service.update(1, change, ACTOR);
+    expect(emit).toHaveBeenCalledTimes(1);
+  });
+
+  it('announces an edited list and another name position while the mode stays', async () => {
+    const entry = (clientId: string) => [{ serverName: 'api-1', clientId }];
+    await service.update(1, { clientIdMode: 'per_server', clientIdsByServer: entry('one') }, ACTOR);
+    emit.mockClear();
+    await service.update(1, { clientIdsByServer: entry('two') }, ACTOR);
+    expect(emit).toHaveBeenCalledTimes(1);
+
+    await service.update(1, { clientIdMode: 'with_server_name', clientId: 'workshop' }, ACTOR);
+    emit.mockClear();
+    await service.update(1, { clientIdNamePosition: 'before' }, ACTOR);
+    expect(emit).toHaveBeenCalledTimes(1);
+  });
+
+  it('checks an edit with the client ID that a new mode leaves, not the saved one', async () => {
+    await service.update(1, { clientId: 'workshop' }, ACTOR);
+    const check = jest.fn().mockResolvedValue(undefined);
+    checks.register(check);
+    await service.update(1, { clientIdMode: 'automatic' }, ACTOR);
+    expect(check).toHaveBeenCalledWith(expect.objectContaining({ clientIdMode: 'automatic', clientId: null }));
+  });
+
+  it('announces nothing when the same list comes back with its keys in another order', async () => {
+    const clientIdMode = 'per_server' as const;
+    await service.update(1, { clientIdMode, clientIdsByServer: [{ serverName: 'api-1', clientId: 'one' }] }, ACTOR);
+    emit.mockClear();
+    await service.update(1, { clientIdMode, clientIdsByServer: [{ clientId: 'one', serverName: 'api-1' }] }, ACTOR);
+    expect(emit).not.toHaveBeenCalled();
   });
 
   it('saves, announces and records nothing when a check refuses the edit', async () => {

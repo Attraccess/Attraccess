@@ -5,7 +5,8 @@ import { join } from 'node:path';
 import { hash, JsonStateStore, WagoRuntime } from '../../runtime';
 
 import { ModbusDeviceRouter } from './adapter';
-import { ModbusTransportError } from '../transport/transport';
+import { rtuFrame } from '../protocol/protocol';
+import { QueuedModbusTransport, type SerialExchange } from '../transport/transport';
 
 import { deferred, snapshot, harness, onboard, desired, command } from './review-regressions.test-utils';
 describe('ATT-1059 independent review regressions', () => {
@@ -93,17 +94,162 @@ describe('ATT-1059 independent review regressions', () => {
     expect(request).not.toHaveBeenCalled();
   });
 
-  it('releases a command reservation when Modbus rejects it before transmission', async () => {
-    const s = snapshot();
-    const request = jest.fn(async () => {
-      throw new ModbusTransportError('modbus_queue_full', 'Modbus queue full');
+  describe('with a full Modbus queue', () => {
+    const readRequest = Buffer.from([3, 0, 12, 0, 1]);
+
+    /** A runtime on the real transport, whose only queue place `fill` takes until the returned function runs. */
+    async function fixture(prepare: (s: ReturnType<typeof snapshot>) => void = () => undefined) {
+      const s = snapshot();
+      Object.assign(s.modbus.connections[0], { queueLimit: 1, timeoutMs: 5000 });
+      prepare(s);
+      let reading = deferred<Buffer>();
+      const writes: number[] = [];
+      const exchange: SerialExchange = async (_connection, request) => {
+        if (request[1] === 3) return reading.promise;
+        writes.push(request.readUInt16BE(4));
+        return request;
+      };
+      const transport = new QueuedModbusTransport(s.modbus.connections[0], exchange);
+      const { runtime, store, published } = harness(s, new ModbusDeviceRouter(onboard, () => transport));
+      const fill = () => {
+        reading = deferred<Buffer>();
+        const pending = transport.request(1, readRequest);
+        pending.catch(() => undefined);
+        return async () => {
+          reading.resolve(rtuFrame(1, Buffer.from([3, 2, 0, 0])));
+          await pending;
+          await new Promise((resolve) => setTimeout(resolve, 5));
+        };
+      };
+      const answers = () =>
+        published.filter(({ topic }) => topic.endsWith('/acknowledgements')).map(({ payload }) => payload);
+      const faults = () => published.filter(({ topic }) => topic.endsWith('/faults')).map(({ payload }) => payload);
+      return { s, runtime, store, published, writes, fill, answers, faults };
+    }
+
+    it('rejects the command as not sent, attempts the same ID again and allows a routing change', async () => {
+      const { s, runtime, store, published, writes, fill, answers, faults } = await fixture();
+      await runtime.start();
+      const drain = fill();
+      await runtime.receiveCommand(command('queue-full'));
+      expect(answers()).toEqual([expect.objectContaining({ status: 'rejected', code: 'device_write_failed' })]);
+      expect(store.saved).toMatchObject({ commandIds: [], uncertainOutputChannelIds: [], outputs: {} });
+      // Servers know no fault text for a full queue and would never clear it.
+      expect(faults()).toEqual([expect.objectContaining({ channelId: 'output', code: 'device_write_failed' })]);
+      await drain();
+      expect(writes).toEqual([]);
+
+      const next = structuredClone(s);
+      next.modbus.devices[0].unitId = 2;
+      await runtime.receiveDesired(desired(next));
+      expect(published.filter(({ topic }) => topic.endsWith('/configuration/reported')).at(-1)?.payload).toEqual({
+        revision: 2,
+        contentHash: hash(next),
+        errors: [],
+      });
+
+      await runtime.receiveCommand(command('queue-full', true, 2));
+      expect(answers().at(-1)).toMatchObject({ status: 'accepted' });
+      expect(writes).toEqual([1]);
     });
-    const { runtime, store } = harness(s, new ModbusDeviceRouter(onboard, () => ({ request })));
-    await runtime.start();
-    await runtime.receiveCommand(command('queue-full'));
-    expect(store.saved.commandIds).toEqual([]);
-    await runtime.receiveCommand(command('queue-full'));
-    expect(request).toHaveBeenCalledTimes(2);
+
+    it('reports a reading that found no place as a failed reading, which the next value clears', async () => {
+      const { runtime, fill, faults } = await fixture();
+      await runtime.start();
+      const drain = fill();
+      await runtime.publishMeasurements();
+      expect(faults()).toEqual([expect.objectContaining({ channelId: 'energy-1', code: 'measurement_read_failed' })]);
+      await drain();
+    });
+
+    it('keeps the uncertainty an earlier write left behind', async () => {
+      const { runtime, store, fill } = await fixture();
+      store.saved.uncertainOutputChannelIds = ['output'];
+      await runtime.start();
+      const drain = fill();
+      await runtime.receiveCommand(command('queue-full'));
+      expect(store.saved.uncertainOutputChannelIds).toEqual(['output']);
+      await drain();
+    });
+
+    it('keeps the shutoff of a running pulse and schedules none for the refused one', async () => {
+      const { runtime, store, writes, fill, answers } = await fixture((s) => {
+        s.logicalChannels[1].capabilities.push('pulse');
+        Object.assign(s.logicalChannels[1], { pulse: { durationMs: 150 } });
+      });
+      const pulse = (id: string) =>
+        Buffer.from(
+          JSON.stringify({
+            id,
+            channelId: 'output',
+            action: 'pulse',
+            expectedConfigurationRevision: 1,
+            expiresAt: '2099-01-01T00:00:00.000Z',
+          }),
+        );
+      await runtime.start();
+      let drain = fill();
+      await runtime.receiveCommand(pulse('refused'));
+      expect(answers().at(-1)).toMatchObject({ code: 'device_write_failed' });
+      expect(store.saved).toMatchObject({ pendingPulseRoutes: [], pendingPulseChannelIds: [] });
+      await drain();
+      await new Promise((resolve) => setTimeout(resolve, 300));
+      expect(writes).toEqual([]);
+
+      await runtime.receiveCommand(pulse('running'));
+      drain = fill();
+      await runtime.receiveCommand(pulse('refused-too'));
+      expect(store.saved.pendingPulseChannelIds).toEqual(['output']);
+      expect(store.saved.pendingPulseRoutes).toHaveLength(1);
+      await drain();
+      await new Promise((resolve) => setTimeout(resolve, 1500));
+      expect(writes).toEqual([1, 0]);
+      expect(store.saved).toMatchObject({ outputs: { output: false }, pendingPulseRoutes: [] });
+    });
+
+    it('retries a disconnect shutoff that found the queue full, also when the state cannot be saved', async () => {
+      const { runtime, store, writes, fill } = await fixture();
+      await runtime.start();
+      await runtime.receiveCommand(command('on'));
+      const drain = fill();
+      const save = jest.spyOn(store, 'save').mockRejectedValue(new Error('disk failure'));
+      await runtime.setConnected(false).catch(() => undefined);
+      expect(writes).toEqual([1]);
+      save.mockRestore();
+      await drain();
+      await runtime.setConnected(false);
+      expect(writes).toEqual([1, 0]);
+    });
+  });
+
+  it('names a superseded configuration as the reason a queued request was not sent', async () => {
+    const exchange = jest.fn<Promise<Buffer>, []>();
+    const transport = new QueuedModbusTransport(snapshot().modbus.connections[0], exchange);
+    await expect(transport.request(1, Buffer.from([6, 0, 12, 0, 1]), () => false)).rejects.toMatchObject({
+      code: 'modbus_configuration_changed',
+    });
+    expect(exchange).not.toHaveBeenCalled();
+  });
+
+  it('knows that a write whose configuration changed while it was queued was not sent', async () => {
+    const s = snapshot();
+    const reading = deferred<Buffer>();
+    const exchange = jest.fn<Promise<Buffer>, []>(() => reading.promise);
+    const transport = new QueuedModbusTransport({ ...s.modbus.connections[0], timeoutMs: 5000 }, exchange);
+    const router = new ModbusDeviceRouter(onboard, () => transport);
+    router.configure(s);
+    const first = transport.request(1, Buffer.from([3, 0, 12, 0, 1]));
+    const failure = router.write(s.physicalPoints[0], true).then(
+      () => undefined,
+      (error: unknown) => error,
+    );
+    router.configure(s);
+    reading.resolve(rtuFrame(1, Buffer.from([3, 2, 0, 0])));
+    await first;
+    const error = await failure;
+    expect(error).toMatchObject({ code: 'modbus_configuration_changed' });
+    expect(router.writeMayHaveBeenTransmitted(error)).toBe(false);
+    expect(exchange).toHaveBeenCalledTimes(1);
   });
 
   it.each(['disconnect', 'pulse'])(

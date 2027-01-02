@@ -46,6 +46,10 @@ export class AuthController {
     type: CreateSessionResponse,
   })
   @ApiResponse({
+    status: 400,
+    description: 'A field is not text, or the username or password is in the query string instead of the request body',
+  })
+  @ApiResponse({
     status: 401,
     description:
       'Invalid credentials, or TwoFactorRequired after valid credentials when an authenticator or recovery code is needed',

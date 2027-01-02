@@ -46,6 +46,9 @@ export function checkHttpDefinition({ connections, states, actions }: HttpDevice
     check.enumOptions(state, ['states', index]);
     checkRequest(check, state.source, ['states', index, 'source']);
   });
-  actions.forEach((action, index) => checkAction(check, action, ['actions', index]));
+  actions.forEach((action, index) => {
+    checkAction(check, action, ['actions', index]);
+    check.setStates(action, states, ['actions', index]);
+  });
   return check.issues;
 }

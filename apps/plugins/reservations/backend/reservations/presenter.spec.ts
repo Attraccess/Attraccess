@@ -78,10 +78,6 @@ describe('presentReservation awaitsConfirmation', () => {
     },
   );
 
-  it('is false after a time change, which clears the reminder and the answer', () => {
-    expect(awaits(row({ stillNeededSentAt: null, keptAt: null, changeCount: 1 }))).toBe(false);
-  });
-
   it('is false for everyone but the holder, managers of the resource included', () => {
     expect(awaits(row(), viewer(11))).toBe(false);
     expect(awaits(row(), viewer(99, [1]))).toBe(false);

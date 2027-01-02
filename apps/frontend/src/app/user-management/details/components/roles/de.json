@@ -1,0 +1,43 @@
+{
+  "loading": "Berechtigungen werden geladen…",
+  "actions": {
+    "save": "Speichern",
+    "cancel": "Abbrechen",
+    "close": "Schließen"
+  },
+  "messages": {
+    "updated": "Rollen aktualisiert"
+  },
+  "ssoManaged": {
+    "title": "Durch SSO verwaltet",
+    "description": "Einige Rollen werden von {{providers}} verwaltet und können hier nicht geändert werden.",
+    "providerFallback": "dem SSO-Anbieter"
+  },
+  "ssoAssignment": {
+    "assignedBy": "Via SSO",
+    "provider": "Anbieter: {{name}}",
+    "externalValue": "Gruppe: {{value}}"
+  },
+  "lockedReason": {
+    "administrator": "Die Rolle Administrator kann hier nicht geändert werden.",
+    "user": "Neue Konten erhalten diese Rolle automatisch. Sie kann hier nicht geändert werden.",
+    "sso": "Diese Rolle kommt aus dem SSO und kann hier nicht geändert werden.",
+    "notYours": "Enthält Berechtigungen, die Sie nicht haben. Sie können die Rolle daher nicht vergeben.",
+    "notYoursHeld": "Enthält Berechtigungen, die Sie nicht haben. Sie können die Rolle daher nicht entziehen."
+  },
+  "source": {
+    "system": "System",
+    "custom": "Eigene"
+  },
+  "loadError": "Die Rollen konnten nicht geladen werden",
+  "drawerTitle": "Rollen von {{{name}}}",
+  "roles": "Rollen",
+  "ownAccount": "Ihre eigenen Rollen muss eine andere Person mit Administratorrechten ändern.",
+  "allows": {
+    "title": "Was diese Rollen erlauben",
+    "hint": "Ändert sich mit den Schaltern, schon vor dem Speichern.",
+    "count": "{{granted}} von {{total}}",
+    "notGranted": "Nicht erteilt",
+    "uncategorized": "Sonstige"
+  }
+}

@@ -1,3 +1,4 @@
+import { LicenseError } from '../../../../license/license.service';
 import { registerResourceListServiceFixture } from './service.test-fixture';
 import type { MachinePrices } from '../billing/reader-prices.service';
 
@@ -40,7 +41,7 @@ describe('resource list payload: billing', () => {
   });
 
   it('sends nothing about billing without the license', async () => {
-    fixture.licenseService.verifyLicense.mockRejectedValue(new Error('not licensed'));
+    fixture.licenseService.verifyLicense.mockRejectedValue(new LicenseError('not licensed'));
 
     const payload = await send(capable);
 
@@ -50,7 +51,7 @@ describe('resource list payload: billing', () => {
 
   it('keeps maintenance requests off when only billing is licensed', async () => {
     fixture.licenseService.verifyLicense.mockImplementation(async ({ modules }: { modules: string[] }) => {
-      if (modules.includes('maintenance')) throw new Error('not licensed');
+      if (modules.includes('maintenance')) throw new LicenseError('not licensed');
       return {};
     });
 

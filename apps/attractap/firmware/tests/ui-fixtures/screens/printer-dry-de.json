@@ -1,0 +1,128 @@
+{
+  "name": "printer-dry-de",
+  "kind": "screen",
+  "verdict": "accept",
+  "note": "Written by reader-pages.spec.ts of the 3D Printers plugin.",
+  "payload": {
+    "screenId": "scrAAAAAAAAAAAAAAAAAAA",
+    "revision": 1,
+    "resourceId": 1,
+    "owner": "printers",
+    "cardSessionId": "cs-1",
+    "serverNowMs": 1797340320000,
+    "back": "action",
+    "title": "H2S Workshop",
+    "body": {
+      "t": "canvas",
+      "s": [
+        {
+          "b": [0, 4, 456, 32],
+          "x": "AMS 2 Pro trocknen",
+          "z": 0,
+          "h": 1
+        },
+        {
+          "b": [0, 40, 456, 24],
+          "x": "Luftfeuchte 37 % · 24 °C",
+          "h": 1,
+          "c": 5
+        },
+        {
+          "b": [0, 84, 200, 60],
+          "x": "Temperatur",
+          "h": 1
+        },
+        {
+          "b": [212, 84, 244, 60],
+          "e": 3
+        },
+        {
+          "b": [213, 85, 62, 58],
+          "f": 0,
+          "y": "minus",
+          "i": "celsius",
+          "v": -5
+        },
+        {
+          "b": [276, 84, 116, 60],
+          "x": "55 °C",
+          "z": 0
+        },
+        {
+          "b": [393, 85, 62, 58],
+          "f": 0,
+          "y": "plus",
+          "i": "celsius",
+          "v": 5
+        },
+        {
+          "b": [0, 158, 200, 60],
+          "x": "Stunden",
+          "h": 1
+        },
+        {
+          "b": [212, 158, 244, 60],
+          "e": 3
+        },
+        {
+          "b": [213, 159, 62, 58],
+          "f": 0,
+          "y": "minus",
+          "i": "hours",
+          "v": -1
+        },
+        {
+          "b": [276, 158, 116, 60],
+          "x": "8 h",
+          "z": 0
+        },
+        {
+          "b": [393, 159, 62, 58],
+          "f": 0,
+          "y": "plus",
+          "i": "hours",
+          "v": 1
+        },
+        {
+          "b": [0, 280, 456, 60],
+          "f": 6,
+          "x": "Trocknen starten",
+          "c": 8,
+          "i": "dry"
+        }
+      ]
+    },
+    "tabs": [
+      {
+        "id": "tab-print",
+        "text": "Drucken",
+        "symbol": "print"
+      },
+      {
+        "id": "tab-filament",
+        "text": "Filament",
+        "symbol": "filament",
+        "selected": true
+      },
+      {
+        "id": "tab-heat",
+        "text": "Heizen",
+        "symbol": "heat"
+      },
+      {
+        "id": "tab-move",
+        "text": "Bewegen",
+        "symbol": "move"
+      }
+    ],
+    "status": {
+      "text": "Bereit",
+      "tone": "success"
+    },
+    "headerButton": {
+      "id": "light",
+      "symbol": "light",
+      "selected": true
+    }
+  }
+}

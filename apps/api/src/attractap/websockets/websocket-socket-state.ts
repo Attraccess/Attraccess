@@ -1,5 +1,6 @@
 import type { AttractapReader } from '@attraccess/application-models';
 import { ResourceFormAction } from '@attraccess/application-models';
+import type { FormPageError } from '../../resources/forms/forms.validation';
 import type { SessionSecurityState } from '../security/session-security-state';
 import type { CardConversation } from './card-conversation.service';
 import type { BleCapabilityState } from './handlers/ble/ble-wire';
@@ -94,6 +95,8 @@ export enum AttractapEventType {
   START_MASS_INTRODUCTION = 'START_MASS_INTRODUCTION',
   /** Reader → server (capabilities.sessionDuration): move the automatic end of the card holder's session later. */
   EXTEND_RESOURCE_USAGE_SESSION = 'EXTEND_RESOURCE_USAGE_SESSION',
+  /** Reader → server (capabilities.sessionEndFailure): ask the machine's managers for help ({ resourceId, usageId }). */
+  CONTACT_MACHINE_MANAGER = 'CONTACT_MACHINE_MANAGER',
   LOCK_DOOR = 'LOCK_DOOR',
   UNLOCK_DOOR = 'UNLOCK_DOOR',
   UNLATCH_DOOR = 'UNLATCH_DOOR',
@@ -149,8 +152,8 @@ export enum AttractapEventType {
   //    CARD_SESSION_ENDED { cardSessionId }.
   //  START_RESOURCE_USAGE_SESSION gains optional `stepId`, `choice` and `cardSessionId`; replies may carry
   //  { error: 'START_BLOCKED', reason: { code, title, body } }. Host codes in `reason.code`: HOOK_UNAVAILABLE,
-  //  CONFIRMATION_UNAVAILABLE, CONFIRMATION_REQUIRED, STEP_EXPIRED, STEP_UNKNOWN, FORM_PHOTO_UNSUPPORTED (also on
-  //  STOP_RESOURCE_USAGE_SESSION replies).
+  //  CONFIRMATION_UNAVAILABLE, CONFIRMATION_REQUIRED, STEP_EXPIRED, STEP_UNKNOWN, MACHINE_FREE_AGAIN,
+  //  FORM_PHOTO_UNSUPPORTED (also on STOP_RESOURCE_USAGE_SESSION replies).
   UI_SLOT_UPDATE = 'UI_SLOT_UPDATE',
   UI_STEP_REQUEST = 'UI_STEP_REQUEST',
   UI_STEP_RESULT = 'UI_STEP_RESULT',
@@ -280,19 +283,13 @@ export interface ResourceUsageFormCancelPayload {
   action: ResourceFormAction;
 }
 
-export interface ResourceUsageFormPageErrorPayload {
-  fieldId: number;
-  message: string;
-  code?: string;
-}
-
 export interface ResourceUsageFormPageResultPayload {
   resourceId: number;
   action: ResourceFormAction;
   formId: number;
   offset: number;
   valid: boolean;
-  errors: ResourceUsageFormPageErrorPayload[];
+  errors: FormPageError[];
 }
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -366,6 +363,8 @@ export interface AuthenticatedWebSocket extends Omit<WebSocket, 'send'> {
     sessionDuration?: boolean;
     /** The reader can switch the project of a running session (capabilities.projectSwitch): only it is offered to. */
     projectSwitch?: boolean;
+    /** The reader has the screen for a session that could not be ended (capabilities.sessionEndFailure). */
+    sessionEndFailure?: boolean;
     /**
      * The reader shows the card holder's sessions on machines elsewhere and lists every session they may manage
      * (capabilities.sessionOverview, 2.21.0+). Other readers get neither.

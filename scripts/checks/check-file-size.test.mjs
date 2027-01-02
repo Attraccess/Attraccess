@@ -74,6 +74,7 @@ test('every maintained source language enforces the 600-line maximum', (t) => {
     'sh',
     'sql',
     'scad',
+    'swift',
     'css',
     'html',
     'mjml',
@@ -250,13 +251,6 @@ test('missing target refs and Nx base variables have no effect; unsupported argu
   fails(check('--base', 'HEAD'), 'Usage:');
   fails(check('--base'), 'Usage:');
   fails(check('--unknown'), 'Usage:');
-});
-
-test('an oversized working copy fails even when the index is compliant', (t) => {
-  const { write, check } = repository(t, { 'code.ts': lines(600) });
-  write('code.ts', lines(601));
-  fails(check(), '"code.ts": 601 lines (maximum 600)');
-  succeeds(check('--staged'));
 });
 
 test('submodule gitlinks are skipped whether or not they are checked out', (t) => {

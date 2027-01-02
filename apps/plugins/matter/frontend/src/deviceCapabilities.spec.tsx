@@ -54,7 +54,6 @@ const profile = (key: MatchedProfileView['key'], overrides: Partial<CapabilitySt
   variant: null,
   variantLabelKey: null,
   support: 'supported',
-  tested: 'not_tested',
   missing: [],
   safetyClass: 'non_safety',
   warning: null,
@@ -69,7 +68,6 @@ const onOff = profile('onOff', {
   warning: 'nonSafety',
   variant: 'plug',
   variantLabelKey: 'profiles.onOff.variants.plug',
-  tested: 'tested_by_attraccess',
   primaryValue: 'on',
   commands: [
     {
@@ -298,16 +296,15 @@ const capability = async (key: string) => {
 };
 
 describe('device capabilities', () => {
-  it('lists each matched profile with its label, variant, support and tested chips and formatted values', async () => {
+  it('lists each matched profile with its label, variant, support chip and formatted values', async () => {
     renderMatter('/matter/devices/1');
     const plug = await capability('onOff');
     expect(within(plug).getByTestId('matter-capability-label')).toHaveTextContent('Switch (On/Off) · Plug');
     expect(within(plug).getByTestId('matter-capability-support')).toHaveTextContent('Supported');
-    expect(within(plug).getByTestId('matter-capability-tested')).toHaveTextContent('Tested by Attraccess');
+    expect(plug).not.toHaveTextContent('by Attraccess');
     expect(within(plug).getByTestId('matter-capability-value-text')).toHaveTextContent('On');
     expect(within(plug).getByTestId('matter-capability-observed')).toHaveTextContent(/^Observed: .*2026/);
     const climate = await capability('temperature');
-    expect(within(climate).getByTestId('matter-capability-tested')).toHaveTextContent('Not tested by Attraccess');
     expect(within(climate).getByTestId('matter-capability-value-text')).toHaveTextContent('21.4 °C');
     expect(within(await capability('humidity')).getByTestId('matter-capability-support')).toHaveTextContent(
       'Not supported',
@@ -474,6 +471,7 @@ describe('device capabilities', () => {
     const json = await screen.findByTestId('matter-diagnostics-json');
     expect(json).toHaveTextContent('"unsupportedClusters": [ "0x0003" ]');
     expect(json).toHaveTextContent('"missing": [ "attribute:powerSource.batPercentRemaining" ]');
+    expect(json).not.toHaveTextContent('"tested"');
     const provenance = await screen.findByTestId('matter-diagnostics-provenance');
     expect(provenance).toHaveTextContent('Endpoint 1: capability values and their source');
     expect(provenance).toHaveTextContent('"stateKey": "temperatureMeasurement.measuredValue"');

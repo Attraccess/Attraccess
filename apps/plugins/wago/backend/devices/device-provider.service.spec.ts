@@ -38,6 +38,18 @@ describe('WagoDeviceProvider', () => {
     return { observer, observation };
   }
 
+  it('hands over the whole picture its controllers name, and nothing else', async () => {
+    await start();
+    const picture = (await rig.provider.describe('1'))?.picture;
+    const ask = (kind: 'product' | 'logo', key: string) =>
+      rig.provider.picture({ kind, key, signal: new AbortController().signal });
+    const image = Buffer.from((await ask('product', picture?.product ?? '')) ?? []);
+    expect(image.subarray(8, 12).toString()).toBe('WEBP');
+    // The size a WebP file says it has.
+    expect(image.readUInt32LE(4)).toBe(image.length - 8);
+    expect([await ask('logo', '751-9301'), await ask('product', 'other')]).toEqual([null, null]);
+  });
+
   describe('readiness', () => {
     it('is there with a licence and the MQTT subscriptions', async () => {
       await start();

@@ -24,5 +24,6 @@
   "errors": {
     "addFailed": "Could not add that passkey",
     "deleteFailed": "Could not delete that passkey"
-  }
+  },
+  "refreshError": "The passkeys could not be reloaded. The list may be out of date."
 }

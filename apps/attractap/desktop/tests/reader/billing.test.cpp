@@ -74,7 +74,7 @@ void ReaderWorkflow::testBilling()
     click("Erneut versuchen");
     reply(GET_BALANCE, balanceOf("-3,20 EUR", false, true));
     assert(shows("-3,20 EUR") && !shows("Guthaben aufladen"));
-    assert(shows("An diesem Leser können Sie nicht aufladen. Bitte wenden Sie sich an die Verwaltung."));
+    assert(shows("An diesem Attractap können Sie nicht aufladen. Bitte wenden Sie sich an die Verwaltung."));
     assert(shows("Laufende Sitzungen sind noch nicht abgezogen."));
     click(LV_SYMBOL_LEFT);
 
@@ -453,7 +453,7 @@ void ReaderWorkflow::testTopUp()
     refuse();
     assert(onScreen(Display::topUpAmountsScreen));
     reply(GET_BALANCE, balanceOf("0,40 EUR", false));
-    const char *noTerminal = "An diesem Leser können Sie nicht aufladen. Bitte wenden Sie sich an die Verwaltung.";
+    const char *noTerminal = "An diesem Attractap können Sie nicht aufladen. Bitte wenden Sie sich an die Verwaltung.";
     assert(onScreen(Display::balanceScreen) && shows(noTerminal));
     // The title says why the start failed. Who opens the page without a refusal sees its own title, also right after.
     assert(shows("Unzureichendes Guthaben") && !shows("Mein Guthaben"));

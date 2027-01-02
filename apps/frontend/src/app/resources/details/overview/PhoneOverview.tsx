@@ -1,4 +1,5 @@
 import { ActionCard } from './components/ActionCard';
+import { ControlCards } from './components/ControlCards';
 import { TodayStrip } from './components/TodayStrip';
 import { LegacySections } from './components/LegacySections';
 import { ManagerRegion } from './components/ManagerRegion';
@@ -20,6 +21,7 @@ export function PhoneOverview() {
   return (
     <div className="flex flex-col gap-3">
       <ActionCard />
+      <ControlCards />
       <TodayStrip resourceId={resourceId} />
       <SummaryGrid sections={ordered} />
       <LegacySections />

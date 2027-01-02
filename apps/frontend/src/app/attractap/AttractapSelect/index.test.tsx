@@ -105,7 +105,7 @@ describe('AttractapSelect for card writing', () => {
     settingsQuery(undefined, true);
     render(<AttractapSelect selection={null} onSelectionChange={vi.fn()} forCardWriting />);
     expect(screen.getByRole('button')).toBeDisabled();
-    expect(screen.getByText('Loading readers...')).toBeInTheDocument();
+    expect(screen.getByText('Loading Attractaps...')).toBeInTheDocument();
     expect(screen.queryByTestId('attractap-select-empty')).toBeNull();
   });
 
@@ -119,7 +119,7 @@ describe('AttractapSelect for card writing', () => {
     {
       reason: 'no reader is connected',
       readers: [reader(1, 'Entrance', {}, new Date(Date.now() - 60_000))],
-      title: 'No paired reader connected',
+      title: 'No paired Attractap connected',
     },
     {
       reason: 'the connected readers run old firmware',
@@ -129,12 +129,12 @@ describe('AttractapSelect for card writing', () => {
     {
       reason: 'no connected reader can enroll cards',
       readers: [reader(4, 'No display', { cardEnrollment: false })],
-      title: 'No suitable reader',
+      title: 'No suitable Attractap',
     },
     {
       reason: 'the administrator allowed none of the connected readers',
       readers: [reader(1, 'Entrance', {}), reader(2, 'Workshop', {})],
-      title: 'No reader allowed',
+      title: 'No Attractap allowed',
     },
   ])('explains an empty list when $reason', ({ readers, title }) => {
     readersQuery(readers);

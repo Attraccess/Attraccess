@@ -1,19 +1,13 @@
 import type { DeviceListItemDto } from '@attraccess/react-query-client';
 import type { DataTableFilter } from '@attraccess/plugins-frontend-ui';
+import { compareProviders } from '../shared/providerOrder';
 import { useProviderName } from '../shared/useProviderName';
 import { useSharedTranslations } from '../shared/useSharedTranslations';
 import { useDeviceUis } from '../ui/useDeviceUis';
-import { DEVICE_HEALTH_KEYS, deviceHealthKey } from './deviceHealthKey';
+import { DEVICE_HEALTH_KEYS, deviceHealthKey } from '../shared/deviceHealthKey';
 import { useListTranslations } from './useListTranslations';
 
 const ALL = 'all';
-/** Attraccess's own kinds first, then the plugins it ships with; others follow by name. */
-const ORDER = ['http', 'mqtt', 'matter', 'shelly', 'wago', 'cesentry'];
-
-const rank = (provider: string) => {
-  const index = ORDER.indexOf(provider);
-  return index === -1 ? ORDER.length : index;
-};
 
 /**
  * The provider filter offers every installed kind of device, whether one is added yet or not, so a link such as
@@ -32,8 +26,8 @@ export function useDeviceFilters(devices: readonly DeviceListItemDto[]): DataTab
       providers.set(provider, providerName({ provider, providerName: ui.providerName ?? provider }));
     }
   }
-  const options = Array.from(providers, ([value, label]) => ({ value, label })).sort(
-    (a, b) => rank(a.value) - rank(b.value) || a.label.localeCompare(b.label),
+  const options = Array.from(providers, ([value, label]) => ({ value, label })).sort((a, b) =>
+    compareProviders({ provider: a.value, name: a.label }, { provider: b.value, name: b.label }),
   );
   return [
     {

@@ -60,7 +60,7 @@ namespace
     }
 
     // No label may end in dots, or stick out of the display, or be narrower than its longest word needs.
-    void expectWholeText(lv_obj_t *obj, const std::string &name)
+    void expectWholeText(lv_obj_t *obj, const std::string &name, int bottom)
     {
         if (lv_obj_check_type(obj, &lv_label_class))
         {
@@ -72,9 +72,20 @@ namespace
             expect(size.y <= lv_obj_get_content_height(obj) && size.x <= lv_obj_get_content_width(obj), name + ": no room: " + text);
             lv_area_t at;
             lv_obj_get_coords(obj, &at);
-            expect(at.x1 >= 0 && at.x2 < SIZE && at.y1 >= 0 && at.y2 < 455, name + ": outside: " + text);
+            expect(at.x1 >= 0 && at.x2 < SIZE && at.y1 >= 0 && at.y2 < bottom, name + ": outside: " + text);
         }
-        for (uint32_t i = 0; i < lv_obj_get_child_count(obj); i++) expectWholeText(lv_obj_get_child(obj, i), name);
+        for (uint32_t i = 0; i < lv_obj_get_child_count(obj); i++) expectWholeText(lv_obj_get_child(obj, i), name, bottom);
+    }
+
+    // What the builder had to shorten ends in dots. A button may be just the dots.
+    void expectWholeShapes(const ui::ScreenRecord &record, const ui::Shape *shapes, int count, const std::string &name)
+    {
+        for (int i = 0; i < count; i++)
+        {
+            if (!shapes[i].textLen) continue;
+            const std::string text = record.str(shapes[i].textOffset);
+            expect(text.size() <= 3 || text.substr(text.size() - 3) != "...", name + ": cut off: " + text);
+        }
     }
 
     void expectCalendar(const PluginScreen &screen, const std::string &name)
@@ -223,6 +234,58 @@ namespace
         screen.destroy();
     }
 
+    // Taps on a drawn page: what is under the finger when it lets go, and nothing that is switched off.
+    void tapPage(const JsonDocument &doc, const std::string &name)
+    {
+        PluginScreen screen;
+        screen.init();
+        lv_screen_load(screen.getScreen());
+        screen.setSessionTimeoutTime(millis() + 28000);
+        std::vector<std::string> sent;
+        screen.setOnTap([&](const char *id, bool hasValue, int32_t value) {
+            sent.push_back(std::string(id) + (hasValue ? " " + std::to_string(value) : ""));
+            return false; // not sent: the page stays free for the next tap
+        });
+        expect(screen.show(parsed(doc)), name + ": shows");
+        screen.loop();
+        lv_obj_update_layout(screen.getScreen());
+        lv_refr_now(nullptr);
+        const auto tap = [&](int x, int y, const std::string &expected) {
+            touch(x, y, true);
+            touch(x, y, false);
+            const std::string got = sent.empty() ? "" : sent.back();
+            sent.clear();
+            expect(got == expected, name + ": a tap at " + std::to_string(x) + "," + std::to_string(y) + " sends '" + got + "'");
+        };
+        constexpr int LEFT = ui::TabBar::BODY_LEFT, TOP = ui::TabBar::BODY_TOP;
+        tap(LEFT + 45, TOP + 95, "edit 0");   // anywhere on the spool
+        tap(LEFT + 76, TOP + 78, "edit 0");   // and on its pencil
+        tap(LEFT + 45, TOP + 192, "load 0");
+        tap(LEFT + 137, TOP + 192, "");       // "Loaded" is no button
+        tap(LEFT + 228, TOP + 95, "");        // an empty slot
+        tap(LEFT + 400, TOP + 310, "unload");
+        tap(300, 445, "tab-heat");
+        tap(380, 30, "light");
+        // A finger that slides off takes its tap back.
+        touch(LEFT + 45, TOP + 192, true);
+        touch(LEFT + 200, TOP + 300, true);
+        touch(LEFT + 200, TOP + 300, false);
+        expect(sent.empty(), name + ": a finger that slid off sends nothing");
+        // A refreshed page waits for the finger wherever it is, or the tap would be lost with the old page.
+        const auto isNoticed = [&](int x, int y) {
+            touch(x, y, true);
+            const bool pressed = screen.isTouched();
+            touch(x, y, false);
+            return pressed && !screen.isTouched();
+        };
+        expect(isNoticed(LEFT + 45, TOP + 192), name + ": a finger on the page is noticed");
+        expect(isNoticed(300, 445), name + ": a finger on a tab is noticed");
+        expect(isNoticed(380, 30), name + ": a finger on the button in the header is noticed");
+        expect(isNoticed(30, 30), name + ": a finger on Back is noticed");
+        lv_screen_load(lv_obj_create(nullptr));
+        screen.destroy();
+    }
+
     void renderScreen(const JsonDocument &doc, const std::string &name, const fs::path &output)
     {
         PluginScreen screen;
@@ -236,7 +299,9 @@ namespace
         lv_obj_update_layout(screen.getScreen());
         lv_refr_now(nullptr);
         write(output, name);
-        expectWholeText(screen.getScreen(), name);
+        expectWholeText(screen.getScreen(), name, record->tabs.count ? SIZE : 455);
+        expectWholeShapes(*record, record->canvas.shapes, record->canvas.count, name);
+        expectWholeShapes(*record, record->tabs.shapes, record->tabs.shapeCount, name);
         if (screen.calendar()) expectCalendar(screen, name);
         if (screen.timeline())
         {
@@ -276,6 +341,7 @@ try
         if (doc["kind"] != "screen") continue;
         renderScreen(doc, name, output);
         if (name == "time-en" || name == "time-de") slideScreen(doc, name, output);
+        if (name == "printer-filament-en") tapPage(doc, name);
         screens++;
     }
     expect(screens >= 28, "screens rendered");

@@ -4,7 +4,9 @@ The firmware test target also runs the production OTA state machine on the host.
 It checks that NFC is suspended before flash preparation, preparation failures
 reboot instead of stranding a suspended reader, and reconnects resume the same
 image without erasing it again. RF shutdown failure must abort before flash or
-chunk requests.
+chunk requests. Chunks are one 64 KiB flash erase block, and the next one is requested before the current one is
+written; both make the update about three times as fast as 4 KiB chunks one after the other. On a link too slow for
+that, chunks shrink down to 4 KiB (also all that older servers send) and grow again after a run of fast answers.
 Run these checks independently with:
 
 ```sh

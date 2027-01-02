@@ -139,7 +139,7 @@ export const resourceDetailFields: Partial<Record<ResourceAuditAction, readonly 
   'supervision.rejected': ['requesterUserId', 'supervisorUserId', 'requestId'],
   'health.transition': ['healthSource', 'previousStatus', 'status'],
   'usage_session.started': ['supervisorUserId', 'usageId', 'usageUserId', 'autoEndAt', 'estimatedDurationMinutes'],
-  'usage_session.ended': ['usageId', 'usageUserId', 'triggeredByUserId', 'endReason'],
+  'usage_session.ended': ['usageId', 'usageUserId', 'triggeredByUserId', 'endReason', 'endedDespite', 'formSkipped'],
   'usage_session.extended': ['usageId', 'usageUserId', 'previousAutoEndAt', 'autoEndAt', 'extendedByMinutes'],
   'usage_session.project_switched': ['usageId', 'newUsageId', 'usageUserId', 'previousProjectId', 'projectId'],
   'usage_session.project_reassigned': ['usageId', 'usageUserId', 'previousProjectId', 'projectId'],

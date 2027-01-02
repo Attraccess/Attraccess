@@ -15,6 +15,14 @@ export class LicenseDataDto {
   })
   modules!: string[];
 
+  @ApiPropertyOptional({
+    description: 'Modules the license grants but an administrator switched off; they are not part of `modules`',
+    type: 'string',
+    isArray: true,
+    example: ['billing'],
+  })
+  disabledModules?: string[];
+
   @ApiProperty({
     description: 'The raw payload as returned by the license server',
     type: 'object',
@@ -23,7 +31,7 @@ export class LicenseDataDto {
   usageLimits!: Record<string, number>;
 
   @ApiProperty({
-    description: 'Are you using this software for free as a non-profit?',
+    description: 'Whether the free community license is in use (private hobby use or a small, proven non-profit).',
     type: 'boolean',
   })
   isNonProfit!: boolean;

@@ -1,3 +1,4 @@
+import type { WagoTestStorage } from './storage/testing';
 import type { WagoStorage } from './storage';
 
 type InsertOf<T extends keyof WagoStorage> = Parameters<WagoStorage[T]['insert']>[0];
@@ -32,7 +33,7 @@ export function revisionRow(
   } as never;
 }
 
-/** A commissioning session row with every required column filled; `overrides` win. */
+/** A setup record row with every required column filled; `overrides` win. */
 export function sessionRow(overrides: Record<string, unknown> = {}): InsertOf<'commissioningSessions'> {
   return {
     hardwareId: 'cc100-fixture',
@@ -40,10 +41,29 @@ export function sessionRow(overrides: Record<string, unknown> = {}): InsertOf<'c
     targetHost: '10.0.0.5',
     hostKeyFingerprint: 'SHA256:fixture',
     firmwareBaseline: '31',
-    state: 'awaiting_delivery',
+    state: 'running',
     auditLog: '[]',
     createdAt: NOW,
     updatedAt: NOW,
     ...overrides,
   } as never;
+}
+
+/** A saved announcement and the unused setup credential it was made with: a claim of it is due. */
+export async function announceController(
+  tables: WagoTestStorage['tables'],
+  controller: Parameters<typeof controllerRow>[0] & { enrollmentId: number; mqttServerId: number },
+): ReturnType<WagoStorage['controllers']['insert']> {
+  const { enrollmentId, hardwareId, mqttServerId } = controller;
+  if (!(await tables.enrollments.get(enrollmentId)))
+    await tables.enrollments.insert({
+      id: enrollmentId,
+      hardwareId,
+      mqttServerId,
+      secretHash: `secret-${enrollmentId}`,
+      identity: `wago-enrollment-${enrollmentId}`,
+      createdAt: NOW,
+      expiresAt: '2999-01-01T00:00:00.000Z',
+    });
+  return tables.controllers.insert(controllerRow(controller));
 }

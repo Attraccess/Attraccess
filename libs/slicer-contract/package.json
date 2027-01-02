@@ -1,0 +1,7 @@
+{
+  "name": "@attraccess/slicer-contract",
+  "version": "0.1.0-alpha.0",
+  "private": true,
+  "description": "The interface between the Attraccess 3D Printers plugin and the slicer sidecar.",
+  "license": "AGPL-3.0-only"
+}

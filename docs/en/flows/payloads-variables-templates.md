@@ -191,6 +191,7 @@ Web services often expect JSON. The helper `json` writes a value with the right 
 { "machine": {{json resource.name}}, "value": {{json device.value}} }
 ```
 
+- A value that does not exist becomes `null`, so the JSON stays valid.
 - Leave a space between `}}` and a closing `}`, as above.
 - `{{value}}` replaces characters such as `&` and `"` for web pages. `{{{value}}}` writes them unchanged.
 - **Set payload** always writes texts: `{{device.value}}` becomes `"42"`. Use **Set variables** and **Get variables** if you need a real number.

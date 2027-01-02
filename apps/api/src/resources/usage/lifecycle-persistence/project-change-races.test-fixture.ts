@@ -1,6 +1,6 @@
 import type { createUsageLifecyclePersistenceAroundExternalFlowsFixture } from '../../../database/adapters/usage/lifecycle-fixtures/state.test-fixture';
 import { forkUsageInstance, usageInternals } from '../sessions/fixtures/compose.test-fixture';
-import { someoneWaitsForALock } from '../sessions/fixtures/switch-signals.test-fixture';
+import { someoneWaitsForALock } from '../../../test-utils/lock-waits.test-fixture';
 
 type LifecycleScope = ReturnType<typeof createUsageLifecyclePersistenceAroundExternalFlowsFixture>;
 

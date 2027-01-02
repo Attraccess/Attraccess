@@ -89,8 +89,8 @@ describe('front panel runtime', () => {
       return healthyValue;
     });
     Object.assign(fixture.device, { readOutput });
-    const clock = jest.spyOn(Date, 'now');
-    const now = Date.now();
+    const clock = jest.spyOn(performance, 'now');
+    const now = performance.now();
     const pending = fixture.runtime.pollModbusOutputs();
     try {
       // Heartbeat/state publication must see each completed healthy sample even

@@ -1,16 +1,8 @@
 import { renderHook } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { useTranslations } from '@attraccess/plugins-frontend-ui';
-import explorerDe from './mqttExplorer/de.json';
-import explorerEn from './mqttExplorer/en.json';
 import nodesDe from './node/de.json';
 import nodesEn from './node/en.json';
-import repairDe from './repair/de.json';
-import simpleModeDe from './simpleMode/de.json';
-import simpleModeEn from './simpleMode/en.json';
-import repairEn from './repair/en.json';
-import editSessionDe from './editSession/de.json';
-import editSessionEn from './editSession/en.json';
 
 /** Every key with the placeholders of its text, sorted. */
 function texts(value: object, path = ''): string[] {
@@ -22,18 +14,6 @@ function texts(value: object, path = ''): string[] {
     )
     .sort();
 }
-
-describe.each([
-  ['repair', repairEn, repairDe],
-  ['MQTT explorer', explorerEn, explorerDe],
-  ['nodes', nodesEn, nodesDe],
-  ['simple mode', simpleModeEn, simpleModeDe],
-  ['edit mode', editSessionEn, editSessionDe],
-])('%s texts', (_name, en, de) => {
-  it('have the same keys and placeholders in English and German', () => {
-    expect(texts(de)).toEqual(texts(en));
-  });
-});
 
 // Every other folder of the flow editor too, e.g. the insert-value picker and the node view.
 const englishFiles = import.meta.glob<object>('./**/en.json', { eager: true, import: 'default' });

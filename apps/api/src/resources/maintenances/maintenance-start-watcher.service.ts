@@ -1,3 +1,5 @@
+import { LicenseService } from '../../license/license.service';
+import { isMaintenanceLicensed } from './maintenance-license';
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { Cron, CronExpression } from '@nestjs/schedule';
 import { EventEmitter2 } from '@nestjs/event-emitter';
@@ -24,6 +26,7 @@ export class MaintenanceStartWatcherService {
     @Inject(RESOURCE_MAINTENANCE_STORE) private readonly store: ResourceMaintenanceStore,
     @Inject(EventEmitter2) private readonly eventEmitter: EventEmitter2,
     private readonly cronTimer: CronTimer,
+    private readonly license: LicenseService,
   ) {}
 
   @Cron(CronExpression.EVERY_MINUTE)
@@ -42,8 +45,9 @@ export class MaintenanceStartWatcherService {
   /** Raises the event for maintenances that started in (previous tick, now]; a failed read is retried next run. */
   async tick(now: Date): Promise<void> {
     const resourceIds = await this.store.resourceIdsStartedBetween(this.lastTick, now);
+    const announce = resourceIds.length > 0 && (await isMaintenanceLicensed(this.license));
     this.lastTick = now;
-    if (resourceIds.length === 0) return;
+    if (!announce) return;
     this.logger.debug({ resourceIds }, 'Maintenances started');
     this.eventEmitter.emit(
       ResourceMaintenanceStartedEvent.EVENT_NAME,

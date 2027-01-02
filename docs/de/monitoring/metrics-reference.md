@@ -115,6 +115,7 @@ attraccess_resource_maintenance_overdue > 0
 | Metrik                                                | Typ     | Labels                      | Beschreibung                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
 | ----------------------------------------------------- | ------- | --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `attraccess_attractap_devices_connected`              | Gauge   | --                          | Anzahl verbundener Attractap-RFID-Leser                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| `attraccess_attractap_module_available`               | Gauge   | --                          | Ob das Attractap-Modul in der Lizenz enthalten und eingeschaltet ist: 1 = ja, 0 = nein. Ohne das Modul ist kein Lesegerät verbunden, und die Lesegeräte-Alarme bleiben aus                                                                                                                                                                                                                                                                                                                                                |
 | `attraccess_attractap_reader_connected`               | Gauge   | `reader_id`, `reader_name`  | Verbindung jedes Readers: 1 = verbunden, 0 = nicht                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
 | `attraccess_attractap_nfc_taps_total`                 | Counter | `reader_id`                 | Gesamtanzahl der RFID-Tap-Ereignisse                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
 | `attraccess_attractap_firmware_updates_total`         | Counter | `reader_id`                 | Gesamtanzahl der Firmware-Update-Ereignisse                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
@@ -148,7 +149,7 @@ sum(
   (attraccess_attractap_devices_connected == bool 0)
   *
   (max_over_time(attraccess_attractap_devices_connected[1h]) > bool 0)
-) or vector(0)
+) unless on() (max(attraccess_attractap_module_available) == 0) or vector(0)
 ```
 
 ## Maschinenbetrieb
@@ -245,7 +246,7 @@ sum by (outcome) (increase(attraccess_plugin_ble_notifications_total{outcome!="d
 
 **Dauer-Buckets:** 100ms, 500ms, 1s, 5s, 15s, 30s, 1min, 5min, 15min, 30min
 
-**Job-Namen:** `sumup_poll`, `session_cleanup`, `maintenance_evaluator`, `flow_daily_cleanup`, `flow_minute_tick`, `session_auto_end`, `maintenance_start_watch`.
+**Job-Namen:** `sumup_poll`, `session_cleanup`, `maintenance_evaluator`, `flow_daily_cleanup`, `flow_minute_tick`, `session_auto_end`, `session_auto_end_retry`, `maintenance_start_watch`.
 
 ### Beispiel-PromQL-Abfragen
 

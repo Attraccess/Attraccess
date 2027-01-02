@@ -15,12 +15,13 @@
         "main": "libs/react-query-client/src/index.ts",
         "assets": ["libs/react-query-client/*.md"]
       },
-      "dependsOn": ["generate"]
+      "dependsOn": ["generate"],
+      "inputs": ["production", "^production", "generatedClients"]
     },
     "generate": {
       "executor": "nx:run-commands",
       "cache": false,
-      "inputs": ["{projectRoot}/**/*", "{workspaceRoot}/dist/apps/api-swagger/swagger.json"],
+      "inputs": ["{projectRoot}/**/*", { "dependentTasksOutputFiles": "dist/apps/api-swagger/swagger.json" }],
       "outputs": ["{projectRoot}/src/lib/**/**"],
       "options": {
         "command": "pnpm openapi-rq --input=dist/apps/api-swagger/swagger.json --enums=typescript --initialPageParam=1 --output=libs/react-query-client/src/lib"

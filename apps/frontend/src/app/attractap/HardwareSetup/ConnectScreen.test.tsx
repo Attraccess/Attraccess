@@ -5,7 +5,8 @@ import { ConnectScreen } from './ConnectScreen';
 
 const state = vi.hoisted(() => ({ connectUsb: vi.fn(), connectBluetooth: vi.fn(), available: true }));
 
-vi.mock('../../../utils/esp-tools', () => ({
+vi.mock('../../../utils/esp-tools', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
   ESPTools: { getInstance: () => ({ connectToDevice: state.connectUsb }) },
 }));
 vi.mock('../../../utils/ble-configurator', () => ({
@@ -104,4 +105,37 @@ it('has the reader copy in German', async () => {
   fireEvent.click(screen.getByRole('button', { name: 'Per Bluetooth einrichten' }));
   expect(await screen.findByText('Bluetooth-Verbindung fehlgeschlagen')).toBeTruthy();
   expect(screen.getByText(/Fragt Ihr Computer nach einer Bluetooth-Kopplung, bestätigen Sie sie/)).toBeTruthy();
+});
+
+const connectViaUsb = () => fireEvent.click(screen.getByRole('button', { name: 'Connect via USB' }));
+const usbFailed = () => screen.findByText('Could not connect over USB');
+
+it.each(['PORT_OPEN_FAILED', 'CONNECTION_FAILED'])('reports a USB connection that ends in %s', async (type) => {
+  vi.spyOn(console, 'error').mockImplementation(() => undefined);
+  state.connectUsb.mockResolvedValueOnce({ success: false, error: { type }, data: null });
+  render(<ConnectScreen />);
+  connectViaUsb();
+  expect(await usbFailed()).toBeTruthy();
+  expect(screen.getByText(/Chrome or Edge on a computer, and a secure \(https\) address/)).toBeTruthy();
+});
+
+it('reports a USB connection that rejects', async () => {
+  vi.spyOn(console, 'error').mockImplementation(() => undefined);
+  state.connectUsb.mockRejectedValueOnce(new Error('boom'));
+  render(<ConnectScreen />);
+  connectViaUsb();
+  expect(await usbFailed()).toBeTruthy();
+});
+
+it.each([
+  ['the port list is closed', { success: false, error: { type: 'NO_PORT_SELECTED' }, data: null }],
+  ['the reader connects', { success: true, error: null, data: null }],
+])('shows no dialog when %s', async (_case, result) => {
+  state.connectUsb.mockResolvedValueOnce(result);
+  render(<ConnectScreen />);
+  connectViaUsb();
+  await waitFor(() => expect(state.connectUsb).toHaveBeenCalledOnce());
+  await act(async () => undefined);
+  expect(screen.queryByRole('alertdialog')).toBeNull();
+  expect(screen.queryByText('Could not connect over USB')).toBeNull();
 });

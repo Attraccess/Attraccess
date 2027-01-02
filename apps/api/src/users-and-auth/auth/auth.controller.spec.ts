@@ -13,10 +13,6 @@ const noStore = () => ({ setHeader: jest.fn() }) as unknown as Response;
 describe('AuthController', () => {
   const fixture = registerAuthControllerFixture();
 
-  it('should be defined', () => {
-    expect(fixture.authController).toBeDefined();
-  });
-
   it('should create a session for programmatic client', async () => {
     const user: Partial<AuthenticatedSessionUser> = {
       id: 1,

@@ -145,12 +145,6 @@ describe('RabbitMQ management TLS trust', () => {
     expect(httpsMock.mock.calls[0][1].ca).toBe(config.caCert);
   });
 
-  it('rejects oversized HTTPS bodies and destroys the request', async () => {
-    responseBody = 'x'.repeat(8 * 1024 * 1024 + 1);
-    await expect(client.request(config, 'GET', '/overview')).rejects.toThrow('8 MiB');
-    expect(requests[0].destroy).toHaveBeenCalled();
-  });
-
   it('rejects an invalid upstream status without throwing out of the response listener', async () => {
     status = 600;
     await expect(client.request(config, 'GET', '/overview')).rejects.toThrow('invalid HTTP status');

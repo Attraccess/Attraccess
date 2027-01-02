@@ -24,12 +24,6 @@ describe('MessageRateLimitService', () => {
     (service as unknown as { nowFn: () => number }).nowFn = () => now;
   });
 
-  it('allows actions up to the configured limit', async () => {
-    await expect(service.assertWithinLimit('send_message', 1)).resolves.toBeUndefined();
-    await expect(service.assertWithinLimit('send_message', 1)).resolves.toBeUndefined();
-    await expect(service.assertWithinLimit('send_message', 1)).resolves.toBeUndefined();
-  });
-
   it('throws a 429 once the limit is exceeded within the window', async () => {
     for (let i = 0; i < 3; i += 1) {
       await service.assertWithinLimit('send_message', 1);

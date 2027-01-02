@@ -1,3 +1,4 @@
+import { BadRequestException, ConflictException } from '@nestjs/common';
 import { BUILTIN_MODBUS_PROFILES, duplicateProfile } from '../modbus/model';
 import { type WagoConfigurationSnapshot, canonicalSnapshot, configurationHash } from './configuration/model';
 import { fixture, rollback, snapshot } from './configuration-editor.fixture.test-utils';
@@ -31,6 +32,28 @@ describe('configuration editor service boundaries', () => {
     expect(mqtt.publish).not.toHaveBeenCalled();
   });
 
+  it('answers malformed draft and preset content with 400 or 409 and saves nothing', async () => {
+    const { service, drafts } = fixture();
+    const application = { presetId: 'pulsed-lock-bank' as const, channelId: 'output', physicalPointId: 'point' };
+    const unknown = { ...application, presetId: 'unknown' as never };
+    await expect(service.saveDraft(1, snapshot, null as never)).rejects.toThrow(BadRequestException);
+    await expect(service.saveDraft(1, snapshot, { names: { a: 1 }, presets: [] } as never)).rejects.toThrow(
+      BadRequestException,
+    );
+    // A submitted snapshot that is no configuration is refused, not replaced by the saved draft.
+    await expect(service.applyPreset(1, application, [], 'hash', { foo: 1 } as never)).rejects.toThrow(
+      BadRequestException,
+    );
+    await expect(service.applyPreset(1, unknown, [], 'hash', snapshot)).rejects.toThrow(BadRequestException);
+    await expect(service.applyPreset(1, application, [], 'stale', snapshot)).rejects.toThrow(ConflictException);
+    expect(drafts.writes()).toBe(0);
+    await service.saveDraft(1, snapshot);
+    const { draftHash } = await service.previewPreset(1, application);
+    const writes = drafts.writes();
+    await expect(service.applyPreset(1, unknown, [], draftHash)).rejects.toThrow(BadRequestException);
+    expect(drafts.writes()).toBe(writes);
+  });
+
   it('audits persistent preset reapplication using saved editor provenance', async () => {
     const { service, audit, draft, mqtt } = fixture();
     const principal = { userId: 7, authenticationMethod: 'session' as const };
@@ -47,6 +70,7 @@ describe('configuration editor service boundaries', () => {
       application,
       preview.diff.map((change) => change.path),
       preview.draftHash,
+      undefined,
       principal,
     );
     expect(JSON.parse(draft()!.snapshot).logicalChannels[0].disconnectPolicy).toEqual({ mode: 'immediate' });

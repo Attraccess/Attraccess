@@ -122,6 +122,7 @@
   },
   "health": {
     "title": "Unhealthy: {{identifier}}",
+    "plugin": "Plugin {{plugin}}",
     "resource": "this resource",
     "action": "Mark as healthy"
   },

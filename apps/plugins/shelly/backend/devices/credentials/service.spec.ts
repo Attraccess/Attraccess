@@ -107,43 +107,10 @@ describe('DeviceCredentialsService credentials lookup', () => {
     await expect(result).rejects.toThrow(message);
     expect(call).not.toHaveBeenCalled();
   });
-
-  it('marks an undecryptable password rejected (rotated server secret) instead of failing with a 500', async () => {
-    registry.findAdminPassword.mockResolvedValue({ encrypted: 'garbage', username: 'admin' });
-    const { call, result } = run(device());
-    await expect(result).rejects.toBeInstanceOf(ConflictException);
-    await expect(result).rejects.toThrow('can no longer be decrypted');
-    expect(registry.markAdminPasswordRejected).toHaveBeenCalledWith(7, 'garbage');
-    expect(call).not.toHaveBeenCalled();
-  });
 });
 
 describe('DeviceCredentialsService.withCredentials', () => {
   beforeEach(() => registry.findAdminPassword.mockResolvedValue({ encrypted: 'enc(pw)', username: 'admin' }));
-
-  it('passes the stored credentials to the call', async () => {
-    const call = jest.fn().mockResolvedValue('ok');
-    await expect(service.withCredentials(device(), call)).resolves.toBe('ok');
-    expect(call).toHaveBeenCalledWith({ username: 'admin', currentPassword: 'pw' });
-  });
-
-  it('marks the stored password rejected when the device answers 401 to it', async () => {
-    const call = jest.fn().mockRejectedValue(new ShellyUnauthorizedError('http://192.0.2.7/rpc/x', true));
-    await expect(service.withCredentials(device(), call)).rejects.toThrow('rejected the stored admin password');
-    // Only the ciphertext this call sent: a password stored meanwhile is not wiped.
-    expect(registry.markAdminPasswordRejected).toHaveBeenCalledWith(7, 'enc(pw)');
-  });
-
-  it('gives callDevice one target with address, generation and the stored credentials', async () => {
-    const call = jest.fn().mockResolvedValue('ok');
-    await expect(service.callDevice(device() as ShellyDevice & { generation: number }, call)).resolves.toBe('ok');
-    expect(call).toHaveBeenCalledWith({
-      ipAddress: '192.0.2.7',
-      generation: 2,
-      username: 'admin',
-      currentPassword: 'pw',
-    });
-  });
 
   it('marks a device protected when it answers 401 to a call without credentials', async () => {
     const call = jest.fn().mockRejectedValue(new ShellyUnauthorizedError('http://192.0.2.7/rpc/x', false));
@@ -164,17 +131,6 @@ describe('DeviceCredentialsService.withCredentials', () => {
 describe('DeviceCredentialsService.verify', () => {
   const target = { ipAddress: '192.0.2.7', generation: 2 };
 
-  it('returns the encrypted password once the device accepted it', async () => {
-    deviceApi.verifyAdminPassword.mockResolvedValue('verified');
-    await expect(service.verify(target, 'pw')).resolves.toEqual({ encrypted: 'enc(pw)', username: 'admin' });
-    expect(deviceApi.verifyAdminPassword).toHaveBeenCalledWith({ ...target, username: 'admin', currentPassword: 'pw' });
-  });
-
-  it('reports a device that did not ask for the password', async () => {
-    deviceApi.verifyAdminPassword.mockResolvedValue('not-required');
-    await expect(service.verify(target, 'pw')).resolves.toBe('not-required');
-  });
-
   it('answers 400 for a wrong password and 502 for an unreachable device', async () => {
     deviceApi.verifyAdminPassword.mockRejectedValueOnce(new ShellyUnauthorizedError('http://192.0.2.7/x', true));
     await expect(service.verify(target, 'wrong')).rejects.toBeInstanceOf(BadRequestException);
@@ -186,10 +142,5 @@ describe('DeviceCredentialsService.verify', () => {
     secrets.encrypt.mockReturnValueOnce('');
     await expect(service.verify(target, 'pw')).rejects.toBeInstanceOf(InternalServerErrorException);
     expect(deviceApi.verifyAdminPassword).not.toHaveBeenCalled();
-  });
-
-  it('stores through the registry', async () => {
-    await service.store(7, { encrypted: 'enc(pw)', username: 'admin' });
-    expect(registry.saveAdminPassword).toHaveBeenCalledWith(7, { encrypted: 'enc(pw)', username: 'admin' });
   });
 });

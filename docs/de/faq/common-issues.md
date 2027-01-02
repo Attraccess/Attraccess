@@ -6,7 +6,7 @@ Suchen Sie Ihr Problem in den Überschriften. Der erste Teil ist für alle, der 
 
 ## Ich sehe keine Maschinen
 
-Zuerst zeigt die Liste nur Maschinen, für die Sie schon eingewiesen sind. Wählen Sie unter **Ressourcen** die Filter-Schaltfläche neben dem Suchfeld und schalten Sie **ich bin bereits Eingewiesen / Berechtigt** aus.
+Zuerst zeigt die Liste nur Maschinen, für die Sie schon eingewiesen sind. Steht dort **Sie sind noch in keine Maschine eingewiesen**, wählen Sie **Alle Maschinen anzeigen**. Sonst wählen Sie unter **Ressourcen** die Filter-Schaltfläche neben dem Suchfeld und schalten Sie **ich bin bereits Eingewiesen / Berechtigt** aus.
 
 Steht dort weiterhin **Noch nichts zu sehen**, zeigt Ihre Werkstatt Maschinen erst nach einer Einweisung. Fragen Sie das Werkstattpersonal.
 
@@ -34,7 +34,7 @@ Die Seite der Maschine sagt, warum:
 - **Passwort vergessen?** Wählen Sie **Passwort vergessen?** auf der Anmeldeseite. Siehe [Anmeldung](end-user/login.md#passwort-vergessen)
 - **Kein Smartphone für den Code?** Verwenden Sie einen [Wiederherstellungscode](end-user/login.md#mit-einem-wiederherstellungscode-anmelden)
 - **E-Mail-Adresse nicht bestätigt?** Öffnen Sie den Link in der E-Mail von Attraccess oder wählen Sie **Verifizierungs-E-Mail erneut senden**
-- **Zu viele Versuche?** Warten Sie einige Minuten und versuchen Sie es noch einmal
+- **Zu viele Versuche?** Warten Sie einige Minuten und versuchen Sie es noch einmal, oder bitten Sie einen Administrator, Ihr Konto zu entsperren
 
 Hilft das alles nicht, kann ein Administrator ein neues Passwort für Sie setzen.
 
@@ -62,13 +62,14 @@ _Für Administratoren._ Fordern Sie zum Prüfen mit **Passwort vergessen?** auf 
 | Im Spam-Ordner                     | Bitten Sie die Person, dort nachzusehen                                                                                                                                                                                                       |
 | Zu oft angefordert                 | Nach 5 E-Mails in einer Stunde (10 in 24 Stunden) an eine Adresse pausiert Attraccess E-Mails zu Passwort und Bestätigung. Der neueste Link bleibt gültig. Siehe [Sicherheit](settings/security.md#grenzen-für-anfragen-die-e-mails-auslösen) |
 | Die Person meldet sich über SSO an | Sie erhält keine Passwort-E-Mail. Sie ändert das Passwort bei ihrer Organisation                                                                                                                                                              |
+| Der Anmeldedienst wurde gelöscht   | [Trennen Sie die Person von SSO](user-management/sso-overview.md#eine-person-trennen). Sie erhält dann eine E-Mail mit einem Link, um ein Passwort festzulegen                                                                                |
 
 > [!NOTE]
 > Vergisst der einzige Administrator sein Passwort, muss der E-Mail-Versand funktionieren. Richten Sie ihn früh ein oder ernennen Sie einen zweiten Administrator.
 
 ## Die SSO-Anmeldung schlägt fehl
 
-_Für Administratoren._ Die Person kommt von der Firmenanmeldung zurück und ist nicht angemeldet, oder sie sieht einen Fehler.
+_Für Administratoren._ Die Person kommt von der Firmenanmeldung zurück und ist nicht angemeldet, oder sie sieht einen Fehler. Die Anmeldeseite sagt dann, dass die Anmeldung nicht abgeschlossen wurde, nicht verfügbar ist oder nicht funktioniert hat. Den Grund nennt das Serverprotokoll.
 
 | Ursache                                          | Lösung                                                                                 |
 | ------------------------------------------------ | -------------------------------------------------------------------------------------- |
@@ -83,12 +84,12 @@ Mehr dazu unter [OIDC einrichten](user-management/sso-oidc.md) und [SAML einrich
 
 _Für Administratoren._
 
-| Ursache                                            | Lösung                                                                              |
-| -------------------------------------------------- | ----------------------------------------------------------------------------------- |
-| Kein Zugriff auf den Speicherordner                | Der Ordner `storage/` oder das Docker-Volume muss les- und beschreibbar sein        |
-| Festplatte ist voll                                | Schaffen Sie Platz für die Datenbank und das Storage-Volume                         |
-| Datenbank ist beschädigt                           | Stellen Sie ein [Backup](installation/backup-restore.md) wieder her                 |
-| Alle Lizenzschlüssel sind abgelaufen oder ungültig | Dann startet Attraccess nicht. Siehe [Lizenzserver](installation/license-server.md) |
+| Ursache                             | Lösung                                                                                                               |
+| ----------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| Kein Zugriff auf den Speicherordner | Der Ordner `storage/` oder das Docker-Volume muss les- und beschreibbar sein                                         |
+| Festplatte ist voll                 | Schaffen Sie Platz für die Datenbank und das Storage-Volume                                                          |
+| Datenbank ist beschädigt            | Stellen Sie ein [Backup](installation/backup-restore.md) wieder her                                                  |
+| Die Lizenz ist abgelaufen           | Dann startet Attraccess nicht. Wenden Sie sich bitte an uns: [contact@attraccess.com](mailto:contact@attraccess.com) |
 
 ## Siehe auch
 

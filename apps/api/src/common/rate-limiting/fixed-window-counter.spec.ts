@@ -1,22 +1,6 @@
 import { FixedWindowCounterStore, WindowCounterEntry } from './fixed-window-counter';
 
 describe('FixedWindowCounterStore', () => {
-  it('stores and retrieves entries by key', () => {
-    const store = new FixedWindowCounterStore<string, WindowCounterEntry>(10);
-    store.set('a', { count: 1, firstAt: 100 });
-    expect(store.get('a')).toEqual({ count: 1, firstAt: 100 });
-    expect(store.has('a')).toBe(true);
-    expect(store.size).toBe(1);
-  });
-
-  it('deletes entries', () => {
-    const store = new FixedWindowCounterStore<string, WindowCounterEntry>(10);
-    store.set('a', { count: 1, firstAt: 100 });
-    store.delete('a');
-    expect(store.has('a')).toBe(false);
-    expect(store.size).toBe(0);
-  });
-
   it('evicts entries the caller marks stale', () => {
     const store = new FixedWindowCounterStore<string, WindowCounterEntry>(10);
     store.set('fresh', { count: 1, firstAt: 1000 });

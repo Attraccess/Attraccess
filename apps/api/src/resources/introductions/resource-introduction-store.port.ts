@@ -2,6 +2,7 @@ import type {
   IntroductionHistoryAction,
   IntroductionHistoryRecord,
   IntroductionRecord,
+  UserIntroductionRecord,
 } from '@attraccess/application-models';
 import type { ResourcePersistenceContext } from '../resource-persistence-context';
 
@@ -28,6 +29,7 @@ export interface ResourceIntroductionStore {
 
   historyOfGroupUser(groupId: number, userId: number): Promise<IntroductionHistoryRecord[]>;
 
+  /** Creates the introduction, or returns the one a concurrent request created first. */
   createForGroup(groupId: number, userId: number, tutorUserId?: number): Promise<IntroductionRecord>;
 
   findById(introductionId: number): Promise<IntroductionRecord | null>;
@@ -47,8 +49,12 @@ export interface ResourceIntroductionStore {
    */
   listForResource(resourceId: number, includeGroups: boolean): Promise<IntroductionRecord[]>;
 
+  /** Every introduction the user ever got, to resources and groups; those of deleted resources are left out. */
+  listForUser(userId: number): Promise<UserIntroductionRecord[]>;
+
   historyOfUser(resourceId: number, userId: number): Promise<IntroductionHistoryRecord[]>;
 
+  /** Creates the introduction, or returns the one a concurrent request created first. */
   create(resourceId: number, userId: number, tutorUserId?: number): Promise<IntroductionRecord>;
 
   setTutor(introductionId: number, tutorUserId: number): Promise<void>;

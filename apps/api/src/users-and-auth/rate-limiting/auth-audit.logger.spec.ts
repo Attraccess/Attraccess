@@ -39,6 +39,12 @@ describe('AuthAuditLogger', () => {
     );
   });
 
+  it('keeps every logged value in one piece, whatever white space or control characters it holds', async () => {
+    const username = 'a b\tc\nd\u0085e\u001ff\u0000g\u2028h"i';
+    await logger.log({ type: 'login', outcome: 'dependency_failure', ip: '1.2.3.4', username });
+    expect(warnSpy).toHaveBeenCalledWith(expect.stringContaining(' username=a_b_c_d_e_f_g_h_i auth_method='));
+  });
+
   it('records successful registration outcomes', () => {
     logger.log({ type: 'register', outcome: 'success', ip: '2.2.2.2' });
 

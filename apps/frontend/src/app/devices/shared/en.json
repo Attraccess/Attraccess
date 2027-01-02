@@ -6,7 +6,8 @@
     "unreachable": "Not reachable",
     "faulted": "Fault",
     "unknown": "Unknown",
-    "missing": "Missing"
+    "missing": "Missing",
+    "appClosed": "App not open"
   },
   "missing": {
     "provider_missing": "The plugin of this device is missing, disabled or not licensed",
@@ -37,7 +38,8 @@
     "message": "The device is deleted. This cannot be undone.",
     "confirm": "Delete device",
     "success": "Device deleted",
-    "error": "The device could not be deleted"
+    "error": "The device could not be deleted",
+    "forbidden": "You do not have the permission to delete this device."
   },
   "providers": {
     "http": "HTTP device",

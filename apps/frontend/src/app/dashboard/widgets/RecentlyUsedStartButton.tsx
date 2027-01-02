@@ -1,6 +1,5 @@
-import { Button } from '@heroui/react';
 import { PlayIcon } from 'lucide-react';
-import { useTranslations } from '@attraccess/plugins-frontend-ui';
+import { Button, useTranslations } from '@attraccess/plugins-frontend-ui';
 import { NetworkRestrictedAction } from '@attraccess/application-models';
 import { useNetworkRestriction } from '../../../hooks/useNetworkRestriction';
 import de from './de.json';

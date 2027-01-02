@@ -16,16 +16,21 @@ import type { EntityManager } from 'typeorm';
  * - 584_302, 584_303: flow canvas, flow variables (`adapters/flows/*`, two keys)
  * - 584_401: local password per user (`adapters/auth/typeorm-credential.store.ts`, two keys)
  * - 584_402: Attractap pairing key (`adapters/attractap/typeorm-credential.store.ts`, two keys)
+ * - 584_403: SSO link per user (`adapters/auth/sso-link-lock.ts`, two keys)
  * - 584_501: plugin transactions and writes without scope, per plugin (`postgres/plugin-storage/postgres-storage-sessions.ts`,
  *   two keys, `hashtext(<plugin name>)` second)
  * - 584_601: MCP OAuth client registration (`adapters/mcp/typeorm-mcp-oauth.store.ts`, one key)
  * - 584_701: license key changes (`SETTINGS_LOCK` below, `adapters/settings/typeorm-settings-rows.ts`, one key)
+ * - 584_702: license module switches (`SETTINGS_LOCK` below, one key)
+ * - 584_801: PIN events per PC or iPad (`adapters/companion/typeorm-pin-event.store.ts`, two keys, the device id second)
  * - 584_585: core migrations at startup, the SQLite import included (`postgres/postgres-advisory-lock.ts`,
  *   session-level, one key)
  * - 584_586: SCADA feed leader per MQTT server (`adapters/scada/postgres-scada-leader-lock.ts`, session-level, two
  *   keys, the MQTT server id second)
  * - 584_587: license server connection leader (`adapters/license-server/postgres-license-server-leader-lock.ts`,
  *   session-level, two keys `[584_587, 1]`)
+ * - 584_588, 584_589: turns of flow actions and restores on a part of a device
+ *   (`adapters/devices/postgres-device-turn-lock.ts`, session-level, two keys, a hash of the part second)
  * - hashed keys: `hashtext('resource_usage_single_active')` + resource id in the usage integrity trigger
  *   (`postgres/migrations/baseline/triggers.ts`); `hashtextextended('attraccess:plugin-storage:<versions table>', 0)`
  *   in the plugin storage migrations (`postgres/plugin-storage/postgres-storage-migration-driver.ts`)
@@ -52,4 +57,6 @@ export async function lockResource(
 export const SETTINGS_LOCK = {
   /** Read, change and write of the manual license key list. */
   licenseKeys: 584_701,
+  /** Read, change and write of the switched-off license modules. */
+  licenseModules: 584_702,
 } as const;

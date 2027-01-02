@@ -14,7 +14,6 @@ import {
   type TestPostgresDatabase,
 } from '../../postgres/plugin-storage/postgres-test-database.test-fixture';
 import { registerPersistenceErrorClassifier } from '../../persistence-errors';
-import { testAdminUrl } from '../../../test-utils/test-database';
 import { ScopedUnitOfWork } from '../../unit-of-work';
 import type { StorageBackendFixture, StorageConnection, StorageDatabase } from './storage-fixture';
 
@@ -50,20 +49,8 @@ export async function removePostgresTemplate(): Promise<void> {
 }
 
 async function cloneCoreDatabase(): Promise<{ database: TestPostgresDatabase; core: ReadonlySet<string> }> {
-  const { name: source, core } = await coreTemplate();
-  const database = await createTestPostgresDatabase('plugin_storage');
-  const url = new URL(database.url);
-  const admin = new Client({ connectionString: testAdminUrl() });
-  await admin.connect();
-  try {
-    // CREATE DATABASE ... TEMPLATE needs the target name free: replace the empty database the helper created.
-    const target = url.pathname.slice(1);
-    await admin.query(`DROP DATABASE ${quote(target)}`);
-    await admin.query(`CREATE DATABASE ${quote(target)} TEMPLATE ${quote(source)}`);
-  } finally {
-    await admin.end();
-  }
-  return { database, core };
+  const { name, core } = await coreTemplate();
+  return { database: await createTestPostgresDatabase('plugin_storage', name), core };
 }
 
 /** Real PostgreSQL databases, one DataSource (own pool, own unit of work) per `connect()`. */

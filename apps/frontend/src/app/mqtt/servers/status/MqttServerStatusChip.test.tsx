@@ -2,7 +2,6 @@ import '@testing-library/jest-dom/vitest';
 import { cleanup, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { MqttServerStatusChip } from './MqttServerStatusChip';
-import { STATUS_SEVERITY } from './statusSeverity';
 
 afterEach(cleanup);
 
@@ -29,12 +28,5 @@ describe('MqttServerStatusChip', () => {
   it('makes the Not in use chip a focusable tooltip trigger, which explains it', () => {
     render(<MqttServerStatusChip status={{ state: 'not_in_use', since: null, lastError: null }} data-cy="chip" />);
     expect(chip().closest('[tabindex="0"]')).not.toBeNull();
-  });
-
-  it('sorts errors first and idle servers last', () => {
-    const order = Object.entries(STATUS_SEVERITY)
-      .sort((a, b) => a[1] - b[1])
-      .map(([state]) => state);
-    expect(order).toEqual(['error', 'connecting', 'connected', 'not_in_use']);
   });
 });

@@ -94,10 +94,5 @@ describe('BillingModule', () => {
       expect(moduleRef.get(BillingService)).toBeDefined();
       expect(moduleRef.get(BillingController)).toBeDefined();
     });
-
-    it('should resolve the billing ports', () => {
-      expect(moduleRef.get(BILLING_LEDGER_STORE)).toBeInstanceOf(FakeBillingLedgerStore);
-      expect(moduleRef.get(BILLING_CONFIGURATION_STORE)).toBeInstanceOf(FakeBillingConfigurationStore);
-    });
   });
 });

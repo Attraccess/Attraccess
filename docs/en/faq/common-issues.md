@@ -6,7 +6,7 @@ Find your problem in the headings. The first part is for everybody, the second f
 
 ## I see no machines
 
-At first the list shows only machines you are already introduced to. On **Resources**, select the filter button next to the search field and switch off **I am already introduced / authorized**.
+At first the list shows only machines you are already introduced to. If it says **You are not introduced to any machine yet**, select **Show all machines**. Otherwise, on **Resources**, select the filter button next to the search field and switch off **I am already introduced / authorized**.
 
 If it still says **Nothing here yet**, your workshop shows machines only after an introduction. Ask your workshop staff.
 
@@ -34,13 +34,13 @@ The page of the machine says why:
 - **Forgot your password?** Select **Forgot password?** on the sign-in page. See [Logging In](end-user/login.md#forgot-your-password)
 - **No phone for the code?** Use a [recovery code](end-user/login.md#sign-in-with-a-recovery-code)
 - **Email address not verified?** Open the link in the email from Attraccess, or select **Resend verification email**
-- **Too many attempts?** Wait a few minutes and try again
+- **Too many attempts?** Wait a few minutes and try again, or ask an administrator to unlock your account
 
 If nothing helps, an administrator can set a new password for you.
 
 ## My card is not recognized
 
-1. Open **RFID-Cards** in the sidebar, on a phone under **More**
+1. Open **RFID Cards** in the sidebar, on a phone under **More**
 2. Is the card in the list? If not, add it with **Enroll RFID Card**
 3. Is it switched off? Select **Activate**. Only one of your cards works at a time
 
@@ -54,21 +54,22 @@ Look in your [account](end-user/messages.md#choose-what-reaches-you) whether the
 
 _For administrators._ To check, request a password email for yourself with **Forgot password?** on the sign-in page.
 
-| Cause                        | Solution                                                                                                                                                                                                            |
-| ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| No mail server set up        | Enter it under [Email / SMTP](setup/smtp-email.md)                                                                                                                                                                  |
-| Wrong access data            | Check host, port, username and password                                                                                                                                                                             |
-| Blocked by a firewall        | The server must reach the mail server, usually on port 587 or 465                                                                                                                                                   |
-| In the spam folder           | Ask the person to look there                                                                                                                                                                                        |
-| Asked too often              | After 5 emails in an hour (10 in 24 hours) to one address, Attraccess pauses password and verification emails. The newest link stays valid. See [Security](settings/security.md#limits-on-requests-that-send-email) |
-| The person signs in with SSO | They get no password email. They change the password at their organization                                                                                                                                          |
+| Cause                           | Solution                                                                                                                                                                                                            |
+| ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| No mail server set up           | Enter it under [Email / SMTP](setup/smtp-email.md)                                                                                                                                                                  |
+| Wrong access data               | Check host, port, username and password                                                                                                                                                                             |
+| Blocked by a firewall           | The server must reach the mail server, usually on port 587 or 465                                                                                                                                                   |
+| In the spam folder              | Ask the person to look there                                                                                                                                                                                        |
+| Asked too often                 | After 5 emails in an hour (10 in 24 hours) to one address, Attraccess pauses password and verification emails. The newest link stays valid. See [Security](settings/security.md#limits-on-requests-that-send-email) |
+| The person signs in with SSO    | They get no password email. They change the password at their organization                                                                                                                                          |
+| The sign-in service was deleted | [Disconnect the person](user-management/sso-overview.md#disconnect-a-person). They then get an email with a link to set a password                                                                                  |
 
 > [!NOTE]
 > If the only administrator forgets the password, email has to work. Set it up early, or have a second administrator.
 
 ## SSO sign-in fails
 
-_For administrators._ The person comes back from the company sign-in and is not signed in, or sees an error.
+_For administrators._ The person comes back from the company sign-in and is not signed in, or sees an error. The sign-in page then says that the sign-in was not completed, is not available or did not work. The server log names the reason.
 
 | Cause                              | Solution                                                                                 |
 | ---------------------------------- | ---------------------------------------------------------------------------------------- |
@@ -83,12 +84,12 @@ More in [OIDC Setup](user-management/sso-oidc.md) and [SAML Setup](user-manageme
 
 _For administrators._
 
-| Cause                                   | Solution                                                                               |
-| --------------------------------------- | -------------------------------------------------------------------------------------- |
-| No access to the storage folder         | The `storage/` folder or Docker volume must be readable and writable                   |
-| Disk is full                            | Make room for the database and the storage volume                                      |
-| Database is damaged                     | Restore a [backup](installation/backup-restore.md)                                     |
-| All license keys are expired or invalid | Attraccess then refuses to start. See [License server](installation/license-server.md) |
+| Cause                           | Solution                                                                                                     |
+| ------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| No access to the storage folder | The `storage/` folder or Docker volume must be readable and writable                                         |
+| Disk is full                    | Make room for the database and the storage volume                                                            |
+| Database is damaged             | Restore a [backup](installation/backup-restore.md)                                                           |
+| The license has expired         | Attraccess then refuses to start. Please contact us: [contact@attraccess.com](mailto:contact@attraccess.com) |
 
 ## See also
 

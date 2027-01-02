@@ -1,0 +1,187 @@
+{
+  "title": "Statistics",
+  "period": {
+    "label": "Time range",
+    "last30d": "Last 30 days",
+    "lastMonth": "Last month",
+    "last12m": "Last 12 months",
+    "thisYear": "This year",
+    "lastYear": "Last year",
+    "custom": "Custom"
+  },
+  "group": {
+    "label": "Resource group",
+    "all": "All groups",
+    "unknown": "Unknown group (#{{id}})"
+  },
+  "maxHours": {
+    "label": "Session length",
+    "all": "All sessions",
+    "upTo": "Only up to {{hours}} hours",
+    "short": "up to {{hours}} h"
+  },
+  "filters": "Filters",
+  "hideNames": "Hide names",
+  "anonymousMember": "Member {{number}}",
+  "empty": "No usage in this time range",
+  "loadError": "Could not load the statistics",
+  "sessionCount": {
+    "one": "{{formattedCount}} session",
+    "many": "{{formattedCount}} sessions"
+  },
+  "columns": {
+    "member": "Member",
+    "members": "Members",
+    "resource": "Resource",
+    "hours": "Hours",
+    "sessions": "Sessions",
+    "activeDays": "Active days",
+    "resourcesUsed": "Resources used",
+    "longestSession": "Longest session",
+    "duration": "Duration",
+    "date": "Date",
+    "introductions": "Introductions",
+    "supervisedSessions": "Supervised sessions",
+    "maintenances": "Maintenances"
+  },
+  "summary": {
+    "previous": "Range before: {{value}}",
+    "activeMembers": "Active members",
+    "newcomers": "Newly active",
+    "newcomersHint": "First session ever",
+    "newcomersFilteredHint": "First session on the chosen resources",
+    "resourcesUsed": "Resources used"
+  },
+  "community": {
+    "title": "In comparison",
+    "description": "All figures are anonymous and rounded. Other members do not see yours.",
+    "otherDescription": "All figures about the others are anonymous and rounded.",
+    "comparison": "You have more hours than about {{hours}}% and more sessions than about {{sessions}}% of the other active members.",
+    "otherComparison": "This member has more hours than about {{hours}}% and more sessions than about {{sessions}}% of the other active members.",
+    "medianHours": "Median (hours)",
+    "medianSessions": "Median (sessions)",
+    "unavailable": "A comparison needs at least 28 days and 5 other active members, so that nobody can be recognized.",
+    "filtered": "There is no comparison while resources, a resource group or the session length are filtered, so that nobody can be recognized."
+  },
+  "members": {
+    "title": "Most active members",
+    "selectedTitle": "Selected members",
+    "description": "Select a column to sort by it, or a member to see only their figures. Deleted accounts are not listed.",
+    "sortDescription": "Select a column to sort by it. Deleted accounts are not listed."
+  },
+  "longest": {
+    "title": "Longest sessions",
+    "description": "A very long session can also be one that somebody forgot to end. Leave those out with \"Session length\"."
+  },
+  "resources": {
+    "title": "Most used resources",
+    "own": "Your resources"
+  },
+  "months": {
+    "title": "Hours per month"
+  },
+  "heatmap": {
+    "title": "When is it busy?",
+    "description": "Session starts by weekday and hour. The stronger the color, the more sessions."
+  },
+  "helpers": {
+    "emptyWithoutMaintenance": "No introductions or supervised sessions in this time range",
+    "descriptionWithoutMaintenance": "Who gave introductions or supervised sessions.",
+    "ownDescriptionWithoutMaintenance": "Introductions given and sessions supervised.",
+    "title": "Engagement",
+    "empty": "No introductions, supervised sessions or maintenances in this time range",
+    "description": "Who gave introductions, supervised sessions or finished maintenances.",
+    "ownDescription": "Introductions given, sessions supervised and maintenances finished."
+  },
+  "subtitle": {
+    "own": "Your usage and how it compares with everybody else's.",
+    "everyone": "Usage of all members, for example for the annual members' meeting.",
+    "onePerson": "Usage of one member.",
+    "several": "Usage of the selected members."
+  },
+  "csvExport": "CSV export",
+  "people": {
+    "label": "People",
+    "everyone": "Everyone",
+    "onlyMe": "Only me",
+    "clear": "Show everyone",
+    "unknown": "Unknown person (#{{id}})"
+  },
+  "resourceFilter": {
+    "label": "Resources",
+    "all": "All resources",
+    "clear": "Show all resources",
+    "unknown": "Unknown resource (#{{id}})"
+  },
+  "selectedCount": {
+    "one": "{{count}} selected",
+    "many": "{{count}} selected"
+  },
+  "search": "Search",
+  "loading": "Loading…",
+  "noMatches": "Nothing found",
+  "selectionFull": "You can select up to {{count}}. Remove one to select another.",
+  "listError": "Could not load the list",
+  "retry": "Try again",
+  "invalidFilter": {
+    "title": "This link has a filter that cannot be read",
+    "description": "No figures are shown, because they would not be limited the way the link asks.",
+    "remove": "Remove that filter"
+  },
+  "more": "More",
+  "moreCount": {
+    "one": "More · {{count}}",
+    "many": "More · {{count}}"
+  },
+  "filtersCount": {
+    "one": "Filters · {{count}}",
+    "many": "Filters · {{count}}"
+  },
+  "selectedPeople": {
+    "one": "{{count}} person",
+    "many": "{{count}} people"
+  },
+  "selectedResources": {
+    "one": "{{count}} resource",
+    "many": "{{count}} resources"
+  },
+  "namesHidden": "Names are hidden",
+  "reset": "Reset",
+  "done": "Done",
+  "views": {
+    "title": "Saved views",
+    "buttonOpen": "Saved views: {{name}}",
+    "buttonChanged": "Saved views: {{name}}, changed",
+    "empty": "Save the filters you look at often as a view, and return to them with one click.",
+    "loadError": "Could not load your saved views",
+    "startView": "Start view",
+    "changed": "changed",
+    "saveAsNew": "Save as new view…",
+    "saveChanges": "Save changes to \"{{name}}\"",
+    "saved": "View saved",
+    "renamed": "View renamed",
+    "deleted": "View deleted",
+    "oneOpen": "a view is open",
+    "saveTitle": "Save this view",
+    "renameTitle": "Rename view",
+    "name": "Name",
+    "save": "Save",
+    "cancel": "Cancel",
+    "nameRequired": "Enter a name",
+    "nameTaken": "You already have a view with this name",
+    "limit": "You can save at most 50 views. Delete one to save another.",
+    "saveError": "Could not save the change",
+    "movingHint": "\"{{period}}\" moves along: the view always shows the range as of the day you open it.",
+    "fixedHint": "The view keeps these dates.",
+    "rename": "Rename",
+    "useAsStart": "Use as start view",
+    "stopStart": "Stop using as start view",
+    "delete": "Delete",
+    "deleteTitle": "Delete \"{{name}}\"?",
+    "deleteDescription": "The view and its dashboard tile are removed. Your statistics stay.",
+    "unknownEntries": "This view contains entries that no longer exist or that you cannot see. They still limit the figures.",
+    "onlyOwn": "This view names people. You only see your own figures.",
+    "failed": "Could not load your saved views. These are the standard figures.",
+    "gone": "This saved view no longer exists. These are the standard figures."
+  }
+}

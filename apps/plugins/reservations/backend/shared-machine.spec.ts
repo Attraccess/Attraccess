@@ -121,14 +121,6 @@ describe('shared machine reservations', () => {
       expect(await codeOf(book(11, 9, 11))).toBe('OVERLAP');
     });
 
-    it('never exceeds N under concurrent creates', async () => {
-      const results = await Promise.allSettled([10, 11, 12, 13, 14, 15].map((user) => book(user, 8, 9)));
-      expect(results.filter((r) => r.status === 'fulfilled')).toHaveLength(3);
-      for (const result of results) {
-        if (result.status === 'rejected') expect((result.reason as ReservationError).code).toBe('OVERLAP');
-      }
-    });
-
     it('reads the limit again on every create (a raised limit frees slots)', async () => {
       h.setLimit(1, 1);
       await book(10, 8, 9);

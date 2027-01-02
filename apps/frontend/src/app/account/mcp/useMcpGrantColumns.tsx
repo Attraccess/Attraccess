@@ -4,6 +4,7 @@ import { Chip, Tooltip, TooltipContent, TooltipTrigger } from '@heroui/react';
 import { Trash2 } from 'lucide-react';
 import { DataTableColumn, DateTimeDisplay, TableRowActions, useTranslations } from '@attraccess/plugins-frontend-ui';
 import type { McpOAuthGrantDto } from '@attraccess/react-query-client';
+import { useShownPermissions } from '../../../components/permissionPicker/useShownPermissions';
 import en from './en.json';
 import de from './de.json';
 
@@ -19,6 +20,8 @@ interface McpGrantColumnsOptions {
 export function useMcpGrantColumns(options: McpGrantColumnsOptions): DataTableColumn<McpOAuthGrantDto>[] {
   const { labelOf, isRevoking, onRevoke } = options;
   const { t } = useTranslations({ en, de });
+  const isShown = useShownPermissions();
+  const shownKeys = (grant: McpOAuthGrantDto) => grant.permissionKeys.filter(isShown);
 
   return [
     {
@@ -48,18 +51,18 @@ export function useMcpGrantColumns(options: McpGrantColumnsOptions): DataTableCo
       id: 'permissions',
       header: t('grants.columns.permissions'),
       sortable: true,
-      sortValue: (grant) => grant.permissionKeys.length,
+      sortValue: (grant) => shownKeys(grant).length,
       cell: (grant) => (
         <>
-          <span>{grant.permissionKeys.slice(0, MAX_LISTED_PERMISSIONS).map(labelOf).join(', ')}</span>
-          {grant.permissionKeys.length > MAX_LISTED_PERMISSIONS && (
+          <span>{shownKeys(grant).slice(0, MAX_LISTED_PERMISSIONS).map(labelOf).join(', ')}</span>
+          {shownKeys(grant).length > MAX_LISTED_PERMISSIONS && (
             <Tooltip>
               <TooltipTrigger tabIndex={0} className="ml-2 inline-flex" data-cy="mcp-grant-more-permissions">
                 <Chip size="sm" variant="soft">
-                  {t('grants.morePermissions', { count: grant.permissionKeys.length - MAX_LISTED_PERMISSIONS })}
+                  {t('grants.morePermissions', { count: shownKeys(grant).length - MAX_LISTED_PERMISSIONS })}
                 </Chip>
               </TooltipTrigger>
-              <TooltipContent showArrow>{grant.permissionKeys.map(labelOf).join(', ')}</TooltipContent>
+              <TooltipContent showArrow>{shownKeys(grant).map(labelOf).join(', ')}</TooltipContent>
             </Tooltip>
           )}
         </>

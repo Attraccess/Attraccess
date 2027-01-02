@@ -10,6 +10,7 @@ import { MqttDeviceController } from './custom/mqtt-device.controller';
 import { MqttDeviceService } from './custom/mqtt-device.service';
 import { HttpDeviceTrialService } from './custom/trial/http-device-trial.service';
 import { MqttDeviceTrialService } from './custom/trial/mqtt-device-trial.service';
+import { DeviceInterruptionService } from './desired-state/device-interruption.service';
 import { DeviceDirectoryController } from './directory/device-directory.controller';
 import { DeviceDirectoryService } from './directory/device-directory.service';
 import { DeviceManagementService } from './directory/device-management.service';
@@ -52,6 +53,7 @@ describe('device routes', () => {
     discovery: { discover: answer() },
     directory: { list: answer(), details: answer(), flowsUsing: answer() },
     management: { runAction: answer(), readState: answer(), rename: answer(), remove: answer() },
+    interruption: { get: answer(), save: answer() },
     resource: { list: answer() },
   };
   const calls = () =>
@@ -69,6 +71,7 @@ describe('device routes', () => {
         { provide: MqttDeviceDiscoveryService, useValue: services.discovery },
         { provide: DeviceDirectoryService, useValue: services.directory },
         { provide: DeviceManagementService, useValue: services.management },
+        { provide: DeviceInterruptionService, useValue: services.interruption },
         { provide: ResourceDevicesService, useValue: services.resource },
         { provide: ResourceListVisibilityService, useValue: { canSee: async () => true } },
       ],
@@ -93,7 +96,7 @@ describe('device routes', () => {
   });
 
   it('are all known', () => {
-    expect(controllers.map((controller) => routesOf(controller).length)).toEqual([7, 9, 7, 1]);
+    expect(controllers.map((controller) => routesOf(controller).length)).toEqual([7, 9, 9, 1]);
   });
 
   it('has the same routes for HTTP and MQTT devices, with events and discovery for MQTT only', () => {
@@ -120,18 +123,6 @@ describe('device routes', () => {
       expect.anything(),
       permissions,
     );
-  });
-
-  it('has no split notice any more', async () => {
-    permissions.add('resources.update');
-    await supertest(app.getHttpServer()).get('/devices/split-notice').expect(404);
-    await supertest(app.getHttpServer()).delete('/devices/split-notice').expect(404);
-  });
-
-  it('has no route under /devices/custom any more', async () => {
-    permissions.add('resources.update');
-    await supertest(app.getHttpServer()).get('/devices/custom').expect(404);
-    await supertest(app.getHttpServer()).post('/devices/custom/discover').send({}).expect(404);
   });
 
   it.each(routes)('$method $path needs resources.update', async ({ method, path }) => {

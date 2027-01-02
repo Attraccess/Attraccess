@@ -9,12 +9,14 @@ interface RemoveItemProps {
   title: string;
   /** Flows may use it, so they are listed before it goes. */
   isSaved: boolean;
+  /** What else in the form has to change with it. */
+  note?: string;
   uses: { state?: string; event?: string; action?: string };
   onRemove: () => void;
 }
 
 /** Removes a state, event, action or input from the form. What flows may use is only removed after asking. */
-export function RemoveItem({ label, title, isSaved, uses, onRemove }: Readonly<RemoveItemProps>) {
+export function RemoveItem({ label, title, isSaved, note, uses, onRemove }: Readonly<RemoveItemProps>) {
   const { t } = useFormTranslations();
   const { provider, deviceId } = useDeviceForm();
   if (!isSaved || deviceId === undefined) {
@@ -35,6 +37,7 @@ export function RemoveItem({ label, title, isSaved, uses, onRemove }: Readonly<R
         message: (
           <div className="flex flex-col gap-3">
             <FlowsUsingDevice provider={provider} deviceId={deviceId} uses={uses} />
+            {note && <p>{note}</p>}
             <p>{t('removeSaved')}</p>
           </div>
         ),

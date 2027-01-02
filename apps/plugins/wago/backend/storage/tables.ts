@@ -144,7 +144,7 @@ export const wagoTables = {
       hostKeyType: f.string({ column: 'host_key_type' }).optional(),
       /** CC100 order number read from the controller's device tree when delivery inspects it. */
       controllerModel: wagoControllerModelField(),
-      /** From the operator's WAGO_CC100_FIRMWARE_BASELINE setting. */
+      /** The firmware version the setup read from the controller. */
       firmwareBaseline: f.text({ column: 'firmware_baseline' }),
       controllerName: f.text({ column: 'controller_name' }).optional(),
       state: f.string(),
@@ -168,6 +168,16 @@ export const wagoTables = {
       failureReason: f.text({ column: 'failure_reason' }).optional(),
       createdAt: f.string({ column: 'created_at' }),
       updatedAt: f.string({ column: 'updated_at' }),
+      /** Encrypted private key of the temporary root login a running or retryable setup uses. */
+      setupKey: f.text({ column: 'setup_key' }).optional(),
+      /** When the controller was first changed; from then on a failure or a stop no longer leaves it as it was. */
+      erasedAt: f.string({ column: 'erased_at' }).optional(),
+      stopRequestedAt: f.string({ column: 'stop_requested_at' }).optional(),
+      stepStartedAt: f.string({ column: 'step_started_at' }).optional(),
+      /** JSON document of the `SetupFailure`. */
+      failure: f.text().optional(),
+      /** 1 when the setup registered the controller itself, so stopping it removes the registration again. */
+      createdDevice: f.integer({ column: 'created_device' }).optional(),
     },
     { physicalName: 'plugin_wago_commissioning_sessions' },
   ),
@@ -293,6 +303,16 @@ export const wagoVariantFields = {
   sessionHostKeyType: wagoTables.commissioningSessions.fields.hostKeyType,
 };
 
+/** The columns storage version 5 adds for the repeatable setup attempt. */
+export const wagoSetupFields = {
+  setupKey: wagoTables.commissioningSessions.fields.setupKey,
+  erasedAt: wagoTables.commissioningSessions.fields.erasedAt,
+  stopRequestedAt: wagoTables.commissioningSessions.fields.stopRequestedAt,
+  stepStartedAt: wagoTables.commissioningSessions.fields.stepStartedAt,
+  failure: wagoTables.commissioningSessions.fields.failure,
+  createdDevice: wagoTables.commissioningSessions.fields.createdDevice,
+};
+
 /**
  * Baseline version 1 exactly as released: both lease deadlines and the controller sequence were integers with default
  * 0, and no table had the variant columns. Adoption of a 1.x database and fresh installs create this layout first;
@@ -302,6 +322,12 @@ const { controllerModel: _controllerModel, ...baselineControllerFields } = wagoT
 const {
   controllerModel: _sessionModel,
   hostKeyType: _hostKeyType,
+  setupKey: _setupKey,
+  erasedAt: _erasedAt,
+  stopRequestedAt: _stopRequestedAt,
+  stepStartedAt: _stepStartedAt,
+  failure: _failure,
+  createdDevice: _createdDevice,
   ...baselineSessionFields
 } = wagoTables.commissioningSessions.fields;
 

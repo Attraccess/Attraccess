@@ -1,6 +1,6 @@
 # MQTT-Geräte
 
-<!-- llms-description: So fügen Sie ein MQTT-Gerät hinzu: auf Ihren MQTT-Servern finden, mit einer Vorlage (Tasmota, Zigbee2MQTT, ESPHome) anfangen oder Zustände, Ereignisse und Aktionen selbst festlegen. -->
+<!-- llms-description: So fügen Sie ein MQTT-Gerät hinzu: auf Ihren MQTT-Servern finden, mit einer Vorlage (Tasmota, ESPHome) anfangen oder Zustände, Ereignisse und Aktionen selbst festlegen. -->
 
 Ein **MQTT-Gerät** sendet und empfängt Nachrichten über einen Ihrer [MQTT-Server](mqtt/server-setup.md): Tasmota-Steckdosen, Zigbee-Sensoren hinter Zigbee2MQTT, ESPHome-Platinen und vieles mehr. MQTT ist neu für Sie? Lesen Sie zuerst, [was MQTT ist](mqtt/overview.md).
 
@@ -36,17 +36,17 @@ Fehlt ein Gerät, klicken Sie auf **Erneut suchen**. Unter **Erweitert** können
 
 Späteren Änderungen der Ankündigung folgt Attraccess nicht: Fügen Sie das Gerät neu hinzu, wenn sich viel geändert hat.
 
+Gefundene Geräte zeigen ein [Bild](devices/overview.md#bilder-der-geräte), wenn Attraccess sie erkennt: das Logo von Zigbee2MQTT, Tasmota oder ESPHome.
+
 ## Vorlagen
 
 Klicken Sie auf **Mein Gerät ist nicht dabei**. Wählen Sie die Vorlage und den MQTT-Server (danach fragt Attraccess nur, wenn Sie mehrere haben) und tragen Sie ein, wonach die Vorlage fragt. Klicken Sie auf **Weiter**, prüfen Sie den Namen und klicken Sie auf **Gerät anlegen**.
 
-| Vorlage                      | Was Sie bekommen                                                                                   |
-| ---------------------------- | -------------------------------------------------------------------------------------------------- |
-| **Tasmota-Steckdose (MQTT)** | Ein/aus, Leistung, Energiezähler, Spannung, Strom, Online-Status; Schalten                         |
-| **Zigbee2MQTT-Steckdose**    | Ein/aus, Leistung, Energiezähler, Spannung, Strom; Schalten                                        |
-| **Zigbee2MQTT-Sensor**       | Temperatur und Luftfeuchtigkeit, ein Kontakt, Bewegung oder erkanntes Wasser, jeweils mit Batterie |
-| **ESPHome über MQTT**        | Online-Status, ein Schalter, ein Leistungs- und ein Energiesensor                                  |
-| **Schalter (MQTT)**          | Alles, was mit zwei Texten auf einem Topic schaltet                                                |
+| Vorlage                      | Was Sie bekommen                                                           |
+| ---------------------------- | -------------------------------------------------------------------------- |
+| **Tasmota-Steckdose (MQTT)** | Ein/aus, Leistung, Energiezähler, Spannung, Strom, Online-Status; Schalten |
+| **ESPHome über MQTT**        | Online-Status, ein Schalter, ein Leistungs- und ein Energiesensor          |
+| **Schalter (MQTT)**          | Alles, was mit zwei Texten auf einem Topic schaltet                        |
 
 ### Tasmota-Steckdose
 
@@ -59,11 +59,7 @@ Tasmota sendet Messwerte nur alle fünf Minuten. Für Grenzen wie „Leistung ü
 
 ### Zigbee2MQTT
 
-1. Wählen Sie **Zigbee2MQTT-Steckdose** oder **Zigbee2MQTT-Sensor** und tragen Sie den „Friendly name“ genau so ein, wie er in Zigbee2MQTT steht. Lassen Sie das Basis-Topic `zigbee2mqtt`, wenn Sie es dort nicht geändert haben.
-2. Wählen Sie bei einem Sensor, was er misst.
-3. Setzen Sie **„Availability“ ist in Zigbee2MQTT eingeschaltet** nur, wenn das stimmt. Dort ist sie standardmäßig aus, und dann würde das Gerät hier nie als online gelten.
-
-Ein Zigbee-Taster ist ein [Ereignis](#ereignisse): Topic `zigbee2mqtt/<Name des Tasters>`, **Nur Nachrichten mit einem bestimmten Wert zählen**, Stelle `action`, Wert `single`.
+Nutzen Sie das [Zigbee2MQTT-Plugin](plugins/zigbee2mqtt/overview.md): Es bietet die Geräte von Zigbee2MQTT an, ohne dass Sie Topics eintragen. Geräte, die Sie früher als MQTT-Geräte angelegt haben, funktionieren weiter, und Sie können sie [durch ihr Zigbee-Gerät ersetzen](plugins/zigbee2mqtt/overview.md#mqtt-geräte-ersetzen): Ihre Flows nutzen dann das Zigbee-Gerät.
 
 ### ESPHome
 
@@ -125,13 +121,19 @@ Eine Aktion ist eine Nachricht, die Attraccess sendet, zum Beispiel zum Einschal
 | **Aufgeben nach (Sekunden)**                              | Bei neuen Aktionen 30. Alles, was den Flow gestartet hat, wartet ebenso lange. Leer: keine Grenze      |
 
 > [!WARNING]
-> Ohne Antwort-Topic heißt „erledigt“ nur, dass die Nachricht gesendet wurde, **nicht, dass das Gerät etwas getan hat**. Eine Aktion wird nie von selbst wiederholt.
+> Ohne Antwort-Topic heißt „erledigt“ nur, dass die Nachricht gesendet wurde, **nicht, dass das Gerät etwas getan hat**. Ein Flow wiederholt eine Aktion nie von selbst; nur [nach einer Unterbrechung](devices/overview.md#nach-einer-unterbrechung) stellt Attraccess wieder her, was die Aktion zuletzt eingestellt hat, wenn sie [einen Zustand setzt](#setzt-zustand).
 
 **Ausprobieren** führt die Aktion wirklich aus. Stellen Sie sicher, dass niemand gefährdet ist.
 
 #### Eingaben
 
 Mit **Eingaben** gibt ein Flow einer Aktion einen Wert mit, zum Beispiel eine Helligkeit. **Eingabe einfügen** setzt sie als `{{args.helligkeit}}` in das Topic oder die Nachricht. Der Wert wird so eingesetzt, wie er ist: Schreiben Sie in JSON die Anführungszeichen um einen Text selbst, `{"name": "{{args.name}}"}`. Eine Eingabe, die ausgefüllt werden muss, braucht im Flow einen Wert oder eine **Vorgabe**.
+
+#### Setzt Zustand
+
+Unter **Setzt Zustand** legen Sie fest, in welchem dauerhaften Zustand eine Aktion das Gerät zurücklässt, zum Beispiel _ein_ oder die Helligkeit aus einer Eingabe. Attraccess kann ihn dann [nach einer Unterbrechung wiederherstellen](devices/overview.md#nach-einer-unterbrechung). Fügen Sie keinen Zustand hinzu, wenn etwas nie von selbst passieren darf: Öffnen, Entriegeln, Umschalten, ein Impuls oder ein Relais, das sich selbst wieder ausschaltet, zum Beispiel für einen Türöffner.
+
+Vorlagen und die Gerätesuche füllen es für Schalter und Lampen aus. Zwei Aktionen mit genau den Schlüsseln `on` und `off` gelten von selbst als Ein und Aus: Attraccess stellt sie wieder her, auch wenn Sie hier nichts eintragen. Ändern können Sie das für jedes Gerät unter [**Nach einer Unterbrechung**](devices/overview.md#nach-einer-unterbrechung). Bei allen anderen Aktionen wird nichts wiederhergestellt, bis Sie einen Zustand hinzufügen.
 
 ### Schlüssel
 
@@ -149,6 +151,8 @@ Flows finden Zustände, Ereignisse, Aktionen und Eingaben über ihren **Schlüss
 | Ein Wert passt nicht, zum Beispiel Text statt einer Zahl | Nur dieser Wert ist **Nicht verfügbar**, nie 0 |
 
 Ist die Verbindung wieder da, starten die ersten Werte keinen Flow, außer ein Knoten soll [den aktuellen Wert nach einer Unterbrechung prüfen](flows/device-nodes.md#nach-einer-unterbrechung).
+
+Ein Gerät ohne Topic für die **Erreichbarkeit** sagt nicht, dass es weg war. Was Flows eingestellt haben, wird dann nur wiederhergestellt, wenn der MQTT-Server oder Attraccess weg war oder seine Werte **Veraltet** waren.
 
 ## Grenzen
 

@@ -1,8 +1,9 @@
 # CC100 Digital Hardware Contract
 
-Status: implemented, **not physically validated**. Software evidence applies only
-to its recorded source snapshot, not later security revisions. ATT-1056
-and ATT-984 remain open. Do not operate production equipment with this artifact.
+Status: implemented, **not production-ready and not qualified for physical use**.
+Records of single hardware tests are in ticket ATT-987; they do not validate this
+whole contract. Software evidence applies only to its recorded source snapshot, not
+later security revisions. Do not operate production equipment with this artifact.
 No runtime behavior is safety-rated.
 
 ## Installer Contract
@@ -57,7 +58,7 @@ permissions, stop PLC software, or mount hardware itself.
   daemon-only restart, the supervisor or checked hook can resume only while
   enablement remains present. Containment removes that enablement; hook `start`
   then exits `0` without starting anything, and reboot does not clear the latch.
-  Resolve the cause and use the [wizard cleanup/recommissioning route](../../../../docs/en/plugins/wago/cc100-commissioning.md#recover-after-latched-containment).
+  Resolve the cause and use the [remove-and-set-up-again route](../../../../docs/en/plugins/wago/cc100-commissioning.md#recover-after-latched-containment).
   Only installation recreates enablement. Do not recreate its marker manually or
   start the container directly with Docker. This corrects the earlier hook-only
   recovery instruction and supersedes the intermediate restart policy
@@ -90,7 +91,8 @@ Logical capabilities must agree with direction. Only digital I/O is implemented
 by this profile. Analog, Pt1000 and other onboard firmware profiles are rejected.
 The production router separately supports explicitly configured Modbus points;
 those points are not mapped onto the onboard digital registers. The built-in
-Modbus device profiles remain unqualified pending isolated hardware evidence.
+Modbus device profiles remain unqualified. The 879-3020 has been read on one test
+set, which does not qualify the profile in general.
 Output aliases and duplicate physical addresses are rejected to prevent
 conflicting pulse/policy owners, including overlapping Modbus holding registers
 across named actions and device aliases. Modbus register inputs require the
@@ -105,12 +107,12 @@ Sources: WAGO/cc100-firmware-sdk FW30-V04.08.09, the FW28 and FW30 device trees,
 the product manuals m07519301, m07519401, m07519402 and m07519403. The shared variant
 table lives in `../shared/cc100-variants.ts`.
 
-| Order no.                  | DEVCONF  | Device-tree `model`         | First `compatible` entry              | Onboard I/O                                                                                                                    | Attraccess status                                                                   |
-| -------------------------- | -------- | --------------------------- | ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------- |
-| 751-9301                   | `0x1011` | `CC100-751-9301`            | `wago,stm32mp151-cc100-751_9301-1011` | 8 DI (X12), 4 DO 0.5 A (X5), 2 AI 0-10 V (X14), 2 AO 0-10 V (X6), 2 RTD Pt1000/Ni1000 (X13), RS-485 (X11), 2 Ethernet, microSD | Supported; hardware-qualified on FW31                                               |
-| 751-9401                   | `0x1013` | `CC100-751-9401`            | `wago,stm32mp151-cc100-751_9301-1013` | As 751-9301, plus CAN/CANopen on X8                                                                                            | Supported from WAGO documentation (same DIN/DOUT registers); not tested on hardware |
-| 751-9402, 751-9402/000-001 | `0x1012` | `CC100-751-9401` (WAGO bug) | `wago,stm32mp151-cc100-751_9301-1012` | 8 DI, 8 configurable DIO (X5), 2 AI, 2 AIO, 2 RTD, 2 RS-485 (X8, X11), TPM, USB-C                                              | Supported through its I/O coprocessor; hardware-qualified on FW31 (see below)       |
-| 751-9403                   | `0x1018` | `CC100-751-9403`            | `wago,stm32mp151-cc100-751_9301-1018` | 8 DI, 4 DO, no AI, 2 AO, 2 RTD, RS-485, DALI (X14)                                                                             | Supported from WAGO documentation; not tested on hardware                           |
+| Order no.                  | DEVCONF  | Device-tree `model`         | First `compatible` entry              | Onboard I/O                                                                                                                    | Attraccess status                                                                    |
+| -------------------------- | -------- | --------------------------- | ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------ |
+| 751-9301                   | `0x1011` | `CC100-751-9301`            | `wago,stm32mp151-cc100-751_9301-1011` | 8 DI (X12), 4 DO 0.5 A (X5), 2 AI 0-10 V (X14), 2 AO 0-10 V (X6), 2 RTD Pt1000/Ni1000 (X13), RS-485 (X11), 2 Ethernet, microSD | Supported; tested on hardware on FW31                                                |
+| 751-9401                   | `0x1013` | `CC100-751-9401`            | `wago,stm32mp151-cc100-751_9301-1013` | As 751-9301, plus CAN/CANopen on X8                                                                                            | Supported from WAGO documentation (same DIN/DOUT registers); not tested on hardware  |
+| 751-9402, 751-9402/000-001 | `0x1012` | `CC100-751-9401` (WAGO bug) | `wago,stm32mp151-cc100-751_9301-1012` | 8 DI, 8 configurable DIO (X5), 2 AI, 2 AIO, 2 RTD, 2 RS-485 (X8, X11), TPM, USB-C                                              | Supported through its I/O coprocessor; tested on hardware on FW31 and 32 (see below) |
+| 751-9403                   | `0x1018` | `CC100-751-9403`            | `wago,stm32mp151-cc100-751_9301-1018` | 8 DI, 4 DO, no AI, 2 AO, 2 RTD, RS-485, DALI (X14)                                                                             | Supported from WAGO documentation; not tested on hardware                            |
 
 The 751-9402 reports the 9401 model string on FW28 to FW32; commissioning tells them apart
 by the `-1012` `compatible` entry. Model and first `compatible` entry must form one of these
@@ -129,8 +131,9 @@ supports. Both images also ship WAGO's placeholder Dropbear host keys (ECDSA
 `SHA256:JCfoAJTi…`, RSA 1039 `SHA256:Tq3usuUI…`, Ed25519 `SHA256:K1WQBPX6…`). FW32's
 `/usr/sbin/setup_ssh_keys` replaces them on a regular boot, but not on the first one after a
 firmware update. FW31 has no such script and never replaces them (a 751-9402 on FW31 kept all
-three over several reboots). Commissioning replaces them itself with `dropbearkey` before it
-changes anything else (`backend/commissioning/delivery/host-key-replacement.ts`).
+three over several reboots). The setup replaces them itself with `dropbearkey`, after it has
+removed what an earlier setup left and before it prepares the controller
+(`backend/ssh/host-key-replacement.ts`).
 
 The two images differ in parts commissioning checks. FW31 ships Dropbear 2025.88 and FW32
 Dropbear 2025.89; managed access accepts both. WAGO's parameter provider `/usr/sbin/pp_codesys3`
@@ -267,7 +270,11 @@ evidence. The 751-9401 and 751-9403 rely on the same documentation and their
 device trees (see [Variants](#variants)); neither has been tested on hardware. The
 751-9402 evidence is listed in [its section](#751-9402-io-coprocessor). Tests use temporary files and synthetic register bytes only.
 
-Physical startup/reboot, disconnect, pulse completion/retry, duplicate commands,
-guards/feedback and all configured policies remain to be exercised on isolated
-test loads. Confirm minimum persistent permissions and exclusive ownership,
-capture image digest and hardware evidence in ATT-984, and only then release.
+On a `751-9301` (FW31, runtime 0.3.x, November 2026), reboot, duplicate commands and the
+disconnect policies during a network cut and a broker block were exercised once. When the
+runtime itself stopped for about 165 s, an output with a 120 s watchdog was still on after
+the restart; the later fix covers an orderly stop, not a crash, and has automated tests
+only. The watchdog deadline across a runtime stop, pulse completion/retry and
+guards/feedback remain to be exercised on isolated test loads. Confirm minimum persistent
+permissions and exclusive ownership, and record image digest and hardware evidence before
+a supported release.

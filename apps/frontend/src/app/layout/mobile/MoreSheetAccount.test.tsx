@@ -15,6 +15,8 @@ const state = vi.hoisted(() => ({
   canLogoutEverywhere: true,
 }));
 
+vi.mock('../../../hooks/useOffersCentralLogout', () => ({ useOffersCentralLogout: () => true }));
+
 vi.mock('../../../hooks/useAuth', () => ({
   useAuth: () => ({
     user: { id: 1, username: 'amaker', firstName: 'Alex', lastName: 'Maker' },
@@ -116,18 +118,6 @@ describe('"More" sheet account row', () => {
     expect(themeItem()).toHaveAccessibleName('Design (System)');
     await user.click(themeItem());
     expect(themeItem()).toHaveAccessibleName('Design (Light)');
-    expect(screen.getByRole('menu')).toBeInTheDocument();
-  });
-
-  it('cycles the design by keyboard without closing the menu', async () => {
-    localStorage.setItem('heroui-theme', 'light');
-    const user = renderAccountRow();
-    await user.click(byCy('mobile-overflow-button'));
-
-    themeItem().focus();
-    await user.keyboard('{Enter}');
-
-    expect(themeItem()).toHaveAccessibleName('Design (Dark)');
     expect(screen.getByRole('menu')).toBeInTheDocument();
   });
 

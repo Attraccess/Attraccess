@@ -1,3 +1,4 @@
+import type { FailedSessionEndAction } from './failed-session-end';
 import type { AutoIntroductionTarget, SupervisionMode } from './resource-supervision';
 import type { DocumentationType } from './documentation-type';
 import type { ResourceType } from './resource-type';
@@ -78,6 +79,7 @@ export interface AttractapLinkedResource {
   metadata: Record<string, unknown> | null;
   allowTakeOver: boolean;
   askMaintenanceCheckOnSessionEnd: boolean;
+  failedSessionEndAction: FailedSessionEndAction;
   maxParallelSessions: number;
   /** Longest a session may run, in minutes; null means no limit. Machines only. */
   maxSessionDurationMinutes: number | null;

@@ -1,6 +1,6 @@
 import type { MqttServerRecord } from '@attraccess/application-models';
 
-import { Inject, Injectable, Logger, OnModuleDestroy } from '@nestjs/common';
+import { Inject, Injectable, Logger, OnModuleDestroy, Optional } from '@nestjs/common';
 import { MQTT_SERVER_STORE, type MqttServerStore } from './mqtt-server-store.port';
 
 import { EventEmitter2, OnEvent } from '@nestjs/event-emitter';
@@ -15,8 +15,12 @@ import { ExternalCallTimer } from '../metrics/instrumentation/external/external.
 
 import { MetricsService } from '../metrics/metrics.service';
 
+import { MqttClientIds } from './mqtt-client-ids';
+
 import { buildMqttConnectionSettings } from './mqtt-connection-options';
 
+import { acknowledgedWithin } from './acknowledged-within';
+import { connectWithin } from './connect-within';
 import { MqttConnectionEvent } from './mqtt-connection.event';
 import type { MqttConnectionState } from './mqtt-connection-state';
 import { MqttConnectionStateTracker } from './mqtt-connection-state-tracker';
@@ -28,6 +32,8 @@ import { payloadOf } from './mqtt-payload';
 import { MqttServerChangedEvent } from './mqtt-server-changed.event';
 
 import { BrokerSubscriptions } from './broker-subscriptions';
+
+import { backOffWhileRefused } from './refusal-back-off';
 
 import { ServerReloads, type LoadedServer } from './server-reloads';
 
@@ -42,6 +48,7 @@ export class MqttClientService implements OnModuleDestroy {
     protected readonly encryptionService: EncryptionService,
     protected readonly metricsService: MetricsService,
     protected readonly externalCallTimer: ExternalCallTimer,
+    @Optional() protected readonly clientIds: MqttClientIds = new MqttClientIds(),
   ) {}
 
   protected clients: Map<number, MqttClient> = new Map();
@@ -132,8 +139,9 @@ export class MqttClientService implements OnModuleDestroy {
 
   /**
    * The shared connections this instance must keep up, whether each is up: those something listens on (a wanted
-   * subscription). A held connection that is down keeps trying to reconnect. One used only for a publish, a
-   * discovery scan or a finished trial is not held, nor one dropped on purpose (ATT-1164 alerts on held ones only).
+   * subscription). A held connection that is down keeps trying to reconnect, also after a refused login. One used only
+   * for a publish, a discovery scan or a finished trial is not held, nor one dropped on purpose (ATT-1164 alerts on held
+   * ones only).
    */
   heldConnections(): Array<{ serverId: number; connected: boolean }> {
     return [...this.clients.entries()]
@@ -372,11 +380,15 @@ export class MqttClientService implements OnModuleDestroy {
     topic: string,
     message: string | Buffer,
     options?: { qos?: 0 | 1 | 2; retain?: boolean },
-    completion?: { awaitAcknowledgement?: boolean; acknowledgementTimeoutSeconds?: number },
+    completion?: {
+      awaitAcknowledgement?: boolean;
+      acknowledgementTimeoutSeconds?: number;
+      connectionTimeoutSeconds?: number;
+    },
   ): Promise<void> {
     try {
       const [client, server] = await Promise.all([
-        this.getOrCreateClient(serverId),
+        connectWithin(this.getOrCreateClient(serverId), serverId, completion?.connectionTimeoutSeconds),
         this.mqttServers.findServer(serverId),
       ]);
 
@@ -393,7 +405,8 @@ export class MqttClientService implements OnModuleDestroy {
               this.logger.error(`Failed to publish to topic ${topic}: ${error.message}`);
               reject(error);
             } else {
-              this.logger.debug(`Published to topic ${topic}: ${message.toString()}`);
+              // Never the payload: it can hold credentials, such as those a controller is given.
+              this.logger.debug(`Published ${Buffer.byteLength(message)} bytes to topic ${topic}`);
               resolve();
             }
           });
@@ -412,21 +425,7 @@ export class MqttClientService implements OnModuleDestroy {
           return publish;
         }
 
-        let acknowledgementTimeout: ReturnType<typeof setTimeout> | undefined;
-        return Promise.race([
-          publish,
-          new Promise<never>((_resolve, reject) => {
-            acknowledgementTimeout = setTimeout(() => {
-              const error = new Error(`MQTT publish acknowledgement timed out after ${completionTimeout} seconds`);
-              error.name = 'MqttAcknowledgementTimeoutError';
-              reject(error);
-            }, completionTimeout * 1000);
-          }),
-        ]).finally(() => {
-          if (acknowledgementTimeout) {
-            clearTimeout(acknowledgementTimeout);
-          }
-        });
+        return acknowledgedWithin(publish, completionTimeout);
       });
     } catch (error) {
       this.logger.error(`Failed to publish to MQTT server ${serverId}`, error);
@@ -454,9 +453,11 @@ export class MqttClientService implements OnModuleDestroy {
 
     return new Promise((resolve, reject) => {
       const { url, options, tlsVerificationDisabled } = buildMqttConnectionSettings(server, password, {
-        clientId: server.clientId || `attraccess-client`,
+        clientId: this.clientIds.forServer(server),
         clean: true,
         reconnectPeriod: 5000,
+        // A broker that refuses one login, for example while it starts, must not end the connection for good.
+        reconnectOnConnackError: true,
         // The client library would not tell when the broker refuses a topic after a reconnect.
         resubscribe: false,
       });
@@ -467,6 +468,7 @@ export class MqttClientService implements OnModuleDestroy {
       }
 
       const client = mqtt.connect(url, options);
+      backOffWhileRefused(client);
       this.connectionStates.connecting(serverId);
       // Track ownership before the first CONNACK, including attempts allowed to
       // reconnect after their initial wait has timed out.

@@ -47,7 +47,32 @@
     "machine": {
       "maintenanceCheck": {
         "label": "Ask 'Machine OK?' when a session ends",
-        "description": "Before users end their own session, the web app and Attractap Touch readers ask whether the machine is OK or needs maintenance. People who manage its maintenance are not asked."
+        "description": "Before users end their own session, the web app and every Attractap Touch ask whether the machine is OK or needs maintenance. People who manage its maintenance are not asked."
+      },
+      "failedEnd": {
+        "label": "When a device keeps a session from ending",
+        "description": "After the first failed try, the session keeps running and people can try again.",
+        "choose": "Choose what happens after the second one.",
+        "checkFailed": "Could not check whether an iPad fixes this setting. Your choice may not apply.",
+        "retry": "Try again",
+        "ipad": {
+          "one": "Fixed while a flow locks {{names}} when a session stops: the session waits until that iPad is locked, unless the flow goes on after a failure of the lock. Your earlier choice applies again when the flow no longer locks an iPad.",
+          "many": "Fixed while flows lock {{names}} when a session stops: the session waits until these iPads are locked, unless a flow goes on after a failure of the lock. Your earlier choice applies again when no flow locks an iPad anymore."
+        },
+        "options": {
+          "start-maintenance": {
+            "label": "End and start maintenance",
+            "description": "The session ends and the machine goes into maintenance."
+          },
+          "request-maintenance": {
+            "label": "End and request maintenance",
+            "description": "The session ends and a maintenance request is filed."
+          },
+          "keep-running": {
+            "label": "Keep the session running",
+            "description": "People can try again as often as they like."
+          }
+        }
       },
       "allowTakeOver": {
         "label": "Allow Takeover",
@@ -74,8 +99,8 @@
           "description": "Starting a session asks how long the machine will be used at most. The machine stops automatically when that time is up; people can extend it while it runs. Stopping can switch the machine off (stop flows), so this can end long jobs such as 3D prints."
         },
         "defaultEstimate": {
-          "label": "Default estimate for readers that cannot ask (minutes)",
-          "description": "Readers that cannot ask for an estimate (headless readers, older firmware) start with this duration. Empty means 60 minutes.",
+          "label": "Default estimate for Attractaps that cannot ask (minutes)",
+          "description": "An Attractap (RFID terminal) that cannot ask for an estimate (no screen, older firmware) starts with this duration. Empty means 60 minutes.",
           "tooLong": "The default estimate cannot be longer than the max session time."
         }
       }

@@ -5,16 +5,11 @@ import { toSsoProviderResponse } from './dto/sso-provider-response.dto';
 import { AuthenticationType, SSOProviderType } from '@attraccess/application-models';
 import { CreateSSOProviderDto } from './dto/create-sso-provider.dto';
 import { AuthenticatedRequest } from '@attraccess/plugins-backend-sdk';
-import {
-  Logger,
-  NotFoundException,
-  BadRequestException,
-  UnauthorizedException,
-  ForbiddenException,
-} from '@nestjs/common';
+import { Logger, BadRequestException, UnauthorizedException, ForbiddenException } from '@nestjs/common';
 import { EXCEPTION_FILTERS_METADATA } from '@nestjs/common/constants';
 import { SsoIdentityCheckExceptionFilter } from '../identity-check/sso-identity-check.exception-filter';
 import { SSOController } from './sso.controller';
+import { LicenseError, LicenseService } from '../../../license/license.service';
 import { markSsoIdentityCheck } from '../identity-check/sso-identity-check-request';
 import { AuthService } from './../auth.service';
 import { UsersService } from './../../users/users.service';
@@ -36,15 +31,18 @@ describe('SsoController', () => {
     },
   );
 
-  it('should be defined', () => {
-    expect(fixture.controller).toBeDefined();
-  });
-
   describe('getProviders', () => {
     it('should return an array of providers', async () => {
       const result = await fixture.controller.getAll();
       expect(result).toEqual([toSsoProviderResponse(fixture.mockSSOProvider)]);
       expect(fixture.ssoService.getAllProviders).toHaveBeenCalled();
+    });
+
+    it('offers no provider while the SSO module is missing', async () => {
+      const license = fixture.module.get(LicenseService);
+      jest.spyOn(license, 'verifyLicense').mockRejectedValueOnce(new LicenseError('the sso module is switched off'));
+
+      await expect(fixture.controller.getAll()).resolves.toEqual([]);
     });
   });
 
@@ -89,11 +87,6 @@ describe('SsoController', () => {
       const result = await fixture.controller.getOneById('1');
       expect(result).toEqual(toSsoProviderResponse(fixture.mockSSOProvider));
       expect(fixture.ssoService.getProviderById).toHaveBeenCalledWith(1);
-    });
-
-    it('should throw NotFoundException if provider not found', async () => {
-      jest.spyOn(fixture.ssoService, 'getProviderById').mockRejectedValueOnce(new NotFoundException());
-      await expect(fixture.controller.getOneById('999')).rejects.toThrow(NotFoundException);
     });
   });
 
@@ -176,9 +169,8 @@ describe('SsoController', () => {
       });
       expect(
         ssoProviderAuditEvent('deleted', actor, fixture.mockSSOProvider, {
-          handling: null,
-          affectedUsers: 0,
-          administratorKept: false,
+          roles: { handling: null, affectedUsers: 0, administratorKept: false },
+          users: { handling: null, linked: 0, kept: 0, deleted: 0 },
         }),
       ).toMatchObject({
         action: 'sso.provider.deleted',
@@ -765,6 +757,7 @@ describe('SsoController', () => {
 
       expect(result).toEqual({ OK: true });
       expect(usersService.deleteOne).toHaveBeenCalledWith(77);
+      expect(fixture.module.get(SessionService).removeSessionsOfDeletedUser).toHaveBeenCalledWith(77);
       expect(fixture.ssoAudit.record).toHaveBeenCalledWith(
         expect.objectContaining({
           domain: 'sso',

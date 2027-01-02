@@ -25,6 +25,17 @@ const PROBED = {
 const read = (state: string, part = 'switch:0', timeoutMs = 2000) =>
   rig.provider.read({ deviceId: fake.mac, part, state, timeoutMs });
 
+it('hands over the whole logo its devices name, and nothing else', async () => {
+  await rig.add(fake);
+  const [{ picture }] = await rig.provider.list();
+  const ask = (kind: 'product' | 'logo', key: string) =>
+    rig.provider.picture({ kind, key, signal: new AbortController().signal });
+  const logo = Buffer.from((await ask('logo', picture?.logo ?? '')) ?? []);
+  expect(logo.subarray(1, 4).toString()).toBe('PNG');
+  expect(logo.subarray(-8, -4).toString()).toBe('IEND');
+  expect([await ask('product', 'shelly'), await ask('logo', 'other')]).toEqual([null, null]);
+});
+
 describe('the list', () => {
   it('names a device by its hardware ID and describes what it has, also while it is offline', async () => {
     await rig.add(fake);
@@ -42,6 +53,18 @@ describe('the list', () => {
     });
     const energy = device.parts[0].states.find(({ key }) => key === 'energy');
     expect(energy).toMatchObject({ unit: 'kWh', cumulative: true, readable: true });
+  });
+
+  it('says what stays after an output or a light was set, never for a toggle or a cover', async () => {
+    fake.status = { 'light:0': { output: true, brightness: 40 }, 'cover:0': { state: 'open', pos_control: true } };
+    await rig.add(fake);
+    const actions = (await rig.provider.list())[0].parts.flatMap((part) => part.actions);
+    expect(actions.map(({ key }) => key)).toEqual(expect.arrayContaining(['toggle', 'open', 'close', 'position']));
+    expect(actions.flatMap(({ key, sets }) => (sets ? [[key, sets]] : []))).toEqual([
+      ['on', [{ state: 'on', value: true }]],
+      ['off', [{ state: 'on', value: false }]],
+      ['brightness', [{ state: 'brightness', argument: 'brightness' }]],
+    ]);
   });
 
   it('asks devices whose last answer is old in the background, and tells when that changed something', async () => {

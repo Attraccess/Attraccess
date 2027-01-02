@@ -115,6 +115,7 @@ void API::onSupervisionResolved(JsonObject data)
     SupervisionResolvedResult result;
     result.success = payload["success"].is<bool>() ? payload["success"].as<bool>() : false;
     result.error = payload["error"].is<const char *>() ? payload["error"].as<std::string>() : std::string("");
+    result.failureKind = API::readFailureKind(payload["failure"]["kind"]);
     result.supervisorUsername = payload["supervisorUsername"].is<const char *>() ? payload["supervisorUsername"].as<std::string>() : std::string("");
     result.supervisorDisplayName = displayNameOr(payload["supervisorDisplayName"], result.supervisorUsername);
     this->supervisionResolvedCallback(result);

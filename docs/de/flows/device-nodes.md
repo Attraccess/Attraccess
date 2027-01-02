@@ -133,7 +133,9 @@ Führt eine Aktion des Geräts aus, etwa einschalten, entriegeln oder eine Nachr
 
 Weiter geht es bei **Erledigt**, wenn das Gerät bestätigt hat. Manche Geräte können nicht bestätigen, etwa ein PC oder eine einfache MQTT-Nachricht; dann heißt **Erledigt** nur „gesendet“.
 
-Eine Aktion wird **nie von selbst wiederholt**. Könnte ein Gerät bestätigen und tut es nicht, weiß niemand, ob es die Aktion ausgeführt hat, und der Knoten schlägt fehl.
+Ein Flow wiederholt eine Aktion **nie von selbst**. Könnte ein Gerät bestätigen und tut es nicht, weiß niemand, ob es die Aktion ausgeführt hat, und der Knoten schlägt fehl.
+
+Was ein Flow geschaltet oder eingestellt hat, bleibt gemerkt: War das Gerät weg und kommt zurück, [stellt Attraccess es wieder her](devices/overview.md#nach-einer-unterbrechung), ohne den Flow noch einmal auszuführen. Das können Sie für jedes Gerät ändern.
 
 ## Wenn ein Knoten fehlschlägt
 
@@ -144,6 +146,8 @@ Eine Aktion wird **nie von selbst wiederholt**. Könnte ein Gerät bestätigen u
 | **Flow abbrechen** (Standard) | Der Flow endet. Beginn oder Ende der Sitzung oder die Türaktion **schlagen auch fehl**         | Strom ein zu Beginn: ohne Strom keine Sitzung |
 | **Fehlerausgang nutzen**      | Der Flow geht bei **Fehlgeschlagen** weiter. Verbinden Sie diesen Ausgang, sonst endet er dort | Stattdessen etwas anderes tun                 |
 | **Protokollieren und weiter** | Der Flow geht weiter, als hätte es geklappt                                                    | Nachrichten, Strom aus am Ende                |
+
+Mit **Flow abbrechen** am Ende einer Sitzung kann man es [erneut versuchen, und der zweite Fehlversuch beendet die Sitzung trotzdem](resources/usage-tracking.md#wenn-sich-eine-sitzung-nicht-beenden-lässt), je nach Einstellung der Maschine. Ein [iPad](devices/companion-ipad.md), das am Ende gesperrt wird, braucht immer **Flow abbrechen**.
 
 **Nicht verfügbar** und **Zeit ist um** sind keine Fehler. Ist dort nichts verbunden, endet der Flow an dieser Stelle einfach.
 

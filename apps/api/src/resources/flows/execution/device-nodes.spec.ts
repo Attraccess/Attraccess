@@ -1,6 +1,8 @@
 import { ResourceFlowNodeType as T, type FlowNodeRecord } from '@attraccess/application-models';
 import { DeviceFlowRig, eventually, quiet } from '../../../devices/testing/device-flow-rig.test-fixture';
 import { FakeDeviceProvider } from '../../../devices/testing/fake-device-provider.test-fixture';
+import { ExternalEffectFailureError } from '../errors/external-effect-failure.error';
+import { flowRefusalBehind } from '../errors/flow-execution.error';
 import { FlowLogRecorderService } from '../logs/flow-log-recorder.service';
 import { createFakeFlowTriggerStore, type FakeFlowNode } from './fixtures/fake-flow-trigger-store.test-fixture';
 import { ResourceFlowsExecutorService } from './resource-flows-executor.service';
@@ -88,6 +90,18 @@ describe('device nodes in a flow run', () => {
   it('fails the flow by default when the device did not do it', async () => {
     fake.answer = async () => ({ outcome: 'rejected' });
     await expect(run({ type: T.OUTPUT_DEVICE_CONTROL, data: on })).rejects.toThrow('rejected the action');
+  });
+
+  it('tells a template that cannot be filled in apart from a device that failed', async () => {
+    const control = { ...device, parts: ['main'], action: 'dim', arg_level: '{{divide 1 0}}' };
+    const mistake = await run({ type: T.OUTPUT_DEVICE_CONTROL, data: control }).catch((error: unknown) => error);
+    expect(mistake).toBeInstanceOf(ExternalEffectFailureError);
+    expect(flowRefusalBehind(mistake)?.message).toContain('cannot divide by zero');
+
+    fake.answer = async () => ({ outcome: 'rejected' });
+    const failure = await run({ type: T.OUTPUT_DEVICE_CONTROL, data: on }).catch((error: unknown) => error);
+    expect(failure).toBeInstanceOf(ExternalEffectFailureError);
+    expect(flowRefusalBehind(failure)).toBeNull();
   });
 
   it.each([

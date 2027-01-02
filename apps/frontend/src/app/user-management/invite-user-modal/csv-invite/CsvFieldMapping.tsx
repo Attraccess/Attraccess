@@ -13,22 +13,29 @@ export interface CsvColumnMapping {
   roleKeyColumn?: string;
 }
 
+// A column name without spaces would run under the dropdown arrow on a phone.
+const LONG_HEADER_WRAPS = 'min-w-0 wrap-anywhere';
+
 interface CsvFieldMappingProps {
   csvHeaders: string[];
   mapping: CsvColumnMapping;
+  isDisabled?: boolean;
   onChange: (change: Partial<CsvColumnMapping>) => void;
 }
 
-export function CsvFieldMapping({ csvHeaders, mapping, onChange }: Readonly<CsvFieldMappingProps>) {
+export function CsvFieldMapping({ csvHeaders, mapping, isDisabled, onChange }: Readonly<CsvFieldMappingProps>) {
   const { t } = useTranslations({ en, de });
   const { data: availableRoles } = useListRoles();
-  const headerItems = csvHeaders.map((header) => ({ label: header, key: header }));
+  // Trimmed headers can be equal or empty, but the choices need different keys. An empty one means "none".
+  const headerItems = [...new Set(csvHeaders)].filter(Boolean).map((header) => ({ label: header, key: header }));
 
   return (
     <>
       <Select
         label={t('inputs.fieldMapping.email')}
+        isDisabled={isDisabled}
         value={mapping.emailKey ?? ''}
+        valueClassName={LONG_HEADER_WRAPS}
         onChange={(emailKey) => onChange({ emailKey })}
         items={headerItems}
         isRequired
@@ -36,7 +43,9 @@ export function CsvFieldMapping({ csvHeaders, mapping, onChange }: Readonly<CsvF
 
       <Select
         label={t('inputs.fieldMapping.username')}
+        isDisabled={isDisabled}
         value={mapping.usernameKey ?? ''}
+        valueClassName={LONG_HEADER_WRAPS}
         onChange={(usernameKey) => onChange({ usernameKey })}
         items={headerItems}
         isRequired
@@ -46,13 +55,17 @@ export function CsvFieldMapping({ csvHeaders, mapping, onChange }: Readonly<CsvF
         <>
           <Select
             label={t('inputs.fieldMapping.firstName')}
+            isDisabled={isDisabled}
             value={mapping.firstNameKey ?? ''}
+            valueClassName={LONG_HEADER_WRAPS}
             onChange={(v) => onChange({ firstNameKey: v || undefined })}
             items={[{ label: '—', key: '' }, ...headerItems]}
           />
           <Select
             label={t('inputs.fieldMapping.lastName')}
+            isDisabled={isDisabled}
             value={mapping.lastNameKey ?? ''}
+            valueClassName={LONG_HEADER_WRAPS}
             onChange={(v) => onChange({ lastNameKey: v || undefined })}
             items={[{ label: '—', key: '' }, ...headerItems]}
           />
@@ -62,7 +75,9 @@ export function CsvFieldMapping({ csvHeaders, mapping, onChange }: Readonly<CsvF
       {csvHeaders.length > 0 && (availableRoles ?? []).length > 0 && (
         <Select
           label={t('inputs.fieldMapping.roleKeyColumn')}
+          isDisabled={isDisabled}
           value={mapping.roleKeyColumn ?? ''}
+          valueClassName={LONG_HEADER_WRAPS}
           onChange={(v) => onChange({ roleKeyColumn: v || undefined })}
           items={[{ label: '—', key: '' }, ...headerItems]}
         />

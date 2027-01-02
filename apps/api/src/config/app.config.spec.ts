@@ -1,3 +1,4 @@
+import { inspect } from 'util';
 import { UPGRADE_DOCS_URL } from '../database/backend/database-type';
 import { resolveDatabaseBackend } from '../database/backend';
 import { loadMainSecret } from '../main-secret/main-secret';
@@ -59,6 +60,118 @@ describe('license server configuration', () => {
 
   it('has no setting for the verification key', () => {
     expect(Object.keys(AppEnvSchema.shape).filter((key) => /PUBLIC_KEY|LICENSO/.test(key))).toEqual([]);
+  });
+});
+
+describe.each(['DISABLE_PLUGINS', 'RESTART_BY_EXIT'] as const)('%s', (name) => {
+  const parse = (value?: string) => AppEnvSchema.parse({ AUTH_SESSION_SECRET: 'test-secret', [name]: value })[name];
+
+  it.each([
+    ['false', false],
+    ['0', false],
+    ['true', true],
+    ['1', true],
+  ])('reads %s as %s', (value, expected) => {
+    expect(parse(value)).toBe(expected);
+  });
+
+  it.each([undefined, '', '   '])('is off when the value is %j', (value) => {
+    expect(parse(value)).toBe(false);
+  });
+
+  it('stops the start on any other text and names the setting', () => {
+    const originalEnv = process.env;
+    const consoleError = jest.spyOn(console, 'error').mockImplementation(() => undefined);
+    process.env = { ...originalEnv, AUTH_SESSION_SECRET: 'test-secret', [name]: 'maybe' };
+    try {
+      expect(() => appConfig()).toThrow();
+      expect(consoleError).toHaveBeenCalledWith(expect.any(String), expect.stringContaining(`${name}: `));
+    } finally {
+      process.env = originalEnv;
+      consoleError.mockRestore();
+    }
+  });
+});
+
+describe('SSL configuration', () => {
+  const parse = (env: Record<string, string> = {}) => AppEnvSchema.parse({ ...env });
+  const messages = (env: Record<string, string>) =>
+    AppEnvSchema.safeParse({ ...env }).error?.issues.map((issue) => issue.message);
+
+  it.each([
+    ...['false', '0', 'no', 'off', '', '  '].map((value) => [value, false] as const),
+    ...['true', '1', 'yes', 'on'].map((value) => [value, true] as const),
+  ])('reads SSL_GENERATE_SELF_SIGNED_CERTIFICATES=%j as %s', (value, expected) => {
+    expect(parse({ SSL_GENERATE_SELF_SIGNED_CERTIFICATES: value }).SSL_GENERATE_SELF_SIGNED_CERTIFICATES).toBe(
+      expected,
+    );
+  });
+
+  it('is off without any setting or with blank ones', () => {
+    for (const env of [{}, { SSL_KEY_FILE: '', SSL_CERT_FILE: ' ' }]) {
+      const config = parse(env);
+      expect(config.SSL_GENERATE_SELF_SIGNED_CERTIFICATES).toBe(false);
+      expect(config.SSL_KEY_FILE).toBeUndefined();
+      expect(config.SSL_CERT_FILE).toBeUndefined();
+    }
+  });
+
+  it('accepts both files, also with self-signed certificates switched off', () => {
+    const files = { SSL_KEY_FILE: `/${'folder/'.repeat(20)}key`, SSL_CERT_FILE: 'cert.pem' };
+    expect(parse({ ...files, SSL_GENERATE_SELF_SIGNED_CERTIFICATES: 'false' })).toMatchObject(files);
+  });
+
+  it.each([
+    [{ SSL_KEY_FILE: 'key.pem' }, 'SSL_KEY_FILE is set but SSL_CERT_FILE is not.'],
+    [{ SSL_CERT_FILE: 'cert.pem', SSL_KEY_FILE: '' }, 'SSL_CERT_FILE is set but SSL_KEY_FILE is not.'],
+    [
+      { SSL_KEY_FILE: 'key.pem', SSL_CERT_FILE: 'cert.pem', SSL_GENERATE_SELF_SIGNED_CERTIFICATES: 'true' },
+      'SSL_GENERATE_SELF_SIGNED_CERTIFICATES cannot be used together with SSL_KEY_FILE and SSL_CERT_FILE.',
+    ],
+    [
+      { SSL_CERT_FILE: 'cert.pem', SSL_GENERATE_SELF_SIGNED_CERTIFICATES: '1' },
+      'SSL_GENERATE_SELF_SIGNED_CERTIFICATES cannot be used together with SSL_CERT_FILE.',
+    ],
+  ])('refuses %j and names the variables', (env, message) => {
+    expect(messages(env)).toEqual([expect.stringContaining(message)]);
+  });
+
+  const pem = `-----BEGIN PRIVATE KEY-----\n${'pastedSecret'.repeat(10)}\n-----END PRIVATE KEY-----`;
+  it.each([
+    ['SSL_KEY_FILE', 'PEM', pem],
+    ['SSL_CERT_FILE', 'PEM', pem],
+    ['SSL_KEY_FILE', 'base64', Buffer.from(pem).toString('base64')],
+    ['SSL_KEY_FILE', 'the body', 'pastedSecret'.repeat(10)],
+  ])('refuses pasted content in %s (%s) without repeating it', (name, _form, content) => {
+    const previous = process.env;
+    process.env = { ...previous, SSL_KEY_FILE: 'key.pem', SSL_CERT_FILE: 'cert.pem', [name]: content };
+    const consoleError = jest.spyOn(console, 'error').mockImplementation(() => undefined);
+    try {
+      let error: Error | undefined;
+      try {
+        appConfig();
+      } catch (reason) {
+        error = reason as Error;
+      }
+      expect(error?.message).toBe(`${name}: must be the path of a file, not the content of the file`);
+      const reported = inspect([error, consoleError.mock.calls]);
+      for (const line of content.split('\n')) expect(reported).not.toContain(line);
+    } finally {
+      process.env = previous;
+      jest.restoreAllMocks();
+    }
+  });
+
+  it('stops the start with the variable name for any other text', () => {
+    const previous = process.env;
+    process.env = { ...previous, SSL_GENERATE_SELF_SIGNED_CERTIFICATES: 'maybe' };
+    jest.spyOn(console, 'error').mockImplementation(() => undefined);
+    try {
+      expect(() => appConfig()).toThrow(/^SSL_GENERATE_SELF_SIGNED_CERTIFICATES: /);
+    } finally {
+      process.env = previous;
+      jest.restoreAllMocks();
+    }
   });
 });
 
@@ -128,10 +241,6 @@ describe('resolveAppVersion', () => {
 
   it('falls back to env.ATTRACCESS_VERSION when build-time version is the 0.0.0 placeholder', () => {
     expect(resolveAppVersion({ ATTRACCESS_VERSION: '1.5.2' }, '0.0.0')).toBe('1.5.2');
-  });
-
-  it('prefers ATTRACCESS_VERSION when set to a real semver', () => {
-    expect(resolveAppVersion({ ATTRACCESS_VERSION: '1.5.2' }, undefined)).toBe('1.5.2');
   });
 
   it('prefers ATTRACCESS_VERSION over npm_package_version', () => {

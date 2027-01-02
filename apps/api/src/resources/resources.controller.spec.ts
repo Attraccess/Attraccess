@@ -76,10 +76,6 @@ describe('ResourcesController', () => {
     listVisibility = module.get(ResourceListVisibilityService);
   });
 
-  it('should be defined', () => {
-    expect(controller).toBeDefined();
-  });
-
   describe('getAll', () => {
     it('should return paginated resources', async () => {
       const resources: Resource[] = [
@@ -112,6 +108,14 @@ describe('ResourcesController', () => {
         data: [dto(resources[0], 'public/path/1/test.jpg')],
       });
       expect(service.listResources).toHaveBeenCalledWith({ page: 1, limit: 10 });
+    });
+
+    it('asks only for the requested ids, so a selection can be named', async () => {
+      jest.spyOn(service, 'listResources').mockResolvedValue({ data: [], total: 0, page: 1, limit: 2 });
+
+      await controller.getAll({ page: 1, limit: 2, ids: [3, 4] }, request);
+
+      expect(service.listResources).toHaveBeenCalledWith(expect.objectContaining({ ids: [3, 4] }));
     });
   });
 
@@ -379,14 +383,6 @@ describe('ResourcesController', () => {
       } finally {
         await app.close();
       }
-    });
-
-    it('should delete a resource', async () => {
-      jest.spyOn(service, 'deleteResource').mockResolvedValue(undefined);
-
-      await controller.deleteOne(1, request);
-
-      expect(service.deleteResource).toHaveBeenCalledWith(1, request.user);
     });
 
     it('should throw NotFoundException if resource not found', async () => {

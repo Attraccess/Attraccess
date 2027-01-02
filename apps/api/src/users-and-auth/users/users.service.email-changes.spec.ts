@@ -40,8 +40,10 @@ describe('UsersService', () => {
       });
       expect(fixture.emailService.sendVerificationEmail).toHaveBeenCalledWith(
         expect.objectContaining({ email: 'new@example.com' }),
-        updated.emailVerificationToken,
+        expect.stringMatching(/^[\w-]{21}$/),
       );
+      const token = fixture.emailService.sendVerificationEmail.mock.calls[0][1];
+      expect(updated.emailVerificationToken).toBe(`hashed:${token}`);
       expect(fixture.uow.events).toEqual(['begin', 'commit', 'send']);
     });
 

@@ -49,7 +49,6 @@ Diese Regeln gelten, wenn jemand ein neues Passwort festlegt. Bestehende Passwö
 | **Häufige Passwörter ablehnen**   | An        | Lehnt Passwörter wie `password123` ab                                                          |
 | **Minimaler zxcvbn-Score (0–4)**  | 3         | Wie schwer das Passwort zu erraten ist. 4 ist am strengsten.                                   |
 | **Größe der Passwort-Historie**   | 0 (aus)   | Lehnt die letzten Passwörter der Person ab                                                     |
-| **Erzwungene Rotation (Tage)**    | 0 (aus)   | Verlangt nach so vielen Tagen ein neues Passwort                                               |
 
 - Die **Live-Vorschau** neben den Regeln zeigt schon vor dem Speichern, ob ein Passwort angenommen würde.
 - **Rollenspezifische Übersteuerungen** legen für eine Rolle andere Regeln fest, zum Beispiel längere Passwörter für Administratoren.
@@ -74,9 +73,18 @@ flowchart LR
 | **Exponentielle Verlängerung**  | Aus              | Jede weitere Sperre dauert länger         |
 | **Verlängerungs-Multiplikator** | 2                | Um wie viel länger: 2 verdoppelt die Zeit |
 
-Fehlversuche zählen pro Internetadresse und pro Konto. Das gilt auch für Registrierung, Zurücksetzen des Passworts, Verknüpfen eines SSO-Kontos und die [Identitätsprüfung](#identitaetspruefung-bei-kontoaenderungen).
+Fehlversuche zählen pro Internetadresse und pro Konto. Das gilt auch für Registrierung, Zurücksetzen des Passworts, Verknüpfen eines SSO-Kontos und die [Identitätsprüfung](#identitaetspruefung-bei-kontoaenderungen). IPv6-Adressen zählen pro /64-Netz, weil zu einem Anschluss meist ein ganzes Netz davon gehört.
 
-Eine Sperre endet von selbst, wenn die Sperrdauer vorbei ist.
+Ein neues Passwort, das die [Passwortregeln](#passwortrichtlinie) ablehnen, zählt nicht. Auch ein Ausfall der Datenbank oder des Mailservers zählt nicht.
+
+Mit **Exponentielle Verlängerung** merkt sich der Server frühere Sperren. Mit den Standardzeiten und dem Multiplikator 2 dauert die erste Sperre 15 Minuten, die zweite 30 und die dritte 60. Eine Sperre wird nie länger als 24 Stunden, außer Ihre Sperrdauer ist länger. Die nächste Sperre eines Kontos ist wieder kurz nach einer erfolgreichen Anmeldung, nach **Entsperren** oder wenn nach einer Sperre ein volles Zeitfenster ohne neuen Fehlversuch vergeht. Ein neuer Fehlversuch startet ein neues Zeitfenster: Endet es ohne Sperre, ist die nächste Sperre ebenfalls wieder kurz. Für eine Adresse mit Fehlversuchen unter vielen verschiedenen Namen zählen nur die Zeitfenster.
+
+Eine Sperre endet von selbst, wenn die Sperrdauer vorbei ist. So lassen Sie eine Person früher wieder hinein:
+
+1. Öffnen Sie die Person unter **Benutzer**. Solange das Konto gesperrt ist, zeigt die Seite **Gesperrt bis** mit der Uhrzeit.
+2. Klicken Sie auf **Entsperren**. Die Person kann sich sofort wieder anmelden.
+
+Sie brauchen **Benutzer bearbeiten** und können weder sich selbst entsperren noch jemanden, der [mehr Berechtigungen hat als Sie](user-management/overview.md#benutzer-mit-mehr-berechtigungen-als-sie). Ist eine Internetadresse wegen vieler Versuche mit verschiedenen Namen gesperrt, bleibt diese Sperre bestehen.
 
 ### Grenzen für Anfragen, die E-Mails auslösen
 
@@ -111,7 +119,7 @@ Vor diesen Änderungen am eigenen Konto muss eine angemeldete Person noch einmal
 
 - Wer das Passwort ändert, wird auf allen anderen Geräten abgemeldet. Ein Zurücksetzen per Link oder durch einen Administrator meldet überall ab. API-Tokens bleiben gültig.
 - **SSO:** Attraccess bittet den Anbieter um eine neue Anmeldung. Ob er seine Anmeldeseite wirklich zeigt, entscheidet der Anbieter. Richten Sie ihn so ein, dass er es tut.
-- Wurde der SSO-Anbieter gelöscht oder ist SSO nicht lizenziert, wird ein Passkey verlangt. Wer keinen hat, kann die Änderung ohne Prüfung machen.
+- Wurde der SSO-Anbieter gelöscht oder ist SSO nicht lizenziert, wird ein Passkey verlangt. Wer keinen hat, kann die Änderung ohne Prüfung machen. Eine Administratorin oder ein Administrator kann die Person [von SSO trennen](user-management/sso-overview.md#eine-person-trennen), damit sie wieder ein Passwort verwendet.
 
 Fehlgeschlagene Prüfungen stehen im [Audit-Protokoll](settings/audit-log.md#kontoänderungen-und-zwei-faktor-richtlinie).
 
@@ -307,25 +315,27 @@ auth.failed type=login outcome=invalid_credentials ip=1.2.3.4 user_id=42 usernam
 auth.success type=login outcome=success ip=1.2.3.4 user_id=42 username=alice ts=2026-05-15T12:35:01.000Z
 ```
 
-| Feld       | Bedeutung                                                                                                                                                                                                   |
-| ---------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Anfang     | `auth.success` oder `auth.failed`                                                                                                                                                                           |
-| `type`     | `login`, `register`, `password_reset_request`, `verification_email_resend`, `unverified_email_change`, `password_reset_complete`, `sso_link_account`, `sso_provisioning`                                    |
-| `outcome`  | `success`, `invalid_credentials`, `account_locked`, `rate_limited`, `two_factor_required`, `two_factor_invalid`, `email_not_verified`, `account_disabled`, `invalid_token`, `invalid_input`, `unknown_user` |
-| `ip`       | Adresse des Besuchers oder `unknown`                                                                                                                                                                        |
-| `user_id`  | Nummer des Benutzers oder `-`                                                                                                                                                                               |
-| `username` | Name des Benutzers oder `-`. Leerzeichen und Anführungszeichen werden zu `_`.                                                                                                                               |
-| `ts`       | Zeit in UTC                                                                                                                                                                                                 |
-| `reason`   | Ein kurzer Grund, nur wenn es einen gibt                                                                                                                                                                    |
+| Feld       | Bedeutung                                                                                                                                                                                                                                                                       |
+| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Anfang     | `auth.success` oder `auth.failed`                                                                                                                                                                                                                                               |
+| `type`     | `login`, `register`, `password_reset_request`, `verification_email_resend`, `unverified_email_change`, `password_reset_complete`, `sso_link_account`, `sso_provisioning`, `link_check`                                                                                          |
+| `outcome`  | `success`, `invalid_credentials`, `account_locked`, `rate_limited`, `two_factor_required`, `two_factor_invalid`, `email_not_verified`, `account_disabled`, `invalid_token`, `invalid_input`, `unknown_user`, `dependency_failure` (der Fehler lag am Server, nicht am Besucher) |
+| `ip`       | Adresse des Besuchers oder `unknown`                                                                                                                                                                                                                                            |
+| `user_id`  | Nummer des Benutzers oder `-`                                                                                                                                                                                                                                                   |
+| `username` | Name des Benutzers oder `-`. Leerzeichen und Anführungszeichen werden zu `_`.                                                                                                                                                                                                   |
+| `ts`       | Zeit in UTC                                                                                                                                                                                                                                                                     |
+| `reason`   | Ein kurzer Grund, nur wenn es einen gibt                                                                                                                                                                                                                                        |
 
-Anfragen, die an den [Grenzen für E-Mails](#grenzen-für-anfragen-die-e-mails-auslösen) scheitern, schreiben keine solche Zeile.
+Anfragen, die an den [Grenzen für E-Mails](#grenzen-für-anfragen-die-e-mails-auslösen) scheitern, und neue Passwörter, die die Passwortregeln ablehnen, schreiben keine solche Zeile.
+
+`link_check` ist die Prüfung eines Links zum Zurücksetzen des Passworts oder einer Einladung, wenn seine Seite geöffnet wird. Der Filter unten lässt sie aus, weil das Öffnen eines alten Links kein Angriff ist.
 
 ### fail2ban-Regex
 
 fail2ban sperrt Adressen in der Firewall. So fügen Sie es Ihrem Docker-Compose-Aufbau hinzu: [Brute-Force-IP-Sperre](installation/docker-compose.md#brute-force-ip-sperre-mit-fail2ban). Für eine eigene Installation ist dies der Filter, zum Beispiel `/etc/fail2ban/filter.d/attraccess-auth.conf`:
 
 ```
-failregex = ^.*auth\.failed type=(?:login|register|password_reset_request|verification_email_resend|unverified_email_change|password_reset_complete|sso_link_account) outcome=\S+ ip=<HOST> .*$
+failregex = ^.*auth\.failed type=(?:login|register|password_reset_request|verification_email_resend|unverified_email_change|password_reset_complete|sso_link_account) outcome=(?!dependency_failure )\S+ ip=<HOST> .*$
 ignoreregex =
 ```
 
@@ -342,7 +352,7 @@ bantime  = 900
 ```
 
 > [!NOTE]
-> Der Filter lässt `sso_provisioning` absichtlich aus. Würde die Adresse Ihres SSO-Anbieters gesperrt, kämen auch seine Abmeldungen nicht mehr an.
+> Der Filter lässt `sso_provisioning` absichtlich aus. Würde die Adresse Ihres SSO-Anbieters gesperrt, kämen auch seine Abmeldungen nicht mehr an. Er lässt auch `dependency_failure` aus, damit ein Ausfall des Servers niemanden sperrt. Haben Sie eine frühere Fassung dieses Filters kopiert, ersetzen Sie sie.
 
 ## fail2ban-Administration
 

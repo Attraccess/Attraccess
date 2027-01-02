@@ -11,12 +11,14 @@ import {
   IntroductionHistoryAction,
   type IntroductionHistoryRecord,
   type IntroductionRecord,
+  type UserIntroductionRecord,
 } from '@attraccess/application-models';
 import type { ResourcePersistenceContext } from '../../../resources/resource-persistence-context';
 import type { ResourceIntroductionStore } from '../../../resources/introductions/resource-introduction-store.port';
 import { ScopedUnitOfWork, UNIT_OF_WORK } from '../../unit-of-work';
 import { managerFor } from './persistence-context';
-import { toHistoryRecord, toIntroductionRecord } from './introduction-mappers';
+import { toHistoryRecord, toIntroductionRecord, toUserIntroductionRecord } from './introduction-mappers';
+import { collectBy, readGroupMembers } from './group-members';
 import { findRelations } from '../find-options';
 
 @Injectable()
@@ -77,14 +79,24 @@ export class TypeOrmResourceIntroductionStore implements ResourceIntroductionSto
   }
 
   async createForGroup(groupId: number, userId: number, tutorUserId?: number): Promise<IntroductionRecord> {
-    const saved = await this.introductions.save(
-      this.introductions.create({
-        resourceGroup: { id: groupId },
-        receiverUser: { id: userId },
-        ...(tutorUserId != null ? { tutorUser: { id: tutorUserId } } : {}),
-      }),
-    );
-    return toIntroductionRecord(saved);
+    return this.insertOrFind({ resourceGroupId: groupId, receiverUserId: userId }, tutorUserId);
+  }
+
+  /**
+   * The unique indexes allow one introduction per user and resource or group. When a concurrent request inserted it
+   * first, its row is returned, so both attach their history to the same introduction.
+   */
+  private async insertOrFind(
+    owner: { receiverUserId: number } & ({ resourceId: number } | { resourceGroupId: number }),
+    tutorUserId: number | undefined,
+  ): Promise<IntroductionRecord> {
+    await this.introductions
+      .createQueryBuilder()
+      .insert()
+      .values({ ...owner, ...(tutorUserId != null ? { tutorUserId } : {}) })
+      .orIgnore()
+      .execute();
+    return toIntroductionRecord(await this.introductions.findOneByOrFail(owner));
   }
 
   async findById(introductionId: number): Promise<IntroductionRecord | null> {
@@ -129,6 +141,36 @@ export class TypeOrmResourceIntroductionStore implements ResourceIntroductionSto
     return rows.map(toIntroductionRecord);
   }
 
+  async listForUser(userId: number): Promise<UserIntroductionRecord[]> {
+    // History and group members are read apart and matched by id: TypeORM compares every row with every other one.
+    const [rows, history, members] = await Promise.all([
+      this.introductions.find({
+        where: { receiverUserId: userId },
+        relations: { resource: true, resourceGroup: true },
+        select: {
+          id: true,
+          createdAt: true,
+          resource: { id: true, name: true },
+          resourceGroup: { id: true, name: true },
+        },
+      }),
+      this.history.find({
+        where: { introduction: { receiverUserId: userId } },
+        select: { id: true, introductionId: true, action: true, comment: true, createdAt: true },
+      }),
+      readGroupMembers(this.introductions.manager),
+    ]);
+    const historyOf = collectBy(history, (item) => item.introductionId);
+    return (
+      rows
+        // A deleted resource stays in the database but is not loaded, so its introduction has no target.
+        .filter((row) => row.resource || row.resourceGroup)
+        .map((row) =>
+          toUserIntroductionRecord(row, historyOf.get(row.id) ?? [], members.get(row.resourceGroup?.id) ?? []),
+        )
+    );
+  }
+
   async historyOfUser(resourceId: number, userId: number): Promise<IntroductionHistoryRecord[]> {
     const rows = await this.history.find({
       where: { introduction: { resource: { id: resourceId }, receiverUser: { id: userId } } },
@@ -137,14 +179,7 @@ export class TypeOrmResourceIntroductionStore implements ResourceIntroductionSto
   }
 
   async create(resourceId: number, userId: number, tutorUserId?: number): Promise<IntroductionRecord> {
-    const saved = await this.introductions.save(
-      this.introductions.create({
-        resource: { id: resourceId },
-        receiverUser: { id: userId },
-        ...(tutorUserId != null ? { tutorUser: { id: tutorUserId } } : {}),
-      }),
-    );
-    return toIntroductionRecord(saved);
+    return this.insertOrFind({ resourceId, receiverUserId: userId }, tutorUserId);
   }
 
   async setTutor(introductionId: number, tutorUserId: number): Promise<void> {

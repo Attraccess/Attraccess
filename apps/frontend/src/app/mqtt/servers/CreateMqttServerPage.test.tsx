@@ -16,6 +16,14 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock('@attraccess/react-query-client', () => ({
+  MqttClientIdMode: {
+    AUTOMATIC: 'automatic',
+    SHARED: 'shared',
+    PER_SERVER: 'per_server',
+    WITH_SERVER_NAME: 'with_server_name',
+  },
+  MqttClientIdNamePosition: { BEFORE: 'before', AFTER: 'after' },
+  useMqttServersGetRunningServers: () => ({ data: { names: ['api-1', 'api-2'] } }),
   useMqttServersGetAllKey: 'MqttServersGetAll',
   useMqttServersTestConnection: () => ({ mutateAsync: mocks.test, isPending: false }),
   useMqttServersCreateOne: (_key: unknown, options: { onSuccess: (server: { id: number }) => void }) => {
@@ -117,6 +125,17 @@ describe('CreateMqttServerPage wizard', () => {
     await waitFor(() => expect(screen.queryByText(/Failed at/)).toBeNull());
     expect(mocks.test).toHaveBeenCalledTimes(2);
     expect(await screen.findByRole('button', { name: 'Save' })).toBeInTheDocument();
+  });
+
+  it('does not leave the login step while the client ID mode lacks its ID', async () => {
+    renderPage();
+    await fillAddress();
+    await press('Next');
+    await press('Advanced');
+    await userEvent.click(screen.getByRole('option', { name: /^Same ID for all servers/ }));
+    await press('Next');
+    expect(screen.getByText('Enter a client ID.')).toBeInTheDocument();
+    expect(mocks.test).not.toHaveBeenCalled();
   });
 
   it('shows Save anyway for a failed test', async () => {

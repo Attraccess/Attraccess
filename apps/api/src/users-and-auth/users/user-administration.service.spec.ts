@@ -14,6 +14,7 @@ describe('UserAdministrationService', () => {
       audit as never,
       {} as never,
       {} as never,
+      {} as never,
     );
 
     await expect(service.changeName(7, { firstName: 'Ada', lastName: null }, origin)).resolves.toBe(updated);
@@ -38,6 +39,7 @@ describe('UserAdministrationService', () => {
       audit as never,
       {} as never,
       {} as never,
+      {} as never,
     );
 
     await expect(service.changeName(7, { firstName: 'Ada', lastName: null }, origin)).rejects.toThrow(
@@ -56,6 +58,7 @@ describe('UserAdministrationService', () => {
         {} as never,
         audit as never,
         sessions as never,
+        {} as never,
         {} as never,
       );
       return { service, usersService, audit, sessions };
@@ -133,6 +136,45 @@ describe('UserAdministrationService', () => {
     });
   });
 
+  describe('sessions of a deleted account', () => {
+    function setup(deletedId: number | null = 7) {
+      const usersService = { deleteOne: jest.fn(), confirmSelfDeletion: jest.fn().mockResolvedValue(deletedId) };
+      const sessions = { removeSessionsOfDeletedUser: jest.fn() };
+      const service = new UserAdministrationService(
+        usersService as never,
+        {} as never,
+        { record: jest.fn() } as never,
+        sessions as never,
+        { assertMayControlAccount: jest.fn() } as never,
+        {} as never,
+      );
+      return { service, sessions, usersService };
+    }
+
+    it('are removed when an administrator deletes it', async () => {
+      const { service, sessions, usersService } = setup();
+      await service.deleteUser(7, { id: 1 } as never, origin);
+      expect(usersService.deleteOne).toHaveBeenCalledWith(7);
+      expect(sessions.removeSessionsOfDeletedUser).toHaveBeenCalledWith(7);
+    });
+
+    it('are removed when its owner confirms the deletion, not on a second click', async () => {
+      const first = setup();
+      await expect(first.service.confirmSelfDeletion('a@example.test', 'tok')).resolves.toEqual({
+        alreadyDeleted: false,
+      });
+      expect(first.usersService.confirmSelfDeletion).toHaveBeenCalledWith('a@example.test', 'tok');
+      expect(first.sessions.removeSessionsOfDeletedUser).toHaveBeenCalledWith(7);
+
+      const second = setup(null);
+      // The page behind the link tells a used link by this answer.
+      await expect(second.service.confirmSelfDeletion('a@example.test', 'tok')).resolves.toEqual({
+        alreadyDeleted: true,
+      });
+      expect(second.sessions.removeSessionsOfDeletedUser).not.toHaveBeenCalled();
+    });
+  });
+
   describe('accounts with more permissions than the actor', () => {
     const actor = { id: 1, authenticationMethod: 'session' } as never;
 
@@ -140,7 +182,9 @@ describe('UserAdministrationService', () => {
       const usersService = {
         deleteOne: jest.fn(),
         changeEmail: jest.fn().mockResolvedValue({ id: 7 }),
+        findOne: jest.fn().mockResolvedValue({ id: 7 }),
       };
+      const bruteForce = { unlockAccount: jest.fn().mockResolvedValue(undefined) };
       const passwords = {
         setUserPassword: jest.fn(async (_id: number, _body: object, onReplaced: () => Promise<void>) => onReplaced()),
       };
@@ -150,28 +194,38 @@ describe('UserAdministrationService', () => {
         usersService as never,
         passwords as never,
         audit as never,
-        {} as never,
+        { removeSessionsOfDeletedUser: jest.fn() } as never,
         rbac as never,
+        bruteForce as never,
       );
       const changes = {
         delete: () => service.deleteUser(7, actor, origin),
         password: () => service.setPassword(7, { password: 'next' }, actor, origin),
         email: () => service.changeEmail(7, 'next@example.com', actor, origin),
+        unlock: () => service.unlock(7, actor, origin),
       };
-      const writes = [usersService.deleteOne, usersService.changeEmail, passwords.setUserPassword];
+      const writes = [
+        usersService.deleteOne,
+        usersService.changeEmail,
+        passwords.setUserPassword,
+        bruteForce.unlockAccount,
+      ];
       return { changes, writes, audit, rbac, passwords };
     }
 
-    it.each(['delete', 'password', 'email'] as const)('refuses %s without writing or auditing', async (change) => {
-      const { changes, writes, audit, rbac } = setup();
-      rbac.assertMayControlAccount.mockRejectedValue(new ForbiddenException('UserPermissionsExceedYourOwn'));
+    it.each(['delete', 'password', 'email', 'unlock'] as const)(
+      'refuses %s without writing or auditing',
+      async (change) => {
+        const { changes, writes, audit, rbac } = setup();
+        rbac.assertMayControlAccount.mockRejectedValue(new ForbiddenException('UserPermissionsExceedYourOwn'));
 
-      await expect(changes[change]()).rejects.toThrow('UserPermissionsExceedYourOwn');
+        await expect(changes[change]()).rejects.toThrow('UserPermissionsExceedYourOwn');
 
-      expect(rbac.assertMayControlAccount).toHaveBeenCalledWith(actor, 7);
-      for (const write of writes) expect(write).not.toHaveBeenCalled();
-      expect(audit.record).not.toHaveBeenCalled();
-    });
+        expect(rbac.assertMayControlAccount).toHaveBeenCalledWith(actor, 7);
+        for (const write of writes) expect(write).not.toHaveBeenCalled();
+        expect(audit.record).not.toHaveBeenCalled();
+      },
+    );
 
     it('audits a replaced password even when the request fails afterwards', async () => {
       const { changes, audit, passwords } = setup();
@@ -183,7 +237,7 @@ describe('UserAdministrationService', () => {
       expect(audit.record).toHaveBeenCalledTimes(1);
     });
 
-    it.each(['delete', 'password', 'email'] as const)('performs and audits an allowed %s', async (change) => {
+    it.each(['delete', 'password', 'email', 'unlock'] as const)('performs and audits an allowed %s', async (change) => {
       const { changes, writes, audit } = setup();
       await changes[change]();
       expect(writes.filter((write) => write.mock.calls.length > 0)).toHaveLength(1);

@@ -2,7 +2,7 @@
 
 <!-- llms-description: Reference of all environment variables of Attraccess: database, storage, logs, sessions, plugins, license server, backups, Coolify and balena, and where moved settings are now. -->
 
-Environment variables are the settings Attraccess reads **when it starts**. You need them for the technical side of the server. Everything else, for example the email server, languages and licenses, you set in the app under [Settings](settings/overview.md).
+Environment variables are the settings Attraccess reads **when it starts**. You need them for the technical side of the server. Everything else, for example the email server and languages, you set in the app under [Settings](settings/overview.md).
 
 ```mermaid
 flowchart LR
@@ -89,10 +89,10 @@ You read the console with `docker compose logs -f attraccess`. A log file grows 
 
 ## Sessions and Several Instances
 
-| Variable                   | Default             | Description                                                                                                                                                                              |
-| -------------------------- | ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `VALKEY_URL`               | –                   | Address of a Valkey or Redis server for sessions, e.g. `redis://valkey:6379` (`rediss://` with encryption). Without it, sessions are in the database. Coolify and balena set it for you. |
-| `ATTRACCESS_INSTANCE_NAME` | `<hostname>:<PORT>` | Name of this instance, only used with `VALKEY_URL`. Every instance needs its own, and it must stay the same after a restart. No `\|` in it.                                              |
+| Variable                   | Default             | Description                                                                                                                                                                                             |
+| -------------------------- | ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `VALKEY_URL`               | –                   | Address of a Valkey or Redis server for sessions, e.g. `redis://valkey:6379` (`rediss://` with encryption). Without it, sessions are in the database. Coolify and balena set it for you.                |
+| `ATTRACCESS_INSTANCE_NAME` | `<hostname>:<PORT>` | Name of this instance, used with `VALKEY_URL` and in [MQTT client IDs](devices/mqtt/server-setup.md#client-id). Every instance needs its own, and it must stay the same after a restart. No `\|` in it. |
 
 Most installations run Attraccess once and need none of this. If you run **several instances** behind a load balancer:
 
@@ -118,29 +118,29 @@ Attraccess can check new passwords against [known data leaks](settings/security.
 | Variable                      | Default                  | Description                                                                                                                                                  |
 | ----------------------------- | ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `PLUGIN_DIR`                  | `<STORAGE_ROOT>/plugins` | Folder for the installed plugins                                                                                                                             |
-| `DISABLE_PLUGINS`             | off                      | Any value starts Attraccess without plugins, for example to find a broken one                                                                                |
-| `RESTART_BY_EXIT`             | off                      | Any value: after a plugin or license change, Attraccess stops, and Docker or systemd must start it again. Otherwise Attraccess restarts itself.              |
+| `DISABLE_PLUGINS`             | `false`                  | `true` starts Attraccess without plugins, for example to find a broken one                                                                                   |
+| `RESTART_BY_EXIT`             | `false`                  | `true`: after a plugin or license change, Attraccess stops, and Docker or systemd must start it again. Otherwise Attraccess restarts itself.                 |
 | `ATTRACCESS_PLUGIN_CHANNEL`   | `latest`                 | `latest` for released plugins, `next` for nightly builds. Nightly images use `next`. See [release channels](plugins/installing-plugins.md#release-channels). |
 | `READER_UI_HOOK_TIMEOUT_MS`   | `1500`                   | How long a reader waits for a plugin before it goes on, in milliseconds. At most 3,000.                                                                      |
 | `READER_UI_BREAKER_THRESHOLD` | `5`                      | After this many failures in a row, a plugin is no longer asked for its reader screens for a while                                                            |
 
-> [!WARNING]
-> For `DISABLE_PLUGINS`, `RESTART_BY_EXIT` and `SSL_GENERATE_SELF_SIGNED_CERTIFICATES`, **every** value means "on", even `false`. To switch one off, remove the line.
+`DISABLE_PLUGINS` and `RESTART_BY_EXIT` take `true` or `false`. With any other word, Attraccess does not start and names the variable in its log.
 
 ## License Server and Telemetry
 
 | Variable                 | Default                          | Description                                                                          |
 | ------------------------ | -------------------------------- | ------------------------------------------------------------------------------------ |
 | `LICENSE_SERVER_ENABLED` | `true`                           | `false`: no contact with the [license server](installation/license-server.md) at all |
-| `TELEMETRY_ENABLED`      | `true`                           | `false`: no daily report. Licenses still arrive.                                     |
+| `TELEMETRY_ENABLED`      | `true`                           | `false`: no daily report                                                             |
 | `LICENSE_SERVER_URL`     | `https://license.attraccess.com` | Address of the license server                                                        |
 
 ## SSL / TLS
 
 | Variable                                | Default | Description                                                                                                                             |
 | --------------------------------------- | ------- | --------------------------------------------------------------------------------------------------------------------------------------- |
-| `SSL_GENERATE_SELF_SIGNED_CERTIFICATES` | off     | Any value: Attraccess uses a certificate it made itself. [Only for tests](installation/ssl-setup.md#option-2-self-signed-certificates). |
-| `SSL_KEY_FILE`, `SSL_CERT_FILE`         | –       | Have no effect. Use a [reverse proxy](installation/ssl-setup.md) for your own certificate.                                              |
+| `SSL_GENERATE_SELF_SIGNED_CERTIFICATES` | `false` | `true`: Attraccess uses a certificate it made itself. [Only for tests](installation/ssl-setup.md#option-2-self-signed-certificates).    |
+| `SSL_KEY_FILE`                          | –       | Key of [your own certificate](installation/ssl-setup.md#option-3-your-own-certificate), without a password. Not behind a reverse proxy. |
+| `SSL_CERT_FILE`                         | –       | Your own certificate, then the intermediate ones. Always set both files; the port then answers only `https`.                            |
 
 ## Matter sidecar
 
@@ -154,6 +154,19 @@ Only for the [Matter plugin](plugins/matter/overview.md). How to set it up: [Doc
 | `MATTER_SIDECAR_PORT`            | `8581`                                     | Port of the sidecar. On balena, change `MATTER_SIDECAR_URL` too.                                                          |
 | `MATTER_SIDECAR_CA_FILE`         | –                                          | CA file (PEM), only if the sidecar has a certificate of your own                                                          |
 | `MATTER_SIDECAR_IMAGE`           | `ghcr.io/attraccess/matter-sidecar:latest` | Image of the sidecar; `:next` with a nightly Attraccess                                                                   |
+
+## Slicer sidecar
+
+Only for slicing with the [3D Printers plugin](plugins/printers/overview.md). How to set it up: [Set up the slicer](plugins/printers/slicer.md). Without these variables, the address and token are entered in the browser.
+
+| Variable                         | Default                                    | Description                                                |
+| -------------------------------- | ------------------------------------------ | ---------------------------------------------------------- |
+| `SLICER_SIDECAR_URL`             | –                                          | Address of the sidecar, e.g. `https://slicer-sidecar:8582` |
+| `SLICER_SIDECAR_AUTH_TOKEN`      | –                                          | The shared token, from `openssl rand -base64 48`           |
+| `SLICER_SIDECAR_AUTH_TOKEN_FILE` | –                                          | A file with the token instead                              |
+| `SLICER_SIDECAR_IMAGE`           | `ghcr.io/attraccess/slicer-sidecar:latest` | Image of the sidecar; `:next` with a nightly Attraccess    |
+
+These are read by the sidecar itself, and the image already sets the first three: `SLICER_SIDECAR_BIND_HOST` (`0.0.0.0`), `SLICER_SIDECAR_PORT` (`8582`) and `SLICER_SIDECAR_ALLOWED_HOSTS` (`slicer-sidecar`; put the host name of the address here if it is another one). `SLICER_SIDECAR_MAX_CONCURRENT` is `4` unless you set it.
 
 ## Monitoring
 

@@ -7,6 +7,7 @@ import { WagoService } from '../controllers/service';
 import { diagnosticReferences } from '../diagnostics/service';
 import { openWagoStorage, type WagoConfigurationRevisionRow, type WagoControllerRow } from '../storage';
 import { controllerAttention } from './attention';
+import { CC100_PRODUCT } from './cc100-picture';
 import { describeController, partsOf } from './description';
 import { findWagoFlowNodes, type WagoFlowNode } from './flow-nodes';
 import { controllerHealth } from './health';
@@ -71,7 +72,7 @@ export class WagoControllersDirectory {
       const revision = revisions.get(id) ?? null;
       const health = controllerHealth(id, this.live, this.wago);
       const attention = this.attentionOf(controller, revision, rejected.has(id), nodes.get(id) ?? []);
-      return describeController(controller, revision, health, attention);
+      return { ...describeController(controller, revision, health, attention), picture: { product: CC100_PRODUCT } };
     });
   }
 

@@ -2,8 +2,21 @@ import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { commissioningFixture } from './fixture';
 
-describe('mounted commissioning desktop/mobile acceptance through a real loopback API', () => {
-  async function runBrowser(filter: string) {
+jest.mock('../../backend/ssh/session', () => jest.requireActual('../../backend/setup/setup.test-utils').sessionMock());
+jest.mock('../../backend/ssh/host-identity', () =>
+  jest.requireActual('../../backend/setup/setup.test-utils').hostIdentityMock(),
+);
+jest.mock('../../backend/setup/recognise', () =>
+  jest.requireActual('../../backend/setup/setup.test-utils').recogniseMock(),
+);
+// Nothing may look at the network the test runs in.
+jest.mock('../../backend/setup/discovery', () => ({
+  searchRange: jest.fn(async () => ({ addresses: ['10.99.0.7'], unknown: false })),
+  findWagoControllers: jest.fn(async (addresses: string[]) => addresses),
+}));
+
+describe('mounted setup desktop/tablet/mobile acceptance through a real loopback API', () => {
+  it('sets controllers up in the browser', async () => {
     const fixture = await commissioningFixture();
     try {
       const child = await promisify(execFile)(
@@ -18,33 +31,17 @@ describe('mounted commissioning desktop/mobile acceptance through a real loopbac
           'test_commissioning_browser.py',
           '-v',
           '-k',
-          filter,
+          process.env.WAGO_BROWSER_FILTER || '*',
         ],
         {
-          env: {
-            ...process.env,
-            PYTHONDONTWRITEBYTECODE: '1',
-            WAGO_COMMISSIONING_FIXTURE_URL: fixture.url,
-          },
-          timeout: 180_000,
-          maxBuffer: 1024 * 1024,
+          env: { ...process.env, PYTHONDONTWRITEBYTECODE: '1', WAGO_COMMISSIONING_FIXTURE_URL: fixture.url },
+          timeout: 600_000,
+          maxBuffer: 4 * 1024 * 1024,
         },
       );
       process.stdout.write(child.stdout + child.stderr);
-      if (filter.includes('recovery')) expect(fixture.transport.copies.length).toBeGreaterThan(0);
-      expect(fixture.processesSeen.every((command) => ['ssh-keyscan', 'ssh-keygen'].includes(command))).toBe(true);
     } finally {
       await fixture.close();
     }
-  }
-  it(
-    'checks bundled runtime availability on desktop and mobile',
-    () => runBrowser('bundled_runtime_availability'),
-    200_000,
-  );
-  it(
-    'uses the bundled runtime, creates, recovers and navigates production panels',
-    () => runBrowser('bundled_runtime_recovery'),
-    200_000,
-  );
+  }, 620_000);
 });

@@ -1,19 +1,18 @@
 import { ConfigModule } from '@nestjs/config';
-import { randomBytes } from 'crypto';
 import { mkdirSync, mkdtempSync, rmSync } from 'fs';
 import { tmpdir } from 'os';
 import { join } from 'path';
-import { Client } from 'pg';
-import { createTestDatabaseLocation, databaseUrl, testAdminUrl } from '../test-utils/test-database';
+import { createTestDatabaseLocation } from '../test-utils/test-database';
+import { databaseUrl, testAdminUrl, testDatabaseName, withAdmin } from '../test-utils/test-database-server';
 
 // The test server's admin URL: read before the caller's environment is cleaned out below, then handed on to the
-// helper that creates the isolated database.
+// helpers that create and drop the isolated database.
 const databaseAdminUrl = testAdminUrl();
 
 // Keep only host/tool variables. In particular, migrations must never seed real
 // mail, payment, Balena, Redis or authentication credentials from the caller.
 const hostVariables =
-  /^(PATH|HOME|USER|LOGNAME|SHELL|TMPDIR|TMP|TEMP|LANG|LC_.*|TERM|NODE_.*|JEST_.*|NX_.*|CI|npm_.*)$/;
+  /^(PATH|HOME|USER|LOGNAME|SHELL|TMPDIR|TMP|TEMP|LANG|LC_.*|TERM|NODE_.*|JEST_.*|NX_.*|CI|npm_.*|ATT_TEST_RUN)$/;
 for (const key of Object.keys(process.env)) {
   if (!hostVariables.test(key)) delete process.env[key];
 }
@@ -22,7 +21,7 @@ process.env.TEST_DATABASE_URL = databaseAdminUrl;
 process.env.STORAGE_ROOT = storageRoot;
 // The API reads its connection URL when its modules load, before a spec can create anything: the database name is
 // chosen here and the database itself is created by `provisionDatabase` before the API starts.
-const databaseName = `att_real_api_${process.pid}_${randomBytes(4).toString('hex')}`;
+const databaseName = testDatabaseName(`real_api_${process.pid}`);
 process.env.DATABASE_URL = databaseUrl(databaseAdminUrl, databaseName);
 process.env.DATABASE_TYPE = 'postgres';
 process.env.PLUGIN_DIR = join(storageRoot, 'plugins');
@@ -39,16 +38,6 @@ process.env.TELEMETRY_ENABLED = 'false';
 // .env file (including in bootstrap's early plugin configuration context).
 const forRoot = ConfigModule.forRoot.bind(ConfigModule);
 jest.spyOn(ConfigModule, 'forRoot').mockImplementation((options) => forRoot({ ...options, ignoreEnvFile: true }));
-
-async function withAdmin<T>(work: (client: Client) => Promise<T>): Promise<T> {
-  const client = new Client({ connectionString: databaseAdminUrl });
-  await client.connect();
-  try {
-    return await work(client);
-  } finally {
-    await client.end();
-  }
-}
 
 let provisioned = false;
 

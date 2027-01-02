@@ -17,6 +17,7 @@ import { RetryAfterInterceptor } from '../rate-limiting/retry-after.interceptor'
 import { identityCheckCallerOf } from '../auth/identity-check/identity-check-caller';
 import type { SessionAuthenticatedRequest } from '../auth/session-request';
 import { DeleteAccountConfirmDto } from './dtos/deleteAccountConfirm.dto';
+import { DeleteAccountConfirmResultDto } from './dtos/deleteAccountConfirmResult.dto';
 import { UpdateLocaleDto } from './dtos/updateLocale.dto';
 import { mapEmailSendError } from './email-send-error.util';
 import { UpdateDateTimePreferencesDto } from './dtos/updateDateTimePreferences.dto';
@@ -87,15 +88,16 @@ export class UserProfileController {
   @AuthRateLimit('delete_account_confirm', { clearFailuresOnSuccess: false })
   @ApiOperation({ summary: 'Confirm account deletion via email token', operationId: 'confirmDeleteAccount' })
   @ApiResponse({
-    status: 200,
-    description: 'Account deleted.',
+    status: 201,
+    description: 'Account deleted, now or by an earlier confirmation with the same link.',
+    type: DeleteAccountConfirmResultDto,
   })
   @ApiResponse({
     status: 400,
     description: 'Invalid input data.',
   })
-  async confirmDeleteAccount(@Body() body: DeleteAccountConfirmDto): Promise<void> {
-    await this.usersService.confirmSelfDeletion(body.email, body.token);
+  async confirmDeleteAccount(@Body() body: DeleteAccountConfirmDto): Promise<DeleteAccountConfirmResultDto> {
+    return this.administration.confirmSelfDeletion(body.email, body.token);
   }
 
   @SessionAuth()

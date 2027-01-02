@@ -6,6 +6,7 @@ import { test } from 'node:test';
 import os from 'node:os';
 import { spawnSync } from 'node:child_process';
 import { selectTests, shardNames } from './ci-test-projects.mjs';
+import { assertPublishedListHandover, runStep } from './published-plugins-handover.test-utils.mjs';
 
 const require = createRequire(import.meta.url);
 const nxRoot = path.dirname(require.resolve('nx/package.json'));
@@ -183,11 +184,10 @@ test('nightly publishes plugins and the image from one gate and never moves nigh
   // The image is built and pushed as a GHCR-only candidate while the readers run; after the gate containerize copies
   // that very image to the nightly tags of both registries, and only then moves nightly-latest.
   const prebuild = jobs['prebuild-image'];
-  assert.deepEqual(prebuild.needs, ['changes', 'build-companion', 'build-attractap-firmware']);
+  assert.deepEqual(prebuild.needs, ['changes', 'build-companion', 'sign-companion', 'build-attractap-firmware']);
   assert.equal(prebuild.if, "needs.changes.outputs.changed == 'true'");
-  const candidate = 'ghcr.io/${{ env.GHCR_IMAGE_NAME }}:nightly-candidate-${{ github.sha }}';
   const imageBuild = prebuild.steps.find((step) => step.uses === './.github/actions/docker-build-push');
-  assert.equal(imageBuild.with.tags, candidate);
+  assert.equal(imageBuild.with.tags, 'ghcr.io/${{ env.GHCR_IMAGE_NAME }}:nightly-candidate-${{ github.sha }}');
   assert.equal(imageBuild.with.push, undefined, 'the candidate is pushed');
   assert.equal(imageBuild.with['dockerhub-username'], undefined, 'the candidate stays on GHCR');
   assert.equal(imageBuild.with['plugin-channel'], 'next');
@@ -200,7 +200,13 @@ test('nightly publishes plugins and the image from one gate and never moves nigh
     'containerize builds nothing',
   );
   const image = containerize.find((step) => step.id === 'image');
-  assert.equal(image.env.CANDIDATE, candidate);
+  // By digest: the image this run built, however long the approval takes.
+  assert.equal(
+    image.env.CANDIDATE,
+    'ghcr.io/${{ env.GHCR_IMAGE_NAME }}@${{ needs.publish-gate.outputs.image-digest }}',
+  );
+  assert.equal(jobs['publish-gate'].outputs['image-digest'], '${{ needs.prebuild-image.outputs.digest }}');
+  assert.equal(prebuild.outputs.digest, `\${{ steps.${imageBuild.id}.outputs.digest }}`);
   assert.match(
     image.run,
     /imagetools create --tag "ghcr\.io\/\$GHCR_IMAGE_NAME:\$tag" --tag "\$DOCKERHUB_IMAGE_NAME:\$tag" "\$CANDIDATE"/,
@@ -214,45 +220,10 @@ test('nightly publishes plugins and the image from one gate and never moves nigh
   assert.equal(containerize[promoteIndex].env.IMAGE_DIGEST, '${{ steps.image.outputs.digest }}');
 });
 
-/** Runs a workflow `run` script with bash -e (GitHub's default shell) and fake commands from `bin` first on PATH. */
-function runStep(step, bin, env = {}) {
-  const output = path.join(bin, 'output');
-  fs.writeFileSync(output, '');
-  const result = spawnSync('bash', ['-e', '-c', step.run], {
-    encoding: 'utf8',
-    env: { ...process.env, ...step.env, PATH: `${bin}:${process.env.PATH}`, GITHUB_OUTPUT: output, ...env },
-  });
-  return { ...result, output: fs.readFileSync(output, 'utf8').trim() };
-}
-
-/** The publish step's `replaced` output, with a fake publish plan that "publishes" `plan` (and writes it to --out). */
-function publishedOutput(step, plan) {
-  const bin = fs.mkdtempSync(path.join(os.tmpdir(), 'publish-plan-'));
-  try {
-    fs.writeFileSync(path.join(bin, 'plan.json'), JSON.stringify({ channel: 'x', head: 'h', plan }));
-    fs.writeFileSync(
-      path.join(bin, 'node'),
-      '#!/bin/sh\nfor a in "$@"; do case "$a" in --out=*) cp "$FAKE/plan.json" "${a#--out=}";; esac; done\n',
-      { mode: 0o755 },
-    );
-    const result = runStep(step, bin, { FAKE: bin, RUNNER_TEMP: bin });
-    assert.equal(result.status, 0, result.stderr);
-    return result.output;
-  } finally {
-    fs.rmSync(bin, { recursive: true, force: true });
-  }
-}
-
-/** A plan where wago (replacing 0.2.0) and shelly (new on the dist-tag) were published and matter was skipped. */
-const examplePlan = [
-  { name: '@attraccess/plugin-wago', publish: true, version: '0.2.2', publishedVersion: '0.2.0' },
-  { name: '@attraccess/plugin-matter', publish: false, publishedVersion: '0.5.0' },
-  { name: '@attraccess/plugin-shelly', publish: true, version: '0.3.0', publishedVersion: null },
-];
-
 /** The checks that run code downloaded from npm: read-only, and nothing they touch is saved for later jobs. */
 function assertReadOnlyNpmCheck(job, name) {
   assert.deepEqual(job.permissions, { contents: 'read' }, name);
+  assert.equal(job.environment, undefined, name);
   assert.equal(job.env.NX_SELF_HOSTED_REMOTE_CACHE_ACCESS_TOKEN, '${{ secrets.NX_CACHE_TOKEN_RO }}', name);
   assert.equal(job.steps.find((step) => step.uses?.startsWith('actions/checkout')).with['persist-credentials'], false);
   assert.equal(job.steps.find((step) => step.uses === './.github/actions/setup').with['pnpm-cache'], 'false', name);
@@ -264,6 +235,9 @@ function assertReadOnlyNpmCheck(job, name) {
   // It fails red.
   assert.equal(job['continue-on-error'], undefined, name);
   const check = job.steps.find((step) => /api:verify-published-plugins/.test(step.run ?? ''));
+  // It always runs, except after a failed step.
+  assert.equal(check.if, undefined, name);
+  assert.equal(check['continue-on-error'], undefined, name);
   assert.equal(
     check.run,
     `pnpm nx run api:verify-published-plugins --dist-tag=${check.env.DIST_TAG ? '"$DIST_TAG"' : 'latest'} ` +
@@ -302,17 +276,8 @@ test('nightly checks each published dist-tag after publishing, without gating an
   assert.equal(check.name, 'Check published plugin packages (${{ matrix.dist-tag }})');
   const step = assertReadOnlyNpmCheck(check, 'nightly');
   assert.equal(step.env.DIST_TAG, '${{ matrix.dist-tag }}');
-  // The nightly publishes `next` only; that check waits past the versions its publish replaced.
-  assert.equal(step.env.REPLACED, "${{ matrix.dist-tag == 'next' && needs.publish-plugins.outputs.replaced || '' }}");
-  const publish = jobs['publish-plugins'];
-  assert.equal(publish.outputs.replaced, '${{ steps.publish.outputs.replaced }}');
-  assert.equal(
-    publishedOutput(
-      publish.steps.find((s) => s.id === 'publish'),
-      examplePlan,
-    ),
-    'replaced=@attraccess/plugin-wago@0.2.0,@attraccess/plugin-shelly@',
-  );
+  // The nightly publishes `next` only: that check needs the list, `latest` runs without one.
+  assertPublishedListHandover(jobs['publish-plugins'], check, "matrix.dist-tag == 'next'");
 });
 
 test('a nightly where only the npm package checks failed counts as published', () => {
@@ -421,12 +386,9 @@ test('release publishes plugins on latest; no workflow publishes from the pushed
   const checkJob = release.jobs['check-npm-plugins'];
   assert.deepEqual(checkJob.needs, ['publish-plugins']);
   assert.equal(checkJob.if, "${{ !cancelled() && needs.publish-plugins.result == 'success' }}");
-  const check = assertReadOnlyNpmCheck(checkJob, 'release');
-  assert.equal(check.env.REPLACED, '${{ needs.publish-plugins.outputs.replaced }}');
-  assert.equal(publisher.outputs.replaced, '${{ steps.publish.outputs.replaced }}');
+  assertReadOnlyNpmCheck(checkJob, 'release');
   assert.equal(step.id, 'publish');
-  assert.equal(publishedOutput(step, examplePlan), 'replaced=@attraccess/plugin-wago@0.2.0,@attraccess/plugin-shelly@');
-  assert.equal(publishedOutput(step, [examplePlan[1]]), 'replaced=');
+  assertPublishedListHandover(publisher, checkJob, undefined);
   for (const job of ['plugins', 'publish-plugins']) {
     const { steps } = release.jobs[job];
     assert.ok(!steps.some((s) => /verify-published-plugins/.test(s.run ?? '')), `no npm code in ${job}`);
@@ -437,7 +399,7 @@ test('release publishes plugins on latest; no workflow publishes from the pushed
     // A check reported as cancelled (for example timed out) would get past `!failure()`.
     assert.equal(
       release.jobs[image].if,
-      "always() && !failure() && !cancelled() && needs.attractap-lab-hil.result != 'cancelled' && needs.check-npm-plugins.result == 'success'",
+      "always() && !failure() && !cancelled() && needs.release-author.result == 'success' && needs.attractap-lab-hil.result != 'cancelled' && needs.check-npm-plugins.result == 'success'",
       image,
     );
   }
@@ -489,6 +451,8 @@ test('release checks the plugins next to the lab tests and publishes only after 
     'build-companion',
     'lint',
     'plugins',
+    'release-author',
+    'sign-companion',
     'test',
     'typecheck',
   ]);
@@ -496,12 +460,14 @@ test('release checks the plugins next to the lab tests and publishes only after 
     publisher.if,
     [
       'always() && !failure() && !cancelled()',
+      "needs.release-author.result == 'success'",
       "needs.lint.result == 'success'",
       "needs.typecheck.result == 'success'",
       "needs.test.result == 'success'",
       "needs.build.result == 'success'",
       "needs.plugins.result == 'success'",
       "needs.build-companion.result == 'success'",
+      "needs.sign-companion.result == 'success'",
       "needs.build-attractap-firmware.result == 'success'",
       "needs.attractap-lab-hil.result != 'cancelled'",
     ].join(' && '),
@@ -586,8 +552,17 @@ test('manual Balena releases wait for every core and plugin shard', () => {
     assert.equal(step['continue-on-error'], undefined);
     assert.ok(jobs.balena.needs.includes(job), `balena needs ${job}`);
   }
-  // Without a condition of its own, GitHub runs balena only when every needed job succeeded.
-  assert.equal(jobs.balena.if, undefined);
+  // Its own condition only lets the signing job be skipped away from main; every other job must have succeeded.
+  assert.equal(
+    jobs.balena.if,
+    [
+      '!cancelled()',
+      ...jobs.balena.needs
+        .filter((need) => need !== 'sign-companion')
+        .map((need) => `needs.${need}.result == 'success'`),
+      "(needs.sign-companion.result == 'success' || (needs.sign-companion.result == 'skipped' && github.ref != 'refs/heads/main'))",
+    ].join(' && '),
+  );
   const { steps, env } = jobs.plugins;
   const browsers = steps.find((s) => s.uses === './.github/actions/setup-browser-tests');
   assert.ok(browsers && browsers.if === undefined, 'every plugin shard gets the browser');
@@ -616,6 +591,24 @@ test("the lab client keeps labgrid's own pyserial", () => {
   // esptool, espefuse and espsecure come from ESP-IDF's environment instead.
   const run = hil.jobs.hil.steps.find((step) => step.name === 'Run hardware tests');
   assert.match(run.run, /esp-idf\/export\.sh/);
+});
+
+test('a firmware variant restores its own compiler cache, not one of a variant whose name starts the same', () => {
+  const { steps } = action('build-attractap-firmware').runs;
+  const cache = (kind) => steps.find((step) => step.uses?.startsWith(`actions/cache/${kind}@`)).with;
+  const key = (template, variant) =>
+    template.replace('${{ steps.ccache.outputs.key }}', `ccache-${variant}`).replace('${{ github.sha }}', '0123abc');
+  const source = fs.readFileSync('apps/attractap/firmware/build_firmwares.py', 'utf8');
+  const [, list] = source.match(/^RELEASE_VARIANTS = \[([^\]]*)\]/m);
+  const variants = [...list.matchAll(/^ *"([^"]+)"/gm)].map(([, name]) => name);
+  assert.ok(variants.length > 1, 'found the release variants');
+  const [prefix] = cache('restore')['restore-keys'].split('\n');
+  for (const variant of variants) {
+    assert.deepEqual(
+      variants.filter((other) => key(cache('save').key, other).startsWith(key(prefix, variant))),
+      [variant],
+    );
+  }
 });
 
 test('deliverable workflows avoid overlapping automatic PR builds and require downloaded artifacts', () => {
@@ -655,7 +648,7 @@ test('deliverable workflows avoid overlapping automatic PR builds and require do
   );
 });
 
-test('no workflow or composite action uses a macOS runner', () => {
+test('only the iPad app, which needs Xcode, uses a macOS runner', () => {
   const files = [
     ...fs.readdirSync('.github/workflows').map((name) => `.github/workflows/${name}`),
     ...fs
@@ -663,9 +656,12 @@ test('no workflow or composite action uses a macOS runner', () => {
       .flatMap((name) => ['yml', 'yaml'].map((ext) => `.github/actions/${name}/action.${ext}`)),
   ].filter((file) => fs.existsSync(file));
   assert.ok(files.length > 10, 'found the workflow and action files');
-  for (const file of files) {
-    assert.doesNotMatch(fs.readFileSync(file, 'utf8'), /runs-on:.*macos|macos-(latest|\d)/i, file);
-  }
+  const macosFiles = files.filter((file) => /runs-on:.*macos|macos-(latest|\d)/i.test(fs.readFileSync(file, 'utf8')));
+  assert.deepEqual(macosFiles, ['.github/workflows/companion-ipad.yml']);
+  // macOS runners are few, so it runs only when the app or the workflow itself changes.
+  const { on } = workflow('companion-ipad');
+  const paths = ['apps/companion-ipad/**', '.github/workflows/companion-ipad.yml'];
+  assert.deepEqual([on.pull_request.paths, on.push.paths], [paths, paths]);
   assert.ok(!fs.existsSync('.github/workflows/hardware.yml'), 'the simulator tests do not run in CI');
   const macos = workflow('build-companion-binaries').jobs['build-companion-macos'];
   assert.equal(macos['runs-on'], 'ubuntu-latest');
@@ -680,6 +676,23 @@ test('no workflow or composite action uses a macOS runner', () => {
   const uploadStep = macos.steps[upload];
   assert.equal(uploadStep.with['if-no-files-found'], 'error');
   for (const arch of ['x64', 'arm64']) assert.match(uploadStep.with.path, new RegExp(`companion_mac_${arch}\\.zip`));
+});
+
+test('no job removes its Docker builder from a runner that is thrown away anyway', () => {
+  const files = [
+    ...fs.readdirSync('.github/workflows').map((name) => `.github/workflows/${name}`),
+    ...fs.readdirSync('.github/actions').map((name) => `.github/actions/${name}/action.yml`),
+  ].filter((file) => fs.existsSync(file));
+  let found = 0;
+  for (const file of files) {
+    const { jobs, runs } = parse(fs.readFileSync(file, 'utf8'));
+    const steps = [...Object.values(jobs ?? {}), runs ?? {}].flatMap((job) => job.steps ?? []);
+    for (const step of steps.filter(({ uses }) => uses?.startsWith('docker/setup-buildx-action@'))) {
+      found += 1;
+      assert.equal(step.with?.cleanup, false, file);
+    }
+  }
+  assert.ok(found > 0, 'found the builder setups');
 });
 
 test('manual builds use the dispatch ref without accepting a separate checkout ref', () => {
@@ -747,6 +760,23 @@ test('WAGO frontend typechecks generate the API client before compiling shared p
 test('plugin SDK typecheck generates the API client before compiling shared plugin UI', () => {
   const selected = createTaskGraph(graph, {}, ['plugins-frontend-sdk'], ['typecheck'], undefined, {});
   assert.ok(dependsOn(selected, 'plugins-frontend-sdk:typecheck', 'react-query-client:generate'));
+});
+
+test('pull requests check the formatting with the Prettier cache that only main saves', () => {
+  const caches = (job) => job.steps.filter((step) => step.with?.path === 'node_modules/.cache/prettier');
+  const uses = (job) => caches(job).map((step) => step.uses.split('@')[0]);
+  const main = workflow('main-nx-cache');
+  assert.deepEqual(Object.keys(main.on), ['push']);
+  assert.deepEqual(main.on.push.branches, ['main']);
+  assert.deepEqual(uses(main.jobs.lint), ['actions/cache/restore', 'actions/cache/save']);
+  const pullRequest = workflow('pull-requests').jobs['lint-and-typecheck'];
+  assert.deepEqual(uses(pullRequest), ['actions/cache/restore']);
+  const [restore] = caches(pullRequest);
+  assert.ok(caches(main.jobs.lint)[1].with.key.startsWith(restore.with['restore-keys']));
+  for (const { steps } of [main.jobs.lint, pullRequest]) assert.ok(steps.some((s) => s.run === 'pnpm format:check'));
+  // The modification time of a fresh checkout says nothing about the content.
+  const { scripts } = JSON.parse(fs.readFileSync('package.json', 'utf8'));
+  assert.match(scripts['format:check'], /^prettier --check --cache --cache-strategy content \.$/);
 });
 
 test('ESP-IDF projects are scope:hardware, so toolchain-free CI runs skip them', () => {
@@ -904,4 +934,13 @@ test('the balena push takes the version, draft flag and note as plain text', () 
   } finally {
     fs.rmSync(directory, { recursive: true, force: true });
   }
+});
+
+test('the asset hash Nx takes as a build input prints nothing that differs between runs', () => {
+  const { inputs } = nodes.api.data.targets.build;
+  const command = inputs.find((input) => input.runtime?.includes('validate-api-assets.mjs')).runtime;
+  const result = spawnSync(command, { shell: true, encoding: 'utf8' });
+  assert.equal(result.status, 0, result.stderr);
+  // Node's warnings carry the process id, which would change the cache key every time.
+  assert.equal(result.stderr, '');
 });

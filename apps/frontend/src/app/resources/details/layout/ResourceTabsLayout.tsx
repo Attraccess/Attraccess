@@ -13,6 +13,7 @@ import {
   Users,
   WrenchIcon,
   RotateCwIcon,
+  ChartColumnIcon,
 } from 'lucide-react';
 import { memo, ReactNode, JSX, useRef, useState } from 'react';
 import { ResourceQrCode } from '../qrcode/index';
@@ -24,6 +25,7 @@ import { useDeleteOneResource, useGetOneResourceById, useGetAllResourcesKey } fr
 import { useQueryClient } from '@tanstack/react-query';
 import { PageAction, RoutedTabs, StatusAlert, activeRoutedTab, useTranslations } from '@attraccess/plugins-frontend-ui';
 import { useQrCodeAction } from '../useQrCodeAction';
+import { LinkStartContext } from '../../usage/hooks/LinkStartContext';
 import de from '../resourceDetails.de.json';
 import en from '../resourceDetails.en.json';
 import { NeedsAttentionButton } from '../overview/components/NeedsAttentionButton';
@@ -59,7 +61,12 @@ function ResourceTabsLayoutComponent({ children }: { children?: ReactNode }) {
     return <Navigate to="/resources" replace />;
   }
 
-  return <ResourceTabsLayoutInner resourceId={resourceId}>{children}</ResourceTabsLayoutInner>;
+  // Keyed: a QR start and its dialogs belong to the resource of the link, not to the next one opened.
+  return (
+    <ResourceTabsLayoutInner key={resourceId} resourceId={resourceId}>
+      {children}
+    </ResourceTabsLayoutInner>
+  );
 }
 
 function ResourceTabsLayoutInner({ resourceId, children }: { resourceId: number; children?: ReactNode }) {
@@ -69,7 +76,7 @@ function ResourceTabsLayoutInner({ resourceId, children }: { resourceId: number;
 
   const { hasPermission } = useAuth();
   const { success, error: showError } = useToastMessage();
-  const { confirmationDialog } = useQrCodeAction({ resourceId });
+  const { confirmationDialog, isStarting: isLinkStarting } = useQrCodeAction({ resourceId });
 
   const { t } = useTranslations({ en, de });
 
@@ -105,15 +112,15 @@ function ResourceTabsLayoutInner({ resourceId, children }: { resourceId: number;
     try {
       await deleteResource.mutateAsync({ path: { id: resourceId } });
       success({
-        title: 'Resource deleted',
-        description: `${resource?.name} has been successfully deleted`,
+        title: t('actions.deleteSuccess.title'),
+        description: t('actions.deleteSuccess.description', { name: resource?.name }),
       });
       queryClient.invalidateQueries({ queryKey: [useGetAllResourcesKey] });
       navigate('/resources');
     } catch (err) {
       showError({
-        title: 'Failed to delete resource',
-        description: 'An error occurred while deleting the resource. Please try again.',
+        title: t('actions.deleteError.title'),
+        description: t('actions.deleteError.description'),
       });
       throw err;
     }
@@ -175,6 +182,14 @@ function ResourceTabsLayoutInner({ resourceId, children }: { resourceId: number;
   const overflowActions: PageAction[] = [
     pinAction,
     {
+      key: 'statistics',
+      label: t('actions.statistics'),
+      icon: <ChartColumnIcon className="w-4 h-4" />,
+      isHidden: !hasPermission('resources.reports.export'),
+      onPress: () => navigate(`/statistics?resources=${resourceId}`),
+      dataCy: 'resource-statistics-button',
+    },
+    {
       key: 'qr',
       label: t('actions.qrCode'),
       icon: <QrCodeIcon className="w-4 h-4" />,
@@ -233,7 +248,9 @@ function ResourceTabsLayoutInner({ resourceId, children }: { resourceId: number;
           </div>
 
           {/* p-px keeps the 1px outline of cards, drawn as a box shadow, from being cut at the scroll edge. */}
-          <div className="flex-1 min-h-0 overflow-auto p-px">{children ?? <Outlet />}</div>
+          <div className="flex-1 min-h-0 overflow-auto p-px">
+            <LinkStartContext.Provider value={isLinkStarting}>{children ?? <Outlet />}</LinkStartContext.Provider>
+          </div>
         </div>
         {confirmationDialog}
         <ReleaseDeniedToaster resourceId={resourceId} resourceName={resource.name} />

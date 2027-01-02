@@ -135,7 +135,8 @@ async function readSqliteRows(sqlite: DataSource, table: string, columns: readon
 const ADDED_AFTER_IMPORT: Record<string, string> = {
   // 1796200000001-session-ending-soon-email-template
   // 1797800000001-system-alert-email-template (ATT-1164)
-  email_templates: `"type" NOT IN ('resource-session-ending-soon', 'security-notice', 'system-alert')`,
+  // 1798800000000-sso-access-removed-email-template (ATT-1852)
+  email_templates: `"type" NOT IN ('resource-session-ending-soon', 'security-notice', 'system-alert', 'sso-access-removed')`,
   // 1797100000000-two-factor-recovery (ATT-1471)
   permission: `"key" <> 'users.two-factor.reset'`,
 };
@@ -146,7 +147,8 @@ const ADDED_AFTER_IMPORT: Record<string, string> = {
  */
 const WRITTEN_AFTER_IMPORT: Record<string, string> = {
   // ResourceListVisibility1796300000000 (ATT-843) keeps an upgraded instance with accounts on "authenticated".
-  setting: `NOT ("parent" = 'resources' AND "key" = 'list_visibility')`,
+  // InstallationState1798400000000 (ATT-1713) records the state of an instance with accounts.
+  setting: `NOT ("parent" = 'resources' AND "key" = 'list_visibility') AND NOT ("parent" = 'installation' AND "key" = 'setup_completed')`,
   // TwoFactorRecovery1797100000000 (ATT-1471) also grants the administrator role the recovery permission.
   // BillingManagerReportsExport1796600000003 grants the built-in Billing Manager role the CSV export permission.
   role_permission: `NOT ("permissionKey" = 'resources.reports.export' AND "roleId" IN (SELECT "id" FROM "role" WHERE "key" = 'billing-manager')) AND "permissionKey" <> 'users.two-factor.reset'`,

@@ -57,11 +57,6 @@ afterEach(() => {
 });
 
 describe('renewals', () => {
-  it('renews as soon as the editor opens', () => {
-    mount();
-    expect(state.keepAlive).toHaveBeenCalledTimes(1);
-  });
-
   it('renews about once a minute while someone uses the page', () => {
     mount();
     for (let elapsed = 0; elapsed < 5 * MINUTE; elapsed += 30 * SECOND) {

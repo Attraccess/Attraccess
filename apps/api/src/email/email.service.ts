@@ -14,6 +14,7 @@ import { ExternalCallTimer } from '../metrics/instrumentation/external/external.
 import { MetricsService } from '../metrics/metrics.service';
 import { SettingsService } from '../settings/settings.service';
 import { emailDateTimeFormatter, emailDateTimeLocale } from './email-date-time';
+import { renderEmailBody, renderEmailSubject, singleLine } from './render-email-text';
 import { notificationPreferencesLabel, projectRoleLabel } from './email-localized-labels';
 import { describeAllocation, receiptFormatters, receiptUsageContext } from './usage-receipt-allocation';
 import { EMAIL_RECIPIENT_DIRECTORY, EmailRecipientDirectory } from './email-recipient-directory.port';
@@ -25,7 +26,6 @@ import {
   ReceiptTransaction,
   ReceiptUsage,
 } from './email-receipt.types';
-import * as Handlebars from 'handlebars';
 import { createTransport } from 'nodemailer';
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
@@ -417,12 +417,20 @@ export class EmailService {
   }
 
   async sendPasswordResetEmail(user: NotificationRecipient, resetToken: string) {
+    await this.sendPasswordLink(EmailTemplateType.RESET_PASSWORD, user, resetToken);
+  }
+
+  /** The link of a password reset, for users who did not ask for one: their SSO sign-in was removed. */
+  async sendSsoAccessRemovedEmail(user: NotificationRecipient, resetToken: string) {
+    await this.sendPasswordLink(EmailTemplateType.SSO_ACCESS_REMOVED, user, resetToken);
+  }
+
+  private async sendPasswordLink(type: EmailTemplateType, user: NotificationRecipient, resetToken: string) {
     const url = await this.settingsService.getUrl();
     if (!url) throw new Error('Application URL not configured');
     const resetUrl = `${url}/reset-password?userId=${user.id}&token=${encodeURIComponent(resetToken)}`;
-
     const context = { ...(await this.getBaseContext(user)), url: resetUrl };
-    await this.sendEmail(user, EmailTemplateType.RESET_PASSWORD, context);
+    await this.sendEmail(user, type, context);
   }
 
   async sendDeleteAccountConfirmationEmail(user: NotificationRecipient, token: string) {
@@ -490,21 +498,9 @@ export class EmailService {
       ? await this.emailTemplateService.getTranslationsMap(template.type, fallback)
       : {};
 
-    const tHelper = (key: string, defaultValue: string, options: Handlebars.HelperOptions) => {
-      const safeDefault = typeof defaultValue === 'string' ? defaultValue : '';
-      const raw = translationsMap[key] || fallbackMap[key] || safeDefault;
-      const hash = options?.hash ?? {};
-      const result = raw.replace(/\{(\w+(?:\.\w+)*)\}/g, (_: string, name: string) =>
-        Object.hasOwn(hash, name) ? Handlebars.escapeExpression(String(hash[name] ?? '')) : `{${name}}`,
-      );
-      return new Handlebars.SafeString(result);
-    };
-
-    const renderOpts = { helpers: { t: tHelper } };
-    const subject = Handlebars.compile(template.subject)(context, renderOpts);
-
-    const bodyHtml = await this.emailLayoutService.renderWithTemplate(template);
-    const body = Handlebars.compile(bodyHtml)(context, renderOpts);
+    const lookup = (key: string) => translationsMap[key] || fallbackMap[key];
+    const subject = renderEmailSubject(template.subject, context, lookup);
+    const body = renderEmailBody(await this.emailLayoutService.renderWithTemplate(template), context, lookup);
 
     return { subject, body };
   }
@@ -544,7 +540,14 @@ export class EmailService {
     const { transporter, from } = await this.createTransporter();
     await announcingSmtpOutcome(reportSmtpOutcome ? this.events : undefined, () =>
       this.externalCallTimer.time('smtp', 'send', () =>
-        transporter.sendMail({ to: user.email, from, subject, html, ...(text ? { text } : {}), attachments: [LOGO] }),
+        transporter.sendMail({
+          to: user.email,
+          from,
+          subject: singleLine(subject),
+          html,
+          ...(text ? { text } : {}),
+          attachments: [LOGO],
+        }),
       ),
     );
     transporter.close?.();

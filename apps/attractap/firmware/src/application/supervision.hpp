@@ -1,6 +1,7 @@
 #pragma once
 
 #include <string>
+#include "../api/device_failure_types.hpp"
 #include "../display/messages.hpp"
 #include "../rfid/rfid_contract.hpp"
 
@@ -53,6 +54,7 @@ private:
         uint8_t cardUid[7];
         uint8_t cardUidLength;
         char error[64];
+        ApiDeviceFailure::DeviceFailure::Kind failureKind; // Resolved with START_DEVICE_FAILED
         // Display name only (never compared): the screen shows people by their display name.
         char requesterName[API::MAX_DISPLAY_NAME_LEN];
         uint32_t resourceId;
@@ -91,6 +93,7 @@ private:
     bool hintReady = false;
     uint8_t cardUid[7] = {0};
     uint8_t cardUidLength = 0;
+    uint32_t errorDwellMs = 1800; // ERROR_DWELL_MS, or longer for more text
     FirmwareI18n::Text errorMessage;
     FirmwareI18n::Text hintMessage;
     char requesterName[API::MAX_DISPLAY_NAME_LEN] = {0};
@@ -105,6 +108,7 @@ private:
     static constexpr uint32_t TIMEOUT_MS = 30000;
     static constexpr uint32_t SUCCESS_DWELL_MS = 1200;
     static constexpr uint32_t ERROR_DWELL_MS = 1800;
+    static constexpr uint32_t DEVICE_FAILURE_DWELL_MS = 6000; // two sentences to read
 
     void enter(const char *requester, const FirmwareI18n::Text &hint, uint32_t now, uint32_t deadlineMs);
     void resetActiveTransaction();

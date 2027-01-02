@@ -71,6 +71,12 @@ describe.each(olderStates)('starting PostgreSQL on the SQLite database of the $n
     ).toEqual([{ value: 'authenticated' }]);
   });
 
+  it('holds the installation state, because it has accounts (ATT-1713)', async () => {
+    expect(
+      await pg.query(`SELECT "value" FROM "setting" WHERE "parent" = 'installation' AND "key" = 'setup_completed'`),
+    ).toEqual([{ value: 'true' }]);
+  });
+
   it('keeps foreign keys valid and continues generated ids after the highest id SQLite issued', async () => {
     expect(await pg.query('SELECT conname FROM pg_constraint WHERE NOT convalidated')).toEqual([]);
     expect(await sequencesBehindSqlite(pg, installation.backup)).toEqual([]);

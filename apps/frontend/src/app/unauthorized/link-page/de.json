@@ -1,0 +1,14 @@
+{
+  "deadLink": {
+    "title": "Dieser Link funktioniert nicht mehr",
+    "explanation": "Er wurde bereits verwendet, ist abgelaufen, wurde durch einen neueren ersetzt oder ist unvollständig. Wenn Sie mehrere E-Mails erhalten haben, gilt nur der Link in der neuesten."
+  },
+  "problem": {
+    "title": "Das hat nicht geklappt",
+    "description": "Der Server war nicht erreichbar oder hatte ein Problem. Bitte versuchen Sie es erneut.",
+    "refused": "Die Anfrage wurde nicht angenommen. Wenn Sie etwas eingegeben haben, prüfen Sie es bitte und versuchen Sie es erneut. Wenn es weiterhin nicht klappt, wenden Sie sich an einen Administrator.",
+    "tryAgain": "Erneut versuchen"
+  },
+  "signIn": "Zur Anmeldung",
+  "openApp": "Attraccess öffnen"
+}

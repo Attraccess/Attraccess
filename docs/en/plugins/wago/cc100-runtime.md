@@ -5,7 +5,7 @@
 > [!NOTE]
 > Only available when the **WAGO** plugin is installed. See [Installing Plugins](plugins/installing-plugins.md).
 
-> **Engineering reference, not the supported operator installation path.** This guide records the manual runtime baseline at `9e0a1c47`. It is not hardware-validated: [ATT-984](https://linear.app/attraccess/issue/ATT-984/prove-the-no-code-cc100-journey-on-hardware-with-a-nontechnical-user) is the release gate. Do not use it to control equipment until required hardware/user evidence exists. Follow [Guided Commissioning](plugins/wago/cc100-commissioning.md) for the SSH-only UI path and [Acceptance Evidence](plugins/wago/acceptance-evidence.md) for release prerequisites. Manual shell, registry, JSON mapping and credential-copy steps below do not satisfy that gate.
+> **Engineering reference, not the supported operator installation path.** This guide records the manual runtime baseline at `9e0a1c47`. Follow [Guided Commissioning](plugins/wago/cc100-commissioning.md) for the SSH-only UI path.
 
 ## Front panel configuration and live controls
 
@@ -21,11 +21,11 @@ Input inversion affects reported input state, guards and feedback. Modbus switch
 
 For a fully managed controller, open the controller's device page and select **Settings → Controller → Advanced → Change or update MQTT server**. Enter its private IPv4 address on the new network and select an Attraccess MQTT server. Selecting the current server again refreshes its current address, TLS settings and device credentials. Select **Update only the CC100 address** to verify and save the new SSH destination without provisioning MQTT credentials or restarting the runtime. The address field changes where Attraccess connects; it does not configure the CC100's network.
 
-The first SSH connection uses the entered address and the existing pinned host fingerprint. Neither the previous controller address nor the previous broker needs to respond. The restricted management account receives only fixed helper commands; signed helper publication supplies the updated operation. **Restore previous SSH access** retires automatic management and is not part of a network change.
+The first SSH connection uses the entered address and the existing pinned host fingerprint. Neither the previous controller address nor the previous broker needs to respond. The restricted management account receives only fixed helper commands; signed helper publication supplies the updated operation.
 
 An MQTT change stops the runtime under the shared installation lock, updates `/etc/attraccess-wago/runtime.env` and permanent credentials in `/var/lib/attraccess-wago/state.json`, and recreates `attraccess-wago` using its installed image and captured Docker configuration. The existing mounts, devices, hardware profile, required environment and retained runtime state survive. A short-lived fixed maintenance program uses Node from that same image and the local Docker API to preserve container settings; the managed runtime itself never receives the Docker socket. Startup goes through the existing hardware gate and supervisor with restart policy `no`.
 
-Attraccess first refreshes its shared MQTT connection using the selected server’s current settings, preserving its registered topic subscriptions. This requires the matching Attraccess API build. It clears the previous retained credential acknowledgement and requires a new authenticated device acknowledgement on the selected broker. It then saves the controller, commissioning session, credential epoch and encrypted SSH address binding consistently. The drawer reports progress and specific failures without returning credentials. An interrupted change retains an encrypted server intent and private controller journal; **Retry saved change** finishes applying the same settings and credentials, including after interruption between container deletion and creation. If applying finished but MQTT verification failed, correct the configured server address or TLS settings and retry: Attraccess provisions and saves a replacement intent before releasing the previous journal. An interrupted replacement continues with its saved credentials. Commissioning, runtime updates, credential rotation and SSH recovery remain blocked until it finishes.
+Attraccess first refreshes its shared MQTT connection using the selected server’s current settings, preserving its registered topic subscriptions. This requires the matching Attraccess API build. It clears the previous retained credential acknowledgement and requires a new authenticated device acknowledgement on the selected broker. It then saves the controller, setup record, credential epoch and encrypted SSH address binding consistently. The card reports progress and specific failures without returning credentials. An interrupted change retains an encrypted server intent and private controller journal; **Retry saved change** finishes applying the same settings and credentials, including after interruption between container deletion and creation. If applying finished but MQTT verification failed, correct the configured server address or TLS settings and retry: Attraccess provisions and saves a replacement intent before releasing the previous journal. An interrupted replacement continues with its saved credentials. A new setup, runtime updates, credential rotation and SSH recovery remain blocked until it finishes.
 
 Migration retains the previous broker association for credential cleanup. When that broker is available, use **Retire previous broker credentials**. Cleanup is independent of migration success, rejects a broker destination shared with the current server, and must finish before controller removal.
 
@@ -72,17 +72,18 @@ The ATT-1099 draft supplies `release.json`, `wago-cc100-runtime.tar` and its
 `.sha256` file with the server image under `/app/share/cc100-runtime`. These
 assets are built from the checked-out source by
 `.github/actions/build-cc100-runtime`. They are outside the npm plugin package,
-whose host importer has a 50 MiB archive limit. The compressed Docker archive
-remains the `image.tar` member of the outer tar; Docker accepts that gzip member
-directly. Neither generated bundles nor management keys belong in Git.
+whose host importer has a 50 MiB archive limit. The Docker archive is the
+`image.tar` member of the outer tar. Its single image layer is zstd-compressed,
+which a controller unpacks in about two thirds of the time it needs for gzip. Neither generated bundles nor management keys belong in Git.
 
 For local development, build the complete offline ARMv7 runtime with
 `pnpm nx run plugin-wago:build-runtime` (Docker Buildx with ARMv7 support is
 required). Run `pnpm nx run plugin-wago:install-runtime-dev` to build and copy it
 into `${STORAGE_ROOT:-storage}/cc100-runtime`; the install target depends on the
 build target. Both targets are uncached and use the same packaging path as CI.
-They are explicit operations; `pnpm serve` and plugin installation do not trigger
-a runtime build. Restart a running API after replacing its installed assets.
+They are explicit operations; plugin installation does not trigger a runtime
+build, and `pnpm serve` does so only with `--with-wago-runtime` or when you tick
+it in `pnpm serve --tui`. Restart a running API after replacing its installed assets.
 
 `WAGO_CC100_BUILD_ASSETS_PATH` selects this directory. The catalog verifies the
 bundle checksum, byte count, embedded compatibility manifest and build descriptor
@@ -174,7 +175,7 @@ The **Controller** card shows the before/after runtime versions and a live updat
 phase with an activity bar. The bar is indeterminate because the updater reports
 phases rather than a transfer percentage. Different images with the same version
 include a short image ID. Failures,
-retry times, SSH setup prerequisites and recovery controls are in the same card.
+retry times and recovery controls are in the same card.
 The list of devices is the core list, with its own search and paging. Startup,
 permanent runtime heartbeats and a 30-second retry sweep drive reconciliation,
 with at most two updates active.
@@ -216,19 +217,16 @@ The **Controller** card explains classified blockers and recovery steps in Engli
 including missing runtime assets, SSH identity/authentication, CODESYS conflicts,
 storage, transfer, readiness and recovery failures.
 The managed-access state **verified** means only that the SSH management key was
-proved. SSH cutover and reboot verification finish automatically after a fresh
-permanent MQTT connection, enrolment-credential revocation, applied configuration
-and runtime readiness are confirmed. The device list shows a short status; the
-**Controller** card shows the actual pending prerequisite and progress during
-SSH cutover/reboot. There is no manual continue
-action. When configuration is pending, open the **Configuration · WAGO** tab, then select **Apply to controller** on the
-**Inputs & outputs** front panel, and resolve any rejection shown there; SSH setup resumes
-automatically after the controller confirms it.
+proved. Ending SSH login with a password is the last step of the
+[setup](plugins/wago/cc100-commissioning.md), which also verifies it across a restart of the controller. It does not wait
+for an applied configuration, and nothing finishes it in the background: if a setup fails before this step is done, select
+**Try again**. When configuration is pending, open the **Configuration · WAGO** tab, then select **Apply to controller** on the
+**Inputs & outputs** front panel, and resolve any rejection shown there.
 Settled current controllers are rechecked over SSH at most once every five minutes;
 a changed build image bypasses this deadline, and retained transaction cleanup
 continues on its independent retry schedule. Peripheral Modbus read failures stay
 visible as channel faults without blocking controller/runtime readiness; onboard
-hardware and configuration failures still block commissioning and updates.
+hardware failures still block the setup and updates, and a rejected configuration still blocks updates.
 Database leases keyed by the pinned device identity serialize updates with
 commissioning, management transitions, removal and credential operations.
 
@@ -236,15 +234,15 @@ Enrolment creates the dedicated non-root `attraccess` account with a unique
 Ed25519 key. The private key and random root recovery password are encrypted by
 the host secrets service in `plugin_wago_managed_access` before remote mutation.
 The temporary bootstrap password is never saved. The encrypted envelope is bound
-to the commissioning session, transaction and pinned device identity. The dedicated
+to the setup record, transaction and pinned device identity. The dedicated
 account has only a fixed, no-argument sudo helper; its root-owned public-key entry
 forces that helper and denies forwarding and PTY. Transport uses an isolated,
 short-lived agent, pinned host keys and key-only authentication, with no private-key
 temporary file or inherited agent/password fallback.
 
-After permanent identity, enrollment revocation, applied configuration and fresh
-runtime readiness are verified, commissioning accepts its installation journals.
-Only then does it replace the Dropbear startup script with the Attraccess wrapper
+After the controller is registered and its live values arrive over the permanent
+MQTT login, the setup accepts its installation journal and
+removes its temporary key. Only then does it replace the Dropbear startup script with the Attraccess wrapper
 using `-G attraccess -w -s`. A second fresh managed connection, authenticated
 daemon/listening-socket policy inspection, a negative root-password probe and a
 further managed connection precede commit. An independent three-minute watchdog
@@ -255,20 +253,10 @@ boot hook starts a fresh three-minute rollback window; a lost server restores th
 previous SSH policy without remote input if cutover is not committed.
 The password remains rotated and its recovery copy remains encrypted.
 
-The server allows up to eighteen minutes for preparation, including three bounded
-installation-lock waits behind supervisor checks. Its three-minute SSH verification
-deadline starts after the cutover command confirms that SSH has changed. The shared device lease covers
-both phases. Before SSH cutover, acceptance uses the verified, pinned bootstrap
-login and a fixed server-owned script to retire only the enrolment’s journals.
-This also repairs unfinished registrations with older helpers that rejected a
-busy supervisor lock immediately; it does not reinstall the runtime. After
-cutover, runtime updates continue to use the restricted management key.
-Acceptance also refreshes the already-owned helper and rollback scripts before
-cutover. FW31 BusyBox `flock` has no `-w` option, so all SSH transition locks use
-`timeout -k 5 30 flock 7`. A failed attempt requests unconfirmed rollback on its
-next scan; it never confirms an unknown SSH policy. Old installations whose
-helper and watchdog both use `flock -w` require controller console access or
-restored root SSH before these scripts can be repaired.
+Runtime updates continue to use the restricted management key. FW31 BusyBox `flock` has no `-w` option, so all SSH
+transition locks use `timeout -k 5 30 flock 7`. An installation of an older release whose helper and watchdog both use
+`flock -w` needs controller console access or restored root SSH before these scripts can be repaired.
+
 For an existing unconfirmed cutover where both the helper and watchdog reject
 `flock -w`, WBM's normal SSH checkboxes cannot override the installed startup
 wrapper. Build a targeted, administrator-installed recovery package:
@@ -293,14 +281,13 @@ symbolic links and hard links are refused with specific diagnostics.
 It repairs the bounded lock commands and private lock creation mask, then
 invokes the existing rollback script. It refuses already-confirmed access and
 retains runtime configuration and credentials. Once root SSH is restored,
-automatic registration refreshes the management scripts and retries cutover.
+set the controller up again.
 Runtime inspection reads the installed helper hash and Docker image without
 taking the hardware supervisor's writer lock. A busy hardware check therefore
 does not make a running controller appear offline. Helper publication and every
 runtime transaction still validate private root-owned paths and wait at most
 310 seconds for the writer lock before changing anything.
-Setup failures retain a fixed diagnostic for the failed step and
-are shown in the **Controller** card on the controller's **Settings** tab; raw SSH output and credentials
+A failed setup shows its reason on the setup page; raw SSH output and credentials
 are never included.
 
 The **Recovery tools** section contains **Reveal root password (audited)**,
@@ -308,20 +295,9 @@ an explicit resource-manager action that asks for confirmation.
 It requires a recorded durable audit receipt before decrypting/returning the
 password, sends `Cache-Control: no-store`, and never returns the SSH private key.
 The secret is displayed only until hidden or the recovery section closes. Root SSH is denied
-after cutover. [Removing a registered controller](#remove-a-controller) restores the
-previous SSH policy itself. For a commissioning session without a registered
-controller, **Restore previous SSH access (audited)**
-uses the retained managed key to restore the prior SSH policy, proves the generated
-root password on a fresh pinned connection and retires automatic management. Use
-that recovered password as the next enrolment's temporary credential; the next
-session generates a new key/password, rather than adopting the retired identity.
-A restore only counts once an SSH daemon listens again. If the vendor restart leaves
-none, the CC100 starts it again; if that fails too, managed SSH stays reachable and the
-restore is retried. Retirement removes the dedicated account's authorized keys only after restored
-root access is independently proved. A durable `retiring` state blocks automatic
-updates and key retries until pinned root inspection verifies the removal, even
-after a lost SSH response or server restart. Unreadable encrypted
-credentials report recovery-required rather than healthy managed access.
+after cutover. [Removing a controller](#remove-a-controller) restores the previous SSH policy
+itself. Unreadable encrypted credentials report recovery-required rather than healthy
+managed access.
 
 The root-owned helper exposes fixed operations and never evaluates SSH commands
 or executes files extracted from a runtime bundle. Enrolment also creates a separate
@@ -340,26 +316,19 @@ Docker startup and before the runtime hook, leaving runtime enablement absent if
 recovery cannot be proved. Retained MQTT samples, the old boot's stream, loaded
 images alone, and recompressed identical images cannot establish update success.
 
-These are software/isolated-fixture guarantees. No bench controller was available
-for this implementation, so physical FW31 cutover, reboot, I/O and recovery
-qualification remain explicitly **unverified**, independently of software status.
-The remote bootstrap-restoration action is not a local recovery route. No local
-root recovery route has yet been qualified for FW31 when both managed SSH and the
-server are unavailable. Before shipment, identify the supported physical/vendor
-recovery interface and prove the generated root password works there; do not
-assume root SSH, WBM or a serial console remains available.
+Removing a controller is not a local recovery route. Before you put the controller into productive use, identify the physical or vendor recovery interface you can use and check that the root password shown by Attraccess works there. When both managed SSH and the server are unavailable, do not assume that root SSH, WBM or a serial console remains available.
 
-The first usable beta targets CC100 `751-9301`, `751-9401`, `751-9402` and `751-9403` on firmware **31** or **32** (hardware-qualified on the `751-9301` with firmware 31, firmware 32 not tested on hardware on it; hardware-tested on the `751-9402` with firmware 31 and 32, input read and output write, RS-485/Modbus on X11 not tested on hardware; the `751-9401` and `751-9403` from WAGO documentation, not tested on hardware; see [supported controller variants](plugins/wago/cc100-commissioning.md#supported-controller-variants)). Broader firmware references below are hardware background, not additional supported baselines. Guided commissioning uses a locally checksum-checked offline bundle, not a controller-side registry pull or mandatory WBM setup. It names its container `attraccess-wago` and bind-mounts the controller directory `/var/lib/attraccess-wago` there. As of **2026-09-06**, commissioning is destructive: existing applications/data may stop working or be erased, with no preservation, backup or restoration of preexisting CODESYS or other workloads by Attraccess. It always stops and permanently disables CODESYS and verifies this before I/O. Supported Docker setup and persistent narrow I/O permissions belong to the installer. See the current [platform contract](plugins/wago/commissioning-platform.md).
+The first usable beta targets CC100 `751-9301`, `751-9401`, `751-9402` and `751-9403` on firmware **31** or **32** (see [supported controller variants](plugins/wago/cc100-commissioning.md#supported-controller-variants)). Broader firmware references below are hardware background, not additional supported baselines. Guided commissioning uses a locally checksum-checked offline bundle, not a controller-side registry pull or mandatory WBM setup. It names its container `attraccess-wago` and bind-mounts the controller directory `/var/lib/attraccess-wago` there. As of **2026-09-06**, commissioning is destructive: existing applications/data may stop working or be erased, with no preservation, backup or restoration of preexisting CODESYS or other workloads by Attraccess. It always stops and permanently disables CODESYS and verifies this before I/O. Supported Docker setup and persistent narrow I/O permissions belong to the installer. See the current [platform contract](plugins/wago/commissioning-platform.md).
 
 The legacy manual example below names its container `attraccess-wago-cc100` and uses a named Docker volume instead. Those storage locations and its restart policy are **not interchangeable** with guided commissioning. Guided commissioning uses Docker restart policy `no` and a host supervisor that verifies CODESYS disablement, exclusive ownership and narrow register access before every start. Five consecutive crash starts trigger a 30-second cooldown; a healthy observation resets that count. It periodically checks the running writer and attempts containment on failed checks. The historical manual `unless-stopped` example does not provide that gate. Identify the actual installation before cleanup; do not run the manual install over a commissioned controller.
 
 For guided installations, Docker itself never restarts `attraccess-wago`. The `runtime-enabled` marker records durable operator intent. Failed observations stop the writer but preserve that intent; after verified containment the supervisor waits 30 seconds and retries the complete gate. Lock contention waits for the owning transaction without stopping its writer. Explicit stop, replacement, and rollback still remove enablement. If stopping cannot be verified, supervision reports recovery-required instead of attempting an unchecked restart.
 
-The last failed supervisor observation is retained in `/etc/attraccess-wago/supervisor.last-error`, a private, atomically replaced file containing UTC time, exit status, action, and up to 4096 bytes of diagnostic output. Successful recovery preserves that evidence. A failed initial boot gate also starts background supervision after verified containment. Confirm recovery through a fresh heartbeat, not merely a successful hook exit. Older hooks removed enablement on failure; installations already in that state need explicit recovery through the [wizard cleanup/recommissioning route](plugins/wago/cc100-commissioning.md#recover-after-latched-containment) or an inspected support recovery. Do not bypass the host gate with `docker start` or change Docker's restart policy.
+The last failed supervisor observation is retained in `/etc/attraccess-wago/supervisor.last-error`, a private, atomically replaced file containing UTC time, exit status, action, and up to 4096 bytes of diagnostic output. Successful recovery preserves that evidence. A failed initial boot gate also starts background supervision after verified containment. Confirm recovery through a fresh heartbeat, not merely a successful hook exit. Older hooks removed enablement on failure; installations already in that state need explicit recovery: [remove the controller and set it up again](plugins/wago/cc100-commissioning.md#recover-after-latched-containment), or have support inspect and recover it. Do not bypass the host gate with `docker start` or change Docker's restart policy.
 
 Both paths use `/etc/attraccess-wago/runtime.env` on the **controller host**. Docker reads it through `--env-file`; it is not mounted into the container. Runtime state is `/var/lib/attraccess-wago/state.json` **inside the container**, backed by the host directory for guided commissioning or by the named volume for the manual example. Both the host environment file and runtime state can contain credentials. A local Attraccess backup is not proof that either device-side file or SSH recovery access has been backed up. Verify recoverability before credential changes and keep secrets out of support evidence.
 
-The runtime runs on a WAGO CC100 `751-9301`, `751-9401`, `751-9402` or `751-9403` with WAGO Linux firmware and Docker. The `751-9301`, `751-9401` and `751-9403` share the onboard digital input and output registers; the `751-9402` reaches the same channels through its I/O coprocessor (`/dev/ONBOARD_IO`). One hardware profile drives all four. It does not use CODESYS and does not accept uploaded controller code. Its current protocol version is `1.0.0`; runtime version is `0.1.0`.
+The runtime runs on a WAGO CC100 `751-9301`, `751-9401`, `751-9402` or `751-9403` with WAGO Linux firmware and Docker. The `751-9301`, `751-9401` and `751-9403` share the onboard digital input and output registers; the `751-9402` reaches the same channels through its I/O coprocessor (`/dev/ONBOARD_IO`). One hardware profile drives all four. It does not use CODESYS and does not accept uploaded controller code. Its current protocol version is `1.0.0`; the current runtime version is listed under [Compatibility](plugins/wago/production-support.md#compatibility).
 
 ## Safety boundary
 
@@ -375,21 +344,20 @@ Before deployment, confirm all of the following:
 - The controller can reach the configured MQTT broker and the registry hosting `ghcr.io`. There are no inbound runtime ports; outbound MQTT and image-registry access are required.
 - Persistent storage is available for Docker and for `/var/lib/attraccess-wago`. WAGO's Docker lifecycle uses `/home/docker` for Docker data.
 - A per-controller hardware ID, pairing code, MQTT URL, discovery credential, and enrollment secret have been issued by the Attraccess operator.
-- The physical assembly, wiring, guards, contactors, and non-safety stop/fault/permissive signals have been reviewed. The `751-9301`, `879-3000`, and `879-1300` reference assemblies require the physical verification checklist below.
+- The physical assembly, wiring, guards, contactors, and non-safety stop/fault/permissive signals have been reviewed.
 
 ## Enable Docker
 
 Guided commissioning prepares the existing firmware-installed Docker facility
 within the single destructive-install approval. It uses the vendor activation
 path when needed and verifies daemon availability and boot enablement before I/O.
-The captured FW31 `config_docker install` only checks activation state; it does
+On FW31, `config_docker install` only checks activation state; it does
 not download or extract Docker. Missing client/daemon binaries remain unsupported.
 Vendor activation can change saved startup, routing and firewall state; neither
-deactivation nor removal restores preexisting applications. The captured init
+deactivation nor removal restores preexisting applications. The FW31 init
 script has no usable `status` action, so commissioning checks daemon observations
 and getter results instead. See [current support boundaries](plugins/wago/fw31-support.md)
-for exact-source provenance, remaining checks and the superseded preservation
-decision. WBM is not a required commissioning step.
+for details. WBM is not a required commissioning step.
 
 ## Obtain and verify the image
 
@@ -407,7 +375,7 @@ docker pull "$IMAGE"
 docker image inspect "$IMAGE" --format '{{index (split (index .RepoDigests 0) "@") 1}}'
 ```
 
-The inspected digest must exactly match the release digest. Retain the pulled image locally for rollback; do not delete the previous known-good image until the new image has passed the physical verification checklist.
+The inspected digest must exactly match the release digest. Retain the pulled image locally for rollback; do not delete the previous known-good image until you have verified the new image on your controller.
 
 ## Prepare controller configuration
 
@@ -432,7 +400,7 @@ The runtime requires `WAGO_HARDWARE_ID`, `WAGO_MQTT_URL`, and `WAGO_PAIRING_CODE
 
 ### I/O paths and host access
 
-`WAGO_IO_PATHS` is a JSON object keyed as `<hardware-profile>:<channel>`. Each entry supplies an `input` and/or `output` file path. Firmware revisions can enumerate IIO devices differently, so determine these paths on the target before deployment. Do not reuse a path map from a different firmware release without verification.
+In the baseline `9e0a1c47`, `WAGO_IO_PATHS` is a JSON object keyed as `<hardware-profile>:<channel>`. Each entry supplies an `input` and/or `output` file path. Firmware revisions can enumerate IIO devices differently, so determine these paths on the target before deployment. Do not reuse a path map from a different firmware release without verification.
 
 WAGO documents these relevant host paths:
 
@@ -442,21 +410,21 @@ WAGO documents these relevant host paths:
 - Calibration data: `/etc/calib`
 - RS-485: `/dev/serial` (`/dev/ttySTM1`) on the `751-9301`, `751-9401` and `751-9403`; its serial mode is RS-485 only
 
-The current image instantiates only the onboard I/O adapter. It can read or write the file paths supplied through `WAGO_IO_PATHS`, but does not read `/etc/calib` or implement calibration transforms. Its RS-485 and Modbus TCP adapter classes are not selected by the entry point, so RS-485 and Modbus deployment are not available in this artifact. The listed paths are WAGO host documentation and an input to future hardware validation, not a claim of current runtime support.
+The image at the baseline `9e0a1c47` instantiates only the onboard I/O adapter. It can read or write the file paths supplied through `WAGO_IO_PATHS`, but does not read `/etc/calib` or implement calibration transforms, and RS-485 and Modbus are not available in it. Current runtimes no longer accept `WAGO_IO_PATHS`; with the hardware profile that guided commissioning sets, they also read and write Modbus devices over RS-485 and TCP. The listed paths are WAGO host documentation, not a list of what the runtime supports.
 
-The current release manifest declares `privileged: false`, UID `10001`, all capabilities dropped and an explicit device and bind-mount list. The manual `docker run --privileged` commands in this engineering reference record the historical baseline at `9e0a1c47` and are not the supported installation path. The exact production device and bind-mount list is not yet validated on hardware and must be confirmed by the ATT-984 hardware gate.
+The current release manifest declares `privileged: false`, UID `10001`, all capabilities dropped and an explicit device and bind-mount list. The manual `docker run --privileged` commands in this engineering reference record the historical baseline at `9e0a1c47` and are not the supported installation path.
 
-Until then, do not claim a validated least-privilege deployment. The intended replacement model is:
+The intended least-privilege replacement model is:
 
 - Bind only the specific configured sysfs/IIO files required for the controller's onboard I/O, read-only for inputs and read-write only for output files. These expose the physical I/O paths used by the adapter.
 - Add a read-only `/etc/calib` mount only after a runtime release reads it to implement analog or Pt1000 calibration. This preserves WAGO's production calibration without allowing modification.
-- Add only `--device /dev/serial` after a runtime release selects its RS-485 Modbus RTU adapter. This limits serial access to the documented CC100 interface rather than exposing `/dev`.
+- Add only `--device /dev/serial` for the RS-485 Modbus RTU adapter. This limits serial access to the documented CC100 interface rather than exposing `/dev`.
 - Mount a named volume only at `/var/lib/attraccess-wago` so accepted configuration and command de-duplication survive replacement or reboot.
 - Do not mount the Docker socket, host root filesystem, or an unrestricted `/dev` directory. The runtime exposes no inbound network service and currently needs only outbound MQTT.
 
-## Start the WIP runtime
+## Start the baseline runtime (`9e0a1c47`)
 
-This command reflects the current manifest. Substitute the image digest and a target-specific I/O mapping only after reviewing them on the controller. The `WAGO_IO_PATHS` example is intentionally empty: no universal mapping is valid across CC100 firmware revisions.
+This command belongs to the historical baseline `9e0a1c47`. Current runtimes refuse to start with `WAGO_IO_PATHS`; use guided commissioning for them. Substitute the image digest and a target-specific I/O mapping only after reviewing them on the controller. The `WAGO_IO_PATHS` example is intentionally empty: no universal mapping is valid across CC100 firmware revisions.
 
 ```sh
 export IMAGE='ghcr.io/attraccess/wago-cc100-runtime@sha256:<published-release-digest>'
@@ -492,12 +460,14 @@ measurements resume through their normal publishers. This prevents a missing
 PUBACK from permanently blocking a measurement or heartbeat loop while MQTT
 keepalive still succeeds.
 
+If the broker refuses the login, for example while it restarts, the runtime (`0.4.4` or later) tries again after 5, 10, 20 and 40 seconds, then every minute, until the broker accepts. Credentials the runtime receives by claim or rotation are used at once; changed environment variables need a new container.
+
 ## Enrollment and credentials
 
 The intended enrollment flow is discovery-scoped and one-time:
 
 1. The controller announces its hardware ID, pairing code, protocol/runtime versions, capabilities, and an enrollment secret to `attraccess/wago/discovery/<hardware-id>`.
-2. The operator claims it through the corresponding discovery claim topic within the 15-minute enrollment window.
+2. The setup claims it through the corresponding discovery claim topic within the 15-minute enrollment window.
 3. Attraccess returns controller-scoped MQTT credentials and operational topic details, then revokes the discovery credential.
 4. The controller persists permanent credentials and reconnects with only the controller-scoped identity.
 
@@ -540,7 +510,7 @@ The runtime connects with a 10-second MQTT keepalive and registers the last will
 
 Desired snapshots are validated before they are persisted. A rejected snapshot publishes field-level errors in Reported Configuration and leaves the last accepted configuration in place. Inspect the retained `configuration/reported` record after every update and compare its revision and hash with Desired Configuration. Do not send commands until the expected configuration is reported.
 
-Use only diagnostics controls present in the exact tested plugin build. This manual baseline does not establish that a controller detail screen exists; verify the integrated UI before documenting its navigation. Broker-level topic inspection is an engineering tool, not normal operator acceptance, and messages can contain secrets as well as topology and operating state.
+Broker-level topic inspection is an engineering tool, and messages can contain secrets as well as topology and operating state.
 
 ## Controllers in flows
 
@@ -562,7 +532,7 @@ Every channel also has the event **Fault reported**. `device.data` then contains
 > [!WARNING]
 > Operational control only. Not safety rated, not an emergency stop, not personnel protection. See the [safety boundary](plugins/wago/safety-boundary.md).
 
-- An action counts as done when the controller acknowledged it. Attraccess waits up to 30 seconds and never sends a command twice. An acknowledgement says that the controller carried out the command, not that a machine started or stopped.
+- An action counts as done when the controller acknowledged it. Attraccess waits up to 30 seconds and never sends a command twice; only [after an interruption](devices/overview.md#after-an-interruption) it restores what flows set last. An acknowledgement says that the controller carried out the command, not that a machine started or stopped.
 - A flow follows the **channel**, not a configuration revision. After you rename a channel, change other channels or apply a new revision, it keeps working. It also follows a changed physical assignment, so check that in the impact review.
 - The action fails before anything is sent when the channel was removed or disabled, is no longer an output, or no longer has the selected behavior. The review before **Apply to controller** lists the affected flows.
 - If several flows switch the same output, the last command wins. Attraccess allows this and shows a note.
@@ -614,6 +584,8 @@ After the CC100 returns, confirm Docker is active and the runtime publishes a ne
 
 ### Roll back an image or configuration
 
+The command below is only for the historical baseline `9e0a1c47`. Current runtimes refuse to start with `WAGO_IO_PATHS`; use guided commissioning for them.
+
 Keep the prior image digest and persistent volume until the replacement has been accepted.
 
 ```sh
@@ -631,19 +603,6 @@ docker run -d \
 
 Validate the returned image digest, heartbeat, retained configuration, and physical outputs. To roll back configuration, publish the previous complete Desired Configuration snapshot as a new revision; do not edit `state.json` by hand. Only discard the state volume under an approved recovery procedure, because it contains configuration history, command de-duplication data, and potentially credentials.
 
-## Physical verification checklist
-
-Record evidence against [ATT-984](https://linear.app/attraccess/issue/ATT-984/validate-the-four-wago-package-assemblies); passing this checklist is required before supported-beta release.
-
-- Confirm controller order number (`751-9301`, `751-9401`, `751-9402` or `751-9403`), installed firmware, Docker activation, ARMv7 image digest, and persistent restart behaviour.
-- Confirm the `879-3000` and `879-1300` assemblies have the intended power, wiring, Modbus settings, address map, readings, rollover handling, and fault reporting once a runtime release selects the Modbus adapters.
-- Confirm each configured onboard digital path against the target firmware's sysfs layout. Validate analog/Pt1000 paths and `/etc/calib` only when the runtime implements calibration.
-- Confirm `/dev/serial` is the RS-485 interface and that no unrelated serial or device access is granted when RS-485 support is implemented.
-- Confirm the final container device list and bind mounts are minimal and document the reason for each one; remove `--privileged` before release.
-- Exercise discovery, claim, credential rotation and revocation once the image implements them.
-- Exercise Desired/Reported Configuration acceptance, rejection, reconnect, controller reboot, duplicate commands, pulses, guards, feedback, measurements, faults, and disconnect policies.
-- Verify that the official emergency-stop and safety circuits remain independent and untouched.
-
 ## Sources
 
 - [WAGO CC100 Docker lifecycle](https://github.com/WAGO/cc100-firmware-sdk/blob/main/ptxproj/projectroot/etc/config-tools/config_docker_home)
@@ -652,7 +611,7 @@ Record evidence against [ATT-984](https://linear.app/attraccess/issue/ATT-984/va
 
 ### Managed enrolment and reconciliation
 
-Managed enrolment, managed-access retry and automatic reconciliation are available without additional environment configuration. Commissioning verifies controller compatibility, runtime prerequisites and encrypted management credentials before proceeding. Background reconciliation starts with the plugin and only manages controllers with an enrolled identity. New runtime connections trigger immediate reconciliation; periodic heartbeats coalesce fallback fleet scans into at most one new scan per 30 seconds. Encrypted recovery disclosure and bootstrap-restoration actions remain available to resource managers (`resources.update`). Physical qualification on firmware 31 and 32 remains a separate release requirement: recovery, SSH rejection, watchdog/reboot and repeated-update acceptance must be tested on an isolated bench controller.
+Managed enrolment, managed-access retry and automatic reconciliation are available without additional environment configuration. Commissioning verifies controller compatibility, runtime prerequisites and encrypted management credentials before proceeding. Background reconciliation starts with the plugin and only manages controllers with an enrolled identity. New runtime connections trigger immediate reconciliation; periodic heartbeats coalesce fallback fleet scans into at most one new scan per 30 seconds. Showing the encrypted root password and retrying the managed access are available to resource managers (`resources.update`).
 
 Resource managers can retry a failed, blocked or recovery-required runtime update from
 the **Recovery tools** section in the **Controller** card on the controller's **Settings** tab. This advances the durable retry deadline under the shared device
@@ -687,19 +646,17 @@ be commissioned again, also by another Attraccess server, with the factory login
 without a factory reset. Change that password or keep the CC100 on a protected network
 until it is commissioned again.
 
-An SSH management key that the **Management security** panel added to an existing
-non-root account is not removed. Run its recovery in that panel first, which removes
-the key; otherwise Attraccess keeps that commissioning record after the removal so the
-key can still be recovered.
-
 If a step fails, removal stops, nothing is deleted in Attraccess, and the message names
 the step. Every step can be repeated, so fix the cause and remove the controller again.
 After a failed attempt, and right away for a controller without managed SSH access,
 the **Controller** card also offers **Force delete**: it deletes
 the registration and its configuration revisions and revokes the broker credentials
 without touching the CC100. The device keeps the runtime, the managed SSH access and
-the generated root password and may need a factory reset; the recovery password stays
-available in the retained commissioning record. Controllers without managed SSH access,
+the generated root password. Attraccess keeps its encrypted access to the CC100 and uses it
+when the same controller is set up again, but it can no longer show the root password,
+because the controller is gone from Attraccess. If you need the password, reveal it under
+**Recovery tools** first; without it, only a new setup in this Attraccess or a factory reset
+gives access to the CC100 again. Controllers without managed SSH access,
 such as manual installations, can only be force deleted. Force delete is audited
 separately from a normal removal. A registration that was never claimed is removed
 without any device access.

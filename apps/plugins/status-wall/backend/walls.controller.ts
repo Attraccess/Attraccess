@@ -12,7 +12,6 @@ import {
 } from '@nestjs/swagger';
 import { WallBody, WallDto } from './dto';
 import { STATUS_WALL_MANAGE_PERMISSION } from './permissions';
-import { validated } from './pipes';
 import { WallsService, type Wall } from './walls.service';
 
 const WALL_ID = { name: 'id', type: Number } as const;
@@ -40,7 +39,7 @@ export class WallsController {
     description: 'ResourceListNarrowed: "all resources" needs a manager who sees the whole machine list',
   })
   @ApiNotFoundResponse({ description: 'A selected resource or group does not exist or is hidden from the caller' })
-  create(@Body(validated(WallBody)) body: WallBody, @Req() request: AuthenticatedRequest): Promise<Wall> {
+  create(@Body() body: WallBody, @Req() request: AuthenticatedRequest): Promise<Wall> {
     return this.walls.create(request.user, body);
   }
 
@@ -55,7 +54,7 @@ export class WallsController {
   @ApiNotFoundResponse({ description: 'Unknown wall, or a selected resource or group that is missing or hidden' })
   update(
     @Param('id', ParseIntPipe) id: number,
-    @Body(validated(WallBody)) body: WallBody,
+    @Body() body: WallBody,
     @Req() request: AuthenticatedRequest,
   ): Promise<Wall> {
     return this.walls.update(request.user, id, body);

@@ -12,9 +12,4 @@ describe('normalizeServerUrl', () => {
   it('leaves an https:// URL untouched (case-insensitive)', () => {
     expect(normalizeServerUrl('HTTPS://example.com')).toBe('HTTPS://example.com');
   });
-
-  it('produces a value that new URL() can parse', () => {
-    const url = new URL('/api/info', normalizeServerUrl('localhost:3000'));
-    expect(url.toString()).toBe('http://localhost:3000/api/info');
-  });
 });

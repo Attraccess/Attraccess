@@ -9,10 +9,13 @@ import {
   Param,
   Patch,
   Post,
+  Put,
   Query,
   Req,
 } from '@nestjs/common';
 import { ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
+import { DeviceInterruptionDto, SaveDeviceInterruptionDto } from '../desired-state/device-interruption.dto';
+import { DeviceInterruptionService } from '../desired-state/device-interruption.service';
 import { DeviceDetailsDto, DeviceFlowsDto, DeviceFlowsQueryDto, DeviceListDto } from './device-directory.dto';
 import { DeviceDirectoryService } from './device-directory.service';
 import {
@@ -35,6 +38,7 @@ export class DeviceDirectoryController {
   constructor(
     private readonly directory: DeviceDirectoryService,
     private readonly management: DeviceManagementService,
+    private readonly interruptions: DeviceInterruptionService,
   ) {}
 
   @Get()
@@ -77,6 +81,39 @@ export class DeviceDirectoryController {
     @Query() query: DeviceFlowsQueryDto,
   ): Promise<DeviceFlowsDto> {
     return this.directory.flowsUsing({ provider, deviceId }, query);
+  }
+
+  @Get(':provider/:deviceId/interruption')
+  @ApiOperation({
+    summary: 'What Attraccess does with a device after an interruption, and what it remembers of it',
+    description:
+      'Attraccess remembers what flows set last on a device and puts it back when the device returns after a power cut or a lost connection.',
+    operationId: 'devicesGetInterruption',
+  })
+  @ApiResponse({ status: 200, type: DeviceInterruptionDto })
+  @ApiResponse({ status: 404, description: 'There is no such device' })
+  getInterruption(
+    @Param('provider') provider: string,
+    @Param('deviceId') deviceId: string,
+  ): Promise<DeviceInterruptionDto> {
+    return this.interruptions.get({ provider, deviceId });
+  }
+
+  @Put(':provider/:deviceId/interruption')
+  @ApiOperation({
+    summary: 'Choose what Attraccess does with a device after an interruption',
+    description: 'Counts from the next interruption on; nothing is sent to the device now.',
+    operationId: 'devicesSaveInterruption',
+  })
+  @ApiResponse({ status: 200, type: DeviceInterruptionDto })
+  @ApiResponse({ status: 404, description: 'There is no such device' })
+  saveInterruption(
+    @Param('provider') provider: string,
+    @Param('deviceId') deviceId: string,
+    @Body() { mode }: SaveDeviceInterruptionDto,
+    @Req() req: AuthenticatedRequest,
+  ): Promise<DeviceInterruptionDto> {
+    return this.interruptions.save({ provider, deviceId }, mode, auditActorOf(req.user));
   }
 
   @Post(':provider/:deviceId/actions')

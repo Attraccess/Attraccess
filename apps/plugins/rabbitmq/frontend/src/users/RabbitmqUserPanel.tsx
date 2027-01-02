@@ -15,7 +15,7 @@ import { RabbitmqUserFormModal } from './RabbitmqUserFormModal';
 import { RabbitmqUserPanelCardHeader } from './RabbitmqUserPanelCardHeader';
 import { RabbitmqUserTable } from './RabbitmqUserTable';
 import { errorTitle } from './errorTitle';
-import { deleteUser, fetchUsers, type RabbitmqUser, type RabbitmqUserList } from './users-api';
+import { deleteUser, fetchUsers, type RabbitmqPermission, type RabbitmqUser, type RabbitmqUserList } from './users-api';
 
 export function RabbitmqUserPanel({ mqttServerId, canManage = false }: { mqttServerId: number; canManage?: boolean }) {
   const { t, tMessage } = useRabbitmqTranslations();
@@ -40,28 +40,50 @@ export function RabbitmqUserPanel({ mqttServerId, canManage = false }: { mqttSer
     };
   }, []);
 
+  // Only the newest load counts: an older one may have read the broker before the last change.
+  const latestLoad = useRef(0);
   const reload = useCallback(async () => {
+    const load = ++latestLoad.current;
+    const isLatest = () => mounted.current && load === latestLoad.current;
     setLoading(true);
     setLoadError(null);
     try {
       const list = await fetchUsers(mqttServerId);
-      if (mounted.current) {
+      if (isLatest()) {
         setData(list);
-        // Keep the permissions modal's user in sync after edits.
-        setPermissionsUser((current) =>
-          current ? (list.users.find((user) => user.name === current.name) ?? current) : null,
-        );
       }
     } catch (err) {
-      if (mounted.current) {
+      if (isLatest()) {
         setLoadError(err instanceof Error ? err.message : { key: 'users.loadError' });
       }
     } finally {
-      if (mounted.current) {
+      if (isLatest()) {
         setLoading(false);
       }
     }
   }, [mqttServerId]);
+
+  // Known at once, not only after the reload: the permissions modal may be opened again before it is done.
+  const onPermissionSaved = useCallback(
+    (userName: string, vhost: string, permission: RabbitmqPermission | null) => {
+      setData(
+        (current) =>
+          current && {
+            ...current,
+            users: current.users.map((user) => {
+              if (user.name !== userName) return user;
+              const known = user.permissions.some((entry) => entry.vhost === vhost);
+              const permissions = user.permissions.flatMap((entry) =>
+                entry.vhost === vhost ? (permission ?? []) : entry,
+              );
+              return { ...user, permissions: permission && !known ? [...permissions, permission] : permissions };
+            }),
+          },
+      );
+      void reload();
+    },
+    [reload],
+  );
 
   const manageable = result?.isRabbitMQ === true && result.authOk;
 
@@ -142,7 +164,7 @@ export function RabbitmqUserPanel({ mqttServerId, canManage = false }: { mqttSer
         user={permissionsUser}
         vhosts={data?.vhosts ?? []}
         onClose={() => setPermissionsUser(null)}
-        onSaved={() => void reload()}
+        onSaved={onPermissionSaved}
       />
     </Card>
   );

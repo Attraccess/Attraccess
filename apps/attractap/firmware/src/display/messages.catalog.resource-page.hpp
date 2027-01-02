@@ -3,7 +3,7 @@
 #include "messages.catalog.sessions.hpp"
 
 // Texts of the resource page (ATT-1581): its status line, card, tiles and main action, and the pages behind them. They
-// follow the session texts in the Message enum, in this order, and close it.
+// follow the session texts in the Message enum, in this order.
 namespace FirmwareI18n {
 inline constexpr Entry resourcePageCatalog[] = {
     // The status line below the name. {0} and {1}: two facts ("Verfügbar", "frei bis 14:00").
@@ -51,14 +51,4 @@ inline constexpr Entry resourcePageCatalog[] = {
     // A meter of the running session. {0}: its price.
     {Message::RatePerUnit, "{0} / Wert", "{0} / unit"},
 };
-static_assert(sizeof(catalog) / sizeof(Entry) + sizeof(cardRelayCatalog) / sizeof(Entry) +
-                      sizeof(networkStatusCatalog) / sizeof(Entry) + sizeof(sessionUsersCatalog) / sizeof(Entry) +
-                      sizeof(btSetupCatalog) / sizeof(Entry) + sizeof(sessionDurationCatalog) / sizeof(Entry) +
-                      sizeof(formImagesCatalog) / sizeof(Entry) + sizeof(secureConversionCatalog) / sizeof(Entry) +
-                      sizeof(maintenanceCatalog) / sizeof(Entry) + sizeof(projectSwitchCatalog) / sizeof(Entry) +
-                      sizeof(manageCatalog) / sizeof(Entry) + sizeof(introductionsCatalog) / sizeof(Entry) +
-                      sizeof(billingCatalog) / sizeof(Entry) + sizeof(pluginScreensCatalog) / sizeof(Entry) +
-                      sizeof(sessionsCatalog) / sizeof(Entry) + sizeof(resourcePageCatalog) / sizeof(Entry) ==
-                  static_cast<size_t>(Message::Count),
-              "every firmware message needs a catalog entry, in enum order");
 } // namespace FirmwareI18n

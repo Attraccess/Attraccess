@@ -7,10 +7,6 @@ import { test } from 'node:test';
 
 const sample = 'apps/plugins/wago/frontend/src/example.spec.tsx(1,1): error TS2322: Type mismatch.\n';
 // The historical whitelisted commissioning-modal diagnostic; it must no longer be accepted.
-const historicalBaseline =
-  'apps/plugins/wago/frontend/src/CommissioningModal.test.tsx(108,88): error TS2769: No overload matches this call.\n' +
-  '  The last overload gave the following error.\n' +
-  "    Object literal may only specify known properties, and 'exact' does not exist in type 'ByRoleOptions'.\n";
 const warning = 'WARN Issue while reading fixture .npmrc. Failed to replace env in config: ${NODE_AUTH_TOKEN}\n';
 
 // Exercise the real wrapper against a local compiler fixture, with no package
@@ -78,13 +74,6 @@ test('rejects any TypeScript diagnostic without invoking the warning-producing p
   const result = await runCompilerFixture();
   assert.equal(result.status, 1);
   assert.equal(result.stderr, sample);
-});
-
-test('no longer whitelists the historical commissioning-modal diagnostic', async () => {
-  const stdout = historicalBaseline + sample;
-  const result = await runCompilerFixture({ stdout });
-  assert.equal(result.status, 1);
-  assert.equal(result.stderr, stdout);
 });
 
 test('does not whitelist package-manager warnings if they appear in compiler output', async () => {

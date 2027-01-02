@@ -17,7 +17,7 @@ export function wagoAuditPrincipal(request: Pick<AuthenticatedRequest, 'user'>):
   const user = request?.user;
   if (!positiveInteger(user?.id)) throw new UnauthorizedException();
   const authenticationMethod = user.authenticationMethod ?? 'session';
-  if (!['session', 'api-token'].includes(authenticationMethod)) throw new UnauthorizedException();
+  if (!['session', 'api-token', 'mcp-oauth'].includes(authenticationMethod)) throw new UnauthorizedException();
   if (authenticationMethod === 'api-token' && !positiveInteger(user.apiTokenId)) throw new UnauthorizedException();
   return {
     userId: user.id,
@@ -34,7 +34,6 @@ export const WAGO_AUDIT_ACTIONS = [
   'credential_rotation',
   'network_change',
   'network_credential_retirement',
-  'manual_credential_fallback',
   'publication',
   'forced_publication',
   'rollback',

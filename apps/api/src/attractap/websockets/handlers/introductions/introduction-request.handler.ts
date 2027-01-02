@@ -7,6 +7,7 @@ import { MessageRateLimitExceededException } from '../../../../messaging/rate-li
 import { ResourceListVisibilityService } from '../../../../resources/visibility/resource-list-visibility.service';
 import { RbacService } from '../../../../users-and-auth/rbac/rbac.service';
 import { AttractapEvent, AttractapEventType, AuthenticatedWebSocket } from '../../websocket.types';
+import { OncePerReader } from '../once-per-reader';
 import { ResourceActionGuard } from '../resource-action.guard';
 import { CardSessionService } from '../ui/card-session.service';
 import { ReaderIntroductionsService } from './reader-introductions.service';
@@ -16,8 +17,7 @@ import { ReaderIntroductionsService } from './reader-introductions.service';
 export class AttractapIntroductionRequestHandler {
   private readonly logger = new Logger(AttractapIntroductionRequestHandler.name);
 
-  /** The last message of each reader, for a repeated attempt. */
-  private readonly lastSent = new Map<number, { key: string; sentAt: Promise<Date> }>();
+  private readonly sent = new OncePerReader<Date>();
 
   @Inject(ResourceActionGuard)
   private resourceActionGuard: ResourceActionGuard;
@@ -78,7 +78,7 @@ export class AttractapIntroductionRequestHandler {
       const send = async () =>
         (await this.messaging.sendIntroductionRequest(resourceId, userId, dto.content)).createdAt;
       sentAt = await (Number.isSafeInteger(attempt)
-        ? this.sendOnce(
+        ? this.sent.run(
             socket.readerId,
             JSON.stringify([userId, cardSessionId, resourceId, attempt, dto.content]),
             send,
@@ -96,21 +96,5 @@ export class AttractapIntroductionRequestHandler {
       return;
     }
     await reply({ success: true, ...this.introductions.requestedAt(sentAt) });
-  }
-
-  /**
-   * A reader that got no answer tries the same attempt again, although the message may have been sent. One message per
-   * reader is remembered: it shows one person one request at a time.
-   */
-  private sendOnce(readerId: number, key: string, send: () => Promise<Date>): Promise<Date> {
-    const last = this.lastSent.get(readerId);
-    if (last?.key === key) return last.sentAt;
-    const entry = { key, sentAt: send() };
-    this.lastSent.set(readerId, entry);
-    // What was not sent is tried anew.
-    entry.sentAt.catch(() => {
-      if (this.lastSent.get(readerId) === entry) this.lastSent.delete(readerId);
-    });
-    return entry.sentAt;
   }
 }

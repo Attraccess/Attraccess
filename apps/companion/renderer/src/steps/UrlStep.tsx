@@ -1,4 +1,5 @@
 import { Button, FieldError, Heading, Input, Label, Spinner, TextField } from '@heroui/react';
+import { t } from '../translate';
 
 interface Props {
   serverUrl: string;
@@ -6,9 +7,10 @@ interface Props {
   connecting: boolean;
   registered: boolean;
   connected: boolean;
+  disconnecting: boolean;
   onServerUrlChange: (v: string) => void;
   onConnect: () => void;
-  onDisconnect: () => void;
+  onDisconnect?: () => void;
   onChangePin?: () => void;
   onOpenSettings?: () => void;
 }
@@ -19,6 +21,7 @@ export function UrlStep({
   connecting,
   registered,
   connected,
+  disconnecting,
   onServerUrlChange,
   onConnect,
   onDisconnect,
@@ -39,21 +42,23 @@ export function UrlStep({
             className="inline-block h-2.5 w-2.5 rounded-full"
             style={{ backgroundColor: connected ? '#22c55e' : '#f59e0b' }}
           />
-          <span>{connected ? 'Connected' : 'Disconnected'}</span>
+          <span>{connected ? t('connection.connected') : t('connection.disconnected')}</span>
         </div>
         {onOpenSettings && (
           <Button variant="secondary" fullWidth onPress={onOpenSettings}>
-            Settings
+            {t('connection.settings')}
           </Button>
         )}
         {onChangePin && (
           <Button variant="secondary" fullWidth onPress={onChangePin}>
-            Change PIN
+            {t('connection.changePin')}
           </Button>
         )}
-        <Button variant="danger" fullWidth onPress={onDisconnect}>
-          Disconnect
-        </Button>
+        {onDisconnect && (
+          <Button variant="danger" fullWidth isDisabled={disconnecting} onPress={onDisconnect}>
+            {disconnecting ? <Spinner /> : t('connection.disconnect')}
+          </Button>
+        )}
       </>
     );
   }
@@ -62,19 +67,19 @@ export function UrlStep({
     <>
       <div>
         <Heading>Attraccess Companion</Heading>
-        <p className="text-sm leading-5 text-muted">Enter the URL of your Attraccess server to get started.</p>
+        <p className="text-sm leading-5 text-muted">{t('connection.intro')}</p>
       </div>
       <TextField value={serverUrl} onChange={onServerUrlChange} type="url" isInvalid={!!connectError} fullWidth>
-        <Label>Server URL</Label>
+        <Label>{t('connection.serverUrl')}</Label>
         <Input placeholder="https://attraccess.example.com" />
         <FieldError>{connectError}</FieldError>
       </TextField>
       <Button variant="primary" fullWidth isDisabled={connecting} onPress={onConnect}>
-        {connecting ? <Spinner /> : 'Connect'}
+        {connecting ? <Spinner /> : t('connection.connect')}
       </Button>
       {onChangePin && (
         <Button variant="secondary" fullWidth onPress={onChangePin}>
-          Change PIN
+          {t('connection.changePin')}
         </Button>
       )}
     </>

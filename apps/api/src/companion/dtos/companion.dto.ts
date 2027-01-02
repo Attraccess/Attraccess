@@ -27,6 +27,9 @@ export class CompanionManifestDto {
 
   @ApiProperty({ type: [CompanionPlatformEntry] })
   platforms: CompanionPlatformEntry[];
+
+  @ApiProperty({ required: false, description: 'Signed description of the release, checked by the apps' })
+  signedRelease?: string;
 }
 
 export class CompanionVersionDto {

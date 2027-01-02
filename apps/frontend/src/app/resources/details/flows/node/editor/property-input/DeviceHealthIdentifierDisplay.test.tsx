@@ -10,6 +10,10 @@ const LOADED = {
   devices: [{ provider: 'shelly', providerName: 'Shelly', id: 'plug-1', name: 'Laser plug' }],
 };
 const devices = vi.hoisted(() => ({ data: undefined as unknown, isError: false }));
+vi.mock('../../../../../../../components/licenseRefusal/useModuleLicense', () => ({
+  useModuleLicense: () => ({ status: 'licensed', refusal: null }),
+}));
+
 vi.mock('@attraccess/react-query-client', () => ({
   useGetBillingConfiguration: () => ({ data: { minorUnit: 2 } }),
   useDevicesGetAll: () => ({ data: devices.data, isError: devices.isError }),

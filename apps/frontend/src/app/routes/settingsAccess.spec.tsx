@@ -12,12 +12,13 @@ import { Providers } from '@attraccess/ui';
 vi.mock('../changelog/ChangelogPage', () => ({ default: () => <div>changelog</div> }));
 // The bell reads the notification centre; these tests are about the sidebar entries.
 vi.mock('../notifications/centre/NotificationBell', () => ({ NotificationBell: () => null }));
+vi.mock('../../components/SystemAlertBanner/SystemAlertIcon', () => ({ SystemAlertIcon: () => null }));
 
 vi.mock('../../hooks/useAuth', () => ({ useAuth: vi.fn() }));
 
 vi.mock('@attraccess/react-query-client', async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),
-  useGetLicenseInformation: () => ({ data: { modules: [] } }),
+  useGetLicenseInformation: () => ({ data: { valid: true, modules: ['sso', 'attractap'] } }),
   useMessagingGetUnreadCount: () => ({ data: { total: 0 } }),
 }));
 

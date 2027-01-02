@@ -6,7 +6,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import WagoPlugin from '../plugin';
 import { getWagoDeviceUi } from './getWagoDeviceUi';
 
-vi.mock('./WagoAddController', () => ({ WagoAddController: () => <p>add controller</p> }));
+vi.mock('../setup/SetupPage', () => ({ SetupPage: () => <p>add controller</p> }));
 vi.mock('./WagoControllerSection', () => ({ WagoControllerSection: () => <p>controller section</p> }));
 vi.mock('./WagoConfigurationTab', () => ({ WagoConfigurationTab: () => <p>configuration tab</p> }));
 vi.mock('../front-panel/ControllerHistory', () => ({ ControllerHistory: () => <p>history tab</p> }));
@@ -25,7 +25,7 @@ it('offers the controller to the add picker, its settings card and the Configura
   expect(ui.provider).toBe('wago');
   expect(ui.providerName).toBe('WAGO');
   expect(ui.kinds.map(({ provider, name, description }) => [provider, name, description])).toEqual([
-    ['wago', 'WAGO CC100 controller', 'Claim and commission a controller'],
+    ['wago', 'WAGO controller', 'Set up a WAGO CC100'],
   ]);
   expect(ui.sections?.map(({ key }) => key)).toEqual(['controller']);
   expect(ui.tabs?.map(({ key, title }) => [key, title])).toEqual([
@@ -38,8 +38,8 @@ it('speaks the language of the app', () => {
   useTranslationState.setState({ language: 'de' });
   const ui = getWagoDeviceUi();
   expect(ui.tabs?.map(({ title }) => title)).toEqual(['Konfiguration', 'Verlauf']);
-  expect(ui.kinds[0].name).toBe('WAGO-CC100-Controller');
-  expect(ui.kinds[0].description).toBe('Controller übernehmen und in Betrieb nehmen');
+  expect(ui.kinds[0].name).toBe('WAGO-Steuerung');
+  expect(ui.kinds[0].description).toBe('Einen WAGO CC100 einrichten');
 });
 
 it('puts the plugin-wide MQTT setting into the WAGO section of the system settings', () => {

@@ -72,8 +72,11 @@ jobs:
         test-attractap-firmware,
         plugins,
         wago-runtime-version,
+        companion-version,
+        companion-release-public-keys,
         repo-checks,
         matter-sidecar-image,
+        slicer-sidecar-image,
       ]
     if: always()
     runs-on: ubuntu-latest
@@ -92,8 +95,6 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          fetch-depth: 0
       - uses: ./.github/actions/setup
         with:
           esp-idf: 'false'
@@ -126,21 +127,63 @@ jobs:
       - name: Ensure CC100 runtime version was increased
         run: node scripts/release/check-wago-runtime-version.mjs "$NX_AFFECTED_BASE"
 
+  companion-version:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+      - name: Ensure the Companion version was increased
+        run: node scripts/release/check-companion-version.mjs "$NX_AFFECTED_BASE"
+
+  # Red until apps/companion/src/release-keys.ts holds both public keys (CONTRIBUTING.md, "Companion release
+  # signature"): without them a released app could not install any later update.
+  companion-release-public-keys:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+      - name: Both companion release public keys are present
+        run: node scripts/checks/check-release-keys.mjs
+
   lint-and-typecheck:
     runs-on: ubuntu-latest
+    environment:
+      name: ${{ github.event_name == 'merge_group' && contains(fromJSON(vars.NX_CACHE_WRITERS || '[]'), github.actor) && 'nx-cache-write' || '' }}
+      deployment: false
     env:
       # Self-hosted Nx remote cache (jappyjan/nx-cache-server). Fork PRs get no
       # secrets, so the server URL resolves to '' and caching turns itself off.
-      # PR and merge-queue builds only ever get the read-only token: workflow
-      # files are not part of most Nx hashes, so a PR that could write would be
-      # able to plant an artifact under a hash main later restores
-      # (CVE-2025-36852).
+      # PR builds only ever get the read-only token: workflow files are not part
+      # of most Nx hashes, so a PR that could write would be able to plant an
+      # artifact under a hash main later restores (CVE-2025-36852).
+      # A merge-queue run writes when somebody listed in the NX_CACHE_WRITERS repo
+      # variable queued it, so main-nx-cache.yml restores the same commit's results
+      # instead of computing them again. GitHub hands the write token only to a job
+      # that names the `nx-cache-write` environment; for everybody else the name is
+      # empty (CONTRIBUTING.md, "Publishing environments").
       # Kill switch: clear the NX_CACHE_URL repo variable to disable the cache
       # everywhere. Nx exits 1 when the server is unreachable or rejects a token —
       # it does not degrade to "no cache" — so clear it before taking the server
       # down or rotating tokens.
       NX_SELF_HOSTED_REMOTE_CACHE_SERVER: ${{ secrets.NX_CACHE_TOKEN_RO && vars.NX_CACHE_URL || '' }}
-      NX_SELF_HOSTED_REMOTE_CACHE_ACCESS_TOKEN: ${{ secrets.NX_CACHE_TOKEN_RO }}
+      NX_SELF_HOSTED_REMOTE_CACHE_ACCESS_TOKEN: ${{ github.event_name == 'merge_group' && contains(fromJSON(vars.NX_CACHE_WRITERS || '[]'), github.actor) && secrets.NX_CACHE_TOKEN_RW || secrets.NX_CACHE_TOKEN_RO }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -192,6 +235,14 @@ jobs:
           pnpm nx affected --target=lint --parallel=5 --base="$NX_AFFECTED_BASE" --exclude="$exclude"
       # Always repo-wide, also for this file: the skip list, with a reason per group, is .prettierignore. Late and also
       # after a failed step: formatting and the lint and typecheck results must not hide each other.
+      # Prettier skips a file whose content, options and Prettier version were formatted when main saved this cache.
+      - name: Restore main's Prettier cache
+        if: ${{ !cancelled() }}
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: node_modules/.cache/prettier
+          key: prettier-${{ runner.os }}-${{ github.sha }}
+          restore-keys: prettier-${{ runner.os }}-
       - name: Check formatting
         if: ${{ !cancelled() }}
         run: pnpm format:check
@@ -208,14 +259,16 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
+    environment:
+      name: ${{ github.event_name == 'merge_group' && contains(fromJSON(vars.NX_CACHE_WRITERS || '[]'), github.actor) && 'nx-cache-write' || '' }}
+      deployment: false
     env:
       NX_SELF_HOSTED_REMOTE_CACHE_SERVER: ${{ secrets.NX_CACHE_TOKEN_RO && vars.NX_CACHE_URL || '' }}
-      NX_SELF_HOSTED_REMOTE_CACHE_ACCESS_TOKEN: ${{ secrets.NX_CACHE_TOKEN_RO }}
+      NX_SELF_HOSTED_REMOTE_CACHE_ACCESS_TOKEN: ${{ github.event_name == 'merge_group' && contains(fromJSON(vars.NX_CACHE_WRITERS || '[]'), github.actor) && secrets.NX_CACHE_TOKEN_RW || secrets.NX_CACHE_TOKEN_RO }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          fetch-depth: 0
           persist-credentials: false
       - uses: ./.github/actions/setup
         with:
@@ -253,9 +306,12 @@ jobs:
             api-test-alerting,
             core-rest,
           ]
+    environment:
+      name: ${{ github.event_name == 'merge_group' && contains(fromJSON(vars.NX_CACHE_WRITERS || '[]'), github.actor) && 'nx-cache-write' || '' }}
+      deployment: false
     env:
       NX_SELF_HOSTED_REMOTE_CACHE_SERVER: ${{ secrets.NX_CACHE_TOKEN_RO && vars.NX_CACHE_URL || '' }}
-      NX_SELF_HOSTED_REMOTE_CACHE_ACCESS_TOKEN: ${{ secrets.NX_CACHE_TOKEN_RO }}
+      NX_SELF_HOSTED_REMOTE_CACHE_ACCESS_TOKEN: ${{ github.event_name == 'merge_group' && contains(fromJSON(vars.NX_CACHE_WRITERS || '[]'), github.actor) && secrets.NX_CACHE_TOKEN_RW || secrets.NX_CACHE_TOKEN_RO }}
       DATABASE_TYPE: postgres
       DATABASE_URL: postgres://attraccess:attraccess@127.0.0.1:5432/attraccess
       # Admin connection the tests create one database per test from.
@@ -264,8 +320,10 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          fetch-depth: 0
+          # Only core-rest runs tests that may read git history.
+          fetch-depth: ${{ matrix.shard == 'core-rest' && '0' || '1' }}
       - uses: ./.github/actions/start-postgres
+        if: ${{ !startsWith(matrix.shard, 'frontend-test') }}
       - uses: ./.github/actions/setup
         with:
           esp-idf: 'false'
@@ -302,8 +360,19 @@ jobs:
           merge-multiple: true
       - name: Enforce CRAP score limit for affected JS/TS projects
         run: node scripts/crap-score/ci.mjs --base="$NX_AFFECTED_BASE"
-      - name: Upload CRAP reports
-        if: always()
+      # The HTML pages are more than a gigabyte in tens of thousands of files, and every merge waits for this job. They
+      # are for reading why a function is over the limit; the scores of a passing run are in the JSON files.
+      - name: Upload CRAP scores
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: crap-score-reports
+          path: |
+            coverage/crap/*/summary.json
+            coverage/crap/*/crap-report.json
+          if-no-files-found: ignore
+          retention-days: 14
+      - name: Upload CRAP scores and HTML reports
+        if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: crap-score-reports
@@ -321,9 +390,12 @@ jobs:
       fail-fast: false
       matrix:
         shard: [plugin-wago-test-1, plugin-wago-test-2, plugin-wago-test-3, plugin-wago-test-4, plugins-rest]
+    environment:
+      name: ${{ github.event_name == 'merge_group' && contains(fromJSON(vars.NX_CACHE_WRITERS || '[]'), github.actor) && 'nx-cache-write' || '' }}
+      deployment: false
     env:
       NX_SELF_HOSTED_REMOTE_CACHE_SERVER: ${{ secrets.NX_CACHE_TOKEN_RO && vars.NX_CACHE_URL || '' }}
-      NX_SELF_HOSTED_REMOTE_CACHE_ACCESS_TOKEN: ${{ secrets.NX_CACHE_TOKEN_RO }}
+      NX_SELF_HOSTED_REMOTE_CACHE_ACCESS_TOKEN: ${{ github.event_name == 'merge_group' && contains(fromJSON(vars.NX_CACHE_WRITERS || '[]'), github.actor) && secrets.NX_CACHE_TOKEN_RW || secrets.NX_CACHE_TOKEN_RO }}
       DATABASE_TYPE: postgres
       DATABASE_URL: postgres://attraccess:attraccess@127.0.0.1:5432/attraccess
       # Admin connection the tests create one database per test from.
@@ -333,7 +405,8 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          fetch-depth: 0
+          # `nx affected` needs the merge base; only these two shards call it.
+          fetch-depth: ${{ (matrix.shard == 'plugins-rest' || matrix.shard == 'plugin-wago-test-3') && '0' || '1' }}
       - uses: ./.github/actions/start-postgres
       - uses: ./.github/actions/setup
         with:
@@ -345,7 +418,9 @@ jobs:
           pnpm exec vitest run --config apps/plugins/scripts/vitest.config.mts
           node --test apps/plugins/scripts/*.test.mjs
 
+      # plugin-wago:test starts no browser; its browser tests are targets of their own on plugins-rest.
       - uses: ./.github/actions/setup-browser-tests
+        if: env.REST == 'true'
       - name: Test and pack plugin apps (${{ matrix.shard }})
         run: node scripts/ci/ci-test-projects.mjs --group=plugins --shard=${{ matrix.shard }}
       - uses: ./.github/actions/upload-test-coverage
@@ -485,7 +560,7 @@ jobs:
       - name: Detect Matter sidecar changes
         id: changes
         run: |
-          if git diff --quiet "$NX_AFFECTED_BASE"...HEAD -- apps/matter-sidecar libs/matter-contract apps/plugins/matter \
+          if git diff --quiet "$NX_AFFECTED_BASE"...HEAD -- apps/matter-sidecar libs/matter-contract libs/sidecar-transport apps/plugins/matter \
               package.json pnpm-lock.yaml pnpm-workspace.yaml patches .dockerignore tsconfig.base.json .nvmrc \
               .github/actions/matter-sidecar-image .github/workflows/pull-requests.yml; then
             echo "changed=false" >> "$GITHUB_OUTPUT"
@@ -536,6 +611,78 @@ jobs:
           tags: ${{ steps.tags.outputs.tags }}
           ghcr-token: ${{ secrets.GITHUB_TOKEN }}
 
+  slicer-sidecar-image:
+    # Builds the slicer sidecar image for both architectures and slices samples in each (arm64 under emulation).
+    # Only when something the image is made of changed. Pushes a pr-/mq- tag only where the server preview image pushes
+    # (not from forks).
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    # It runs PR code (the smoke test) before it pushes: no PR write access.
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - name: Detect slicer sidecar changes
+        id: changes
+        run: |
+          if git diff --quiet "$NX_AFFECTED_BASE"...HEAD -- apps/slicer-sidecar libs/slicer-contract libs/sidecar-transport \
+              package.json pnpm-lock.yaml pnpm-workspace.yaml patches .dockerignore tsconfig.base.json .nvmrc \
+              .github/actions/slicer-sidecar-image .github/workflows/pull-requests.yml; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Build the slicer sidecar image
+        if: steps.changes.outputs.changed == 'true'
+        uses: ./.github/actions/slicer-sidecar-image
+        with:
+          tags: attraccess/slicer-sidecar:ci
+          push: 'false'
+          load: 'true'
+      - name: Slice a sample in the image
+        if: steps.changes.outputs.changed == 'true'
+        run: docker run --rm --network none --read-only --tmpfs /tmp:exec,size=1g attraccess/slicer-sidecar:ci node /app/smoke.js
+      - name: Build the arm64 slicer sidecar image
+        if: steps.changes.outputs.changed == 'true'
+        uses: ./.github/actions/slicer-sidecar-image
+        with:
+          tags: attraccess/slicer-sidecar:ci-arm64
+          platforms: linux/arm64
+          push: 'false'
+          load: 'true'
+      - name: Slice a sample in the arm64 image
+        if: steps.changes.outputs.changed == 'true'
+        run: docker run --rm --platform linux/arm64 --network none --read-only --tmpfs /tmp:exec,size=1g attraccess/slicer-sidecar:ci-arm64 node /app/smoke.js
+      - name: Compute image tags
+        id: tags
+        if: steps.changes.outputs.changed == 'true'
+        env:
+          HEAD_REPOSITORY: ${{ github.event.pull_request.head.repo.full_name }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          set -euo pipefail
+          if [[ "$GITHUB_EVENT_NAME" == "pull_request" && "$HEAD_REPOSITORY" != "$GITHUB_REPOSITORY" ]]; then
+            echo "push=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          sha="${GITHUB_SHA:0:7}"
+          if [[ "$GITHUB_EVENT_NAME" == "merge_group" ]]; then suffix="mq-${sha}"; else suffix="pr-${PR_NUMBER}-${sha}"; fi
+          if [[ -z "$GHCR_IMAGE_NAME" ]]; then echo "push=false" >> "$GITHUB_OUTPUT"; exit 0; fi
+          echo "push=true" >> "$GITHUB_OUTPUT"
+          echo "tags=ghcr.io/${GHCR_IMAGE_NAME%/*}/slicer-sidecar:${suffix}" >> "$GITHUB_OUTPUT"
+      # Same builder (no new one), so this reuses the layers of the tested build instead of building again.
+      - name: Push the slicer sidecar image
+        if: steps.tags.outputs.push == 'true'
+        uses: ./.github/actions/slicer-sidecar-image
+        with:
+          setup-builder: 'false'
+          tags: ${{ steps.tags.outputs.tags }}
+          ghcr-token: ${{ secrets.GITHUB_TOKEN }}
+
   browser-e2e:
     runs-on: ubuntu-latest
     env:
@@ -548,8 +695,6 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          fetch-depth: 0
       - uses: ./.github/actions/start-postgres
       - uses: ./.github/actions/setup
         with:
@@ -560,7 +705,8 @@ jobs:
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cache/ms-playwright
-          key: playwright-node-${{ runner.os }}-${{ steps.playwright.outputs.version }}
+          # The key setup-browser-tests saves on main, so a pull request restores that copy instead of storing its own.
+          key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}
       - name: Install Chromium
         run: pnpm exec playwright install --with-deps chromium
       - name: Cross-site browser test

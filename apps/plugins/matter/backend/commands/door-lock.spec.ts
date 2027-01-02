@@ -1,7 +1,6 @@
 // A door lock end to end through the command service (ATT-1548): Lock, Unlock and Unbolt are timed invokes; Unlock
 // and Unbolt need a confirmation and are refused for a lock that requires a PIN; Unbolt needs the unbolting feature.
 // A lock counts as unlocked only once its LockState says so, and a command is never repeated.
-import { SidecarTimeoutError } from '../client/errors';
 import type { CommandRefusalReason } from '../../shared/profiles';
 import { ADMIN, createMatterHarness, endpoint, node, type MatterHarness } from '../testing/matter-harness.test-utils';
 import type { ExecuteCommand } from './command.service';
@@ -151,14 +150,6 @@ describe('Matter door lock commands', () => {
   it('calls a lock that still reports locked after the window contradicted, and never sends again', async () => {
     await h.commands.execute(command('unlock'));
     expect(await settled()).toMatchObject({ result: 'contradicted' });
-    expect(invoked()).toHaveLength(1);
-  });
-
-  it('ends uncertain without a retry when the answer is lost', async () => {
-    invoke = () => {
-      throw new SidecarTimeoutError('late');
-    };
-    expect(await h.commands.execute(command('unlock'))).toMatchObject({ result: 'uncertain' });
     expect(invoked()).toHaveLength(1);
   });
 

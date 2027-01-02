@@ -8,10 +8,15 @@ import { WebSocket } from 'ws';
 import { createWsAdapter } from '../common/text-frame-ws-adapter';
 import { CompanionAuthHandler } from './companion-auth.handler';
 import { CompanionConnectionLimits } from './companion-connection-limits';
+import { CompanionDeviceManagementService } from './companion-device-management.service';
 import { COMPANION_DEVICE_STORE } from './companion-device.port';
 import { CompanionGatewayService } from './companion-gateway.service';
 import { CompanionGateway } from './companion.gateway';
 import { CompanionService } from './companion.service';
+import { CompanionIpadLocks } from './ipad-locks.service';
+import { PinEventsService } from './pin/pin-events.service';
+import { PinPhotoSettingsService } from './pin/pin-photo-settings.service';
+import { PinPhotosService } from './pin/pin-photos.service';
 import { FakeCompanionDeviceStore } from './fake-companion-device.store';
 
 // Real hashes, but cheap ones: these tests are about the connections, also on a busy machine.
@@ -68,6 +73,8 @@ async function until(done: () => boolean): Promise<void> {
   }
 }
 
+const PIN_PHOTOS = { allowed: true, recorded: true, chosen: null, notice: true };
+
 describe('companion connections through the real gateway', () => {
   jest.setTimeout(30_000);
   let app: INestApplication;
@@ -88,9 +95,18 @@ describe('companion connections through the real gateway', () => {
         CompanionGateway,
         CompanionAuthHandler,
         CompanionGatewayService,
+        CompanionIpadLocks,
         CompanionService,
         CompanionConnectionLimits,
+        CompanionDeviceManagementService,
         { provide: COMPANION_DEVICE_STORE, useValue: store },
+        // What they do is in pin/*.integration.spec.ts.
+        { provide: PinEventsService, useValue: {} },
+        { provide: PinPhotosService, useValue: {} },
+        {
+          provide: PinPhotoSettingsService,
+          useValue: { forApp: async () => PIN_PHOTOS, catchUp: async () => undefined },
+        },
       ],
     }).compile();
     app = module.createNestApplication({ logger: false });
@@ -125,6 +141,70 @@ describe('companion connections through the real gateway', () => {
     expect(new Set(await Promise.all(many.map((client) => client.opened)))).toEqual(new Set([101]));
     return many;
   }
+
+  describe('an iPad', () => {
+    it('registers as one, answers commands and is offered no update', async () => {
+      jest.spyOn(service, 'getManifest').mockReturnValue({
+        version: '99.0.0',
+        buildId: 'abc',
+        platforms: [{ platform: 'ipados', arch: 'arm64', filename: 'companion.ipa' }],
+      } as never);
+      const client = await connected();
+      client.send('COMPANION_REGISTER', { platform: 'ipados' });
+      const { data } = await client.next('COMPANION_REGISTER_RESPONSE');
+      expect((await store.findDevice(data.id as number))?.platform).toBe('ipados');
+      client.send('COMPANION_AUTHENTICATE', { ...data, platform: 'ipados', arch: 'arm64', appVersion: '1.0.0' });
+      const welcome = await client.next('COMPANION_AUTHENTICATED');
+      expect(welcome.data).toMatchObject({ locked: false, commandId: expect.any(String) });
+
+      const outcome = app.get(CompanionIpadLocks).command(data.id as number, true);
+      const { commandId } = (await client.next('COMPANION_LOCK_PC')).data as { commandId?: string };
+      client.send('COMPANION_COMMAND_RESULT', { commandId, result: 'nonsense' });
+      client.send('COMPANION_COMMAND_RESULT', { commandId, result: 'locked' });
+      expect(await outcome).toMatchObject({ outcome: 'confirmed' });
+      expect(client.received('COMPANION_UPDATE_AVAILABLE')).toEqual([]);
+    });
+
+    it('says when it signs in whether the app can lock it', async () => {
+      const { device, token } = await service.createDevice(undefined, 'ipados');
+      const client = await connected();
+      client.send('COMPANION_AUTHENTICATE', { id: device.id, token, platform: 'ipados', canLock: false });
+      await client.next('COMPANION_AUTHENTICATED');
+      expect((await store.findDevice(device.id))?.canLock).toBe(false);
+    });
+
+    it('stays one when it signs in without saying so', async () => {
+      const { device, token } = await service.createDevice(undefined, 'ipados');
+      const client = await connected();
+      client.send('COMPANION_AUTHENTICATE', { id: device.id, token });
+      expect((await client.next('COMPANION_AUTHENTICATED')).data).toHaveProperty('commandId');
+    });
+
+    it('cannot answer before it signed in', async () => {
+      const answered = jest.spyOn(app.get(CompanionIpadLocks), 'answered');
+      const client = await connected();
+      client.send('COMPANION_COMMAND_RESULT', { commandId: 'x', result: 'locked' });
+      client.send('COMPANION_AUTHENTICATE', { id: 99, token: 'wrong' });
+      await client.next('COMPANION_UNAUTHORIZED');
+      expect(answered).not.toHaveBeenCalled();
+    });
+  });
+
+  it('sends a PC what it always got: no command ID, and nobody waits for an answer', async () => {
+    const { device, token } = await service.createDevice();
+    const client = await connected();
+    client.send('COMPANION_AUTHENTICATE', { id: device.id, token, platform: 'win32' });
+    expect((await client.next('COMPANION_AUTHENTICATED')).data).toEqual({
+      deviceId: device.id,
+      name: device.name,
+      resources: [],
+      locked: false,
+      autoLogoffSeconds: 30,
+      pinEvents: true,
+    });
+    expect(await gatewayService.sendLockCommand(device.id)).toBe(true);
+    expect((await client.next('COMPANION_LOCK_PC')).data).toEqual({});
+  });
 
   it('registers a new PC, which then signs in on the same socket', async () => {
     const client = await connected();
@@ -204,6 +284,68 @@ describe('companion connections through the real gateway', () => {
     expect(verify).toHaveBeenCalledTimes(1);
     expect(client.received('COMPANION_AUTHENTICATED')).toHaveLength(0);
   });
+
+  it('ends the connection of a deleted PC and takes its token no more', async () => {
+    const { device, token } = await service.createDevice();
+    const client = await connected();
+    client.send('COMPANION_AUTHENTICATE', { id: device.id, token });
+    await client.next('COMPANION_AUTHENTICATED');
+
+    await app.get(CompanionDeviceManagementService).remove(device.id);
+    await client.closed;
+    await until(() => !gatewayService.isConnected(device.id));
+
+    const again = await connected();
+    again.send('COMPANION_AUTHENTICATE', { id: device.id, token });
+    await again.next('COMPANION_UNAUTHORIZED');
+    expect(gatewayService.isConnected(device.id)).toBe(false);
+  });
+
+  it('does not let a PC in that is deleted while its token is checked', async () => {
+    const { device, token } = await service.createDevice();
+    let finish = (_valid: boolean) => undefined as void;
+    const verify = jest
+      .spyOn(service, 'verifyToken')
+      .mockReturnValue(new Promise<boolean>((resolve) => (finish = resolve)));
+    const client = await connected();
+    client.send('COMPANION_AUTHENTICATE', { id: device.id, token });
+    await until(() => verify.mock.calls.length === 1);
+
+    await app.get(CompanionDeviceManagementService).remove(device.id);
+    finish(true);
+
+    await client.closed;
+    expect(client.received('COMPANION_AUTHENTICATED')).toHaveLength(0);
+    expect(client.received('COMPANION_UNAUTHORIZED')).toHaveLength(1);
+    await until(() => !gatewayService.isConnected(device.id));
+  });
+
+  it.each([true, false])(
+    'disconnects a PC that signs in while it is being deleted (succeeds: %s)',
+    async (succeeds) => {
+      const { device, token } = await service.createDevice();
+      const deleteDevice = store.deleteDevice.bind(store);
+      let finish = () => undefined as void;
+      const held = new Promise<void>((resolve) => (finish = resolve));
+      const deletion = jest.spyOn(store, 'deleteDevice').mockImplementation(async (id) => {
+        await held;
+        await deleteDevice(id);
+        // The connection to the database may drop after the deletion was committed.
+        if (!succeeds) throw new Error('database down');
+      });
+      const removed = app.get(CompanionDeviceManagementService).remove(device.id);
+      const settled = Promise.allSettled([removed]);
+      await until(() => deletion.mock.calls.length === 1);
+      const client = await connected();
+      client.send('COMPANION_AUTHENTICATE', { id: device.id, token });
+      await client.next('COMPANION_AUTHENTICATED');
+
+      finish();
+      expect((await settled)[0].status).toBe(succeeds ? 'fulfilled' : 'rejected');
+      await client.closed;
+      await until(() => !gatewayService.isConnected(device.id));
+    },
+  );
 
   it('does not count a server error as a failed sign-in', async () => {
     const { device, token } = await service.createDevice();
@@ -352,8 +494,9 @@ describe('companion connections through the real gateway', () => {
     // Its turn comes after the ones that left.
     await service.createDevice();
     expect(genSalt).toHaveBeenCalledTimes(3);
+    // The two that were hashing give their registration back when they finish, perhaps after createDevice.
+    await until(() => limits.trackedAddresses === 0);
     expect(store.devices.size).toBe(1);
     expect(limits.unauthenticatedCount).toBe(0);
-    expect(limits.trackedAddresses).toBe(0);
   });
 });

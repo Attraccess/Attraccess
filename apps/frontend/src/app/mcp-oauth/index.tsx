@@ -9,6 +9,8 @@ import {
 import { UnauthorizedLayout } from '../unauthorized/unauthorized-layout/layout';
 import { McpOAuthPermissionChoice } from './McpOAuthPermissionChoice';
 import { useRbacCatalogTranslations } from '../../hooks/useRbacCatalogTranslations';
+import { useLicensedModules } from '../../components/licenseRefusal/useLicensedModules';
+import { useShownPermissions } from '../../components/permissionPicker/useShownPermissions';
 import en from './en.json';
 import de from './de.json';
 
@@ -46,6 +48,8 @@ export function McpOAuthAuthorizePage() {
   const query = useUrlQuery();
   const requestId = query.get('request');
   const { permissionLabel } = useRbacCatalogTranslations();
+  const { isSettled: isLicenseSettled } = useLicensedModules();
+  const isShown = useShownPermissions();
   const [decided, setDecided] = useState<Decision | null>(null);
   const [redirecting, setRedirecting] = useState(false);
   const [failure, setFailure] = useState<Failure | null>(() => (isFramed() ? 'framed' : null));
@@ -78,12 +82,18 @@ export function McpOAuthAuthorizePage() {
   const approve = useApproveMcpOAuthRequest(undefined, handlers);
   const deny = useDenyMcpOAuthRequest(undefined, handlers);
 
-  const view = consent.data;
+  // Nothing is offered or preselected before the license is known: it decides which permissions are shown.
+  const view = isLicenseSettled ? consent.data : undefined;
+  // The picker hides the permissions of missing modules, so they must not be approved unseen either.
+  const availablePermissions = useMemo(
+    () => (view?.availablePermissions ?? []).filter((permission) => isShown(permission.key)),
+    [view, isShown],
+  );
   // Always within what the user holds now, also after a refetch removed a permission the user had picked.
   const selectedKeys = useMemo(() => {
-    const available = new Set((view?.availablePermissions ?? []).map((permission) => permission.key));
+    const available = new Set(availablePermissions.map((permission) => permission.key));
     return new Set([...(chosen ?? view?.requestedPermissionKeys ?? [])].filter((key) => available.has(key)));
-  }, [view, chosen]);
+  }, [view, availablePermissions, chosen]);
   const unavailableLabels = useMemo(() => {
     const byKey = new Map((view?.permissions ?? []).map((permission) => [permission.key, permission]));
     return (view?.unavailablePermissions ?? []).map((key) => permissionLabel(byKey.get(key) ?? { key })).join(', ');
@@ -152,7 +162,7 @@ export function McpOAuthAuthorizePage() {
               )}
 
               <McpOAuthPermissionChoice
-                availablePermissions={view.availablePermissions}
+                availablePermissions={availablePermissions}
                 tools={view.tools}
                 selectedKeys={selectedKeys}
                 onChange={(keys) => {

@@ -6,6 +6,7 @@ import {
   type CustomDeviceTemplateInput,
 } from '@attraccess/application-models';
 import { describe, expect, it } from 'vitest';
+import type { DraftAction, DraftArgument } from './draft';
 import { httpDefinitionOf } from './httpDefinitionOf';
 import { httpDraftOf } from './httpDraftOf';
 import { emptyHttpDraft, newHttpRequest, newHttpSource, rewrittenHttpRequest } from './httpItems';
@@ -15,7 +16,8 @@ import { mqttDraftOf } from './mqttDraftOf';
 import { emptyMqttDraft, newMqttRequest, newMqttSource, rewrittenMqttRequest } from './mqttItems';
 import { newAction, newArgument, newState, newStateOption } from './newItems';
 import { renamed } from './renamed';
-import { withArgument } from './withArgument';
+import { canBeEmpty, newSetState } from './setStates';
+import { type RequestRewriter, withArgument, withoutArgument, withPlacedKeys } from './withArgument';
 
 const mqttDefinition = MqttDeviceDefinitionSchema.parse({
   discoveryId: 'found',
@@ -40,6 +42,11 @@ const mqttDefinition = MqttDeviceDefinitionSchema.parse({
         payload: '{{args.level}}',
         reply: { topic: 'plug/done' },
       },
+      sets: [
+        { state: 'on', argument: 'flag' },
+        { state: 'level', argument: 'level' },
+        { state: 'relay', value: 3 },
+      ],
     },
   ],
 });
@@ -63,7 +70,17 @@ const httpDefinition = HttpDeviceDefinitionSchema.parse({
       options: [{ value: 'eco', name: 'Eco', match: 'E' }],
     },
   ],
-  actions: [{ key: 'off', name: 'Off', request: { connectionId: null, path: 'http://x/off' } }],
+  actions: [
+    {
+      key: 'off',
+      name: 'Off',
+      request: { connectionId: null, path: 'http://x/off' },
+      sets: [
+        { state: 'mode', value: 'eco' },
+        { state: 'on', value: false },
+      ],
+    },
+  ],
 });
 
 /** An answer to every question of a template. */
@@ -228,7 +245,7 @@ describe('keys', () => {
         ],
       },
     };
-    expect(withArgument(http, { ...input, key: 'level' }, rewrittenHttpRequest).request).toMatchObject({
+    expect(withPlacedKeys(withArgument(http, { ...input, key: 'level' }), rewrittenHttpRequest).request).toMatchObject({
       path: '/{{args.level}}/{{args.other}}',
       body: '{{args.level}}',
       headers: [{ value: '{{args.level}}' }, { value: null }],
@@ -245,11 +262,156 @@ describe('keys', () => {
         reply: { topic: 'b/{{args.value}}', timeoutSeconds: 1 },
       },
     };
-    expect(withArgument(mqtt, { ...input, key: 'level' }, rewrittenMqttRequest).request).toMatchObject({
+    expect(withPlacedKeys(withArgument(mqtt, { ...input, key: 'level' }), rewrittenMqttRequest).request).toMatchObject({
       topic: 'a/{{args.level}}',
       payload: '{{args.level}}',
       reply: { topic: 'b/{{args.level}}' },
     });
-    expect(withArgument(mqtt, { ...input, name: 'Level' }, rewrittenMqttRequest).request).toBe(mqtt.request);
+    expect(withPlacedKeys(withArgument(mqtt, { ...input, name: 'Level' }), rewrittenMqttRequest).request).toBe(
+      mqtt.request,
+    );
+  });
+
+  it('moves nothing while a key is typed, so a key that is only passed through keeps its placeholders', () => {
+    const input = { ...newArgument([]), uid: 'a' };
+    let action = { ...newAction([], newHttpRequest([])), arguments: [input] };
+    action = { ...action, request: { ...action.request, path: '/{{args.value}}/{{args.speed}}' } };
+    for (const key of ['speed', 'speed_max']) {
+      action = withArgument(action, { ...action.arguments[0], key });
+      expect(action.request.path).toBe('/{{args.value}}/{{args.speed}}');
+    }
+    expect(withPlacedKeys(action, rewrittenHttpRequest).request.path).toBe('/{{args.speed_max}}/{{args.speed}}');
+  });
+
+  describe('when their key is changed', () => {
+    const inputOf = (key: string, uid: string) => ({ ...newArgument([]), key, uid });
+    const actionOf = <Request>(request: Request, ...args: DraftArgument[]) => ({
+      ...newAction<Request>([], request),
+      arguments: args,
+    });
+    const httpOf = (path: string, ...args: DraftArgument[]) => actionOf({ ...newHttpRequest([]), path }, ...args);
+    /** What giving the input `uid` these keys, one after the other, makes of the action. */
+    const typed = <Request>(
+      action: DraftAction<Request>,
+      rewritten: RequestRewriter<Request>,
+      uid: string,
+      keys: string[],
+    ) =>
+      keys.reduce((current, key) => {
+        const input = current.arguments.find((item) => item.uid === uid) as DraftArgument;
+        // As if the field were left after each of these.
+        const next = withPlacedKeys(withArgument(current, { ...input, key }), rewritten);
+        expect(JSON.stringify(next.request)).not.toContain('{{args.}}');
+        return next;
+      }, action);
+
+    it('follow it when the field was emptied in between', () => {
+      const action = httpOf('/{{args.level}}', inputOf('level', 'a'));
+      const next = typed(action, rewrittenHttpRequest, 'a', ['', 'p', 'po', 'pow', 'powe', 'power']);
+      expect(next.request.path).toBe('/{{args.power}}');
+      expect(next.arguments[0].key).toBe('power');
+    });
+
+    it('leave the placeholders of a sibling alone when its key is passed through', () => {
+      const action = httpOf('/{{args.value}}/{{args.value_2}}', inputOf('value', 'a'), inputOf('value_2', 'b'));
+      const passed = typed(action, rewrittenHttpRequest, 'b', ['value_', 'value']);
+      expect(passed.request.path).toBe('/{{args.value}}/{{args.value_}}');
+      expect(passed.arguments[1].key).toBe('value');
+      const further = typed(passed, rewrittenHttpRequest, 'b', ['valuex']);
+      expect(further.request.path).toBe('/{{args.value}}/{{args.valuex}}');
+    });
+
+    it('keep the last usable key while the typed one is invalid, and take a key that becomes free', () => {
+      const action = httpOf('/{{args.one}}/{{args.two}}', inputOf('one', 'a'), inputOf('two', 'b'));
+      const invalid = typed(action, rewrittenHttpRequest, 'a', ['1x', 'x y', 'x'.repeat(81)]);
+      expect(invalid.request.path).toBe('/{{args.one}}/{{args.two}}');
+
+      const taken = typed(action, rewrittenHttpRequest, 'a', ['two']);
+      expect(taken.request.path).toBe('/{{args.one}}/{{args.two}}');
+      expect(typed(taken, rewrittenHttpRequest, 'b', ['three']).request.path).toBe('/{{args.two}}/{{args.three}}');
+      // Removing the sibling frees the key too.
+      expect(withoutArgument(taken, 'b', rewrittenHttpRequest).request.path).toBe('/{{args.two}}/{{args.two}}');
+    });
+
+    it('follow two inputs whose keys were swapped in one step each', () => {
+      const action = httpOf('/{{args.value}}/{{args.value_2}}', inputOf('value', 'a'), inputOf('value_2', 'b'));
+      const first = typed(action, rewrittenHttpRequest, 'a', ['value_2']);
+      expect(first.request.path).toBe('/{{args.value}}/{{args.value_2}}');
+      expect(typed(first, rewrittenHttpRequest, 'b', ['value']).request.path).toBe('/{{args.value_2}}/{{args.value}}');
+    });
+
+    it('do not give a new input a key the request still uses for another', () => {
+      const emptied = typed(httpOf('/{{args.value}}', inputOf('value', 'a')), rewrittenHttpRequest, 'a', ['']);
+      expect(newArgument(emptied.arguments).key).toBe('value_2');
+    });
+
+    it('follow it in topic, payload and reply topic of an MQTT message', () => {
+      const action = actionOf(
+        {
+          ...newMqttRequest(),
+          topic: 'a/{{args.value}}',
+          payload: '{{args.value}}',
+          reply: { topic: 'b/{{args.value}}', timeoutSeconds: 1 },
+        },
+        inputOf('value', 'a'),
+      );
+      expect(typed(action, rewrittenMqttRequest, 'a', ['', 'on']).request).toMatchObject({
+        topic: 'a/{{args.on}}',
+        payload: '{{args.on}}',
+        reply: { topic: 'b/{{args.on}}' },
+      });
+    });
+  });
+});
+
+describe('what an action sets', () => {
+  const state = { ...newState([], newMqttSource()), type: 'boolean' as const };
+  const definitionOf = (
+    states: ReturnType<typeof emptyMqttDraft>['states'],
+    action: Partial<DraftAction<ReturnType<typeof newMqttRequest>>>,
+  ) => {
+    const draft = { ...emptyMqttDraft(null), states, actions: [{ ...newAction([], newMqttRequest()), ...action }] };
+    return (mqttDefinitionOf(draft) as { actions: { sets: object[] }[] }).actions[0].sets;
+  };
+
+  it('is about the on/off state first, then about one that is not taken, then about one the device does not report', () => {
+    const level = { ...newState([state], newMqttSource()), type: 'number' as const };
+    const states = [level, state];
+    const first = newSetState(states, []);
+    const second = newSetState(states, [first]);
+    expect([first, second, newSetState(states, [first, second])].map(({ stateUid }) => stateUid)).toEqual([
+      state.uid,
+      level.uid,
+      null,
+    ]);
+  });
+
+  it('follows a state, an input and a choice whose keys still change', () => {
+    const input = newArgument([]);
+    const option = newStateOption();
+    const mode = { ...state, type: 'enum' as const, options: [{ ...option, match: 'E' }] };
+    const base = newSetState([mode], []);
+    const sets = [{ ...base, inputUid: input.uid }];
+    const later = [renamed(mode, 'Spindle', [], 'state')];
+    expect(definitionOf(later, { arguments: [renamed(input, 'Speed', [], 'value')], sets })).toEqual([
+      { state: 'spindle', value: null, argument: 'speed' },
+    ]);
+    expect(definitionOf(later, { sets: [{ ...base, choiceUid: option.uid }] })).toEqual([
+      { state: 'spindle', value: 'E', argument: null },
+    ]);
+  });
+
+  it('is missing once its state or input was removed, so the API asks for it', () => {
+    const base = { ...newSetState([state], []), inputUid: 'gone' };
+    expect(definitionOf([], { sets: [base] })).toEqual([{ state: null, value: null, argument: null }]);
+  });
+
+  it('may get no value from an input that is optional and has no preset', () => {
+    const optional = { ...newArgument([]), required: false };
+    expect(canBeEmpty(optional)).toBe(true);
+    expect(canBeEmpty(newArgument([]))).toBe(false);
+    for (const preset of [{ textDefault: 'a' }, { numberDefault: 0 }, { booleanDefault: false }]) {
+      expect(canBeEmpty({ ...optional, ...preset })).toBe(false);
+    }
   });
 });

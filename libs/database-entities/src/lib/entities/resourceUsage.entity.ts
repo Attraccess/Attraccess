@@ -291,6 +291,12 @@ export class ResourceUsage {
   @Exclude()
   endReason!: string | null;
 
+  /** Tries to end the session that failed because of the machine's device (ATT-1760); a continuation keeps the count. */
+  @Column({ type: 'integer', default: 0, select: false })
+  @ApiHideProperty()
+  @Exclude()
+  failedEndCount!: number;
+
   /** Internal lifecycle reservation; excluded from public usage and duration calculations. */
   @Column({ type: 'boolean', default: false })
   lifecyclePending!: boolean;

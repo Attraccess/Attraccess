@@ -13,6 +13,8 @@ module.exports = {
       compiler: 'tsc',
       main: './src/main.export-swagger.ts',
       tsConfig: './tsconfig.app.json',
+      // `api:build` type-checks this tsconfig; a second check here only costs CPU and memory.
+      typeCheckOptions: false,
       assets: ['./src/assets'],
       optimization: false,
       outputHashing: 'none',

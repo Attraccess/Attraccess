@@ -94,6 +94,8 @@ export interface BillingTransactionDetail extends BillingTransactionRecord {
   initiator?: BillingUserSummary | null;
   resourceUsage?: (BillingSerializedRecord & { resource?: BillingSerializedRecord | null }) | null;
   refundOf?: BillingTransactionRecord | null;
+  /** Only on the single transaction the API returns; never stored. */
+  refundableAmount?: number;
 }
 
 export interface BillingTransactionPage {

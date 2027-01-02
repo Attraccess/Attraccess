@@ -33,6 +33,11 @@ export type PasswordPolicyOverrideValues = Partial<Record<keyof PasswordPolicyVa
  */
 export interface PasswordPolicyStore {
   findPolicy(scope?: TransactionScope): Promise<PasswordPolicyValues | null>;
+  /**
+   * Reads the policy row and holds it until the unit of work ends. Every change to the policy or an override starts
+   * with it, so changes run one after another and each is checked against the committed result of the one before.
+   */
+  lockPolicy(scope: TransactionScope): Promise<PasswordPolicyValues | null>;
   /** Creates the policy row with these values unless it exists. */
   seedPolicy(values: PasswordPolicyValues): Promise<void>;
   /** Applies the changes to the policy row and returns the result; null when the row does not exist. */

@@ -1,4 +1,3 @@
-import { BadRequestException } from '@nestjs/common';
 import { PasswordPolicyRole } from '@attraccess/application-models';
 import { DEFAULT_PASSWORD_POLICY } from '@attraccess/shared';
 import { AdminPasswordPolicyController } from './admin-password-policy.controller';
@@ -52,7 +51,6 @@ describe('AdminPasswordPolicyController', () => {
         checkCommonPasswords: null,
         minZxcvbnScore: null,
         historySize: null,
-        rotationDays: null,
         ...body,
       })),
       deleteOverride: jest.fn(async () => undefined),
@@ -61,22 +59,10 @@ describe('AdminPasswordPolicyController', () => {
     controller = new AdminPasswordPolicyController(service as never);
   });
 
-  it('GET returns the global policy', async () => {
-    const out = await controller.getPolicy();
-    expect(out.minLength).toBe(DEFAULT_PASSWORD_POLICY.minLength);
-  });
-
   it('PATCH forwards body + audit context to service', async () => {
     const out = await controller.updatePolicy({ minLength: 20 }, adminReq);
     expect(service.updatePolicy).toHaveBeenCalledWith({ minLength: 20 }, auditContext);
     expect(out.minLength).toBe(20);
-  });
-
-  it('PATCH surfaces BadRequestException raised by the service guard', async () => {
-    service.updatePolicy = jest.fn(async () => {
-      throw new BadRequestException('Effective minLength (32) must be <= maxLength (16) for global');
-    });
-    await expect(controller.updatePolicy({ minLength: 32 }, adminReq)).rejects.toBeInstanceOf(BadRequestException);
   });
 
   it('PUT override forwards role + body + audit context to service', async () => {

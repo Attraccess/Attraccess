@@ -81,6 +81,13 @@ export const setup = () => {
           body: '<mjml><mj-body><mj-section><mj-column><mj-text>Reset: {{url}}</mj-text></mj-column></mj-section></mj-body></mjml>',
         });
       }
+      if (type === EmailTemplateType.SSO_ACCESS_REMOVED) {
+        return Promise.resolve({
+          type,
+          subject: 'Set a password for your account',
+          body: '<mjml><mj-body><mj-section><mj-column><mj-text>Set a password: {{url}}</mj-text></mj-column></mj-section></mj-body></mjml>',
+        });
+      }
       if (type === EmailTemplateType.RESOURCE_USAGE_BILLING_TRANSACTION_SUMMARY) {
         return Promise.resolve({
           type,

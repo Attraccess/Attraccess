@@ -162,6 +162,60 @@ describe('CompanionDeviceProvider', () => {
     expect(readings.find(({ state }) => state === 'locked')?.reading).toMatchObject({ available: true, value: true });
   });
 
+  describe('of an iPad', () => {
+    let ipad: number;
+    beforeEach(async () => {
+      ipad = (await rig.store.registerDevice({ name: 'Laser iPad', tokenHash: 'hash', platform: 'ipados' })).id;
+    });
+
+    it('is called an iPad and offers only the lock, which it confirms', async () => {
+      expect((await rig.provider.describe(String(ipad)))?.kind).toEqual({ en: 'iPad', de: 'iPad' });
+      expect((await rig.provider.describe(String(ipad)))?.parts).toEqual([
+        {
+          key: 'main',
+          name: { en: 'iPad', de: 'iPad' },
+          states: [expect.objectContaining({ key: 'locked' })],
+          events: [],
+          actions: [
+            expect.objectContaining({ key: 'lock', confirms: true }),
+            expect.objectContaining({ key: 'unlock', confirms: true }),
+          ],
+        },
+      ]);
+    });
+
+    it('is no fault while its app is not open', async () => {
+      expect((await rig.provider.describe(String(ipad)))?.health).toEqual({
+        state: 'sleeping',
+        reason: 'ipad_app_closed',
+        since: null,
+      });
+      await expect(
+        rig.provider.execute({ deviceId: String(ipad), part: 'main', action: 'lock' } as never),
+      ).resolves.toMatchObject({ outcome: 'unreachable', reason: 'ipad_does_it_once_opened' });
+    });
+
+    it('shows it as locked only once it said so, and warns when it cannot be locked', async () => {
+      const { calls, observer: seen } = observer();
+      rig.provider.observe(String(ipad), seen);
+      await tick();
+      expect(calls.at(-1)).toEqual(['interrupted', 'ipad_app_closed']);
+      await rig.connect(ipad);
+      const [, , readings] = calls.at(-1) as [string, unknown, Array<{ reading: object }>];
+      expect(readings).toEqual([expect.objectContaining({ state: 'locked' })]);
+      expect(readings[0].reading).toMatchObject({ available: false, reason: 'not_reported' });
+
+      rig.gateway.ipadReported(ipad, true);
+      expect(calls.at(-1)).toMatchObject([
+        'readings',
+        [{ reading: { value: true, quality: 'good' } }],
+        { live: false },
+      ]);
+      rig.gateway.ipadDescribed(ipad, false);
+      expect(calls.at(-1)).toMatchObject(['device', { attention: [{ key: 'ipad_cannot_lock', severity: 'danger' }] }]);
+    });
+  });
+
   it('keeps the last values of a PC that left as the last known ones', async () => {
     await rig.connect(id);
     rig.app(id, 'Lightburn');
@@ -240,11 +294,42 @@ describe('CompanionDeviceProvider', () => {
     const { observer: spoken, calls } = observer();
     rig.provider.observe(deviceId, spoken);
     await tick();
-    rig.gateway.sendDeviceRenamed(id, 'Desk PC');
+    await rig.provider.rename(deviceId, 'Desk PC');
     expect(calls.at(-1)).toEqual(['device', expect.objectContaining({ name: 'Desk PC' })]);
-    await rig.remove(id);
+    await rig.provider.remove(deviceId);
     expect(calls.at(-1)).toEqual(['device', null]);
     expect(changes.mock.calls).toEqual([['changed'], ['changed'], ['changed']]);
+  });
+
+  it('renames a PC, tells it, and refuses a name another PC has', async () => {
+    const { told } = await rig.connect(id);
+    await rig.store.registerDevice({ name: 'CNC PC', tokenHash: 'hash' });
+
+    await rig.provider.rename(deviceId, 'Desk PC');
+    expect(await rig.provider.describe(deviceId)).toMatchObject({ name: 'Desk PC', renamable: true, removable: true });
+    expect(told).toEqual([CompanionEventType.COMPANION_DEVICE_RENAMED]);
+
+    await expect(rig.provider.rename(deviceId, 'CNC PC')).rejects.toMatchObject({
+      status: 409,
+      response: { text: { en: 'Another PC or iPad already has this name.' } },
+    });
+    expect((await rig.provider.describe(deviceId))?.name).toBe('Desk PC');
+  });
+
+  it('deletes a PC with its token and its connection, for those who may delete', async () => {
+    const { socket } = await rig.connect(id);
+    expect(rig.provider.permissions.remove).toEqual(['resources.delete']);
+
+    await rig.provider.remove(deviceId);
+
+    expect(rig.gateway.sockets.has(socket.id)).toBe(false);
+    // A real socket ends only after the PC is gone; nothing is kept for it.
+    rig.gateway.socketClosed(socket);
+    expect((rig.provider as unknown as { pcs: Map<number, unknown> }).pcs.has(id)).toBe(false);
+    expect(await rig.store.findDevice(id)).toBeNull();
+    await expect(rig.provider.describe(deviceId)).resolves.toBeNull();
+    await expect(rig.provider.remove(deviceId)).rejects.toMatchObject({ status: 404 });
+    await expect(rig.provider.remove('abc')).rejects.toMatchObject({ status: 404 });
   });
 
   it('asks again when the PC could not be looked up', async () => {

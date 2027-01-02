@@ -26,7 +26,7 @@ Starts when a session begins. The person waits until the flow is done. If it fai
 
 ### Usage stopped
 
-Starts when a session ends, for example to switch off the power or to add a billing item. If it fails, the session does not end. It does **not** start when somebody [takes the session over](#resource-usage-takeover).
+Starts when a session ends, for example to switch off the power or to add a billing item. If it fails, the session does not end; if a device is the cause, there is a [way out](resources/usage-tracking.md#if-a-session-cannot-be-ended). It does **not** start when somebody [takes the session over](#resource-usage-takeover).
 
 **Data:** the session with `endTime` and `endNotes`, `formSubmissions`, `activeSessions`. After a [project split](#resource-usage-project-switched-split), `startTime` is the start of the last part and `sessionStartTime` the start of the whole session.
 
@@ -115,7 +115,11 @@ Starts when somebody reports a problem with a resource.
 
 ### Add billing item :id=set-billing-items
 
-Action, for machines. Adds one item to the bill of the session, for example a consumable. Nothing can follow it. It needs a session that is not billed yet.
+Action, for machines. Adds one item to the bill of the session, for example a consumable. Nothing can follow it. Which session that is depends on the flow:
+
+- **Usage stopped**, **Usage taken over**, **Project switched (split)**: the session or part that ends.
+- Another flow whose data names a session (`usageId` or `id`), for example after a button pressed during it: that session, as long as it is still running and not billed yet. If the session was split between projects in the meantime, the item goes on the bill of the part that is running now. It never goes to a session that somebody else started later.
+- A flow whose data names none, for example started by a device, a variable or a meter: the newest running session.
 
 | Setting                | Meaning                                                                                                                                                                            |
 | ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

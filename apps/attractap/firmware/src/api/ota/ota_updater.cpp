@@ -4,6 +4,7 @@
 #include "ota_updater.hpp"
 #include "esp_app_format.h"
 #include "../../platform.hpp"
+#include <algorithm>
 #include <string>
 
 void OtaUpdater::begin(JsonObject firmwareMeta)
@@ -36,6 +37,10 @@ void OtaUpdater::begin(JsonObject firmwareMeta)
             // chunk data (onChunk) counts as progress, so reconnect cycles that
             // never deliver a byte still hit the abort backstop.
             this->logger.errorf("Resuming OTA update at %u/%u bytes", this->ota.bytesWritten, this->ota.totalSize);
+            // The last request was not answered before its timeout or before the connection was lost: a slow link may
+            // only manage smaller chunks. onChunk() grows them again when the link is fine.
+            this->ota.chunkBytes = std::max(this->ota.chunkBytes / CHUNK_STEP, MIN_CHUNK_BYTES);
+            this->ota.fastAnswers = 0;
             this->lastChunkRequestSendFailed = false;
             this->readyForNextFirmwareChunk = true;
             this->offerConnectionId = connection;
@@ -96,6 +101,11 @@ void OtaUpdater::begin(JsonObject firmwareMeta)
     this->consecutiveChunkFailures = 0;
     this->lastChunkRequestSendFailed = false;
 
+    this->ota.chunkBytes = MAX_CHUNK_BYTES;
+    this->ota.fastAnswers = 0;
+    this->ota.startedMs = millis();
+    this->ota.flashMs = 0;
+
     this->updateFirmwareProgress(0);
 
     // Arms the response timeout: it also covers a connection lost before the first request.
@@ -123,16 +133,16 @@ void OtaUpdater::tick()
         // consecutiveChunkFailures is NOT reset here: onChunk() already clears it
         // per fragment, and the resume-accepted path must keep counting so reconnect
         // cycles that never deliver a byte still hit the abort backstop.
-        this->requestNextFirmwareChunk();
+        this->requestFirmwareChunk(this->ota.bytesWritten);
         return;
     }
 
     if (this->lastFirmwareChunkRequestTimeMs != 0)
     {
         const bool retrySend = this->lastChunkRequestSendFailed && onOfferConnection;
-        const uint32_t waitMs = retrySend
-                                    ? this->FIRMWARE_CHUNK_SEND_RETRY_DELAY_MS
-                                    : this->FIRMWARE_CHUNK_REQUEST_RESPONSE_TIMEOUT_MS;
+        const uint32_t waitMs = retrySend           ? this->FIRMWARE_CHUNK_SEND_RETRY_DELAY_MS
+                                : onOfferConnection ? this->FIRMWARE_CHUNK_REQUEST_RESPONSE_TIMEOUT_MS
+                                                    : this->REOFFER_TIMEOUT_MS;
         if (millis() - this->lastFirmwareChunkRequestTimeMs > waitMs)
         {
             if (this->consecutiveChunkFailures >= MAX_CONSECUTIVE_CHUNK_FAILURES)
@@ -148,7 +158,7 @@ void OtaUpdater::tick()
                                     (unsigned)this->ota.bytesWritten,
                                     (unsigned)this->consecutiveChunkFailures,
                                     (unsigned)MAX_CONSECUTIVE_CHUNK_FAILURES);
-                this->requestNextFirmwareChunk();
+                this->requestFirmwareChunk(this->ota.bytesWritten);
             }
             else
             {
@@ -196,19 +206,20 @@ void OtaUpdater::updateFirmwareProgress(int percent)
     }
 }
 
-void OtaUpdater::requestNextFirmwareChunk()
+void OtaUpdater::requestFirmwareChunk(uint32_t offset)
 {
     this->readyForNextFirmwareChunk = false;
-    const uint32_t remaining = (this->ota.totalSize > this->ota.bytesWritten) ? (this->ota.totalSize - this->ota.bytesWritten) : 0;
+    const uint32_t remaining = (this->ota.totalSize > offset) ? (this->ota.totalSize - offset) : 0;
     if (remaining == 0)
     {
         return;
     }
-    const uint32_t CHUNK = 4096; // must match server maxChunk to avoid split across WS frames
-    uint32_t len = remaining < CHUNK ? remaining : CHUNK;
+    // The server may answer with less (older ones send at most 4096 bytes): the next request starts where the
+    // answer ended, whatever its length.
+    const uint32_t len = std::min(remaining, this->ota.chunkBytes);
     JsonDocument doc;
     JsonObject payload = doc.to<JsonObject>();
-    payload["offset"] = this->ota.bytesWritten;
+    payload["offset"] = offset;
     payload["length"] = len;
 
     this->lastFirmwareChunkRequestTimeMs = millis();
@@ -223,10 +234,12 @@ void OtaUpdater::requestNextFirmwareChunk()
 
 void OtaUpdater::onChunk(esp_websocket_event_data_t data)
 {
-    if (!this->ota.inProgress)
+    if (!this->ota.inProgress || this->firmwareUpdateFailedTimeMs != 0)
     {
-        return; // ignore unexpected binary frames
+        return; // unexpected, or requested before the update failed
     }
+
+    const uint32_t answerMs = millis() - this->lastFirmwareChunkRequestTimeMs;
 
     // Fragment arrival is real progress: re-arm the response watchdog so a
     // slowly trickling chunk is never interrupted mid-delivery, and clear the
@@ -252,10 +265,31 @@ void OtaUpdater::onChunk(esp_websocket_event_data_t data)
         }
     }
 
+    // Request the chunk after this one before the write, which takes a few hundred milliseconds for a full chunk.
+    // At most one request is in flight: this one's answer has arrived.
+    const uint32_t nextOffset = this->ota.bytesWritten + (uint32_t)fragmentLen;
+    this->ota.fastAnswers = answerMs < FAST_CHUNK_MS ? this->ota.fastAnswers + 1 : 0;
+    // Only at a multiple of the larger size, so that its chunks still match the erase blocks.
+    if (this->ota.chunkBytes < MAX_CHUNK_BYTES && this->ota.fastAnswers >= FAST_ANSWERS_TO_GROW &&
+        nextOffset % (this->ota.chunkBytes * CHUNK_STEP) == 0)
+    {
+        this->ota.chunkBytes *= CHUNK_STEP;
+        this->ota.fastAnswers = 0;
+    }
+    bool requestedAhead = false;
+    if (REQUEST_AHEAD && messageOffset == 0 && fragmentLen > 0 && fragmentLen == messageTotal &&
+        nextOffset < this->ota.totalSize && this->connectionId() == this->offerConnectionId)
+    {
+        this->requestFirmwareChunk(nextOffset);
+        requestedAhead = true;
+    }
+
     // Write this fragment to OTA
     if (fragmentLen > 0)
     {
+        const uint32_t writeStartedMs = millis();
         esp_err_t werr = esp_ota_write(this->ota.otaHandle, fragmentPtr, fragmentLen);
+        this->ota.flashMs += millis() - writeStartedMs;
         if (werr != ESP_OK)
         {
             this->abortFirmwareUpdate((std::string("esp_ota_write failed: ") + esp_err_to_name(werr)).c_str());
@@ -296,11 +330,12 @@ void OtaUpdater::onChunk(esp_websocket_event_data_t data)
 
     if (this->ota.bytesWritten < this->ota.totalSize)
     {
-        this->logger.debug("firmware update last chunk written, ready for next one");
-        this->readyForNextFirmwareChunk = true;
+        // A request that failed to send is retried by tick(), from bytesWritten: the same offset.
+        this->readyForNextFirmwareChunk = !requestedAhead;
         return;
     }
 
+    const uint32_t verifyStartedMs = millis();
     esp_err_t endErr = esp_ota_end(this->ota.otaHandle);
     if (endErr != ESP_OK)
     {
@@ -315,6 +350,9 @@ void OtaUpdater::onChunk(esp_websocket_event_data_t data)
     }
 
     this->updateFirmwareProgress(100);
+    this->logger.infof("OTA timing: %u bytes in %u ms, %u ms of it writing flash; verified in %u ms",
+                       (unsigned)this->ota.totalSize, (unsigned)(verifyStartedMs - this->ota.startedMs),
+                       (unsigned)this->ota.flashMs, (unsigned)(millis() - verifyStartedMs));
     this->logger.info("Firmware update complete, restarting...");
     delay(250);
     esp_restart();

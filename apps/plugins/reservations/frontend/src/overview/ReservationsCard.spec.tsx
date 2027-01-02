@@ -386,12 +386,6 @@ describe('ReservationsCard', () => {
     await waitFor(() => expect(screen.queryByText('You already have 1 booking')).not.toBeInTheDocument());
   });
 
-  it('offers the Reserve button when booking is allowed', async () => {
-    mockFetch({ 'GET /resources/3/availability': availability(), 'GET /resources/3/pending-decision': null });
-    renderWithProviders(<ReservationsCard resourceId={3} />);
-    expect(await screen.findByRole('button', { name: 'Reserve' })).toBeInTheDocument();
-  });
-
   it('shows the reason instead of the button when booking is not allowed', async () => {
     mockFetch({
       'GET /resources/3/availability': availability({ canBook: { allowed: false, reason: 'Managers only' } }),

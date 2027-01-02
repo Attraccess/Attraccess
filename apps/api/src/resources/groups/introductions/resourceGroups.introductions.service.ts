@@ -116,7 +116,9 @@ export class ResourceGroupsIntroductionsService {
 
     if (!existingIntroduction) {
       existingIntroduction = await this.createOne(groupId, userId, tutorUserId);
-    } else if (tutorUserId != null && existingIntroduction.tutorUserId !== tutorUserId) {
+    }
+    // Also after a create: a concurrent request may have created the introduction with another tutor.
+    if (tutorUserId != null && existingIntroduction.tutorUserId !== tutorUserId) {
       await this.store.setTutor(existingIntroduction.id, tutorUserId);
       // Keep the in-memory record in sync so subsequent history/logging sees the updated tutor.
       existingIntroduction = { ...existingIntroduction, tutorUserId };

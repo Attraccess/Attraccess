@@ -34,6 +34,7 @@ export function CatalogContent({
           <section key={group.domain} id={'node-catalog-domain-' + group.domain}>
             <CatalogDomainHeader
               domain={group.domain}
+              labelKey={group.labelKey}
               count={group.nodes.length}
               expanded={expanded}
               onToggle={() => setDomainExpanded(group.domain, !expanded)}

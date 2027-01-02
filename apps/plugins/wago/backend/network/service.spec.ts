@@ -13,8 +13,9 @@ import { WagoService } from '../controllers/service';
 
 jest.mock('../controllers/service', () => ({ WagoService: class {} }));
 jest.mock('../runtime/artifacts/service', () => ({ WagoRuntimeArtifactsService: class {} }));
-jest.mock('../commissioning/readiness/readiness', () => ({ WagoCommissioningReadiness: class {} }));
+jest.mock('../runtime/readiness/readiness', () => ({ WagoCommissioningReadiness: class {} }));
 jest.mock('../runtime/managed/transport/ssh', () => ({ managedSsh: jest.fn() }));
+jest.mock('../runtime/managed/root-login', () => ({ rootLoginAccepted: async () => true, runAsRoot: jest.fn() }));
 jest.mock('node:dns/promises', () => ({ lookup: jest.fn() }));
 
 const artifact = {
@@ -326,6 +327,18 @@ describe('SSH MQTT/address changes with disconnected previous destinations', () 
     );
   });
 
+  it('keeps the credentials when the broker does not answer in time before the change, and a retry uses them', async () => {
+    jest
+      .mocked(context.mqtt.publish)
+      .mockRejectedValueOnce(Object.assign(new Error('no answer'), { name: 'MqttAcknowledgementTimeoutError' }));
+    await expect(service.apply(1, { targetHost: newHost, mqttServerId: 2 }, principal)).rejects.toThrow('incomplete');
+    expect(await service.status(1)).toMatchObject({ targetHost: oldHost, mqttServerId: 1 });
+    expect(revoke).not.toHaveBeenCalled();
+    expect(await service.apply(1, null, principal, true)).toMatchObject({ operation: { phase: 'completed' } });
+    expect(provision).toHaveBeenCalledTimes(1);
+    expect(JSON.parse(payloads[payloads.length - 1].toString())).toMatchObject({ password: 'device-password-secret' });
+  });
+
   it('recovers an ambiguous acknowledgement after atomic address and broker commit', async () => {
     failure = 'ack';
     await expect(service.apply(1, { targetHost: newHost, mqttServerId: 2 }, principal)).rejects.toThrow('incomplete');
@@ -508,10 +521,24 @@ describe('SSH MQTT/address changes with disconnected previous destinations', () 
   });
 });
 
-it.each(['192.168.1.10;reboot', '127.0.0.1', '8.8.8.8', '10.0.0.999', '10.0.00.1', '-oProxyCommand=sh'])(
-  'rejects unsafe SSH target %s',
+it.each([
+  '192.168.1.10;reboot',
+  '127.0.0.1',
+  '8.8.8.8',
+  '169.254.1.1',
+  '172.15.0.1',
+  '172.32.0.1',
+  '10.0.0.999',
+  '10.0.00.1',
+  '-oProxyCommand=sh',
+])('rejects unsafe SSH target %s', (targetHost) => {
+  expect(() => networkChangeInput({ targetHost, mqttServerId: 1 })).toThrow();
+});
+
+it.each(['10.0.0.1', '172.16.0.1', '172.31.255.254', '192.168.1.10'])(
+  'accepts the private address %s',
   (targetHost) => {
-    expect(() => networkChangeInput({ targetHost, mqttServerId: 1 })).toThrow();
+    expect(networkChangeInput({ targetHost, mqttServerId: null })).toEqual({ targetHost, mqttServerId: null });
   },
 );
 it('removes the recovery records of a controller when the controller is deleted', async () => {

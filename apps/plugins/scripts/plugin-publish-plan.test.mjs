@@ -117,14 +117,6 @@ test('plans every plugin when a shared SDK lib changed', () => {
   assert.equal(result['plugin-b'].publish, true);
 });
 
-test('skips plugins with no change since the last published commit', () => {
-  const g = git('rev-parse', 'HEAD');
-  const head = commit('docs/readme.md', 'docs only');
-  const result = plan(head, { '@x/plugin-a': { version: '1', commit: g } });
-  assert.equal(result['plugin-a'].publish, false);
-  assert.match(result['plugin-a'].reason, /unchanged since/);
-});
-
 test('publishes when the package is missing or has no recorded commit', () => {
   const head = git('rev-parse', 'HEAD');
   const result = plan(head, { '@x/plugin-b': { version: '1.0.0', commit: null } });
@@ -368,12 +360,6 @@ const samplePlan = [
   { project: 'plugin-a', name: '@x/a', publish: true, version: '1.0.0', reason: 'never published' },
   { project: 'plugin-b', name: '@x/b', publish: false, reason: 'unchanged since abc' },
 ];
-
-test('summarizePlan describes a dry run without publishing', () => {
-  const text = summarizePlan({ plan: samplePlan, channel: 'next', problems: [], dryRun: true });
-  assert.match(text, /PUBLISH {2}@x\/a as 1\.0\.0/);
-  assert.match(text, /Dry run: 1 to publish, 1 skipped; nothing published\./);
-});
 
 test('summarizePlan lists the projects to publish and every problem', () => {
   const problems = [versionExistsMessage('@x/a', '1.0.0'), neverPublishedMessage('@x/c')];

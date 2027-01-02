@@ -10,15 +10,14 @@ import { ssoAuditSnapshot } from './audit/provider-audit';
 
 const ACTOR = { id: 1, authenticationMethod: 'session' as const };
 
-const RELEASE = { handling: null, affectedUsers: 0, administratorKept: false };
+const RELEASE = {
+  roles: { handling: null, affectedUsers: 0, administratorKept: false },
+  users: { handling: null, linked: 0, kept: 0, deleted: 0 },
+};
 const releaseRoles = async () => RELEASE;
 
 describe('SsoService', () => {
   const fixture = registerSsoServiceFixture();
-
-  it('should be defined', () => {
-    expect(fixture.service).toBeDefined();
-  });
 
   describe('license refusals of provider changes', () => {
     const verifyLicense = () =>
@@ -55,14 +54,6 @@ describe('SsoService', () => {
       const failure = new Error('database down');
       verifyLicense().mockRejectedValue(failure);
       await expect(change()).rejects.toBe(failure);
-    });
-  });
-
-  describe('getAllProviders', () => {
-    it('should return an array of SSO providers', async () => {
-      const result = await fixture.service.getAllProviders();
-      expect(result).toEqual([fixture.mockSSOProvider]);
-      expect(fixture.store.findAll).toHaveBeenCalled();
     });
   });
 
@@ -468,6 +459,31 @@ describe('SsoService', () => {
       await expect(callUpdate(undefined, {})).rejects.toThrow('SAML configuration not found');
     });
 
+    it.each([null, '', '  '])('stores a blank audience (%j) as none', async (audience) => {
+      const existing = storedSaml({ ...baseSamlConfig, audience: 'https://old.example' });
+      expect(await callUpdate(existing, { audience })).toEqual({ audience: null });
+      expect(await callCreateSAMLConfiguration({ ...baseSamlConfig, audience })).toMatchObject({ audience: null });
+    });
+
+    it('clears the Service Provider certificate, except while signing needs it', async () => {
+      const material = { spSigningCertificate: 'SPCERT', spSigningKeyEncrypted: 'enc:key' };
+      const unsigned = storedSaml({ ...baseSamlConfig, ...material, signRequest: false });
+      expect(await callUpdate(unsigned, { spSigningCertificate: null })).toEqual({ spSigningCertificate: null });
+
+      const signed = storedSaml({ ...baseSamlConfig, ...material, signRequest: true });
+      const logout = storedSaml({
+        ...baseSamlConfig,
+        ...material,
+        signRequest: false,
+        idpIssuer: 'https://idp.example.com',
+        logoutURL: 'https://idp.example.com/logout',
+      });
+      const onlyMarkers = '-----BEGIN CERTIFICATE-----\n-----END CERTIFICATE-----';
+      for (const existing of [signed, logout])
+        for (const spSigningCertificate of [null, onlyMarkers])
+          await expect(callUpdate(existing, { spSigningCertificate })).rejects.toBeInstanceOf(BadRequestException);
+    });
+
     it('rejects SAML logout updates that would leave the provider without an IdP issuer', async () => {
       const existing = storedSaml({
         ...baseSamlConfig,
@@ -638,7 +654,8 @@ describe('SsoService', () => {
           details: {
             before: ssoAuditSnapshot(fixture.mockSSOProviderWithOIDCConfig),
             after: 'null',
-            roles: JSON.stringify(RELEASE),
+            roles: JSON.stringify(RELEASE.roles),
+            users: JSON.stringify(RELEASE.users),
           },
         },
         PROVIDER_TRANSACTION,

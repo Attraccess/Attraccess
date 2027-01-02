@@ -222,13 +222,7 @@ describe('a device that is not listed', () => {
   it('offers the templates of MQTT devices, and nothing of HTTP', async () => {
     show();
     await press('My device is not listed');
-    for (const name of [
-      'Tasmota plug (MQTT)',
-      'Zigbee2MQTT plug',
-      'Zigbee2MQTT sensor',
-      'ESPHome over MQTT',
-      'Switch (MQTT)',
-    ]) {
+    for (const name of ['Tasmota plug (MQTT)', 'ESPHome over MQTT', 'Switch (MQTT)']) {
       expect(screen.getByRole('button', { name })).toBeInTheDocument();
     }
     expect(screen.queryByRole('button', { name: 'Switch (HTTP)' })).toBeNull();
@@ -285,22 +279,6 @@ describe('a device that is not listed', () => {
     await press('Start empty');
     expect(cy('device-server-select')).toBeNull();
     expect(cy('device-form')).toBeInTheDocument();
-  });
-
-  it('adds an empty device that was defined', async () => {
-    api.servers = [{ id: 1, name: 'Broker' }];
-    show();
-    await press('My device is not listed');
-    await press('Start empty');
-    fireEvent.change(cy('device-field-name').querySelector('input') ?? cy('device-field-name'), {
-      target: { value: 'Plug' },
-    });
-    await press('Create device');
-    await waitFor(() => expect(onAdded).toHaveBeenCalledWith('new-id'));
-    expect(api.create.mock.calls[0][0].body).toMatchObject({
-      name: 'Plug',
-      definition: { serverId: 1 },
-    });
   });
 
   it('goes back to the found devices without searching every server again, or is left from there', async () => {

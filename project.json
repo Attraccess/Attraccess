@@ -33,14 +33,32 @@
       "inputs": [
         "default",
         "^production",
+        "{workspaceRoot}/nx.json",
+        "{workspaceRoot}/{apps,libs,tools}/**/project.json",
+        "{workspaceRoot}/{apps,libs,tools}/**/tsconfig*.json",
         "{workspaceRoot}/apps/attractap/firmware/tools/check-version*.mjs",
         "{workspaceRoot}/tools/config-ui/entrypoint.sh",
         "{workspaceRoot}/package.json",
         "{workspaceRoot}/pnpm-lock.yaml",
+        "{workspaceRoot}/apps/frontend/src/**/*.{ts,tsx,json}",
+        "{workspaceRoot}/apps/plugins/*/frontend/src/**/*.{ts,tsx,json}",
+        "{workspaceRoot}/libs/plugins-frontend-ui/src/**/*.{ts,tsx,json}",
+        "{workspaceRoot}/apps/plugins/*/shared/**/{en,de}.json",
+        "{workspaceRoot}/apps/companion/src/translations/{en,de}.json",
+        "{workspaceRoot}/apps/companion/src/{release-keys.ts,update-signature.ts,update-signature.vectors.json}",
+        "{workspaceRoot}/apps/companion/tools/{sign-release.mjs,release-files.json,installer.nsh}",
+        "{workspaceRoot}/apps/companion/electron-builder.config.cjs",
+        "{workspaceRoot}/apps/companion/package.json",
+        "{workspaceRoot}/apps/api/copy-companion-into-assets.js",
+        "{workspaceRoot}/apps/api/src/**/*.{en,de}.json",
+        "{workspaceRoot}/apps/api/src/**/{en,de}.json",
         "{workspaceRoot}/apps/frontend/public/logo.png",
         "{workspaceRoot}/apps/frontend/public/resource-no-picture.png",
         "{workspaceRoot}/apps/attractap/firmware/src/display/images/resource_default_72.rgb565",
         "{workspaceRoot}/apps/attractap/firmware/src/display/images/resource_default_136.rgb565",
+        {
+          "runtime": "git ls-files -s examples/plugin-hello-world && git diff -- examples/plugin-hello-world"
+        },
         {
           "runtime": "node -p \"process.platform + '-' + process.arch + '-' + process.version\""
         }
@@ -106,6 +124,7 @@
       "inputs": [
         "{workspaceRoot}/scripts/checks/check-matter-compose.mjs",
         "{workspaceRoot}/scripts/checks/matter-sidecar-manifests.mjs",
+        "{workspaceRoot}/scripts/checks/slicer-sidecar-manifests.mjs",
         "{workspaceRoot}/coolify.docker-compose.yml",
         "{workspaceRoot}/docs/en/installation/docker-compose.md",
         "{workspaceRoot}/docs/de/installation/docker-compose.md"

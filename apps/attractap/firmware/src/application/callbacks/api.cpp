@@ -4,6 +4,9 @@
 #include "../application.hpp"
 #include "../../serial/serialCommandHandler.hpp"
 #include "../../platform.hpp"
+#ifdef HAS_LVGL_DISPLAY
+#include "../../display/shared/deviceFailureText.hpp"
+#endif
 #include <cstring>
 #include <string>
 #ifdef ESP_PLATFORM
@@ -231,6 +234,15 @@ void Application::setupActionCallbacks()
     }, new Payload{this, answer});
   });
 
+  this->api.setContactManagerAnswerCallback([this](uint32_t requestId, const std::string &error) {
+    struct Payload { Application *self; uint32_t requestId; std::string error; };
+    Display::asyncCall([](void *data) {
+      auto *payload = static_cast<Payload *>(data);
+      payload->self->handleContactAnswer(payload->requestId, payload->error);
+      delete payload;
+    }, new Payload{this, requestId, error});
+  });
+
   // Action results: the completion, billing or failure screen, or the error on the button.
   this->api.setActionResultCallback([this](const API::ActionResult &result) {
     struct Payload { Application *self; API::ActionResult result; };
@@ -248,6 +260,11 @@ void Application::setupActionCallbacks()
       if (result.success && (result.type == "CREATE_MAINTENANCE_REQUEST" || result.maintenanceRequestFiled > 0 ||
                              ownSessionEndedWithoutRequest))
         self->clearMaintenanceReasonDraft();
+      if (self->unlocked && self->pendingUiAction == result.type && self->api.isCurrentResourceAction(result.requestId) &&
+          self->handleEndFailure(result)) {
+        delete payload;
+        return;
+      }
       // While a usage form is open the server refuses its fields or pages as a START error
       // without a request id, also in stop flows: that is the form failing, not the action.
       if (self->unlocked && self->hasPendingFormRequest && !result.success && self->api.isCurrentResourceAction(result.requestId) &&
@@ -272,7 +289,10 @@ void Application::setupActionCallbacks()
         self->finishReaderAction(result.success);
         if (result.success && result.maintenanceRequestFiled > 0)
           self->actionCompletionMessage = FirmwareI18n::Message::MaintainersNotified;
-        self->actionCompletionIsWarning = result.success && result.maintenanceRequestFiled == 0;
+        const FirmwareI18n::Text despite = result.success ? DeviceFailureText::endedDespite(result.endedDespite) : FirmwareI18n::Text();
+        if (!despite.empty()) self->actionCompletionWarning = despite;
+        else if (result.success && result.maintenanceRequestFiled == 0)
+          self->actionCompletionWarning = FirmwareI18n::Message::ReportNotSentAfterStop;
         if (result.success) {
           self->completionSubject = resourceName;
           // The confirmation of a switch names where the session is booked now.
@@ -284,9 +304,14 @@ void Application::setupActionCallbacks()
           if (!result.billingTotal.empty()) {
             self->restartSessionTimeout();
             self->billingSummaryShown = true;
-            self->showStatus(StatusScreen::billing(FirmwareI18n::Text::literal(result.billingTotal) /* i18n-data: Server-supplied formatted billing total; preserve exact amount and currency. */,
-                                                   FirmwareI18n::Text::literal(resourceName) /* i18n-data: Server-supplied resource name; preserve exact contents. */),
-                             returnToList);
+            const auto showTotal = [self, returnToList, resourceName, total = result.billingTotal] {
+              self->showStatus(StatusScreen::billing(FirmwareI18n::Text::literal(total) /* i18n-data: Server-supplied formatted billing total; preserve exact amount and currency. */,
+                                                     FirmwareI18n::Text::literal(resourceName) /* i18n-data: Server-supplied resource name; preserve exact contents. */),
+                               returnToList);
+            };
+            // That the machine may still be on comes first; the total follows it.
+            if (despite.empty()) showTotal();
+            else self->showStatus(StatusScreen::warning(FirmwareI18n::Message::UsageEnded, despite), false, showTotal);
           }
         }
         else {

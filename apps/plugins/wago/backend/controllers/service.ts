@@ -22,7 +22,7 @@ import { manualRevocationConfirmed } from './removal';
 
 import { WagoController } from './entity';
 
-import { WagoEnrollment } from './enrollment.entity';
+import { isActiveEnrollment, WagoEnrollment } from './enrollment.entity';
 
 import { hash, safeEqual, isClaimAcknowledgement } from './model';
 
@@ -47,8 +47,6 @@ import { requireRuntimeSupport } from '../configuration/channel-enabled';
 import { runtimePolicyFields } from './runtime-policy-fields';
 
 import { WagoSubscriptions } from './subscriptions';
-
-export { WagoCredentialOperationUncertainError } from './model';
 
 @Injectable()
 export class WagoService extends WagoSubscriptions implements OnApplicationBootstrap, OnModuleDestroy {
@@ -185,7 +183,7 @@ export class WagoService extends WagoSubscriptions implements OnApplicationBoots
   }
 
   protected isActiveEnrollment(enrollment: WagoEnrollment): boolean {
-    return !enrollment.consumedAt && !enrollment.revokedAt && Date.parse(enrollment.expiresAt) > Date.now();
+    return isActiveEnrollment(enrollment);
   }
 
   protected activeEnrollments(): Promise<WagoEnrollment[]> {
@@ -348,9 +346,10 @@ export class WagoService extends WagoSubscriptions implements OnApplicationBoots
     await this.withConfigurationLock(controllerId, async () => {
       const revision = await this.revisions.findOne({ where: { controllerId, revision: report.revision } });
       if (!revision || revision.contentHash !== report.contentHash) return;
-      if (revision.state !== 'published') return;
+      // Still pending when the broker did not answer the publish in time, though the controller got it.
+      if (revision.state !== 'published' && revision.state !== 'pending') return;
       await this.revisions.update(
-        { id: revision.id, state: 'published' },
+        { id: revision.id, state: revision.state },
         {
           state: report.errors.length ? 'rejected' : 'applied',
           rejectionErrors: report.errors.length ? JSON.stringify(report.errors) : null,
@@ -369,47 +368,20 @@ export class WagoService extends WagoSubscriptions implements OnApplicationBoots
       credentialDelivered?: boolean;
     },
     acknowledgementToken: string,
-    manual?: { acknowledged: () => void; assertOwned: () => Promise<void> },
   ): Promise<void> {
     const topic = `${discoveryTopic(prepared.controller.hardwareId)}/claim/ack`;
     const subscription = await this.subscribeMqtt(prepared.mqttServerId, topic, async (message) => {
       if (!isClaimAcknowledgement(message.payload, acknowledgementToken)) return;
-      if (
-        manual &&
-        !(await manual.assertOwned().then(
-          () => true,
-          () => false,
-        ))
-      )
-        return;
       prepared.credentialDelivered = true;
       this.clearClaimAcknowledgement(prepared.enrollment.id);
       try {
-        await this.revokeEnrollment(prepared.enrollment, manual?.assertOwned);
+        await this.revokeEnrollment(prepared.enrollment);
       } catch (error) {
         this.context.logger.warn(
           `Could not revoke acknowledged WAGO enrollment ${prepared.enrollment.id}: ${String(error)}`,
         );
       }
-      if (
-        manual &&
-        (await manual.assertOwned().then(
-          () => true,
-          () => false,
-        ))
-      )
-        manual.acknowledged();
     });
-    if (
-      manual &&
-      !(await manual.assertOwned().then(
-        () => true,
-        () => false,
-      ))
-    ) {
-      subscription.unsubscribe();
-      return;
-    }
     this.claimAcknowledgementSubscriptions.set(prepared.enrollment.id, subscription);
   }
 }

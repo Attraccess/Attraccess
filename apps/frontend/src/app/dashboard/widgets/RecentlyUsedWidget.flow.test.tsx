@@ -57,6 +57,35 @@ afterEach(() => {
 });
 
 describe('RecentlyUsedWidget with the real start flow', () => {
+  it('says that the forms could not be loaded, refreshes the list and starts on the next press', async () => {
+    vi.mocked(sdk.resourceFormsGetRequirements).mockRejectedValueOnce(new TypeError('offline'));
+    renderWidget();
+    await userEvent.click(await screen.findByRole('button', { name: 'Start Lathe' }));
+
+    await waitFor(() =>
+      expect(toast.error).toHaveBeenCalledExactlyOnceWith({
+        title: 'Session not started',
+        description: 'The forms could not be loaded. Please try again.',
+      }),
+    );
+    expect(sdk.resourceUsageStartSession).not.toHaveBeenCalled();
+    // `onStartFailed` asks for the list again.
+    await waitFor(() => expect(sdk.getRecentlyUsedResources).toHaveBeenCalledTimes(2));
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Start Lathe' }));
+    await waitFor(() => expect(sdk.resourceUsageStartSession).toHaveBeenCalledOnce());
+  });
+
+  it('shows a spinner on the pressed Start while the forms load', async () => {
+    vi.mocked(sdk.resourceFormsGetRequirements).mockReturnValue(new Promise(() => undefined) as never);
+    renderWidget();
+    const start = await screen.findByRole('button', { name: 'Start Lathe' });
+    await userEvent.click(start);
+
+    await waitFor(() => expect(start.querySelector('[class*="spinner"]')).toBeInTheDocument());
+    expect(start).toHaveAttribute('data-pending', 'true');
+  });
+
   it('starts the machine on one press, then refreshes the list', async () => {
     renderWidget();
     await userEvent.click(await screen.findByRole('button', { name: 'Start Lathe' }));

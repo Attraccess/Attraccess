@@ -8,5 +8,10 @@
     "license": "Lizenz",
     "admin": "Admin-Benutzer anlegen",
     "verify": "Fertig"
+  },
+  "loadFailed": {
+    "title": "Der Einrichtungsstatus konnte nicht geladen werden",
+    "description": "Attraccess antwortet nicht. Prüfen Sie, ob der Server läuft und Ihre Netzwerkverbindung funktioniert.",
+    "retry": "Erneut versuchen"
   }
 }

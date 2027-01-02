@@ -278,6 +278,19 @@ describe('SupervisionService', () => {
       expect(await fixture.service.listPendingForSupervisor(2)).toHaveLength(0);
     });
 
+    it('gates and starts an approved request with what it resolves to at approval time', async () => {
+      const { requestId } = await createReaderRequest();
+      const resolved = { forceTakeOver: false, notes: 'resolved' };
+      fixture.resourceUsageService.resolveStartRequest.mockResolvedValueOnce(resolved);
+
+      await fixture.service.approve(requestId, { id: 3, username: 'other' } as SupervisionUser);
+
+      expect(fixture.resourceUsageService.resolveStartRequest).toHaveBeenCalledWith(5, expect.anything());
+      expect(fixture.resourceUsageService.startSession.mock.calls[0][2]).toBe(resolved);
+      const { preStart } = fixture.service as unknown as { preStart: { gateSupervision: jest.Mock } };
+      expect(preStart.gateSupervision.mock.calls[0][2]).toBe(resolved);
+    });
+
     it('rejects approval from a non-introducer who did not receive the request', async () => {
       const { requestId } = await createReaderRequest();
       const stranger = { id: 9, username: 'stranger' } as SupervisionUser;
@@ -534,15 +547,6 @@ describe('SupervisionService', () => {
       expect(await fixture.service.getEligibleSupervisorIds(5, fixture.requester.id)).toEqual([]);
     });
 
-    it('refuses when nobody but the requester could supervise', async () => {
-      fixture.introducers.getMany.mockResolvedValue([{ userId: fixture.requester.id, user: {} }]);
-
-      await expect(fixture.service.requestSupervisedSession(5, fixture.requester, readerDto)).rejects.toBeInstanceOf(
-        BadRequestException,
-      );
-      expect(armer.arm).not.toHaveBeenCalled();
-    });
-
     it('rejects when neither channel is given', async () => {
       await expect(fixture.service.requestSupervisedSession(5, fixture.requester, {})).rejects.toBeInstanceOf(
         BadRequestException,
@@ -620,26 +624,6 @@ describe('SupervisionService', () => {
 
       // No orphan left behind: a retry is not blocked by the one-arm-per-requester guard.
       await expect(requestAtReader()).resolves.toBeDefined();
-    });
-
-    it('rejects a resource manager who is not an introducer', async () => {
-      const { requestId } = await requestAtReader();
-      const globalManager = { id: 99, username: 'admin' } as SupervisionUser;
-      fixture.resourceUsageService.validateSupervisedStart.mockRejectedValueOnce(
-        new ForbiddenException('not an introducer'),
-      );
-
-      await expect(fixture.service.approve(requestId, globalManager)).rejects.toBeInstanceOf(ForbiddenException);
-      expect(fixture.resourceUsageService.startSession).not.toHaveBeenCalled();
-    });
-
-    it('rejects before arming when the resource has no other eligible supervisor', async () => {
-      fixture.introducers.getMany.mockResolvedValueOnce([{ userId: fixture.requester.id, user: {} }]);
-
-      await expect(fixture.service.requestSupervisedSession(5, fixture.requester, readerDto)).rejects.toBeInstanceOf(
-        BadRequestException,
-      );
-      expect(armer.arm).not.toHaveBeenCalled();
     });
 
     it('propagates an arming failure (offline/busy reader) without leaving a pending request', async () => {

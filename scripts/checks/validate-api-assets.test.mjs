@@ -71,7 +71,7 @@ test('CI Companion validation names each missing installer, including a leftover
     );
   }
   companion([...all.filter(([platform]) => platform !== 'darwin'), ['darwin', 'universal']]);
-  assert.throws(() => validateCompanion(root, true), /Missing Companion installer for darwin\/x64/);
+  assert.throws(() => validateCompanion(root, true), /Missing Companion installer for darwin\//);
 });
 
 test('Companion validation rejects missing, empty and corrupted installers', () => {

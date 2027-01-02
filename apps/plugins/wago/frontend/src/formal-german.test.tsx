@@ -21,7 +21,7 @@ function* strings(value: unknown, path: string): Generator<[string, string]> {
 
 it('finds the German translation files', () => {
   expect(germanFiles).toContain('de.json');
-  expect(germanFiles).toContain('commissioning.de.json');
+  expect(germanFiles).toContain('setup/setup.de.json');
 });
 
 it.each(germanFiles)('%s addresses the operator formally', (file) => {

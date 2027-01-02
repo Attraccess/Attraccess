@@ -37,7 +37,7 @@ Sie benötigen die Berechtigung **Ressourcen bearbeiten**.
 | **Metadaten**                   | Eigene Angaben als Name und Wert, zum Beispiel eine Kostenstelle. Der [CSV-Export](resources/csv-export.md) und Flows können sie verwenden |
 | **Nachschulung**                | Wann [Einweisungen ablaufen](resources/introductions.md#nachschulung)                                                                      |
 | **Beaufsichtigung**             | Ob Personen [unter Aufsicht](resources/introductions.md#beaufsichtigungsmodus) arbeiten dürfen oder müssen                                 |
-| **Reader-Anzeige**              | Was Plugins auf Attractap-Lesern anzeigen                                                                                                  |
+| **Attractap-Anzeige**           | Was Plugins auf Attractap-Lesern anzeigen                                                                                                  |
 | **Gruppen**                     | Die [Gruppen](resources/resource-groups.md) der Ressource                                                                                  |
 | **Formulare**                   | [Formulare](forms/overview.md), die Personen ausfüllen                                                                                     |
 | **Flows**                       | [Flows](flows/overview.md), zum Beispiel um den Strom zu schalten                                                                          |
@@ -75,7 +75,7 @@ Beide Einstellungen verhindern, dass eine Maschine endlos belegt bleibt.
 
 - **Maximale Sitzungsdauer** ist die längste erlaubte Dauer einer Sitzung, höchstens 720 Stunden (30 Tage). Leer bedeutet: keine Grenze.
 - **Dauerschätzung verlangen** fragt beim Start, wie lange die Person die Maschine braucht. Nach dieser Zeit endet die Sitzung. Sie lässt sich währenddessen [verlängern](resources/usage-tracking.md#automatisches-stoppen-und-sitzung-verlängern), aber nie über die maximale Sitzungsdauer hinaus.
-- **Standardschätzung für Reader, die nicht nachfragen können (Minuten)** gilt an Lesern ohne Display, wenn es keine maximale Sitzungsdauer gibt. Leer bedeutet 60 Minuten.
+- **Standardschätzung für Attractaps, die nicht nachfragen können (Minuten)** gilt an Lesern ohne Display, wenn es keine maximale Sitzungsdauer gibt. Leer bedeutet 60 Minuten.
 
 Änderungen gelten für Sitzungen, die danach beginnen.
 
@@ -85,6 +85,10 @@ Beide Einstellungen verhindern, dass eine Maschine endlos belegt bleibt.
 ### Beim Sitzungsende „Maschine in Ordnung?“ fragen
 
 Diese Frage ist bei jeder Maschine eingeschaltet. Siehe [„Ist die Maschine in Ordnung?“](resources/maintenance.md#ist-die-maschine-in-ordnung-beim-sitzungsende).
+
+### Wenn ein Gerät das Beenden einer Sitzung verhindert
+
+Wählen Sie, was geschieht, wenn sich eine Sitzung zum zweiten Mal nicht beenden lässt, weil ein Gerät nicht reagiert: eine Wartung starten, eine anfragen oder die Sitzung laufen lassen. Siehe [Wenn sich eine Sitzung nicht beenden lässt](resources/maintenance.md#wenn-sich-eine-sitzung-nicht-beenden-lässt).
 
 ## Tür-Optionen
 

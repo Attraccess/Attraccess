@@ -1,17 +1,9 @@
 import { Logger } from '@nestjs/common';
 import { FlowNodeRecord, ResourceFlowNodeType } from '@attraccess/application-models';
 import { PassthroughExecutor } from './passthrough.executor';
-import { NodeExecutionContext } from './node-executor.interface';
 
 describe('PassthroughExecutor', () => {
   let executor: PassthroughExecutor;
-
-  const ctx = {
-    transactionManager: undefined,
-    compileTemplate: jest.fn((tpl: string) => tpl),
-    getTemplateVariables: jest.fn(),
-    setTemplateVariables: jest.fn(),
-  } as unknown as NodeExecutionContext;
 
   const node = {
     id: 'n1',
@@ -40,30 +32,6 @@ describe('PassthroughExecutor', () => {
     expect(result).toEqual({ payload: input });
     expect(result.payload).toBe(input);
     expect(result.outputHandle).toBeUndefined();
-  });
-
-  it('passes through an empty object unchanged', async () => {
-    const input = {};
-
-    const result = await executor.execute(node, input);
-
-    expect(result.payload).toBe(input);
-  });
-
-  it('passes through an arbitrary array payload by reference', async () => {
-    const input = [1, 2, 3] as unknown as object;
-
-    const result = await executor.execute(node, input);
-
-    expect(result.payload).toBe(input);
-  });
-
-  it('does not touch the template helpers on the context', async () => {
-    await executor.execute(node, { any: 'thing' });
-
-    expect(ctx.compileTemplate).not.toHaveBeenCalled();
-    expect(ctx.getTemplateVariables).not.toHaveBeenCalled();
-    expect(ctx.setTemplateVariables).not.toHaveBeenCalled();
   });
 
   it('ignores the node argument', async () => {

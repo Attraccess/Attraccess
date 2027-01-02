@@ -45,6 +45,7 @@ const cases = [
     refused(503, {
       statusCode: 503,
       error: 'External effect failed',
+      code: 'DEVICE_ACTION_FAILED',
       message: 'Request failed with status code 500',
       failureKind: 'node-failure',
     }),

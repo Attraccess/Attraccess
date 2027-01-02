@@ -9,6 +9,7 @@ import { ReaderRouter } from './websockets/reader-router';
 import { ReaderScreenService } from './websockets/reader-screen.service';
 import { ReaderEventRelay } from './websockets/reader-event-relay';
 import { ReaderCredentialRecheck } from './websockets/reader-credential-recheck';
+import { ReaderLicenseDisconnect } from './websockets/reader-license-disconnect';
 import { ClusterPairingService } from './security/cluster-pairing.service';
 import { AttractapGateway } from './websockets/websocket.gateway';
 import { AttractapNfcCardsController } from './card.controller';
@@ -35,6 +36,7 @@ import { FocusDetector } from './reader-images/focus-detector';
 import { ResourceReaderImagesService } from './reader-images/resource-reader-images.service';
 import { DocumentationImagesService } from './websockets/handlers/documentation/documentation-images.service';
 import { AttractapIntroductionGrantHandler } from './websockets/handlers/introductions/introduction-grant.handler';
+import { AttractapMachineHelpHandler } from './websockets/handlers/session/machine-help.handler';
 import { AttractapIntroductionRequestHandler } from './websockets/handlers/introductions/introduction-request.handler';
 import { AttractapMassIntroductionStartHandler } from './websockets/handlers/introductions/mass-introduction-start.handler';
 import { AttractapIntroductionHandlers } from './websockets/handlers/introductions/introduction.handlers';
@@ -182,6 +184,7 @@ import { ResourceListVisibilityModule } from '../resources/visibility/resource-l
     ReaderScreenService,
     ReaderEventRelay,
     ReaderCredentialRecheck,
+    ReaderLicenseDisconnect,
     AttractapGateway,
     WebSocketEventService,
     AttractapFirmwareService,
@@ -198,6 +201,7 @@ import { ResourceListVisibilityModule } from '../resources/visibility/resource-l
     ReaderFormImages,
     AttractapSessionHandler,
     AttractapProjectSwitchHandler,
+    AttractapMachineHelpHandler,
     AttractapMaintenanceRequestHandler,
     AttractapMaintenanceHandler,
     AttractapDocumentationHandler,

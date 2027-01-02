@@ -65,7 +65,7 @@ void ReaderWorkflow::testLocalization()
     assert(lv_obj_is_visible(requireLabel(lv_screen_active(), "Reboot device?")));
     defaultLanguage("de");
     assert(lv_obj_is_visible(requireLabel(lv_screen_active(), "Gerät neu starten?")));
-    for (const char *caption : {"Gerät neu starten?", "Das Lesegerät wird jetzt neu gestartet."}) {
+    for (const char *caption : {"Gerät neu starten?", "Der Attractap wird jetzt neu gestartet."}) {
         lv_font_glyph_dsc_t glyph{};
         const auto *font = lv_obj_get_style_text_font(requireLabel(lv_screen_active(), caption), LV_PART_MAIN);
         assert(lv_font_get_glyph_dsc(font, &glyph, 0x00E4, 0) && !glyph.is_placeholder);

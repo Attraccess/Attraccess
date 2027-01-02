@@ -106,6 +106,11 @@ function inCheckedOutSubmodule(root) {
 
 function expectedChecks(nodes) {
   // The API is built by webpack (NxAppWebpackPlugin, compiler 'tsc'), which type-checks this config.
+  // No other target does, so this build must keep the check its sibling webpack configs turn off.
+  assert.doesNotMatch(
+    readFileSync(path.join(workspace, 'apps/api/webpack.config.js'), 'utf8'),
+    /typeCheckOptions: false/,
+  );
   const expected = { 'apps/api': [['-p', 'apps/api/tsconfig.app.json']] };
   for (const [name, { data }] of Object.entries(nodes)) {
     if (name === 'companion' || name === 'companion-ws-client') continue;

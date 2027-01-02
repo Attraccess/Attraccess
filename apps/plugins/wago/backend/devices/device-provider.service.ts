@@ -4,6 +4,7 @@ import type {
   DeviceDescription,
   DeviceObservation,
   DeviceObserver,
+  DevicePictureRequest,
   DeviceProvider,
   DeviceReading,
   DeviceProviderRegistration,
@@ -12,6 +13,7 @@ import type {
 } from '@attraccess/plugins-backend-sdk';
 import { Inject, Injectable, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
 import { PLUGIN_CONTEXT } from '../controllers/model';
+import { CC100_PICTURE, CC100_PRODUCT } from './cc100-picture';
 import { WagoService } from '../controllers/service';
 import { ControllerObservation, type ObservedController } from './controller-observation';
 import { WagoControllersDirectory, controllerIdOf } from './controllers-directory';
@@ -77,6 +79,10 @@ export class WagoDeviceProvider implements DeviceProvider, OnModuleInit, OnModul
 
   list(): Promise<DeviceDescription[]> {
     return this.directory.list();
+  }
+
+  async picture({ kind, key }: DevicePictureRequest): Promise<Uint8Array | null> {
+    return kind === 'product' && key === CC100_PRODUCT ? Buffer.from(CC100_PICTURE, 'base64') : null;
   }
 
   describe(deviceId: string): Promise<DeviceDescription | null> {

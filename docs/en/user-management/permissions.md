@@ -18,10 +18,10 @@ Someone with several roles may do everything that any of them allows. Changes ta
 ![Roles of a user, with a switch for each role](../../_media/app/en/users-assign-roles.webp)
 
 1. Open **Users** in the sidebar and select the person.
-2. Under **Roles & Permissions**, choose the roles.
+2. Click **Edit** next to **Roles** (on a narrow screen, the **Roles** tile) and switch the roles on or off. **What these roles allow** follows the switches before you save.
 3. Click **Save**.
 
-You need the permission **Manage User Roles**, and you can only give roles whose permissions you all have yourself. **Effective Permissions** below shows the result.
+You need the permission **Manage User Roles**, and you can only give or take away roles whose permissions you all have yourself. Your own roles are read-only: another administrator has to change them.
 
 ## Roles That Come with Attraccess
 
@@ -68,39 +68,39 @@ The key is the technical name. You need it for the API and find it in the audit 
 
 ### Resources
 
-| Permission                      | Allows                                                                                                                      | Key                            |
-| ------------------------------- | --------------------------------------------------------------------------------------------------------------------------- | ------------------------------ |
-| **Read Resources**              | See machines                                                                                                                | `resources.read`               |
-| **Create Resources**            | Add machines                                                                                                                | `resources.create`             |
-| **Update Resources**            | Edit machines and flows, add and use every [device](devices/overview.md#who-can-do-what)                                    | `resources.update`             |
-| **Delete Resources**            | Delete machines                                                                                                             | `resources.delete`             |
-| **Manage Resource Access**      | Manage [introductions](resources/introductions.md) for all machines                                                         | `resources.access.manage`      |
-| **Manage Resource Maintenance** | Plan maintenance and handle problem reports                                                                                 | `resources.maintenance.manage` |
-| **Export Resource Reports**     | Use the [CSV export](resources/csv-export.md). Together with **Read Billing** also transactions, including email addresses. | `resources.reports.export`     |
+| Permission                      | Allows                                                                                                                                                                                       | Key                            |
+| ------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------ |
+| **Read Resources**              | See machines                                                                                                                                                                                 | `resources.read`               |
+| **Create Resources**            | Add machines                                                                                                                                                                                 | `resources.create`             |
+| **Update Resources**            | Edit machines and flows, add and use [devices](devices/overview.md#who-can-do-what)                                                                                                          | `resources.update`             |
+| **Delete Resources**            | Delete machines, Companion PCs and iPads                                                                                                                                                     | `resources.delete`             |
+| **Manage Resource Access**      | Manage [introductions](resources/introductions.md) for all machines                                                                                                                          | `resources.access.manage`      |
+| **Manage Resource Maintenance** | Plan maintenance and handle problem reports                                                                                                                                                  | `resources.maintenance.manage` |
+| **Export Resource Reports**     | See the [statistics](resources/statistics.md) of all members and use the [CSV export](resources/csv-export.md). Together with **Read Billing** also transactions, including email addresses. | `resources.reports.export`     |
 
 ### Users
 
-| Permission                     | Allows                                                                                                                                                               | Key                       |
-| ------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------- |
-| **Read Users**                 | See the user list and the page of each user                                                                                                                          | `users.read`              |
-| **Create Users**               | Invite people                                                                                                                                                        | `users.create`            |
-| **Update Users**               | Edit and disable accounts. Password and email only for people with [no more permissions than you](user-management/overview.md#users-with-more-permissions-than-you). | `users.update`            |
-| **Delete Users**               | Delete accounts, with the same limit                                                                                                                                 | `users.delete`            |
-| **Manage User Roles**          | Give and take away roles                                                                                                                                             | `users.roles.manage`      |
-| **Manage API Tokens**          | Create and revoke your own API tokens                                                                                                                                | `users.api-tokens.manage` |
-| **Manage User RFID Cards**     | Manage the cards of everyone                                                                                                                                         | `users.rfid-cards.manage` |
-| **Recover Two-Factor Sign-In** | [Help people](user-management/two-factor-auth.md#administrator-recovery) who lost their authenticator app                                                            | `users.two-factor.reset`  |
+| Permission                     | Allows                                                                                                                                                                                  | Key                       |
+| ------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------- |
+| **Read Users**                 | See the user list and the page of each user                                                                                                                                             | `users.read`              |
+| **Create Users**               | Invite people                                                                                                                                                                           | `users.create`            |
+| **Update Users**               | Edit, disable and unlock accounts. Password, email and unlocking only for people with [no more permissions than you](user-management/overview.md#users-with-more-permissions-than-you). | `users.update`            |
+| **Delete Users**               | Delete accounts, with the same limit                                                                                                                                                    | `users.delete`            |
+| **Manage User Roles**          | Give and take away roles                                                                                                                                                                | `users.roles.manage`      |
+| **Manage API Tokens**          | Create and revoke your own API tokens                                                                                                                                                   | `users.api-tokens.manage` |
+| **Manage User RFID Cards**     | Manage the cards of everyone                                                                                                                                                            | `users.rfid-cards.manage` |
+| **Recover Two-Factor Sign-In** | [Help people](user-management/two-factor-auth.md#administrator-recovery) who lost their authenticator app                                                                               | `users.two-factor.reset`  |
 
 ### System and Billing
 
-| Permission                 | Allows                                                                     | Key                      |
-| -------------------------- | -------------------------------------------------------------------------- | ------------------------ |
-| **Manage System Settings** | Change the settings, including roles, email and the two-factor requirement | `system.settings.manage` |
-| **Manage SSO**             | Set up [single sign-on](user-management/sso-overview.md)                   | `system.sso.manage`      |
-| **Manage Plugins**         | Install and configure [plugins](plugins/overview.md)                       | `system.plugins.manage`  |
-| **Read audit log**         | Read the [audit log](settings/audit-log.md)                                | `system.audit.read`      |
-| **Read Billing**           | See prices, balances and transactions                                      | `billing.read`           |
-| **Manage Billing**         | Change prices, balances and billing settings                               | `billing.manage`         |
+| Permission                 | Allows                                                                                                                                         | Key                      |
+| -------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------ |
+| **Manage System Settings** | Change the settings, including roles, email and the two-factor requirement                                                                     | `system.settings.manage` |
+| **Manage SSO**             | Set up [single sign-on](user-management/sso-overview.md)                                                                                       | `system.sso.manage`      |
+| **Manage Plugins**         | Install and configure [plugins](plugins/overview.md)                                                                                           | `system.plugins.manage`  |
+| **Read audit log**         | Read the [audit log](settings/audit-log.md), with [photos of people](settings/audit-log.md#use-of-the-pin-on-pcs-and-ipads) if iPads take them | `system.audit.read`      |
+| **Read Billing**           | See prices, balances and transactions                                                                                                          | `billing.read`           |
+| **Manage Billing**         | Change prices, balances and billing settings                                                                                                   | `billing.manage`         |
 
 > [!NOTE]
 > Everyone with a permission outside "Resources" counts as an administrator for the [two-factor requirement](user-management/two-factor-auth.md#who-must-use-2fa), including permissions of plugins.
@@ -111,6 +111,7 @@ Some plugins bring their own permissions. They appear as a separate group when y
 
 | Plugin                                           | Permissions                                         | Given at first installation to                           |
 | ------------------------------------------------ | --------------------------------------------------- | -------------------------------------------------------- |
+| [3D Printers](plugins/printers/overview.md)      | **Manage 3D printers**                              | Resource Manager, System Administrator                   |
 | [Matter & Thread](plugins/matter/permissions.md) | See, set up, add and directly switch Matter devices | Resource Manager                                         |
 | [RabbitMQ](plugins/rabbitmq/overview.md)         | See the broker, manage the broker                   | System Administrator (both), Resource Manager (see only) |
 | [Status Wall](plugins/status-wall/overview.md)   | **Manage status walls**                             | Resource Manager                                         |
@@ -127,7 +128,7 @@ Roles that come from [single sign-on](user-management/sso-overview.md#permission
 
 Roles you give by hand stay, also for these people.
 
-When you [delete a sign-in service](user-management/sso-overview.md#delete-a-service), you choose whether the roles it gave are removed or stay as manual roles. Roles left over from services deleted earlier become manual roles when you upgrade.
+When you [delete a sign-in service](user-management/sso-overview.md#delete-a-service) or [disconnect a person](user-management/sso-overview.md#disconnect-a-person) from it, you choose whether the roles it gave are removed or stay as manual roles. Roles left over from services deleted earlier become manual roles when you upgrade.
 
 ## See Also
 

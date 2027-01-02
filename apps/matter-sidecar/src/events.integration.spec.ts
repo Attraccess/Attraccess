@@ -260,14 +260,6 @@ describe('event stream', () => {
     expect((await fetchLive(running.port)).status).toBe(200);
   });
 
-  it('answers ping with pong', async () => {
-    running = await startSidecar();
-    const client = await WsClient.connect(running.port);
-    client.send({ type: 'ping', wireVersion: 1 });
-    await client.until(() => client.messages.some((m) => m.type === 'pong'));
-    client.close();
-  });
-
   it('keeps unrelated sockets usable after a rejected upgrade', async () => {
     running = await startSidecar();
     await expect(WsClient.connect(running.port, validHeaders({ [HEADER_WIRE_VERSION]: '9' }))).rejects.toThrow(

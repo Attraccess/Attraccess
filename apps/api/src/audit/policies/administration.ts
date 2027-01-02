@@ -2,7 +2,9 @@ import { createHash } from 'crypto';
 import { EmailTemplateType, NETWORK_RESTRICTION_HEADER_NAME_PATTERN } from '@attraccess/application-models';
 import { valid, validRange } from 'semver';
 import type { AuthenticationMethod } from '@attraccess/application-models';
-import { isAuthenticationMethod } from './projection';
+import { DEVICE_PIN_SYSTEM_ACTIONS, type DevicePinAuditAction, devicePinRules } from './device-pin';
+import { licenseKeyFields, licenseModuleFields, managedLicenseKeyFields } from './license-fields';
+import { AUDIT_DOMAIN_NAME, isAuthenticationMethod } from './projection';
 import { PLUGIN_FAILURE_PHASES } from '../../plugin-system/runtime/boot-guard';
 
 /** URLs may carry credentials, query tokens or private paths: record the origin only. */
@@ -111,6 +113,7 @@ export const SETTING_KEYS = [
   'app.defaultLanguage',
   'app.licenseKeyConfigured',
   'app.licenseKeyChanged',
+  'app.disabledLicenseModules',
   'smtp.service',
   'smtp.host',
   'smtp.port',
@@ -131,6 +134,8 @@ export const SETTING_KEYS = [
   'audit.domains',
   'audit.plugin_domains_disabled',
   'audit.retention_days',
+  'audit.pin_photos_allowed',
+  'audit.pin_photos_notice',
   'resources.activityVisibility',
   'resources.listVisibility',
   'attractap.cardWriterMode',
@@ -215,21 +220,6 @@ export const pkg = {
   checkState: enumeration('up-to-date', 'available', 'blocked', 'failed'),
 };
 
-// Never the key itself: its fingerprint and kind only.
-const licenseKeyFields: Record<string, Check> = {
-  settingKey: enumeration('app.licenseKeys'),
-  licenseKeyId: (v: unknown) => typeof v === 'string' && /^[0-9a-f]{12}$/.test(v),
-  licenseKeyKind: enumeration('nonProfit', 'commercial'),
-};
-
-// A key the license server added or removed: the license's id and the key's fingerprint, never the key.
-const managedLicenseKeyFields: Record<string, Check> = {
-  ...licenseKeyFields,
-  settingKey: enumeration('app.managedLicenseKeys'),
-  licenseId: (v: unknown) => typeof v === 'string' && v.length > 0 && v.length <= 100,
-  origin: enumeration('license-server'),
-};
-
 export const rules: Record<string, { subject: string; fields: Record<string, Check> }> = {
   'settings.updated': { subject: 'setting', fields: settings },
   'settings.api_key.generated': {
@@ -240,6 +230,7 @@ export const rules: Record<string, { subject: string; fields: Record<string, Che
     subject: 'setting',
     fields: { settingKey: enumeration('metrics.apiKeyConfigured'), configured: flag },
   },
+  'settings.license_module.changed': { subject: 'setting', fields: licenseModuleFields },
   'settings.license_key.added': { subject: 'setting', fields: licenseKeyFields },
   'settings.license_key.removed': { subject: 'setting', fields: licenseKeyFields },
   'settings.managed_license_key.added': { subject: 'setting', fields: managedLicenseKeyFields },
@@ -316,11 +307,35 @@ rules['device.action_tested'] = {
     actionOutcome: enumeration('confirmed', 'sent', 'rejected', 'unconfirmed', 'refused', 'unreachable'),
   },
 };
+// After an interruption Attraccess did the action again that a flow had done last.
+rules['device.state_restored'] = {
+  subject: 'device',
+  fields: {
+    provider: text,
+    deviceId: text,
+    deviceName: text,
+    partKey: text,
+    actionName: text,
+    actionOutcome: enumeration('confirmed', 'sent', 'rejected', 'unconfirmed'),
+  },
+};
+rules['device.interruption_updated'] = {
+  subject: 'device',
+  fields: {
+    provider: text,
+    deviceId: text,
+    deviceName: text,
+    afterInterruption: enumeration('restore', 'off', 'none'),
+    previousAfterInterruption: enumeration('restore', 'off', 'none'),
+  },
+};
 rules['device.renamed'] = {
   subject: 'device',
   fields: { provider: text, deviceId: text, deviceName: text, previousName: text },
 };
-rules['device.deleted'] = { subject: 'device', fields: { provider: text, deviceId: text, deviceName: text } };
+for (const action of ['picture_uploaded', 'picture_removed', 'deleted'])
+  rules[`device.${action}`] = { subject: 'device', fields: { provider: text, deviceId: text, deviceName: text } };
+Object.assign(rules, devicePinRules({ text, positive }));
 for (const action of ['added', 'removed', 'tested'])
   rules[`plugin.registry_${action}`] = { subject: 'plugin-registry', fields: registry };
 for (const action of [
@@ -382,6 +397,7 @@ export type AdministrationAuditAction =
   | 'settings.updated'
   | 'settings.api_key.generated'
   | 'settings.api_key.deleted'
+  | 'settings.license_module.changed'
   | 'settings.license_key.added'
   | 'settings.license_key.removed'
   | 'settings.managed_license_key.added'
@@ -391,7 +407,8 @@ export type AdministrationAuditAction =
   | `mqtt_server.${'created' | 'updated' | 'deleted' | 'message_subscribe' | 'message_publish'}`
   | `mqtt_server.scada_${'updated' | 'secret_regenerated'}`
   | `custom_device.${'created' | 'updated' | 'deleted' | 'action_tested'}`
-  | `device.${'action_tested' | 'renamed' | 'deleted'}`
+  | `device.${'action_tested' | 'state_restored' | 'interruption_updated' | 'renamed' | 'deleted' | 'picture_uploaded' | 'picture_removed'}`
+  | DevicePinAuditAction
   | `plugin.registry_${'added' | 'removed' | 'tested'}`
   | `plugin.${
       | 'installed'
@@ -456,7 +473,8 @@ function administrationDetails(
 
 /**
  * What the host does without a user: installing a plugin update, restarting for it, reporting how it activated,
- * disabling a plugin that failed during startup and applying the license keys the license server sends.
+ * disabling a plugin that failed during startup, applying the license keys the license server sends and restoring a
+ * device after an interruption. And what somebody did with the PIN of a PC or iPad: nobody knows who.
  */
 const SYSTEM_ACTIONS: readonly string[] = [
   'settings.managed_license_key.added',
@@ -465,6 +483,8 @@ const SYSTEM_ACTIONS: readonly string[] = [
   'plugin.restart_requested',
   'plugin.activation_completed',
   'plugin.startup_failed',
+  ...DEVICE_PIN_SYSTEM_ACTIONS,
+  'device.state_restored',
 ];
 
 function validActor(input: AdministrationAuditInput): boolean {
@@ -535,6 +555,11 @@ const SAFE_SERVER_VALUES: Readonly<Record<string, (value: string) => boolean>> =
   'server.mcpOauthClients': (value) => /^[0-9A-Za-z._~,-]*…?$/.test(value),
 };
 
+/** Plugin domain names, or for a list too long for one value what was removed and what was added. */
+const PLUGIN_DOMAIN_LIST = new RegExp(
+  `^(?:(?:removed|added): )?(?:${AUDIT_DOMAIN_NAME}(?:,${AUDIT_DOMAIN_NAME})*)?(?:,?…)?$`,
+);
+
 function safeSettingValue(key: string, value: unknown): boolean {
   if (typeof value !== 'string') return false;
   if (key === 'app.defaultLanguage') return value === 'en' || value === 'de';
@@ -552,7 +577,10 @@ function safeSettingValue(key: string, value: unknown): boolean {
   if (key === 'smtp.from') return value === 'configured' || value === safeAuditSender(value);
   if (key === 'smtp.service') return ['SMTP', 'Outlook365'].includes(value);
   if (key === 'audit.domains') return /^[a-z]+(?:,[a-z]+)*$/.test(value);
-  if (/Configured$|Changed$|\.enabled$|\.secure$|\.exponentialBackoff$|^metrics\.toggles\./.test(key))
+  if (key === 'audit.plugin_domains_disabled') return PLUGIN_DOMAIN_LIST.test(value);
+  if (
+    /Configured$|Changed$|^audit\.pin_photos_|\.enabled$|\.secure$|\.exponentialBackoff$|^metrics\.toggles\./.test(key)
+  )
     return ['true', 'false', 'null'].includes(value);
   return /^\d+(?:\.\d+)?$/.test(value) && Number.isFinite(Number(value));
 }

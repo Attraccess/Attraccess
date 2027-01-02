@@ -74,3 +74,12 @@ it('clears the selected entry for maintenance managers and handles outcomes', ()
   expect(state.success).toHaveBeenCalledWith({ title: 'actions.markHealthySuccess' });
   expect(state.invalidate).toHaveBeenCalledWith({ queryKey: ['health'] });
 });
+it('names the plugin instead of the stored identifier of its entry', () => {
+  state.summary = {
+    isHealthy: false,
+    unhealthyEntries: [{ id: 3, identifier: 'plugin:printers:printer-offline', reason: 'Away', lastReportedAt: '' }],
+  };
+  render(<ResourceHealthWarning resourceId={7} />);
+  expect(screen.getByText('alert.identifier.plugin')).toBeInTheDocument();
+  expect(screen.queryByText('plugin:printers:printer-offline')).not.toBeInTheDocument();
+});

@@ -95,6 +95,17 @@ describe('control device node', () => {
     expect(fake.executed).toHaveLength(1);
   });
 
+  it.each([
+    ['device_faulted', 'The device reports a fault (for example a jammed lock). Clear it at the device first.'],
+    ['warp_core_breach', 'Unknown reason (warp_core_breach)'],
+  ])('says %s in words and keeps the code for the flow', async (reason, words) => {
+    fake.answer = async () => ({ outcome: 'refused', reason });
+    const { message, result } = await failureOf({ action: 'on' });
+    expect(message).toMatch(/^"Laser plug" /);
+    expect(message.endsWith(`: ${words}`)).toBe(true);
+    expect(result).toMatchObject({ reason });
+  });
+
   it('is done once an action that nobody can confirm was sent', async () => {
     fake.answer = async () => ({ outcome: 'sent' });
     await expect(control({ action: 'publish' })).resolves.toMatchObject({ outcome: 'sent' });
@@ -110,9 +121,10 @@ describe('control device node', () => {
 
   it('asks several parts side by side and counts the worst', async () => {
     const open: (() => void)[] = [];
+    const reasonText = { en: 'jammed', de: 'klemmt' };
     fake.answer = async ({ part }) => {
       await new Promise<void>((resolve) => open.push(resolve));
-      return part === 'main' ? { outcome: 'confirmed' } : { outcome: 'rejected', reason: 'jammed' };
+      return part === 'main' ? { outcome: 'confirmed' } : { outcome: 'rejected', reason: 'jammed', reasonText };
     };
     const failure = failureOf({ action: 'on', parts: ['main', 'input:0'] });
     await eventually(() => expect(open).toHaveLength(2));
@@ -122,9 +134,10 @@ describe('control device node', () => {
         part: null,
         outcome: 'rejected',
         reason: 'jammed',
+        reasonText,
         parts: [
           { part: 'main', outcome: 'confirmed' },
-          { part: 'input:0', outcome: 'rejected' },
+          { part: 'input:0', outcome: 'rejected', reasonText },
         ],
       },
     });

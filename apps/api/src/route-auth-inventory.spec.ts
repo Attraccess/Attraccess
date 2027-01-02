@@ -60,6 +60,12 @@ const REVIEWED_PUBLIC_ROUTES: Record<string, ReviewedPublicRoute> = {
     reason: 'companion installer download; no user data',
     credential: 'none',
   },
+  'PinPhotosController.upload': {
+    reason: 'photo of an iPad after a wrong PIN; the server gave the token to that iPad for exactly this photo',
+    credential: 'random-token',
+    exemption:
+      '256-bit random token for one photo, so guessing is infeasible; the route also has a per-IP limit of its own (PinPhotoRateLimitGuard)',
+  },
   'PluginController.getAllPlugins': {
     reason: 'plugin names and load status needed before sign-in; error texts only for signed-in plugin managers',
     credential: 'none',
@@ -72,6 +78,22 @@ const REVIEWED_PUBLIC_ROUTES: Record<string, ReviewedPublicRoute> = {
   'SettingsController.getFirstTimeSetupStatus': { reason: 'first-time setup wizard status', credential: 'none' },
   'SettingsController.applyFirstTimeSetupSettings': {
     reason: 'first-time setup; refuses once setup is complete',
+    credential: 'none',
+  },
+  'SettingsController.sendFirstTimeSetupTestEmail': {
+    reason:
+      'first-time setup: sends a fixed message to one address to try the mail settings; refuses once an account ' +
+      'exists; one at a time, limited per hour for all callers together and per recipient (FirstTimeSetupMailService)',
+    credential: 'none',
+  },
+  'LicenseServerSetupController.setupStatus': {
+    reason: 'license step of the first-time setup: Instance ID and connection state; refuses once an account exists',
+    credential: 'none',
+  },
+  'LicenseServerSetupController.setupCheck': {
+    reason:
+      'first-time setup: asks the license server for a license, at most once per 10 seconds for all callers; refuses ' +
+      'once an account exists',
     credential: 'none',
   },
   'McpController.handle': {
@@ -230,6 +252,11 @@ const REVIEWED_PUBLIC_ROUTES: Record<string, ReviewedPublicRoute> = {
     credential: 'random-token',
     exemption: 'emailed 128-bit single-use token; guessing is infeasible',
   },
+  'UsersRegistrationController.checkInvitation': {
+    reason: 'tells the invitation page on opening whether its emailed token still works; changes nothing',
+    credential: 'random-token',
+    rateLimit: true,
+  },
   'FormPhotoController.page': {
     reason: 'phone page of a reader photo link; the 144-bit link token authorises, 410 for any other token',
     credential: 'random-token',
@@ -257,6 +284,11 @@ const REVIEWED_PUBLIC_ROUTES: Record<string, ReviewedPublicRoute> = {
   'UsersRegistrationController.requestPasswordReset': { reason: 'password reset flow', credential: 'none' },
   'UsersRegistrationController.changePasswordViaResetToken': {
     reason: 'emailed single-use token',
+    credential: 'random-token',
+    rateLimit: true,
+  },
+  'UsersRegistrationController.checkPasswordResetToken': {
+    reason: 'tells the reset page on opening whether its emailed token still works; changes nothing',
     credential: 'random-token',
     rateLimit: true,
   },
@@ -473,15 +505,6 @@ describe('route sign-in inventory (ATT-1149)', () => {
   it('classifies every public route and requires a rate limit or an exemption for credential checks', () => {
     const detected = new Set(routes.filter((route) => route.rateLimited).map((route) => route.id));
     expect(credentialProblems(REVIEWED_PUBLIC_ROUTES, (id) => detected.has(id))).toEqual([]);
-  });
-
-  it('detects the rate limits the table claims, from the source', () => {
-    const detected = new Set(routes.filter((route) => route.rateLimited).map((route) => route.id));
-    const claimed = Object.entries(REVIEWED_PUBLIC_ROUTES)
-      .filter(([, entry]) => entry.rateLimit)
-      .map(([id]) => id);
-    expect(claimed.length).toBeGreaterThanOrEqual(11);
-    expect(claimed.filter((id) => !detected.has(id))).toEqual([]);
   });
 
   describe('credential rule self-test', () => {

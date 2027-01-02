@@ -1,5 +1,13 @@
 import { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
+import { createReadStream } from 'fs';
+import { mkdtemp, rm, writeFile } from 'fs/promises';
+import { get, type IncomingMessage, type Server } from 'http';
+import type { AddressInfo } from 'net';
+import { tmpdir } from 'os';
+import { join } from 'path';
+import { Readable } from 'stream';
+import type { NextFunction, Request, Response } from 'express';
 import request from 'supertest';
 import { CompanionDownloadController } from './companion.controller';
 import { CompanionService } from './companion.service';
@@ -68,5 +76,109 @@ describe('companion download (HTTP)', () => {
 
     expect(res.headers['content-type']).toMatch(/^text\/plain\b/);
     expect(res.text).toBe('Companion binary not found');
+  });
+
+  describe('a download that does not finish', () => {
+    let dir: string;
+    let file: string;
+    let server: Server;
+
+    beforeEach(async () => {
+      dir = await mkdtemp(join(tmpdir(), 'companion-download-'));
+      file = join(dir, 'binary');
+      await writeFile(file, Buffer.alloc(32 * 1024 * 1024));
+    });
+    afterEach(() => rm(dir, { recursive: true, force: true }));
+
+    const url = () => {
+      server = app.getHttpServer();
+      if (!server.listening) server.listen(0);
+      return `http://127.0.0.1:${(server.address() as AddressInfo).port}/companion/download/linux/x64`;
+    };
+
+    const serve = (stream: Readable) =>
+      jest.spyOn(service, 'getBinaryStream').mockReturnValue({ stream, size: 32 * 1024 * 1024, filename: 'binary' });
+
+    const closed = (stream: Readable) =>
+      new Promise<boolean>((resolve) => {
+        const timer = setTimeout(() => resolve(false), 2000);
+        stream.once('close', () => {
+          clearTimeout(timer);
+          resolve(true);
+        });
+      });
+
+    it('closes the file when the client goes away', async () => {
+      const stream = createReadStream(file);
+      serve(stream);
+      const released = closed(stream);
+
+      const req = get(url(), (res) => res.once('data', () => req.destroy()));
+      req.on('error', () => undefined);
+
+      expect(await released).toBe(true);
+    });
+
+    it('closes the file when the client went away before the download started', async () => {
+      // Holds the request back until its connection is gone, as a slow step before the route would.
+      await app.close();
+      const module = await Test.createTestingModule({
+        controllers: [CompanionDownloadController],
+        providers: [
+          CompanionService,
+          { provide: COMPANION_DEVICE_STORE, useValue: {} },
+          { provide: MetricsService, useValue: { companionDownloadsTotal: { inc: jest.fn() } } },
+        ],
+      }).compile();
+      app = module.createNestApplication({ logger: false });
+      let arrived: () => void;
+      const waiting = new Promise<void>((resolve) => (arrived = resolve));
+      app.use((_req: Request, res: Response, next: NextFunction) => {
+        res.once('close', () => next());
+        arrived();
+      });
+      await app.init();
+      service = module.get(CompanionService);
+      const stream = createReadStream(file);
+      serve(stream);
+      const released = closed(stream);
+
+      const req = get(url());
+      req.on('error', () => undefined);
+      await waiting;
+      req.destroy();
+
+      expect(await released).toBe(true);
+    });
+
+    it('ends the response when the file cannot be read to the end', async () => {
+      let sent = false;
+      serve(
+        new Readable({
+          read() {
+            if (sent) return;
+            sent = true;
+            this.push(Buffer.alloc(1024));
+            setTimeout(() => this.destroy(new Error('read failed')), 50);
+          },
+        }),
+      );
+
+      const outcome = await new Promise<string>((resolve) => {
+        const timer = setTimeout(() => resolve('still waiting'), 2000);
+        const done = (value: string) => {
+          clearTimeout(timer);
+          resolve(value);
+        };
+        get(url(), (res: IncomingMessage) => {
+          res.resume();
+          res.once('aborted', () => done('cut off'));
+          res.once('end', () => done('complete'));
+        }).on('error', () => done('cut off'));
+      });
+      server.closeAllConnections();
+
+      expect(outcome).toBe('cut off');
+    });
   });
 });

@@ -1,6 +1,7 @@
 import type { PluginContext } from '@attraccess/plugins-backend-sdk';
 import { Auth } from '@attraccess/plugins-backend-sdk';
-import { Body, Controller, Get, HttpException, HttpStatus, Inject, Injectable, Param, Put } from '@nestjs/common';
+import { Body, Controller, Get, Inject, Injectable, Param, Put } from '@nestjs/common';
+import { UpdateRabbitmqServerSettingsDto } from './dto';
 import { ParseMqttServerIdPipe } from '../management/mqtt-server-id.pipe';
 import { RabbitmqDetectionService } from '../detection/service';
 import { requireMqttServerConfig } from '../management/config';
@@ -17,11 +18,6 @@ export interface RabbitmqServerSettings {
   readonly managementPort: number | null;
   // What null stands for: 15672, or 15671 when the MQTT server uses TLS.
   readonly defaultManagementPort: number;
-}
-
-// Body of PUT /rabbitmq/settings/:mqttServerId.
-export interface UpdateRabbitmqServerSettingsDto {
-  readonly managementPort?: number | null;
 }
 
 @Injectable()
@@ -42,10 +38,7 @@ export class RabbitmqSettingsService {
 
   // Saves the management port and probes the broker again on the next detection.
   async update(mqttServerId: number, dto: UpdateRabbitmqServerSettingsDto): Promise<RabbitmqServerSettings> {
-    const port = dto?.managementPort ?? null;
-    if (port !== null && (!Number.isInteger(port) || port < 1 || port > 65535)) {
-      throw new HttpException('The management port must be a whole number from 1 to 65535.', HttpStatus.BAD_REQUEST);
-    }
+    const port = dto.managementPort ?? null;
     // Unknown servers answer 404 before anything is stored.
     await requireMqttServerConfig(this.context, mqttServerId);
     const { serverSettings } = tablesOf(this.context);

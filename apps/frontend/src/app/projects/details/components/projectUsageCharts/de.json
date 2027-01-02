@@ -3,6 +3,7 @@
     "title": "Nutzungstrends",
     "timeSeries": {
       "title": "Stunden vs. Ausgaben",
+      "titleWithoutSpend": "Stunden",
       "empty": "Nicht genug Historie für ein Diagramm"
     },
     "topResources": {

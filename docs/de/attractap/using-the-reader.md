@@ -89,6 +89,19 @@ Läuft noch eine Sitzung von Ihnen woanders, steht das unter Ihrem Namen, zum Be
 - **! NET** oder **x NET** oben rechts: Der Reader hat eine schlechte oder keine Verbindung. Warten Sie einen Moment; er verbindet sich von selbst wieder. Eine laufende Sitzung geht weiter.
 - **Status nicht verfügbar:** Der Reader konnte die Maschinen nicht laden und hat Sie abgemeldet. Legen Sie Ihre Karte noch einmal auf.
 
+### Die Sitzung lässt sich nicht beenden
+
+Tut das Gerät, das die Maschine ausschaltet, nicht das Verlangte, zeigt der Reader **Sitzung nicht beendet**. Ihre Sitzung läuft dann weiter und kostet weiter.
+
+![„Sitzung nicht beendet“ mit dem Grund und den Schaltflächen Erneut versuchen, Verantwortliche benachrichtigen, Zurück und Trotzdem beenden](../../_media/attractap/de/session-not-ended.webp)
+
+1. Tippen Sie auf **Erneut versuchen**. Je nach Maschine beendet der zweite Fehlversuch die Sitzung trotzdem. Die Maschine geht dann in Wartung, oder ihr Team wird gebeten, nach ihr zu sehen.
+2. Mit **Verantwortliche benachrichtigen** schicken Sie eine fertige Nachricht an alle, die die Maschine verwalten.
+3. Verwalten Sie die Maschine selbst? Dann beendet **Trotzdem beenden** die Sitzung ohne das Gerät.
+
+> [!WARNING]
+> Nach einem solchen Ende ist die Maschine möglicherweise noch an. Schalten Sie sie von Hand aus.
+
 ## Guthaben, Preise und Kosten
 
 Kostet die Nutzung bei Ihnen Geld, steht der Preis auf der Schaltfläche **Start**. Alles Weitere zeigen diese Seiten:
@@ -194,6 +207,10 @@ Zum Verschieben oder Stornieren tippen Sie wieder auf **Reservieren**, dann auf 
 > [!NOTE]
 > Wird eine Buchung von Ihnen geändert, storniert oder beendet, bekommen Sie eine Nachricht. Waren Sie das nicht selbst, benutzt vielleicht jemand Ihre Karte. Sagen Sie Ihrer Werkstatt Bescheid.
 
+## 3D-Drucker
+
+Mit dem Plugin [3D-Drucker](plugins/printers/overview.md) zeigt eine Maschine mit Drucker den Fortschritt und die Restzeit eines Drucks, solange keine Sitzung läuft. An einem Touch-Lesegerät halten Sie Ihre Karte vor und tippen auf **3D-Drucker**, um den Druck zu sehen, anzuhalten, fortzusetzen oder abzubrechen, das Filament zu wechseln, den Drucker zu bewegen und zu heizen oder eine Datei zu starten, die Sie in der Web-App hochgeladen haben. Siehe [Am Lesegerät](plugins/printers/overview.md#am-lesegerät).
+
 ## Gemeinsam genutzte Maschinen
 
 An manchen Maschinen können mehrere Personen gleichzeitig arbeiten. Die Liste zeigt dann, wer dort ist und wie viele Plätze belegt sind, zum Beispiel **Sie, Anna · 2/3**. Sie beenden immer nur **Ihre eigene** Sitzung; die anderen arbeiten weiter.
@@ -206,6 +223,8 @@ Manche Maschinen stellen vor dem Start oder am Ende Fragen.
 
 1. Tippen Sie auf jedes Feld, und antworten Sie. Felder mit **\*** sind Pflicht.
 2. Tippen Sie auf **Weiter** und nach der letzten Frage auf **Absenden**.
+
+Manche Zahlenfelder nehmen nur Zahlen aus einem bestimmten Bereich an. Liegt Ihre Zahl außerhalb, bleibt der Reader bei der Frage und zeigt, was erlaubt ist, zum Beispiel „Bitte eine Zahl von 1 bis 10 eingeben“. Tippen Sie auf das Feld, ändern Sie die Zahl, bestätigen Sie sie mit dem Häkchen, und tippen Sie erneut auf **Weiter** oder **Absenden**. Dezimalzahlen geben Sie am Reader mit Punkt ein, zum Beispiel 2.5. Reader mit einer Firmware vor 2.32.0 bitten nur um eine gültige Zahl.
 
 **Abbrechen** oben links schließt das Formular. Die Maschine startet dann nicht, oder Ihre Sitzung läuft weiter.
 

@@ -1,4 +1,4 @@
-import { LabeledSwitch, useTranslations } from '@attraccess/plugins-frontend-ui';
+import { useTranslations } from '@attraccess/plugins-frontend-ui';
 import { useModuleLicense } from '../../../../components/licenseRefusal/useModuleLicense';
 import { ScadaFeedForm } from './ScadaFeedForm';
 import { ScadaFeedStatusPanel } from './ScadaFeedStatusPanel';
@@ -19,10 +19,8 @@ export function ScadaFeedSection({ mqttServerId, embedded = false }: Readonly<Sc
   const { t } = useTranslations({ en, de });
   const { status } = useModuleLicense('scada');
 
-  // Nothing while the license loads: the settings requests of an unlicensed instance are refused. A license that
-  // failed to load counts as not licensed.
-  if (status === 'loading') return null;
-  const licensed = status === 'licensed';
+  // Nothing without the module, and nothing while the license loads: the settings requests would be refused.
+  if (status !== 'licensed') return null;
 
   return (
     <section
@@ -33,27 +31,12 @@ export function ScadaFeedSection({ mqttServerId, embedded = false }: Readonly<Sc
     >
       {!embedded && <h3 className="text-sm uppercase tracking-wide font-semibold text-default-700">{t('title')}</h3>}
       <p className="text-sm text-muted">{t('description')}</p>
-      {licensed && (
-        <p className="text-sm text-muted" data-cy="scada-feed-saved-separately">
-          {t('savedSeparately')}
-        </p>
-      )}
-      {licensed ? (
-        <>
-          {/* The form loads once: another server needs a form of its own. */}
-          <ScadaFeedForm key={mqttServerId} mqttServerId={mqttServerId} />
-          <ScadaFeedStatusPanel mqttServerId={mqttServerId} />
-        </>
-      ) : (
-        <>
-          <p className="text-sm text-muted" data-cy="scada-feed-not-licensed">
-            {t('notLicensed')}
-          </p>
-          <LabeledSwitch isSelected={false} isDisabled data-cy="scada-feed-enabled">
-            {t('enabled')}
-          </LabeledSwitch>
-        </>
-      )}
+      <p className="text-sm text-muted" data-cy="scada-feed-saved-separately">
+        {t('savedSeparately')}
+      </p>
+      {/* The form loads once: another server needs a form of its own. */}
+      <ScadaFeedForm key={mqttServerId} mqttServerId={mqttServerId} />
+      <ScadaFeedStatusPanel mqttServerId={mqttServerId} />
     </section>
   );
 }

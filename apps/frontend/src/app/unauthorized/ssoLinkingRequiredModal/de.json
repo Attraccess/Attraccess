@@ -14,7 +14,7 @@
   },
   "errors": {
     "passwordRequired": "Dieses Konto hat noch kein Passwort. Legen Sie über „Passwort vergessen?“ auf der Anmeldeseite eines fest und versuchen Sie es dann erneut.",
-    "alreadyLinked": "Dieses Konto ist bereits mit SSO verknüpft.",
+    "alreadyLinked": "Dieses Konto ist bereits mit SSO verknüpft. Bitten Sie eine Administratorin oder einen Administrator, die Verknüpfung zu trennen.",
     "subjectTaken": "Diese SSO-Identität ist bereits mit einem anderen Konto verknüpft.",
     "invalidPassword": "Ungültiges Passwort. Bitte erneut versuchen."
   }

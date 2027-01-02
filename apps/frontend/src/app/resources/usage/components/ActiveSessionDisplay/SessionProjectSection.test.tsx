@@ -19,6 +19,10 @@ const state = vi.hoisted(() => ({
   selectProps: {} as { value?: number | null; label?: string; ariaLabel?: string; disabledKeys?: unknown },
 }));
 
+vi.mock('../../../../../components/licenseRefusal/useModuleLicense', () => ({
+  useModuleLicense: () => ({ status: 'licensed', refusal: null }),
+}));
+
 vi.mock('../../../../../hooks/useNetworkRestriction', () => ({
   useNetworkRestriction: () => ({ isRestricted: (action: string) => state.restricted.has(action) }),
 }));
@@ -433,14 +437,5 @@ describe('switching the project of the running session', () => {
     await user.click(screen.getByRole('button', { name: 'projects.retry' }));
 
     expect(state.refetch).toHaveBeenCalledTimes(1);
-  });
-
-  it('tells in the dialog that the projects are missing, not only offering "No project"', async () => {
-    state.listState = 'error';
-    const user = userEvent.setup();
-    mount(current);
-    await user.click(screen.getByRole('button', { name: 'change' }));
-
-    expect(screen.getByRole('dialog')).toHaveTextContent('projects.loadError');
   });
 });

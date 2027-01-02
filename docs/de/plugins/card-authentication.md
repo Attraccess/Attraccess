@@ -181,7 +181,7 @@ Plugin-Gespräche zählen zum selben serverweiten Limit wie Reader-Gespräche. I
 | `CANCELLED`                  | Die API fährt herunter oder entlädt Ihr Plugin.                                                                         |
 | `INVALID_UID`                | Die UID besteht nicht aus 4 bis 32 Hex-Zeichen.                                                                         |
 | `CARD_NOT_FOUND`             | Für diese UID ist keine Karte registriert.                                                                              |
-| `CARD_NOT_ACTIVE`            | Die Karte ist registriert, aber nicht die aktive Karte des Benutzers.                                                   |
+| `CARD_NOT_ACTIVE`            | Die Karte ist registriert, aber nicht nutzbar: nicht die aktive Karte, oder der Benutzer ist deaktiviert oder gelöscht. |
 | `CARD_NOT_SUPPORTED`         | Der Kartentyp wird nicht unterstützt, oder es ist eine UID-only-Karte, solange UID-only-Karten nicht erlaubt sind.      |
 | `CARD_AUTHENTICATION_FAILED` | Die Karte hat den gespeicherten Schlüssel nicht nachgewiesen: kopierte UID, fremde Karte oder manipulierte Antwort.     |
 

@@ -1,5 +1,6 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { Button, Input, Label, TextField } from '@heroui/react';
+import { UseAuditControllerListKeyFn } from '@attraccess/react-query-client';
 import { FilterIcon, RefreshCwIcon, SearchIcon } from 'lucide-react';
 import { StatusAlert, useTranslations } from '@attraccess/plugins-frontend-ui';
 import { LocaleDateField } from '../../../../../components/localeDateField';
@@ -32,6 +33,7 @@ export function AuditLogFilters({ filterState, isRefreshing, forceOpen }: AuditL
     setFilterError,
     activeFilterCount,
     clearFilters,
+    cursors,
     setCursors,
     filtersOpen,
     setFiltersOpen,
@@ -154,7 +156,11 @@ export function AuditLogFilters({ filterState, isRefreshing, forceOpen }: AuditL
             isPending={isRefreshing}
             onPress={() => {
               setCursors([undefined]);
-              void client.invalidateQueries({ queryKey: ['audit-log'] });
+              void client.invalidateQueries({
+                queryKey: UseAuditControllerListKeyFn(),
+                // Going back to the first page asks for it anyway; the page that is left needs no request.
+                refetchType: cursors.length > 1 ? 'none' : 'active',
+              });
             }}
           >
             <RefreshCwIcon size={16} />

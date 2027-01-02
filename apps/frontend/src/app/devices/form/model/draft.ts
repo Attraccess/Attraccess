@@ -51,6 +51,8 @@ export interface DraftState<Source> extends DraftKeyed {
 }
 
 export interface DraftArgument extends DraftKeyed {
+  /** The key the placeholders of the request use, once somebody changed the key; see withArgument.ts. */
+  placedKey?: string;
   type: CustomDeviceArgument['type'];
   required: boolean;
   multiline: boolean;
@@ -66,9 +68,21 @@ export interface DraftArgument extends DraftKeyed {
   booleanDefault: boolean | null;
 }
 
+/** A lasting state an action sets. It points at items of the draft by their `uid`; see setStates.ts. */
+export interface DraftSetState extends DraftItem {
+  /** Null for a state the device does not report; `ownKey` then names it. */
+  stateUid: string | null;
+  ownKey: string;
+  /** The input whose value it becomes. Without one it is `choiceUid`, a choice of the state, or the fixed `value`. */
+  inputUid: string | null;
+  choiceUid: string | null;
+  value: boolean | number | string | null;
+}
+
 /** An action, which sends what `Request` says: an HTTP request or an MQTT message. */
 export interface DraftAction<Request> extends DraftKeyed {
   arguments: DraftArgument[];
+  sets: DraftSetState[];
   request: Request;
   waitForAnswer: boolean;
   timeoutSeconds: number | null;

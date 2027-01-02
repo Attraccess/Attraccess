@@ -51,6 +51,13 @@ export function applyIncomingMessage(queryClient: QueryClient, message: Message,
   }
 }
 
+/** Adds messages that arrived while `list` was loading, and that the server's answer therefore lacks. */
+export function withNewerMessages(list: ListMessagesResponseDto, shown: Message[]): ListMessagesResponseDto {
+  const newestId = Math.max(0, ...list.data.map(({ id }) => id));
+  const missed = shown.filter(({ id }) => id > newestId);
+  return missed.length ? { ...list, total: list.total + missed.length, data: [...missed, ...list.data] } : list;
+}
+
 export function markConversationReadInCache(queryClient: QueryClient, conversationId: number, total: number) {
   queryClient.setQueryData<ConversationListItemDto[]>(UseMessagingListConversationsKeyFn(), (current) =>
     current?.map((conversation) =>

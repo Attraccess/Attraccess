@@ -12,6 +12,7 @@ export type CronJobName =
   | 'flow_daily_cleanup'
   | 'flow_minute_tick'
   | 'session_auto_end'
+  | 'session_auto_end_retry'
   | 'maintenance_start_watch';
 
 @Injectable()

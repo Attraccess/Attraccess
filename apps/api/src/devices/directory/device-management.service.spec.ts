@@ -5,11 +5,16 @@ import {
   ForbiddenException,
   NotFoundException,
 } from '@nestjs/common';
+import { postgresErrorClassifier } from '../../database/postgres/postgres-errors';
+import { registerPersistenceErrorClassifier } from '../../database/persistence-errors';
+import { INVALID_DATABASE_INPUT_MESSAGE } from '../../exceptions/persistence-error.filter';
 import { CustomDeviceRig, FakeHttpDevice } from '../custom/testing/custom-device-rig.test-fixture';
 import { DeviceWatchService } from '../device-watch.service';
 import { DeviceControlService } from '../flow/device-control.service';
 import { DeviceReadService } from '../flow/device-read.service';
 import { DeviceProviderRegistry, DeviceProviderUnavailableError } from '../provider-registry.service';
+import { testPictures } from '../pictures/device-picture.test-fixture';
+import { InMemoryDesiredStateStore } from '../testing/desired-state-store.test-fixture';
 import { FakeDeviceProvider, plugDescription } from '../testing/fake-device-provider.test-fixture';
 import { DeviceLookupService } from './device-lookup.service';
 import { auditedArguments, DeviceManagementService } from './device-management.service';
@@ -27,6 +32,8 @@ describe('the device management service', () => {
   let service: DeviceManagementService;
   let removed: string[];
   let renamed: [string, string][];
+  let pictures: ReturnType<typeof testPictures>;
+  let desired: InMemoryDesiredStateStore;
 
   beforeEach(() => {
     const registry = new DeviceProviderRegistry();
@@ -64,19 +71,62 @@ describe('the device management service', () => {
     };
     registry.register('fake', provider).setReady(true);
     audit = { record: jest.fn().mockResolvedValue(undefined) };
+    pictures = testPictures(registry);
+    desired = new InMemoryDesiredStateStore();
     service = new DeviceManagementService(
       registry,
       new DeviceLookupService(registry),
-      new DeviceControlService(registry),
+      new DeviceControlService(registry, {} as never),
       new DeviceReadService(registry, watch),
       new DeviceViewService(watch),
       {} as never,
       {} as never,
+      pictures.service,
       audit as never,
+      desired,
     );
   });
 
   afterEach(() => watch.onModuleDestroy());
+
+  describe('what flows set last', () => {
+    beforeEach(() => desired.saveMode(device, 'off'));
+
+    it('goes with the device, and its setting too', async () => {
+      await service.remove(device, actor, none);
+      expect(await desired.interruption(device)).toEqual({ mode: 'restore', lastRestore: null });
+    });
+
+    it('does not make a deletion fail that worked', async () => {
+      jest.spyOn(desired, 'forget').mockRejectedValue(new Error('no database'));
+      await expect(service.remove(device, actor, none)).resolves.toBeUndefined();
+    });
+  });
+
+  describe('the uploaded picture', () => {
+    const upload = () => pictures.store.saveUpload({ ...device, filename: 'own.webp' });
+
+    it('goes with the device', async () => {
+      await upload();
+      await service.remove(device, actor, none);
+      expect(await pictures.store.uploads([device])).toEqual([]);
+    });
+
+    it('stays when the device cannot be deleted', async () => {
+      await upload();
+      (provider as unknown as { remove: unknown }).remove = async () => {
+        throw new Error('the sidecar broke');
+      };
+      await expect(service.remove(device, actor, none)).rejects.toBeInstanceOf(BadGatewayException);
+      expect(await pictures.store.uploads([device])).toHaveLength(1);
+    });
+
+    it('does not make a deletion fail that worked', async () => {
+      jest.spyOn(pictures.store, 'removeUpload').mockRejectedValue(new Error('no database'));
+      await expect(service.remove(device, actor, none)).resolves.toBeUndefined();
+      expect(removed).toEqual([device.deviceId]);
+    });
+  });
 
   it('runs an action as a test and writes it to the audit log', async () => {
     const result = await service.runAction(
@@ -94,6 +144,15 @@ describe('the device management service', () => {
         details: expect.objectContaining({ actionName: 'Dim', arguments: '{"level":40}', actionOutcome: 'confirmed' }),
       }),
     );
+  });
+
+  it('hands on why an action did not work in both languages, when the device has a sentence', async () => {
+    const run = () => service.runAction(device, { part: 'main', action: 'dim', arguments: { level: 40 } }, actor, none);
+    const reasonText = { en: 'The lid is open.', de: 'Der Deckel ist offen.' };
+    provider.answer = async () => ({ outcome: 'rejected', reason: reasonText.en, reasonText });
+    await expect(run()).resolves.toMatchObject({ outcome: 'rejected', reason: reasonText.en, reasonText });
+    provider.answer = async () => ({ outcome: 'rejected', reason: 'busy' });
+    await expect(run()).resolves.toMatchObject({ reason: 'busy', reasonText: null });
   });
 
   it('refuses an argument that does not fit with a 400, and neither sends nor audits it', async () => {
@@ -301,6 +360,17 @@ describe('the device management service', () => {
       await expect(service.rename(device, 'x', actor, none)).rejects.toBeInstanceOf(answered);
       expect(audit.record).not.toHaveBeenCalled();
     });
+
+    it.each([
+      ['22021', 400, INVALID_DATABASE_INPUT_MESSAGE],
+      ['25006', 502, 'The device could not be changed.'],
+    ])('never tells what the database said (%s)', async (code, status, message) => {
+      registerPersistenceErrorClassifier(postgresErrorClassifier);
+      (provider as unknown as { rename: unknown }).rename = async () => {
+        throw Object.assign(new Error('what the database said'), { code });
+      };
+      await expect(service.rename(device, 'x', actor, none)).rejects.toMatchObject({ status, message });
+    });
   });
 });
 
@@ -319,12 +389,14 @@ describe('the device management service with HTTP and MQTT devices', () => {
     service = new DeviceManagementService(
       rig.registry,
       new DeviceLookupService(rig.registry),
-      new DeviceControlService(rig.registry),
+      new DeviceControlService(rig.registry, {} as never),
       new DeviceReadService(rig.registry, watch),
       new DeviceViewService(watch),
       rig.httpDevices,
       rig.mqttDevices,
+      rig.pictures.service,
       audit as never,
+      new InMemoryDesiredStateStore(),
     );
   });
 
@@ -352,8 +424,10 @@ describe('the device management service with HTTP and MQTT devices', () => {
 
   it('deletes an HTTP device through its service, with one entry in the audit log', async () => {
     const deviceId = await httpDevice();
+    await rig.pictures.store.saveUpload({ provider: 'http', deviceId, filename: 'own.webp' });
     await service.remove({ provider: 'http', deviceId }, actor, none);
     expect(await rig.httpDevices.record(deviceId)).toBeNull();
+    expect(await rig.pictures.store.uploads([{ provider: 'http', deviceId }])).toEqual([]);
     expect(rig.recorded.map(({ action }) => action)).toEqual(['custom_device.created', 'custom_device.deleted']);
     expect(rig.recorded[1]).toMatchObject({ actor });
     expect(audit.record).not.toHaveBeenCalled();

@@ -69,12 +69,14 @@ export function OIDCConfigForm({ form }: OIDCConfigFormProps) {
               <KeycloakDiscoveryDialog onDiscovery={onAutoDiscovery}>
                 {(onOpenKeycloakDiscovery) => (
                   <Dropdown>
-                    <DropdownTrigger className={buttonVariants({ variant: 'ghost' })}>
+                    <DropdownTrigger
+                      className={`${buttonVariants({ variant: 'ghost' })} inline-flex items-center gap-2`}
+                    >
                       <MoreVertical className="w-4 h-4" />
                       {t('autoDiscovery.label')}
                     </DropdownTrigger>
                     <DropdownPopover>
-                      <DropdownMenu aria-label="OIDC auto discovery options">
+                      <DropdownMenu aria-label={t('autoDiscovery.label')}>
                         <DropdownItem
                           key="authentik"
                           id="authentik"

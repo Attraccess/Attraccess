@@ -28,10 +28,6 @@ describe('usePluginState', () => {
     usePluginState.setState({ plugins: [] });
   });
 
-  it('starts with an empty plugin list', () => {
-    expect(usePluginState.getState().plugins).toEqual([]);
-  });
-
   it('appends plugins via addPlugin without dropping existing ones', () => {
     const first = createManifest('first');
     const second = createManifest('second');
