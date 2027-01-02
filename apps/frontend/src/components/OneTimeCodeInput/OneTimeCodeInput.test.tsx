@@ -22,6 +22,26 @@ describe('OneTimeCodeInput', () => {
     expect(onChange).toHaveBeenCalledWith('123456');
   });
 
+  // There is no layout here, so this pins the classes. Bitwarden skips a field that is smaller than 10x10 px, clipped,
+  // transparent or not displayed, and the boxes and the label have to stay out of sight.
+  it('conceals the field without making it unfillable for password managers', () => {
+    const { rerender } = render(<OneTimeCodeInput label="Code" value="" onChange={vi.fn()} isConcealed />);
+    const input = document.querySelector('input') as HTMLInputElement;
+    const box = input.closest('[aria-hidden="true"]') as HTMLElement;
+    expect(box).toHaveClass('absolute', 'size-[16px]', 'overflow-hidden');
+    expect(input.closest('[data-input-otp-container]')).toHaveClass('h-full');
+    for (let node: HTMLElement | null = input; node && node !== box.parentElement; node = node.parentElement)
+      expect(node.className).not.toMatch(/(^|\s)(hidden|sr-only|invisible|opacity-\S+)(\s|$)/);
+    expect(groups()[0]).toHaveClass('invisible');
+    expect(screen.getByText('Code')).toHaveClass('hidden');
+
+    rerender(<OneTimeCodeInput label="Code" value="1" onChange={vi.fn()} />);
+    expect(screen.getByRole('textbox', { name: 'Code' })).toBe(input);
+    expect(box).not.toHaveClass('absolute');
+    expect(groups()[0]).not.toHaveClass('invisible');
+    expect(screen.getByText('Code')).not.toHaveClass('hidden');
+  });
+
   it('splits the slots into groups with a separator and cleans typed and pasted text', () => {
     const onChange = vi.fn();
     render(
