@@ -31,19 +31,19 @@ Die alte Software arbeitet weiter, während die neue Version übertragen wird. D
 
 Startet die neue Version nicht und meldet sich nicht, **stellt die Steuerung selbst die alte Version wieder her**. Das geschieht auch dann, wenn Attraccess sie nicht erreicht, und auch nach einem Stromausfall während des Wechsels.
 
-Ein fehlgeschlagenes Update zeigt, was schiefgelaufen ist und ob die alte Version wieder läuft. Attraccess sagt das nur, wenn die Steuerung es bestätigt hat. War die Steuerung nach Beginn des Wechsels nicht erreichbar, sagt die Karte, dass das Ergebnis nicht bestätigt ist, und aktualisiert dies, sobald die Steuerung wieder da ist. Wählen Sie dann:
+Ein fehlgeschlagenes Update zeigt, was schiefgelaufen ist und ob die alte Version wieder läuft. Attraccess sagt das nur, wenn die Steuerung es bestätigt hat. War die Steuerung nach Beginn des Wechsels nicht erreichbar, sagt die Karte, dass das Ergebnis nicht bestätigt ist, und aktualisiert dies, sobald die Steuerung wieder da ist. Ließ sich die alte Version nicht wiederherstellen, versucht die Steuerung es bei ihrem nächsten Start erneut. Wählen Sie dann:
 
 - **Erneut versuchen** wiederholt das Update. Attraccess wiederholt ein fehlgeschlagenes Update auf dieselbe Version nicht von selbst; eine neuere Version des Servers wird automatisch versucht.
 - **Erneut einrichten** installiert die Steuerung neu (etwa vier Minuten). Name, Konfiguration und Flows bleiben erhalten.
 - **Details für den Support** zeigt die technischen Einzelheiten.
 
-Eine Steuerung, die nicht erreicht wird, bevor etwas geändert wurde, gilt nicht als fehlgeschlagen. Sie wird aktualisiert, sobald sie wieder da ist.
+Lässt sich ein automatisches Update nicht vorbereiten, weil die Steuerung nicht über SSH erreichbar ist, läuft die alte Software weiter. Attraccess versucht es mit wachsenden Pausen erneut. Nach etwa einer Stunde zeigt die Karte **Aktualisierung fehlgeschlagen** mit **Erneut versuchen**.
 
 ## Verbindung ändern
 
 **Verbindung ändern** öffnet einen Dialog mit der **IP-Adresse** und dem **MQTT-Server** und einer Schaltfläche **Speichern**.
 
-- **Neuer MQTT-Server:** Die Steuerung startet ihre Software neu und ist einige Minuten nicht verfügbar. Die Ausgänge folgen ihren Einstellungen bei Verbindungsverlust. Kann sie sich am neuen Server nicht anmelden, kehrt sie von selbst zum alten Server zurück, und die Karte sagt, warum. Nichts bleibt halb geändert.
+- **Neuer MQTT-Server:** Die Steuerung startet ihre Software neu und ist einige Minuten nicht verfügbar. Die Ausgänge folgen ihren Einstellungen bei Verbindungsverlust. Kann sie sich am neuen Server nicht anmelden, kehrt sie von selbst zum alten Server zurück, und die Karte sagt, warum. Gelingt auch das nicht, versucht die Steuerung es bei ihrem nächsten Start erneut.
 - **Neue IP-Adresse:** Attraccess übernimmt sie nur, wenn die Steuerung dort denselben SSH-Hostschlüssel hat. Ohne weitere Änderung startet die Software nicht neu. Der Dialog ändert, wohin sich Attraccess verbindet; er konfiguriert nicht das Netzwerk der Steuerung.
 - **Derselbe MQTT-Server und dieselbe Adresse:** Attraccess gibt der Steuerung ein neues MQTT-Passwort; dabei startet die Software neu.
 
@@ -53,7 +53,7 @@ Updates, Verbindungsänderungen, Einrichtung und Entfernen laufen nie gleichzeit
 
 ## SSH-Zugang und Root-Passwort
 
-Die Einrichtung gibt Attraccess je Steuerung einen SSH-Schlüssel mit Root-Zugriff, setzt ein zufälliges Root-Passwort und schaltet die SSH-Anmeldung mit Passwort ab. Schlüssel und Passwort werden verschlüsselt gespeichert. Was das bedeutet, beschreibt das [Bedrohungsmodell](plugins/wago/threat-model.md#_7-ssh-zugang).
+Die Einrichtung gibt Attraccess je Steuerung einen SSH-Schlüssel mit Root-Zugriff, setzt ein zufälliges Root-Passwort und schaltet die SSH-Anmeldung mit Passwort für alle Konten ab. Sie ersetzt alle SSH-Schlüssel von root; danach öffnet nur der Schlüssel von Attraccess root über SSH. SSH-Schlüssel anderer Konten auf der Steuerung bleiben unverändert. Schlüssel und Passwort werden verschlüsselt gespeichert. Was das bedeutet, beschreibt das [Bedrohungsmodell](plugins/wago/threat-model.md#_7-ssh-zugang).
 
 **Root-Passwort anzeigen** fragt nach, hält die Anzeige im [Audit-Protokoll](plugins/wago/audit-integration.md) fest und zeigt das Passwort. Dafür ist `resources.update` (Ressourcen bearbeiten) nötig. SSH nimmt das Passwort nicht an; es dient dem lokalen Zugriff auf die Steuerung.
 
@@ -127,7 +127,7 @@ Jeder Kanal hat außerdem das Ereignis **Störung gemeldet**. `device.data` enth
 > Nur betriebliche Steuerung. Nicht sicherheitsbewertet, kein Not-Halt, kein Personenschutz. Siehe [Sicherheitsgrenze](plugins/wago/safety-boundary.md).
 
 - Eine Aktion gilt als erledigt, wenn die Steuerung sie bestätigt hat. Attraccess wartet bis zu 30 Sekunden und sendet einen Befehl nie zweimal; nur [nach einer Unterbrechung](devices/overview.md#nach-einer-unterbrechung) stellt es wieder her, was Flows zuletzt eingestellt haben. Die Bestätigung sagt, dass die Steuerung den Befehl ausgeführt hat, nicht, dass das angeschlossene Gerät angelaufen ist oder steht.
-- Ein Flow folgt dem **Kanal**, nicht einer Konfigurationsrevision. Nach dem Umbenennen eines Kanals, nach Änderungen an anderen Kanälen oder nach einer neuen Revision funktioniert er weiter. Er folgt auch einer geänderten physischen Zuordnung; prüfen Sie das bei den Auswirkungen.
+- Ein Flow folgt dem **Kanal**, nicht einer Konfigurationsrevision. Nach dem Umbenennen eines Kanals, nach Änderungen an anderen Kanälen oder nach einer neuen Revision funktioniert er weiter. Er folgt auch einer geänderten physischen Zuordnung; prüfen Sie das, bevor Sie die Konfiguration anwenden.
 - Die Aktion schlägt fehl, bevor etwas gesendet wird, wenn der Kanal entfernt oder deaktiviert wurde, kein Ausgang mehr ist oder das gewählte Verhalten nicht mehr hat. **Auf Controller anwenden** nennt die betroffenen Flows, bevor etwas geändert wird.
 - Schalten mehrere Flows denselben Ausgang, gilt der letzte Befehl. Attraccess erlaubt das und zeigt einen Hinweis.
 

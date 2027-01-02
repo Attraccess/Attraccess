@@ -13,7 +13,7 @@ Six scenarios for operating the WAGO CC100 integration. They link the existing p
 
 **When:** the Attraccess server was restored from a backup, moved or reinstalled, and controllers should keep working.
 
-**Before you start:** the restore needs the **[main secret](settings/security.md#main-secret) of the original**, so restore the storage directory together with the database. The plugin encrypts its stored SSH keys, root passwords and pending connection changes with a key derived from that value. With a different main secret they cannot be read.
+**Before you start:** the restore needs the **[main secret](settings/security.md#main-secret) of the original**, so restore the storage directory together with the database. The plugin encrypts its stored SSH keys and root passwords with a key derived from that value. With a different main secret they cannot be read.
 
 1. Restore the Attraccess database and files, and start the server. The files include the original main secret (`secrets/`).
 2. Keep the MQTT server entry in Attraccess unchanged. Controllers reconnect to the same broker with their saved logins.
@@ -31,7 +31,7 @@ Existing procedure: [runtime recovery](plugins/wago/cc100-runtime.md#recovery).
 1. MQTT password: open **Change connection** on the controller and save with the same server and address. The controller gets a new password and restarts its software. Do this first: the leaked login can command that controller and replace its configuration ([threat model](plugins/wago/threat-model.md#_2-mqtt-authorization)). For a controller that needs **Set up again**, do that instead.
 2. Check for old logins named in a notice and delete them on the MQTT server.
 3. Enrollment secret: it expires after 15 minutes. **Stop setup** revokes it at once.
-4. SSH key: whoever has it has root access to that controller. Choose **Set up again**, which removes the key from the controller and installs a new one.
+4. SSH key: whoever has it has root access to that controller. Choose **Set up again**, which installs a new key and removes every other SSH key of root. Keys of other accounts on the controller stay: check those yourself.
 5. Rotate the broker administrator credentials yourself. Attraccess cannot do that.
 6. Review the [audit trail](plugins/wago/audit-integration.md).
 
@@ -67,7 +67,7 @@ Existing procedure: [broker loss](plugins/wago/cc100-runtime.md#broker-loss).
 Attraccess [updates controllers by itself](plugins/wago/cc100-runtime.md#software-updates). If the new version does not start and report in, the controller goes back to the old version on its own.
 
 1. Watch the software state in the **Controller** card. At most two updates run at once.
-2. After a failed update, check the reason and whether the old version is confirmed to be running. Then choose **Try again** or **Set up again**.
+2. After a failed update, check the reason and whether the old version is confirmed to be running. If the controller could not go back to the old version, it tries again at its next start: switch it off and on. Then choose **Try again** or **Set up again**.
 3. A controller that needs **Set up again** is not updated until you do that.
 4. To return to an earlier configuration, choose **Restore** in the history and **Apply to controller**. Never edit `state.json`.
 5. Mixed versions: an older runtime keeps working with a newer server, and the other way round; dropped-message counts appear only for runtimes that report `bounded-messages-v1`.

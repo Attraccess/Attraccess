@@ -30,7 +30,8 @@ Then, under an operation lock, it:
 4. establishes persistent access limited to the required digital registers and rechecks output ownership and
    runtime-account permissions;
 5. delivers the runtime with a restricted enrollment, registers the controller and waits for its live values;
-6. installs Attraccess's SSH key for this controller, sets a random root password and turns SSH login with a password off.
+6. installs Attraccess's SSH key for this controller as the only key of root, sets a random root password and turns SSH
+   login with a password off for all accounts.
 
 Every step can be repeated. **Try again** and continuing after a restart of Attraccess run the same attempt from the
 start, which brings the controller to the known state first. The entered password is never stored: a temporary key of

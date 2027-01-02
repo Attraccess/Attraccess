@@ -123,7 +123,7 @@ After you choose **Erase and set up**, Attraccess:
 4. stops and permanently disables CODESYS and prepares Docker and the narrow access to the onboard I/O,
 5. transfers the Attraccess runtime, checks the controller's clock and starts the runtime with a one-time MQTT login,
 6. registers the controller and waits for its live values,
-7. replaces the temporary key with Attraccess's own SSH key for this controller, sets a random root password, which Attraccess stores encrypted, and turns SSH login with a password off.
+7. replaces all SSH keys of root, including the temporary one, with Attraccess's own key for this controller, sets a random root password, which Attraccess stores encrypted, and turns SSH login with a password off for all accounts. SSH keys of other accounts are not touched.
 
 The MQTT login is created only after the software has been transferred. A registered controller whose setup did not finish keeps its device, name and configuration when it is set up again. If Attraccess still has access from an earlier setup, for example after a **Force delete**, the setup uses it to log in.
 

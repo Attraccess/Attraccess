@@ -226,16 +226,22 @@ trust.
   fingerprint (`backend/ssh/host-identity.ts` `WAGO_PLACEHOLDER_HOST_KEYS`) and never keeps one pinned: the setup
   creates new keys on the controller and pins one of them (`backend/ssh/host-key-replacement.ts`) before it transfers
   the runtime, the enrollment credentials or its SSH key.
-- The setup ends by installing one root key per controller, setting a random root password, and turning SSH login
-  with a password off. The private key and the password are stored encrypted with the plugin secrets. Revealing the
-  password needs `resources.update`, asks for confirmation and is recorded in the audit log.
+- The setup ends by installing one root key per controller, setting a random root password, and turning SSH login with
+  a password off for all accounts. It replaces root's authorized keys (`backend/scripts/harden.sh`), so afterwards
+  only Attraccess's key opens root over SSH. SSH keys of other accounts on the controller are not touched. The private
+  key and the password are stored encrypted with the plugin secrets. Revealing the password needs `resources.update`,
+  asks for confirmation and is recorded in the audit log.
 - SSH is run with a minimal environment; a key is written to a private (`0600`) temporary file for the connection.
 - Update and connection scripts on the controller keep their working files, including the runtime environment with
   the MQTT login, in the root-only directory `/var/lib/attraccess-wago-switch`.
 - An entered password is used for one setup only and is never stored, logged or audited. A temporary key of
   Attraccess, encrypted through the plugin secrets, stands in for it and is removed at the end.
-- Raw `ssh` and `ssh-keyscan` output is never shown, logged or returned; a failure is reported as a fixed reason code,
-  the step and the exit code (see [error messages](plugins/wago/cc100-commissioning.md#error-messages)).
+- Raw output of `ssh-keyscan`, of the setup and of a connection change is never shown, logged or returned; a failed
+  setup is reported as a fixed reason code, the step and the exit code (see
+  [error messages](plugins/wago/cc100-commissioning.md#error-messages)).
+- When the preparation of a software update fails, Attraccess stores the last lines of the controller's output (at most
+  1000 characters) and shows them under **Details for support** to people with `resources.update`. The scripts of this
+  step get no secrets. The output is not written to the server log or the audit log.
 - The controller's model and firmware are checked after login and before anything changes; an unknown model or
   unsupported firmware is refused.
 

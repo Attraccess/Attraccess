@@ -9,7 +9,7 @@ An applied configuration does not prove that the physical inputs and outputs wor
 
 ## On the resource page
 
-People with **Manage Resources** see the controllers that a resource's flows use in the tile [Devices](devices/overview.md#devices-on-the-resource-page) of its [detail page](resources/resource-details.md). **Needs attention** shows a controller that is not reachable and its setup problems, such as a rejected configuration, a fault, or a flow whose channel is missing, with a link to the controller or the flow. A controller that is not enrolled or is being updated is shown as unknown, not as not reachable.
+People with **Manage Resources** see the controllers that a resource's flows use in the tile [Devices](devices/overview.md#devices-on-the-resource-page) of its [detail page](resources/resource-details.md). **Needs attention** shows a controller that is not reachable and its setup problems, such as a rejected configuration, a fault, or a flow whose channel is missing, with a link to the controller or the flow. A controller that has not reported since Attraccess started, or has no confirmed configuration yet, is shown as unknown. While an update restarts its software, a controller is shown as not reachable, like any controller that is not heard.
 
 ## Dropped messages
 

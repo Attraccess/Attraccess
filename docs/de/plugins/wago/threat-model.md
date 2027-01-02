@@ -235,7 +235,9 @@ Versehen, aber keinen gezielten Betrüger. Richten Sie Steuerungen in einem Netz
   (`backend/ssh/host-key-replacement.ts`), bevor sie Laufzeit, Registrierungs-Zugangsdaten oder ihren SSH-Schlüssel
   überträgt.
 - Die Einrichtung endet damit, dass sie einen Root-Schlüssel je Steuerung installiert, ein zufälliges Root-Passwort
-  setzt und die SSH-Anmeldung mit Passwort abschaltet. Der private Schlüssel und das Passwort werden mit den
+  setzt und die SSH-Anmeldung mit Passwort für alle Konten abschaltet. Sie ersetzt die autorisierten Schlüssel von
+  root (`backend/scripts/harden.sh`); danach öffnet nur der Schlüssel von Attraccess root über SSH. SSH-Schlüssel
+  anderer Konten auf der Steuerung bleiben unverändert. Der private Schlüssel und das Passwort werden mit den
   Plugin-Secrets verschlüsselt gespeichert. Das Anzeigen des Passworts erfordert `resources.update`, fragt nach einer
   Bestätigung und wird im Audit-Protokoll vermerkt.
 - SSH läuft mit einer minimalen Umgebung; ein Schlüssel wird für die Verbindung in eine private (`0600`) temporäre
@@ -244,9 +246,12 @@ Versehen, aber keinen gezielten Betrüger. Richten Sie Steuerungen in einem Netz
   Laufzeit-Umgebung mit dem MQTT-Login, im nur für root lesbaren Verzeichnis `/var/lib/attraccess-wago-switch`.
 - Ein eingegebenes Passwort wird für genau eine Einrichtung verwendet und nie gespeichert, protokolliert oder auditiert.
   Ein temporärer, über die Plugin-Secrets verschlüsselter Schlüssel von Attraccess ersetzt es und wird am Ende entfernt.
-- Rohe Ausgaben von `ssh` und `ssh-keyscan` werden nie angezeigt, protokolliert oder zurückgegeben; ein Fehler wird als
-  fester Fehlercode, Schritt und Exit-Code gemeldet (siehe
+- Rohe Ausgaben von `ssh-keyscan`, der Einrichtung und einer Verbindungsänderung werden nie angezeigt, protokolliert
+  oder zurückgegeben; eine fehlgeschlagene Einrichtung wird als fester Fehlercode, Schritt und Exit-Code gemeldet (siehe
   [Fehlermeldungen](plugins/wago/cc100-commissioning.md#fehlermeldungen)).
+- Schlägt die Vorbereitung eines Software-Updates fehl, speichert Attraccess die letzten Zeilen der Ausgabe der
+  Steuerung (höchstens 1000 Zeichen) und zeigt sie unter **Details für den Support** Personen mit `resources.update`.
+  Die Skripte dieses Schritts erhalten keine Geheimnisse. Die Ausgabe steht weder im Server-Log noch im Audit-Protokoll.
 - Modell und Firmware der Steuerung werden nach der Anmeldung und vor jeder Änderung geprüft; ein unbekanntes Modell oder
   eine nicht unterstützte Firmware wird abgelehnt.
 

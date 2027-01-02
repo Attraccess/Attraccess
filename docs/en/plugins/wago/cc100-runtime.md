@@ -31,19 +31,19 @@ The old software keeps working while the new version is transferred. Then the co
 
 If the new version does not start and report in, **the controller itself restores the old version**. It does this even when Attraccess cannot reach it, and also after a power cut during the switch.
 
-A failed update shows what went wrong and whether the old version is running again. Attraccess says that it is running only when the controller confirmed it. If the controller could not be reached after the switch began, the card says that the result is not confirmed and updates this when the controller is back. Then choose one of:
+A failed update shows what went wrong and whether the old version is running again. Attraccess says that it is running only when the controller confirmed it. If the controller could not be reached after the switch began, the card says that the result is not confirmed and updates this when the controller is back. If the old version could not be restored, the controller tries again at its next start. Then choose one of:
 
 - **Try again** repeats the update. Attraccess does not repeat a failed update for the same version by itself; a newer server version is tried automatically.
 - **Set up again** installs the controller from scratch (about four minutes). It keeps the name, configuration and flows.
 - **Details for support** shows the technical details.
 
-A controller that cannot be reached before anything was changed is not marked as failed. It is updated when it is back.
+If an automatic update cannot be prepared because the controller cannot be reached over SSH, the old software keeps running. Attraccess tries again with growing pauses. After about an hour, the card shows **Update failed** with **Try again**.
 
 ## Change the connection
 
 **Change connection** opens one dialog with the **IP address** and the **MQTT server**, and one **Save** button.
 
-- **A new MQTT server:** the controller restarts its software and is unavailable for a few minutes. Outputs follow their disconnect settings. If it cannot log in to the new server, it returns to the old server by itself, and the card says why. Nothing is left half changed.
+- **A new MQTT server:** the controller restarts its software and is unavailable for a few minutes. Outputs follow their disconnect settings. If it cannot log in to the new server, it returns to the old server by itself, and the card says why. If that does not work either, the controller tries again at its next start.
 - **A new IP address:** Attraccess accepts it only if the controller there has the same SSH host key. Without another change, the software does not restart. The dialog changes where Attraccess connects; it does not configure the controller's network.
 - **The same MQTT server and address:** Attraccess gives the controller a new MQTT password, which restarts the software.
 
@@ -53,7 +53,7 @@ Updates, connection changes, the setup and removal never run at the same time on
 
 ## SSH access and root password
 
-The setup gives Attraccess one SSH key with root access to each controller, sets a random root password and turns SSH login with a password off. The key and the password are stored encrypted. See the [threat model](plugins/wago/threat-model.md#_7-ssh-access) for what that means.
+The setup gives Attraccess one SSH key with root access to each controller, sets a random root password and turns SSH login with a password off for all accounts. It replaces all SSH keys of root, so only Attraccess's key opens root over SSH afterwards. SSH keys of other accounts on the controller are not touched. The key and the password are stored encrypted. See the [threat model](plugins/wago/threat-model.md#_7-ssh-access) for what that means.
 
 **Show root password** asks for confirmation, records the reveal in the [audit log](plugins/wago/audit-integration.md) and shows the password. It needs `resources.update` (Update Resources). SSH does not accept the password; it is for local access to the controller.
 

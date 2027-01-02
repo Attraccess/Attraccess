@@ -34,8 +34,8 @@ Danach führt er unter einer Operationssperre Folgendes aus:
    und Berechtigungen des Laufzeit-Kontos erneut.
 5. Er überträgt die Laufzeit mit eingeschränkten Registrierungs-Zugangsdaten, registriert die Steuerung und wartet auf
    ihre Live-Werte.
-6. Er installiert den SSH-Schlüssel von Attraccess für diese Steuerung, setzt ein zufälliges Root-Passwort und schaltet
-   die SSH-Anmeldung mit Passwort ab.
+6. Er installiert den SSH-Schlüssel von Attraccess für diese Steuerung als einzigen Schlüssel von root, setzt ein
+   zufälliges Root-Passwort und schaltet die SSH-Anmeldung mit Passwort für alle Konten ab.
 
 Jeder Schritt lässt sich wiederholen. **Erneut versuchen** und das Fortsetzen nach einem Neustart von Attraccess führen
 denselben Versuch von vorne aus, der die Steuerung zuerst in den bekannten Zustand bringt. Das eingegebene Passwort wird

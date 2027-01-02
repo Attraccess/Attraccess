@@ -123,7 +123,7 @@ Nach **Löschen und einrichten** führt Attraccess Folgendes aus:
 4. Es stoppt und deaktiviert CODESYS dauerhaft und bereitet Docker und den eng begrenzten Zugriff auf die Onboard-E/A vor.
 5. Es überträgt die Attraccess-Laufzeit, prüft die Uhr der Steuerung und startet die Laufzeit mit einmaligen MQTT-Zugangsdaten.
 6. Es registriert die Steuerung und wartet auf ihre Live-Werte.
-7. Es ersetzt den temporären Schlüssel durch den eigenen SSH-Schlüssel von Attraccess für diese Steuerung, setzt ein zufälliges Root-Passwort, das Attraccess verschlüsselt speichert, und schaltet die SSH-Anmeldung mit Passwort ab.
+7. Es ersetzt alle SSH-Schlüssel von root, auch den temporären, durch den eigenen Schlüssel von Attraccess für diese Steuerung, setzt ein zufälliges Root-Passwort, das Attraccess verschlüsselt speichert, und schaltet die SSH-Anmeldung mit Passwort für alle Konten ab. SSH-Schlüssel anderer Konten bleiben unverändert.
 
 Die MQTT-Zugangsdaten werden erst nach der Übertragung der Software erzeugt. Eine registrierte Steuerung, deren Einrichtung nicht abgeschlossen wurde, behält bei einer erneuten Einrichtung Gerät, Name und Konfiguration. Hat Attraccess noch einen Zugang aus einer früheren Einrichtung, zum Beispiel nach **Löschen erzwingen**, meldet sich die Einrichtung damit an.
 

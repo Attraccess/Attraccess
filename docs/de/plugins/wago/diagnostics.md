@@ -9,7 +9,7 @@ Eine angewendete Konfiguration ist kein Nachweis dafür, dass die physischen Ein
 
 ## Auf der Ressourcenseite
 
-Personen mit **Ressourcen verwalten** sehen die Steuerungen, die die Flows einer Ressource verwenden, in der Kachel [Geräte](devices/overview.md#geräte-auf-der-ressourcenseite) ihrer [Detailseite](resources/resource-details.md). Unter **Handlungsbedarf** stehen eine nicht erreichbare Steuerung und ihre Einrichtungsprobleme, etwa eine abgelehnte Konfiguration, eine Störung oder ein Flow, dessen Kanal fehlt, mit einem Link zur Steuerung oder zum Flow. Eine nicht eingebundene oder gerade aktualisierte Steuerung gilt als unbekannt, nicht als nicht erreichbar.
+Personen mit **Ressourcen verwalten** sehen die Steuerungen, die die Flows einer Ressource verwenden, in der Kachel [Geräte](devices/overview.md#geräte-auf-der-ressourcenseite) ihrer [Detailseite](resources/resource-details.md). Unter **Handlungsbedarf** stehen eine nicht erreichbare Steuerung und ihre Einrichtungsprobleme, etwa eine abgelehnte Konfiguration, eine Störung oder ein Flow, dessen Kanal fehlt, mit einem Link zur Steuerung oder zum Flow. Eine Steuerung, die sich seit dem Start von Attraccess nicht gemeldet hat oder noch keine bestätigte Konfiguration hat, gilt als unbekannt. Während ein Update ihre Software neu startet, gilt eine Steuerung als nicht erreichbar, wie jede, von der nichts zu hören ist.
 
 ## Verworfene Nachrichten
 

@@ -14,7 +14,7 @@ wiederholen.
 
 **Wann:** Der Attraccess-Server wurde aus einem Backup wiederhergestellt, umgezogen oder neu installiert, und die Controller sollen weiter funktionieren.
 
-**Bevor Sie beginnen:** Die Wiederherstellung benötigt das **[Hauptgeheimnis](settings/security.md#hauptgeheimnis) des Originals**. Stellen Sie daher das Speicherverzeichnis zusammen mit der Datenbank wieder her. Das Plugin verschlüsselt seine gespeicherten SSH-Schlüssel, Root-Passwörter und ausstehenden Verbindungsänderungen mit einem Schlüssel, der aus diesem Wert abgeleitet wird. Mit einem anderen Hauptgeheimnis lassen sie sich nicht lesen.
+**Bevor Sie beginnen:** Die Wiederherstellung benötigt das **[Hauptgeheimnis](settings/security.md#hauptgeheimnis) des Originals**. Stellen Sie daher das Speicherverzeichnis zusammen mit der Datenbank wieder her. Das Plugin verschlüsselt seine gespeicherten SSH-Schlüssel und Root-Passwörter mit einem Schlüssel, der aus diesem Wert abgeleitet wird. Mit einem anderen Hauptgeheimnis lassen sie sich nicht lesen.
 
 1. Stellen Sie die Attraccess-Datenbank und die Dateien wieder her und starten Sie den Server. Zu den Dateien gehört das ursprüngliche Hauptgeheimnis (`secrets/`).
 2. Lassen Sie den in Attraccess konfigurierten MQTT-Servereintrag unverändert. Die Controller verbinden sich mit ihren gespeicherten Zugangsdaten wieder mit demselben Broker.
@@ -32,7 +32,7 @@ Vorhandenes Verfahren: [Wiederherstellung der Laufzeit](plugins/wago/cc100-runti
 1. MQTT-Passwort: Öffnen Sie am Controller **Verbindung ändern** und speichern Sie mit demselben Server und derselben Adresse. Der Controller erhält ein neues Passwort und startet seine Software neu. Tun Sie das zuerst: Das offengelegte Login kann diesen Controller steuern und seine Konfiguration ersetzen ([Bedrohungsmodell](plugins/wago/threat-model.md#_2-mqtt-autorisierung)). Bei einem Controller, der **Erneut einrichten** benötigt, tun Sie stattdessen das.
 2. Prüfen Sie, ob ein Hinweis alte Logins nennt, und löschen Sie diese auf dem MQTT-Server.
 3. Enrollment-Secret: Es läuft nach 15 Minuten ab. **Einrichtung abbrechen** widerruft es sofort.
-4. SSH-Schlüssel: Wer ihn hat, hat Root-Zugriff auf diesen Controller. Wählen Sie **Erneut einrichten**: Das löscht den Schlüssel vom Controller und installiert einen neuen.
+4. SSH-Schlüssel: Wer ihn hat, hat Root-Zugriff auf diesen Controller. Wählen Sie **Erneut einrichten**: Das installiert einen neuen Schlüssel und löscht alle anderen SSH-Schlüssel von root. Schlüssel anderer Konten auf dem Controller bleiben: Prüfen Sie diese selbst.
 5. Rotieren Sie die Administrator-Zugangsdaten des Brokers selbst. Attraccess kann das nicht.
 6. Prüfen Sie den [Audit-Verlauf](plugins/wago/audit-integration.md).
 
@@ -68,7 +68,7 @@ Vorhandenes Verfahren: [Brokerverlust](plugins/wago/cc100-runtime.md#brokerverlu
 Attraccess [aktualisiert Controller von selbst](plugins/wago/cc100-runtime.md#software-updates). Startet die neue Version nicht und meldet sie sich nicht, geht der Controller von selbst auf die alte Version zurück.
 
 1. Beobachten Sie den Software-Status in der Karte **Controller**. Höchstens zwei Updates laufen gleichzeitig.
-2. Prüfen Sie nach einem fehlgeschlagenen Update den Grund und ob bestätigt ist, dass die alte Version läuft. Wählen Sie dann **Erneut versuchen** oder **Erneut einrichten**.
+2. Prüfen Sie nach einem fehlgeschlagenen Update den Grund und ob bestätigt ist, dass die alte Version läuft. Konnte der Controller nicht zur alten Version zurückkehren, versucht er es bei seinem nächsten Start erneut: Schalten Sie ihn aus und wieder ein. Wählen Sie dann **Erneut versuchen** oder **Erneut einrichten**.
 3. Ein Controller, der **Erneut einrichten** benötigt, wird erst danach wieder aktualisiert.
 4. Um zu einer früheren Konfiguration zurückzukehren, wählen Sie im Verlauf **Wiederherstellen** und dann **Auf Controller anwenden**. Bearbeiten Sie niemals `state.json`.
 5. Gemischte Versionen: Eine ältere Laufzeit arbeitet weiter mit einem neueren Server und umgekehrt; Zähler verworfener Nachrichten erscheinen nur für Laufzeiten, die `bounded-messages-v1` melden.
