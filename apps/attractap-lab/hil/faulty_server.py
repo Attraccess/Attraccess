@@ -39,6 +39,14 @@ def self_signed(hostname):
     return context
 
 
+def trusted(hostname):
+    """A TLS context with a certificate the reader images of HIL_WSS=1 trust."""
+    context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+    with tempfile.TemporaryDirectory(prefix="hil-trusted-") as directory:
+        context.load_cert_chain(*lab_tls.issue_server(hostname, directory))
+    return context
+
+
 class FaultyServer:
     def __init__(self, upstream_port):
         self.upstream_port = upstream_port

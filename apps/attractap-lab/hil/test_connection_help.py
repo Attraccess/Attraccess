@@ -20,6 +20,7 @@ from faulty_server import FaultyServer
 from test_pairing import close_console, reopen_console
 
 pytestmark = pytest.mark.skipif(bool(os.environ.get("API_RELAY_SSH")), reason="the reader reaches only the relay's port")
+wss_run = pytest.mark.skipif(os.environ.get("HIL_WSS") != "1", reason="set HIL_WSS=1: the reader has to trust the lab's authority")
 long_run = pytest.mark.skipif(os.environ.get("HIL_CONNECTION_HELP_LONG") != "1", reason="set HIL_CONNECTION_HELP_LONG=1")
 
 SCREEN = "ConnectionProblemScreen"
@@ -122,15 +123,51 @@ def here(hooks):
 
 
 def test_proxy_without_websockets(lab, server, here):
-    """The customer's fault: it never looks like a certificate search, and the reader connects once it is repaired."""
+    """The reader names the proxy, and connects once it is repaired."""
     server.mode = faulty_server.NO_UPGRADE
     lab.use(here, server.port)
     seen = lab.expect_problem("proxy-websocket")
     assert seen["httpStatus"] in (200, 404), seen
-    assert not seen["searchingCertificate"], seen
     mark = lab.console.mark()
     server.mode = faulty_server.FORWARD
     print(f"connected by itself after {lab.expect_session(mark):.0f} s")
+
+
+@wss_run
+def test_proxy_without_websockets_over_https(lab, server, here):
+    """The customer's fault: with a good certificate, it never looks like a certificate search."""
+    server.tls = faulty_server.trusted(here)
+    mark = lab.use(here, server.port, True)
+    lab.expect_session(mark)
+    server.mode = faulty_server.NO_UPGRADE
+    server.drop_connections()
+    deadline = time.monotonic() + 150
+    while (seen := diagnosis(lab.hooks))["cause"] != "proxy-websocket":
+        assert not seen["searchingCertificate"], seen
+        assert time.monotonic() < deadline, seen
+        time.sleep(0.5)
+    mark = lab.console.mark()
+    server.mode = faulty_server.FORWARD
+    lab.expect_session(mark)
+
+
+@wss_run
+def test_renewed_certificate(lab, server, here):
+    """A certificate that stops being valid is named, also while the reader looks for another authority, and the
+    reader comes back once the server has a good one again."""
+    good = faulty_server.trusted(here)
+    server.tls = good
+    mark = lab.use(here, server.port, True)
+    lab.expect_session(mark)
+    server.tls = faulty_server.self_signed(here)
+    server.drop_connections()
+    lab.expect_problem("certificate", timeout=150)
+    lab.console.expect("Searching the whole certificate list again", mark, 5)
+    time.sleep(20)
+    assert lab.hooks.screen() == SCREEN and diagnosis(lab.hooks)["cause"] == "certificate"
+    mark = lab.console.mark()
+    server.tls = good
+    lab.expect_session(mark, timeout=180)
 
 
 @pytest.mark.parametrize("mode, cause", [
