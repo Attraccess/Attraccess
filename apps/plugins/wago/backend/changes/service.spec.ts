@@ -255,6 +255,32 @@ describe('updates and connection changes', () => {
     expect(world.provision).not.toHaveBeenCalled();
   });
 
+  it('leaves an update unconfirmed when the controller never says how the switch ended', async () => {
+    controller.status = 'running';
+    service.followMs = 20;
+    await service.update(id);
+    await expect(ended()).resolves.toMatchObject({
+      software: { state: 'failed', failure: { reason: 'unconfirmed', restored: false } },
+    });
+  });
+
+  it('says a connection change is unconfirmed when the controller cannot be asked', async () => {
+    const { runScript } = jest.requireMock('../ssh/session') as { runScript: jest.Mock };
+    const answer = runScript.getMockImplementation() as (...args: unknown[]) => Promise<string>;
+    let started = false;
+    runScript.mockImplementation(async (target: unknown, script: string) => {
+      if (started && script === switchStatusScript()) throw new WagoSshError('unreachable');
+      started ||= script.includes('switch.sh') && script !== switchStatusScript();
+      return answer(target, script);
+    });
+    service.followMs = 20;
+    await change({ address: '10.0.0.7', mqttServerId: 2 });
+    await expect(ended()).resolves.toMatchObject({
+      connection: { state: 'failed', failure: { restored: false } },
+    });
+    runScript.mockImplementation(answer);
+  });
+
   it('refuses a change while the controller is being set up', async () => {
     await world.tables.commissioningSessions.update({ hardwareId: 'cc100-door' }, { state: 'running' });
     await expect(change({ address: '10.0.0.8', mqttServerId: 1 })).rejects.toThrow('being set up');

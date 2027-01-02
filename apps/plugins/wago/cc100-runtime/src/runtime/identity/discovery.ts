@@ -2,6 +2,16 @@ import { RuntimeContext } from '../context';
 import { CAPABILITIES, CREDENTIAL_EPOCH, DiscoveryClaim } from './protocol';
 import { runtimeVersion } from '../../../manifest.json';
 
+/** When a claim runs out; undefined without an expiry, null for one that is not valid now. */
+function claimExpiry(expiresAt: unknown): number | null | undefined {
+  if (expiresAt === undefined) return undefined;
+  const expiry = typeof expiresAt === 'string' ? Date.parse(expiresAt) : NaN;
+  const left = expiry - Date.now();
+  return Number.isFinite(expiry) && new Date(expiry).toISOString() === expiresAt && left > 0 && left <= 60_000
+    ? expiry
+    : null;
+}
+
 export abstract class RuntimeDiscovery extends RuntimeContext {
   async receiveClaim(credentials: DiscoveryClaim): Promise<void> {
     this.state.credentials = credentials;
@@ -26,15 +36,8 @@ export abstract class RuntimeDiscovery extends RuntimeContext {
       (typeof credentialEpoch !== 'string' || !CREDENTIAL_EPOCH.test(credentialEpoch))
     )
       return undefined;
-    const expiry = expiresAt === undefined ? undefined : typeof expiresAt === 'string' ? Date.parse(expiresAt) : NaN;
-    if (
-      expiry !== undefined &&
-      (!Number.isFinite(expiry) ||
-        new Date(expiry).toISOString() !== expiresAt ||
-        expiry <= Date.now() ||
-        expiry - Date.now() > 60_000)
-    )
-      return undefined;
+    const expiry = claimExpiry(expiresAt);
+    if (expiry === null) return undefined;
     const namespace =
       configuration && typeof configuration === 'object'
         ? (configuration as Record<string, unknown>).namespace

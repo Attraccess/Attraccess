@@ -39,6 +39,12 @@ function safeValidationSummaries(value: unknown): Array<{ path: string; code: st
   });
 }
 
+function connectivityOf(trustState: string, lost: boolean, connected: boolean): WagoDiagnostics['connectivity'] {
+  if (trustState !== 'claimed') return 'untrusted';
+  if (lost) return 'disconnected';
+  return connected ? 'online' : 'stale';
+}
+
 const channelsOf = (revision: WagoConfigurationRevision | null) =>
   revision ? (JSON.parse(revision.snapshot) as WagoConfigurationSnapshot).logicalChannels : undefined;
 
@@ -89,8 +95,7 @@ export class WagoDiagnosticsService {
     return {
       controllerId,
       controllerModel: controller.controllerModel ?? null,
-      connectivity:
-        controller.trustState !== 'claimed' ? 'untrusted' : lost ? 'disconnected' : connected ? 'online' : 'stale',
+      connectivity: connectivityOf(controller.trustState, lost, connected),
       heartbeatFreshness: fresh(heartbeatAt),
       capabilities: JSON.parse(controller.capabilities) as string[],
       incompatible: !!controller.compatibilityError,

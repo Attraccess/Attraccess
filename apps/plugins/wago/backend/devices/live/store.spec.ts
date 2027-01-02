@@ -41,6 +41,19 @@ beforeEach(() => jest.useFakeTimers().setSystemTime(NOW));
 afterEach(() => jest.useRealTimers());
 
 describe('WagoLiveStore', () => {
+  it('counts a controller as back only with a newer heartbeat and answering hardware', () => {
+    const { store, send, state } = setup();
+    const since = NOW.getTime() - 1_000;
+    expect(store.reportedSince(1, since)).toBe(false);
+    send('heartbeat');
+    state();
+    expect(store.reportedSince(1, since)).toBe(false);
+    jest.setSystemTime(NOW.getTime() + 100);
+    state({ readiness: { hardwareAvailable: true } });
+    expect(store.reportedSince(1, since)).toBe(true);
+    expect(store.reportedSince(1, NOW.getTime())).toBe(false);
+  });
+
   it('admits a message once, however often it is delivered', () => {
     const { store, changes } = setup();
     const message = json({
