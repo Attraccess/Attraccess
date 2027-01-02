@@ -19,6 +19,7 @@ cat > "$archive"
 test "$(wc -c < "$archive" | tr -d ' ')" = "$bytes" || fail 'Incomplete runtime upload'
 printf '%s  %s\n' "$digest" "$archive" | sha256sum -c - >/dev/null || fail 'Runtime checksum mismatch'
 @AFTER_UPLOAD@
+test -f "$archive" || fail 'The upload was removed'
 test "$(tar --warning=no-timestamp --warning=no-unknown-keyword -xOf "$archive" image-reference)" = "$reference" ||
 	fail 'Runtime image reference mismatch'
 rm -f "$state/load-failed"

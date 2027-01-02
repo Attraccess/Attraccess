@@ -4,6 +4,8 @@
 config="$root/etc/attraccess-wago"
 data="$root/var/lib/attraccess-wago"
 dout="$root@DOUT@"
+# An upload this removal overtakes goes first: the lock below looks to it like the preparation it waits for.
+rm -f "$root/var/lib/attraccess-wago-switch"/bundle.*.tar
 @LOCK_WAIT@
 # The supervisor and every boot path start the runtime only while it is enabled.
 rm -f "$config/runtime-enabled" "$root/etc/rc.d/S99_zz_attraccess_wago" "$root/etc/rc.d/S99_zy_attraccess_wago_switch"
