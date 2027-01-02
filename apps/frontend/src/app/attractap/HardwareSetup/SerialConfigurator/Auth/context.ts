@@ -2,7 +2,7 @@
 // (e.g. the PIN form) can use the hook without importing the provider back.
 import { createContext, useContext } from 'react';
 
-/** Why the reader is not connected (firmware 2.34.0 and later): stable cause codes and the raw error numbers. */
+/** Why the reader is not connected (firmware 2.35.0 and later): stable cause codes and the raw error numbers. */
 export interface ReaderDiagnosisData {
   /** The cause the reader shows; `none` while it shows no error. */
   cause: string;
@@ -37,7 +37,7 @@ export interface ApiStatusData {
   enrollmentCode?: string;
   /** Time until the enrollment code rotates, sent together with the code. */
   enrollmentRotatesInMs?: number;
-  /** These three are missing on firmware before 2.34.0. */
+  /** These three are missing on firmware before 2.35.0. */
   firmwareVersion?: string;
   firmwareName?: string;
   diagnosis?: ReaderDiagnosisData;

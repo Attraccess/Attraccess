@@ -127,7 +127,7 @@ describe('supportReport', () => {
       causes: ['proxy-websocket'],
       status: status({
         firmwareName: 'attractap_touch_v2',
-        firmwareVersion: '2.34.0',
+        firmwareVersion: '2.35.0',
         diagnosis: { ...diagnosis, cause: 'proxy-websocket' },
       }),
     };
@@ -139,7 +139,7 @@ describe('supportReport', () => {
         'Application URL: https://lab.example.test',
         'Site test, browser: websocket=failed',
         'Site test, server: websocket=failed not_forwarded HTTP 404',
-        'Reader: attractap_touch_v2, firmware 2.34.0',
+        'Reader: attractap_touch_v2, firmware 2.35.0',
         "Reader's server address: https://lab.example.test:443",
         'Reader status: connecting_websocket',
         'Reader diagnosis: cause=proxy-websocket last=none module-missing=false',

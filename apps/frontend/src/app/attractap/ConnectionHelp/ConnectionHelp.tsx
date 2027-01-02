@@ -1,5 +1,4 @@
 import { Button, PageHeader } from '@attraccess/plugins-frontend-ui';
-import { Card } from '@heroui/react';
 import { useState } from 'react';
 import type { ReaderFinding, SiteFinding } from './findings';
 import { HelpResult } from './HelpResult';
@@ -27,17 +26,15 @@ export function ConnectionHelp() {
   return (
     <>
       <PageHeader title={t('title')} subtitle={t('subtitle')} backTo="/attractap/readers" />
-      <Card className="max-w-3xl">
-        <Card.Header>
-          <Card.Description>{t('step', { step: index + 1 })}</Card.Description>
-          <Card.Title>{t(`${step}.title`)}</Card.Title>
-        </Card.Header>
-        <Card.Content>
-          {step === 'site' && <SiteTest finding={site} onFinding={setSite} />}
-          {step === 'reader' && <ReaderCheck finding={reader} onFinding={setReader} />}
-          {step === 'result' && <HelpResult site={site} reader={reader} />}
-        </Card.Content>
-        <Card.Footer className="flex flex-wrap justify-between gap-2">
+      <section className="flex max-w-3xl flex-col gap-4">
+        <div>
+          <p className="text-sm text-muted">{t('step', { step: index + 1 })}</p>
+          <h2 className="text-lg font-semibold">{t(`${step}.title`)}</h2>
+        </div>
+        {step === 'site' && <SiteTest finding={site} onFinding={setSite} />}
+        {step === 'reader' && <ReaderCheck finding={reader} onFinding={setReader} />}
+        {step === 'result' && <HelpResult site={site} reader={reader} />}
+        <div className="flex flex-wrap justify-between gap-2">
           {index > 0 ? (
             <Button variant="tertiary" onPress={() => setIndex(index - 1)}>
               {t('actions.back')}
@@ -58,8 +55,8 @@ export function ConnectionHelp() {
               {t(NEXT_ACTIONS[index])}
             </Button>
           )}
-        </Card.Footer>
-      </Card>
+        </div>
+      </section>
     </>
   );
 }
