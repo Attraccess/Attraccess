@@ -15,6 +15,9 @@ Lab variants that also set `set(ATTRACTAP_SECURE_LAB "true")` are for device-lab
 secure readers (ATT-1166): --lab signs them with the public lab key and writes
 {name}.hex, an Intel HEX image that keeps the gaps between partitions, for
 `esptool write-flash --encrypt`.
+
+UNRELEASED_VARIANTS are built but not offered yet (hardware not tested): --unreleased builds them
+(unreleased_firmware.py). A variant starts shipping by moving its name to RELEASE_VARIANTS.
 """
 
 import argparse
@@ -37,6 +40,8 @@ import sys
 # when it is imported from elsewhere (CI tests, tooling) and not only when run from this directory.
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from secure_packaging import package_secure_images  # noqa: E402
+import radio_firmware as radio  # noqa: E402
+import unreleased_firmware as unreleased  # noqa: E402
 
 # IDF target per variant: `set(ATTRACTAP_IDF_TARGET "esp32")` in the variant file, esp32s3 otherwise
 # (CMakeLists.txt applies the same default). It names the esptool --chip and the manifest's boardFamily.
@@ -45,6 +50,7 @@ DEFAULT_CHIP = "esp32s3"
 BOARD_FAMILIES = {
     "esp32s3": "ESP32-S3",
     "esp32": "ESP32",
+    "esp32p4": "ESP32-P4",
 }
 
 def extract_cmake_value(content, variable):
@@ -297,6 +303,10 @@ RELEASE_VARIANTS = [
     # "attractap-lite-ethernet",
 ]
 
+UNRELEASED_VARIANTS = [
+    "attractap-touch-p4",
+]
+
 def read_variant(variant):
     variant_path = os.path.join("variants", variant + ".cmake")
     if not os.path.exists(variant_path):
@@ -361,6 +371,9 @@ def build_variant(variant, variant_path, log_level, secure=False):
         if not os.path.exists(path):
             print(f"Error: missing flash image {path}")
             sys.exit(1)
+    if flasher_args["extra_esptool_args"]["chip"] == "esp32p4":
+        app_bin = os.path.join(build_dir, flasher_args["app"]["file"])
+        radio.check_app_headroom(variant, os.path.getsize(app_bin), radio.app_partition_size("partitions.csv"))
     return build_dir, flash_files, flasher_args
 
 def prepare_output(name):
@@ -431,6 +444,8 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--lab", action="store_true",
                         help="build only lab-only variants (ATTRACTAP_RELEASE OFF) into firmware_output_lab/")
+    parser.add_argument("--unreleased", action="store_true",
+                        help="build the variants that are not offered yet into firmware_output_unreleased/")
     parser.add_argument("--variant", action="append", dest="variants",
                         help="restrict the build to this variant (repeatable)")
     args = parser.parse_args(argv)
@@ -445,6 +460,10 @@ def main(argv=None):
 
     python_cmd = resolve_python_command()
     esptool_cmd = resolve_esptool_command()
+
+    if args.unreleased:
+        unreleased.build(sys.modules[__name__], args.variants or UNRELEASED_VARIANTS, esptool_cmd, python_cmd)
+        return
 
     if args.lab:
         build_lab(args.variants or lab_variants(), esptool_cmd)
@@ -462,6 +481,9 @@ def main(argv=None):
         if not is_release_variant(content):
             # Never bundle lab-only images, even if listed by mistake.
             print(f"Skipping lab-only variant {name} (ATTRACTAP_RELEASE OFF)")
+            continue
+        if name in UNRELEASED_VARIANTS:
+            print(f"Skipping unreleased variant {name} (build it with --unreleased)")
             continue
         variants.append((name, variant_path, content))
 
@@ -486,6 +508,8 @@ def main(argv=None):
     print(f"Found variants: {[v for v, _, _ in variants]}")
 
     output_dir = prepare_output("firmware_output")
+    if "esp32p4" in chip_by_variant.values():
+        radio.build(run_idf)
 
     firmware_info = []
 

@@ -252,6 +252,9 @@ const char *SerialCommandHandler::encryptionTypeToString(wifi_auth_mode_t mode)
 #include "../state/state.hpp"
 #include "../utils.hpp"
 #include "../platform.hpp"
+#ifdef ATTRACTAP_BOARD_TOUCH_P4
+#include "../board/touch_p4/sensor_report.hpp"
+#endif
 
 void SerialCommandHandler::handleCommand(const std::string &topic, const std::string &payload)
 {
@@ -294,6 +297,11 @@ void SerialCommandHandler::handleCommand(const std::string &topic, const std::st
         else sendErrorResponse(topic, "STATS_UNAVAILABLE");
         return;
     }
+#endif
+
+#ifdef ATTRACTAP_BOARD_TOUCH_P4
+    // Readings of the board's inputs and sensors, for bring-up and testing. Read-only, no secrets.
+    if (topic == "board.sensors") return sendJsonResponse(topic, board::sensorReportJson());
 #endif
 
     if (topic == "auth.status.get")

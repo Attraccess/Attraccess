@@ -1,6 +1,9 @@
 #include "wifi_mac.hpp"
 #include "wifi.hpp"
 #include "../../platform.hpp"
+#ifdef ATTRACTAP_BOARD_TOUCH_P4
+#include "../../board/touch_p4/radio.hpp"
+#endif
 
 #include "esp_log.h"
 
@@ -24,8 +27,8 @@ const uint32_t Wifi::RECONNECT_INTERVAL_MS = 10000;
 const uint32_t Wifi::WAITING_FOR_IP_TIMEOUT_MS = 15000;
 
 bool Wifi::is_scanning = false;
-#ifdef ATTRACTAP_BLE_BRIDGE
-// The bridge starts on Ethernet; Network::loop lifts the standby after the Ethernet grace period.
+#if defined(ATTRACTAP_BLE_BRIDGE) || defined(ATTRACTAP_BOARD_TOUCH_P4)
+// The bridge and the Touch P4 start on Ethernet; Network::loop lifts the standby after the Ethernet grace period.
 bool Wifi::standby = true;
 #else
 bool Wifi::standby = false;
@@ -60,7 +63,8 @@ void Wifi::setup()
     // Configure WiFi memory settings for lower RAM usage
     wifi_init_config_t cfg = WIFI_INIT_CONFIG_DEFAULT();
 
-    // Reduce memory allocations to fit available internal RAM
+#ifndef ATTRACTAP_BOARD_TOUCH_P4
+    // Reduce memory allocations to fit available internal RAM (the P4's Wi-Fi memory is the C5's own).
     cfg.static_rx_buf_num = 4;  // Default is 10
     cfg.dynamic_rx_buf_num = 8; // Default is 32
     cfg.static_tx_buf_num = 4;  // Default is 6
@@ -68,6 +72,7 @@ void Wifi::setup()
     cfg.rx_ba_win = 4;          // Default is 6
     cfg.ampdu_rx_enable = 0;    // Disable AMPDU RX
     cfg.ampdu_tx_enable = 0;    // Disable AMPDU TX
+#endif
 
     esp_err_t wifi_init_result = esp_wifi_init(&cfg);
     if (wifi_init_result != ESP_OK)
@@ -101,12 +106,25 @@ void Wifi::setup()
         return;
     }
 
+#ifdef ATTRACTAP_BOARD_TOUCH_P4
+    // EU rules before the radio may connect or scan: without them it stays stopped.
+    if (!board::radio::applyWifiPolicy()) return;
+#endif
+
     esp_err_t wifi_start_result = esp_wifi_start();
     if (wifi_start_result != ESP_OK)
     {
         logger.error((std::string("Failed to start WiFi: ") + esp_err_to_name(wifi_start_result)).c_str());
         return;
     }
+
+#ifdef ATTRACTAP_BOARD_TOUCH_P4
+    if (!board::radio::applyWifiLimits())
+    {
+        esp_wifi_stop();
+        return;
+    }
+#endif
 
     // Disable modem sleep: the default WIFI_PS_MIN_MODEM adds ~tens of ms of
     // latency to every TLS handshake, websocket heartbeat and reconnect.
@@ -184,6 +202,9 @@ void Wifi::ensureConnection()
     {
         return;
     }
+#ifdef ATTRACTAP_BOARD_TOUCH_P4
+    if (!is_setup) return;
+#endif
 
     if (isConnected())
     {
@@ -255,6 +276,14 @@ void Wifi::connectToNetwork(const std::string &ssid, const std::string &password
         return;
     }
 
+#ifdef ATTRACTAP_BOARD_TOUCH_P4
+    if (!is_setup)
+    {
+        logger.infof("Wi-Fi is not up: SSID '%s' is used once it is", ssid.c_str());
+        return;
+    }
+#endif
+
     logger.infof("Connecting to SSID '%s'", ssid.c_str());
 
     _lastSSID = ssid;
@@ -317,6 +346,9 @@ void Wifi::connectToNetwork(const std::string &ssid, const std::string &password
 
 bool Wifi::isConnected()
 {
+#ifdef ATTRACTAP_BOARD_TOUCH_P4
+    if (!is_setup) return false;
+#endif
     wifi_ap_record_t ap_info;
     return esp_wifi_sta_get_ap_info(&ap_info) == ESP_OK;
 }

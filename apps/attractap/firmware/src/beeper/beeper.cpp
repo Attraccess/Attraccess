@@ -10,6 +10,9 @@
 #ifdef HAS_IO_EXPANDER
 #include "../ioexpander/ioexpander.hpp"
 #endif
+#ifdef ATTRACTAP_BOARD_TOUCH_P4
+#include "../board/touch_p4/board.hpp"
+#endif
 
 #ifdef HAS_IO_EXPANDER
 void Beeper::setup(IOExpander *expander)
@@ -126,6 +129,10 @@ void Beeper::workerTask(void *arg)
             pattern = request.pattern;
             patternLength = request.length;
             patternIndex = 0;
+#ifdef ATTRACTAP_BOARD_TOUCH_P4
+            // Waits out a card exchange; no beep if it takes too long or the supply has none to spare.
+            if (!board::buzzer::acquire(3000)) pattern = nullptr;
+#endif
         }
         else if (pattern != nullptr)
         {
@@ -135,6 +142,9 @@ void Beeper::workerTask(void *arg)
         if (pattern == nullptr || patternIndex >= patternLength || pattern[patternIndex] == 0)
         {
             self->beeperOff();
+#ifdef ATTRACTAP_BOARD_TOUCH_P4
+            board::buzzer::release();
+#endif
             pattern = nullptr;
             waitTime = portMAX_DELAY;
             continue;
@@ -155,6 +165,9 @@ void Beeper::workerTask(void *arg)
 void Beeper::beeperOn()
 {
     this->logger.debug("BEEP ON");
+#ifdef ATTRACTAP_BOARD_TOUCH_P4
+    board::buzzer::on();
+#endif
 #ifdef HAS_IO_EXPANDER
     if (this->ioExpander)
     {
@@ -169,6 +182,9 @@ void Beeper::beeperOn()
 void Beeper::beeperOff()
 {
     this->logger.debug("BEEP OFF");
+#ifdef ATTRACTAP_BOARD_TOUCH_P4
+    board::buzzer::off();
+#endif
 #ifdef HAS_IO_EXPANDER
     if (this->ioExpander)
     {

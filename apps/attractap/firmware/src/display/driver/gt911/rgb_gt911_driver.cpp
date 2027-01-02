@@ -8,6 +8,8 @@
 #include "esp_lcd_panel_io_additions.h"
 #include "esp_lcd_st7701.h"
 
+#include "panel_board.hpp"
+
 #ifdef HAS_IO_EXPANDER
 #include "../../../ioexpander/ioexpander.hpp"
 #endif
@@ -98,8 +100,13 @@ bool RgbGt911Driver::readTouch(TouchPoint &point)
     // The 180° flip lives in the panel init sequence (no software rotation), so
     // the GT911 still reports coordinates in the unflipped orientation: mirror
     // both axes to match what is on screen.
+#if PANEL_ROTATE_180
     point.x = (int16_t)(screenWidth - 1) - rawX;
     point.y = (int16_t)(screenHeight - 1) - rawY;
+#else
+    point.x = rawX;
+    point.y = rawY;
+#endif
     point.pressed = true;
 
     lastTouchPoint = point;
@@ -110,8 +117,6 @@ bool RgbGt911Driver::readTouch(TouchPoint &point)
 #ifdef HAS_IO_EXPANDER
 #include "../../../ioexpander/ioexpander.hpp"
 #endif
-
-#include "st7701_flip180_commands.hpp"
 
 bool RgbGt911Driver::begin()
 {
@@ -137,6 +142,10 @@ bool RgbGt911Driver::begin()
     }
 #endif
 
+#ifdef ATTRACTAP_BOARD_TOUCH_P4
+    PanelBoard::resetTouch();
+#endif
+
     logger.infof("Probing GT911 at 0x%02X/0x%02X (SDA=%d, SCL=%d)...",
                  Gt911Touch::ADDR_PRIMARY, Gt911Touch::ADDR_SECONDARY,
                  PIN_TOUCH_I2C_SDA, PIN_TOUCH_I2C_SCL);
@@ -160,23 +169,21 @@ bool RgbGt911Driver::begin()
     // === DISPLAY INIT SECOND ===
     logger.infof("Initializing ST7701 RGB display at t=%lu ms...", static_cast<unsigned long>(millis()));
 
-    // Panel init commands go over bit-banged 3-wire SPI on dedicated GPIOs
-    // (the old Arduino_SWSPI bus).
+    // Panel init commands go over bit-banged 3-wire SPI (the old Arduino_SWSPI bus).
+#ifdef ATTRACTAP_BOARD_TOUCH_P4
+    PanelBoard::resetPanel();
+#endif
     spi_line_config_t lineConfig = {};
-    lineConfig.cs_io_type = IO_TYPE_GPIO;
-    lineConfig.cs_gpio_num = 42;
-    lineConfig.scl_io_type = IO_TYPE_GPIO;
-    lineConfig.scl_gpio_num = 2;
-    lineConfig.sda_io_type = IO_TYPE_GPIO;
-    lineConfig.sda_gpio_num = 1;
-    lineConfig.io_expander = nullptr;
+    PanelBoard::initLines(lineConfig);
 
     esp_lcd_panel_io_3wire_spi_config_t ioConfig = ST7701_PANEL_IO_3WIRE_SPI_CONFIG(lineConfig, 0);
     esp_err_t err = esp_lcd_new_panel_io_3wire_spi(&ioConfig, &panelIo);
     if (err != ESP_OK)
     {
         logger.errorf("3-wire SPI panel IO init failed: %s", esp_err_to_name(err));
+#ifndef ATTRACTAP_BOARD_TOUCH_P4
         return false;
+#endif
     }
 
     // RGB dot-clock config: 12 MHz pclk (octal PSRAM), single framebuffer in
@@ -219,25 +226,22 @@ bool RgbGt911Driver::begin()
     static_assert(480 % BOUNCE_ROWS == 0, "the 480-row framebuffer must be a multiple of the bounce buffer");
     rgbConfig.bounce_buffer_size_px = BOUNCE_ROWS * 480;
     rgbConfig.dma_burst_size = 64;
-    rgbConfig.hsync_gpio_num = (gpio_num_t)38;
-    rgbConfig.vsync_gpio_num = (gpio_num_t)39;
-    rgbConfig.de_gpio_num = (gpio_num_t)40;
-    rgbConfig.pclk_gpio_num = (gpio_num_t)41;
+    rgbConfig.hsync_gpio_num = (gpio_num_t)PanelBoard::HSYNC;
+    rgbConfig.vsync_gpio_num = (gpio_num_t)PanelBoard::VSYNC;
+    rgbConfig.de_gpio_num = (gpio_num_t)PanelBoard::DE;
+    rgbConfig.pclk_gpio_num = (gpio_num_t)PanelBoard::PCLK;
     rgbConfig.disp_gpio_num = (gpio_num_t)-1;
     // Little-endian lane order (data[0..4]=B0..B4, [5..10]=G0..G5, [11..15]=R0..R4)
-    const int dataPins[16] = {5, 45, 48, 47, 21,          // B0..B4
-                              14, 13, 12, 11, 10, 9,      // G0..G5
-                              46, 3, 8, 18, 17};          // R0..R4
     for (int i = 0; i < 16; i++)
     {
-        rgbConfig.data_gpio_nums[i] = (gpio_num_t)dataPins[i];
+        rgbConfig.data_gpio_nums[i] = (gpio_num_t)PanelBoard::DATA[i];
     }
     rgbConfig.flags.disp_active_low = 1;
     rgbConfig.flags.fb_in_psram = 1;
 
     st7701_vendor_config_t vendorConfig = {};
-    vendorConfig.init_cmds = st7701_type1_flip180_init_cmds;
-    vendorConfig.init_cmds_size = sizeof(st7701_type1_flip180_init_cmds) / sizeof(st7701_lcd_init_cmd_t);
+    vendorConfig.init_cmds = PanelBoard::initCommands();
+    vendorConfig.init_cmds_size = PanelBoard::INIT_COMMAND_COUNT;
     vendorConfig.rgb_config = &rgbConfig;
     vendorConfig.flags.use_mipi_interface = 0;
     vendorConfig.flags.mirror_by_cmd = 0;
@@ -249,13 +253,11 @@ bool RgbGt911Driver::begin()
     panelConfig.bits_per_pixel = 16;
     panelConfig.vendor_config = &vendorConfig;
 
-    err = esp_lcd_new_panel_st7701(panelIo, &panelConfig, &panel);
-    if (err != ESP_OK)
+    err = panelIo ? esp_lcd_new_panel_st7701(panelIo, &panelConfig, &panel) : ESP_ERR_INVALID_STATE;
+    if (err == ESP_OK)
     {
-        logger.errorf("esp_lcd_new_panel_st7701 failed: %s", esp_err_to_name(err));
-        return false;
+        err = esp_lcd_panel_reset(panel);
     }
-    err = esp_lcd_panel_reset(panel);
     if (err == ESP_OK)
     {
         err = esp_lcd_panel_init(panel); // sends the init table, then starts RGB refresh
@@ -263,7 +265,15 @@ bool RgbGt911Driver::begin()
     if (err != ESP_OK)
     {
         logger.errorf("ST7701 panel init failed: %s", esp_err_to_name(err));
+#ifdef ATTRACTAP_BOARD_TOUCH_P4
+        // The init SPI hangs on the expander. Without it the panel stays dark, but the reader goes on.
+        if (panel) esp_lcd_panel_del(panel);
+        panel = nullptr;
+        if (esp_lcd_new_rgb_panel(&rgbConfig, &panel) != ESP_OK || esp_lcd_panel_init(panel) != ESP_OK)
+            return false;
+#else
         return false;
+#endif
     }
 
     screenWidth = 480;

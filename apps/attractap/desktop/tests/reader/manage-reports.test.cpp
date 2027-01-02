@@ -72,7 +72,7 @@ void ReaderWorkflow::testReports()
     // A report longer than the editor (500 characters) keeps its full text when the cut one is applied as it is. The cut
     // is after a space, and bytes are not characters.
     std::string longText;
-    while (longText.size() < 499 + 10) longText += "Geräusch ";
+    for (int word = 0; word < 60; ++word) longText += "Geräusch "; // 540 characters, more bytes
     size_t bytes = 0, characters = 0;
     for (; characters < 499; ++bytes)
         if ((static_cast<unsigned char>(longText[bytes]) & 0xC0) != 0x80) ++characters;

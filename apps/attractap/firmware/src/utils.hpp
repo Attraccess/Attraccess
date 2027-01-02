@@ -29,7 +29,8 @@ static constexpr int ATTRACTAP_I2C_XFER_TIMEOUT_MS = 50;
 
 /**
  * Shared I2C master bus (i2c_master driver). One physical bus on every
- * variant: PN532 NFC, touch controller and IO expander all hang off it.
+ * variant except the Touch P4 (its PN532 has a bus of its own, below): PN532
+ * NFC, touch controller and IO expander all hang off it.
  * initSharedI2CBus() must run once in app_main before any device is added;
  * the clock is configured per device in addSharedI2CDevice (the new driver
  * has no bus-global clock, which retires the old "library X reset my bus
@@ -38,6 +39,17 @@ static constexpr int ATTRACTAP_I2C_XFER_TIMEOUT_MS = 50;
 bool initSharedI2CBus(int sda, int scl);
 i2c_master_bus_handle_t getSharedI2CBus();
 i2c_master_dev_handle_t addSharedI2CDevice(uint8_t address7bit, uint32_t sclSpeedHz = ATTRACTAP_I2C_CLOCK_HZ);
+
+/**
+ * The PN532's bus. The shared bus everywhere but on the Touch P4, which has a second one for it: there a
+ * stretched or wedged NFC transaction does not hold up touch and expander.
+ */
+#ifdef ATTRACTAP_BOARD_TOUCH_P4
+bool initNfcI2CBus(int sda, int scl);
+i2c_master_dev_handle_t addNfcI2CDevice(uint8_t address7bit);
+#else
+inline i2c_master_dev_handle_t addNfcI2CDevice(uint8_t address7bit) { return addSharedI2CDevice(address7bit); }
+#endif
 
 std::string hexToString(const uint8_t *uid, uint8_t uidLength);
 bool stringToHexArray(const std::string &hexString, uint8_t *array, uint8_t arrayLength);
@@ -86,6 +98,20 @@ public:
     I2CBusGuard(const I2CBusGuard &) = delete;
     I2CBusGuard &operator=(const I2CBusGuard &) = delete;
 };
+
+// I2CBusGuard's counterpart for the PN532's bus: same rules, a lock of its own where the bus is one of its own.
+#ifdef ATTRACTAP_BOARD_TOUCH_P4
+class NfcBusGuard
+{
+public:
+    NfcBusGuard();
+    ~NfcBusGuard();
+    NfcBusGuard(const NfcBusGuard &) = delete;
+    NfcBusGuard &operator=(const NfcBusGuard &) = delete;
+};
+#else
+using NfcBusGuard = I2CBusGuard;
+#endif
 
 /**
  * @brief Recover a stuck I2C bus by bit-banging 9 SCL clock pulses then a STOP.

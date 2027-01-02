@@ -25,6 +25,9 @@
 #include "logger/logger.hpp"
 #include "platform.hpp"
 #include "utils.hpp"
+#ifdef ATTRACTAP_BOARD_TOUCH_P4
+#include "board/touch_p4/board.hpp"
+#endif
 #ifdef ATTRACTAP_UI_SELFTEST
 #include "selftest/ui_selftest.hpp"
 #endif
@@ -101,6 +104,11 @@ static void logLoopStackUsage()
 
 extern "C" void app_main(void)
 {
+#ifdef ATTRACTAP_BOARD_TOUCH_P4
+    // Outputs to their safe levels before anything else runs (buzzer, LED ring, backlight, unused pins).
+    board::earlyInit();
+#endif
+
     // NVS backs all settings (the Arduino core used to initialize it implicitly). The erase path only triggers on a
     // truly incompatible/corrupt partition (same recovery the Arduino core performed), and never while a "Secure this
     // reader" conversion's data waits in the staging region. On the secure app's first boot after a conversion this
@@ -151,12 +159,18 @@ extern "C" void app_main(void)
         }
     });
 #else
-    mainLogger.infof("I2C init: SDA=%d, SCL=%d", PIN_NFC_I2C_SDA, PIN_NFC_I2C_SCL);
-    if (!recoverI2CBus(PIN_NFC_I2C_SDA, PIN_NFC_I2C_SCL))
+#ifdef ATTRACTAP_BOARD_TOUCH_P4
+    // Two buses: touch, expander and sensors share one; the PN532 has its own.
+    constexpr int sharedSda = PIN_I2C0_SDA, sharedScl = PIN_I2C0_SCL;
+#else
+    constexpr int sharedSda = PIN_NFC_I2C_SDA, sharedScl = PIN_NFC_I2C_SCL;
+#endif
+    mainLogger.infof("I2C init: SDA=%d, SCL=%d", sharedSda, sharedScl);
+    if (!recoverI2CBus(sharedSda, sharedScl))
     {
         mainLogger.error("I2C bus still held low after recovery; a stuck slave releases it only on a power cycle");
     }
-    if (!initSharedI2CBus(PIN_NFC_I2C_SDA, PIN_NFC_I2C_SCL))
+    if (!initSharedI2CBus(sharedSda, sharedScl))
     {
         mainLogger.error("Shared I2C bus init failed");
     }
@@ -164,6 +178,18 @@ extern "C" void app_main(void)
     // Serialize all shared-bus I2C traffic (PN532 / GT911 / IO expander) across
     // tasks — must exist before application.setup() spawns any task (ATT-554).
     I2CBusLock::init();
+#ifdef ATTRACTAP_BOARD_TOUCH_P4
+    if (!recoverI2CBus(PIN_NFC_I2C_SDA, PIN_NFC_I2C_SCL))
+    {
+        mainLogger.error("PN532 I2C bus still held low after recovery");
+    }
+    if (!initNfcI2CBus(PIN_NFC_I2C_SDA, PIN_NFC_I2C_SCL))
+    {
+        mainLogger.error("PN532 I2C bus init failed");
+    }
+    board::start();
+    board::buzzer::setFieldGate([] { return nfc.holdFieldOff(); }, [] { nfc.releaseField(); });
+#endif
 #endif
 
     mainLogger.info("Attractap starting...");

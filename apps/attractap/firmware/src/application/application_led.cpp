@@ -6,6 +6,22 @@
 #include "application.hpp"
 #include "../bt_setup/bt_setup.hpp"
 #include "../led/led_bt_setup.hpp"
+#ifdef HAS_LVGL_DISPLAY
+#include "lite_step.hpp"
+
+void Application::ledActionResult(const API::ActionResult &result) {
+  if (result.type != "START_RESOURCE_USAGE_SESSION") return;
+  if (!result.success && result.error == "START_BLOCKED") {
+    bool thenBlocked = false;
+    if (LiteStep::blockedPattern(result.blockCode, thenBlocked) == LedFeedback::Pattern::Reserved)
+      this->led.triggerReserved(thenBlocked);
+    else
+      this->led.triggerError();
+  } else if (result.success && result.warning) {
+    this->led.triggerWarning();
+  }
+}
+#endif
 
 void Application::updateLedState() {
   LedController::LedState ledState;
@@ -22,9 +38,11 @@ void Application::updateLedState() {
   case APPLICATION_STATE_NO_RESOURCES:
     ledState = LedController::LED_STATE_NO_RESOURCES;
     break;
+#ifndef HAS_LVGL_DISPLAY
   case APPLICATION_STATE_WAIT_FOR_CARD:
     ledState = LedController::LED_STATE_WAIT_FOR_CARD;
     break;
+#endif
   case APPLICATION_STATE_FIRMWARE_UPDATE:
     ledState = LedController::LED_STATE_FIRMWARE_UPDATE;
     break;

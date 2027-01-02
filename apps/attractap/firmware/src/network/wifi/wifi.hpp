@@ -79,6 +79,8 @@ public:
     // BLE bridge: Wi-Fi stays disconnected while Ethernet is up (Network::loop decides). Off elsewhere.
     static void setStandby(bool standby);
     static bool hasSavedCredentials();
+    // setup() ran through: the station exists and may scan and connect.
+    static bool isSetup() { return is_setup; }
     #endif
 
 private:

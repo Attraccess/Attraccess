@@ -34,9 +34,13 @@ void API::sendFirmwareInfo()
 #endif
 #ifdef HAS_WS2812_LED
     traits.hasLeds = true;
+#ifndef HAS_LVGL_DISPLAY
+    // Confirming by tapping the card again is the displayless reader's way.
     traits.cardConfirm = true;
 #endif
-#if defined(BEEPER_PIN) || defined(HAS_IO_EXPANDER) // touch readers drive the beeper through the IO expander
+#endif
+// Touch readers drive the beeper through the IO expander, the Touch P4 with its own PWM.
+#if defined(BEEPER_PIN) || defined(HAS_IO_EXPANDER) || defined(ATTRACTAP_BOARD_TOUCH_P4)
     traits.hasBeeper = true;
 #endif
 #ifdef ATTRACTAP_BLE_BRIDGE

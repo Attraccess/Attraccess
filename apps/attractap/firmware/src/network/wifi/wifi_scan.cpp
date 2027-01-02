@@ -13,6 +13,10 @@ void Wifi::startScan()
     {
         return;
     }
+#ifdef ATTRACTAP_BOARD_TOUCH_P4
+    // No scan before the country policy is in place (Wifi::setup).
+    if (!is_setup) return;
+#endif
 
     logger.info("Starting WiFi scan");
     Wifi::is_scanning = true;

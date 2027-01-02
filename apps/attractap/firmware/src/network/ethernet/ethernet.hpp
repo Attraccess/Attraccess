@@ -40,10 +40,17 @@ private:
     static esp_err_t ethernet_init(esp_eth_handle_t *eth_handles, uint8_t *eth_port_cnt);
 #ifdef ETH_RMII_EMAC
     static esp_err_t emac_init(esp_eth_handle_t *eth_handle);
+#ifdef ATTRACTAP_BOARD_TOUCH_P4
+    static esp_err_t installDriver(esp_eth_handle_t *eth_handle);
+#endif
     // Stops the driver and frees it with its netif, glue, MAC and PHY, in the order the driver needs.
     static void emac_release();
 #endif
     // W5500 on SPI (PIN_ETH_SPI_CS), or the internal EMAC (ETH_RMII_EMAC, BLE bridge).
+#ifdef ATTRACTAP_BOARD_TOUCH_P4
+    // The wifi assembly has no PHY: found out at the first driver install.
+    static bool configured();
+#else
     static constexpr bool configured()
     {
 #ifdef ETH_RMII_EMAC
@@ -52,6 +59,7 @@ private:
         return PIN_ETH_SPI_CS >= 0;
 #endif
     }
+#endif
     static esp_err_t w5500_read_version_register(spi_device_handle_t spi_device, uint8_t *version);
     static void cleanupPartialInit();
 

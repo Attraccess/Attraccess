@@ -183,6 +183,31 @@ jobs:
           path: firmware_output
           key: ${{ needs.variants.outputs.key }}
 
+  # Variants that are not shipped yet (UNRELEASED_VARIANTS in build_firmwares.py): built so they keep compiling, and
+  # offered as a download of the run. Their artifact has a name of its own, which no image or release job downloads.
+  # Not for releases and nightlies, which must not fail because of them.
+  unreleased:
+    if: inputs.build && contains(fromJSON('["pull_request", "merge_group", "push"]'), github.event_name)
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: ./.github/actions/build-attractap-firmware
+        with:
+          test: 'false'
+          unreleased: 'true'
+
+      - name: Upload unreleased firmware
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: attractap-firmware-unreleased-${{ github.run_id }}
+          path: apps/attractap/firmware/firmware_output_unreleased/
+          if-no-files-found: error
+          retention-days: 14
+
   test:
     if: inputs.test
     runs-on: ubuntu-latest
@@ -227,7 +252,7 @@ jobs:
   # Fails unless every requested job succeeded, so a cancelled or never-started job cannot read as success to the
   # caller. A reused firmware skips the build jobs, so there `variants` has to succeed instead.
   result:
-    needs: [variants, build, test]
+    needs: [variants, build, unreleased, test]
     if: always()
     runs-on: ubuntu-latest
     permissions: {}
@@ -235,9 +260,10 @@ jobs:
       - name: Require the firmware build and tests to succeed
         env:
           BUILD: ${{ inputs.build && (needs.variants.outputs.reused == 'true' && needs.variants.result || needs.build.result) || 'not requested' }}
+          UNRELEASED: ${{ inputs.build && needs.unreleased.result != 'skipped' && needs.unreleased.result || 'not requested' }}
           TEST: ${{ inputs.test && needs.test.result || 'not requested' }}
         run: |
-          echo "Firmware build: $BUILD, tests: $TEST"
-          for r in "$BUILD" "$TEST"; do
+          echo "Firmware build: $BUILD, unreleased variants: $UNRELEASED, tests: $TEST"
+          for r in "$BUILD" "$TEST" "$UNRELEASED"; do
             [ "$r" = success ] || [ "$r" = 'not requested' ] || { echo "::error::A firmware job did not succeed ($r)"; exit 1; }
           done

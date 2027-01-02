@@ -56,6 +56,12 @@ if(NOT CMAKE_BUILD_EARLY_EXPANSION)
     endif()
 endif()
 
+# The Touch P4's chip sensor; only the P4 target has its board code. IDF_TARGET is known in both passes.
+set(ATTRACTAP_TARGET_REQUIRES)
+if(IDF_TARGET STREQUAL "esp32p4")
+    set(ATTRACTAP_TARGET_REQUIRES esp_driver_ledc esp_driver_tsens)
+endif()
+
 idf_component_register(
     SRCS ${ATTRACTAP_SRCS}
     INCLUDE_DIRS ../src ../include
@@ -86,6 +92,7 @@ idf_component_register(
         lwip
         vfs
         bt
+        ${ATTRACTAP_TARGET_REQUIRES}
 )
 
 target_compile_definitions(${COMPONENT_LIB} PUBLIC
@@ -132,6 +139,23 @@ if(CONFIG_MBEDTLS_CUSTOM_MEM_ALLOC AND NOT "${ATTRACTAP_APP}" STREQUAL "park")
     # itself from a constructor. This pulls its object into the link and fails the link if it is missing,
     # where a missing allocator would leave mbedTLS on plain calloc(). Parking images do no TLS.
     target_link_libraries(${COMPONENT_LIB} INTERFACE "-Wl,--require-defined=attractap_tls_memory_install")
+endif()
+
+if("ATTRACTAP_BOARD_TOUCH_P4=1" IN_LIST ATTRACTAP_DEFINES)
+    # The reader carries the ESP32-C5's firmware (radio-c5/) and updates the C5 with it (board/touch_p4/radio.cpp).
+    if(NOT ATTRACTAP_C5_IMAGE)
+        set(ATTRACTAP_C5_IMAGE "${CMAKE_CURRENT_LIST_DIR}/../build/radio-c5/attractap_c5.bin")
+    endif()
+    if(NOT EXISTS "${ATTRACTAP_C5_IMAGE}")
+        message(FATAL_ERROR "No ESP32-C5 image at ${ATTRACTAP_C5_IMAGE}. Build it first:\n"
+                            "  idf.py -C radio-c5 -B build/radio-c5 -DSDKCONFIG=$PWD/build/radio-c5/sdkconfig build")
+    endif()
+    # Fixed name for the embedded symbol (_binary_attractap_c5_bin_start); configure_file also reconfigures when
+    # the image changes.
+    configure_file("${ATTRACTAP_C5_IMAGE}" "${CMAKE_CURRENT_BINARY_DIR}/attractap_c5.bin" COPYONLY)
+    target_add_binary_data(${COMPONENT_LIB} "${CMAKE_CURRENT_BINARY_DIR}/attractap_c5.bin" BINARY)
+    # Every Wi-Fi frame passes the air-time limit (board/touch_p4/wifi_policy.cpp).
+    target_link_libraries(${COMPONENT_LIB} INTERFACE "-Wl,--wrap=esp_wifi_internal_tx")
 endif()
 
 if(ATTRACTAP_UI)

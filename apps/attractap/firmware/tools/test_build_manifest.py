@@ -1,11 +1,13 @@
 import os
 import sys
 import unittest
+from unittest import mock
 
 FIRMWARE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, FIRMWARE_DIR)
 sys.path.insert(0, os.path.join(FIRMWARE_DIR, "tools"))
 import build_firmwares as b  # noqa: E402
+import radio_firmware  # noqa: E402
 
 BRIDGE = "attractap-bridge-gl-s10"
 
@@ -32,6 +34,34 @@ class VariantChip(unittest.TestCase):
     def test_unknown_target_is_rejected(self):
         with self.assertRaisesRegex(ValueError, "unsupported ATTRACTAP_IDF_TARGET"):
             b.variant_chip("x", 'set(ATTRACTAP_IDF_TARGET "esp32c6")\n')
+
+
+class UnreleasedVariants(unittest.TestCase):
+    P4 = "attractap-touch-p4"
+
+    def test_the_p4_reader_is_built_but_not_offered(self):
+        # Neither firmwares.json nor the server image may carry it until its hardware was tested.
+        self.assertIn(self.P4, b.UNRELEASED_VARIANTS)
+        self.assertNotIn(self.P4, b.RELEASE_VARIANTS)
+        # Not a lab variant either: --lab would build it into the lab's output.
+        self.assertTrue(b.is_release_variant(variant(self.P4)))
+
+    def test_a_release_build_skips_it(self):
+        with mock.patch.object(b, "run_idf", side_effect=AssertionError("must not build")), \
+             mock.patch.object(b, "generate_certificates"), mock.patch.object(b, "find_idf_export", return_value="x"), \
+             mock.patch.object(b, "prepare_output", side_effect=AssertionError("must not write")):
+            with self.assertRaises(SystemExit):
+                b.main(["--variant", self.P4])
+
+    def test_p4_target(self):
+        self.assertEqual(b.variant_chip(self.P4, variant(self.P4)), "esp32p4")
+
+    def test_app_headroom(self):
+        slot = radio_firmware.app_partition_size(os.path.join(FIRMWARE_DIR, "partitions.csv"))
+        self.assertEqual(slot, 0x640000)
+        radio_firmware.check_app_headroom(self.P4, slot * 9 // 10, slot)
+        with self.assertRaises(SystemExit):
+            radio_firmware.check_app_headroom(self.P4, slot * 9 // 10 + 1, slot)
 
 
 class BleBridgeFlag(unittest.TestCase):

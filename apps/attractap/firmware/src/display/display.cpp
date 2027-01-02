@@ -8,6 +8,9 @@
 
 #include "../utils.hpp"
 #include "../platform.hpp"
+#ifdef ATTRACTAP_BOARD_TOUCH_P4
+#include "../board/touch_p4/board.hpp"
+#endif
 #ifndef ATTRACTAP_HOST
 #include "esp_heap_caps.h"
 #include "freertos/FreeRTOS.h"
@@ -416,6 +419,9 @@ void Display::setup()
     lv_tick_set_cb(Display::tick_cb);
 
     Display::setupFramebuffer();
+#ifdef ATTRACTAP_BOARD_TOUCH_P4
+    board::setBacklight(true);
+#endif
 #endif
 }
 

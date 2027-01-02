@@ -204,6 +204,10 @@ void LedController::loop()
 
     if (_state == LED_STATE_FIRMWARE_UPDATE)
     {
+#ifdef ATTRACTAP_BOARD_TOUCH_P4
+        // Sent again every time: the output stage dims steady light after a few seconds and follows the supply.
+        _firmwarePatternSet = false;
+#endif
         if (!_firmwarePatternSet)
         {
             uint16_t n = _strip.numPixels();

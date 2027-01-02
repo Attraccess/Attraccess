@@ -27,6 +27,9 @@
 #include "host/ble_hs.h"
 #include "host/ble_store.h"
 #include "nimble/nimble_port.h"
+#ifdef ATTRACTAP_BOARD_TOUCH_P4
+#include "../board/touch_p4/radio.hpp"
+#endif
 #include "services/gap/ble_svc_gap.h"
 #include "services/gatt/ble_svc_gatt.h"
 
@@ -376,7 +379,12 @@ namespace bt_setup
             if (owned) return true;
             owned = true;
             uint8_t mac[6] = {};
+#ifdef ATTRACTAP_BOARD_TOUCH_P4
+            // The P4 has no Bluetooth address of its own (the controller is the C5's): name the reader after the chip.
+            esp_read_mac(mac, ESP_MAC_BASE);
+#else
             esp_read_mac(mac, ESP_MAC_BT);
+#endif
             formatName(deviceName, sizeof deviceName, BT_SETUP_NAME_PREFIX, mac);
             forgetPartialInput();
             if (trigger == Trigger::User) pinGuardReset = true;
@@ -387,8 +395,19 @@ namespace bt_setup
                 owned = false;
                 return false;
             }
+#ifdef ATTRACTAP_BOARD_TOUCH_P4
+            if (board::radio::bluetoothUp() != ESP_OK)
+            {
+                logger.error("Bluetooth setup: the radio chip is not available");
+                owned = false;
+                return false;
+            }
+#endif
             if (nimble_port_init() != ESP_OK)
             {
+#ifdef ATTRACTAP_BOARD_TOUCH_P4
+                board::radio::bluetoothDown();
+#endif
                 // Also when the BLE proxy already runs NimBLE (a device whose pairing was revoked): a reboot frees it.
                 logger.error("Bluetooth setup: NimBLE init failed");
                 owned = false;
@@ -420,6 +439,9 @@ namespace bt_setup
                 running = false;
                 logger.errorf("Bluetooth setup: not enough memory (%d)", rc);
                 nimble_port_deinit();
+#ifdef ATTRACTAP_BOARD_TOUCH_P4
+                board::radio::bluetoothDown();
+#endif
                 ble_hs_cfg = savedHsCfg;
                 owned = false;
                 return false;
@@ -441,6 +463,9 @@ namespace bt_setup
             delay(200);
             nimble_port_stop();
             nimble_port_deinit();
+#ifdef ATTRACTAP_BOARD_TOUCH_P4
+            board::radio::bluetoothDown();
+#endif
             ble_hs_cfg = savedHsCfg;
             connected = false;
             connHandle = BLE_HS_CONN_HANDLE_NONE;

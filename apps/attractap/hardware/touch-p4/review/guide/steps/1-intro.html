@@ -1,0 +1,227 @@
+<!-- ============================================================ 0 -->
+<section class="step" id="start" data-title="Start here">
+  <div class="eyebrow">Step 0</div>
+  <h1>Reviewing the Attractap Touch P4</h1>
+
+  <div class="card pkg">
+    <h4>What's in this package</h4>
+    <p style="margin:0 0 6px;font-size:14px;color:var(--mut)">Everything below sits next to this <code>guide.html</code>
+    in the unzipped folder. The guide covers the design step by step; the files are there if you want to dig
+    deeper on your own. All links open the file directly.</p>
+    <div class="tw"><table class="tree">
+      <tr><th>Folder</th><th>What is in it</th><th>Open first</th></tr>
+      <tr><td><code>guide.html</code></td><td>This review guide. Works offline; your answers are saved in this browser.</td><td></td></tr>
+      <tr><td><code>docs/</code></td><td>The complete project documentation as web pages, with more detail than this guide:
+        overview, specification, design notes (the reasoning behind every block), parts and sourcing, simulations,
+        known limitations, review criteria and grades, bring-up plan, CE/compliance checklist, pin map and firmware rules,
+        case, installation manual, development workflow.</td>
+        <td><a href="docs/design-notes.html">design notes</a><br><a href="docs/spec.html">spec</a><br><a href="docs/limitations.html">limitations</a></td></tr>
+      <tr><td><code>source/kicad/</code></td><td>The KiCad 10 project: root schematic plus nine sheets (power, MCU, MCU power,
+        Wi-Fi, Ethernet, NFC, display, UI, mechanical), the routed 6-layer board, custom design rules, and the project
+        library (symbols, footprints, 3D models) in <code>lib/</code>. KiCad 9 cannot open these files.</td>
+        <td><a href="source/kicad/attractap-touch-p4.kicad_pro">.kicad_pro</a></td></tr>
+      <tr><td><code>guide/media/</code></td><td>PDFs for reading without KiCad: the whole schematic, both copper sides at 1:1,
+        and the installation manual; plus 3D renders of board and case.</td>
+        <td><a href="guide/media/schematic.pdf">schematic.pdf</a><br><a href="guide/media/board-front.pdf">board-front.pdf</a><br><a href="guide/media/board-back.pdf">board-back.pdf</a></td></tr>
+      <tr><td><code>source/fab/jlcpcb/</code></td><td>The exact order package for JLCPCB: Gerbers and drills, IPC-D-356 netlist,
+        fabrication and assembly drawings, and for both versions (<code>lan</code>, <code>wifi</code>) the BOM, the
+        placement file (CPL) and a parts list with maker, part number, alternate and lifecycle per line.</td>
+        <td><a href="source/fab/jlcpcb/attractap-touch-p4-fab.pdf">fab drawing</a><br><a href="source/fab/jlcpcb/attractap-touch-p4-assembly.pdf">assembly drawing</a><br><a href="source/fab/jlcpcb/parts-list-lan.csv">parts list</a></td></tr>
+      <tr><td><code>source/case/</code></td><td>The 3D-printed case. <code>cad/</code>: STEP and 3MF of every part (cap,
+        dock, display frame, tap tile, faceplate, desk stand), the full assembly, a printable mock board and mock display,
+        and the SolidCraft design file. <code>board/</code>: the bare board as STEP. <code>prototypes/</code>: tap-tile
+        light tests. <code>manual/</code> and <code>tools/</code>: scripts for the manual's figures and the exports.</td>
+        <td><a href="source/case/cad/attractap-assembly.step">assembly .step</a></td></tr>
+      <tr><td><code>source/sim/</code></td><td>The simulations: Python field solvers (NFC loop, impedance, IR drop, heat,
+        PoE isolation, dock magnet, Wi-Fi antenna in openEMS) and ngspice decks (power-up, supply switchover, DC
+        hot-plug and surge, NFC transmitter). <code>run.py</code> runs them all.</td>
+        <td><a href="source/sim/run.py">run.py</a></td></tr>
+      <tr><td><code>source/fab/reports/</code></td><td>The simulation report of this revision (also in step 17).</td>
+        <td><a href="source/fab/reports/simulation.txt">simulation.txt</a></td></tr>
+      <tr><td><code>source/scripts/</code></td><td>The generator. The KiCad files are its output: <code>bootstrap/</code>
+        holds the circuit description (<code>circuit_core.py</code>, <code>circuit_io.py</code>), part data
+        (<code>parts_info.py</code>), board geometry (<code>geometry.py</code>), placement and scripted routing, plus a
+        test suite. Next to it: fab export, layout report, fab-margin check.</td>
+        <td><a href="source/scripts/bootstrap/circuit_core.py">circuit_core.py</a><br><a href="source/scripts/bootstrap/geometry.py">geometry.py</a></td></tr>
+      <tr><td><code>source/tools/</code></td><td>Shell entry points: <code>pcb.sh erc | drc | simulate | export | …</code> and the KiCad environment setup.</td>
+        <td><a href="source/tools/pcb.sh">pcb.sh</a></td></tr>
+      <tr><td><code>README.txt</code>, <code>LICENSE.md</code></td><td>The same overview in plain text; the non-commercial hardware license.</td><td></td></tr>
+    </table></div>
+    <p style="margin:6px 0 0;font-size:13px;color:var(--mut)">Useful tools: KiCad 10 for the board, any STEP viewer
+    (FreeCAD, Fusion, eDrawings) for the case, and ngspice plus Python with numpy to re-run the simulations.</p>
+  </div>
+  <p class="lead">Thanks for taking a look. This guide walks through the reader one block at a time: what the
+  block does, which parts we picked and why, the schematic section, where it sits on the board, what the
+  simulations say, and the specific things we would like a second pair of eyes on.</p>
+
+  <div class="cols">
+    <div class="card"><h4>What it is</h4>
+      A wall-mounted NFC access reader: ESP32-P4 with a 4" 480&times;480 touch display, an ESP32-C5 Wi-Fi 6
+      co-processor, a PN532 with a PCB loop antenna, optional 10/100 Ethernet with PoE, 16 RGB LEDs, buzzer and
+      tamper sensors. One 6-layer board, 86 &times; 143.5 mm, parts on one side. Plus a 3D-printed case.</div>
+    <div class="card"><h4>Status</h4>
+      <b>Revision A, not built.</b> Nothing has been assembled or measured. It has been checked on paper
+      (datasheets, JLCPCB limits, layout rules) and simulated from the routed copper. ERC/DRC are clean at
+      KiCad's default severities. We want your review <i>before</i> we order.</div>
+    <div class="card"><h4>How the design is made</h4>
+      The KiCad files are <b>generated</b> by Python (<code>source/scripts/bootstrap/</code>): schematic,
+      placement and most routing. So comment on the design, not on KiCad hygiene; we change the generator.
+      Coordinates in this guide: KiCad top view of the component side, origin at the board's top-left, mm.</div>
+  </div>
+
+  <h3>How to use this guide</h3>
+  <ul class="tight">
+    <li>Work top to bottom, or jump around with the sidebar. Each step ends with a <b>review box</b>: mark each
+      question <span class="pill ok">Looks good</span> <span class="pill q">Question</span>
+      <span class="pill bad">Issue</span> or <span class="pill">Skip</span>, and add notes. Everything is saved in
+      this browser as you type.</li>
+    <li><b>Reviewing over several sessions:</b> your answers are saved in this browser as you type and are still
+      there when you close the browser and open <code>guide.html</code> again (the sidebar shows when it last saved).
+      To be safe, or to move to another browser or computer, press <b>Save progress / export</b>: it downloads a
+      Markdown file with all answers and notes. Next time, press <b>Continue from file…</b> and pick that file to
+      carry on exactly where you left off. Some browsers (private windows, strict privacy settings) do not keep notes
+      for local files; the sidebar then says so, and the guide warns you before you close it with unsaved notes.</li>
+    <li>When done, press <b>Export feedback</b> (sidebar, or at the end). The same Markdown file is your feedback:
+      send it back to us.</li>
+    <li><b>Comment on anything:</b> point at any paragraph, list item, table row, picture, chart or view and press
+      <b>✎ Comment</b> on its right; or select some text and press <b>✎ Comment on selection</b> to quote it. In a
+      schematic or board view, press <b>📍 Pin a comment</b> and click a spot (a trace, a pad, a clearance): the pin
+      stays at that place, and "show" in the comment brings the view back to it. Commented elements get a yellow bar
+      on the left; the sidebar counts comments per step. Comments are saved and exported together with the answers.</li>
+    <li>Schematic and board views: <b>drag</b> to pan, <b>scroll / pinch</b> to zoom, <b>double-click</b> to
+      reset to the focus area. Click any <button class="ref" data-ref="U201">U201</button>-style chip to locate a
+      part in the views of that step.</li>
+    <li>Every step lists the source files it is about. The full KiCad project is in <code>source/kicad/</code>
+      (KiCad 10 format). The written documentation, with more detail than this guide, is in <code>docs/</code>.</li>
+  </ul>
+  <div class="files">
+    <a href="source/kicad/attractap-touch-p4.kicad_pro">KiCad project</a>
+    <a href="guide/media/schematic.pdf">Schematic (PDF, all sheets)</a>
+    <a href="guide/media/board-front.pdf">Copper 1:1, component side (PDF)</a>
+    <a href="guide/media/board-back.pdf">Copper 1:1, display side (PDF)</a>
+    <a href="source/fab/jlcpcb/attractap-touch-p4-fab.pdf">Fab drawing</a>
+    <a href="source/fab/jlcpcb/attractap-touch-p4-assembly.pdf">Assembly drawing</a>
+    <a href="docs/overview.html">Docs: overview</a>
+    <a href="docs/design-notes.html">Docs: design notes</a>
+  </div>
+
+  <div class="review" data-sec="start">
+    <h3>About you</h3>
+    <div class="rs">Optional, so we know who the notes are from and how deep you went.</div>
+    <div class="free"><label>Name</label><textarea data-free="reviewer" rows="1"></textarea></div>
+    <div class="free"><label>How much time did you spend, and which areas did you focus on?</label><textarea data-free="scope"></textarea></div>
+  </div>
+</section>
+
+<!-- ============================================================ 1 -->
+<section class="step" id="overview" data-title="System overview">
+  <div class="eyebrow">Step 1</div>
+  <h2>System overview</h2>
+  <p class="lead">One ESP32-P4 runs everything. The Wi-Fi module and the NFC chip are its co-processors. Two
+  assembly versions come from the same PCB: <b>wifi</b> (no Ethernet/PoE parts fitted) and <b>lan</b> (all
+  parts).</p>
+
+  <div class="shots">
+    <figure><img class="shot" src="guide/media/board-top.png" alt="3D render of the component side"><figcaption>Component side (faces the wall). KiCad render.</figcaption></figure>
+    <figure><img class="shot" src="guide/media/board-bottom.png" alt="3D render of the display side"><figcaption>Display side: the display is taped on here, 1.7 mm off the board; the NFC loop and LED windows sit below it.</figcaption></figure>
+    <figure><img class="shot" src="guide/media/case/01-wall-hero.png" alt="The reader in its case on a wall"><figcaption>In the case, on a wall.</figcaption></figure>
+  </div>
+
+  <h3>Block diagram</h3>
+  <div class="blockdiag" id="blockdiag"></div>
+  <p style="font-size:12.5px;color:var(--mut)">Orange: power. Blue: data. Sheet numbers follow the reference designators (1xx power, 2xx MCU, 3xx Wi-Fi, 4xx Ethernet, 5xx NFC, 6xx display, 7xx UI/LEDs/tamper, 8xx mechanical and test points).</p>
+
+  <h3>Top-level decisions</h3>
+  <div class="tw"><table>
+    <tr><th>Block</th><th>Choice</th><th>Reason</th></tr>
+    <tr><td>MCU</td><td>ESP32-P4NRW32X (silicon v3.x, 32 MB PSRAM in package) + 16 MB flash</td><td>Display performance. The P4 has no radio. Variants without the X are EOL.</td></tr>
+    <tr><td>Wi-Fi / BLE</td><td>ESP32-C5-MINI-1-N4 over SDIO, running esp-hosted</td><td>Wi-Fi 6 on 2.4 + 5 GHz; certified module with its own PCB antenna; stocked at JLCPCB</td></tr>
+    <tr><td>Display</td><td>Commodity 4.0" 480&times;480 RGB panel (ST7701S, GT911 touch)</td><td>Same panel as today's readers; MIPI panels of this size cost several times more</td></tr>
+    <tr><td>NFC</td><td>PN532 + 4-turn PCB loop below the display</td><td>Keeps the existing firmware NFC stack. The LCD's metal back would shield the loop, so it cannot sit behind the screen</td></tr>
+    <tr><td>Ethernet / PoE</td><td>IP101GRI PHY + HY931147C jack; DP9900M-5V isolated PoE module</td><td>One PCB for both versions; no transformer design of our own</td></tr>
+    <tr><td>Supply</td><td>DC 12–24 V, PoE or USB-C onto one 5 V rail, each behind a reverse-blocking switch</td><td>Any combination may be connected; no source back-feeds another</td></tr>
+    <tr><td>Layers</td><td>6 layers, parts on one side</td><td>4 layers cut the 3.3 V plane apart and left fast buses without a return plane; one assembly side is cheaper and the display is taped to the other</td></tr>
+  </table></div>
+  <details class="tbl"><summary>Alternatives we considered and rejected</summary>
+    <ul class="tight">
+      <li>ESP32-S31-WROOM-1 (Wi-Fi 6 + Ethernet MAC in one): not stocked, preview support in ESP-IDF only.</li>
+      <li>Waveshare ESP32-P4 module: no radio certificates. ESP32-S3: no speed gain over today's readers.</li>
+      <li>ESP32-C5-WROOM-1: certified but no variant stocked at JLCPCB/LCSC. C5-MINI-1U (external antenna): no published RED certificate.</li>
+      <li>RC522-family reader instead of the PN532: front end only; firmware would need a new driver incl. ISO 14443-4.</li>
+      <li>Splitting into a 6-layer MCU board + cheap carrier: costs more at every quantity once the connector pair and second assembly are counted.</li>
+    </ul>
+  </details>
+
+  <div class="review" data-sec="overview">
+    <h3>Review: architecture</h3>
+    <div class="rs">Big-picture questions before diving into blocks.</div>
+    <div class="q" data-q="arch-split"><div class="qt">Does the architecture make sense to you (P4 + C5 over SDIO + PN532 on I2C + IP101 RMII)? Anything you would do fundamentally differently?</div></div>
+    <div class="q" data-q="arch-variants"><div class="qt">One PCB, two assembly variants (lan parts not fitted on wifi). Any risk you see with unpopulated Ethernet/PoE parts (floating pins, open inputs, EMC)?</div></div>
+    <div class="q" data-q="arch-pn532"><div class="qt">The PN532 is NRND at NXP (we use the Tokmas second source). Would you keep it for rev A, or switch to PN7160 / ST25R3916 now?</div></div>
+  </div>
+</section>
+
+<!-- ============================================================ 2 -->
+<section class="step" id="mech" data-title="Board, stack-up, mechanics">
+  <div class="eyebrow">Step 2</div>
+  <h2>Board outline, stack-up and mechanical zones</h2>
+  <p class="lead">The board shape is driven by the case: a strip above the display for the Wi-Fi antenna, the
+  display area, the NFC zone below it, and two cut-aways at the bottom corners where the DC and Ethernet plugs
+  enter from below.</p>
+
+  <div class="viewer brd" data-layer="front" data-focus="" data-title="Board layers"></div>
+
+  <div class="cols">
+    <div>
+      <h3>Stack-up (JLCPCB JLC06161H-3313, 1.6 mm)</h3>
+      <table>
+        <tr><th>Layer</th><th>Use</th></tr>
+        <tr><td>F.Cu</td><td>components, signals, ground fill</td></tr>
+        <tr><td>In1</td><td>ground plane, one piece</td></tr>
+        <tr><td>In2</td><td>signals (28 % of all track), ground fill</td></tr>
+        <tr><td>In3</td><td>3.3 V plane, one piece</td></tr>
+        <tr><td>In4</td><td>ground plane, one piece</td></tr>
+        <tr><td>B.Cu</td><td>signals, core-rail pour under the MCU, ground fill</td></tr>
+      </table>
+      <p style="font-size:13px;color:var(--mut)">Outer prepreg 3313, 0.0994 mm, &epsilon;r 4.1; 1 oz outer copper. No track on In1, In3, In4. 7 % of fast-signal length on In2/B.Cu has no adjacent plane (at plane edges and vias).</p>
+    </div>
+    <div>
+      <h3>Key zones (board mm)</h3>
+      <table>
+        <tr><th>Item</th><th>Where</th></tr>
+        <tr><td>Wi-Fi antenna cut</td><td>x 8.6–37.5, y 0–6.0; no copper any layer for x&lt;50.5, y&lt;6.3</td></tr>
+        <tr><td>LCD module (metal back)</td><td>x 5.6–80.4, y 12.8–89.4, display side</td></tr>
+        <tr><td>Display flex slot</td><td>x 33.05–54.65, y 73.3–83.8</td></tr>
+        <tr><td>NFC loop / tap tile centre</td><td>(43, 117); loop 35 &times; 37 mm</td></tr>
+        <tr><td>Ethernet cut-away</td><td>x &gt; 69.5, y &gt; 92.5, with a tab for the 4th screw</td></tr>
+        <tr><td>DC cut-away</td><td>x &lt; 12, y &gt; 107.5</td></tr>
+        <tr><td>Mounting holes 3.2 mm</td><td>(4, 3.5), (82, 3.5), (17.4, 140), (70, 140)</td></tr>
+      </table>
+    </div>
+  </div>
+
+  <h3>Display mounting and flex</h3>
+  <p>The panel's flex folds 180° round the LCD module's bottom edge, lies flat on the metal back, goes through
+  a slot in the board in an S-bend, and enters <button class="ref" data-ref="J601">J601</button>, a
+  <b>bottom-contact</b> FH12-40S, so connector pin k = panel pin 41&minus;k (schematic and board account for it).
+  The board-to-metal-back distance is bounded to 1.5–2.0 mm (touch controller chip on the flex below, S-bend
+  length above); the case holds 1.7 mm with a printed frame + 0.2 mm tape. Measured on one sample panel only.</p>
+  <div class="note">The Ethernet jack's through-hole pins stand out of the display side behind the LCD's metal
+  back; they are clipped to 1 mm after soldering and the LCD corner gets polyimide tape. Jack pins 9/10 carry
+  PoE 48 V, pin 9 is 0.5 mm from the LCD edge; the tape is the insulation there.</div>
+
+  <div class="files">
+    <a href="source/kicad/attractap-touch-p4.kicad_pcb">kicad_pcb</a>
+    <a href="source/kicad/attractap-touch-p4.kicad_dru">custom DRC rules</a>
+    <a href="source/scripts/bootstrap/geometry.py">geometry.py (all zones)</a>
+    <a href="docs/design-notes.html#mechanics">Docs: mechanics</a>
+  </div>
+
+  <div class="review" data-sec="mech">
+    <h3>Review: board and stack-up</h3>
+    <div class="q" data-q="stack"><div class="qt">Stack-up and layer assignment (signals on F/In2/B, planes GND/3V3/GND): any concern, e.g. In2 signals referencing In1 GND above and In3 3.3 V below?</div></div>
+    <div class="q" data-q="flex"><div class="qt">Display flex: folded flat on the metal back, S-bend through a slot into a bottom-contact FH12. Does this look buildable and reliable? Anything you would check on the sample panel first?</div></div>
+    <div class="q" data-q="jackpins"><div class="qt">48 V jack pins 0.5 mm beside the LCD's metal back, insulated by polyimide tape (pins clipped to 1 mm). Acceptable for a prototype? For production?</div></div>
+  </div>
+</section>
+

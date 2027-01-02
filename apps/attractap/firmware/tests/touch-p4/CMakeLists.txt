@@ -1,0 +1,11 @@
+cmake_minimum_required(VERSION 3.16)
+project(attractap_touch_p4_tests LANGUAGES CXX)
+
+enable_testing()
+foreach(name output power radio sensors)
+    add_executable(touch_p4_${name}_test ${name}_test.cpp)
+    target_compile_features(touch_p4_${name}_test PRIVATE cxx_std_17)
+    target_compile_options(touch_p4_${name}_test PRIVATE -Wall -Wextra -Wpedantic)
+    target_include_directories(touch_p4_${name}_test PRIVATE ../../src)
+    add_test(NAME touch_p4_${name}_test COMMAND touch_p4_${name}_test)
+endforeach()

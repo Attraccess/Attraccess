@@ -39,7 +39,10 @@ The Husky pre-commit hook runs `pnpm precommit`. It first formats the staged
 files with Prettier and re-stages them (`scripts/checks/format-staged.mjs`); a
 partially staged file is formatted in the commit only, so unstaged edits stay. A
 staged file Prettier cannot parse stops the commit and names the file. Then it
-runs the file-size, case-collision and import-cycle checks on the staged files, and a lite typecheck
+runs the file-size, case-collision and import-cycle checks on the staged files, the generated-files check
+(`scripts/check-generated.mjs`: outputs listed in a `generated-outputs.json`
+must be regenerated, and their `generated-stamps.json` staged, when their
+sources change), and a lite typecheck
 (`scripts/checks/typecheck-staged.mjs`). It runs CI's `tsc` commands, with incremental
 build info, for the projects that own staged TypeScript files. It skips code
 generation and dependent projects. Lint, tests, the CRAP score and the full

@@ -23,7 +23,7 @@ public:
         (void)addrDetect;
         if (!dev)
         {
-            dev = addSharedI2CDevice(address);
+            dev = addNfcI2CDevice(address);
         }
         return dev != nullptr;
     }

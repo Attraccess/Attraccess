@@ -18,8 +18,12 @@ void Network::initSharedComponents() {}
 #include "esp_log.h"
 #include "esp_sntp.h"
 #include "../clock/wall_clock.hpp"
-#ifdef ATTRACTAP_BLE_BRIDGE
-#include "../bridge/bridge_logic.hpp"
+#if defined(ATTRACTAP_BLE_BRIDGE) || defined(ATTRACTAP_BOARD_TOUCH_P4)
+#include "network_fallback.hpp"
+#endif
+#ifdef ATTRACTAP_BOARD_TOUCH_P4
+#include "../board/touch_p4/board.hpp"
+#include "../board/touch_p4/radio.hpp"
 #endif
 #include <string>
 #include <time.h>
@@ -50,8 +54,10 @@ void Network::setup()
     logger.info("Shared components initialized");
 
     // Initialize both network interfaces
+#ifndef ATTRACTAP_BOARD_TOUCH_P4
     logger.info("Starting WiFi interface");
     Wifi::setup();
+#endif
 
     logger.info("Starting Ethernet interface");
     Ethernet::setup();
@@ -97,6 +103,21 @@ void Network::initSharedComponents()
 
 void Network::loop()
 {
+#ifdef ATTRACTAP_BOARD_TOUCH_P4
+    // Wi-Fi exists once the C5 is reachable (and up to date). Ethernet first; without a PHY Wi-Fi at once.
+    static bool wifiStarted = false;
+    if (board::radio::state() == board::radio::State::Ready)
+    {
+        if (!wifiStarted)
+        {
+            wifiStarted = true;
+            Wifi::setup();
+        }
+        static bridge::NetworkFallback fallback;
+        const bool saved = Wifi::hasSavedCredentials();
+        Wifi::setStandby(!(board::phyMissing() ? saved : fallback.update(Ethernet::isConnected(), saved, millis())));
+    }
+#endif
 #ifdef ATTRACTAP_BLE_BRIDGE
     // Ethernet first; Wi-Fi only after 30 s without an Ethernet link or IP address (bridge_logic.hpp).
     static bridge::NetworkFallback fallback;

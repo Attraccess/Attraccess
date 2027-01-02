@@ -75,6 +75,65 @@ void I2CBusLock::unlock()
     }
 }
 
+#ifdef ATTRACTAP_BOARD_TOUCH_P4
+static SemaphoreHandle_t s_nfcBusMutex = nullptr;
+static i2c_master_bus_handle_t s_nfcBus = nullptr;
+
+bool initNfcI2CBus(int sda, int scl)
+{
+    if (!s_nfcBusMutex)
+    {
+        s_nfcBusMutex = xSemaphoreCreateRecursiveMutex();
+    }
+    if (s_nfcBus)
+    {
+        return true;
+    }
+    i2c_master_bus_config_t cfg = {};
+    cfg.i2c_port = I2C_NUM_1;
+    cfg.sda_io_num = (gpio_num_t)sda;
+    cfg.scl_io_num = (gpio_num_t)scl;
+    cfg.clk_source = I2C_CLK_SRC_DEFAULT;
+    cfg.glitch_ignore_cnt = 7;
+    cfg.flags.enable_internal_pullup = true;
+    return i2c_new_master_bus(&cfg, &s_nfcBus) == ESP_OK;
+}
+
+i2c_master_dev_handle_t addNfcI2CDevice(uint8_t address7bit)
+{
+    if (!s_nfcBus)
+    {
+        return nullptr;
+    }
+    i2c_device_config_t devCfg = {};
+    devCfg.dev_addr_length = I2C_ADDR_BIT_LEN_7;
+    devCfg.device_address = address7bit;
+    devCfg.scl_speed_hz = ATTRACTAP_I2C_CLOCK_HZ;
+    i2c_master_dev_handle_t dev = nullptr;
+    if (i2c_master_bus_add_device(s_nfcBus, &devCfg, &dev) != ESP_OK)
+    {
+        return nullptr;
+    }
+    return dev;
+}
+
+NfcBusGuard::NfcBusGuard()
+{
+    if (s_nfcBusMutex)
+    {
+        xSemaphoreTakeRecursive(s_nfcBusMutex, portMAX_DELAY);
+    }
+}
+
+NfcBusGuard::~NfcBusGuard()
+{
+    if (s_nfcBusMutex)
+    {
+        xSemaphoreGiveRecursive(s_nfcBusMutex);
+    }
+}
+#endif
+
 bool recoverI2CBus(int sda, int scl)
 {
     gpio_num_t sdaPin = (gpio_num_t)sda;

@@ -1,6 +1,6 @@
 # Attractap Firmware
 
-Firmware for the Attractap NFC readers (ESP32-S3) and the Attractap BLE Bridge (classic ESP32), built on **ESP-IDF v6.0.2** (`idf.py` + CMake — no Arduino, no PlatformIO).
+Firmware for the Attractap NFC readers (ESP32-S3, and ESP32-P4 on the Touch P4 board) and the Attractap BLE Bridge (classic ESP32), built on **ESP-IDF v6.0.2** (`idf.py` + CMake — no Arduino, no PlatformIO).
 
 ## Variants
 
@@ -14,6 +14,7 @@ One firmware per hardware flavor, defined by a file in `variants/`:
 | `attractap-touch-demo`    | V3 display hardware            | Offline demo API and demo settings                                          |
 | `attractap-touch-v2-demo` | V4 display hardware            | Offline demo API, demo settings and power button                            |
 | `attractap-bridge-gl-s10` | GL.iNet GL-S10 (classic ESP32) | headless BLE proxy, no NFC; EMAC Ethernet, Wi-Fi fallback, 3 LEDs, button   |
+| `attractap-touch-p4`      | Touch P4 rev A (ESP32-P4 + C5) | as touch, 16-LED ring, RMII Ethernet, Wi-Fi/BLE on the C5; not shipped yet  |
 
 Offline demos preserve an already set device clock, including dates before 2025.
 An unset clock is at zero or still counting uptime from the Unix epoch. On a cold
@@ -42,6 +43,37 @@ with the lab secure profile, for device-lab secure readers (ATT-1166). They set
 them even if listed; any variant can use that tag to stay out of releases. The firmware version
 lives in `version.txt` — bump it whenever firmware source changes (CI enforces
 this).
+
+### Touch P4 (`attractap-touch-p4`)
+
+The reader on the project's own board: the ESP32-P4 runs the firmware, an ESP32-C5 over SDIO is its radio
+(esp-hosted). Pins, board rules and behaviour are in
+[firmware-port.md](../../../docs/en/hardware/touch-p4/firmware-port.md), also how to flash a blank board.
+
+- `radio-c5/` is the C5's firmware, a project of its own. Its image is embedded in the P4 app, which updates
+  the C5 when they differ. The P4 and C5 use the same esp-hosted release; change both together.
+- Board code is in `src/board/touch_p4/`; what needs no hardware is in `logic/` and tested by `tests/touch-p4`.
+  `tools/test_touch_p4_pins.py` compares the variant's pins with `P4_GPIO` of the hardware scripts.
+- The build fails when the app leaves less than 10 % of its slot free.
+
+**Not shipped yet.** The variant is in `UNRELEASED_VARIANTS` of `build_firmwares.py`: pull requests build it
+(artifact `attractap-firmware-unreleased-<run>`), and it stays out of `firmwares.json`, the server image, the
+web flasher and OTA offers. Build it by hand with:
+
+```bash
+python3 build_firmwares.py --unreleased   # output in firmware_output_unreleased/
+```
+
+After the hardware test, start shipping by moving `attractap-touch-p4` from `UNRELEASED_VARIANTS` to
+`RELEASE_VARIANTS`.
+
+For a single build with `idf.py`, build the C5's image first:
+
+```bash
+idf.py -C radio-c5 -B "$PWD/build/radio-c5" -DSDKCONFIG="$PWD/build/radio-c5/sdkconfig" build
+idf.py -B build/attractap-touch-p4 -DSDKCONFIG="$PWD/build/attractap-touch-p4/sdkconfig" \
+       -DATTRACTAP_VARIANT=attractap-touch-p4 build
+```
 
 ## Acknowledgements (2.29.4)
 
@@ -1059,7 +1091,7 @@ fails a release image compiled with it.
 
 ## Building
 
-Prerequisites: [ESP-IDF v6.0.2](https://docs.espressif.com/projects/esp-idf/en/v6.0.2/esp32s3/get-started/index.html) installed for the `esp32s3` and `esp32` targets (the BLE bridge is a classic ESP32). Install the project-local toolchain at `.tools/esp-idf` with `pnpm nx run attractap-firmware:setup-toolchain`, or use `INSTALL_ESP_IDF=true ./scripts/setup-dev-dependencies.sh --workspace-only` during bootstrap. Local setup and CI share `tools/setup-esp-idf.sh` and the pin in `esp-idf-version.txt`; setup repairs partial installs and verifies `idf.py` can run. No extra Python packages are needed — `esptool` is picked up from your `PATH` or from ESP-IDF's own Python environment, and `cmake`/`ninja` are installed into the IDF tool set automatically if your system lacks them.
+Prerequisites: [ESP-IDF v6.0.2](https://docs.espressif.com/projects/esp-idf/en/v6.0.2/esp32s3/get-started/index.html) installed for the `esp32s3`, `esp32`, `esp32p4` and `esp32c5` targets (the BLE bridge is a classic ESP32; the last two are the Touch P4's). Install the project-local toolchain at `.tools/esp-idf` with `pnpm nx run attractap-firmware:setup-toolchain`, or use `INSTALL_ESP_IDF=true ./scripts/setup-dev-dependencies.sh --workspace-only` during bootstrap. Local setup and CI share `tools/setup-esp-idf.sh` and the pin in `esp-idf-version.txt`; setup repairs partial installs and verifies `idf.py` can run. No extra Python packages are needed — `esptool` is picked up from your `PATH` or from ESP-IDF's own Python environment, and `cmake`/`ninja` are installed into the IDF tool set automatically if your system lacks them.
 
 NixOS note: Espressif's prebuilt binaries (xtensa toolchain, cmake, ninja) are dynamically linked against FHS paths, so they need `programs.nix-ld.enable = true;` (or an FHS environment like `steam-run`) to execute.
 
